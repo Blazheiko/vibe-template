@@ -2811,7 +2811,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-css-cleanup",
             "dependencies": ["feat-278"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         },
         {
