@@ -1,3 +1,4 @@
+import type { LocationQueryRaw } from 'vue-router'
 // feat-205 (security review 2026-11-12, L-17): the one-time token of a mailed link (password
 // reset, e-mail verification, OAuth link) arrives in the query of the address. Everything that
 // reads the address then carries it: Sentry Session Replay records the page URL in events the
@@ -104,7 +105,7 @@ export const stripUrlTokenFromLocation = (win: Window = window): boolean => {
 /** What the guard needs of the route a navigation goes to. */
 interface TokenRouteTarget {
     path: string
-    query: Record<string, unknown>
+    query: LocationQueryRaw
     hash: string
 }
 
@@ -115,7 +116,7 @@ interface TokenRouteTarget {
  */
 export const redirectWithoutUrlToken = (
     to: TokenRouteTarget,
-): true | { path: string; query: Record<string, unknown>; hash: string; replace: true } => {
+): true | { path: string; query: LocationQueryRaw; hash: string; replace: true } => {
     const token = to.query[QUERY_PARAM]
     if (!isTokenRoute(to.path) || typeof token !== 'string') return true
     stashUrlToken(to.path, token)

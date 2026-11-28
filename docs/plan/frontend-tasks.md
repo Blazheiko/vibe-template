@@ -360,40 +360,40 @@
 
 ### T32 · Старт фічі
 
-- [ ] Старт фічі.
+- [x] Старт фічі.
 
 ### T33 · `meta.public` і `meta.scrollable`
 
-- [ ] [`src/env.d.ts`](../../packages/frontend/src/env.d.ts) (там уже живе augmentation `declare module 'vue-router'` з `RouteMeta`): додати `public?: boolean` і `scrollable?: boolean`.
-- [ ] `src/router/index.ts`: проставити `public: true` на всі маршрути з `PUBLIC_PATHS` (`/`, `/login`, `/register`, `/verify-email`, `/reset-password`, `/oauth/link/confirm`, `/about`, юридичні сторінки), `scrollable: true` — на юридичні сторінки.
-- [ ] `App.vue`: `isScrollablePage` з `route.meta.scrollable`; видалити `SCROLLABLE_ROUTES`.
+- [x] [`src/env.d.ts`](../../packages/frontend/src/env.d.ts) (там уже живе augmentation `declare module 'vue-router'` з `RouteMeta`): додати `public?: boolean` і `scrollable?: boolean`.
+- [x] `src/router/index.ts`: проставити `public: true` на всі маршрути з `PUBLIC_PATHS` (`/`, `/login`, `/register`, `/verify-email`, `/reset-password`, `/oauth/link/confirm`, `/about`, юридичні сторінки), `scrollable: true` — на юридичні сторінки.
+- [x] `App.vue`: `isScrollablePage` з `route.meta.scrollable`; видалити `SCROLLABLE_ROUTES`.
 
 ### T34 · Класифікація початкового URL через роутер
 
-- [ ] `App.vue` `initializeApp`: замість `PUBLIC_PATHS.has(normalizeRoutePath(routePath))` — `router.resolve(normalizeRoutePath(routePath)).meta.public === true`; видалити `PUBLIC_PATHS`.
-- [ ] Зберегти поведінку feat-211: `/Reset-Password/` — публічна сторінка; тест у `utils/__tests__/route-path.spec.ts` лишається, додати unit на нову класифікацію (`/Reset-Password/`, `/reset-password`, приватний шлях, невідомий шлях).
+- [x] `App.vue` `initializeApp`: замість `PUBLIC_PATHS.has(normalizeRoutePath(routePath))` — `router.resolve(normalizeRoutePath(routePath)).meta.public === true`; видалити `PUBLIC_PATHS`.
+- [x] Зберегти поведінку feat-211: `/Reset-Password/` — публічна сторінка; тест у `utils/__tests__/route-path.spec.ts` лишається, додати unit на нову класифікацію (`/Reset-Password/`, `/reset-password`, приватний шлях, невідомий шлях).
 
 ### T35 · Catch-all 404
 
-- [ ] Маршрут `/:pathMatch(.*)*` → lazy `NotFoundView.vue` з `meta: { public: true }`, текст і посилання на головну з i18n.
-- [ ] Невідомий шлях для анонімного користувача показує 404, а не редирект на `/login` (наслідок T34).
-- [ ] e2e (mock): `/no-such-page` анонімно і автентифіковано → 404; `/account` анонімно → `/login?redirect=…`; `/Reset-Password/?token=…` лишається публічним.
-- [ ] HTTP-статус 404 від сервера — поза scope (див. «Поза scope»).
+- [x] Маршрут `/:pathMatch(.*)*` → lazy `NotFoundView.vue` з `meta: { public: true }`, текст і посилання на головну з i18n.
+- [x] Невідомий шлях для анонімного користувача показує 404, а не редирект на `/login` (наслідок T34).
+- [x] e2e (mock): `/no-such-page` анонімно і автентифіковано → 404; `/account` анонімно → `/login?redirect=…`; `/Reset-Password/?token=…` лишається публічним.
+- [x] HTTP-статус 404 від сервера — поза scope (див. «Поза scope»).
 
 ### T36 · `beforeEach` без `next` і без `as never`
 
-- [ ] `router/index.ts:179`: return-based guard (`return '/login?redirect=…'`, `return redirect`, `return true`); поведінка та наявні e2e (`unauthorized.spec.ts`, admin-редиректи, `sign-in-redirect` у live) без змін.
-- [ ] `as never` у `router.beforeEach((to) => redirectWithoutUrlToken(to) as never)` (рядок 175) виникає через тип `query: Record<string, unknown>` у [`one-time-url-token.ts:118`](../../packages/frontend/src/utils/one-time-url-token.ts). Типізувати `query` як `LocationQueryRaw` із `vue-router` і прибрати каст; unit `one-time-url-token.spec.ts` зелений.
+- [x] `router/index.ts:179`: return-based guard (`return '/login?redirect=…'`, `return redirect`, `return true`); поведінка та наявні e2e (`unauthorized.spec.ts`, admin-редиректи, `sign-in-redirect` у live) без змін.
+- [x] `as never` у `router.beforeEach((to) => redirectWithoutUrlToken(to) as never)` (рядок 175) виникає через тип `query: Record<string, unknown>` у [`one-time-url-token.ts:118`](../../packages/frontend/src/utils/one-time-url-token.ts). Типізувати `query` як `LocationQueryRaw` із `vue-router` і прибрати каст; unit `one-time-url-token.spec.ts` зелений.
 
 ### T37 · `meta.title`, бренд у SW, документація
 
-- [ ] `router/index.ts`: `meta.title` (англійські рядки) — видалити разом із полем `title` у `RouteMeta` і prop `title` в `AppHeader.vue`, які ніде не рендеряться; прибрати мертві стилі `.title-slot`, `.app-header h1`, `.nav-badge`. Якщо заголовок сторінки знадобиться — окрема задача з i18n-ключами.
-- [ ] `src/service-worker.ts:466`: `'Easy Chat'` → `PRODUCT.name` із `shared/product` (перевірити, що імпорт допустимий у SW-збірці `vite.sw.config.ts` і не тягне runtime-схем).
-- [ ] Прибрати `dompurify` з таблиці стеку в `documentation/frontend/index.md` і `documentation/en/frontend/index.md`; `pnpm docs:build && pnpm docs:verify`.
+- [x] `router/index.ts`: `meta.title` (англійські рядки) — видалити разом із полем `title` у `RouteMeta` і prop `title` в `AppHeader.vue`, які ніде не рендеряться; прибрати мертві стилі `.title-slot`, `.app-header h1`, `.nav-badge`. Якщо заголовок сторінки знадобиться — окрема задача з i18n-ключами.
+- [x] `src/service-worker.ts:466`: `'Easy Chat'` → `PRODUCT.name` із `shared/product` (перевірити, що імпорт допустимий у SW-збірці `vite.sw.config.ts` і не тягне runtime-схем).
+- [x] Прибрати `dompurify` з таблиці стеку в `documentation/frontend/index.md` і `documentation/en/frontend/index.md`; `pnpm docs:build && pnpm docs:verify`.
 
 ### T38 · Guard `matchMedia`
 
-- [ ] `src/stores/state.ts`: `typeof window.matchMedia === 'function'` перед підписками; unit на ініціалізацію стору без `matchMedia`.
+- [x] `src/stores/state.ts`: `typeof window.matchMedia === 'function'` перед підписками; unit на ініціалізацію стору без `matchMedia`.
 
 ---
 

@@ -16,3 +16,16 @@ export const normalizeRoutePath = (pathname: string): string => {
     const trimmed = decoded.toLowerCase().replace(/\/+$/, '')
     return trimmed === '' ? '/' : trimmed
 }
+
+/** What isPublicAddress needs of the router. */
+interface RouteResolver {
+    resolve(path: string): { meta: { public?: boolean } }
+}
+
+/**
+ * feat-284: whether an address opens a public page, by the route it resolves to (`meta.public`),
+ * the catch-all page of an unknown address included. Resolved through normalizeRoutePath, so
+ * every spelling the router accepts for a page (feat-211) gets that page's answer.
+ */
+export const isPublicAddress = (router: RouteResolver, pathname: string): boolean =>
+    router.resolve(normalizeRoutePath(pathname)).meta.public === true

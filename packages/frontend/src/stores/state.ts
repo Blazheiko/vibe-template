@@ -160,11 +160,11 @@ export const useStateStore = defineStore('state', () => {
 
     checkPWAMode()
 
-    const standaloneMediaQuery = window.matchMedia('(display-mode: standalone)')
-    const minimalUIMediaQuery = window.matchMedia('(display-mode: minimal-ui)')
-
-    standaloneMediaQuery.addEventListener('change', checkPWAMode)
-    minimalUIMediaQuery.addEventListener('change', checkPWAMode)
+    // feat-284: an environment without matchMedia (a test DOM) still builds the store.
+    if (typeof window.matchMedia === 'function') {
+        window.matchMedia('(display-mode: standalone)').addEventListener('change', checkPWAMode)
+        window.matchMedia('(display-mode: minimal-ui)').addEventListener('change', checkPWAMode)
+    }
 
     window.addEventListener('resize', handleResize)
 

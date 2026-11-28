@@ -24,19 +24,19 @@ The new package gets into the workspace automatically (`packages/*` in `pnpm-wor
 
 The dependencies are taken from [`packages/frontend/package.json`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json):
 
-| Purpose            | Package                                                          |
-| ------------------ | ---------------------------------------------------------------- |
-| UI framework       | `vue` 3.5, `@vueuse/core`                                        |
-| Build / dev        | `vite` 7, `@vitejs/plugin-vue`, `vite-plugin-vue-devtools`       |
-| State              | `pinia`                                                          |
-| Routing            | `vue-router` 5                                                   |
-| i18n               | `vue-i18n` 11                                                    |
-| Error monitoring   | `@sentry/vue`                                                    |
-| PWA install prompt | `@khmyznikov/pwa-install`                                        |
-| Other              | `mitt` (event bus), `dompurify`, `vue-advanced-cropper` (avatar) |
-| Shared contracts   | `shared` (`workspace:*`)                                         |
-| Tests              | `vitest`, `@vue/test-utils`, `jsdom`, `@playwright/test`         |
-| Types              | `typescript` 6.0.3, `vue-tsc`                                    |
+| Purpose            | Package                                                    |
+| ------------------ | ---------------------------------------------------------- |
+| UI framework       | `vue` 3.5, `@vueuse/core`                                  |
+| Build / dev        | `vite` 7, `@vitejs/plugin-vue`, `vite-plugin-vue-devtools` |
+| State              | `pinia`                                                    |
+| Routing            | `vue-router` 5                                             |
+| i18n               | `vue-i18n` 11                                              |
+| Error monitoring   | `@sentry/vue`                                              |
+| PWA install prompt | `@khmyznikov/pwa-install`                                  |
+| Other              | `mitt` (event bus), `vue-advanced-cropper` (avatar)        |
+| Shared contracts   | `shared` (`workspace:*`)                                   |
+| Tests              | `vitest`, `@vue/test-utils`, `jsdom`, `@playwright/test`   |
+| Types              | `typescript` 6.0.3, `vue-tsc`                              |
 
 ## Dev server and proxy
 
@@ -78,7 +78,7 @@ The overall structure of the monorepo: [/en/guide/project-structure](/en/guide/p
 
 ### Router and guard
 
-Routes have `meta` (`requiresAuth`, `requiresStaff`, `permission`, `hideHeader`, `authModal` and so on, the types are extended in `src/env.d.ts`). For protected routes `router.beforeEach` waits for `waitForApp()` from the `user` store, i.e. for `initializeApp` to finish. Public pages (sign-in, email verification, password reset) do not wait for initialization. Without a user the guard redirects to `/login?redirect=<path>`. After sign-in `redirect` is used only if it is a path inside the app (`/…`, without `//`, backslashes and control characters, [`safe-redirect.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/safe-redirect.ts)); otherwise the user lands on `/account`. The admin area (`requiresStaff`) is open to a role with at least one permission; its pages have `meta.permission`. [`adminRedirect`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/admin/admin-pages.ts) redirects a role without permissions to `/account`, and `/admin` itself and a page the role may not see to the first page it may see; the menu is built from the same `ADMIN_PAGES` list. The `user` store provides `can(permission)` and `isStaff()`. The role in a tab follows the server through [`useAccessSync`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAccessSync.ts): the `access_changed` event from the WebSocket and a re-read of `GET /account/access` on `ws_ready` and when the tab is shown again; after a role change the current route is checked again. The subscription to the admin channel is managed by [`useAdminChannel`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAdminChannel.ts), see [Roles and capabilities](/en/reference/roles-capabilities).
+Routes have `meta` (`requiresAuth`, `requiresStaff`, `permission`, `public`, `scrollable`, `hideHeader`, `authModal` and so on, the types are extended in `src/env.d.ts`). `public` marks the pages from which `App.vue` does not send an anonymous visitor to `/login`; the address is checked by the route it resolves to ([`isPublicAddress`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/route-path.ts)), so `/Reset-Password/` is public too. An unknown address leads to the public 404 page (the `/:pathMatch(.*)*` route); the server still answers it with the SPA shell and status 200. `scrollable` marks the pages that scroll themselves (the legal ones). For protected routes `router.beforeEach` waits for `waitForApp()` from the `user` store, i.e. for `initializeApp` to finish. Public pages (sign-in, email verification, password reset) do not wait for initialization. Without a user the guard redirects to `/login?redirect=<path>`. After sign-in `redirect` is used only if it is a path inside the app (`/…`, without `//`, backslashes and control characters, [`safe-redirect.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/safe-redirect.ts)); otherwise the user lands on `/account`. The admin area (`requiresStaff`) is open to a role with at least one permission; its pages have `meta.permission`. [`adminRedirect`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/admin/admin-pages.ts) redirects a role without permissions to `/account`, and `/admin` itself and a page the role may not see to the first page it may see; the menu is built from the same `ADMIN_PAGES` list. The `user` store provides `can(permission)` and `isStaff()`. The role in a tab follows the server through [`useAccessSync`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAccessSync.ts): the `access_changed` event from the WebSocket and a re-read of `GET /account/access` on `ws_ready` and when the tab is shown again; after a role change the current route is checked again. The subscription to the admin channel is managed by [`useAdminChannel`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAdminChannel.ts), see [Roles and capabilities](/en/reference/roles-capabilities).
 
 ### Lazy pages and recovery after a deploy
 

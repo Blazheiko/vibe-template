@@ -234,6 +234,12 @@ const pl: typeof en = {
         },
     },
 
+    notFound: {
+        title: 'Nie znaleziono strony',
+        text: 'Pod tym adresem nie ma strony.',
+        home: 'Przejdź do strony głównej',
+    },
+
     update: {
         title: 'Dostępna aktualizacja',
         subtitle: 'Odśwież stronę, aby korzystać z najnowszej wersji.',

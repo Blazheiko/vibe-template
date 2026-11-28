@@ -2,7 +2,7 @@
 // Главный компонент приложения
 import { onMounted, ref, computed, onBeforeUnmount, watch } from 'vue'
 import { takePostSignInTarget } from '@/utils/post-sign-in-target'
-import { normalizeRoutePath } from '@/utils/route-path'
+import { isPublicAddress } from '@/utils/route-path'
 import { safeRedirectTarget } from '@/utils/safe-redirect'
 import { useI18n } from 'vue-i18n'
 import { usePushStore } from '@/stores/push'
@@ -77,11 +77,10 @@ const onReauthorize = async () => {
 }
 
 // Пропсы для глобального хедера из meta маршрута
-const headerTitle = computed(() => route.meta.title ?? '')
 const headerShowBack = computed(() => Boolean(route.meta.showBack))
 
-const SCROLLABLE_ROUTES = new Set(['/privacy-policy', '/terms', '/cookies', '/ai-policy'])
-const isScrollablePage = computed(() => SCROLLABLE_ROUTES.has(route.path))
+// feat-284: by the route's meta, not a list of paths kept next to the router.
+const isScrollablePage = computed(() => route.meta.scrollable === true)
 
 // Обработчик изменения размера окна
 // const handleResize = () => {
@@ -138,28 +137,15 @@ onBeforeUnmount(() => {
 
 // Обработка broadcast событий теперь происходит в useBroadcastHandler composable
 
-const PUBLIC_PATHS = new Set([
-    '/',
-    '/login',
-    '/register',
-    '/verify-email',
-    '/reset-password',
-    '/oauth/link/confirm',
-    '/about',
-    '/privacy-policy',
-    '/terms',
-    '/cookies',
-    '/ai-policy',
-])
-
 const initializeApp = async () => {
     try {
         const { data, error } = await mainApi.init()
         const url = window.location.href
         const routePath = new URL(url).pathname
-        // feat-211: by the normalized path. `/Reset-Password/` is the public reset page too;
-        // compared by the exact spelling it was taken for a private one and sent to /login.
-        const isPublicPath = PUBLIC_PATHS.has(normalizeRoutePath(routePath))
+        // feat-284: the route the address resolves to says whether it is public (meta.public),
+        // an unknown address included (the catch-all page). feat-211: through the normalized
+        // path, so `/Reset-Password/` resolves to the public reset page.
+        const isPublicPath = isPublicAddress(router, routePath)
 
         if (error) {
             console.error('Error in initialization:', error)
@@ -221,7 +207,6 @@ const initializeApp = async () => {
         <template v-else>
             <AppHeader
                 v-if="userStore.user && !route.meta.hideHeader"
-                :title="headerTitle"
                 :show-back="headerShowBack"
             />
             <router-view />

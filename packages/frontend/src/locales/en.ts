@@ -225,6 +225,12 @@ export default {
         },
     },
 
+    notFound: {
+        title: 'Page not found',
+        text: 'There is no page at this address.',
+        home: 'Go to the home page',
+    },
+
     update: {
         title: 'Update available',
         subtitle: 'Refresh to use the latest version.',
