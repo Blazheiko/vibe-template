@@ -2771,8 +2771,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-lazy-routes",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #910 (merge 05763825), plan #908, start #909, review #911. Every route except Login is a lazy chunk and AvatarEditorModal loads on open; cold /login for the heaviest locale (uk) 340 156 -> 286 846 gzip bytes (-15.7 %), guarded by check-cold-start-budget.mjs in make check (budget 293 000). preload-recovery.ts: router.onError reloads once to to.fullPath (loop guard in sessionStorage keyed by path + build), waits for online when offline (dropped if the user navigated elsewhere), ChunkLoadNotice with a manual reload when the reload did not help or storage is unavailable, Sentry only for the give-up; vite:preloadError prevents default only when it reloads (Vite resolves a prevented import with undefined). skipWaiting() kept on purpose (documented). Evidence: make check exit 0 (frontend 1049 tests, backend 3989); test:e2e 134 passed; e2e-security stale-chunk 4 passed x3 and service-worker passed; test:e2e:stale-build (real builds A -> B, backend restart, active SW) passed; docs:build + docs:verify passed; CI quality, e2e, e2e-live, build green on 363ac9fb (https://github.com/Blazheiko/vibe-template/actions/runs/46149308791). Pre-existing, not touched: e2e-security csrf.spec.ts:124 fails on main cf70b43d too (suite not in CI)."
         },
         {
             "id": "feat-279",
@@ -2781,7 +2781,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-header-keyboard",
             "dependencies": [],
-            "status": "not-started",
+            "status": "review",
             "evidence": ""
         },
         {
@@ -2863,6 +2863,16 @@
             "dependencies": ["feat-285"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-288",
+            "name": "e2e-live: passkey button step without a presence race",
+            "description": "passkeys.spec.ts:49, the button step, toggled the virtual authenticator's user presence on (WebAuthn.setAutomaticPresenceSimulation) only after the click; a get() that started before that never resolves, so the test passed only when the toggle won the race (failed on #913 and #914 after feat-278 changed the timings). The step now starts the autofill ceremony with presence off (it waits), waits for its options, turns presence on and then clicks the button, which replaces the waiting ceremony: the case the step was meant to cover. Test only.",
+            "owner": "Blazheiko",
+            "branch": "fix/e2e-live-passkey-button",
+            "dependencies": [],
+            "status": "done",
+            "evidence": "PR #917 (merge 50bbf7c9), entry + start #916, review #918. Cause: WebAuthn.setAutomaticPresenceSimulation decides the presence test of requests that start after it; the button step turned presence on after the click, so a get() already started under presence off never resolved (CI trace of #913: passkey/options, no passkey/verify). The step now lets the autofill ceremony wait under presence off, turns presence on, then the button replaces it. e2e-live green on #917 three times: https://github.com/Blazheiko/vibe-template/actions/runs/46155760133 (attempts 1 and 2) and https://github.com/Blazheiko/vibe-template/actions/runs/46157437976 (after merging main). Not run locally: the local e2e-live database is from an older schema."
         }
     ]
 }
