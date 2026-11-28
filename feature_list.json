@@ -2791,8 +2791,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-sentry-lazy",
             "dependencies": ["feat-278"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #922 (merge 430fbcc4), start #921, review #923. @sentry/vue is a dynamic import behind sentry-service.ts: cold /login (uk) 286 846 -> 184 992 gzip bytes (-35.5 %), Sentry forbidden in the cold start, budget 189 000. With Sentry on, main.ts awaits sentry.init before app.use(router) and the mount: the first pageload is named by its route (auto.pageload.vue; awaiting after app.use(router) gave a browser span named by the URL, caught by the new test) and first-mount errors reach the SDK; calls and window errors while it loads wait in a bounded buffer (PENDING_LIMIT 50); a failed load turns Sentry off. The preload recovery of feat-278 is registered before the first navigation too. With Sentry on, /login loads ~328 KB gzip (SDK chunk ~151 KB), first render 284 ms locally (not limited by make check, by decision). Evidence: make check exit 0 (frontend 1056 tests); test:e2e 141 passed (sentry project 9, incl. early-errors, first-navigation-trace; mock sentry-off); e2e-security stale-chunk + service-worker, test:e2e:stale-build passed; docs:build + docs:verify passed; CI quality, e2e, e2e-live, build green (https://github.com/Blazheiko/vibe-template/actions/runs/46163473451)."
         },
         {
             "id": "feat-281",
