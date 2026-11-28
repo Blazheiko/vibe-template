@@ -24,19 +24,19 @@ build, щоб їх підхопили pnpm -r typecheck і pnpm -r test.
 
 Залежності взято з [`packages/frontend/package.json`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json):
 
-| Призначення        | Пакет                                                            |
-| ------------------ | ---------------------------------------------------------------- |
-| UI-фреймворк       | `vue` 3.5, `@vueuse/core`                                        |
-| Збірка / dev       | `vite` 7, `@vitejs/plugin-vue`, `vite-plugin-vue-devtools`       |
-| Стан               | `pinia`                                                          |
-| Роутинг            | `vue-router` 5                                                   |
-| i18n               | `vue-i18n` 11                                                    |
-| Моніторинг помилок | `@sentry/vue`                                                    |
-| PWA install prompt | `@khmyznikov/pwa-install`                                        |
-| Інше               | `mitt` (event bus), `dompurify`, `vue-advanced-cropper` (аватар) |
-| Спільні контракти  | `shared` (`workspace:*`)                                         |
-| Тести              | `vitest`, `@vue/test-utils`, `jsdom`, `@playwright/test`         |
-| Типи               | `typescript` 6.0.3, `vue-tsc`                                    |
+| Призначення        | Пакет                                                      |
+| ------------------ | ---------------------------------------------------------- |
+| UI-фреймворк       | `vue` 3.5, `@vueuse/core`                                  |
+| Збірка / dev       | `vite` 7, `@vitejs/plugin-vue`, `vite-plugin-vue-devtools` |
+| Стан               | `pinia`                                                    |
+| Роутинг            | `vue-router` 5                                             |
+| i18n               | `vue-i18n` 11                                              |
+| Моніторинг помилок | `@sentry/vue`                                              |
+| PWA install prompt | `@khmyznikov/pwa-install`                                  |
+| Інше               | `mitt` (event bus), `vue-advanced-cropper` (аватар)        |
+| Спільні контракти  | `shared` (`workspace:*`)                                   |
+| Тести              | `vitest`, `@vue/test-utils`, `jsdom`, `@playwright/test`   |
+| Типи               | `typescript` 6.0.3, `vue-tsc`                              |
 
 ## Dev-сервер і проксі
 
@@ -78,7 +78,7 @@ build, щоб їх підхопили pnpm -r typecheck і pnpm -r test.
 
 ### Роутер і guard
 
-У маршрутах є `meta` (`requiresAuth`, `requiresStaff`, `permission`, `hideHeader`, `authModal` тощо, типи розширено в `src/env.d.ts`). `router.beforeEach` для захищених маршрутів чекає `waitForApp()` зі стору `user`, тобто завершення `initializeApp`. Публічні сторінки (вхід, верифікація email, скидання пароля) не чекають ініціалізації. Без користувача guard перенаправляє на `/login?redirect=<шлях>`. Після входу `redirect` береться лише якщо це шлях усередині застосунку (`/…`, без `//`, зворотних слешів і керувальних символів, [`safe-redirect.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/safe-redirect.ts)); інакше користувач потрапляє на `/account`. Адмінка (`requiresStaff`) відкрита ролі з хоча б одним дозволом; її сторінки мають `meta.permission`. [`adminRedirect`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/admin/admin-pages.ts) перенаправляє роль без дозволів на `/account`, а `/admin` і недоступну сторінку — на першу доступну; меню будується з того самого списку `ADMIN_PAGES`. Стор `user` дає `can(permission)` і `isStaff()`. Роль у вкладці стежить за сервером через [`useAccessSync`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAccessSync.ts): подія `access_changed` з WebSocket і повторне читання `GET /account/access` на `ws_ready` і при поверненні на вкладку; після зміни ролі поточний маршрут перевіряється знову. Підпискою на адмін-канал керує [`useAdminChannel`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAdminChannel.ts), див. [Ролі та можливості](/reference/roles-capabilities).
+У маршрутах є `meta` (`requiresAuth`, `requiresStaff`, `permission`, `public`, `scrollable`, `hideHeader`, `authModal` тощо, типи розширено в `src/env.d.ts`). `public` позначає сторінки, з яких `App.vue` не перенаправляє анонімного відвідувача на `/login`; адреса перевіряється через маршрут, на який вона розв'язується ([`isPublicAddress`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/route-path.ts)), тож `/Reset-Password/` теж публічна. Невідома адреса веде на публічну сторінку 404 (маршрут `/:pathMatch(.*)*`); сервер при цьому відповідає оболонкою SPA зі статусом 200. `scrollable` — сторінки з власним скролом (юридичні). `router.beforeEach` для захищених маршрутів чекає `waitForApp()` зі стору `user`, тобто завершення `initializeApp`. Публічні сторінки (вхід, верифікація email, скидання пароля) не чекають ініціалізації. Без користувача guard перенаправляє на `/login?redirect=<шлях>`. Після входу `redirect` береться лише якщо це шлях усередині застосунку (`/…`, без `//`, зворотних слешів і керувальних символів, [`safe-redirect.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/safe-redirect.ts)); інакше користувач потрапляє на `/account`. Адмінка (`requiresStaff`) відкрита ролі з хоча б одним дозволом; її сторінки мають `meta.permission`. [`adminRedirect`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/admin/admin-pages.ts) перенаправляє роль без дозволів на `/account`, а `/admin` і недоступну сторінку — на першу доступну; меню будується з того самого списку `ADMIN_PAGES`. Стор `user` дає `can(permission)` і `isStaff()`. Роль у вкладці стежить за сервером через [`useAccessSync`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAccessSync.ts): подія `access_changed` з WebSocket і повторне читання `GET /account/access` на `ws_ready` і при поверненні на вкладку; після зміни ролі поточний маршрут перевіряється знову. Підпискою на адмін-канал керує [`useAdminChannel`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAdminChannel.ts), див. [Ролі та можливості](/reference/roles-capabilities).
 
 ### Ліниві сторінки і відновлення після деплою
 

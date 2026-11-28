@@ -10,7 +10,10 @@ declare module '*.vue' {
 declare module 'vue-router' {
     interface RouteMeta {
         requiresAuth?: boolean
-        title?: string
+        /** feat-284: open without a session; App.vue sends nobody from it to /login. */
+        public?: boolean
+        /** feat-284: the page scrolls itself (html and body are fixed). */
+        scrollable?: boolean
         hideHeader?: boolean
         authModal?: 'login' | 'register'
         /** feat-240: the admin area, for a role with at least one admin permission. */

@@ -174,7 +174,7 @@ describe('redirectWithoutUrlToken', () => {
                 { path: '/account', component: Page },
             ],
         })
-        router.beforeEach((to) => redirectWithoutUrlToken(to) as never)
+        router.beforeEach((to) => redirectWithoutUrlToken(to))
         return router
     }
 

@@ -15,37 +15,38 @@ const routes: RouteRecordRaw[] = [
         path: '/',
         name: 'Home',
         component: Login,
+        meta: { public: true },
     },
     {
         path: '/login',
         name: 'Login',
         component: Login,
-        meta: { authModal: 'login' },
+        meta: { public: true, authModal: 'login' },
     },
     {
         path: '/register',
         name: 'Register',
         component: Login,
-        meta: { authModal: 'register' },
+        meta: { public: true, authModal: 'register' },
     },
     {
         path: '/verify-email',
         name: 'VerifyEmail',
         component: () => import('@/views/VerifyEmailView.vue'),
-        meta: { hideHeader: true },
+        meta: { public: true, hideHeader: true },
     },
     {
         // feat-097: the mailed link that confirms an OAuth sign-in into an existing account.
         path: '/oauth/link/confirm',
         name: 'OAuthLinkConfirm',
         component: () => import('@/views/OAuthLinkConfirmView.vue'),
-        meta: { hideHeader: true },
+        meta: { public: true, hideHeader: true },
     },
     {
         path: '/reset-password',
         name: 'ResetPassword',
         component: () => import('@/views/ResetPasswordView.vue'),
-        meta: { hideHeader: true },
+        meta: { public: true, hideHeader: true },
     },
     {
         path: '/support',
@@ -53,7 +54,6 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/SupportView.vue'),
         meta: {
             requiresAuth: true,
-            title: 'Support',
             showBack: true,
         },
     },
@@ -63,7 +63,6 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/UserAccount.vue'),
         meta: {
             requiresAuth: true,
-            title: 'Account Settings',
             showBack: true,
         },
     },
@@ -72,42 +71,43 @@ const routes: RouteRecordRaw[] = [
         path: '/notifications',
         name: 'Notifications',
         component: () => import('@/views/NotificationsView.vue'),
-        meta: { requiresAuth: true, title: 'Notifications', showBack: true },
+        meta: { requiresAuth: true, showBack: true },
     },
     {
         path: '/notifications/:id/open',
         name: 'NotificationOpen',
         component: () => import('@/views/NotificationOpenView.vue'),
-        meta: { requiresAuth: true, title: 'Notifications' },
+        meta: { requiresAuth: true },
     },
     {
         path: '/about',
         name: 'About',
         component: () => import('@/views/ManifestoSocial.vue'),
+        meta: { public: true },
     },
     {
         path: '/privacy-policy',
         name: 'PrivacyPolicy',
         component: () => import('@/views/PrivacyPolicy.vue'),
-        meta: { title: 'Privacy Policy', hideHeader: true },
+        meta: { public: true, scrollable: true, hideHeader: true },
     },
     {
         path: '/terms',
         name: 'TermsAndConditions',
         component: () => import('@/views/TermsAndConditions.vue'),
-        meta: { title: 'Terms and Conditions', hideHeader: true },
+        meta: { public: true, scrollable: true, hideHeader: true },
     },
     {
         path: '/cookies',
         name: 'CookiesPolicy',
         component: () => import('@/views/CookiesPolicy.vue'),
-        meta: { title: 'Cookies Policy', hideHeader: true },
+        meta: { public: true, scrollable: true, hideHeader: true },
     },
     {
         path: '/ai-policy',
         name: 'AiPolicy',
         component: () => import('@/views/AiPolicy.vue'),
-        meta: { title: 'AI & Content Policy', hideHeader: true },
+        meta: { public: true, scrollable: true, hideHeader: true },
     },
     {
         path: '/admin',
@@ -147,6 +147,14 @@ const routes: RouteRecordRaw[] = [
             },
         ],
     },
+    {
+        // feat-284: an address no route has. Public, so App.vue does not send an anonymous
+        // visitor from it to /login; the server still answers the SPA shell with 200.
+        path: '/:pathMatch(.*)*',
+        name: 'NotFound',
+        component: () => import('@/views/NotFoundView.vue'),
+        meta: { public: true, hideHeader: true },
+    },
 ]
 
 const router = createRouter({
@@ -162,11 +170,11 @@ router.afterEach((to) => {
 // feat-205: the one-time token of a mailed link does not stay in the address. main.ts takes it
 // out before the first navigation (strip-url-token.ts); this guard does the same for a
 // navigation that carries one inside the application. The page reads it with readUrlToken.
-router.beforeEach((to) => redirectWithoutUrlToken(to) as never)
+router.beforeEach((to) => redirectWithoutUrlToken(to))
 
 // Ждём initializeApp только для защищённых маршрутов, чтобы публичные token-flow
 // страницы не зависали до инициализации auth.
-router.beforeEach(async (to, _from, next) => {
+router.beforeEach(async (to) => {
     const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
     const requiresStaff = to.matched.some((record) => record.meta.requiresStaff)
     const requiresAppReady = requiresAuth || requiresStaff
@@ -180,8 +188,9 @@ router.beforeEach(async (to, _from, next) => {
 
     if (requiresAuth && !isAuthenticated) {
         const redirect = to.fullPath !== '/' ? to.fullPath : undefined
-        next(redirect !== undefined ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login')
-    } else if (requiresStaff) {
+        return redirect !== undefined ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login'
+    }
+    if (requiresStaff) {
         // feat-240 (Р10): a page the role may not see goes to the first one it may; feat-247: a
         // session refused for the staff MFA rule goes to the account's security section.
         const redirect = adminRedirect(
@@ -190,11 +199,9 @@ router.beforeEach(async (to, _from, next) => {
             userStore.user?.role,
             userStore.staffMfaRefusal,
         )
-        if (redirect !== null) next(redirect)
-        else next()
-    } else {
-        next()
+        if (redirect !== null) return redirect
     }
+    return true
 })
 
 export default router
