@@ -2821,7 +2821,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-native-dialogs",
             "dependencies": ["feat-279"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
