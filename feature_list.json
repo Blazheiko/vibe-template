@@ -2871,8 +2871,8 @@
             "owner": "Blazheiko",
             "branch": "fix/e2e-live-passkey-button",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #917 (merge 50bbf7c9), entry + start #916, review #918. Cause: WebAuthn.setAutomaticPresenceSimulation decides the presence test of requests that start after it; the button step turned presence on after the click, so a get() already started under presence off never resolved (CI trace of #913: passkey/options, no passkey/verify). The step now lets the autofill ceremony wait under presence off, turns presence on, then the button replaces it. e2e-live green on #917 three times: https://github.com/Blazheiko/vibe-template/actions/runs/46155760133 (attempts 1 and 2) and https://github.com/Blazheiko/vibe-template/actions/runs/46157437976 (after merging main). Not run locally: the local e2e-live database is from an older schema."
         }
     ]
 }
