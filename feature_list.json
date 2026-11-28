@@ -2831,7 +2831,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-router-meta-404",
             "dependencies": ["feat-278", "feat-279"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
