@@ -1,0 +1,63 @@
+import type { Page } from '@playwright/test'
+
+import { expect, test, type Api } from '../e2e/mock/support.js'
+
+// feat-282 (T22): the key screens in light and dark, on a desktop and a phone, against faked
+// answers (the mock fixture). See playwright.visual.config.ts for how and when to run it.
+
+const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'admin' }
+
+const VIEWPORTS = {
+    desktop: { width: 1280, height: 800 },
+    phone: { width: 390, height: 844 },
+} as const
+
+async function prepare(page: Page, api: Api, signedIn: boolean): Promise<void> {
+    // The system font, not Inter from Google Fonts: the same pixels on every run.
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort())
+    api.ignoreOtherRequests()
+    api.setSession(signedIn ? USER : null)
+    await api.answer('auth/sign-in-methods', 200, {
+        status: 'success',
+        hasPassword: true,
+        methods: [],
+    })
+    await api.answer('notifications**', 200, {
+        status: 'success',
+        items: [],
+        next: null,
+        unreadCount: 0,
+    })
+}
+
+const SCREENS: { name: string; path: string; signedIn: boolean; menu?: boolean }[] = [
+    { name: 'login', path: '/login', signedIn: false },
+    { name: 'home', path: '/', signedIn: false },
+    { name: 'account', path: '/account', signedIn: true },
+    { name: 'support', path: '/support', signedIn: true },
+    { name: 'admin-users', path: '/admin/users', signedIn: true },
+    { name: 'admin-audit', path: '/admin/audit-log', signedIn: true },
+    { name: 'menu', path: '/notifications', signedIn: true, menu: true },
+]
+
+for (const scheme of ['light', 'dark'] as const) {
+    for (const [device, viewport] of Object.entries(VIEWPORTS)) {
+        test.describe(`${scheme}, ${device}`, () => {
+            test.use({ colorScheme: scheme, viewport, locale: 'en-GB' })
+
+            for (const screen of SCREENS) {
+                test(screen.name, async ({ page, api }) => {
+                    await prepare(page, api, screen.signedIn)
+                    await page.goto(screen.path)
+                    await page.waitForLoadState('networkidle')
+                    if (screen.menu === true) {
+                        await page.getByRole('button', { name: 'Open menu' }).click()
+                    }
+                    await expect(page).toHaveScreenshot(`${screen.name}-${scheme}-${device}.png`, {
+                        fullPage: true,
+                    })
+                })
+            }
+        })
+    }
+}
