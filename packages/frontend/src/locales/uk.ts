@@ -227,6 +227,12 @@ const uk: typeof en = {
         },
     },
 
+    adminKb: {
+        deleteTitle: 'Видалити статтю?',
+        deleteText: '«{title}» буде видалено з бази знань.',
+        deleteConfirm: 'Видалити',
+    },
+
     update: {
         title: 'Доступне оновлення',
         subtitle: 'Оновіть сторінку, щоб користуватися останньою версією.',

@@ -225,6 +225,12 @@ export default {
         },
     },
 
+    adminKb: {
+        deleteTitle: 'Delete the article?',
+        deleteText: '"{title}" will be deleted from the knowledge base.',
+        deleteConfirm: 'Delete',
+    },
+
     update: {
         title: 'Update available',
         subtitle: 'Refresh to use the latest version.',

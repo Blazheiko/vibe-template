@@ -1,0 +1,55 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import ConfirmDialog from '../ConfirmDialog.vue'
+
+// feat-283: `busy` while the confirmed action runs, and the look of the confirm button.
+
+const props = { title: 'Delete?', text: 'It goes.', confirmLabel: 'Delete', cancelLabel: 'Cancel' }
+const mounted: { unmount: () => void }[] = []
+
+const pressEscape = async (): Promise<void> => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+}
+
+function open(extra: Record<string, unknown> = {}) {
+    const wrapper = mount(ConfirmDialog, { props: { ...props, ...extra }, attachTo: document.body })
+    mounted.push(wrapper)
+    return wrapper
+}
+
+describe('ConfirmDialog', () => {
+    afterEach(() => {
+        while (mounted.length > 0) mounted.pop()?.unmount()
+    })
+
+    it('without busy: Escape and the backdrop cancel, as before; danger is the default look', async () => {
+        const wrapper = open()
+        expect(wrapper.get('[data-testid="confirm-accept"]').classes()).toContain('danger-button')
+        await pressEscape()
+        await wrapper.get('.confirm-overlay').trigger('click')
+        expect(wrapper.emitted('cancel')).toHaveLength(2)
+    })
+
+    it('busy: both buttons are off, Escape and the backdrop do nothing', async () => {
+        const wrapper = open({ busy: true })
+        expect(wrapper.get('[data-testid="confirm-accept"]').attributes()).toHaveProperty(
+            'disabled',
+        )
+        expect(wrapper.get('[data-testid="confirm-cancel"]').attributes()).toHaveProperty(
+            'disabled',
+        )
+        expect(wrapper.get('[role="alertdialog"]').attributes('aria-busy')).toBe('true')
+        await pressEscape()
+        await wrapper.get('.confirm-overlay').trigger('click')
+        expect(wrapper.emitted('cancel')).toBeUndefined()
+    })
+
+    it('variant primary changes the confirm button', () => {
+        const wrapper = open({ variant: 'primary' })
+        const accept = wrapper.get('[data-testid="confirm-accept"]')
+        expect(accept.classes()).toContain('primary-button')
+        expect(accept.classes()).not.toContain('danger-button')
+    })
+})

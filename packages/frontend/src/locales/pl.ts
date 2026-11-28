@@ -234,6 +234,12 @@ const pl: typeof en = {
         },
     },
 
+    adminKb: {
+        deleteTitle: 'Usunąć artykuł?',
+        deleteText: '„{title}” zostanie usunięty z bazy wiedzy.',
+        deleteConfirm: 'Usuń',
+    },
+
     update: {
         title: 'Dostępna aktualizacja',
         subtitle: 'Odśwież stronę, aby korzystać z najnowszej wersji.',
