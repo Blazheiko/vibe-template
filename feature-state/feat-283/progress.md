@@ -15,7 +15,7 @@ All tasks T27–T31 done; ready for review.
 
 ## Evidence of Completion
 
-- `make check`: exit 0 (frontend 1059 tests). `AdminKnowledgeBaseView.spec.ts` mounts with i18n and confirms in the dialog instead of stubbing `window.confirm`.
+- `make check`: exit 0 before merging `main` (frontend 1059 tests). After merging `main` (feat-284; the `adminKb`/`notFound` locale sections conflicted, both kept): frontend 1081 passed; a backend uWS timing test failed in two runs (a different one each time: upload limits, onWritable backpressure) while another project's lint kept the machine at load 35–53; each passes alone. This feature touches no backend code; CI is the evidence for it. `AdminKnowledgeBaseView.spec.ts` mounts with i18n and confirms in the dialog instead of stubbing `window.confirm`.
 - New tests: `ConfirmDialog.spec.ts` (3: default as before, `busy`, `variant`); `e2e/mock/admin-knowledge-base.spec.ts` (new: Escape cancels with the focus on Cancel; a confirmed delete sends one DELETE and the dialog waits, Escape ignored, while it runs); `e2e/mock/logout-kept.spec.ts` (503 `logout_retry` on all 4 tries → status, still on the page; then a successful sign-out → `/login`); `account-profile.spec.ts` + the avatar errors.
 - `pnpm --filter frontend test:e2e`: 145 passed.
 
