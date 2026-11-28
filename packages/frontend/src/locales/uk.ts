@@ -227,6 +227,12 @@ const uk: typeof en = {
         },
     },
 
+    adminKb: {
+        deleteTitle: 'Видалити статтю?',
+        deleteText: '«{title}» буде видалено з бази знань.',
+        deleteConfirm: 'Видалити',
+    },
+
     notFound: {
         title: 'Сторінку не знайдено',
         text: 'За цією адресою сторінки немає.',

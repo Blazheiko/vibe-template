@@ -233,6 +233,15 @@ export default defineConfigWithVueTs(
         },
     },
     {
+        // feat-283: window.alert/confirm/prompt block the page and cannot be styled or tested;
+        // the app answers next to the field, in a status, or with ConfirmDialog.
+        files: ['src/**/*.{ts,mts,tsx,vue}'],
+        ignores: ['src/**/__tests__/**'],
+        rules: {
+            'no-alert': 'error',
+        },
+    },
+    {
         files: ['src/types/i18n.d.ts'],
         rules: {
             '@typescript-eslint/no-empty-object-type': 'off',

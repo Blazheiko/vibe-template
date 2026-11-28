@@ -234,6 +234,12 @@ const pl: typeof en = {
         },
     },
 
+    adminKb: {
+        deleteTitle: 'Usunąć artykuł?',
+        deleteText: '„{title}” zostanie usunięty z bazy wiedzy.',
+        deleteConfirm: 'Usuń',
+    },
+
     notFound: {
         title: 'Nie znaleziono strony',
         text: 'Pod tym adresem nie ma strony.',

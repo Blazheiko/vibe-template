@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { withReauth } from '@/composables/useReauth'
-import { computed, defineAsyncComponent, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import {
+    computed,
+    defineAsyncComponent,
+    nextTick,
+    onMounted,
+    reactive,
+    ref,
+    useId,
+    watch,
+} from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/stores/user'
@@ -230,6 +239,10 @@ const pushStatusMessage = ref('')
 const isTestingPush = ref(false)
 const testPushResult = ref('')
 
+// feat-283: a rejected file is explained next to the avatar, not in a blocking alert.
+const avatarError = ref('')
+const avatarErrorId = useId()
+
 function openFileInput(): void {
     fileInput.value?.click()
 }
@@ -239,13 +252,16 @@ function handleFileSelect(event: Event): void {
     const file = input.files?.[0]
     if (!file) return
 
+    avatarError.value = ''
     if (file.size > 10 * 1024 * 1024) {
-        window.alert(t('account.avatar.errorFileSize'))
+        avatarError.value = t('account.avatar.errorFileSize')
+        input.value = ''
         return
     }
 
     if (!file.type.startsWith('image/')) {
-        window.alert(t('account.avatar.errorFileType'))
+        avatarError.value = t('account.avatar.errorFileType')
+        input.value = ''
         return
     }
 
@@ -653,7 +669,12 @@ watch(
     </div>
     <div v-else class="account-page">
         <section class="panel profile-panel">
-            <button class="avatar-button" type="button" @click="openFileInput">
+            <button
+                class="avatar-button"
+                type="button"
+                :aria-describedby="avatarError ? avatarErrorId : undefined"
+                @click="openFileInput"
+            >
                 <img v-if="avatarUrl" :src="avatarUrl" alt="Avatar" class="avatar-image" />
                 <span v-else class="avatar-fallback">{{ user?.name?.charAt(0) || 'U' }}</span>
             </button>
@@ -664,6 +685,15 @@ watch(
                 class="file-input-hidden"
                 @change="handleFileSelect"
             />
+            <p
+                v-if="avatarError"
+                :id="avatarErrorId"
+                class="field-error avatar-error"
+                role="alert"
+                data-testid="avatar-error"
+            >
+                {{ avatarError }}
+            </p>
             <div class="profile-copy">
                 <h1>{{ user?.name || 'Account' }}</h1>
                 <p>{{ user?.email || user?.phone }}</p>
@@ -1006,8 +1036,16 @@ watch(
 
 .profile-panel {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 16px;
+}
+
+/* feat-283: under the avatar row, across the panel. */
+.avatar-error {
+    order: 10;
+    flex-basis: 100%;
+    margin: 0;
 }
 
 .avatar-button {

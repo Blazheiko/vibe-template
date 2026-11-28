@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Role } from 'shared/access'
+import { createI18n } from 'vue-i18n'
+import en from '@/locales/en'
 
 import { useUserStore } from '@/stores/user'
 import { asEntityId, testUser } from '../../../__tests__/brands'
@@ -36,7 +38,9 @@ const article = {
 
 const mountView = async () => {
     const { default: View } = await import('../AdminKnowledgeBaseView.vue')
-    const wrapper = mount(View)
+    // feat-283: the delete confirmation is ConfirmDialog, with texts from i18n.
+    const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
+    const wrapper = mount(View, { global: { plugins: [i18n] } })
     await flushPromises()
     return wrapper
 }
@@ -58,10 +62,6 @@ describe('AdminKnowledgeBaseView', () => {
         signIn('admin')
         api.getInitStatus.mockResolvedValue(null)
         api.getAll.mockResolvedValue({ items: [article], total: 1 })
-        vi.stubGlobal(
-            'confirm',
-            vi.fn(() => true),
-        )
     })
 
     it('shows the error of a failed list and does not offer to initialise', async () => {
@@ -98,6 +98,11 @@ describe('AdminKnowledgeBaseView', () => {
 
         await button(wrapper, label).trigger('click')
         await flushPromises()
+        // feat-283: a delete asks first, in the app's own dialog.
+        if (label === 'Delete') {
+            await wrapper.get('[data-testid="confirm-accept"]').trigger('click')
+            await flushPromises()
+        }
 
         expect(wrapper.find('[role="alert"]').text()).toBe(message)
     })

@@ -22,6 +22,9 @@ const isMenuOpen = ref(false)
 
 // Loading state for logout
 const isLoggingOut = ref(false)
+// feat-283 (Р13): the server kept the session through every repeat of the sign-out. The menu
+// stays open with the status, and Logout tries again.
+const logoutKept = ref(false)
 
 // Accordion state — открытая группа ('navigation' | 'account' | 'legal' | null)
 const openGroup = ref<'navigation' | 'account' | 'legal' | null>('navigation')
@@ -110,10 +113,10 @@ const logout = async () => {
 
     try {
         // Р13: the server kept the session through every repeat; the user is still signed in.
-        if (!(await logoutSession())) window.alert(t('auth.logoutUnfinished'))
+        logoutKept.value = !(await logoutSession())
     } finally {
         isLoggingOut.value = false
-        closeMenu()
+        if (!logoutKept.value) closeMenu()
     }
 }
 </script>
@@ -455,6 +458,10 @@ const logout = async () => {
 
             <div class="menu-divider"></div>
 
+            <p v-if="logoutKept" class="logout-status" role="status" data-testid="logout-kept">
+                {{ t('auth.logoutUnfinished') }}
+            </p>
+
             <!-- Logout — всегда внизу -->
             <button
                 type="button"
@@ -643,6 +650,15 @@ const logout = async () => {
     color: var(--accent-color);
     font-weight: 600;
     font-size: calc(14px * var(--app-font-scale, 1));
+}
+
+.logout-status {
+    margin: 4px 12px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--danger-bg, rgba(185, 28, 28, 0.08));
+    color: var(--danger-color);
+    font-size: calc(12px * var(--app-font-scale, 1));
 }
 
 .menu-item.logout-item {

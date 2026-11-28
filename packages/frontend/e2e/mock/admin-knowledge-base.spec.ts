@@ -1,0 +1,63 @@
+import { expect, test } from './support.js'
+
+// feat-283: the knowledge base page asks with the app's ConfirmDialog, not window.confirm().
+// Until now no spec covered this page beyond opening it (admin-roles, admin-staff-mfa).
+
+const ADMIN = { id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' }
+const ARTICLE = {
+    id: 'kb1',
+    title: 'Resetting a password',
+    content: 'Open the sign-in page…',
+    category: 'account',
+    isActive: true,
+    hasScreenshot: false,
+    screenshotKey: null,
+    embeddingIndexed: true,
+    createdAt: '2026-11-20T10:00:00.000Z',
+    updatedAt: '2026-11-20T10:00:00.000Z',
+}
+
+test.describe('knowledge base: delete an article', () => {
+    test.use({ locale: 'en-GB' })
+
+    test.beforeEach(async ({ api, page }) => {
+        api.ignoreOtherRequests()
+        api.setSession(ADMIN)
+        // Registered first, so the more specific answers below take their paths.
+        await api.answer('admin/knowledge-base*', 200, { status: 'ok', data: [ARTICLE], total: 1 })
+        await api.answer('admin/knowledge-base/init-status', 200, { status: 'ok' })
+        await page.goto('/admin/knowledge-base')
+        await expect(page.getByText(ARTICLE.title)).toBeVisible()
+    })
+
+    test('Escape cancels, and the safe action has the focus', async ({ page, api }) => {
+        await page.getByRole('button', { name: 'Delete', exact: true }).click()
+        const dialog = page.getByRole('alertdialog', { name: 'Delete the article?' })
+        await expect(dialog).toContainText(`"${ARTICLE.title}" will be deleted`)
+        await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+
+        await page.keyboard.press('Escape')
+        await expect(dialog).toHaveCount(0)
+        expect(api.callsTo('admin/knowledge-base/kb1')).toHaveLength(0)
+    })
+
+    test('confirming deletes once; the dialog waits while the request runs', async ({
+        page,
+        api,
+    }) => {
+        await api.answer('admin/knowledge-base/kb1', 200, { status: 'ok' }, { delayMs: 800 })
+        await page.getByRole('button', { name: 'Delete', exact: true }).click()
+        const dialog = page.getByRole('alertdialog', { name: 'Delete the article?' })
+        await dialog.getByRole('button', { name: 'Delete' }).click()
+
+        await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeVisible()
+
+        await expect(dialog).toHaveCount(0)
+        const deletes = api
+            .callsTo('admin/knowledge-base/kb1')
+            .filter((call) => call.method === 'DELETE')
+        expect(deletes).toHaveLength(1)
+    })
+})

@@ -225,6 +225,12 @@ export default {
         },
     },
 
+    adminKb: {
+        deleteTitle: 'Delete the article?',
+        deleteText: '"{title}" will be deleted from the knowledge base.',
+        deleteConfirm: 'Delete',
+    },
+
     notFound: {
         title: 'Page not found',
         text: 'There is no page at this address.',

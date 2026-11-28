@@ -323,36 +323,36 @@
 
 ### T27 · Старт фічі
 
-- [ ] Старт фічі.
+- [x] Старт фічі.
 
 ### T28 · `ConfirmDialog` у базі знань
 
-- [ ] Розширити [`ConfirmDialog.vue`](../../packages/frontend/src/components/account/ConfirmDialog.vue). Зараз він приймає лише `title`, `text`, `confirmLabel`, `cancelLabel`; додати:
+- [x] Розширити [`ConfirmDialog.vue`](../../packages/frontend/src/components/account/ConfirmDialog.vue). Зараз він приймає лише `title`, `text`, `confirmLabel`, `cancelLabel`; додати:
     - `variant?: 'primary' | 'danger'` (стиль кнопки підтвердження; за замовчуванням — поточний вигляд);
     - `busy?: boolean`: кнопки неактивні, `Escape` і клік по backdrop ігноруються, кнопка підтвердження показує стан виконання.
-- [ ] Unit `ConfirmDialog.spec.ts`: за `busy` кнопки `disabled`, `Escape` і backdrop не емітять `cancel`; без `busy` — поведінка як зараз; `variant` міняє клас кнопки.
-- [ ] `src/views/admin/AdminKnowledgeBaseView.vue:169`: замінити `confirm(...)` на `ConfirmDialog` (`variant="danger"`, `busy` на час видалення, текст з i18n з назвою статті як параметром).
-- [ ] `ConfirmDialog.vue` поки лишається в `components/account/` — перенесення в спільний шар у `feat-285`.
-- [ ] **Новий** e2e `e2e/mock/admin-knowledge-base.spec.ts` (окремого спеку бази знань немає: `admin-staff-mfa.spec.ts` і `admin-roles.spec.ts` лише відкривають `/admin/knowledge-base`): видалення через діалог, скасування `Escape`, фокус на безпечній дії, кнопки неактивні під час видалення. Цей спек далі використовується в T52.
+- [x] Unit `ConfirmDialog.spec.ts`: за `busy` кнопки `disabled`, `Escape` і backdrop не емітять `cancel`; без `busy` — поведінка як зараз; `variant` міняє клас кнопки.
+- [x] `src/views/admin/AdminKnowledgeBaseView.vue:169`: замінити `confirm(...)` на `ConfirmDialog` (`variant="danger"`, `busy` на час видалення, текст з i18n з назвою статті як параметром).
+- [x] `ConfirmDialog.vue` поки лишається в `components/account/` — перенесення в спільний шар у `feat-285`.
+- [x] **Новий** e2e `e2e/mock/admin-knowledge-base.spec.ts` (окремого спеку бази знань немає: `admin-staff-mfa.spec.ts` і `admin-roles.spec.ts` лише відкривають `/admin/knowledge-base`): видалення через діалог, скасування `Escape`, фокус на безпечній дії, кнопки неактивні під час видалення. Цей спек далі використовується в T52.
 
 ### T29 · Помилка аватара біля поля
 
-- [ ] `src/views/UserAccount.vue:241,246`: замість `window.alert` — повідомлення біля кнопки вибору файлу (`role="alert"` або `aria-describedby` на кнопці), скидається при новому виборі.
-- [ ] e2e `account-profile.spec.ts`: завеликий файл і не-зображення показують повідомлення, модалка редактора не відкривається.
+- [x] `src/views/UserAccount.vue:241,246`: замість `window.alert` — повідомлення біля кнопки вибору файлу (`role="alert"` або `aria-describedby` на кнопці), скидається при новому виборі.
+- [x] e2e `account-profile.spec.ts`: завеликий файл і не-зображення показують повідомлення, модалка редактора не відкривається.
 
 ### T30 · Статус невдалого виходу
 
-- [ ] `src/components/MenuButton.vue:88`: замість `window.alert(t('auth.logoutUnfinished'))` — видимий статус, що сесія досі активна (у меню або хедері, `role="status"`), з можливістю повторити вихід.
-- [ ] e2e (mock), сценарій Р13 з [`useSessionLifecycle.ts`](../../packages/frontend/src/composables/useSessionLifecycle.ts):
+- [x] `src/components/MenuButton.vue:88`: замість `window.alert(t('auth.logoutUnfinished'))` — видимий статус, що сесія досі активна (у меню або хедері, `role="status"`), з можливістю повторити вихід.
+- [x] e2e (mock), сценарій Р13 з [`useSessionLifecycle.ts`](../../packages/frontend/src/composables/useSessionLifecycle.ts):
     - `POST` logout на кожен повтор відповідає `503` з причиною `LOGOUT_RETRY_REASON` (`logout_retry`), доки не вичерпано `LOGOUT_RETRIES`;
     - `logoutSession()` повертає `kept`: статус «сесія досі активна» видно, користувач лишається в застосунку, WebSocket і дані не скинуті;
     - наступна спроба виходу з успішною відповіддю → статус зникає, перехід на `/login`.
-- [ ] Відповідь `unknown` (інша помилка) статус «сесія активна» **не** показує — поведінка як зараз.
-- [ ] `src/App.vue:233`: прибрати коментар-заглушку `<!-- Универсальные toast-уведомления -->` — від глобальних toast свідомо відмовилися.
+- [x] Відповідь `unknown` (інша помилка) статус «сесія активна» **не** показує — поведінка як зараз.
+- [x] `src/App.vue:233`: прибрати коментар-заглушку `<!-- Универсальные toast-уведомления -->` — від глобальних toast свідомо відмовилися.
 
 ### T31 · Заборона нативних діалогів
 
-- [ ] `eslint.config.ts`: `no-alert: 'error'` для `src/**` (без тестів); `pnpm lint` зелений.
+- [x] `eslint.config.ts`: `no-alert: 'error'` для `src/**` (без тестів); `pnpm lint` зелений.
 
 ---
 
