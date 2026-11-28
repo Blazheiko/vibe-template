@@ -2781,8 +2781,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-header-keyboard",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #914 (merge b8ad0f0c), start #913, review #915. Hamburger with aria-label/aria-expanded/aria-controls/aria-haspopup, Back with aria-label (its text is hidden on phones), Escape closes the menu and returns the focus, opening focuses the first item, collapsed sections inert; every text of AppHeader, MenuButton, PwaInstallButton in vue-i18n (menu.*, header.*; en/uk/pl). Found in CI: `transition: all` on .menu-item animated the inherited visibility, so Tab skipped items right after opening in headless Chromium; the transition now names its properties. Evidence: make check exit 0 (frontend 1050 tests); test:e2e 138 passed incl. header-keyboard.spec.ts (headless x4, headed x2 green); CI quality, e2e, e2e-live green on 55ecf923 (https://github.com/Blazheiko/vibe-template/actions/runs/46159830751). e2e-live passkeys flake seen on #913/#914 fixed as feat-288."
         },
         {
             "id": "feat-280",
@@ -2791,7 +2791,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-sentry-lazy",
             "dependencies": ["feat-278"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
@@ -2801,8 +2801,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-pwa-install-lazy",
             "dependencies": ["feat-278", "feat-279"],
-            "status": "not-started",
-            "evidence": ""
+            "status": "blocked",
+            "evidence": "Blocked 2026-11-28, details in feature-state/feat-281/progress.md on branch feat/fe-pwa-install-lazy (code for T19-T21 there, Chromium green). Without the static `import '@khmyznikov/pwa-install'` the signed-in page hangs in WebKit (macOS locally ~60-100 %, Linux in CI run 46158963526): the main thread stops after MenuButton mounts; with the static import 0 of 11. A latent WebKit hang that the defined element masks; also the loaded element intercepts clicks on the Install App item. Resume after the hang is found and fixed separately."
         },
         {
             "id": "feat-282",
