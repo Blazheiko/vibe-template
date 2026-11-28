@@ -95,7 +95,7 @@ describe('sentry service', () => {
         vi.stubEnv('VITE_SENTRY_ENABLED', 'true')
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock())
+        await sentryService.init(createAppMock(), createRouterMock())
 
         expect(sentryService.isEnabled()).toBe(false)
         await expect(sentryService.flush(2000)).resolves.toBe(true)
@@ -115,7 +115,7 @@ describe('sentry service', () => {
         vi.stubEnv('VITE_SENTRY_ENABLED', 'false')
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock())
+        await sentryService.init(createAppMock(), createRouterMock())
 
         expect(sentryService.isEnabled()).toBe(false)
         expect(sentryMocks.init).not.toHaveBeenCalled()
@@ -129,7 +129,7 @@ describe('sentry service', () => {
         i18n.global.locale.value = 'uk'
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock('/account', 'UserAccount'))
+        await sentryService.init(createAppMock(), createRouterMock('/account', 'UserAccount'))
         sentryService.captureException(new Error('boom'), {
             tags: { intent: 'submit-form' },
             extra: { foo: 'bar' },
@@ -148,7 +148,7 @@ describe('sentry service', () => {
         vi.stubEnv('VITE_SENTRY_ENABLED', 'true')
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock())
+        await sentryService.init(createAppMock(), createRouterMock())
 
         expect(sentryMocks.init).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -166,7 +166,7 @@ describe('sentry service', () => {
         vi.stubEnv('VITE_SENTRY_ENABLED', 'true')
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock())
+        await sentryService.init(createAppMock(), createRouterMock())
 
         const initOptions = sentryMocks.init.mock.calls[0]?.[0]
         expect(initOptions).toBeDefined()
@@ -242,7 +242,7 @@ describe('sentry service', () => {
         vi.stubEnv('VITE_SENTRY_ENABLED', 'true')
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock())
+        await sentryService.init(createAppMock(), createRouterMock())
 
         const initOptions = sentryMocks.init.mock.calls[0]?.[0]
         const beforeBreadcrumb = initOptions.beforeBreadcrumb as (
@@ -267,7 +267,7 @@ describe('sentry service', () => {
         vi.stubEnv('VITE_SENTRY_ENABLED', 'true')
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock())
+        await sentryService.init(createAppMock(), createRouterMock())
 
         const initOptions = sentryMocks.init.mock.calls[0]?.[0]
         const beforeSend = initOptions.beforeSend as (
@@ -319,7 +319,7 @@ describe('sentry service', () => {
         vi.stubEnv('VITE_SENTRY_ENABLED', 'true')
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock())
+        await sentryService.init(createAppMock(), createRouterMock())
 
         const beforeSend = sentryMocks.init.mock.calls[0]?.[0].beforeSend as (
             event: Record<string, unknown>,
@@ -354,7 +354,7 @@ describe('sentry service', () => {
         vi.stubEnv('VITE_SENTRY_ENABLED', 'true')
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock())
+        await sentryService.init(createAppMock(), createRouterMock())
 
         const beforeSendSpan = sentryMocks.init.mock.calls[0]?.[0].beforeSendSpan as (
             span: Record<string, unknown>,
@@ -395,7 +395,7 @@ describe('sentry service', () => {
         vi.stubEnv('VITE_SENTRY_ENABLED', 'true')
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock())
+        await sentryService.init(createAppMock(), createRouterMock())
         sentryService.setUser({ id: '123' })
 
         expect(sentryMocks.setUser).toHaveBeenCalledWith({ id: '123' })
@@ -409,7 +409,7 @@ describe('sentry service', () => {
             vi.stubEnv('VITE_SENTRY_ENABLED', 'true')
             vi.stubEnv('VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE', '1')
             const sentryService = await loadService()
-            sentryService.init(createAppMock(), createRouterMock())
+            await sentryService.init(createAppMock(), createRouterMock())
         }
 
         it('masks the URLs of the recording events the integration adds', async () => {
@@ -470,7 +470,7 @@ describe('sentry service', () => {
         vi.stubEnv('VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE', '0')
 
         const sentryService = await loadService()
-        sentryService.init(createAppMock(), createRouterMock())
+        await sentryService.init(createAppMock(), createRouterMock())
 
         expect(sentryMocks.replayIntegration).toHaveBeenCalledTimes(1)
     })

@@ -1,7 +1,6 @@
 import type { App } from 'vue'
 import { unref } from 'vue'
 import type { Router } from 'vue-router'
-import * as Sentry from '@sentry/vue'
 import { i18n } from '@/plugins/i18n'
 import { sentryConfig } from './sentry-config'
 
@@ -43,9 +42,39 @@ interface SentryBreadcrumbLike extends Record<string, unknown> {
 const URL_KEY_RE = /^(url|uri|href|from|to|path|fullPath)$/i
 const SENSITIVE_KEY_RE = /password|token|secret|cookie|auth|api[_-]?key|bearer/i
 
+// feat-280: the SDK is a dynamic import, so a build or a page without Sentry never loads it.
+// While it loads, the calls of the app wait in a bounded buffer and are replayed after
+// `Sentry.init`; with Sentry off nothing is kept.
+type SentrySdk = typeof import('@sentry/vue')
+
+let Sentry: SentrySdk | null = null
 let enabled = sentryConfig.enabled
 let initialized = false
 let boundRouter: Router | null = null
+
+type Pending =
+    | { kind: 'exception'; err: unknown; ctx?: SentryContext }
+    | { kind: 'message'; message: string; level: SentryLevel; ctx?: SentryContext }
+    | { kind: 'user'; user: { id: string } | null }
+
+/** The most calls kept while the SDK loads; the oldest go first. */
+export const PENDING_LIMIT = 50
+const pending: Pending[] = []
+
+const keep = (call: Pending): void => {
+    pending.push(call)
+    if (pending.length > PENDING_LIMIT) pending.shift()
+}
+
+/** Not on yet, but going to be: the calls wait for the SDK. */
+const isLoading = (): boolean => enabled && !initialized
+
+const onEarlyError = (event: ErrorEvent): void => {
+    keep({ kind: 'exception', err: event.error ?? event.message })
+}
+const onEarlyRejection = (event: PromiseRejectionEvent): void => {
+    keep({ kind: 'exception', err: event.reason })
+}
 
 const getRoutePath = (): string => {
     const currentRoute = boundRouter?.currentRoute.value
@@ -208,17 +237,17 @@ const applyContext = (scope: SentryScopeLike, ctx?: SentryContext) => {
     }
 }
 
-const buildInitOptions = () => {
+const buildInitOptions = (sdk: SentrySdk) => {
     const integrations: unknown[] = []
 
     integrations.push(
-        Sentry.browserTracingIntegration({
+        sdk.browserTracingIntegration({
             router: boundRouter ?? undefined,
         }),
     )
 
     if (sentryConfig.replaysSessionSampleRate > 0 || sentryConfig.replaysOnErrorSampleRate > 0) {
-        const replay = Sentry.replayIntegration({
+        const replay = sdk.replayIntegration({
             maskAllText: true,
             maskAllInputs: true,
             // feat-205: the hooks that mask events, breadcrumbs and spans do not run for a
@@ -382,9 +411,16 @@ const beforeSendSpan = (span: SentrySpanLike): SentrySpanLike => {
 }
 
 export const sentryService = {
-    init(app: App, router: Router): void {
+    /**
+     * Loads the SDK and starts it. The app awaits this before `app.mount` when Sentry is on, so
+     * an error of the first mount and the `pageload` of the first route reach the SDK. With
+     * Sentry off it returns at once and loads nothing. A failure to load turns Sentry off and
+     * never blocks the app.
+     */
+    async init(app: App, router: Router): Promise<void> {
         if (!sentryConfig.enabled || !enabled) {
             enabled = false
+            pending.length = 0
             return
         }
 
@@ -392,11 +428,14 @@ export const sentryService = {
             return
         }
 
+        window.addEventListener('error', onEarlyError)
+        window.addEventListener('unhandledrejection', onEarlyRejection)
         try {
+            const sdk = await import('@sentry/vue')
             boundRouter = router
-            const integrations = buildInitOptions()
+            const integrations = buildInitOptions(sdk)
 
-            Sentry.init({
+            sdk.init({
                 app,
                 dsn: sentryConfig.dsn,
                 environment: sentryConfig.environment,
@@ -421,15 +460,29 @@ export const sentryService = {
                 beforeSendSpan: beforeSendSpan as never,
             })
             // feat-205: the only hook a replay event passes through.
-            Sentry.addEventProcessor(maskReplayEvent as never)
+            sdk.addEventProcessor(maskReplayEvent as never)
 
+            Sentry = sdk
             initialized = true
             enabled = true
         } catch (error) {
+            Sentry = null
             enabled = false
             initialized = false
             boundRouter = null
             console.warn('[Sentry] Frontend initialization failed:', error)
+        } finally {
+            window.removeEventListener('error', onEarlyError)
+            window.removeEventListener('unhandledrejection', onEarlyRejection)
+        }
+
+        const waiting = pending.splice(0)
+        if (!initialized) return
+        for (const call of waiting) {
+            if (call.kind === 'exception') this.captureException(call.err, call.ctx)
+            else if (call.kind === 'message')
+                this.captureMessage(call.message, call.level, call.ctx)
+            else this.setUser(call.user)
         }
     },
 
@@ -438,29 +491,43 @@ export const sentryService = {
     },
 
     captureException(err: unknown, ctx?: SentryContext): void {
-        if (!this.isEnabled()) {
+        if (isLoading()) {
+            keep({ kind: 'exception', err, ctx })
+            return
+        }
+        if (!this.isEnabled() || Sentry === null) {
             return
         }
 
-        Sentry.withScope((scope: SentryScopeLike) => {
+        const sdk = Sentry
+        sdk.withScope((scope: SentryScopeLike) => {
             applyContext(scope, ctx)
-            Sentry.captureException(err)
+            sdk.captureException(err)
         })
     },
 
     captureMessage(message: string, level: SentryLevel = 'info', ctx?: SentryContext): void {
-        if (!this.isEnabled()) {
+        if (isLoading()) {
+            keep({ kind: 'message', message, level, ctx })
+            return
+        }
+        if (!this.isEnabled() || Sentry === null) {
             return
         }
 
-        Sentry.withScope((scope: SentryScopeLike) => {
+        const sdk = Sentry
+        sdk.withScope((scope: SentryScopeLike) => {
             applyContext(scope, ctx)
-            Sentry.captureMessage(message, level)
+            sdk.captureMessage(message, level)
         })
     },
 
     setUser(user: { id: string } | null): void {
-        if (!this.isEnabled()) {
+        if (isLoading()) {
+            keep({ kind: 'user', user })
+            return
+        }
+        if (!this.isEnabled() || Sentry === null) {
             return
         }
 
@@ -468,7 +535,7 @@ export const sentryService = {
     },
 
     withScope<T>(ctx: SentryContext, fn: () => T): T {
-        if (!this.isEnabled()) {
+        if (!this.isEnabled() || Sentry === null) {
             return fn()
         }
 
@@ -479,7 +546,7 @@ export const sentryService = {
     },
 
     flush(timeoutMs = 2000): Promise<boolean> {
-        if (!this.isEnabled()) {
+        if (!this.isEnabled() || Sentry === null) {
             return Promise.resolve(true)
         }
 

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { coldStartFiles, forbiddenModules, heaviest, staticClosure } from '../cold-start-budget.mjs'
+import {
+    FORBIDDEN_IN_COLD_START,
+    coldStartFiles,
+    forbiddenModules,
+    heaviest,
+    staticClosure,
+} from '../cold-start-budget.mjs'
 
 /** @returns {import('../cold-start-budget.mjs').BuildChunk} */
 const chunk = (fileName, overrides = {}) => ({
@@ -66,6 +72,17 @@ describe('cold-start budget', () => {
         ]
         expect(forbiddenModules(ids, [{ pattern: /@sentry[\\/]/, why: 'Sentry' }])).toEqual([
             { why: 'Sentry', example: '/a/node_modules/@sentry/core/x.js', count: 2 },
+        ])
+    })
+
+    it('keeps the Sentry SDK out of the cold start (feat-280)', () => {
+        const ids = [
+            '/r/node_modules/.pnpm/@sentry+core@11.10.0/node_modules/@sentry/core/build/esm/index.js',
+            '/r/node_modules/.pnpm/@sentry-internal+replay@11.10.0/node_modules/@sentry-internal/replay/x.js',
+            '/r/packages/frontend/src/utils/sentry-service.ts',
+        ]
+        expect(forbiddenModules(ids, FORBIDDEN_IN_COLD_START)).toEqual([
+            { why: 'the Sentry SDK', example: ids[0], count: 2 },
         ])
     })
 

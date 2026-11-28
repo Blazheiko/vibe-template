@@ -54,7 +54,7 @@ describe('sentry tracing (real SDK)', () => {
         })
         const app = createApp(Page)
         app.use(router)
-        sentryService.init(app, router)
+        await sentryService.init(app, router)
         expect(sentryService.isEnabled()).toBe(true)
 
         await router.push('/')
@@ -98,7 +98,7 @@ describe('sentry tracing (real SDK)', () => {
         router.onError((error, to) => {
             sentryService.captureException(error, { extra: { targetRoute: to.fullPath } })
         })
-        sentryService.init(app, router)
+        await sentryService.init(app, router)
         await router.push('/')
         await router.push(`/reset-password?token=${TOKEN}`).catch(() => undefined)
         await Sentry.flush(2000)
