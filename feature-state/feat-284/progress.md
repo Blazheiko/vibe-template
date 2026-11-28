@@ -27,6 +27,10 @@ All tasks T32–T38 done; ready for review.
 - `pnpm --filter frontend test:e2e`: 142 passed.
 - `pnpm docs:build && pnpm docs:verify`: `verify-dist: all checks passed`.
 
+## Observed
+
+- e2e-live on the status PR #925 (feature_list.json only) failed once in `audit-log.spec.ts:65` (an admin finds a password change and a logout everywhere); the rerun was green. A flake of that test, to watch.
+
 ## Notes for Next Session
 
 - Next feature for this owner: `feat-283` (native dialogs).
