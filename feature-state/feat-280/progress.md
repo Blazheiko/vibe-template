@@ -33,11 +33,11 @@ Cold start (`check-cold-start-budget.mjs`, gzip, Sentry off):
 
 ## Evidence of Completion
 
-- `make check`: exit 0 (`check-cold-start-budget: /login max 180.7 KB (uk), budget 184.6 KB.`; frontend 1055 tests, backend 3989).
-- `pnpm --filter frontend test:e2e`: 137 passed (134 + `sentry-off` + 2 new in `e2e/sentry`); the `sentry` project alone: 9 passed.
+- `make check`: exit 0, also after merging `main` with feat-279 and feat-288 (`check-cold-start-budget: /login max 181.5 KB (uk), budget 184.6 KB.`; frontend 1056 tests, backend 3989).
+- `pnpm --filter frontend test:e2e`: 141 passed after merging `main` (138 + `sentry-off` + 2 new in `e2e/sentry`); the `sentry` project alone: 9 passed.
 - `e2e-security` `stale-chunk` + `service-worker`: 5 passed; `test:e2e:stale-build`: passed (the bootstrap order changed).
 - `pnpm docs:build && pnpm docs:verify`: `verify-dist: all checks passed`.
 
 ## Notes for Next Session
 
-- Next feature for this owner: `feat-281` (lazy PWA install fallback).
+- `feat-281` is blocked (WebKit hang without the static pwa-install import); next feature for this owner after this one: `feat-284`.
