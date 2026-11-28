@@ -2811,8 +2811,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-css-cleanup",
             "dependencies": ["feat-278"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #933 (merge 95b18cc7), start #932, review #934; one commit per portion. T22: test:visual (playwright.visual.config.ts, e2e-visual/), 28 full-page screenshots (7 screens x light/dark x desktop/phone) against the mock fixture, fonts blocked, local only (not in test:e2e, make check or CI), screenshots git-ignored; deterministic (rerun 28/28 equal). T23: create-vue base.css/main.css removed, body typography moved to styles.css; reviewed visual change (24/28 screenshots): buttons show their own font weights (the global font-weight: normal is gone), links lose 3 px padding. T24: shared-components.css 37/43 classes unused, 752 -> 175 lines, no visual change. T25: styles.css 23 chat classes removed, 897 -> 449 lines, no visual change. T26: CSS of a cold /login 11.3 -> 8.6 KB gzip, budget 186 500. Evidence: make check exit 0; test:e2e 145 passed; CI quality, e2e, e2e-live, build green (https://github.com/Blazheiko/vibe-template/actions/runs/46181714329)."
         },
         {
             "id": "feat-283",
@@ -2841,7 +2841,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-ui-modal",
             "dependencies": ["feat-283"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
