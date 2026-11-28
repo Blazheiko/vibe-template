@@ -4,12 +4,19 @@ import { useModalDialog } from '@/composables/useModalDialog'
 
 // A confirmation of the app's own (feat-233): window.confirm() blocks the page and cannot be
 // styled or tested. Mounted while it is shown.
-defineProps<{
-    title: string
-    text: string
-    confirmLabel: string
-    cancelLabel: string
-}>()
+const props = withDefaults(
+    defineProps<{
+        title: string
+        text: string
+        confirmLabel: string
+        cancelLabel: string
+        /** feat-283: the look of the confirm button; `danger` is the look it always had. */
+        variant?: 'primary' | 'danger'
+        /** feat-283: the action runs; both buttons, Escape and the backdrop wait for it. */
+        busy?: boolean
+    }>(),
+    { variant: 'danger', busy: false },
+)
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 
 const panel = ref<HTMLElement | null>(null)
@@ -19,13 +26,13 @@ useModalDialog({
     panel,
     isOpen: () => true,
     close: () => {
-        emit('cancel')
+        if (!props.busy) emit('cancel')
     },
 })
 </script>
 
 <template>
-    <div class="confirm-overlay" @click.self="emit('cancel')">
+    <div class="confirm-overlay" @click.self="!busy && emit('cancel')">
         <div
             ref="panel"
             class="confirm-panel"
@@ -35,6 +42,7 @@ useModalDialog({
             :aria-describedby="textId"
             tabindex="-1"
             data-testid="confirm-dialog"
+            :aria-busy="busy"
         >
             <h3 :id="titleId">{{ title }}</h3>
             <p :id="textId">{{ text }}</p>
@@ -44,14 +52,16 @@ useModalDialog({
                     type="button"
                     data-modal-initial-focus
                     data-testid="confirm-cancel"
+                    :disabled="busy"
                     @click="emit('cancel')"
                 >
                     {{ cancelLabel }}
                 </button>
                 <button
-                    class="danger-button"
+                    :class="variant === 'danger' ? 'danger-button' : 'primary-button'"
                     type="button"
                     data-testid="confirm-accept"
+                    :disabled="busy"
                     @click="emit('confirm')"
                 >
                     {{ confirmLabel }}
@@ -105,7 +115,8 @@ useModalDialog({
 }
 
 .secondary-button,
-.danger-button {
+.danger-button,
+.primary-button {
     min-height: 36px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
@@ -116,6 +127,19 @@ useModalDialog({
 .secondary-button {
     background: var(--bg-primary);
     color: var(--text-primary);
+}
+
+.primary-button {
+    background: var(--accent-color);
+    border-color: var(--accent-color);
+    color: #fff;
+}
+
+.secondary-button:disabled,
+.danger-button:disabled,
+.primary-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }
 
 .danger-button {

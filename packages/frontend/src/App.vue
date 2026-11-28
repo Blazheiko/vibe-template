@@ -217,8 +217,6 @@ const initializeApp = async () => {
         <UpdateNotification v-if="hasUpdate" @refresh="refreshApp" @dismiss="dismissUpdate" />
         <ChunkLoadNotice />
 
-        <!-- Универсальные toast-уведомления -->
-
         <!-- AI disclosure banner (shown once per user until dismissed) -->
         <AiDisclosureBanner v-if="userStore.user" :user-id="userStore.user.id" />
     </div>

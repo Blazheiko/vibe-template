@@ -109,4 +109,29 @@ test.describe('account profile form', () => {
             { theme: null },
         ])
     })
+
+    // feat-283: a rejected file is explained next to the avatar, not in a blocking alert.
+    test('a file that is not an image, or too big, is explained under the avatar', async ({
+        page,
+    }) => {
+        await page.goto('/account')
+        const input = page.locator('input[type="file"]')
+        await input.setInputFiles({
+            name: 'notes.txt',
+            mimeType: 'text/plain',
+            buffer: Buffer.from('not an image'),
+        })
+        const error = page.getByTestId('avatar-error')
+        await expect(error).toHaveAttribute('role', 'alert')
+        await expect(error).not.toBeEmpty()
+        const typeMessage = await error.textContent()
+
+        await input.setInputFiles({
+            name: 'huge.png',
+            mimeType: 'image/png',
+            buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+        })
+        await expect(error).not.toHaveText(typeMessage ?? '')
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+    })
 })

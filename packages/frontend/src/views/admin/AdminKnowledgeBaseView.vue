@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import ConfirmDialog from '@/components/account/ConfirmDialog.vue'
 import { adminKnowledgeBaseApi } from '@/utils/api'
 import type { KnowledgeBaseArticle, KnowledgeBaseInitStatus } from '@/utils/api'
 import { useUserStore } from '@/stores/user'
@@ -7,6 +9,7 @@ import { useUserStore } from '@/stores/user'
 // feat-240 (Р10): kb.read sees the list; kb.write edits articles; kb.manage runs the bulk
 // provider calls (reindex all, init). The backend refuses the rest anyway.
 const userStore = useUserStore()
+const { t } = useI18n()
 const canWrite = computed(() => userStore.can('kb.write'))
 const canManage = computed(() => userStore.can('kb.manage'))
 const canReadAudit = computed(() => userStore.can('audit.read'))
@@ -165,11 +168,27 @@ async function saveForm(): Promise<void> {
     }
 }
 
-async function deleteArticle(article: KnowledgeBaseArticle): Promise<void> {
-    if (!confirm(`Delete "${article.title}"?`)) return
-    const deleted = await adminKnowledgeBaseApi.delete(article.id)
-    actionError.value = deleted ? null : `Failed to delete "${article.title}"`
-    await loadArticles()
+// feat-283: the app's own confirmation instead of window.confirm(); the dialog waits (busy)
+// while the article is deleted.
+const pendingDelete = ref<KnowledgeBaseArticle | null>(null)
+const isDeleting = ref(false)
+
+function deleteArticle(article: KnowledgeBaseArticle): void {
+    pendingDelete.value = article
+}
+
+async function confirmDelete(): Promise<void> {
+    const article = pendingDelete.value
+    if (article === null) return
+    isDeleting.value = true
+    try {
+        const deleted = await adminKnowledgeBaseApi.delete(article.id)
+        actionError.value = deleted ? null : `Failed to delete "${article.title}"`
+        await loadArticles()
+    } finally {
+        isDeleting.value = false
+        pendingDelete.value = null
+    }
 }
 
 async function reindexArticle(article: KnowledgeBaseArticle): Promise<void> {
@@ -442,6 +461,18 @@ onUnmounted(() => {
                 </div>
             </div>
         </div>
+
+        <ConfirmDialog
+            v-if="pendingDelete"
+            :title="t('adminKb.deleteTitle')"
+            :text="t('adminKb.deleteText', { title: pendingDelete.title })"
+            :confirm-label="t('adminKb.deleteConfirm')"
+            :cancel-label="t('common.cancel')"
+            variant="danger"
+            :busy="isDeleting"
+            @confirm="confirmDelete"
+            @cancel="pendingDelete = null"
+        />
     </div>
 </template>
 
