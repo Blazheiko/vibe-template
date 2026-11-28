@@ -22,7 +22,8 @@ import { coldStartFiles, forbiddenModules, heaviest } from './cold-start-budget.
 // docs/plan/frontend-tasks.md and feature-state/<feat-id>/progress.md).
 // 2026-11-28, main cf70b43d, before feat-278: en 331 054, uk 340 156, pl 339 199 (max uk).
 // feat-278, lazy routes and avatar editor: en 277 636, uk 286 846, pl 285 872 (max uk).
-const BUDGET_BYTES = 293_000
+// feat-280, lazy Sentry SDK: en 175 782, uk 184 992, pl 184 018 (max uk).
+const BUDGET_BYTES = 189_000
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 

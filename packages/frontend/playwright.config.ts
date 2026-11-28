@@ -174,6 +174,8 @@ export default defineConfig({
                 VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE: '1',
                 VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE: '0',
                 VITE_SENTRY_TRACES_SAMPLE_RATE: '1',
+                // feat-280: `?e2e-mount-error` throws once during the first mount.
+                VITE_E2E_SENTRY_MOUNT_ERROR: 'true',
             },
             reuseExistingServer: false,
             timeout: 180 * 1000,
