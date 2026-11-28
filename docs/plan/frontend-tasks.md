@@ -186,8 +186,8 @@
 
 ### T13 · Старт фічі; фіксація поточної поведінки
 
-- [ ] Старт фічі.
-- [ ] Перелік поточних гарантій для регресії: `e2e/sentry/**` (Replay-маскування, `replay-url-token.spec.ts`), санітизація в `beforeSend`/`beforeBreadcrumb`/`beforeSendSpan`. Записати в `progress.md`.
+- [x] Старт фічі.
+- [x] Перелік поточних гарантій для регресії: `e2e/sentry/**` (Replay-маскування, `replay-url-token.spec.ts`), санітизація в `beforeSend`/`beforeBreadcrumb`/`beforeSendSpan`. Записати в `progress.md`.
 
 ### T14 · Фасад і момент ініціалізації
 
@@ -200,36 +200,36 @@
 
 **Зміни** (`src/utils/sentry-service.ts`, `src/main.ts`)
 
-- [ ] Прибрати статичний `import * as Sentry from '@sentry/vue'`; `init(app, router): Promise<void>` за `sentryConfig.enabled` робить `await import('@sentry/vue')`, далі той самий `Sentry.init` з тією ж санітизацією.
-- [ ] Публічний API (`captureException`, `setUser`, …) не змінюється. Виклики до завантаження SDK потрапляють в обмежений буфер (наприклад, 50 подій) і після `Sentry.init` відтворюються в порядку надходження. За вимкненого Sentry буфера немає, виклики — no-op.
-- [ ] `window` `error`/`unhandledrejection` до завантаження SDK — у той самий буфер.
-- [ ] `replayIntegration` — окремий динамічний `import()` після `Sentry.init` (`Sentry.addIntegration`), лише якщо Replay увімкнено.
-- [ ] `main.ts`: `await sentry.init(app, router)` перед `app.mount('#app')` (bootstrap стає `async`).
+- [x] Прибрати статичний `import * as Sentry from '@sentry/vue'`; `init(app, router): Promise<void>` за `sentryConfig.enabled` робить `await import('@sentry/vue')`, далі той самий `Sentry.init` з тією ж санітизацією.
+- [x] Публічний API (`captureException`, `setUser`, …) не змінюється. Виклики до завантаження SDK потрапляють в обмежений буфер (наприклад, 50 подій) і після `Sentry.init` відтворюються в порядку надходження. За вимкненого Sentry буфера немає, виклики — no-op.
+- [x] `window` `error`/`unhandledrejection` до завантаження SDK — у той самий буфер.
+- [x] `replayIntegration` — окремий динамічний `import()` після `Sentry.init` (`Sentry.addIntegration`), лише якщо Replay увімкнено.
+- [x] `main.ts`: `await sentry.init(app, router)` перед `app.mount('#app')` (bootstrap стає `async`).
 
 **Бюджет при ввімкненому Sentry.** За ввімкненого Sentry SDK зникає зі статичного графа, але все одно завантажується на `/login`. Бюджет холодного старту (T2) діє для конфігурації за замовчуванням, без Sentry, і гарантує, що SDK не потрапляє в статичний граф. Мережевий розмір `/login` з увімкненим Sentry вимірюється окремо й записується в `progress.md` і документацію, але `make check` його не обмежує.
 
 ### T15 · ESLint і граф бандла
 
-- [ ] Наявна заборона прямих імпортів `@sentry/*` поза `sentry-service.ts` лишається; переконатися, що `check-bundle-graph` не потребує змін.
-- [ ] `check-cold-start-budget`: додати `@sentry/*` до пакетів, заборонених у холодному старті.
+- [x] Наявна заборона прямих імпортів `@sentry/*` поза `sentry-service.ts` лишається; переконатися, що `check-bundle-graph` не потребує змін.
+- [x] `check-cold-start-budget`: додати `@sentry/*` до пакетів, заборонених у холодному старті.
 
 ### T16 · Тести
 
-- [ ] Unit `src/utils/__tests__/sentry-service.spec.ts`:
+- [x] Unit `src/utils/__tests__/sentry-service.spec.ts`:
     - вимкнено → `import('@sentry/vue')` не викликається, `init` завершується синхронно;
     - увімкнено → виклики до завантаження буферизуються й відтворюються;
     - переповнення буфера відкидає найстаріші;
     - помилка завантаження SDK не ламає застосунок і не блокує монтування.
-- [ ] `e2e/sentry/**` зелені: наявний Replay-тест покриває маскування токена.
-- [ ] Новий `e2e/sentry/early-errors.spec.ts`: помилка, кинута під час першого монтування Vue (тестовий компонент або хук у mock-збірці), доходить до Sentry-транспорту з тими самими тегами, що й зараз.
-- [ ] Новий `e2e/sentry/first-navigation-trace.spec.ts`: транзакція першої навігації (`pageload`) відправляється і містить маршрут без query.
-- [ ] Збірка з `VITE_SENTRY_ENABLED=false`: у мережевих запитах `/login` немає чанків Sentry (e2e).
-- [ ] Збірка з увімкненим Sentry: мережевий розмір `/login` і затримку першого рендеру записати в `progress.md`.
+- [x] `e2e/sentry/**` зелені: наявний Replay-тест покриває маскування токена.
+- [x] Новий `e2e/sentry/early-errors.spec.ts`: помилка, кинута під час першого монтування Vue (тестовий компонент або хук у mock-збірці), доходить до Sentry-транспорту з тими самими тегами, що й зараз.
+- [x] Новий `e2e/sentry/first-navigation-trace.spec.ts`: транзакція першої навігації (`pageload`) відправляється і містить маршрут без query.
+- [x] Збірка з `VITE_SENTRY_ENABLED=false`: у мережевих запитах `/login` немає чанків Sentry (e2e).
+- [x] Збірка з увімкненим Sentry: мережевий розмір `/login` і затримку першого рендеру записати в `progress.md`.
 
 ### T17 · Замір і документація
 
-- [ ] Замір до/після скриптом T2; знизити ліміт бюджету.
-- [ ] `documentation/frontend/` (обидві локалі), сторінка про Sentry: SDK вантажиться динамічно, за ввімкненого Sentry монтування чекає на нього, ранні події буферизуються — компроміс описати явно.
+- [x] Замір до/після скриптом T2; знизити ліміт бюджету.
+- [x] `documentation/frontend/` (обидві локалі), сторінка про Sentry: SDK вантажиться динамічно, за ввімкненого Sentry монтування чекає на нього, ранні події буферизуються — компроміс описати явно.
 
 ---
 

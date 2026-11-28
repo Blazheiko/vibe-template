@@ -42,6 +42,8 @@ declare global {
         readonly VITE_SENTRY_TRACES_SAMPLE_RATE?: string
         readonly VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE?: string
         readonly VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE?: string
+        /** feat-280: the e2e Sentry build only; see utils/e2e-mount-error.ts. */
+        readonly VITE_E2E_SENTRY_MOUNT_ERROR?: string
     }
 
     interface ImportMeta {

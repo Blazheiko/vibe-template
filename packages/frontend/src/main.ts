@@ -16,6 +16,7 @@ import { i18n } from '@/plugins/i18n'
 import { sentryService as sentry } from '@/utils/sentry-service'
 import { initializePwaInstallTracking } from '@/utils/pwa-install'
 import { initLocaleStandalone } from '@/composables/useLocale'
+import { installE2eMountError } from '@/utils/e2e-mount-error'
 import { isNavigationFailure } from 'vue-router'
 import {
     browserRecoveryDeps,
@@ -32,11 +33,16 @@ async function bootstrap() {
 
     const app = createApp(App)
 
-    app.use(createPinia())
-    app.use(router)
-    app.use(i18n)
+    // feat-280: before `app.use(router)`, which starts the first navigation. With Sentry on, the
+    // SDK (a dynamic import) is up and its router instrumentation hooked in before that
+    // navigation, so the pageload is named by its route; and the app mounts only after it, so an
+    // error of the first mount reaches it. With Sentry off this returns at once and loads
+    // nothing. A failed load turns Sentry off and never blocks the app.
+    await sentry.init(app, router)
+
     // feat-278: a page chunk that fails to load is recovered (one reload to the target) and
-    // reported by preload-recovery itself only when the recovery gives up.
+    // reported by preload-recovery itself only when the recovery gives up. Registered before
+    // the first navigation too, so it is covered.
     installPreloadRecovery(
         router,
         browserRecoveryDeps(BUILD_TIMESTAMP, (error, path) => {
@@ -57,7 +63,12 @@ async function bootstrap() {
         })
     })
 
-    sentry.init(app, router)
+    app.use(createPinia())
+    app.use(router)
+    app.use(i18n)
+
+    // Compiled out of every build but the e2e Sentry one (a static env check).
+    if (import.meta.env.VITE_E2E_SENTRY_MOUNT_ERROR === 'true') installE2eMountError(app)
 
     app.mount('#app')
 }

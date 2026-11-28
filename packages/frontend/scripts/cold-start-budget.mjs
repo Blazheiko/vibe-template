@@ -87,7 +87,13 @@ export function coldStartFiles(chunkList, locales) {
  *
  * @type {{ pattern: RegExp; why: string }[]}
  */
-export const FORBIDDEN_IN_COLD_START = []
+export const FORBIDDEN_IN_COLD_START = [
+    // feat-280: a dynamic import behind utils/sentry-service.ts.
+    {
+        pattern: /[\\/]node_modules[\\/](\.pnpm[\\/])?@sentry(-internal)?[+\\/]/,
+        why: 'the Sentry SDK',
+    },
+]
 
 /**
  * The forbidden modules found among `moduleIds`, one example per kind.

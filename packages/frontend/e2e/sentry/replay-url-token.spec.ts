@@ -1,5 +1,6 @@
-import { gunzipSync, inflateRawSync, inflateSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
+
+import { collectEnvelopes } from './envelopes.js'
 
 // feat-205 (security review 2026-11-12, L-17): what Sentry Session Replay sends about a page
 // opened from a mailed link. The replay records the address of the page in events of the DOM
@@ -11,34 +12,6 @@ import { expect, test, type Page } from '@playwright/test'
 // `sentry`); the envelopes are answered here.
 
 const TOKEN = 'canary-reset-token-9d2e'
-
-/** Everything readable in a Sentry envelope: the text parts, and compressed parts inflated. */
-const readable = (body: Buffer): string => {
-    const parts: string[] = [body.toString('latin1')]
-    for (let i = 0; i < body.length; i += 1) {
-        // A zlib (0x78) or gzip (0x1f 0x8b) stream may start anywhere after an item header.
-        if (body[i] !== 0x78 && !(body[i] === 0x1f && body[i + 1] === 0x8b)) continue
-        for (const inflate of [inflateSync, gunzipSync, inflateRawSync]) {
-            try {
-                parts.push(inflate(body.subarray(i)).toString('utf8'))
-                break
-            } catch {
-                // not a stream at this offset
-            }
-        }
-    }
-    return parts.join('\n')
-}
-
-const collectEnvelopes = async (page: Page): Promise<string[]> => {
-    const bodies: string[] = []
-    await page.route('**/api/1/envelope/**', async (route) => {
-        const body = route.request().postDataBuffer()
-        if (body !== null) bodies.push(readable(body))
-        await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
-    })
-    return bodies
-}
 
 /** The envelopes sent once the first replay segment is out. */
 const replaySent = async (page: Page, bodies: string[]): Promise<string> => {
