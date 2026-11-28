@@ -18,6 +18,7 @@
         "playwright.live-passkey.config.*",
         "playwright.live-prefix.config.*",
         "playwright.stale-build.config.*",
+        "playwright.visual.config.*",
         "e2e-security/fixtures.ts",
         "e2e-live/fixtures.ts",
         "eslint.config.*"

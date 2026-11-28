@@ -60,6 +60,7 @@ export default defineConfigWithVueTs(
         ignores: [
             '**/dist/**',
             '**/dist-e2e-mock/**',
+            '**/dist-e2e-visual/**',
             '**/dist-e2e-sentry/**',
             '**/dist-ssr/**',
             '**/coverage/**',
