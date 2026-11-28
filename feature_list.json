@@ -2811,7 +2811,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-css-cleanup",
             "dependencies": ["feat-278"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
@@ -2821,8 +2821,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-native-dialogs",
             "dependencies": ["feat-279"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #930 (merge c6a1d337), start #929, review #931. ConfirmDialog gets variant (danger default) and busy (buttons disabled, aria-busy, Escape and backdrop ignored); the knowledge base deletes through it instead of window.confirm (texts adminKb.* in en/uk/pl); a rejected avatar file is explained under the avatar (role=alert, aria-describedby); a sign-out the server kept (logout_retry, Р13) leaves a role=status line in the open menu with Logout to retry; no-alert is an error in src; the toast placeholder comment is gone. Evidence: make check frontend 1081 tests (backend uWS timing tests flaked locally under another project's load, green in CI); test:e2e 145 passed incl. new admin-knowledge-base.spec.ts, logout-kept.spec.ts and the avatar errors; ConfirmDialog.spec.ts; CI quality, e2e, e2e-live green (https://github.com/Blazheiko/vibe-template/actions/runs/46178959126)."
         },
         {
             "id": "feat-284",
