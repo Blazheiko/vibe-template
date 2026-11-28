@@ -197,6 +197,12 @@ body {
     overflow-y: auto;
     color: var(--text-color);
     background-color: var(--background-color);
+    /* feat-282: moved from the create-vue boilerplate (assets/base.css), still in effect. */
+    line-height: 1.6;
+    font-size: calc(15px * var(--app-font-scale, 1));
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 .chat-container {
