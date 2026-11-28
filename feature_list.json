@@ -2791,7 +2791,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-sentry-lazy",
             "dependencies": ["feat-278"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
