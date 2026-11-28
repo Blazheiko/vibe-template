@@ -2821,7 +2821,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-native-dialogs",
             "dependencies": ["feat-279"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
@@ -2831,8 +2831,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-router-meta-404",
             "dependencies": ["feat-278", "feat-279"],
-            "status": "not-started",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #926 (merge afe91916), start #925, review #927. RouteMeta public/scrollable replace PUBLIC_PATHS/SCROLLABLE_ROUTES; App.vue judges the first address by the route it resolves to (isPublicAddress), so an unknown address is the public 404 page (catch-all, NotFoundView, i18n) and /Reset-Password/ stays public (feat-211); return-based beforeEach; LocationQueryRaw instead of `as never`; unused meta.title, AppHeader title prop and dead styles removed; SW push fallback PRODUCT.name; store and isPwaMode without matchMedia; dompurify out of the docs. Evidence: make check exit 0 (frontend 1078 tests after merging main); test:e2e 142 passed incl. not-found.spec.ts; public-address.spec.ts (21), state-no-matchmedia.spec.ts; docs:build + docs:verify passed; CI quality, e2e, e2e-live, build green (https://github.com/Blazheiko/vibe-template/actions/runs/46174303035). Seen once: e2e-live audit-log.spec.ts:65 failed on #925 (registry only), the rerun was green."
         },
         {
             "id": "feat-285",

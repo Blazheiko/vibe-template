@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { PRODUCT } from 'shared/product'
 import { API_PREFIX } from './utils/api-path'
 import { isSameTarget, resolveNotificationTarget } from './utils/notification-target'
 import { PRECACHE_FILES } from './utils/sw-precache'
@@ -463,7 +464,7 @@ self.addEventListener('push', (event: PushEvent) => {
         }
     }
 
-    const title = options.title || 'Easy Chat'
+    const title = options.title || PRODUCT.name
 
     event.waitUntil(self.registration.showNotification(title, options))
 })

@@ -9,10 +9,6 @@ import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
 
 // Props
 defineProps({
-    title: {
-        type: String,
-        default: '',
-    },
     showBack: {
         type: Boolean,
         default: false,
@@ -141,21 +137,6 @@ const goBack = () => {
     position: relative;
 }
 
-.nav-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: var(--danger-color);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-}
-
 .dark-theme .app-header {
     background-color: var(--app-header-dark-bg, rgba(15, 23, 42, 0.85));
     backdrop-filter: blur(10px);
@@ -242,17 +223,6 @@ const goBack = () => {
     background: rgba(255, 255, 255, 0.25);
     color: #fff;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-}
-
-.app-header h1 {
-    margin: 0;
-    font-weight: 600;
-    font-size: calc(24px * var(--app-font-scale, 1));
-}
-
-.title-slot {
-    flex: 1;
-    text-align: center;
 }
 
 .back-button {
@@ -424,10 +394,6 @@ const goBack = () => {
     .websocket-status .status-dot {
         width: 10px;
         height: 10px;
-    }
-
-    .app-header h1 {
-        font-size: calc(18px * var(--app-font-scale, 1));
     }
 
     .back-button {
