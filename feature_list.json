@@ -2861,8 +2861,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-support-admin-split",
             "dependencies": ["feat-285"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #942 (merge 68e5809e), start #941, review #943. T50 first on the old code: mock e2e support.spec (empty history, earlier pages, clearing, failed load) and admin-knowledge-base list/create/edit. T51: useSupportChat (SupportView 840 -> 647 lines, own unit spec); knowledge base 795 -> 531 lines (KnowledgeBaseArticleForm on UiModal, useKnowledgeBaseInit); audit log 679 -> 370 lines (useAuditLogQuery, AuditLogFilters). Evidence: make check exit 0 (frontend 1090, backend 3989); test:e2e 156 passed; CI quality, e2e, e2e-live green (https://github.com/Blazheiko/vibe-template/actions/runs/46248147022). A first quality failure on #942 was the shared/dist typecheck race fixed by feat-289."
         },
         {
             "id": "feat-288",
@@ -2881,7 +2881,7 @@
             "owner": "Blazheiko",
             "branch": "fix/typecheck-shared-race",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
