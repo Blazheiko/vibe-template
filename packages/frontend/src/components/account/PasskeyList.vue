@@ -8,7 +8,7 @@ import { withReauth } from '@/composables/useReauth'
 import { passkeyApi } from '@/utils/api'
 import { useEventBus } from '@/utils/event-bus'
 import { getErrorReason } from '@/utils/response-normalizer'
-import ConfirmDialog from './ConfirmDialog.vue'
+import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 
 // feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р12, Р15): the passkeys of the account in the
 // sign-in security section. Adding and removing go through the step-up dialog; a first passkey
@@ -266,7 +266,7 @@ defineExpose({ load })
             {{ message }}
         </p>
 
-        <ConfirmDialog
+        <UiConfirmDialog
             v-if="removing !== null"
             :title="t('account.passkeys.removeTitle')"
             :text="t('account.passkeys.removeText', { name: removing.name })"

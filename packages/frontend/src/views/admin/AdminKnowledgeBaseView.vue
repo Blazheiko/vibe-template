@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ConfirmDialog from '@/components/account/ConfirmDialog.vue'
+import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 import { adminKnowledgeBaseApi } from '@/utils/api'
 import type { KnowledgeBaseArticle, KnowledgeBaseInitStatus } from '@/utils/api'
 import { useUserStore } from '@/stores/user'
@@ -462,7 +462,7 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <ConfirmDialog
+        <UiConfirmDialog
             v-if="pendingDelete"
             :title="t('adminKb.deleteTitle')"
             :text="t('adminKb.deleteText', { title: pendingDelete.title })"

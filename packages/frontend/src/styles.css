@@ -9,6 +9,12 @@
    ═══════════════════════════════════════ */
 
 :root {
+    /* feat-285: the layer of the modals (UiModal). */
+    --z-modal: 2000;
+    --z-modal-top: 2100;
+}
+
+:root {
     --primary-color: var(--accent-color, #4e7fa8);
     --accent-color: #4e7fa8;
     --accent-hover: #3d6e97;
