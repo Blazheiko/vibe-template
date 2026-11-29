@@ -2851,7 +2851,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-account-decompose",
             "dependencies": ["feat-282", "feat-285"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         },
         {
