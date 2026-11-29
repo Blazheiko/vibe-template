@@ -19,7 +19,7 @@ All tasks done; ready for review.
 - `test:visual`: 28 of 28 equal to the `main` baseline after the split and again after the primitives.
 - `pnpm --filter frontend test:e2e`: 149 passed after each step (account profile, passkeys, MFA, avatar specs included).
 - Unit: 1086 after the split; `UiButton.spec.ts` (3), `UiField.spec.ts` (3) added.
-- `make check`: see below.
+- `make check`: exit 0 (frontend 1092 tests, backend 3989). `UserAccount.spec.ts` found the password button by its `primary-button` class; it finds it by its text now.
 
 ## Notes for Next Session
 
