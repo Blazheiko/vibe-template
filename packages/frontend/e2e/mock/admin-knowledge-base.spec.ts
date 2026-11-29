@@ -60,4 +60,51 @@ test.describe('knowledge base: delete an article', () => {
             .filter((call) => call.method === 'DELETE')
         expect(deletes).toHaveLength(1)
     })
+
+    // feat-287: the list, a new article and an edit, pinned before the page's logic moves into
+    // composables and subcomponents.
+    test('the list shows the article with its category', async ({ page }) => {
+        const row = page.locator('tr', { hasText: ARTICLE.title })
+        await expect(row).toContainText('account')
+    })
+
+    test('a new article is created with what the form says', async ({ page, api }) => {
+        await api.answer('admin/knowledge-base', 200, {
+            status: 'ok',
+            data: { ...ARTICLE, id: 'kb2', title: 'Two-step sign-in' },
+        })
+        await page.getByRole('button', { name: '+ New Article' }).click()
+        await page.getByPlaceholder('Article title').fill('Two-step sign-in')
+        await page.getByPlaceholder('e.g. billing, setup').fill('security')
+        await page.getByPlaceholder('Article content (Markdown supported)').fill('Open the app…')
+        await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+        await expect(page.getByPlaceholder('Article title')).toHaveCount(0)
+        const created = api.callsTo('admin/knowledge-base').filter((call) => call.method === 'POST')
+        expect(created).toHaveLength(1)
+        expect(created[0]?.body).toMatchObject({
+            title: 'Two-step sign-in',
+            category: 'security',
+            content: 'Open the app…',
+        })
+    })
+
+    test('an edit sends the changed article', async ({ page, api }) => {
+        await api.answer('admin/knowledge-base/kb1', 200, {
+            status: 'ok',
+            data: { ...ARTICLE, title: 'Resetting a forgotten password' },
+        })
+        await page.getByRole('button', { name: 'Edit', exact: true }).click()
+        const title = page.getByPlaceholder('Article title')
+        await expect(title).toHaveValue(ARTICLE.title)
+        await title.fill('Resetting a forgotten password')
+        await page.getByRole('button', { name: 'Save', exact: true }).click()
+
+        await expect(title).toHaveCount(0)
+        const updated = api
+            .callsTo('admin/knowledge-base/kb1')
+            .filter((call) => call.method === 'PUT')
+        expect(updated).toHaveLength(1)
+        expect(updated[0]?.body).toMatchObject({ title: 'Resetting a forgotten password' })
+    })
 })
