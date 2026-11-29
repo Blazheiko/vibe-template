@@ -1,0 +1,4 @@
+{"series":"feat-292 macos S x1","head":"2b0d02e1","loadBefore":"5.92 9.75 10.71"}
+{"series":"feat-292 macos S x1","exit":0,"loadAfter":"7.64 9.81 10.69"}
+{"series":"feat-292 linux S x1","head":"2b0d02e1","loadBefore":"7.64 9.81 10.69"}
+{"series":"feat-292 linux S x1","exit":0,"loadAfter":"6.51 9.23 10.44"}
