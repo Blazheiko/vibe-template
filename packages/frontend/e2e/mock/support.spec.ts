@@ -1,0 +1,96 @@
+import { expect, test } from './support.js'
+
+// feat-287: the support page against faked answers, written before its logic moved into
+// useSupportChat so that the move is checked against it. The chat itself runs over the
+// WebSocket (SupportView.spec.ts covers sending and the streamed answer); here: the history,
+// its earlier pages, clearing it, and a failed load.
+
+const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+
+const message = (id: string, role: 'user' | 'assistant', content: string) => ({
+    id,
+    role,
+    content,
+    screenshots: null,
+    createdAt: '2026-11-20T10:00:00.000Z',
+})
+
+test.describe('support page', () => {
+    test.use({ locale: 'en-GB' })
+
+    test.beforeEach(({ api }) => {
+        api.ignoreOtherRequests()
+        api.setSession(USER)
+    })
+
+    test('an empty history invites to start a conversation', async ({ page, api }) => {
+        await api.answer('support/chat/history**', 200, { status: 'ok', data: [], hasMore: false })
+        await page.goto('/support')
+        await expect(page.getByRole('heading', { name: 'How can we help?' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Start support chat' })).toBeVisible()
+    })
+
+    test('the history is shown, and earlier messages come in front of it', async ({
+        page,
+        api,
+    }) => {
+        await api.answer('support/chat/history**', 200, {
+            status: 'ok',
+            data: [
+                message('11', 'user', 'How do I reset it?'),
+                message('12', 'assistant', 'Open the sign-in page.'),
+            ],
+            hasMore: true,
+        })
+        await page.goto('/support')
+        await expect(page.getByText('Open the sign-in page.')).toBeVisible()
+
+        await api.answer('support/chat/history?before=11', 200, {
+            status: 'ok',
+            data: [
+                message('9', 'user', 'Hello'),
+                message('10', 'assistant', 'Hi, how can I help?'),
+            ],
+            hasMore: false,
+        })
+        await page.getByRole('button', { name: 'Show earlier messages' }).click()
+
+        const texts = page.locator('.message-text')
+        await expect(texts).toHaveText([
+            'Hello',
+            'Hi, how can I help?',
+            'How do I reset it?',
+            'Open the sign-in page.',
+        ])
+        await expect(page.getByRole('button', { name: 'Show earlier messages' })).toHaveCount(0)
+    })
+
+    test('clearing the history empties the page', async ({ page, api }) => {
+        await api.answer('support/chat/history**', 200, {
+            status: 'ok',
+            data: [message('11', 'user', 'Old question')],
+            hasMore: false,
+        })
+        await page.goto('/support')
+        await expect(page.getByText('Old question')).toBeVisible()
+
+        await api.answer('support/chat/history', 200, { status: 'ok' })
+        await page.getByTitle('Clear history').click()
+
+        await expect(page.getByText('Old question')).toHaveCount(0)
+        await expect(page.getByRole('heading', { name: 'How can we help?' })).toBeVisible()
+        expect(
+            api.callsTo('support/chat/history').filter((call) => call.method === 'DELETE'),
+        ).toHaveLength(1)
+    })
+
+    test('a history that fails to load says so', async ({ page, api }) => {
+        await api.answer('support/chat/history**', 500, {
+            status: 'error',
+            code: 'internal_error',
+            message: 'Internal server error',
+        })
+        await page.goto('/support')
+        await expect(page.locator('.support-error')).not.toBeEmpty()
+    })
+})
