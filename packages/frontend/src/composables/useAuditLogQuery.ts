@@ -139,6 +139,9 @@ export function useAuditLogQuery(onNewList: () => void) {
     let generation = 0
 
     async function load(reset: boolean): Promise<void> {
+        // feat-290: one "load more" at a time; a second one would ask for the same cursor and
+        // append its page twice. A first page (reset) always goes: it starts a new generation.
+        if (!reset && (loading.value || loadingMore.value)) return
         if (reset) {
             generation += 1
             loading.value = true

@@ -297,4 +297,25 @@ describe('AdminAuditLogView', () => {
         expect(wrapper.findAll('[data-testid="audit-row"]')).toHaveLength(0)
         expect(wrapper.find('[data-testid="audit-empty"]').exists()).toBe(true)
     })
+
+    // feat-290 (review): a second "Load more" while one runs would ask for the same cursor and
+    // append the page twice.
+    it('sends one "Load more" at a time', async () => {
+        api.list.mockResolvedValueOnce(page([event('2')], 'cursor-1'))
+        const { wrapper } = await mountAt('/admin/audit-log')
+        let answer: (value: unknown) => void = () => undefined
+        api.list.mockReturnValueOnce(
+            new Promise((resolve) => {
+                answer = resolve
+            }),
+        )
+        const more = wrapper.get('[data-testid="audit-load-more"]')
+        void more.trigger('click')
+        void more.trigger('click')
+        answer(page([event('1')]))
+        await flushPromises()
+
+        expect(api.list).toHaveBeenCalledTimes(2)
+        expect(wrapper.findAll('[data-testid="audit-row"]')).toHaveLength(2)
+    })
 })
