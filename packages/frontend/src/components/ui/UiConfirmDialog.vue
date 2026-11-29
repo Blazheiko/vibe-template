@@ -3,6 +3,7 @@
 // styled or tested. Mounted while it is shown. feat-285: built on UiModal (role alertdialog,
 // the focus starts on the safe action).
 import { useId } from 'vue'
+import UiButton from './UiButton.vue'
 import UiModal from './UiModal.vue'
 
 withDefaults(
@@ -34,25 +35,23 @@ const textId = useId()
     >
         <p :id="textId" class="confirm-text">{{ text }}</p>
         <template #footer>
-            <button
-                class="secondary-button"
-                type="button"
+            <!-- feat-291: on UiButton; the confirm button is the one that is loading. -->
+            <UiButton
                 data-modal-initial-focus
                 data-testid="confirm-cancel"
                 :disabled="busy"
                 @click="emit('cancel')"
             >
                 {{ cancelLabel }}
-            </button>
-            <button
-                :class="variant === 'danger' ? 'danger-button' : 'primary-button'"
-                type="button"
+            </UiButton>
+            <UiButton
+                :variant="variant"
                 data-testid="confirm-accept"
-                :disabled="busy"
+                :loading="busy"
                 @click="emit('confirm')"
             >
                 {{ confirmLabel }}
-            </button>
+            </UiButton>
         </template>
     </UiModal>
 </template>
@@ -61,39 +60,5 @@ const textId = useId()
 .confirm-text {
     margin: 0 0 16px;
     color: var(--text-secondary);
-}
-
-.secondary-button,
-.danger-button,
-.primary-button {
-    min-height: 36px;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 0 12px;
-    cursor: pointer;
-}
-
-.secondary-button {
-    background: var(--bg-primary);
-    color: var(--text-primary);
-}
-
-.primary-button {
-    background: var(--accent-color);
-    border-color: var(--accent-color);
-    color: #fff;
-}
-
-.danger-button {
-    background: var(--error-color, #b91c1c);
-    border-color: var(--error-color, #b91c1c);
-    color: #fff;
-}
-
-.secondary-button:disabled,
-.danger-button:disabled,
-.primary-button:disabled {
-    opacity: 0.6;
-    cursor: wait;
 }
 </style>

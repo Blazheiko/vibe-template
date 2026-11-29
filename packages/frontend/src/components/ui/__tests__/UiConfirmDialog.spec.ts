@@ -26,7 +26,9 @@ describe('ConfirmDialog', () => {
 
     it('without busy: Escape and the backdrop cancel, as before; danger is the default look', async () => {
         const wrapper = open()
-        expect(wrapper.get('[data-testid="confirm-accept"]').classes()).toContain('danger-button')
+        expect(wrapper.get('[data-testid="confirm-accept"]').classes()).toContain(
+            'ui-button--danger',
+        )
         await pressEscape()
         await wrapper.get('.ui-modal-overlay').trigger('click')
         expect(wrapper.emitted('cancel')).toHaveLength(2)
@@ -41,6 +43,8 @@ describe('ConfirmDialog', () => {
             'disabled',
         )
         expect(wrapper.get('[role="alertdialog"]').attributes('aria-busy')).toBe('true')
+        // feat-291: the confirm button is the one loading.
+        expect(wrapper.get('[data-testid="confirm-accept"]').attributes('aria-busy')).toBe('true')
         await pressEscape()
         await wrapper.get('.ui-modal-overlay').trigger('click')
         expect(wrapper.emitted('cancel')).toBeUndefined()
@@ -49,7 +53,7 @@ describe('ConfirmDialog', () => {
     it('variant primary changes the confirm button', () => {
         const wrapper = open({ variant: 'primary' })
         const accept = wrapper.get('[data-testid="confirm-accept"]')
-        expect(accept.classes()).toContain('primary-button')
-        expect(accept.classes()).not.toContain('danger-button')
+        expect(accept.classes()).toContain('ui-button--primary')
+        expect(accept.classes()).not.toContain('ui-button--danger')
     })
 })

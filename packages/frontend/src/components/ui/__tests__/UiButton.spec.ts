@@ -32,4 +32,10 @@ describe('UiButton', () => {
         await wrapper.trigger('click')
         expect(clicks).toBe(1)
     })
+
+    // feat-291: the destructive look, used by UiConfirmDialog.
+    it('has a danger look', () => {
+        const wrapper = mount(UiButton, { props: { variant: 'danger' } })
+        expect(wrapper.classes()).toContain('ui-button--danger')
+    })
 })
