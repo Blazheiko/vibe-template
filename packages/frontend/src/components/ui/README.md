@@ -7,6 +7,8 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `UiModal`         | The frame of a modal: backdrop, panel, `role` (`dialog`/`alertdialog`), `aria-modal`, the title as the accessible name, `aria-describedby`, `aria-busy`, the keyboard of `useModalDialog`, sizes `sm`/`md`/`lg`, layers `base`/`top`. |
 | `UiConfirmDialog` | A confirmation on `UiModal` (`alertdialog`, the focus on the safe action, `variant`, `busy`).                                                                                                                                         |
+| `UiButton`        | A form button: `primary`/`secondary`, `type="button"` unless `submit`, `loading` (disabled, `aria-busy`); attributes and listeners pass through.                                                                                      |
+| `UiField`         | A labelled field: the control in the slot gets `describedBy` and `invalid`; the error is an alert with a generated or given id.                                                                                                       |
 
 ## Rules
 
@@ -20,9 +22,9 @@ The building blocks the screens share (feat-285; the rules come from the fronten
    closes on Escape and gives the focus back; a button is `type="button"` unless it submits.
 4. **Mounted while shown.** A modal is rendered with `v-if`; it closes by emitting `close`, and the
    parent removes it. `dismissible: false` or `busy` keeps Escape and the backdrop from closing it.
-5. **Grown by need.** A primitive is added when a screen needs it (the plan's `UiButton`,
-   `UiField`, `UiInput`, `UiBadge` come with the split of `UserAccount.vue`, feat-286), not ahead
-   of its first user.
+5. **Grown by need.** A primitive is added when a screen needs it, not ahead of its first user.
+   `UiButton` and `UiField` came with the split of `UserAccount.vue` (feat-286); the plan's
+   `UiInput` and `UiBadge` wait for a screen that needs them.
 
 ## Using `UiModal`
 

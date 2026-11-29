@@ -2851,8 +2851,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-account-decompose",
             "dependencies": ["feat-282", "feat-285"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #939 (merge 07c18d7f), start #938, review #940. T47: UserAccount.vue 1245 -> 64 lines, a container of components/account (AccountAvatarSection, AccountProfileForm, AccountPasswordSection, AccountSignInMethods, AccountContactLinking, AccountAppearanceSettings, AccountPushSettings); each section owns its state; useSignInAgain shared; page styles in account-sections.css used scoped by every section, so no visual change (one on purpose: the resend-verification answer is shown next to its button). T46: ui/UiButton and ui/UiField with the sections as first users (page's own styles); UiInput/UiBadge not created (no consumer yet). Evidence: test:visual 28/28 equal to the main baseline after each step; test:e2e 149 passed; make check exit 0 (frontend 1092, backend 3989); CI quality, e2e, e2e-live green (https://github.com/Blazheiko/vibe-template/actions/runs/46234718860)."
         },
         {
             "id": "feat-287",
@@ -2861,7 +2861,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-support-admin-split",
             "dependencies": ["feat-285"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {

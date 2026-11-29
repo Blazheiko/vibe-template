@@ -1,0 +1,213 @@
+.account-page {
+    width: min(920px, calc(100% - 32px));
+    margin: 24px auto;
+    display: grid;
+    gap: 16px;
+}
+
+.panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.profile-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
+
+/* feat-283: under the avatar row, across the panel. */
+.avatar-error {
+    order: 10;
+    flex-basis: 100%;
+    margin: 0;
+}
+
+.avatar-button {
+    width: 88px;
+    height: 88px;
+    border: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    padding: 0;
+    background: var(--accent-color);
+    color: #fff;
+    cursor: pointer;
+}
+
+.avatar-image,
+.avatar-fallback {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    object-fit: cover;
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.profile-copy {
+    flex: 1;
+}
+
+.profile-copy h1,
+.panel h2 {
+    margin: 0 0 8px;
+}
+
+.profile-copy p,
+.form-message {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.status-warning {
+    color: var(--warning-color, #a16207);
+}
+
+.file-input-hidden {
+    display: none;
+}
+
+.sign-in-methods {
+    list-style: none;
+    margin: 12px 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.sign-in-method {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.sign-in-method-name {
+    flex: 1 1 200px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sign-in-method-date {
+    color: var(--text-secondary);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.form-grid--spaced {
+    margin-top: 20px;
+}
+
+input {
+    min-height: 40px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 0 12px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.theme-button,
+.status-warning button {
+    min-height: 36px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 0 12px;
+    cursor: pointer;
+}
+
+.theme-button,
+.status-warning button {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+}
+
+.profile-form {
+    display: grid;
+    gap: 12px;
+    max-width: 480px;
+}
+
+.field {
+    display: grid;
+    gap: 6px;
+}
+
+.field select {
+    min-height: 40px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0 10px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.field-error {
+    color: var(--danger-color, #c0392b);
+}
+
+.setting-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    border: 0;
+    padding: 0;
+    margin: 0 0 12px;
+}
+
+.setting-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.setting-choice input {
+    width: auto;
+    min-height: 0;
+}
+
+.theme-button[aria-pressed='true'] {
+    outline: 2px solid var(--theme-color, var(--accent-color));
+    outline-offset: 2px;
+}
+
+.theme-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.theme-button::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    background: var(--theme-color);
+}
+
+@media (max-width: 640px) {
+    .profile-panel {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
