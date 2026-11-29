@@ -1,0 +1,35 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+
+import UiButton from '../UiButton.vue'
+
+// feat-286: the button of the forms.
+
+describe('UiButton', () => {
+    it('is type="button" by default, so it never submits a form by accident', () => {
+        const wrapper = mount(UiButton, { slots: { default: 'Save' } })
+        expect(wrapper.attributes('type')).toBe('button')
+        expect(wrapper.classes()).toEqual(['ui-button', 'ui-button--secondary'])
+        expect(wrapper.text()).toBe('Save')
+    })
+
+    it('submits when asked, in the primary look', () => {
+        const wrapper = mount(UiButton, { props: { type: 'submit', variant: 'primary' } })
+        expect(wrapper.attributes('type')).toBe('submit')
+        expect(wrapper.classes()).toContain('ui-button--primary')
+    })
+
+    it('loading disables it and says so; attributes and listeners pass through', async () => {
+        let clicks = 0
+        const wrapper = mount(UiButton, {
+            props: { loading: true },
+            attrs: { 'data-testid': 'b', onClick: () => (clicks += 1) },
+        })
+        expect(wrapper.attributes()).toHaveProperty('disabled')
+        expect(wrapper.attributes('aria-busy')).toBe('true')
+        expect(wrapper.attributes('data-testid')).toBe('b')
+        await wrapper.setProps({ loading: false })
+        await wrapper.trigger('click')
+        expect(clicks).toBe(1)
+    })
+})
