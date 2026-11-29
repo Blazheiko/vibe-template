@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, useId, watch } from 'vue'
-import { useModalDialog } from '@/composables/useModalDialog'
+import { ref, watch } from 'vue'
+import UiModal from '@/components/ui/UiModal.vue'
 import { withReauth } from '@/composables/useReauth'
 import { adminUsersApi } from '@/utils/api'
 import { useEventBus } from '@/utils/event-bus'
@@ -18,8 +18,6 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; done: [message: string] }>()
 
 const eventBus = useEventBus()
-const panel = ref<HTMLElement | null>(null)
-const titleId = useId()
 const reason = ref('')
 const saving = ref(false)
 const error = ref<string | null>(null)
@@ -43,8 +41,6 @@ watch(
 function close() {
     if (!saving.value) emit('close')
 }
-
-useModalDialog({ panel, isOpen: () => props.open, close })
 
 async function confirm() {
     const target = props.target
@@ -76,16 +72,16 @@ async function confirm() {
 </script>
 
 <template>
-    <div v-if="open && target !== null" class="role-modal-overlay" @click.self="close">
-        <div
-            ref="panel"
-            class="role-modal"
-            role="dialog"
-            aria-modal="true"
-            :aria-labelledby="titleId"
-            tabindex="-1"
-            data-testid="mfa-reset-dialog"
-        >
+    <!-- feat-285: the frame and keyboard are UiModal's; the title stays in the content. -->
+    <UiModal
+        v-if="open && target !== null"
+        title="Reset two-step sign-in"
+        size="sm"
+        testid="mfa-reset-dialog"
+        @close="close"
+    >
+        <template #header />
+        <template #default="{ titleId }">
             <h2 :id="titleId" class="role-modal__title">Reset two-step sign-in</h2>
             <p class="role-modal__who">
                 {{ target.name }} loses every second factor and recovery code and is signed out
@@ -115,31 +111,11 @@ async function confirm() {
                     {{ saving ? 'Resetting...' : 'Reset' }}
                 </button>
             </div>
-        </div>
-    </div>
+        </template>
+    </UiModal>
 </template>
 
 <style scoped>
-.role-modal-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: rgb(0 0 0 / 45%);
-}
-
-.role-modal {
-    width: min(420px, 100%);
-    padding: 20px;
-    border-radius: 12px;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-}
-
 .role-modal__title {
     margin: 0 0 8px;
     font-size: 1.0625rem;
