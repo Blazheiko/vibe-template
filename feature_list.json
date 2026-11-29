@@ -2801,8 +2801,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-pwa-install-lazy",
             "dependencies": ["feat-278", "feat-279"],
-            "status": "blocked",
-            "evidence": "Blocked 2026-11-28, details in feature-state/feat-281/progress.md on branch feat/fe-pwa-install-lazy (code for T19-T21 there, Chromium green). Without the static `import '@khmyznikov/pwa-install'` the signed-in page hangs in WebKit (macOS locally ~60-100 %, Linux in CI run 46158963526): the main thread stops after MenuButton mounts; with the static import 0 of 11. A latent WebKit hang that the defined element masks; also the loaded element intercepts clicks on the Install App item. Resume after the hang is found and fixed separately."
+            "status": "cancelled",
+            "evidence": "Cancelled 2026-11-29: replaced by feat-292 (our own Safari install dialog, @khmyznikov/pwa-install removed altogether; plan docs/plan/feat-292-plan.md). Phase A (2026-11-29, WebKit headless, macOS local and Linux in Docker): on main the library's Apple dialog opens by itself in nearly every run; the 2026-11-28 'hang without the import' was not confirmed. T0 with separate signals (docs/plan/feat-292-t0/README.md), 30 runs per cell, S1 /notifications with a session and S3 through the sign-in form: main as is 179/180 self-open, 1 thread-block (Linux S1, repeat 2); main without the import 209/210 ok, 1 thread-block (Linux S1, matrix); macOS and Linux S3 without any. Gate passed (owner decision): without the import is not worse than main. Branch feat/fe-pwa-install-lazy (blocker record) is kept until feat-292 is merged."
         },
         {
             "id": "feat-282",
@@ -2903,6 +2903,16 @@
             "dependencies": ["feat-290"],
             "status": "done",
             "evidence": "PR #953 (merge 0d315107), entry + start #952, review #954. Sentry: sentry-sdk.ts (named re-exports) and sentry-replay.ts (Replay alone, loaded only with a replay rate above zero); Sentry on, Replay off 449 KB / 151 KB gzip -> 181 KB / 64 KB, Replay on 313 KB / 106 KB; init single-flight (same promise to a second call). sentry-tracing.spec now follows main.ts (init before app.use(router)); its old order raced the SDK router hook. UiButton: danger (--danger-color), :focus-visible, disabled/loading looks; UiConfirmDialog on UiButton, confirm button aria-busy while busy. State store and App.vue remove their window listeners; dead commented code of App.vue removed; useKnowledgeBaseInit returns after unmount during startInit. passkeys e2e-live waits for the navigator.credentials.get call instead of 500 ms. Evidence: new unit tests fail on the old code; make check exit 0 (frontend 1112, backend 3989; /login 179.3 KB of 182.1); test:e2e 156; playwright --project=sentry 9; test:visual 28/28 equal to main baselines; CI quality, e2e, e2e-live green (https://github.com/Blazheiko/vibe-template/actions/runs/46269314228). An earlier e2e-live attempt had two unrelated live-stack failures (verification API 400 on account creation; a lost session in session-revocation), green on rerun. Left: <pwa-install> Teleport with feat-281; old button classes in SignInSecurity.vue."
+        },
+        {
+            "id": "feat-292",
+            "name": "Frontend: own Safari install dialog, without @khmyznikov/pwa-install",
+            "description": "Replaces feat-281. @khmyznikov/pwa-install and Lit leave the app: Chromium keeps the native beforeinstallprompt, Safari (iOS / iPadOS, other browsers on iOS, macOS 17+) gets AppleInstallDialog on UiModal, opened only from the Install App item, never by itself. Platform detection in utils/apple-install.ts (unit UA table), dialog teleported to <body>, focus back on the hamburger, i18n en/uk/pl; BUDGET_BYTES lowered, the package and Lit forbidden in the cold start; e2e per browser (WebKit desktop and iPhone, Chromium, Firefox, standalone); WebKit series S1/S2/S3 on the final code. Plan docs/plan/feat-292-plan.md, T0 in docs/plan/feat-292-t0/.",
+            "owner": "Blazheiko",
+            "branch": "feat/fe-safari-install-dialog",
+            "dependencies": ["feat-278", "feat-279", "feat-285"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }

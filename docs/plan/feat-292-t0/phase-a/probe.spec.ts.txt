@@ -1,0 +1,123 @@
+// feat-281 phase A probe (not committed). Every run records one outcome line in PROBE_OUT and
+// never fails, so a series counts categories instead of passing or failing.
+import { appendFileSync } from 'node:fs'
+import { devices, type Page } from '@playwright/test'
+import { expect, test } from './support.js'
+
+const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const OUT = process.env.PROBE_OUT ?? '/dev/null'
+const VARIANT = process.env.PROBE_VARIANT ?? '?'
+const PLATFORM = process.env.PROBE_PLATFORM ?? '?'
+
+// Headless on both platforms, as in CI: a headed window in the background throttles timers.
+test.use({ ...devices['Desktop Safari'], browserName: 'webkit', locale: 'en-GB', headless: true })
+test.setTimeout(60_000)
+
+type Outcome = { scenario: string; category: string; detail?: string }
+
+function record(outcome: Outcome): void {
+    appendFileSync(
+        OUT,
+        JSON.stringify({ variant: VARIANT, platform: PLATFORM, ...outcome }) + '\n',
+    )
+}
+
+/** `page.evaluate` that gives up after `ms`: a hung main thread never answers. */
+async function evaluateWithin<T>(page: Page, script: string, ms: number): Promise<T | 'timeout'> {
+    return Promise.race([
+        page.evaluate<T>(script),
+        new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), ms)),
+    ])
+}
+
+const heartbeat = (page: Page) =>
+    evaluateWithin<number>(page, '(window).__probeBeat ?? -1', 5_000)
+
+const dialogOpen = (page: Page) =>
+    evaluateWithin<boolean>(
+        page,
+        "(() => { const e = document.querySelector('pwa-install'); return !!e && e.isInstallAvailable === true && e.isDialogHidden === false })()",
+        5_000,
+    )
+
+async function signedIn(page: Page, api: import('./support.js').Api): Promise<void> {
+    api.ignoreOtherRequests()
+    api.setSession(USER)
+    await api.answer('notifications**', 200, {
+        status: 'success',
+        items: [],
+        next: null,
+        unreadCount: 0,
+    })
+    await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 0 })
+    await page.addInitScript(() => {
+        const w = window as unknown as { __probeBeat: number }
+        w.__probeBeat = 0
+        setInterval(() => {
+            w.__probeBeat += 1
+        }, 100)
+    })
+    await page.goto('/notifications')
+}
+
+/** Is the page alive: the heartbeat moves between two reads 600 ms apart. */
+async function alive(page: Page): Promise<boolean> {
+    const a = await heartbeat(page)
+    if (a === 'timeout') return false
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    const b = await heartbeat(page)
+    return b !== 'timeout' && b > a
+}
+
+test('S1: signed in on /notifications, no menu interaction, 10 s', async ({ page, api }) => {
+    await signedIn(page, api)
+    const menu = page.getByRole('button', { name: 'Open menu' })
+    const menuShown = await menu
+        .waitFor({ state: 'visible', timeout: 10_000 })
+        .then(() => true)
+        .catch(() => false)
+    if (!(await alive(page))) return record({ scenario: 'S1', category: 'hang' })
+    if (!menuShown) return record({ scenario: 'S1', category: 'menu-timeout' })
+    const openAt1s = await dialogOpen(page)
+    for (let i = 0; i < 9; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 1_000))
+        if (!(await alive(page))) return record({ scenario: 'S1', category: 'hang' })
+    }
+    const openAt10s = await dialogOpen(page)
+    if (openAt1s === true || openAt10s === true)
+        return record({ scenario: 'S1', category: 'self-open' })
+    record({ scenario: 'S1', category: 'ok' })
+})
+
+test('S2: menu, Install App, dialog open and close, menu again', async ({ page, api }) => {
+    await signedIn(page, api)
+    const menu = page.getByRole('button', { name: 'Open menu' })
+    const menuShown = await menu
+        .waitFor({ state: 'visible', timeout: 10_000 })
+        .then(() => true)
+        .catch(() => false)
+    if (!(await alive(page))) return record({ scenario: 'S2', category: 'hang' })
+    if (!menuShown) return record({ scenario: 'S2', category: 'menu-timeout' })
+
+    const fail = (detail: string) => record({ scenario: 'S2', category: 'dialog-fail', detail })
+    try {
+        await menu.hover()
+        await menu.click({ timeout: 5_000 })
+        const install = page.getByRole('button', { name: 'Install App' })
+        if (!(await install.waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false)))
+            return (await alive(page)) ? fail('no Install App item') : record({ scenario: 'S2', category: 'hang' })
+        if ((await dialogOpen(page)) === true) return fail('dialog open before the click')
+        await install.click({ timeout: 5_000 })
+        await expect.poll(() => dialogOpen(page), { timeout: 5_000 }).toBe(true)
+        await page.locator('pwa-install .close').first().click({ timeout: 5_000 })
+        await expect.poll(() => dialogOpen(page), { timeout: 5_000 }).toBe(false)
+        await menu.click({ timeout: 5_000 })
+        await expect(page.getByRole('button', { name: 'Install App' })).toBeVisible({ timeout: 5_000 })
+        await page.keyboard.press('Escape')
+    } catch (error) {
+        if (!(await alive(page))) return record({ scenario: 'S2', category: 'hang' })
+        return fail(String(error).split('\n')[0].slice(0, 160))
+    }
+    if (!(await alive(page))) return record({ scenario: 'S2', category: 'hang' })
+    record({ scenario: 'S2', category: 'ok' })
+})
