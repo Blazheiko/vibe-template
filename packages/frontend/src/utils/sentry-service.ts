@@ -45,9 +45,11 @@ const SENSITIVE_KEY_RE = /password|token|secret|cookie|auth|api[_-]?key|bearer/i
 // feat-280: the SDK is a dynamic import, so a build or a page without Sentry never loads it.
 // While it loads, the calls of the app wait in a bounded buffer and are replayed after
 // `Sentry.init`; with Sentry off nothing is kept.
-type SentrySdk = typeof import('@sentry/vue')
+type SentrySdk = typeof import('./sentry-sdk')
+type SentryReplay = typeof import('./sentry-replay')
 
 let Sentry: SentrySdk | null = null
+let initInFlight: Promise<void> | null = null
 let enabled = sentryConfig.enabled
 let initialized = false
 let boundRouter: Router | null = null
@@ -237,7 +239,10 @@ const applyContext = (scope: SentryScopeLike, ctx?: SentryContext) => {
     }
 }
 
-const buildInitOptions = (sdk: SentrySdk) => {
+const replayEnabled = (): boolean =>
+    sentryConfig.replaysSessionSampleRate > 0 || sentryConfig.replaysOnErrorSampleRate > 0
+
+const buildInitOptions = (sdk: SentrySdk, replayModule: SentryReplay | null) => {
     const integrations: unknown[] = []
 
     integrations.push(
@@ -246,8 +251,8 @@ const buildInitOptions = (sdk: SentrySdk) => {
         }),
     )
 
-    if (sentryConfig.replaysSessionSampleRate > 0 || sentryConfig.replaysOnErrorSampleRate > 0) {
-        const replay = sdk.replayIntegration({
+    if (replayModule !== null) {
+        const replay = replayModule.replayIntegration({
             maskAllText: true,
             maskAllInputs: true,
             // feat-205: the hooks that mask events, breadcrumbs and spans do not run for a
@@ -410,6 +415,81 @@ const beforeSendSpan = (span: SentrySpanLike): SentrySpanLike => {
     return sanitized
 }
 
+/** The work of `sentryService.init`, once at a time. */
+async function startSentry(app: App, router: Router): Promise<void> {
+    if (!sentryConfig.enabled || !enabled) {
+        enabled = false
+        pending.length = 0
+        return
+    }
+
+    if (initialized) {
+        return
+    }
+
+    window.addEventListener('error', onEarlyError)
+    window.addEventListener('unhandledrejection', onEarlyRejection)
+    try {
+        // feat-291: the Replay chunk comes only with Replay on, loaded next to the SDK; the
+        // integration still goes to init, so a replay starts with the page as before.
+        const [sdk, replayModule] = await Promise.all([
+            import('./sentry-sdk'),
+            replayEnabled() ? import('./sentry-replay') : Promise.resolve(null),
+        ])
+        boundRouter = router
+        const integrations = buildInitOptions(sdk, replayModule)
+
+        sdk.init({
+            app,
+            dsn: sentryConfig.dsn,
+            environment: sentryConfig.environment,
+            release: sentryConfig.release,
+            tracesSampleRate: sentryConfig.tracesSampleRate,
+            replaysSessionSampleRate: sentryConfig.replaysSessionSampleRate,
+            replaysOnErrorSampleRate: sentryConfig.replaysOnErrorSampleRate,
+            maxBreadcrumbs: 50,
+            // Sentry 11 removed `sendDefaultPii` and collects user info, cookies and
+            // bodies by default; keep the previous `sendDefaultPii: false` behaviour.
+            dataCollection: {
+                userInfo: false,
+                cookies: false,
+                httpBodies: [],
+                genAI: { inputs: false, outputs: false },
+                stackFrameVariables: false,
+            },
+            integrations: (defaultIntegrations: unknown[] = []) =>
+                [...defaultIntegrations, ...integrations] as never,
+            beforeSend: beforeSend as never,
+            beforeBreadcrumb: beforeBreadcrumb as never,
+            beforeSendSpan: beforeSendSpan as never,
+        })
+        // feat-205: the only hook a replay event passes through.
+        sdk.addEventProcessor(maskReplayEvent as never)
+
+        Sentry = sdk
+        initialized = true
+        enabled = true
+    } catch (error) {
+        Sentry = null
+        enabled = false
+        initialized = false
+        boundRouter = null
+        console.warn('[Sentry] Frontend initialization failed:', error)
+    } finally {
+        window.removeEventListener('error', onEarlyError)
+        window.removeEventListener('unhandledrejection', onEarlyRejection)
+    }
+
+    const waiting = pending.splice(0)
+    if (!initialized) return
+    for (const call of waiting) {
+        if (call.kind === 'exception') sentryService.captureException(call.err, call.ctx)
+        else if (call.kind === 'message')
+            sentryService.captureMessage(call.message, call.level, call.ctx)
+        else sentryService.setUser(call.user)
+    }
+}
+
 export const sentryService = {
     /**
      * Loads the SDK and starts it. The app awaits this before `app.mount` when Sentry is on, so
@@ -417,73 +497,13 @@ export const sentryService = {
      * Sentry off it returns at once and loads nothing. A failure to load turns Sentry off and
      * never blocks the app.
      */
-    async init(app: App, router: Router): Promise<void> {
-        if (!sentryConfig.enabled || !enabled) {
-            enabled = false
-            pending.length = 0
-            return
-        }
-
-        if (initialized) {
-            return
-        }
-
-        window.addEventListener('error', onEarlyError)
-        window.addEventListener('unhandledrejection', onEarlyRejection)
-        try {
-            const sdk = await import('@sentry/vue')
-            boundRouter = router
-            const integrations = buildInitOptions(sdk)
-
-            sdk.init({
-                app,
-                dsn: sentryConfig.dsn,
-                environment: sentryConfig.environment,
-                release: sentryConfig.release,
-                tracesSampleRate: sentryConfig.tracesSampleRate,
-                replaysSessionSampleRate: sentryConfig.replaysSessionSampleRate,
-                replaysOnErrorSampleRate: sentryConfig.replaysOnErrorSampleRate,
-                maxBreadcrumbs: 50,
-                // Sentry 11 removed `sendDefaultPii` and collects user info, cookies and
-                // bodies by default; keep the previous `sendDefaultPii: false` behaviour.
-                dataCollection: {
-                    userInfo: false,
-                    cookies: false,
-                    httpBodies: [],
-                    genAI: { inputs: false, outputs: false },
-                    stackFrameVariables: false,
-                },
-                integrations: (defaultIntegrations: unknown[] = []) =>
-                    [...defaultIntegrations, ...integrations] as never,
-                beforeSend: beforeSend as never,
-                beforeBreadcrumb: beforeBreadcrumb as never,
-                beforeSendSpan: beforeSendSpan as never,
-            })
-            // feat-205: the only hook a replay event passes through.
-            sdk.addEventProcessor(maskReplayEvent as never)
-
-            Sentry = sdk
-            initialized = true
-            enabled = true
-        } catch (error) {
-            Sentry = null
-            enabled = false
-            initialized = false
-            boundRouter = null
-            console.warn('[Sentry] Frontend initialization failed:', error)
-        } finally {
-            window.removeEventListener('error', onEarlyError)
-            window.removeEventListener('unhandledrejection', onEarlyRejection)
-        }
-
-        const waiting = pending.splice(0)
-        if (!initialized) return
-        for (const call of waiting) {
-            if (call.kind === 'exception') this.captureException(call.err, call.ctx)
-            else if (call.kind === 'message')
-                this.captureMessage(call.message, call.level, call.ctx)
-            else this.setUser(call.user)
-        }
+    init(app: App, router: Router): Promise<void> {
+        // feat-291: single-flight. A second call while the first loads the SDK gets the same
+        // promise instead of starting another load and another Sentry.init.
+        initInFlight ??= startSentry(app, router).finally(() => {
+            initInFlight = null
+        })
+        return initInFlight
     },
 
     isEnabled(): boolean {

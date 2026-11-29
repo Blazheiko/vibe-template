@@ -95,7 +95,12 @@ export default defineConfigWithVueTs(
     },
 
     {
-        files: ['src/utils/sentry-service.ts'],
+        // feat-291: sentry-sdk.ts and sentry-replay.ts are the service's named imports of the SDK.
+        files: [
+            'src/utils/sentry-service.ts',
+            'src/utils/sentry-sdk.ts',
+            'src/utils/sentry-replay.ts',
+        ],
         rules: {
             'no-restricted-imports': ['error', { patterns: [TRANSPORT_ONLY_IN_CLIENT] }],
         },
