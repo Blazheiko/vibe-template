@@ -127,8 +127,10 @@ export function installPreloadRecovery(
             chunkLoadNotice.value = notice
             deps.onceOnline(() => {
                 // Only while this notice stands: a later successful navigation cleared it, and
-                // the user should not be taken back to a page they left.
-                if (chunkLoadNotice.value === notice) deps.navigate(target)
+                // the user should not be taken back to a page they left. feat-290: the network
+                // being back is a new decision, through the same loop guard (no storage: the
+                // user reloads by hand).
+                if (chunkLoadNotice.value === notice) recover(target, path, error)
             })
         } else {
             chunkLoadNotice.value = { kind: 'failed', target }
@@ -137,11 +139,13 @@ export function installPreloadRecovery(
         return outcome
     }
 
+    // feat-290: `pending` is the latest navigation, and only its own end clears it. An earlier
+    // navigation the user overtook may end (or fail) while the latest still loads its chunk.
     router.beforeEach((to) => {
         pending = to
     })
     router.afterEach((to, _from, failure) => {
-        pending = null
+        if (pending === to) pending = null
         if (failure !== undefined) return
         chunkLoadNotice.value = null
         try {
@@ -151,12 +155,19 @@ export function installPreloadRecovery(
         }
     })
     router.onError((error, to) => {
+        // feat-290: the late failure of a navigation the user abandoned (they went elsewhere
+        // while its chunk loaded) is not recovered: it would reload a page they left.
+        if (pending !== to) return
         pending = null
         if (isChunkLoadError(error)) recover(to.fullPath, to.path, error)
     })
 
     deps.addWindowListener((event) => {
         // A navigation is in flight: the rejection goes on to router.onError, which knows `to`.
+        // With none in flight this is an import outside a navigation, or the late import of one
+        // the user abandoned (Vite does not say which): either way the current address is
+        // reloaded, never the page the user left. Tracking every unfinished navigation instead
+        // is not reliable: Vue Router calls no afterEach for one a guard redirected.
         if (pending !== null) return
         const { href, path } = deps.currentUrl()
         recover(href, path, event.payload, () => {
