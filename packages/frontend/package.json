@@ -27,7 +27,6 @@
         "lint:check": "eslint ."
     },
     "dependencies": {
-        "@khmyznikov/pwa-install": "^0.7.0",
         "@sentry/vue": "^11.10.0",
         "@simplewebauthn/browser": "14.0.0",
         "@vue/devtools-api": "^8.2.1",

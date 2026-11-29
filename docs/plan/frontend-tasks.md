@@ -235,6 +235,8 @@
 
 ## feat-281 · PWA-install: lazy-loading fallback
 
+> **Скасовано (2026-11-29), замінено `feat-292`:** бібліотеку `@khmyznikov/pwa-install` прибрано зовсім, у Safari — власний діалог `AppleInstallDialog` ([план](feat-292-plan.md)). Пункти нижче лишаються як історія й не виконуватимуться.
+
 ### T18 · Старт фічі
 
 - [ ] Старт фічі.

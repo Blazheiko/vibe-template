@@ -86,6 +86,22 @@ describe('cold-start budget', () => {
         ])
     })
 
+    it('keeps @khmyznikov/pwa-install and Lit out of the cold start (feat-292)', () => {
+        const ids = [
+            '/r/node_modules/.pnpm/@khmyznikov+pwa-install@0.7.0_x/node_modules/@khmyznikov/pwa-install/dist/pwa-install.es.js',
+            '/r/node_modules/.pnpm/lit-html@3.3.1/node_modules/lit-html/lit-html.js',
+            '/r/node_modules/.pnpm/lit-element@4.2.1/node_modules/lit-element/lit-element.js',
+            '/r/node_modules/.pnpm/@lit+reactive-element@2.1.1/node_modules/@lit/reactive-element/css-tag.js',
+            '/r/node_modules/lit/index.js',
+            '/r/node_modules/.pnpm/literal-thing@1.0.0/node_modules/literal-thing/index.js',
+            '/r/packages/frontend/src/components/AppleInstallDialog.vue',
+        ]
+        expect(forbiddenModules(ids, FORBIDDEN_IN_COLD_START)).toEqual([
+            { why: '@khmyznikov/pwa-install', example: ids[0], count: 1 },
+            { why: 'Lit', example: ids[1], count: 4 },
+        ])
+    })
+
     it('checks the budget against the heaviest locale', () => {
         expect(
             heaviest(

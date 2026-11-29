@@ -93,6 +93,15 @@ export const FORBIDDEN_IN_COLD_START = [
         pattern: /[\\/]node_modules[\\/](\.pnpm[\\/])?@sentry(-internal)?[+\\/]/,
         why: 'the Sentry SDK',
     },
+    // feat-292: replaced by our own Safari install dialog; the package and Lit must not return.
+    {
+        pattern: /[\\/]node_modules[\\/](\.pnpm[\\/])?@khmyznikov[+\\/]pwa-install/,
+        why: '@khmyznikov/pwa-install',
+    },
+    {
+        pattern: /[\\/]node_modules[\\/](\.pnpm[\\/])?(lit(-html|-element)?[@\\/]|@lit[+\\/])/,
+        why: 'Lit',
+    },
 ]
 
 /**
