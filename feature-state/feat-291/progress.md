@@ -61,3 +61,7 @@ Branch `feat/fe-290-follow-ups`, owner Blazheiko. The follow-ups recorded in the
 - passkeys: not run locally, because the local e2e-live database has an older schema; CI `e2e-live` is the evidence.
 - `make check`: exit 0 (frontend 1112 tests, backend 3989; `/login` max 179.3 KB, budget 182.1 KB: +0.2 KB from the `UiButton` styles).
 - `pnpm --filter frontend test:e2e`: 156 passed.
+- CI e2e-live on #953, attempt 1: two tests failed, and neither is the passkey step changed here.
+    - `passkeys` recovery: account creation, the email verification API answered 400.
+    - `session-revocation` password change: the session was lost, and the page showed the sign-in dialog.
+    - Attempt 2 (rerun of the failed job): all green. No backend or auth change in this PR; recorded as a flake of the live stack.
