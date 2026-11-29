@@ -168,14 +168,21 @@ async function saveProfile(): Promise<void> {
                     </option>
                 </select>
             </UiField>
-            <UiField class="field" :label="t('account.profile.timeZone')">
+            <!-- feat-290: the label names the select; the search has a name of its own. -->
+            <UiField
+                class="field"
+                :label="t('account.profile.timeZone')"
+                control-id="profile-time-zone"
+            >
                 <input
                     v-model="timeZoneSearch"
                     type="search"
                     name="profile-time-zone-search"
+                    :aria-label="t('account.profile.timeZoneSearch')"
                     :placeholder="t('account.profile.timeZoneSearch')"
                 />
                 <select
+                    id="profile-time-zone"
                     v-model="profileForm.timeZone"
                     name="profile-time-zone"
                     @change="markEdited('timeZone')"
@@ -186,7 +193,7 @@ async function saveProfile(): Promise<void> {
                     </option>
                 </select>
             </UiField>
-            <UiButton variant="primary" type="submit" :disabled="isSavingProfile">
+            <UiButton variant="primary" type="submit" :loading="isSavingProfile">
                 {{ t('account.profile.save') }}
             </UiButton>
             <p v-if="profileMessage" class="form-message" role="status">{{ profileMessage }}</p>

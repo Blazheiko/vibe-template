@@ -98,7 +98,7 @@ async function changePassword(): Promise<void> {
                 :placeholder="t('account.security.confirmPassword')"
             />
         </div>
-        <UiButton variant="primary" :disabled="isChangingPassword" @click="changePassword">
+        <UiButton variant="primary" :loading="isChangingPassword" @click="changePassword">
             {{ t('account.security.updatePassword') }}
         </UiButton>
         <p v-if="passwordMessage" class="form-message">{{ passwordMessage }}</p>
