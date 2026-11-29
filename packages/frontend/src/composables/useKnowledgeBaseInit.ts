@@ -14,6 +14,9 @@ export function useKnowledgeBaseInit(onFinished: () => Promise<void>) {
     const initError = ref<string | null>(null)
     const isInitStarting = ref(false)
     let initPollTimer: number | null = null
+    // feat-290: a status that answers after the page is gone starts no polling and reloads
+    // nothing.
+    let active = true
 
     const isInitRunning = computed(() => initStatus.value?.state === 'running')
     const showInitProgress = computed(
@@ -29,7 +32,7 @@ export function useKnowledgeBaseInit(onFinished: () => Promise<void>) {
 
     async function refreshInitStatus(): Promise<void> {
         const status = await adminKnowledgeBaseApi.getInitStatus()
-        if (status === null) return
+        if (status === null || !active) return
 
         const previousState = initStatus.value?.state
         initStatus.value = status
@@ -44,6 +47,7 @@ export function useKnowledgeBaseInit(onFinished: () => Promise<void>) {
 
     function startInitPolling(): void {
         stopInitPolling()
+        if (!active) return
         initPollTimer = window.setInterval(() => {
             void refreshInitStatus()
         }, 1000)
@@ -79,7 +83,10 @@ export function useKnowledgeBaseInit(onFinished: () => Promise<void>) {
         })
     })
 
-    onUnmounted(stopInitPolling)
+    onUnmounted(() => {
+        active = false
+        stopInitPolling()
+    })
 
     return { initStatus, initError, isInitStarting, isInitRunning, showInitProgress, startInit }
 }

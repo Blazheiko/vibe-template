@@ -203,7 +203,7 @@
 - [x] Прибрати статичний `import * as Sentry from '@sentry/vue'`; `init(app, router): Promise<void>` за `sentryConfig.enabled` робить `await import('@sentry/vue')`, далі той самий `Sentry.init` з тією ж санітизацією.
 - [x] Публічний API (`captureException`, `setUser`, …) не змінюється. Виклики до завантаження SDK потрапляють в обмежений буфер (наприклад, 50 подій) і після `Sentry.init` відтворюються в порядку надходження. За вимкненого Sentry буфера немає, виклики — no-op.
 - [x] `window` `error`/`unhandledrejection` до завантаження SDK — у той самий буфер.
-- [x] `replayIntegration` — окремий динамічний `import()` після `Sentry.init` (`Sentry.addIntegration`), лише якщо Replay увімкнено.
+- [ ] `replayIntegration` — окремий динамічний `import()` після `Sentry.init` (`Sentry.addIntegration`), лише якщо Replay увімкнено. **Не зроблено** (звірка feat-290): `replayIntegration` бере `sdk` з того самого `import('@sentry/vue')`, тож за ввімкненого Sentry код Replay вантажиться і без Replay. За замовчуванням (Sentry вимкнено) це 0 KB. Follow-up: окрема фіча з вимірюванням мережевого розміру при ввімкненому Sentry.
 - [x] `main.ts`: `await sentry.init(app, router)` перед `app.mount('#app')` (bootstrap стає `async`).
 
 **Бюджет при ввімкненому Sentry.** За ввімкненого Sentry SDK зникає зі статичного графа, але все одно завантажується на `/login`. Бюджет холодного старту (T2) діє для конфігурації за замовчуванням, без Sentry, і гарантує, що SDK не потрапляє в статичний граф. Мережевий розмір `/login` з увімкненим Sentry вимірюється окремо й записується в `progress.md` і документацію, але `make check` його не обмежує.
@@ -413,7 +413,7 @@ Auth-спеки зав'язані на DOM-структуру `AuthModalShell`. 
 
 ### T41 · `UiModal` на двох різних діалогах
 
-- [x] `src/components/ui/UiModal.vue`: `Teleport` у `body`, backdrop, панель, `role` (`dialog` | `alertdialog`), `aria-modal`, `aria-labelledby`/`aria-describedby` через `useId()`, `useModalDialog`, слоти `header`/`default`/`footer`, розміри, єдина шкала `z-index` (CSS-токени).
+- [x] `src/components/ui/UiModal.vue` (**без `Teleport`**, звірка feat-290: модалка рендериться на місці, шар задають `z-index`-токени; `Teleport` не знадобився жодному з переведених діалогів): backdrop, панель, `role` (`dialog` | `alertdialog`), `aria-modal`, `aria-labelledby`/`aria-describedby` через `useId()`, `useModalDialog`, слоти `header`/`default`/`footer`, розміри, єдина шкала `z-index` (CSS-токени).
 - [x] Перевести на нього рівно два діалоги з різною формою: `ConfirmDialog.vue` (разом із `busy`/`variant` з T28) і `AvatarEditorModal.vue`. За результатом — уточнити API (записати в `progress.md`, що змінилось).
 - [x] `ConfirmDialog.vue` → `src/components/ui/UiConfirmDialog.vue`; оновити імпорти (акаунт, база знань).
 - [x] Правило: `src/components/ui/**` не імпортує `stores/`, `utils/api*`, доменні типи — правило ESLint `no-restricted-imports` для цієї теки.
@@ -445,7 +445,7 @@ Auth-спеки зав'язані на DOM-структуру `AuthModalShell`. 
 
 ### T46 · Примітиви під першого споживача
 
-- [x] `src/components/ui/`: `UiButton.vue`, `UiField.vue`, `UiInput.vue`, `UiBadge.vue` (API з розділу 3 аналізу); unit на ARIA-зв'язки `UiField` (`aria-describedby`, `aria-invalid`) і `type="button"` за замовчуванням у `UiButton`.
+- [x] `src/components/ui/`: `UiButton.vue`, `UiField.vue` (API з розділу 3 аналізу). `UiInput.vue` і `UiBadge.vue` **не створено** (звірка feat-290): у секцій не було для них споживача, а правило «примітив під першого споживача» це забороняє (див. `src/components/ui/README.md`). unit на ARIA-зв'язки `UiField` (`aria-describedby`, `aria-invalid`) і `type="button"` за замовчуванням у `UiButton`.
 
 ### T47 · Секції, по одній за коміт
 
@@ -455,7 +455,7 @@ Auth-спеки зав'язані на DOM-структуру `AuthModalShell`. 
 - [x] `AccountContactLinking` (email/телефон, OAuth-статус).
 - [x] `AccountAppearanceSettings` (тема, шрифт).
 - [x] Push-підписки і безпека — окремими секціями, якщо лишаються великими.
-- [x] Кожна секція використовує `UiButton`/`UiField`/`UiInput`; `UserAccount.vue` лишається тонким контейнером.
+- [x] Кожна секція використовує `UiButton`/`UiField` (`UiInput` не створено, див. T46); `UserAccount.vue` лишається тонким контейнером.
 
 ### T48 · Тести
 

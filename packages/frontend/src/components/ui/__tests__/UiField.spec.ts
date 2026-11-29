@@ -6,7 +6,7 @@ import UiField from '../UiField.vue'
 
 // feat-286: the labelled field; the control in the slot is tied to the error.
 
-const control = ({ describedBy, invalid }: { describedBy: string; invalid: boolean }) =>
+const control = ({ describedBy, invalid }: { describedBy: string | undefined; invalid: boolean }) =>
     h('input', { 'aria-describedby': describedBy, 'aria-invalid': invalid })
 
 describe('UiField', () => {
@@ -40,5 +40,41 @@ describe('UiField', () => {
         const id = wrapper.get('[role="alert"]').attributes('id') ?? ''
         expect(id).not.toBe('')
         expect(wrapper.get('input').attributes('aria-describedby')).toBe(id)
+    })
+
+    // feat-290 (review): no aria-describedby pointing at an error that is not in the DOM.
+    it('points the control at no error while there is none', () => {
+        const wrapper = mount(UiField, {
+            props: { label: 'Name', errorId: 'name-error' },
+            slots: { default: control },
+        })
+        expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
+    })
+
+    it('points the control at its error once the error comes', async () => {
+        const wrapper = mount(UiField, {
+            props: { label: 'Name', errorId: 'name-error' },
+            slots: { default: control },
+        })
+        await wrapper.setProps({ error: 'Required' })
+        expect(wrapper.get('input').attributes('aria-describedby')).toBe('name-error')
+        await wrapper.setProps({ error: '' })
+        expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
+    })
+
+    it('with controlId, names that one control through <label for>', () => {
+        const wrapper = mount(UiField, {
+            props: { label: 'Time zone', controlId: 'tz' },
+            slots: {
+                default: () => [
+                    h('input', { type: 'search', 'aria-label': 'Search' }),
+                    h('select', { id: 'tz' }),
+                ],
+            },
+        })
+        expect(wrapper.element.tagName).toBe('DIV')
+        const label = wrapper.get('label')
+        expect(label.text()).toBe('Time zone')
+        expect(label.attributes('for')).toBe('tz')
     })
 })

@@ -118,6 +118,10 @@ export default defineConfigWithVueTs(
                                 '@/stores/*',
                                 '@/utils/api',
                                 '@/utils/api-*',
+                                // feat-290: the same through a relative path.
+                                '**/stores/*',
+                                '**/utils/api',
+                                '**/utils/api-*',
                                 'shared',
                                 'shared/*',
                             ],

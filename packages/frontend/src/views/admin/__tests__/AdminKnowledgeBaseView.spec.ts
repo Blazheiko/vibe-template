@@ -181,4 +181,49 @@ describe('AdminKnowledgeBaseView', () => {
             expect(shown).not.toContain('Init')
         })
     })
+
+    // feat-290 (review): Cancel while saving would take the form away, and the page would miss
+    // the article saved after all.
+    it('offers no Cancel while the article is saved', async () => {
+        const wrapper = await mountView()
+        await button(wrapper, '+ New Article').trigger('click')
+        await wrapper.get('input[placeholder="Article title"]').setValue('Refunds')
+        await wrapper.get('textarea').setValue('How to ask for a refund')
+        let answer: (value: unknown) => void = () => undefined
+        api.create.mockReturnValueOnce(
+            new Promise((resolve) => {
+                answer = resolve
+            }),
+        )
+        await button(wrapper, 'Save').trigger('click')
+
+        expect(button(wrapper, 'Cancel').attributes('disabled')).toBeDefined()
+        answer({ ...article, id: '8', title: 'Refunds' })
+        await flushPromises()
+        expect(api.getAll).toHaveBeenCalledTimes(2)
+        expect(wrapper.find('input[placeholder="Article title"]').exists()).toBe(false)
+    })
+
+    // feat-290 (review): a running initialisation reported after the page is gone starts no
+    // polling.
+    it('starts no init polling once the page is gone', async () => {
+        vi.useFakeTimers()
+        try {
+            let answer: (value: unknown) => void = () => undefined
+            api.getInitStatus.mockReturnValueOnce(
+                new Promise((resolve) => {
+                    answer = resolve
+                }),
+            )
+            const wrapper = await mountView()
+            wrapper.unmount()
+            answer({ state: 'running', progressPercent: 10 })
+            await flushPromises()
+            await vi.advanceTimersByTimeAsync(3000)
+
+            expect(api.getInitStatus).toHaveBeenCalledTimes(1)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
 })

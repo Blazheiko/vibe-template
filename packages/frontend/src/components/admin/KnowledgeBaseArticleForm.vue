@@ -122,7 +122,16 @@ async function saveForm(): Promise<void> {
             <p v-if="formError" class="kb-form-error">{{ formError }}</p>
         </div>
         <template #footer>
-            <button type="button" class="btn btn-secondary" @click="emit('cancel')">Cancel</button>
+            <!-- feat-290: no Cancel while saving (as Escape and the backdrop): the form would go and
+                 the page would miss the article saved after all. -->
+            <button
+                type="button"
+                class="btn btn-secondary"
+                :disabled="isSaving"
+                @click="emit('cancel')"
+            >
+                Cancel
+            </button>
             <button type="button" class="btn btn-primary" :disabled="isSaving" @click="saveForm">
                 {{ isSaving ? 'Saving...' : 'Save' }}
             </button>

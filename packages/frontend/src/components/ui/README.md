@@ -51,4 +51,5 @@ give an empty `#header` and use the `titleId` the default slot receives:
 ```
 
 Not on `UiModal` yet: `AuthModalShell` (the sign-in and register modals stay mounted and are shown
-by a class, with a look of their own); see `feature-state/feat-285/progress.md`.
+by a class, with a look of their own, and the auth e2e specs find them by that structure: a move
+is a feature of its own). The decision is in the `feat-285` evidence of `feature_list.json`.
