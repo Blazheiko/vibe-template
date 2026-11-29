@@ -2841,8 +2841,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-ui-modal",
             "dependencies": ["feat-283"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #936 (merge 1b0939c2), start #935, review #937; one commit per step. T40 first: e2e finds the auth modals by role and name (55 green on the old markup). UiModal (ui/UiModal.vue): backdrop, panel, role, aria-modal, accessible name, aria-describedby, aria-busy, useModalDialog, sizes, layers --z-modal/--z-modal-top; ConfirmDialog -> ui/UiConfirmDialog; AvatarEditorModal, ReauthDialog (layer top), RoleChangeDialog, MfaResetDialog, AdminUserDetailModal on it; ESLint keeps src/components/ui free of stores, the API and shared types; ui/README.md. Left on purpose: AuthModalShell (always mounted, shown by a class, own look) - a follow-up. No Teleport (fixed overlay on its own layer). CI e2e-live caught a spec still using .online-modal; fixed by role. Evidence: make check exit 0 (frontend 1086, backend 3989); test:e2e 149 passed; CI quality, e2e, e2e-live green (https://github.com/Blazheiko/vibe-template/actions/runs/46231886788)."
         },
         {
             "id": "feat-286",
@@ -2851,7 +2851,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-account-decompose",
             "dependencies": ["feat-282", "feat-285"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
