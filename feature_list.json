@@ -2841,7 +2841,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-ui-modal",
             "dependencies": ["feat-283"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         },
         {
