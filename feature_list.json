@@ -2881,8 +2881,8 @@
             "owner": "Blazheiko",
             "branch": "fix/typecheck-shared-race",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #945 (merge bb6d8691), entry + start #944, review #946. Cause: pnpm -r typecheck ran vue-tsc --build --force of frontend, api-playground and landing in parallel; each references ../shared and rebuilt shared/dist while the others read it (quality failed at random with shared/contracts exports missing, e.g. run 46236100338, green on rerun). Root typecheck is now pnpm -r --workspace-concurrency=1 typecheck (22 s locally). CI quality, e2e, e2e-live green: https://github.com/Blazheiko/vibe-template/actions/runs/46249857606."
         }
     ]
 }
