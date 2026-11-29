@@ -59,11 +59,11 @@ Lazy-завантаження бібліотеки (`feat-281`) тягнуло �
 **Порядок:** спершу T0 (до будь-яких змін реєстру), потім PR старту. Так `evidence` у `feat-281` одразу отримає фінальну таблицю, а при провалі шлюзу не доведеться відкочувати статуси двох фіч.
 
 - [x] T0 пройдено (розд. 5).
-- [ ] PR у `main` (`chore/feat-292-start`):
+- [x] PR у `main` (`chore/feat-292-start`):
     - `feat-281` → `cancelled`; в `evidence` — причина (замінено власною реалізацією, `feat-292`), факти фази A, посилання на цей план. Id лишається зарезервованим. Гілку `feat/fe-pwa-install-lazy` і її worktree не видаляти до злиття `feat-292` (там запис блокера).
     - новий `feat-292`, `in_progress`, гілка `feat/fe-safari-install-dialog`, залежності `feat-278` (скрипт бюджету), `feat-279` (клавіатура й i18n меню), `feat-285` (`UiModal`) — усі `done`.
-- [ ] Гілка від `main`, worktree, `./init.sh` зелений (червоний — записати й зупинитися), `feature-state/feat-292/progress.md`.
-- [ ] Цей план — у тому ж PR старту (замість незакоміченого `feat-281-plan.md`).
+- [x] Гілка від `main`, worktree, `./init.sh` зелений (червоний — записати й зупинитися), `feature-state/feat-292/progress.md`.
+- [x] Цей план — у тому ж PR старту (замість незакоміченого `feat-281-plan.md`).
 
 ## 5. Задачі
 
@@ -99,60 +99,60 @@ Lazy-завантаження бібліотеки (`feat-281`) тягнуло �
 
 ### T1 · Визначення платформи (`src/utils/apple-install.ts`)
 
-- [ ] Чиста функція `detectAppleInstallPlatform(env)` → `'ios-safari' | 'ios-other' | 'macos-safari' | null`, де `env` = `{ userAgent, maxTouchPoints, … }` (без звернень до глобальних об'єктів — тестується таблицею).
-- [ ] Логіка (визначення iOS/iPadOS — за бібліотекою, MIT, з посиланням у коментарі). **Порядок перевірок: спершу iOS, потім macOS**, щоб iPadOS (UA `Macintosh` + `maxTouchPoints > 2`) завжди потрапляв в iOS-гілку:
+- [x] Чиста функція `detectAppleInstallPlatform(env)` → `'ios-safari' | 'ios-other' | 'macos-safari' | null`, де `env` = `{ userAgent, maxTouchPoints, … }` (без звернень до глобальних об'єктів — тестується таблицею).
+- [x] Логіка (визначення iOS/iPadOS — за бібліотекою, MIT, з посиланням у коментарі). **Порядок перевірок: спершу iOS, потім macOS**, щоб iPadOS (UA `Macintosh` + `maxTouchPoints > 2`) завжди потрапляв в iOS-гілку:
     1. **iOS / iPadOS:** `iPhone|iPad|iPod` у UA, або `Mac` у UA і `maxTouchPoints > 2`.
         - **`ios-safari`** — лише **позитивна** перевірка: є `Version/` і `Safari/`, і немає сторонніх токенів `CriOS|EdgiOS|FxiOS|OPiOS|OPT|Brave|Ddg|YaBrowser|GSA|FBAN|FBAV|Instagram|Line/|MicroMessenger`. (UA `devices['iPhone 12']` у Playwright 1.64.1: `… Version/27.2 Mobile/15E148 Safari/604.1`.)
         - **`ios-other`** — усе інше на iOS. Сюди автоматично потрапляють in-app браузери (WKWebView у Telegram, Instagram, Facebook, TikTok, LinkedIn): у їхньому UA немає `Safari/`, і чорний список застосунків не потрібен. Без позитивної перевірки вони отримали б непрацюючу інструкцію «Поділитися → На Початковий екран».
     2. **`macos-safari`:** `Macintosh` у UA, `maxTouchPoints` = 0, `Version/(\d+)\.` ≥ 17 (`\d+`, а не `\d{2}` — на виріст), `Safari/`, без `Chrome|Chromium|Edg|Firefox|OPR`.
-- [ ] **Обмеження macOS (записати в коментарі й документації).** «Додати на Dock» вимагає **macOS Sonoma 14+** ([Apple](https://support.apple.com/en-ca/104996)). Safari 17 буває і на старіших macOS (Ventura, Monterey), а версію ОС UA не розкриває (Safari фіксує `Mac OS X 10_15_7`). Тож `Version/ ≥ 17` відбирає браузер, але не гарантує підтримку ОС: на Safari 17 під Ventura пункт меню буде, а «Додати на Dock» у Safari — ні. Прийнятий компроміс; діалог пише «потрібна macOS Sonoma або новіша». Негативний сценарій (Safari 17 на старішій macOS) — у ручній перевірці T7, якщо є такий пристрій.
-- [ ] Перевірки бібліотеки `OffscreenCanvas('webgl')` і `audio/wav` (відсікання не-Safari WebKit на macOS) **не переносимо**: вони залежать від GPU (у headless Linux WebKit можуть дати `false`) і є фінгерпринтингом; заміна — перевірка UA вище. Рішення записати в коментарі.
-- [ ] Застосунок уже встановлений (`stateStore.isPWAMode`, `hasInstalledRelatedApp`) — пункту немає, як зараз.
+- [x] **Обмеження macOS (записати в коментарі й документації).** «Додати на Dock» вимагає **macOS Sonoma 14+** ([Apple](https://support.apple.com/en-ca/104996)). Safari 17 буває і на старіших macOS (Ventura, Monterey), а версію ОС UA не розкриває (Safari фіксує `Mac OS X 10_15_7`). Тож `Version/ ≥ 17` відбирає браузер, але не гарантує підтримку ОС: на Safari 17 під Ventura пункт меню буде, а «Додати на Dock» у Safari — ні. Прийнятий компроміс; діалог пише «потрібна macOS Sonoma або новіша». Негативний сценарій (Safari 17 на старішій macOS) — у ручній перевірці T7, якщо є такий пристрій.
+- [x] Перевірки бібліотеки `OffscreenCanvas('webgl')` і `audio/wav` (відсікання не-Safari WebKit на macOS) **не переносимо**: вони залежать від GPU (у headless Linux WebKit можуть дати `false`) і є фінгерпринтингом; заміна — перевірка UA вище. Рішення записати в коментарі.
+- [x] Застосунок уже встановлений (`stateStore.isPWAMode`, `hasInstalledRelatedApp`) — пункту немає, як зараз.
 
 ### T2 · Діалог (`src/components/AppleInstallDialog.vue`)
 
-- [ ] На `UiModal` (`role="dialog"`, заголовок як accessible name, фокус-пастка, Escape, повернення фокуса — усе з `UiModal`).
-- [ ] **`<Teleport to="body">`** навколо `UiModal` усередині `AppleInstallDialog.vue`. `UiModal` не телепортується (`UiModal.vue:4–5`): інші модалки працюють лише тому, що рендеряться у `views/` чи `App.vue`, поза хедером. Діалог з `MenuButton.vue` був би всередині `.app-header`:
+- [x] На `UiModal` (`role="dialog"`, заголовок як accessible name, фокус-пастка, Escape, повернення фокуса — усе з `UiModal`).
+- [x] **`<Teleport to="body">`** навколо `UiModal` усередині `AppleInstallDialog.vue`. `UiModal` не телепортується (`UiModal.vue:4–5`): інші модалки працюють лише тому, що рендеряться у `views/` чи `App.vue`, поза хедером. Діалог з `MenuButton.vue` був би всередині `.app-header`:
     - у темній темі `.dark-theme .app-header` має `backdrop-filter: blur(10px)` (`AppHeader.vue:140–143`) — containing block для `position: fixed`, оверлей стиснувся б до 56 px хедера;
     - і в світлій темі `.app-header` (`z-index: 300`) і `.menu-container` (`z-index: 2`) замикають stacking context нижче `--z-modal: 2000`.
       `useModalDialog` працює через `ref="panel"` всередині телепорту без змін.
-- [ ] Заголовок: «Встановити {PRODUCT.name}»; іконка застосунку `/icons/icon_192x192.png`, `PRODUCT.description`.
-- [ ] Кроки за платформою, з інлайн-SVG значками (Share, «+ квадрат», Dock):
+- [x] Заголовок: «Встановити {PRODUCT.name}»; іконка застосунку `/icons/icon_192x192.png`, `PRODUCT.description`.
+- [x] Кроки за платформою, з інлайн-SVG значками (Share, «+ квадрат», Dock):
     - `ios-safari` (iPhone і iPad): 1) натисніть «Поділитися» (у iOS 26 — «Меню», якщо значка немає); 2) «На Початковий екран»; 3) **увімкніть «Відкрити як вебзастосунок», якщо такий перемикач є** (iOS/iPadOS 26, [iPhone](https://support.apple.com/en-az/guide/iphone/iphea86e5236/26/ios/26), [iPad](https://support.apple.com/en-tj/guide/ipad/ipad8f1f7a29/27/ipados/27)); 4) «Додати».
     - `macos-safari`: 1) меню «Файл» (або «Поділитися»); 2) «Додати на Dock»; 3) «Додати»; примітка про macOS Sonoma 14+ (T1).
     - `ios-other`: спершу **власне меню «Поділитися» браузера** — з iOS/iPadOS 16.4 сторонні браузери можуть додавати сайт на Початковий екран ([WebKit](https://webkit.org/blog/13878/)): «Поділитися» → «На Початковий екран». **Запасний шлях — Safari:** кнопка «Скопіювати посилання» і текст «Якщо такого пункту немає (наприклад, у вбудованому браузері застосунку), відкрийте посилання в Safari».
     - **Що копіюється:** канонічна адреса застосунку, узгоджена зі `start_url` маніфесту (`'/'`, `vite.product.ts:67`) — `new URL('/', location.origin).href`, а не `window.location.href`. `strip-url-token.ts` знімає лише параметр `token` на визначених маршрутах; решта query, шлях і hash лишаються в адресі, а для встановлення потрібна стартова адреса. Та сама адреса показується текстом при відмові Clipboard.
     - Після копіювання — «Скопійовано» у `role="status"` (бачать і користувач, і скрінрідер).
-- [ ] Тексти — i18n `pwaInstall.*` в `en`, `uk`, `pl` (`uk`/`pl` типізовані `typeof en`). Назви пунктів меню Apple — так, як їх показує локалізований Safari (звірити на пристрої, T7).
-- [ ] Кнопка «Зрозуміло» (`UiButton`) закриває діалог.
-- [ ] Стилі — токени `styles.css`, темна тема без окремого коду.
+- [x] Тексти — i18n `pwaInstall.*` в `en`, `uk`, `pl` (`uk`/`pl` типізовані `typeof en`). Назви пунктів меню Apple — так, як їх показує локалізований Safari (звірити на пристрої, T7).
+- [x] Кнопка «Зрозуміло» (`UiButton`) закриває діалог.
+- [x] Стилі — токени `styles.css`, темна тема без окремого коду.
 
 ### T3 · Підключення (`usePwaInstallButton.ts`, `MenuButton.vue`)
 
-- [ ] `usePwaInstallButton`:
+- [x] `usePwaInstallButton`:
     - прибрати `pwaInstall` ref, `PwaInstallElement`, обробники `pwa-install-*-event`, `pwaStyles`, `shouldMountPwaInstall`;
     - `elementInstallAvailable` у `resolveInstallAvailable` → `applePlatform !== null` (обчислюється одразу при монтуванні);
     - `installApp`: нативний prompt, де є подія; інакше — відкрити `AppleInstallDialog` (стан `appleDialogOpen`).
-- [ ] **Фокус.** Зараз `installApp()` викликає `beforeInstall()` → `closeMenu()`, і меню стає `visibility: hidden`. `useModalDialog` при відкритті запам'ятовує `document.activeElement` — приховану кнопку «Install App» — і при закритті повертає фокус на неї (`useModalDialog.ts`: `focus()`, якщо `isConnected`). Фокус на прихованому елементі мовчки падає на `<body>`. Тому в `MenuButton.vue` після `closeMenu()` і **до** `appleDialogOpen = true` викликати `menuButton.value?.focus()`. Тоді `useModalDialog` збереже гамбургер і поверне фокус саме на нього.
-- [ ] `MenuButton.vue`: прибрати `import '@khmyznikov/pwa-install'` і `<pwa-install>`; рендерити `<AppleInstallDialog v-if="appleDialogOpen" :platform …>`. Пункт «Install App» лишається вгорі меню: доступність синхронна, тож він є з моменту відкриття меню й нічого не зсуває.
-- [ ] `vite.config.ts`: прибрати `isCustomElement: (tag) => tag === 'pwa-install'`.
-- [ ] `utils/pwa-install.ts` і `initializePwaInstallTracking()` у `main.ts` — без змін.
+- [x] **Фокус.** Зараз `installApp()` викликає `beforeInstall()` → `closeMenu()`, і меню стає `visibility: hidden`. `useModalDialog` при відкритті запам'ятовує `document.activeElement` — приховану кнопку «Install App» — і при закритті повертає фокус на неї (`useModalDialog.ts`: `focus()`, якщо `isConnected`). Фокус на прихованому елементі мовчки падає на `<body>`. Тому в `MenuButton.vue` після `closeMenu()` і **до** `appleDialogOpen = true` викликати `menuButton.value?.focus()`. Тоді `useModalDialog` збереже гамбургер і поверне фокус саме на нього.
+- [x] `MenuButton.vue`: прибрати `import '@khmyznikov/pwa-install'` і `<pwa-install>`; рендерити `<AppleInstallDialog v-if="appleDialogOpen" :platform …>`. Пункт «Install App» лишається вгорі меню: доступність синхронна, тож він є з моменту відкриття меню й нічого не зсуває.
+- [x] `vite.config.ts`: прибрати `isCustomElement: (tag) => tag === 'pwa-install'`.
+- [x] `utils/pwa-install.ts` і `initializePwaInstallTracking()` у `main.ts` — без змін.
 
 ### T4 · Залежність і бюджет
 
-- [ ] Видалити `@khmyznikov/pwa-install` з `packages/frontend/package.json`, оновити `pnpm-lock.yaml` (`pnpm install`). Перевірити, що Lit не лишився транзитивно в інших пакетах фронтенду (`pnpm why lit`).
-- [ ] Діалог статичний (без `defineAsyncComponent`): виміряти його внесок у холодний старт. Якщо > 3 KiB gzip — обговорити lazy-чанк окремо (тоді знадобиться обробка збою чанка без reload, `test:e2e:security`).
-- [ ] `check-cold-start-budget.mjs` до і після за однакової конфігурації (`VITE_SENTRY_ENABLED=false`); знизити `BUDGET_BYTES` під новий розмір із невеликим запасом (як у feat-278). Очікування ≈ 135–138 KiB (`uk`).
-- [ ] `FORBIDDEN_IN_COLD_START` (`packages/frontend/scripts/cold-start-budget.mjs`): зберегти заборону Sentry, додати `@khmyznikov/pwa-install` і `lit`/`lit-html`/`@lit/*` — захист від повернення; тест скрипту покриває обидві.
+- [x] Видалити `@khmyznikov/pwa-install` з `packages/frontend/package.json`, оновити `pnpm-lock.yaml` (`pnpm install`). Перевірити, що Lit не лишився транзитивно в інших пакетах фронтенду (`pnpm why lit`).
+- [x] Діалог статичний (без `defineAsyncComponent`): виміряти його внесок у холодний старт. Якщо > 3 KiB gzip — обговорити lazy-чанк окремо (тоді знадобиться обробка збою чанка без reload, `test:e2e:security`).
+- [x] `check-cold-start-budget.mjs` до і після за однакової конфігурації (`VITE_SENTRY_ENABLED=false`); знизити `BUDGET_BYTES` під новий розмір із невеликим запасом (як у feat-278). Очікування ≈ 135–138 KiB (`uk`).
+- [x] `FORBIDDEN_IN_COLD_START` (`packages/frontend/scripts/cold-start-budget.mjs`): зберегти заборону Sentry, додати `@khmyznikov/pwa-install` і `lit`/`lit-html`/`@lit/*` — захист від повернення; тест скрипту покриває обидві.
 
 ### T5 · Тести
 
-- [ ] **Unit:**
+- [x] **Unit:**
     - `detectAppleInstallPlatform` — таблиця UA: iPhone Safari, iPadOS (UA Mac + `maxTouchPoints` 5), Chrome iOS (`CriOS`), **iOS WKWebView in-app** (UA без `Safari/`, напр. Instagram / Telegram → `ios-other`), Firefox iOS, macOS Safari 17 і 16, Chrome macOS, Firefox macOS, Edge macOS, Android Chrome, **Firefox Android, Samsung Internet** (`null`), Windows Firefox;
     - `resolveInstallAvailable` з новим входом;
     - `AppleInstallDialog`: кроки для кожної платформи; копіювання — успіх і відмова Clipboard, **зі сторінки з query й hash** (`/support?x=1#y`) копіюється й показується саме `https://<origin>/`; закриття;
     - `usePwaInstallButton`: нативний шлях не відкриває діалог; Safari-шлях відкриває.
-- [ ] **e2e (mock), окремі файли за браузером.** Проєкти `firefox` і `Mobile Safari` виключають `mock/**` (`OWN_BUILD_SPECS`, `playwright.config.ts:29`), а `browserName` задається лише на рівні файлу (`test.use`). Тому файли в `e2e/mock/`, які запускає проєкт `mock`:
+- [x] **e2e (mock), окремі файли за браузером.** Проєкти `firefox` і `Mobile Safari` виключають `mock/**` (`OWN_BUILD_SPECS`, `playwright.config.ts:29`), а `browserName` задається лише на рівні файлу (`test.use`). Тому файли в `e2e/mock/`, які запускає проєкт `mock`:
     - **`install-app-webkit.spec.ts`** — `browserName: 'webkit'`:
         - `Desktop Safari` (`macos-safari`): пункт «Install App» видно одразу після відкриття меню; клік відкриває діалог із кроками Dock; закриття кнопкою і Escape; меню після цього реагує; після завантаження сторінки `role="dialog"` відсутній (коротка пауза ≤ 1 с; 10-секундне спостереження — лише в T6, бо mock має `timeout: 15_000`, а таймера самовідкриття у власному компоненті немає);
         - вкладений `describe` з `devices['iPhone 12']` без `defaultBrowserType` (`ios-safari`): перше відкриття меню **тапом без наведення**, пункт є одразу, діалог із кроками «На Початковий екран»;
@@ -162,33 +162,33 @@ Lazy-завантаження бібліотеки (`feat-281`) тягнуло �
         - мобільний профіль (`devices['Pixel 7']`, Chromium) **без** емуляції `beforeinstallprompt`: пункту немає — найближчий до Android не-Chromium сценарій, який дає Playwright (Firefox для Android він не запускає).
     - **`install-app-firefox.spec.ts`** — `browserName: 'firefox'`: пункту немає.
     - **Встановлений застосунок (WebKit):** через `addInitScript` емулювати standalone. `matchMedia` **обгорнути, а не замінити**: для `(display-mode: standalone)` повернути об'єкт із `matches: true`, `media`, `addEventListener` / `removeEventListener` (no-op), а решту запитів делегувати нативному `matchMedia` — `stores/state.ts:164–171` підписується на `change` для display-mode і окремо читає `prefers-color-scheme`, тож простий `{ matches: true }` зламав би ініціалізацію стору. Плюс `navigator.standalone = true` (обидва читає `isPwaMode()`, `utils/app-type.ts:7–14`). Очікування: пункту «Install App» немає. Гарантія в межах чинного коду: `isPwaMode()` бачить лише **поточну** сторінку в режимі standalone; встановлення, зроблене з іншої вкладки, видно лише там, де є `navigator.getInstalledRelatedApps` (Chromium), — у Safari такого API немає, тож у звичайній вкладці Safari пункт лишається і після встановлення. Описати це в документації (T7).
-- [ ] Наявні e2e меню й хедера — `pnpm --filter frontend test:e2e` у всіх браузерах.
-- [ ] `test:visual`: еталони (`e2e-visual/__screenshots__/` у `.gitignore`) зняти свіжими на `main` (`--update-snapshots`), потім 28/28 на гілці мають збігтися (visual іде на Chromium, де пункт і діалог не з'являються).
+- [x] Наявні e2e меню й хедера — `pnpm --filter frontend test:e2e` у всіх браузерах.
+- [x] `test:visual`: еталони (`e2e-visual/__screenshots__/` у `.gitignore`) зняти свіжими на `main` (`--update-snapshots`), потім 28/28 на гілці мають збігтися (visual іде на Chromium, де пункт і діалог не з'являються).
 
 ### T6 · Серії WebKit на остаточному коді
 
-- [ ] Пробні сценарії S1, S3 (T0) і S2 (меню → «Install App» → діалог → закриття → меню), `--repeat-each 30 --retries=0 --workers=1`, headless, macOS і Linux Docker; навантаження машини біля кожної серії; детектор із розведеними сигналами (T0).
-- [ ] **Стан нового діалогу — через `role="dialog"`** (наявність і видимість `getByRole('dialog', { name: … })`), а не через властивості `<pwa-install>`, як у пробі фази A: того елемента більше немає. Для `UiModal` `toBeVisible()` коректний — він не ховається через `opacity: 0`, а монтується лише відкритим.
-- [ ] **Критерій** (та сама методика, що в T0):
+- [x] Пробні сценарії S1, S3 (T0) і S2 (меню → «Install App» → діалог → закриття → меню), `--repeat-each 30 --retries=0 --workers=1`, headless, macOS і Linux Docker; навантаження машини біля кожної серії; детектор із розведеними сигналами (T0).
+- [x] **Стан нового діалогу — через `role="dialog"`** (наявність і видимість `getByRole('dialog', { name: … })`), а не через властивості `<pwa-install>`, як у пробі фази A: того елемента більше немає. Для `UiModal` `toBeVisible()` коректний — він не ховається через `opacity: 0`, а монтується лише відкритим.
+- [x] **Критерій** (та сама методика, що в T0):
     - **S1 і S3** — окремо на кожній платформі: `thread-block` не більше, ніж на `main` як є (T0); `timer-stop` — за правилом шлюзу T0; самовідкриттів 0; усі 30 запусків враховано.
     - **S2** — **повне проходження** кожного запуску: меню з'явилось, «Install App» видно, діалог відкрився, закрився (кнопкою або Escape), меню відкрилось знову. Будь-яка інша категорія, **включно з `menu-timeout`**, — провал S2, а не окрема колонка.
     - Таблиця — у `progress.md`.
 
 ### T7 · Документація й ручна перевірка
 
-- [ ] `documentation/frontend/index.md` і `documentation/en/frontend/index.md`:
+- [x] `documentation/frontend/index.md` і `documentation/en/frontend/index.md`:
     - рядок 35 (таблиця залежностей) і 132 (розділ «Встановлення»): замість `@khmyznikov/pwa-install` — власний діалог для Safari, нативний prompt для Chromium;
     - рядок 43: прибрати «тег `pwa-install` оголошено як custom element» / «The `pwa-install` tag is declared as a custom element» (після зміни `vite.config.ts`);
     - таблиця `components/` (рядок ~67): додати `AppleInstallDialog`;
     - межі гарантій: macOS Sonoma 14+ для «Додати на Dock»; у Safari встановлення з іншої вкладки не видно (немає `getInstalledRelatedApps`);
     - `pnpm docs:build && pnpm docs:verify`.
-- [ ] `src/composables/README.md` (рядок 95): опис `usePwaInstallButton`.
-- [ ] `docs/plan/frontend-tasks.md`: розділ feat-281 — примітка «скасовано, замінено feat-292» (історичні `[ ]` не відмічати).
+- [x] `src/composables/README.md` (рядок 95): опис `usePwaInstallButton`.
+- [x] `docs/plan/frontend-tasks.md`: розділ feat-281 — примітка «скасовано, замінено feat-292» (історичні `[ ]` не відмічати).
 - [ ] **Ручна перевірка golden path** на реальних пристроях: iPhone (Safari), **iPad (Safari)**, Mac (Safari 17+ на Sonoma 14+; якщо є — Safari 17 на старішій macOS як негативний сценарій), **один сценарій `ios-other`** (Chrome на iPhone або вбудований браузер Telegram/Instagram), Chrome на Android/desktop; назви пунктів меню Apple у локалізаціях en/uk/pl. Записати в `progress.md`.
 
 ### T8 · Завершення
 
-- [ ] `make check`, `test:e2e`, `test:visual`, `docs:build`/`docs:verify`, таблиці T0 і T6 → Evidence of Completion у `progress.md`.
+- [x] `make check`, `test:e2e`, `test:visual`, `docs:build`/`docs:verify`, таблиці T0 і T6 → Evidence of Completion у `progress.md`.
 - [ ] PR реалізації і статусний PR `review`; CI `quality`, `e2e`, `e2e-live`; злиття; «Mark feat-292 done». Після цього — прибрати worktree й гілку `feat/fe-pwa-install-lazy` (запис блокера лишається в `evidence` `feat-281`).
 
 ## 6. Критерії приймання
