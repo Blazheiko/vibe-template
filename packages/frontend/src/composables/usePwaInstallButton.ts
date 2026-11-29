@@ -70,7 +70,14 @@ export function usePwaInstallButton(
         beforeInstall()
 
         const nativeInstallOutcome = await promptPwaInstall()
-        if (nativeInstallOutcome !== null || applePlatform === null) return
+        // As in resolveInstallAvailable: a browser with its own prompt never gets the Apple dialog.
+        if (
+            nativeInstallOutcome !== null ||
+            supportsNativeInstallPrompt ||
+            applePlatform === null
+        ) {
+            return
+        }
 
         beforeDialog()
         appleDialogOpen.value = true

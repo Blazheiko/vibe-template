@@ -47,7 +47,9 @@ export function detectAppleInstallPlatform(env: AppleInstallEnv): AppleInstallPl
         return isSafari ? 'ios-safari' : 'ios-other'
     }
 
-    if (!ua.includes('Macintosh') || env.maxTouchPoints > 0) return null
+    // More than 2 touch points went to iOS above; a Mac with a touch screen or Sidecar may report
+    // 1 or 2 and is still a Mac.
+    if (!ua.includes('Macintosh')) return null
     if (!ua.includes('Safari/') || MACOS_OTHER_BROWSER.test(ua)) return null
     const version = /Version\/(\d+)\./.exec(ua)
     if (version === null || Number(version[1]) < MIN_MACOS_SAFARI) return null

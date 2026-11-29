@@ -7,7 +7,8 @@
 //   thread-block          no answer in 5 s nor in 15 s, while a new page of the same context answers
 //   browser-unresponsive  no answer, and the new page does not answer either (browser / Docker link)
 //   timer-stop            page.evaluate answers, but the 100 ms heartbeat did not move in 3 s
-// thread-block and timer-stop are confirmed hangs; the other two are not.
+// thread-block is a confirmed hang; timer-stop is a column of its own (timer throttling under
+// load), and the two timeouts are unconfirmed.
 import { appendFileSync } from 'node:fs'
 import { devices } from '@playwright/test'
 import { expect, openLogin, SIGNED_IN, test } from './support.js'

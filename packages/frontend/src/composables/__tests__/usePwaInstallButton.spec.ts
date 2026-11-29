@@ -133,6 +133,18 @@ describe('usePwaInstallButton', () => {
         wrapper.unmount()
     })
 
+    it('never opens the Apple dialog in a browser with its own prompt', async () => {
+        vi.stubGlobal('BeforeInstallPromptEvent', function BeforeInstallPromptEvent() {})
+        promptPwaInstall.mockResolvedValue(null)
+        platform.current = 'macos-safari'
+        const { api, wrapper } = host()
+        expect(api.isInstallAvailable.value).toBe(false)
+        await api.installApp()
+        expect(api.appleDialogOpen.value).toBe(false)
+        wrapper.unmount()
+        vi.unstubAllGlobals()
+    })
+
     it('opens nothing without a prompt outside Apple platforms', async () => {
         promptPwaInstall.mockResolvedValue(null)
         const { api, wrapper } = host()

@@ -78,7 +78,8 @@ async function copyLink(): Promise<void> {
                 <p :id="descriptionId">{{ PRODUCT.description }}</p>
             </div>
 
-            <ol class="apple-install-steps" :data-platform="platform">
+            <!-- role="list": WebKit drops the list role of a list with list-style: none. -->
+            <ol class="apple-install-steps" role="list" :data-platform="platform">
                 <li v-for="(step, index) in steps" :key="index">
                     <svg
                         v-if="step.icon === 'share'"
@@ -240,9 +241,18 @@ async function copyLink(): Promise<void> {
     margin-bottom: 12px;
 }
 
+.apple-install-fallback .apple-install-status {
+    margin: 8px 0 0;
+}
+
+/* Kept in the page while empty (a live region), without taking room. */
+.apple-install-fallback .apple-install-status:empty {
+    margin: 0;
+}
+
 .apple-install-fallback code {
     display: block;
-    margin-bottom: 12px;
+    margin: 8px 0 0;
     word-break: break-all;
     user-select: all;
 }

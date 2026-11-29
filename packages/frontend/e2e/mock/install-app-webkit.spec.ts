@@ -36,6 +36,7 @@ test.describe('Safari on macOS', () => {
         await signedInOnNotifications(page, api)
         await expect(menuButton(page)).toBeVisible()
         // A short look: there is no timer behind the dialog (the long watch is the T6 series).
+        // eslint-disable-next-line playwright/no-wait-for-timeout -- a deliberate look, plan T5
         await page.waitForTimeout(1000)
         await expect(page.getByRole('dialog')).toHaveCount(0)
     })

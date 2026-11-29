@@ -12,9 +12,9 @@
 | T3 підключення          | готово: `usePwaInstallButton`, `MenuButton.vue`, `vite.config.ts`                                                                                   |
 | T4 залежність і бюджет  | готово: пакет видалено, Lit не лишився (`pnpm why lit` порожньо); бюджет 144 500 B                                                                  |
 | T5 тести                | unit готово; e2e `install-app-{webkit,chromium,firefox}.spec.ts`; повний `test:e2e` і `test:visual` — див. Evidence                                 |
-| T6 серії WebKit         | не почато                                                                                                                                           |
+| T6 серії WebKit         | готово, критерій виконано (див. «T6», парні серії)                                                                                                  |
 | T7 документація         | документація обох локалей, `composables/README.md`, `frontend-tasks.md` — готово; ручна перевірка на пристроях — **не зроблено** (потрібен власник) |
-| T8 завершення           | не почато                                                                                                                                           |
+| T8 завершення           | PR реалізації #957 відкрито; `review` — після ручної перевірки T7                                                                                   |
 
 ## T0 (підсумок, повна таблиця — `docs/plan/feat-292-t0/README.md`)
 
@@ -63,9 +63,14 @@ Linux S1, повтори на остаточному коді (рішення в
 ## Evidence of Completion
 
 - `./init.sh` (install, `make check`, build) — exit 0: frontend 1138, backend 3989, api-playground 115, landing 103; `/login` 138.2 KB (uk) з 141.1.
+- після рев'ю (role="list", відступи статусу, симетрична умова в `installApp`, Mac з 1–2 точками дотику, `navigator.clipboard` відсутній): `make check` exit 0 — frontend 1142, backend 3989; `/login` 138.6 KB (uk) з 141.1; `install-app-*` e2e 9/9.
 - нові unit: `apple-install.spec.ts`, `AppleInstallDialog.spec.ts`, `usePwaInstallButton.spec.ts` — 38; `cold-start-budget.spec.mjs` — 8.
 - e2e (mock) `install-app-*` — 9/9 (WebKit desktop й iPhone, Chromium desktop і Pixel 7, Firefox).
 - `CI=1 pnpm --filter frontend test:e2e` (усі проєкти, workers 1) — 165 passed, 0 flaky.
+- `test:visual` — 28/28 збігаються з еталонами, знятими свіжими на `main` `28e05b2d` (`--update-snapshots`); з однаковим `packages/frontend/.env` (`VITE_AUTH_PHONE_ENABLED=true`) в обох checkout.
+- `pnpm docs:build && pnpm docs:verify` — `verify-dist: all checks passed`.
+- T6: самовідкриттів 0 з 270; S2 30/30 на macOS і Linux; Linux S1 у парних серіях `main` 3/60, `feat-292` 0/60 (див. «T6»).
+- Ручна перевірка golden path на пристроях (T7) — **ще не зроблено**, потрібна до `review`.
 
 ## Notes for Next Session
 

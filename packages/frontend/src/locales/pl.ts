@@ -226,7 +226,7 @@ const pl: typeof en = {
         title: 'Zainstaluj {name}',
         close: 'Rozumiem',
         ios: {
-            share: 'Stuknij „Udostępnij” na pasku przeglądarki (w iOS 26 najpierw „Więcej”, jeśli nie ma ikony Udostępnij).',
+            share: 'Stuknij „Udostępnij” na pasku przeglądarki (w iOS 26 najpierw „Więcej”, jeśli nie ma ikony „Udostępnij”).',
             addToHome: 'Wybierz „Do ekranu początkowego”.',
             webApp: 'Włącz „Otwórz jako aplikację webową”, jeśli jest taki przełącznik.',
             add: 'Stuknij „Dodaj”.',

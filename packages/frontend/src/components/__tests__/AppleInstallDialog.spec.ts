@@ -106,6 +106,15 @@ describe('AppleInstallDialog', () => {
         expect(byTestId('apple-install-url').textContent).toBe(`${window.location.origin}/`)
     })
 
+    it('shows the address to copy by hand where there is no clipboard API at all', async () => {
+        // HTTP or a restricted WKWebView: navigator.clipboard is undefined.
+        Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+        open('ios-other')
+        byTestId('apple-install-copy').click()
+        await flushPromises()
+        expect(byTestId('apple-install-url').textContent).toBe(`${window.location.origin}/`)
+    })
+
     it('closes from its button and on Escape', async () => {
         const wrapper = open('macos-safari')
         byTestId('apple-install-close').click()
