@@ -2883,6 +2883,16 @@
             "dependencies": [],
             "status": "done",
             "evidence": "PR #945 (merge bb6d8691), entry + start #944, review #946. Cause: pnpm -r typecheck ran vue-tsc --build --force of frontend, api-playground and landing in parallel; each references ../shared and rebuilt shared/dist while the others read it (quality failed at random with shared/contracts exports missing, e.g. run 46236100338, green on rerun). Root typecheck is now pnpm -r --workspace-concurrency=1 typecheck (22 s locally). CI quality, e2e, e2e-live green: https://github.com/Blazheiko/vibe-template/actions/runs/46249857606."
+        },
+        {
+            "id": "feat-290",
+            "name": "Frontend plan: review fixes",
+            "description": "Fixes from the two reviews of feat-278…feat-289 on main 25288d4f. Preload recovery (feat-278): a late chunk error of an abandoned navigation no longer reloads the page the user left; an earlier navigation's end no longer clears the one in flight; the online reload goes through decideRecovery again (the loop guard, manual when there is no storage). Knowledge base (feat-287): Cancel is disabled while the article is saved; the init polling does not start after the page is gone. Audit log: a second 'load more' while one runs is ignored. UiField (feat-286): aria-describedby only while the error is shown; the time-zone search has its own label. Account buttons use UiButton loading. The ui/ import boundary also covers relative imports. docs/plan/frontend-tasks.md matches the code (Replay import, UiModal Teleport, UiInput, UiBadge were ticked but not built) and ui/README notes why AuthModalShell is not on UiModal yet.",
+            "owner": "Blazheiko",
+            "branch": "fix/fe-review-fixes",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
