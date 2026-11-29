@@ -7,10 +7,10 @@ test.describe('opening and closing', () => {
     test('the login modal opens on /login and closing it goes back to /', async ({ page }) => {
         const modal = await openLogin(page)
         await expect(page).toHaveURL(/\/login$/)
-        await expect(modal).toHaveClass(/\bshow\b/)
+        await expect(modal).toBeVisible()
 
         await modal.getByRole('button', { name: 'Close modal' }).click()
-        await expect(page.locator('.modal-overlay.show')).toHaveCount(0)
+        await expect(page.getByRole('dialog')).toHaveCount(0)
         await expect(page).toHaveURL(/localhost:\d+\/$/)
     })
 
@@ -19,17 +19,17 @@ test.describe('opening and closing', () => {
     }) => {
         const modal = await openRegister(page)
         await expect(page).toHaveURL(/\/register$/)
-        await expect(modal).toHaveClass(/\bshow\b/)
+        await expect(modal).toBeVisible()
 
         await modal.getByRole('button', { name: 'Close modal' }).click()
-        await expect(page.locator('.modal-overlay.show')).toHaveCount(0)
+        await expect(page.getByRole('dialog')).toHaveCount(0)
         await expect(page).toHaveURL(/localhost:\d+\/$/)
     })
 
     test('only one of the two modals is shown at a time', async ({ page }) => {
         const modal = await openLogin(page)
-        await expect(modal).toHaveClass(/\bshow\b/)
-        await expect(registerModal(page)).not.toHaveClass(/\bshow\b/)
+        await expect(modal).toBeVisible()
+        await expect(registerModal(page)).toBeHidden()
     })
 })
 
@@ -42,7 +42,7 @@ test.describe('state is reset on reopening', () => {
         await expect(modal.locator('#login-password ~ .error-message')).toBeVisible()
 
         await modal.getByRole('button', { name: 'Close modal' }).click()
-        await expect(page.locator('.modal-overlay.show')).toHaveCount(0)
+        await expect(page.getByRole('dialog')).toHaveCount(0)
         await page.getByRole('button', { name: 'Sign In' }).first().click()
 
         await expect(modal.locator('#login-identifier')).toHaveValue('')
@@ -74,7 +74,7 @@ test.describe('state is reset on reopening', () => {
             .click()
 
         await modal.getByRole('button', { name: 'Close modal' }).click()
-        await expect(page.locator('.modal-overlay.show')).toHaveCount(0)
+        await expect(page.getByRole('dialog')).toHaveCount(0)
         await page.getByRole('button', { name: 'Create Account' }).first().click()
 
         await expect(modal.getByRole('button', { name: 'Continue with email' })).toBeVisible()
@@ -92,8 +92,8 @@ test.describe('switching between the modals', () => {
         await login.getByRole('link', { name: 'Register' }).click()
 
         const register = registerModal(page)
-        await expect(register).toHaveClass(/\bshow\b/)
-        await expect(login).not.toHaveClass(/\bshow\b/)
+        await expect(register).toBeVisible()
+        await expect(login).toBeHidden()
         await expect(register.getByRole('button', { name: 'Continue with email' })).toBeVisible()
         await expect(page).toHaveURL(/\/register$/)
     })
@@ -103,8 +103,8 @@ test.describe('switching between the modals', () => {
         await register.getByRole('link', { name: 'Sign In' }).click()
 
         const login = loginModal(page)
-        await expect(login).toHaveClass(/\bshow\b/)
-        await expect(register).not.toHaveClass(/\bshow\b/)
+        await expect(login).toBeVisible()
+        await expect(register).toBeHidden()
         await expect(page).toHaveURL(/\/login$/)
     })
 

@@ -39,7 +39,7 @@ test.describe('browser language uk-UA: the modal too', () => {
         api.ignoreOtherRequests()
         await page.goto('/')
         await page.getByRole('button', { name: 'Увійти' }).first().click()
-        const modal = page.locator('.modal-overlay.show')
+        const modal = page.getByRole('dialog')
         await expect(modal.locator('#login-identifier')).toBeVisible()
         await expect(modal.getByText('Забули пароль?')).toBeVisible()
         await modal.getByRole('button', { name: 'Увійти' }).click()

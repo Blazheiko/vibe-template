@@ -180,8 +180,17 @@ export const test = base.extend<{ api: Api }>({
 
 export { expect }
 
-export const loginModal = (page: Page): Locator => page.locator('.modal-overlay').nth(0)
-export const registerModal = (page: Page): Locator => page.locator('.modal-overlay').nth(1)
+// feat-285 (T40): by role and name, not by the markup of AuthModalShell, so the shared UiModal
+// can change that markup. Both dialogs exist hidden while closed (includeHidden). The register
+// dialog is named "Create Account"; the login dialog's title changes with its step (sign in,
+// reset password…), so it is the other one.
+const REGISTER_TITLE = 'Create Account'
+export const registerModal = (page: Page): Locator =>
+    page.getByRole('dialog', { name: REGISTER_TITLE, includeHidden: true })
+export const loginModal = (page: Page): Locator =>
+    page.getByRole('dialog', { includeHidden: true }).filter({
+        hasNot: page.getByRole('heading', { name: REGISTER_TITLE, includeHidden: true }),
+    })
 
 export async function openLogin(page: Page): Promise<Locator> {
     await page.goto('/')

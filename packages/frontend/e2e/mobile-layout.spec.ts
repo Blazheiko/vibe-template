@@ -32,7 +32,7 @@ test.describe('mobile layout regression', () => {
         await page.getByRole('button', { name: 'Create Account' }).first().click()
 
         // The open modal; the page header has its own "Create Account" button.
-        const modal = page.locator('.modal-overlay.show .modal')
+        const modal = page.getByRole('dialog')
         const submitButton = modal.getByRole('button', { name: 'Create Account', exact: true })
         // With phone auth enabled (VITE_AUTH_PHONE_ENABLED) the modal opens on a
         // choice step first; the email form holds the submit button.
