@@ -1,0 +1,360 @@
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"hang"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"hang"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"macos","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"hang"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"hang"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"hang"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"hang"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main","platform":"linux","scenario":"S1","category":"self-open"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"main-no-import","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"macos","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I","platform":"linux","scenario":"S2","category":"dialog-fail","detail":"dialog open before the click"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"macos","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S1","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
+{"variant":"I+M","platform":"linux","scenario":"S2","category":"ok"}
