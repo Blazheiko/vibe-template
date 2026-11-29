@@ -2901,7 +2901,7 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-290-follow-ups",
             "dependencies": ["feat-290"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
