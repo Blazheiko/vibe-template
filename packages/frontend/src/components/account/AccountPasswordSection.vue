@@ -2,6 +2,7 @@
 // feat-286: the new password of the account page.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiButton from '@/components/ui/UiButton.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useSignInAgain } from '@/composables/useSignInAgain'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
@@ -97,9 +98,9 @@ async function changePassword(): Promise<void> {
                 :placeholder="t('account.security.confirmPassword')"
             />
         </div>
-        <button class="primary-button" :disabled="isChangingPassword" @click="changePassword">
+        <UiButton variant="primary" :disabled="isChangingPassword" @click="changePassword">
             {{ t('account.security.updatePassword') }}
-        </button>
+        </UiButton>
         <p v-if="passwordMessage" class="form-message">{{ passwordMessage }}</p>
     </section>
 </template>

@@ -2,6 +2,7 @@
 // feat-286: linking a phone or an email to the account.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiButton from '@/components/ui/UiButton.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useSignInAgain } from '@/composables/useSignInAgain'
 import { useUserStore } from '@/stores/user'
@@ -155,8 +156,8 @@ async function startEmailLink(): Promise<void> {
                 :placeholder="t('account.contactMethods.code')"
             />
         </div>
-        <button
-            class="primary-button"
+        <UiButton
+            variant="primary"
             :disabled="isLinkingPhone"
             @click="linkPhoneStep === 'start' ? startPhoneLink() : confirmPhoneLink()"
         >
@@ -165,7 +166,7 @@ async function startEmailLink(): Promise<void> {
                     ? t('account.contactMethods.linkPhone')
                     : t('account.contactMethods.confirmPhone')
             }}
-        </button>
+        </UiButton>
         <p v-if="linkPhoneMessage" class="form-message">{{ linkPhoneMessage }}</p>
 
         <div class="form-grid form-grid--spaced">
@@ -177,9 +178,9 @@ async function startEmailLink(): Promise<void> {
                 :placeholder="t('account.contactMethods.email')"
             />
         </div>
-        <button class="secondary-button" :disabled="isLinkingEmail" @click="startEmailLink">
+        <UiButton variant="secondary" :disabled="isLinkingEmail" @click="startEmailLink">
             {{ t('account.contactMethods.linkEmail') }}
-        </button>
+        </UiButton>
         <p v-if="linkEmailMessage" class="form-message">{{ linkEmailMessage }}</p>
     </section>
 </template>

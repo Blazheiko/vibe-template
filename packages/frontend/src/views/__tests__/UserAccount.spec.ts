@@ -368,14 +368,10 @@ describe('UserAccount password change and the WebSocket', () => {
         const inputs = wrapper.findAll('input[type="password"]')
         await inputs[0]?.setValue(NEW_PASSWORD)
         await inputs[1]?.setValue(NEW_PASSWORD)
-        // The first primary button of the security panel (the profile form has its own).
+        // feat-286: by its text, not by a class (the section's buttons are UiButton now).
         const button = wrapper
             .findAll('button')
-            .find(
-                (candidate) =>
-                    candidate.attributes('class')?.includes('primary-button') &&
-                    candidate.attributes('type') !== 'submit',
-            )
+            .find((candidate) => candidate.text() === en.account.security.updatePassword)
         await button?.trigger('click')
         await flushPromises()
     }

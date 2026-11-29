@@ -2,6 +2,7 @@
 // feat-286: the look of the app: theme, font size and colour theme (feat-232).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiButton from '@/components/ui/UiButton.vue'
 import { useStateStore } from '@/stores/state'
 import { useProfileSave } from '@/composables/useProfileSave'
 import { usePreferences } from '@/composables/usePreferences'
@@ -90,15 +91,14 @@ const settingsMessage = computed(() => {
                 step="1"
                 @input="onFontSizeInput"
             />
-            <button
-                class="secondary-button"
-                type="button"
+            <UiButton
+                variant="secondary"
                 data-testid="font-size-default"
                 :disabled="fontSizeChoice === null"
                 @click="preferences.setFontSize(null)"
             >
                 {{ t('account.settings.default') }}
-            </button>
+            </UiButton>
         </div>
         <div class="theme-grid">
             <button

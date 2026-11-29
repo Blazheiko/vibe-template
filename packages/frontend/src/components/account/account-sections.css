@@ -117,8 +117,6 @@ input {
     color: var(--text-primary);
 }
 
-.primary-button,
-.secondary-button,
 .theme-button,
 .status-warning button {
     min-height: 36px;
@@ -128,13 +126,6 @@ input {
     cursor: pointer;
 }
 
-.primary-button {
-    background: var(--accent-color);
-    color: #fff;
-    border-color: var(--accent-color);
-}
-
-.secondary-button,
 .theme-button,
 .status-warning button {
     background: var(--bg-primary);

@@ -2,6 +2,7 @@
 // feat-286: Web Push on this device: subscribe, unsubscribe, send a test.
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiButton from '@/components/ui/UiButton.vue'
 import { usePushStore } from '@/stores/push'
 import { pushSubscriptionApi } from '@/utils/api'
 import { getResponseMessage } from '@/utils/response-normalizer'
@@ -95,9 +96,9 @@ watch(
                 @change="togglePushNotifications"
             />
         </label>
-        <button class="secondary-button" :disabled="isTestingPush" @click="sendTestPush">
+        <UiButton variant="secondary" :disabled="isTestingPush" @click="sendTestPush">
             {{ t('account.settings.testPush') }}
-        </button>
+        </UiButton>
         <p v-if="pushStatusMessage" class="form-message">{{ pushStatusMessage }}</p>
         <p v-if="testPushResult" class="form-message">{{ testPushResult }}</p>
     </section>

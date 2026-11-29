@@ -2,6 +2,7 @@
 // feat-286: the OAuth identities linked to the account, each of which can be removed.
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiButton from '@/components/ui/UiButton.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useSignInAgain } from '@/composables/useSignInAgain'
 import { useDateFormat } from '@/composables/useDateFormat'
@@ -108,13 +109,13 @@ onMounted(() => {
                         })
                     }}
                 </span>
-                <button
-                    class="secondary-button"
+                <UiButton
+                    variant="secondary"
                     :disabled="unlinkingId !== null"
                     @click="unlinkSignInMethod(method)"
                 >
                     {{ t('account.signInMethods.unlink') }}
-                </button>
+                </UiButton>
             </li>
         </ul>
         <p v-if="signInMethodsMessage" class="form-message" role="status">

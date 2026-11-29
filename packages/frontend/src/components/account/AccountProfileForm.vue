@@ -2,6 +2,8 @@
 // feat-286: the profile form of the account page (name, language, time zone; feat-232).
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiField from '@/components/ui/UiField.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { useUserStore } from '@/stores/user'
 import { useProfileSave, type ProfileChanges } from '@/composables/useProfileSave'
 import { SHIPPED_LOCALE_CODES, resolveLanguageNativeName } from 'shared/enums'
@@ -131,29 +133,26 @@ async function saveProfile(): Promise<void> {
     <section class="panel" data-testid="profile-form">
         <h2>{{ t('account.profile.title') }}</h2>
         <form class="profile-form" novalidate @submit.prevent="saveProfile">
-            <label class="field">
-                <span>{{ t('account.profile.name') }}</span>
-                <input
-                    v-model="profileForm.name"
-                    name="profile-name"
-                    autocomplete="name"
-                    maxlength="100"
-                    :aria-invalid="nameError !== ''"
-                    aria-describedby="profile-name-error"
-                    @input="markEdited('name')"
-                />
-                <small
-                    v-if="nameError"
-                    id="profile-name-error"
-                    class="field-error"
-                    data-testid="profile-name-error"
-                    role="alert"
-                >
-                    {{ nameError }}
-                </small>
-            </label>
-            <label class="field">
-                <span>{{ t('account.profile.language') }}</span>
+            <UiField
+                class="field"
+                :label="t('account.profile.name')"
+                :error="nameError"
+                error-id="profile-name-error"
+                error-testid="profile-name-error"
+            >
+                <template #default="{ describedBy, invalid }">
+                    <input
+                        v-model="profileForm.name"
+                        name="profile-name"
+                        autocomplete="name"
+                        maxlength="100"
+                        :aria-invalid="invalid"
+                        :aria-describedby="describedBy"
+                        @input="markEdited('name')"
+                    />
+                </template>
+            </UiField>
+            <UiField class="field" :label="t('account.profile.language')">
                 <select
                     v-model="profileForm.locale"
                     name="profile-locale"
@@ -168,9 +167,8 @@ async function saveProfile(): Promise<void> {
                         {{ option.label }}
                     </option>
                 </select>
-            </label>
-            <label class="field">
-                <span>{{ t('account.profile.timeZone') }}</span>
+            </UiField>
+            <UiField class="field" :label="t('account.profile.timeZone')">
                 <input
                     v-model="timeZoneSearch"
                     type="search"
@@ -187,10 +185,10 @@ async function saveProfile(): Promise<void> {
                         {{ zone === UTC_TIME_ZONE ? 'UTC' : zone.replace(/_/g, ' ') }}
                     </option>
                 </select>
-            </label>
-            <button class="primary-button" type="submit" :disabled="isSavingProfile">
+            </UiField>
+            <UiButton variant="primary" type="submit" :disabled="isSavingProfile">
                 {{ t('account.profile.save') }}
-            </button>
+            </UiButton>
             <p v-if="profileMessage" class="form-message" role="status">{{ profileMessage }}</p>
         </form>
     </section>

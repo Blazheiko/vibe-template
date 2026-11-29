@@ -3,6 +3,7 @@
 // is, and the email that still waits for a confirmation.
 import { computed, defineAsyncComponent, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiButton from '@/components/ui/UiButton.vue'
 import { useUserStore } from '@/stores/user'
 import { avatarApi, authApi } from '@/utils/api'
 import { buildAvatarUrl } from '@/utils/avatar-url'
@@ -189,9 +190,9 @@ async function resendPendingEmailLink(): Promise<void> {
                 {{ pendingEmailMessage }}
             </p>
         </div>
-        <button v-if="avatarUrl" class="secondary-button" type="button" @click="deleteAvatar">
+        <UiButton variant="secondary" v-if="avatarUrl" @click="deleteAvatar">
             {{ t('account.avatar.delete') }}
-        </button>
+        </UiButton>
 
         <AvatarEditorModal
             v-if="showAvatarEditor && selectedFile"
