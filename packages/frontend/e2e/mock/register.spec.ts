@@ -112,7 +112,7 @@ test.describe('register by e-mail', () => {
         await submit(modal).click()
 
         await expect(page).toHaveURL(/\/account$/)
-        await expect(page.locator('.modal-overlay.show')).toHaveCount(0)
+        await expect(page.getByRole('dialog')).toHaveCount(0)
     })
 
     test('a refused registration shows the server message and keeps the form', async ({

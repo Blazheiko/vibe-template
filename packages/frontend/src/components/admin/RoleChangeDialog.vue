@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Role } from 'shared/access'
-import { useModalDialog } from '@/composables/useModalDialog'
+import UiModal from '@/components/ui/UiModal.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useEventBus } from '@/utils/event-bus'
 import { adminUsersApi } from '@/utils/api'
@@ -28,8 +28,6 @@ const emit = defineEmits<{
 }>()
 
 const eventBus = useEventBus()
-const panel = ref<HTMLElement | null>(null)
-const titleId = useId()
 const selected = ref<Role | null>(null)
 const saving = ref(false)
 const error = ref<string | null>(null)
@@ -50,8 +48,6 @@ watch(
 function close() {
     if (!saving.value) emit('close')
 }
-
-useModalDialog({ panel, isOpen: () => props.open, close })
 
 async function save() {
     const target = props.target
@@ -76,15 +72,10 @@ async function save() {
 </script>
 
 <template>
-    <div v-if="open && target !== null" class="role-modal-overlay" @click.self="close">
-        <div
-            ref="panel"
-            class="role-modal"
-            role="dialog"
-            aria-modal="true"
-            :aria-labelledby="titleId"
-            tabindex="-1"
-        >
+    <!-- feat-285: the frame and keyboard are UiModal's; the title stays in the content. -->
+    <UiModal v-if="open && target !== null" title="Change role" size="sm" @close="close">
+        <template #header />
+        <template #default="{ titleId }">
             <h2 :id="titleId" class="role-modal__title">Change role</h2>
             <p class="role-modal__who">
                 {{ target.name }} · now <strong>{{ ROLE_LABELS[target.role] }}</strong>
@@ -124,31 +115,11 @@ async function save() {
                     {{ saving ? 'Saving...' : 'Change role' }}
                 </button>
             </div>
-        </div>
-    </div>
+        </template>
+    </UiModal>
 </template>
 
 <style scoped>
-.role-modal-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: rgb(0 0 0 / 45%);
-}
-
-.role-modal {
-    width: min(420px, 100%);
-    padding: 20px;
-    border-radius: 12px;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-}
-
 .role-modal__title {
     margin: 0 0 8px;
     font-size: 1.0625rem;

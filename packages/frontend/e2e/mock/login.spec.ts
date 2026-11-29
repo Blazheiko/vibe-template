@@ -29,7 +29,7 @@ test.describe('login modal', () => {
         await modal.getByRole('button', { name: 'Sign In' }).click()
 
         await expect(page).toHaveURL(/\/account$/)
-        await expect(page.locator('.modal-overlay.show')).toHaveCount(0)
+        await expect(page.getByRole('dialog')).toHaveCount(0)
         // The identifier is trimmed.
         expect(api.callsTo('auth/login')).toEqual([
             {

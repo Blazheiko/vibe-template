@@ -8,7 +8,7 @@ import { mfaApi } from '@/utils/api'
 import { useEventBus } from '@/utils/event-bus'
 import { getErrorReason } from '@/utils/response-normalizer'
 import type { StaffMfaReason } from '@/utils/staff-mfa'
-import ConfirmDialog from './ConfirmDialog.vue'
+import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 import PasskeyList from './PasskeyList.vue'
 
 // feat-245 (docs/plan/passkeys-mfa-plan.md, Р7, Р8, Р15): the second factors of the account. The
@@ -402,7 +402,7 @@ onMounted(() => {
             {{ message }}
         </p>
 
-        <ConfirmDialog
+        <UiConfirmDialog
             v-if="confirmingDisable"
             :title="t('account.mfa.disableTitle')"
             :text="t('account.mfa.disableText')"

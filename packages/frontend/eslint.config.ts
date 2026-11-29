@@ -102,6 +102,35 @@ export default defineConfigWithVueTs(
     },
 
     {
+        // feat-285: the shared UI primitives know no domain: no store, no API, no shared types
+        // of the backend; a prop or an event carries what they need.
+        files: ['src/components/ui/**/*.{ts,vue}'],
+        ignores: ['src/components/ui/**/__tests__/**'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        SENTRY_ONLY_IN_SERVICE,
+                        TRANSPORT_ONLY_IN_CLIENT,
+                        {
+                            group: [
+                                '@/stores/*',
+                                '@/utils/api',
+                                '@/utils/api-*',
+                                'shared',
+                                'shared/*',
+                            ],
+                            message:
+                                'A UI primitive (src/components/ui) takes data through props and events, not from a store, the API or a domain type.',
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+
+    {
         // The HTTP client is the one module that holds the transport; tests drive it directly.
         files: ['src/utils/api-client.ts', 'src/**/__tests__/**'],
         rules: {

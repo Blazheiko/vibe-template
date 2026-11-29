@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import ConfirmDialog from '../ConfirmDialog.vue'
+import ConfirmDialog from '../UiConfirmDialog.vue'
 
 // feat-283: `busy` while the confirmed action runs, and the look of the confirm button.
 
@@ -28,7 +28,7 @@ describe('ConfirmDialog', () => {
         const wrapper = open()
         expect(wrapper.get('[data-testid="confirm-accept"]').classes()).toContain('danger-button')
         await pressEscape()
-        await wrapper.get('.confirm-overlay').trigger('click')
+        await wrapper.get('.ui-modal-overlay').trigger('click')
         expect(wrapper.emitted('cancel')).toHaveLength(2)
     })
 
@@ -42,7 +42,7 @@ describe('ConfirmDialog', () => {
         )
         expect(wrapper.get('[role="alertdialog"]').attributes('aria-busy')).toBe('true')
         await pressEscape()
-        await wrapper.get('.confirm-overlay').trigger('click')
+        await wrapper.get('.ui-modal-overlay').trigger('click')
         expect(wrapper.emitted('cancel')).toBeUndefined()
     })
 

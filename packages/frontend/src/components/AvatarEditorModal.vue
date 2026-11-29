@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, useId } from 'vue'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Cropper, CircleStencil } from 'vue-advanced-cropper'
 import 'vue-advanced-cropper/dist/style.css'
-import { useModalDialog } from '@/composables/useModalDialog'
+import UiModal from '@/components/ui/UiModal.vue'
 
 defineOptions({
     name: 'AvatarEditorModal',
@@ -20,16 +20,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-// The editor is mounted while it is shown: open for its whole life.
-const panel = ref<HTMLElement | null>(null)
-const titleId = useId()
-useModalDialog({
-    panel,
-    isOpen: () => true,
-    close: () => {
-        emit('cancel')
-    },
-})
+// The editor is mounted while it is shown (feat-285: the frame and keyboard are UiModal's).
 
 const cropperRef = ref<InstanceType<typeof Cropper> | null>(null)
 const isSaving = ref(false)
@@ -92,15 +83,8 @@ async function handleSave(): Promise<void> {
 </script>
 
 <template>
-    <div class="avatar-editor-overlay" @click.self="emit('cancel')">
-        <div
-            ref="panel"
-            class="avatar-editor-modal"
-            role="dialog"
-            aria-modal="true"
-            :aria-labelledby="titleId"
-            tabindex="-1"
-        >
+    <UiModal title="Edit Avatar" size="md" testid="avatar-editor" @close="emit('cancel')">
+        <template #header="{ titleId }">
             <div class="editor-header">
                 <h3 :id="titleId">Edit Avatar</h3>
                 <button
@@ -123,112 +107,80 @@ async function handleSave(): Promise<void> {
                     </svg>
                 </button>
             </div>
+        </template>
 
-            <div class="editor-body">
-                <div class="cropper-wrapper" :style="filterStyle">
-                    <Cropper
-                        ref="cropperRef"
-                        :src="imageUrl"
-                        :stencil-component="CircleStencil"
-                        :stencil-props="{ aspectRatio: 1 }"
-                        :canvas="{ maxWidth: 1024, maxHeight: 1024 }"
-                        class="cropper"
+        <div class="editor-body">
+            <div class="cropper-wrapper" :style="filterStyle">
+                <Cropper
+                    ref="cropperRef"
+                    :src="imageUrl"
+                    :stencil-component="CircleStencil"
+                    :stencil-props="{ aspectRatio: 1 }"
+                    :canvas="{ maxWidth: 1024, maxHeight: 1024 }"
+                    class="cropper"
+                />
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>
+                        <span class="control-label">Brightness</span>
+                        <span class="control-value">{{ brightness }}%</span>
+                    </label>
+                    <input
+                        v-model.number="brightness"
+                        type="range"
+                        min="50"
+                        max="150"
+                        step="1"
+                        class="slider"
                     />
                 </div>
 
-                <div class="controls">
-                    <div class="control-group">
-                        <label>
-                            <span class="control-label">Brightness</span>
-                            <span class="control-value">{{ brightness }}%</span>
-                        </label>
-                        <input
-                            v-model.number="brightness"
-                            type="range"
-                            min="50"
-                            max="150"
-                            step="1"
-                            class="slider"
-                        />
-                    </div>
-
-                    <div class="control-group">
-                        <label>
-                            <span class="control-label">Contrast</span>
-                            <span class="control-value">{{ contrast }}%</span>
-                        </label>
-                        <input
-                            v-model.number="contrast"
-                            type="range"
-                            min="50"
-                            max="150"
-                            step="1"
-                            class="slider"
-                        />
-                    </div>
-
-                    <div class="control-group">
-                        <label>
-                            <span class="control-label">Saturation</span>
-                            <span class="control-value">{{ saturate }}%</span>
-                        </label>
-                        <input
-                            v-model.number="saturate"
-                            type="range"
-                            min="0"
-                            max="200"
-                            step="1"
-                            class="slider"
-                        />
-                    </div>
-
-                    <button class="reset-btn" @click="resetFilters">Reset Filters</button>
+                <div class="control-group">
+                    <label>
+                        <span class="control-label">Contrast</span>
+                        <span class="control-value">{{ contrast }}%</span>
+                    </label>
+                    <input
+                        v-model.number="contrast"
+                        type="range"
+                        min="50"
+                        max="150"
+                        step="1"
+                        class="slider"
+                    />
                 </div>
-            </div>
 
-            <div class="editor-footer">
-                <button class="cancel-btn" @click="emit('cancel')">Cancel</button>
-                <button class="save-btn" :disabled="isSaving" @click="handleSave">
-                    {{ isSaving ? 'Saving...' : 'Save' }}
-                </button>
+                <div class="control-group">
+                    <label>
+                        <span class="control-label">Saturation</span>
+                        <span class="control-value">{{ saturate }}%</span>
+                    </label>
+                    <input
+                        v-model.number="saturate"
+                        type="range"
+                        min="0"
+                        max="200"
+                        step="1"
+                        class="slider"
+                    />
+                </div>
+
+                <button class="reset-btn" @click="resetFilters">Reset Filters</button>
             </div>
         </div>
-    </div>
+
+        <div class="editor-footer">
+            <button class="cancel-btn" @click="emit('cancel')">Cancel</button>
+            <button class="save-btn" :disabled="isSaving" @click="handleSave">
+                {{ isSaving ? 'Saving...' : 'Save' }}
+            </button>
+        </div>
+    </UiModal>
 </template>
 
 <style scoped>
-.avatar-editor-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.6);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 2000;
-}
-
-.avatar-editor-modal {
-    background-color: white;
-    border-radius: 16px;
-    width: 90%;
-    max-width: 520px;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-}
-
-.avatar-editor-modal:focus {
-    outline: none;
-}
-
-.dark-theme .avatar-editor-modal {
-    background-color: #2a2a2a;
-    color: #e0e0e0;
-}
-
 .editor-header {
     display: flex;
     justify-content: space-between;

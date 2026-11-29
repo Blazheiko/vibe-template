@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SessionView } from 'shared'
-import ConfirmDialog from '@/components/account/ConfirmDialog.vue'
+import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 import { useActiveSessions } from '@/composables/useActiveSessions'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { oauthProviderLabel } from '@/utils/oauth-provider-label'
@@ -223,7 +223,7 @@ const all = computed(() =>
             {{ noticeText }}
         </p>
 
-        <ConfirmDialog
+        <UiConfirmDialog
             v-if="pending"
             :title="
                 pending.kind === 'one'

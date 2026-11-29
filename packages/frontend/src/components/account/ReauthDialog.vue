@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useModalDialog } from '@/composables/useModalDialog'
+import UiModal from '@/components/ui/UiModal.vue'
 import { usePasskey } from '@/composables/usePasskeys'
 import { reauthState, type ReauthProof } from '@/composables/useReauth'
 import { authApi } from '@/utils/api'
@@ -12,8 +12,6 @@ import { getErrorReason } from '@/utils/response-normalizer'
 // action (no password field when the password is not one of them).
 const { t } = useI18n()
 
-const panel = ref<HTMLElement | null>(null)
-const titleId = useId()
 const proof = ref<ReauthProof | null>(null)
 const password = ref('')
 const code = ref('')
@@ -39,8 +37,6 @@ watch(
 const cancel = (): void => {
     reauthState.resolve?.(false)
 }
-
-useModalDialog({ panel, isOpen: () => reauthState.open, close: cancel })
 
 const ERRORS = new Map<string, string>([
     ['current_password_incorrect', 'account.reauth.errorPassword'],
@@ -97,18 +93,16 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-    <div v-if="reauthState.open" class="reauth-overlay" @click.self="cancel">
-        <form
-            ref="panel"
-            class="reauth-panel"
-            role="dialog"
-            aria-modal="true"
-            :aria-labelledby="titleId"
-            tabindex="-1"
-            data-testid="reauth-dialog"
-            @submit.prevent="submit"
-        >
-            <h3 :id="titleId">{{ t('account.reauth.title') }}</h3>
+    <!-- feat-285: the frame and keyboard are UiModal's; above any modal it opens over. -->
+    <UiModal
+        v-if="reauthState.open"
+        :title="t('account.reauth.title')"
+        size="sm"
+        layer="top"
+        testid="reauth-dialog"
+        @close="cancel"
+    >
+        <form class="reauth-form" @submit.prevent="submit">
             <p>{{ t('account.reauth.text') }}</p>
 
             <div v-if="usable.length > 1" class="reauth-switch" role="tablist">
@@ -170,29 +164,11 @@ async function submit(): Promise<void> {
                 </button>
             </div>
         </form>
-    </div>
+    </UiModal>
 </template>
 
 <style scoped>
-.reauth-overlay {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.6);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 2100;
-    padding: 16px;
-}
-
-.reauth-panel {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 24px;
-    width: 100%;
-    max-width: 420px;
+.reauth-form {
     display: flex;
     flex-direction: column;
     gap: 12px;

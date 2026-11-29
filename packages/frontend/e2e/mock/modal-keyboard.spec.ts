@@ -33,7 +33,7 @@ test.describe('the sign-in modal and the keyboard', () => {
 
         await page.keyboard.press('Escape')
 
-        await expect(page.locator('.modal-overlay.show')).toHaveCount(0)
+        await expect(page.getByRole('dialog')).toHaveCount(0)
         await expect(page.getByRole('button', { name: 'Sign In' }).first()).toBeFocused()
     })
 })

@@ -401,38 +401,38 @@
 
 ### T39 · Старт фічі
 
-- [ ] Старт фічі.
+- [x] Старт фічі.
 
 ### T40 · Семантичні селектори e2e до зміни розмітки
 
 Auth-спеки зав'язані на DOM-структуру `AuthModalShell`. [`e2e/mock/support.ts:183-184`](../../packages/frontend/e2e/mock/support.ts) шукає модалки як `.modal-overlay` `.nth(0)`/`.nth(1)`, а `modal-state.spec.ts` і `modal-keyboard.spec.ts` перевіряють `.modal-overlay.show`. `UiModal` на `v-if` + `Teleport` зламав би їх усі одразу.
 
-- [ ] Перевести `loginModal`/`registerModal` у `support.ts` на `page.getByRole('dialog', { name: … })`, а перевірки `.modal-overlay.show` у `modal-state.spec.ts` і `modal-keyboard.spec.ts` — на видимість/кількість `getByRole('dialog')`.
-- [ ] Пошук інших селекторів за класами модалок у `e2e/**`, `e2e-live/**`, `e2e-security/**` (команда й результат — у `progress.md`), переведення на ролі.
-- [ ] Усі e2e зелені **на поточній розмітці** — окремий коміт до будь-яких змін модалок. `keepMounted` в `UiModal` тоді не потрібен.
+- [x] Перевести `loginModal`/`registerModal` у `support.ts` на `page.getByRole('dialog', { name: … })`, а перевірки `.modal-overlay.show` у `modal-state.spec.ts` і `modal-keyboard.spec.ts` — на видимість/кількість `getByRole('dialog')`.
+- [x] Пошук інших селекторів за класами модалок у `e2e/**`, `e2e-live/**`, `e2e-security/**` (команда й результат — у `progress.md`), переведення на ролі.
+- [x] Усі e2e зелені **на поточній розмітці** — окремий коміт до будь-яких змін модалок. `keepMounted` в `UiModal` тоді не потрібен.
 
 ### T41 · `UiModal` на двох різних діалогах
 
-- [ ] `src/components/ui/UiModal.vue`: `Teleport` у `body`, backdrop, панель, `role` (`dialog` | `alertdialog`), `aria-modal`, `aria-labelledby`/`aria-describedby` через `useId()`, `useModalDialog`, слоти `header`/`default`/`footer`, розміри, єдина шкала `z-index` (CSS-токени).
-- [ ] Перевести на нього рівно два діалоги з різною формою: `ConfirmDialog.vue` (разом із `busy`/`variant` з T28) і `AvatarEditorModal.vue`. За результатом — уточнити API (записати в `progress.md`, що змінилось).
-- [ ] `ConfirmDialog.vue` → `src/components/ui/UiConfirmDialog.vue`; оновити імпорти (акаунт, база знань).
-- [ ] Правило: `src/components/ui/**` не імпортує `stores/`, `utils/api*`, доменні типи — правило ESLint `no-restricted-imports` для цієї теки.
+- [x] `src/components/ui/UiModal.vue`: `Teleport` у `body`, backdrop, панель, `role` (`dialog` | `alertdialog`), `aria-modal`, `aria-labelledby`/`aria-describedby` через `useId()`, `useModalDialog`, слоти `header`/`default`/`footer`, розміри, єдина шкала `z-index` (CSS-токени).
+- [x] Перевести на нього рівно два діалоги з різною формою: `ConfirmDialog.vue` (разом із `busy`/`variant` з T28) і `AvatarEditorModal.vue`. За результатом — уточнити API (записати в `progress.md`, що змінилось).
+- [x] `ConfirmDialog.vue` → `src/components/ui/UiConfirmDialog.vue`; оновити імпорти (акаунт, база знань).
+- [x] Правило: `src/components/ui/**` не імпортує `stores/`, `utils/api*`, доменні типи — правило ESLint `no-restricted-imports` для цієї теки.
 
 ### T42 · Решта модалок, по 1–2 за коміт
 
-- [ ] `ReauthDialog.vue`.
-- [ ] `RoleChangeDialog.vue`, `MfaResetDialog.vue`.
-- [ ] `AdminUserDetailModal.vue`.
-- [ ] `AuthModalShell.vue` (останнім: найбільше e2e).
+- [x] `ReauthDialog.vue`.
+- [x] `RoleChangeDialog.vue`, `MfaResetDialog.vue`.
+- [x] `AdminUserDetailModal.vue`.
+- [ ] `AuthModalShell.vue` (останнім: найбільше e2e). Відкладено: див. `feature-state/feat-285/progress.md` (окрема фіча).
 
 ### T43 · Тести
 
-- [ ] Unit `src/components/ui/__tests__/UiModal.spec.ts`: ARIA-атрибути, `Escape`, повернення фокуса, вкладені діалоги.
-- [ ] `e2e/mock/modal-keyboard.spec.ts`, `modal-state.spec.ts` та e2e кожного переведеного діалогу зелені після кожного кроку T42.
+- [x] Unit `src/components/ui/__tests__/UiModal.spec.ts`: ARIA-атрибути, `Escape`, повернення фокуса, вкладені діалоги.
+- [x] `e2e/mock/modal-keyboard.spec.ts`, `modal-state.spec.ts` та e2e кожного переведеного діалогу зелені після кожного кроку T42.
 
 ### T44 · Документація
 
-- [ ] `src/components/ui/README.md` (або сторінка в `documentation/frontend/`, обидві локалі): правила шару `ui/` з розділу 3 аналізу.
+- [x] `src/components/ui/README.md` (або сторінка в `documentation/frontend/`, обидві локалі): правила шару `ui/` з розділу 3 аналізу.
 
 ---
 

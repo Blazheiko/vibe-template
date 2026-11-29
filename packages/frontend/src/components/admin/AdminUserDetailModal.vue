@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { useDateFormat } from '@/composables/useDateFormat'
-import { ref, useId } from 'vue'
 import type { AdminOnlineUserDetail } from 'shared/responses'
-import { useModalDialog } from '@/composables/useModalDialog'
+import UiModal from '@/components/ui/UiModal.vue'
 
-const props = defineProps<{
+defineProps<{
     open: boolean
     loading: boolean
     error: string | null
@@ -17,10 +16,6 @@ function closeModal() {
     emit('close')
 }
 
-const panel = ref<HTMLElement | null>(null)
-const titleId = useId()
-useModalDialog({ panel, isOpen: () => props.open, close: closeModal })
-
 // feat-232 (Р8): in the time zone of the profile, or of the browser.
 const { formatDateTime: formatDate } = useDateFormat()
 
@@ -31,15 +26,10 @@ function formatAppType(appType: 'web' | 'pwa' | null): string {
 </script>
 
 <template>
-    <div v-if="open" class="online-modal-overlay" @click.self="closeModal">
-        <div
-            ref="panel"
-            class="online-modal"
-            role="dialog"
-            aria-modal="true"
-            :aria-labelledby="titleId"
-            tabindex="-1"
-        >
+    <!-- feat-285: the frame and keyboard are UiModal's; the title stays in the content. -->
+    <UiModal v-if="open" title="User Details" size="lg" @close="closeModal">
+        <template #header />
+        <template #default="{ titleId }">
             <div class="online-modal__header">
                 <div>
                     <h2 :id="titleId" class="online-modal__title">User Details</h2>
@@ -119,36 +109,11 @@ function formatAppType(appType: 'web' | 'pwa' | null): string {
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
+        </template>
+    </UiModal>
 </template>
 
 <style scoped>
-.online-modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 50;
-}
-
-.online-modal {
-    width: min(760px, 100%);
-    max-height: calc(100dvh - 32px);
-    overflow: auto;
-    background: var(--bg-primary);
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
-    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.2);
-}
-
-.online-modal:focus {
-    outline: none;
-}
-
 .online-modal__header {
     display: flex;
     align-items: flex-start;
