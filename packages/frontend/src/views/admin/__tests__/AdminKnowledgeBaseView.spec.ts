@@ -226,4 +226,29 @@ describe('AdminKnowledgeBaseView', () => {
             vi.useRealTimers()
         }
     })
+
+    // feat-291: an init started just before the page went changes nothing afterwards.
+    it('ignores the answer of an init started before the page went', async () => {
+        vi.useFakeTimers()
+        try {
+            api.getAll.mockResolvedValue({ items: [], total: 0 })
+            let answer: (value: unknown) => void = () => undefined
+            api.startInit.mockReturnValueOnce(
+                new Promise((resolve) => {
+                    answer = resolve
+                }),
+            )
+            const wrapper = await mountView()
+            await button(wrapper, 'Init').trigger('click')
+            wrapper.unmount()
+            answer({ ok: true, status: { state: 'running', progressPercent: 0 } })
+            await flushPromises()
+            await vi.advanceTimersByTimeAsync(3000)
+
+            // Only the status read on mount: no refresh after the start, no polling.
+            expect(api.getInitStatus).toHaveBeenCalledTimes(1)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
 })

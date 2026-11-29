@@ -1,4 +1,4 @@
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import {
     DEFAULT_COLOR_THEME,
@@ -161,12 +161,23 @@ export const useStateStore = defineStore('state', () => {
     checkPWAMode()
 
     // feat-284: an environment without matchMedia (a test DOM) still builds the store.
-    if (typeof window.matchMedia === 'function') {
-        window.matchMedia('(display-mode: standalone)').addEventListener('change', checkPWAMode)
-        window.matchMedia('(display-mode: minimal-ui)').addEventListener('change', checkPWAMode)
-    }
+    const displayModes =
+        typeof window.matchMedia === 'function'
+            ? [
+                  window.matchMedia('(display-mode: standalone)'),
+                  window.matchMedia('(display-mode: minimal-ui)'),
+              ]
+            : []
+    for (const query of displayModes) query.addEventListener('change', checkPWAMode)
 
     window.addEventListener('resize', handleResize)
+
+    // feat-291: the store gives its window listeners back when it is disposed ($dispose, a
+    // test's fresh Pinia); for the app it lives as long as the page.
+    onScopeDispose(() => {
+        for (const query of displayModes) query.removeEventListener('change', checkPWAMode)
+        window.removeEventListener('resize', handleResize)
+    })
 
     function applyTheme() {
         document.documentElement.classList.toggle('dark-theme', darkMode.value)
