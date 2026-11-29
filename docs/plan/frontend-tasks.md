@@ -472,25 +472,25 @@ Auth-спеки зав'язані на DOM-структуру `AuthModalShell`. 
 
 ### T50 · Старт фічі; тести до рефакторингу
 
-- [ ] Старт фічі.
-- [ ] Нові e2e з T52 написати й зробити зеленими **на поточному коді**, окремим комітом до T51.
+- [x] Старт фічі.
+- [x] Нові e2e з T52 написати й зробити зеленими **на поточному коді**, окремим комітом до T51.
 
 ### T51 · Рефакторинг
 
-- [ ] Винести стан і логіку чату зі `src/views/SupportView.vue` у `src/composables/useSupportChat.ts`; view лишається розміткою. Unit на composable: відправка, отримання, помилки, очищення підписок при розмонтуванні.
-- [ ] `AdminKnowledgeBaseView.vue`: список/редактор/дії у composable + підкомпоненти.
-- [ ] `AdminAuditLogView.vue`: фільтри й пагінація в composable + підкомпоненти.
+- [x] Винести стан і логіку чату зі `src/views/SupportView.vue` у `src/composables/useSupportChat.ts`; view лишається розміткою. Unit на composable: відправка, отримання, помилки, очищення підписок при розмонтуванні.
+- [x] `AdminKnowledgeBaseView.vue`: список/редактор/дії у composable + підкомпоненти.
+- [x] `AdminAuditLogView.vue`: фільтри й пагінація в composable + підкомпоненти.
 
 ### T52 · Тести
 
-- [ ] Наявні спеки зелені: `e2e/mock/admin-audit-log.spec.ts`, `e2e-live/audit-log.spec.ts`, `e2e/mock/admin-knowledge-base.spec.ts` (створений у T28).
-- [ ] **Нові тести** (окремих спеків для цих екранів немає; `e2e/mock/support.ts` і `e2e-live/support.ts` — допоміжні модулі, не спеки):
+- [x] Наявні спеки зелені: `e2e/mock/admin-audit-log.spec.ts`, `e2e-live/audit-log.spec.ts`, `e2e/mock/admin-knowledge-base.spec.ts` (створений у T28).
+- [x] **Нові тести** (окремих спеків для цих екранів немає; `e2e/mock/support.ts` і `e2e-live/support.ts` — допоміжні модулі, не спеки):
     - `e2e/mock/support.spec.ts`: відкриття чату, відправка повідомлення, отримання відповіді, стан помилки;
     - доповнити `e2e/mock/admin-knowledge-base.spec.ts`: список, створення, редагування статті.
 
 ### T53 · Підсумок
 
-- [ ] Розміри файлів до/після в `progress.md`.
+- [x] Розміри файлів до/після в `progress.md`.
 
 ---
 
