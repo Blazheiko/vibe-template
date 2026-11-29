@@ -2891,7 +2891,7 @@
             "owner": "Blazheiko",
             "branch": "fix/fe-review-fixes",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
