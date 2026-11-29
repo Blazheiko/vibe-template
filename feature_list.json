@@ -2893,6 +2893,16 @@
             "dependencies": [],
             "status": "done",
             "evidence": "PR #949 (merge 270e7104), entry + start #948, review #950. Two reviews of feat-278…feat-289 on main 25288d4f; every finding checked against the code and fixed with a test that fails on the old code (10 new). Recovery: only the latest navigation is recovered, only its own end clears it, the online reload goes through decideRecovery. Knowledge base: no Cancel while saving, no init polling after unmount. Audit log: one load-more at a time. UiField: aria-describedby only with a shown error, controlId for one <label for> (time-zone select). Accepted limit: a late failure of an abandoned navigation with none in flight reloads the current address (Vue Router calls no afterEach for a guard redirect, so tracking every navigation is not reliable). Follow-ups not done: Replay in its own chunk, sentry.init single-flight, UiConfirmDialog on UiButton (danger, focus-visible), app-lifetime matchMedia listeners, commented code in App.vue, passkeys waitForTimeout, feat-281 pwa-install Teleport. Evidence: make check exit 0 (frontend 1106, backend 3989); test:e2e 156; test:visual 28/28 equal to main baselines; test:e2e:stale-build passed; CI quality, e2e, e2e-live green (https://github.com/Blazheiko/vibe-template/actions/runs/46254862886)."
+        },
+        {
+            "id": "feat-291",
+            "name": "Frontend: feat-290 follow-ups",
+            "description": "The follow-ups recorded in the feat-290 evidence. Sentry: the SDK chunk takes only what the service uses, and the Replay code comes in a chunk of its own, loaded only when Replay is on (measured with Sentry on); sentry.init is single-flight. UI: UiConfirmDialog on UiButton, which gets a danger variant and :focus-visible / :disabled styles. Clean-up: the matchMedia / resize listeners of App.vue and stores/state.ts are removed on unmount / scope dispose; the commented-out blocks of App.vue go; useKnowledgeBaseInit returns after an unmount during startInit. e2e-live: passkeys.spec synchronises on the navigator.credentials.get call instead of waitForTimeout. Not here: <pwa-install> in a Teleport belongs to the blocked feat-281.",
+            "owner": "Blazheiko",
+            "branch": "feat/fe-290-follow-ups",
+            "dependencies": ["feat-290"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
