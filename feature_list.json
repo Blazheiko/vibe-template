@@ -2901,8 +2901,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-290-follow-ups",
             "dependencies": ["feat-290"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #953 (merge 0d315107), entry + start #952, review #954. Sentry: sentry-sdk.ts (named re-exports) and sentry-replay.ts (Replay alone, loaded only with a replay rate above zero); Sentry on, Replay off 449 KB / 151 KB gzip -> 181 KB / 64 KB, Replay on 313 KB / 106 KB; init single-flight (same promise to a second call). sentry-tracing.spec now follows main.ts (init before app.use(router)); its old order raced the SDK router hook. UiButton: danger (--danger-color), :focus-visible, disabled/loading looks; UiConfirmDialog on UiButton, confirm button aria-busy while busy. State store and App.vue remove their window listeners; dead commented code of App.vue removed; useKnowledgeBaseInit returns after unmount during startInit. passkeys e2e-live waits for the navigator.credentials.get call instead of 500 ms. Evidence: new unit tests fail on the old code; make check exit 0 (frontend 1112, backend 3989; /login 179.3 KB of 182.1); test:e2e 156; playwright --project=sentry 9; test:visual 28/28 equal to main baselines; CI quality, e2e, e2e-live green (https://github.com/Blazheiko/vibe-template/actions/runs/46269314228). An earlier e2e-live attempt had two unrelated live-stack failures (verification API 400 on account creation; a lost session in session-revocation), green on rerun. Left: <pwa-install> Teleport with feat-281; old button classes in SignInSecurity.vue."
         }
     ]
 }
