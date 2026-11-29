@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 import { adminKnowledgeBaseApi } from '@/utils/api'
-import type { KnowledgeBaseArticle, KnowledgeBaseInitStatus } from '@/utils/api'
+import type { KnowledgeBaseArticle } from '@/utils/api'
+import KnowledgeBaseArticleForm from '@/components/admin/KnowledgeBaseArticleForm.vue'
+import { useKnowledgeBaseInit } from '@/composables/useKnowledgeBaseInit'
 import { useUserStore } from '@/stores/user'
 
 // feat-240 (Р10): kb.read sees the list; kb.write edits articles; kb.manage runs the bulk
@@ -21,66 +23,21 @@ const error = ref<string | null>(null)
 // What the last delete, reindex or screenshot action could not do.
 const actionError = ref<string | null>(null)
 
-// Form state
-const showForm = ref(false)
-const isEditing = ref(false)
-const isSaving = ref(false)
-const formId = ref<string | null>(null)
-const formTitle = ref('')
-const formContent = ref('')
-const formCategory = ref('')
-const formIsActive = ref(true)
-const formError = ref<string | null>(null)
-
-// Screenshot
-const screenshotFile = ref<File | null>(null)
-const screenshotInput = ref<HTMLInputElement | null>(null)
+// feat-287: the form is KnowledgeBaseArticleForm; `undefined` while it is closed, `null` for a
+// new article, the article for an edit.
+const editing = ref<KnowledgeBaseArticle | null | undefined>(undefined)
 
 // Reindex
 const isReindexingAll = ref(false)
 const reindexResult = ref<string | null>(null)
-const initStatus = ref<KnowledgeBaseInitStatus | null>(null)
-const initError = ref<string | null>(null)
-const isInitStarting = ref(false)
-let initPollTimer: number | null = null
 
-const isInitRunning = computed(() => initStatus.value?.state === 'running')
+// feat-287: the initialisation and its progress are useKnowledgeBaseInit's.
+const { initStatus, initError, isInitStarting, isInitRunning, showInitProgress, startInit } =
+    useKnowledgeBaseInit(loadArticles)
 // A list that failed to load is not an empty knowledge base: no offer to initialise it.
 const showInitButton = computed(
     () => !isLoading.value && error.value === null && total.value === 0 && !isInitRunning.value,
 )
-const showInitProgress = computed(
-    () => initStatus.value !== null && initStatus.value.state !== 'idle',
-)
-
-function stopInitPolling(): void {
-    if (initPollTimer !== null) {
-        window.clearInterval(initPollTimer)
-        initPollTimer = null
-    }
-}
-
-async function refreshInitStatus(): Promise<void> {
-    const status = await adminKnowledgeBaseApi.getInitStatus()
-    if (status === null) return
-
-    const previousState = initStatus.value?.state
-    initStatus.value = status
-
-    if (status.state === 'completed' || status.state === 'failed') {
-        stopInitPolling()
-        if (previousState === 'running') {
-            await loadArticles()
-        }
-    }
-}
-
-function startInitPolling(): void {
-    stopInitPolling()
-    initPollTimer = window.setInterval(() => {
-        void refreshInitStatus()
-    }, 1000)
-}
 
 async function loadArticles(): Promise<void> {
     isLoading.value = true
@@ -97,75 +54,17 @@ async function loadArticles(): Promise<void> {
 }
 
 function openCreate(): void {
-    isEditing.value = false
-    formId.value = null
-    formTitle.value = ''
-    formContent.value = ''
-    formCategory.value = ''
-    formIsActive.value = true
-    formError.value = null
-    screenshotFile.value = null
-    showForm.value = true
+    editing.value = null
 }
 
 function openEdit(article: KnowledgeBaseArticle): void {
-    isEditing.value = true
-    formId.value = article.id
-    formTitle.value = article.title
-    formContent.value = article.content
-    formCategory.value = article.category ?? ''
-    formIsActive.value = article.isActive
-    formError.value = null
-    screenshotFile.value = null
-    showForm.value = true
+    editing.value = article
 }
 
-function cancelForm(): void {
-    showForm.value = false
-}
-
-async function saveForm(): Promise<void> {
-    if (!formTitle.value.trim() || !formContent.value.trim()) {
-        formError.value = 'Title and content are required'
-        return
-    }
-    isSaving.value = true
-    formError.value = null
-    try {
-        const payload = {
-            title: formTitle.value.trim(),
-            content: formContent.value.trim(),
-            category: formCategory.value.trim() || undefined,
-            isActive: formIsActive.value,
-        }
-        let saved: KnowledgeBaseArticle | null = null
-        if (isEditing.value && formId.value !== null) {
-            saved = await adminKnowledgeBaseApi.update(formId.value, payload)
-        } else {
-            saved = await adminKnowledgeBaseApi.create(payload)
-        }
-        if (saved === null) {
-            formError.value = 'Failed to save article'
-            return
-        }
-        // Upload screenshot if selected
-        actionError.value = null
-        if (screenshotFile.value !== null) {
-            const uploaded = await adminKnowledgeBaseApi.uploadScreenshot(
-                saved.id,
-                screenshotFile.value,
-            )
-            if (uploaded === null) {
-                actionError.value = 'The article was saved, but its screenshot was not uploaded'
-            }
-        }
-        showForm.value = false
-        await loadArticles()
-    } catch (e) {
-        formError.value = e instanceof Error ? e.message : 'Failed to save'
-    } finally {
-        isSaving.value = false
-    }
+async function onSaved(warning: string | null): Promise<void> {
+    editing.value = undefined
+    actionError.value = warning
+    await loadArticles()
 }
 
 // feat-283: the app's own confirmation instead of window.confirm(); the dialog waits (busy)
@@ -218,33 +117,6 @@ async function reindexAll(): Promise<void> {
     }
 }
 
-async function startInit(): Promise<void> {
-    if (isInitStarting.value || isInitRunning.value) return
-
-    isInitStarting.value = true
-    initError.value = null
-
-    try {
-        const result = await adminKnowledgeBaseApi.startInit()
-        if (!result.ok) {
-            initStatus.value = result.status
-            initError.value = result.message
-            return
-        }
-
-        initStatus.value = result.status
-        startInitPolling()
-        await refreshInitStatus()
-    } finally {
-        isInitStarting.value = false
-    }
-}
-
-function onScreenshotChange(e: Event): void {
-    const target = e.target as HTMLInputElement
-    screenshotFile.value = target.files?.[0] ?? null
-}
-
 async function deleteScreenshot(article: KnowledgeBaseArticle): Promise<void> {
     const updated = await adminKnowledgeBaseApi.deleteScreenshot(article.id)
     actionError.value =
@@ -254,15 +126,6 @@ async function deleteScreenshot(article: KnowledgeBaseArticle): Promise<void> {
 
 onMounted(() => {
     void loadArticles()
-    void refreshInitStatus().then(() => {
-        if (initStatus.value?.state === 'running') {
-            startInitPolling()
-        }
-    })
-})
-
-onUnmounted(() => {
-    stopInitPolling()
 })
 </script>
 
@@ -407,60 +270,12 @@ onUnmounted(() => {
             <p class="kb-count">Total: {{ total }}</p>
         </div>
 
-        <!-- Article form modal -->
-        <div v-if="showForm" class="kb-modal-overlay" @click.self="cancelForm">
-            <div class="kb-modal">
-                <h3 class="kb-modal-title">{{ isEditing ? 'Edit Article' : 'New Article' }}</h3>
-                <label class="kb-label">
-                    Title *
-                    <input
-                        v-model="formTitle"
-                        class="kb-input"
-                        type="text"
-                        placeholder="Article title"
-                    />
-                </label>
-                <label class="kb-label">
-                    Category
-                    <input
-                        v-model="formCategory"
-                        class="kb-input"
-                        type="text"
-                        placeholder="e.g. billing, setup"
-                    />
-                </label>
-                <label class="kb-label">
-                    Content *
-                    <textarea
-                        v-model="formContent"
-                        class="kb-textarea"
-                        rows="8"
-                        placeholder="Article content (Markdown supported)"
-                    />
-                </label>
-                <label class="kb-label kb-label--row">
-                    <input v-model="formIsActive" type="checkbox" />
-                    Active
-                </label>
-                <label class="kb-label">
-                    Screenshot (optional)
-                    <input
-                        ref="screenshotInput"
-                        type="file"
-                        accept="image/*"
-                        class="kb-file-input"
-                        @change="onScreenshotChange"
-                    />
-                </label>
-                <p v-if="formError" class="kb-form-error">{{ formError }}</p>
-                <div class="kb-modal-actions">
-                    <button class="btn btn-secondary" @click="cancelForm">Cancel</button>
-                    <button class="btn btn-primary" :disabled="isSaving" @click="saveForm">
-                        {{ isSaving ? 'Saving...' : 'Save' }}
-                    </button>
-                </div>
-            </div>
-        </div>
+        <KnowledgeBaseArticleForm
+            v-if="editing !== undefined"
+            :article="editing"
+            @saved="onSaved"
+            @cancel="editing = undefined"
+        />
 
         <UiConfirmDialog
             v-if="pendingDelete"
@@ -705,91 +520,5 @@ onUnmounted(() => {
     background-color: transparent;
     color: var(--color-danger, #b83232);
     border: 1px solid var(--color-danger, #b83232);
-}
-
-/* Modal */
-.kb-modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-}
-
-.kb-modal {
-    background: var(--bg-secondary);
-    border-radius: 16px;
-    padding: 24px;
-    width: 100%;
-    max-width: 600px;
-    max-height: 90dvh;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.kb-modal-title {
-    font-size: 17px;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin: 0;
-}
-
-.kb-label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 13px;
-    color: var(--text-secondary);
-    font-weight: 500;
-}
-
-.kb-label--row {
-    flex-direction: row;
-    align-items: center;
-}
-
-.kb-input,
-.kb-textarea {
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 8px 12px;
-    color: var(--text-primary);
-    font-size: 14px;
-    font-family: inherit;
-    outline: none;
-    transition: border-color 0.15s;
-}
-
-.kb-input:focus,
-.kb-textarea:focus {
-    border-color: var(--accent-primary);
-}
-
-.kb-textarea {
-    resize: vertical;
-    min-height: 140px;
-}
-
-.kb-file-input {
-    font-size: 13px;
-    color: var(--text-secondary);
-}
-
-.kb-form-error {
-    color: var(--color-danger);
-    font-size: 13px;
-    margin: 0;
-}
-
-.kb-modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 4px;
 }
 </style>
