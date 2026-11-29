@@ -61,6 +61,8 @@ export function useKnowledgeBaseInit(onFinished: () => Promise<void>) {
 
         try {
             const result = await adminKnowledgeBaseApi.startInit()
+            // feat-291: the page went while the start was asked for: nothing to show.
+            if (!active) return
             if (!result.ok) {
                 initStatus.value = result.status
                 initError.value = result.message

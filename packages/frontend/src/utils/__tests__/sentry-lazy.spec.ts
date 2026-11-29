@@ -9,6 +9,8 @@ import type { Router } from 'vue-router'
 const sdk = vi.hoisted(() => ({
     /** How many times the module was imported (the factory runs once per import). */
     imports: 0,
+    /** How many times the Replay module was imported (feat-291). */
+    replayImports: 0,
     /** Set by a test: the import throws (a chunk that does not load). */
     failImport: false,
     /** Set by a test: runs while the module is being imported. */
@@ -41,6 +43,11 @@ async function load(enabled: boolean) {
         )
         return sdk
     })
+    // feat-291: Session Replay is a module of its own; count its imports.
+    vi.doMock('@/utils/sentry-replay', () => {
+        sdk.replayImports += 1
+        return { replayIntegration: sdk.replayIntegration }
+    })
     vi.stubEnv('VITE_SENTRY_DSN', enabled ? 'https://example.invalid/1' : '')
     vi.stubEnv('VITE_SENTRY_ENABLED', 'true')
     return import('@/utils/sentry-service')
@@ -51,6 +58,7 @@ describe('lazy Sentry SDK', () => {
         vi.resetModules()
         vi.clearAllMocks()
         sdk.imports = 0
+        sdk.replayImports = 0
         sdk.failImport = false
         sdk.duringImport = null
     })
@@ -139,5 +147,43 @@ describe('lazy Sentry SDK', () => {
         expect(sdk.captureException).not.toHaveBeenCalled()
         expect(warn).toHaveBeenCalledOnce()
         warn.mockRestore()
+    })
+
+    // feat-291: the Replay code is a chunk of its own, loaded only when Replay is on.
+    it('does not load Session Replay with both replay sample rates at zero', async () => {
+        vi.stubEnv('VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE', '0')
+        vi.stubEnv('VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE', '0')
+        const { sentryService } = await load(true)
+        await sentryService.init(app, router)
+
+        expect(sentryService.isEnabled()).toBe(true)
+        expect(sdk.replayImports).toBe(0)
+        expect(sdk.replayIntegration).not.toHaveBeenCalled()
+    })
+
+    it('loads Session Replay with the SDK when a replay rate is above zero', async () => {
+        vi.stubEnv('VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE', '0')
+        vi.stubEnv('VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE', '1')
+        const { sentryService } = await load(true)
+        await sentryService.init(app, router)
+
+        expect(sdk.replayImports).toBe(1)
+        expect(sdk.replayIntegration).toHaveBeenCalledOnce()
+        const options = sdk.init.mock.lastCall?.[0] as {
+            integrations: (defaults: unknown[]) => { name: string }[]
+        }
+        expect(options.integrations([]).map((item) => item.name)).toContain('replayIntegration')
+    })
+
+    // feat-291: a second init while the first loads waits for it: one load, one Sentry.init.
+    it('starts Sentry once when init is called again while it loads', async () => {
+        const { sentryService } = await load(true)
+        const first = sentryService.init(app, router)
+        const second = sentryService.init(app, router)
+        expect(second).toBe(first)
+        await first
+
+        expect(sdk.init).toHaveBeenCalledOnce()
+        expect(sentryService.isEnabled()).toBe(true)
     })
 })

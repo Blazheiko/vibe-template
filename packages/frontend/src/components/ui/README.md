@@ -7,7 +7,7 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `UiModal`         | The frame of a modal: backdrop, panel, `role` (`dialog`/`alertdialog`), `aria-modal`, the title as the accessible name, `aria-describedby`, `aria-busy`, the keyboard of `useModalDialog`, sizes `sm`/`md`/`lg`, layers `base`/`top`. |
 | `UiConfirmDialog` | A confirmation on `UiModal` (`alertdialog`, the focus on the safe action, `variant`, `busy`).                                                                                                                                         |
-| `UiButton`        | A form button: `primary`/`secondary`, `type="button"` unless `submit`, `loading` (disabled, `aria-busy`); attributes and listeners pass through.                                                                                      |
+| `UiButton`        | A form button: `primary`/`secondary`/`danger`, `type="button"` unless `submit`, `loading` (disabled, `aria-busy`), a visible keyboard focus; attributes and listeners pass through.                                                   |
 | `UiField`         | A labelled field: the control in the slot gets `describedBy` and `invalid`; the error is an alert with a generated or given id.                                                                                                       |
 
 ## Rules

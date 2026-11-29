@@ -67,15 +67,23 @@ test('a passkey added on the account page signs in alone, from the autofill and 
         // is on again before the button starts its own.
         await first.context.clearCookies()
         await authenticator.present(false)
+        // feat-291: count the calls of navigator.credentials.get, so the step waits for the
+        // autofill request itself to start (it was a fixed 500 ms after its options).
+        await first.context.addInitScript(() => {
+            const credentials = navigator.credentials
+            const get = credentials.get.bind(credentials)
+            const counter = window as unknown as { passkeyGets: number }
+            counter.passkeyGets = 0
+            credentials.get = (options) => {
+                counter.passkeyGets += 1
+                return get(options)
+            }
+        })
         await first.page.goto('/login')
-        const autofillOptions = first.page.waitForResponse(
-            (response) => response.url().endsWith('/api/auth/passkey/options') && response.ok(),
-        )
         await first.page.locator('#login-identifier').click()
-        await autofillOptions
-        // The autofill request starts right after its options (and the WebAuthn library, from the
-        // browser cache); nothing on the page says when, hence a short fixed wait.
-        await first.page.waitForTimeout(500)
+        await first.page.waitForFunction(
+            () => (window as unknown as { passkeyGets: number }).passkeyGets > 0,
+        )
         await expect(first.page).toHaveURL(/\/login/)
         await authenticator.present(true)
         await first.page.getByTestId('passkey-sign-in').click()

@@ -82,10 +82,13 @@ const headerShowBack = computed(() => Boolean(route.meta.showBack))
 // feat-284: by the route's meta, not a list of paths kept next to the router.
 const isScrollablePage = computed(() => route.meta.scrollable === true)
 
-// Обработчик изменения размера окна
-// const handleResize = () => {
-//     windowWidth.value = window.innerWidth
-// }
+const systemDark =
+    typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : undefined
+const onSystemDarkChange = (e: MediaQueryListEvent) => {
+    stateStore.setSystemDark(e.matches)
+}
 
 // mitt ignores handler results: start the async handlers without awaiting them.
 const onInitAppEvent = () => {
@@ -97,13 +100,9 @@ const onUnauthorizedEvent = () => {
 
 // Определяем тему при загрузке приложения
 onMounted(async () => {
-    // Добавляем слушатель изменения размера окна
-    // window.addEventListener('resize', handleResize)
-
     // Р13 (feat-232): the store follows the system theme only while no theme is chosen.
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-        stateStore.setSystemDark(e.matches)
-    })
+    // feat-291: a named listener, given back on unmount.
+    systemDark?.addEventListener('change', onSystemDarkChange)
 
     // Block the router guard until initializeApp completes
     userStore.resetReady()
@@ -118,22 +117,12 @@ onMounted(async () => {
 
 // Удаляем слушатель при размонтировании компонента
 onBeforeUnmount(() => {
-    // window.removeEventListener('resize', handleResize)
+    systemDark?.removeEventListener('change', onSystemDarkChange)
     eventBus.off('init_app', onInitAppEvent)
     eventBus.off('unauthorized', onUnauthorizedEvent)
     eventBus.off('sign_in_again', onSignInAgain)
     eventBus.off('update_available', handleUpdateAvailable)
 })
-
-// interface UserOnlineData {
-//     userId: number
-//     isOnline: boolean
-// }
-
-// interface NewMessageData {
-//     contactId: number
-//     content: string
-// }
 
 // Обработка broadcast событий теперь происходит в useBroadcastHandler composable
 
