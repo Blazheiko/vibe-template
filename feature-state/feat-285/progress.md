@@ -22,6 +22,10 @@ T39–T41, T43, T44 done; T42 done for four of the five dialogs, `AuthModalShell
 - Unit: `vitest src/components src/views`: 208 passed.
 - `make check`: exit 0 (frontend 1086 tests, backend 3989; `check-cold-start-budget: /login max 179.1 KB (uk)`), with the machine at load 40–64 from other processes.
 
+## Review fix
+
+- CI e2e-live on #936 failed in `account-profile.spec.ts:170`: it found the admin user card by `.online-modal`, the class of the old panel. It now finds it by role and name (`getByRole('dialog', { name: 'User Details' })`); no other spec uses a class of the replaced frames (searched e2e, e2e-live, e2e-security, e2e-visual).
+
 ## Notes for Next Session
 
 - Next feature for this owner: `feat-286` (UserAccount split), then `feat-287`.

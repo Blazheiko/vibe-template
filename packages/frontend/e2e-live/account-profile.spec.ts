@@ -195,7 +195,8 @@ test('a name with markup is text in the account header and in the admin list and
     expect(await admin.page.locator('img[src="x"]').count()).toBe(0)
 
     await row.click()
-    const card = admin.page.locator('.online-modal')
+    // feat-285: the card is a UiModal now; found by its role and name, not its markup.
+    const card = admin.page.getByRole('dialog', { name: 'User Details' })
     await expect(card).toContainText(markup)
     expect(await admin.page.locator('img[src="x"]').count()).toBe(0)
     expect(dialogs).toEqual([])
