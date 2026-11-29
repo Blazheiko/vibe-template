@@ -440,31 +440,31 @@ Auth-спеки зав'язані на DOM-структуру `AuthModalShell`. 
 
 ### T45 · Старт фічі; еталони
 
-- [ ] Старт фічі.
-- [ ] Зняти еталони `test:visual` (T22) для екранів акаунта на базовому коміті фічі.
+- [x] Старт фічі.
+- [x] Зняти еталони `test:visual` (T22) для екранів акаунта на базовому коміті фічі.
 
 ### T46 · Примітиви під першого споживача
 
-- [ ] `src/components/ui/`: `UiButton.vue`, `UiField.vue`, `UiInput.vue`, `UiBadge.vue` (API з розділу 3 аналізу); unit на ARIA-зв'язки `UiField` (`aria-describedby`, `aria-invalid`) і `type="button"` за замовчуванням у `UiButton`.
+- [x] `src/components/ui/`: `UiButton.vue`, `UiField.vue`, `UiInput.vue`, `UiBadge.vue` (API з розділу 3 аналізу); unit на ARIA-зв'язки `UiField` (`aria-describedby`, `aria-invalid`) і `type="button"` за замовчуванням у `UiButton`.
 
 ### T47 · Секції, по одній за коміт
 
-- [ ] `AccountAvatarSection` (разом з повідомленням про помилку з T29).
-- [ ] `AccountProfileForm` (профіль, пошук таймзон).
-- [ ] `AccountPasswordSection`.
-- [ ] `AccountContactLinking` (email/телефон, OAuth-статус).
-- [ ] `AccountAppearanceSettings` (тема, шрифт).
-- [ ] Push-підписки і безпека — окремими секціями, якщо лишаються великими.
-- [ ] Кожна секція використовує `UiButton`/`UiField`/`UiInput`; `UserAccount.vue` лишається тонким контейнером.
+- [x] `AccountAvatarSection` (разом з повідомленням про помилку з T29).
+- [x] `AccountProfileForm` (профіль, пошук таймзон).
+- [x] `AccountPasswordSection`.
+- [x] `AccountContactLinking` (email/телефон, OAuth-статус).
+- [x] `AccountAppearanceSettings` (тема, шрифт).
+- [x] Push-підписки і безпека — окремими секціями, якщо лишаються великими.
+- [x] Кожна секція використовує `UiButton`/`UiField`/`UiInput`; `UserAccount.vue` лишається тонким контейнером.
 
 ### T48 · Тести
 
-- [ ] Після кожного кроку T47: `e2e/mock/account-profile.spec.ts`, `passkeys.spec.ts`, `mfa.spec.ts` зелені; unit для логіки, винесеної в composables.
-- [ ] `test:visual` для акаунта на тій самій машині: без відмінностей або з переліком свідомих змін у `progress.md`.
+- [x] Після кожного кроку T47: `e2e/mock/account-profile.spec.ts`, `passkeys.spec.ts`, `mfa.spec.ts` зелені; unit для логіки, винесеної в composables.
+- [x] `test:visual` для акаунта на тій самій машині: без відмінностей або з переліком свідомих змін у `progress.md`.
 
 ### T49 · Підсумок
 
-- [ ] Розмір `UserAccount.vue` до/після в `progress.md`.
+- [x] Розмір `UserAccount.vue` до/після в `progress.md`.
 
 ---
 
