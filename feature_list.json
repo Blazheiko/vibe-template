@@ -2891,8 +2891,8 @@
             "owner": "Blazheiko",
             "branch": "fix/fe-review-fixes",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #949 (merge 270e7104), entry + start #948, review #950. Two reviews of feat-278…feat-289 on main 25288d4f; every finding checked against the code and fixed with a test that fails on the old code (10 new). Recovery: only the latest navigation is recovered, only its own end clears it, the online reload goes through decideRecovery. Knowledge base: no Cancel while saving, no init polling after unmount. Audit log: one load-more at a time. UiField: aria-describedby only with a shown error, controlId for one <label for> (time-zone select). Accepted limit: a late failure of an abandoned navigation with none in flight reloads the current address (Vue Router calls no afterEach for a guard redirect, so tracking every navigation is not reliable). Follow-ups not done: Replay in its own chunk, sentry.init single-flight, UiConfirmDialog on UiButton (danger, focus-visible), app-lifetime matchMedia listeners, commented code in App.vue, passkeys waitForTimeout, feat-281 pwa-install Teleport. Evidence: make check exit 0 (frontend 1106, backend 3989); test:e2e 156; test:visual 28/28 equal to main baselines; test:e2e:stale-build passed; CI quality, e2e, e2e-live green (https://github.com/Blazheiko/vibe-template/actions/runs/46254862886)."
         }
     ]
 }
