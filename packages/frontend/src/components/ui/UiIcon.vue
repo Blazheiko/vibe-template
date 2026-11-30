@@ -32,6 +32,18 @@ const ICONS = {
         'M16 16.5 20.5 12 16 7.5',
         'M20.5 12H9',
     ],
+    // feat-300: support and notifications.
+    'message-circle': [
+        'M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 20.5 11.5z',
+    ],
+    send: ['M21 3 10.5 13.5', 'M21 3l-6.5 18-4-7.5-7.5-4z'],
+    trash: [
+        'M4 7h16',
+        'M10 11v6',
+        'M14 11v6',
+        'M5.5 7l1 12.5a2 2 0 0 0 2 1.5h7a2 2 0 0 0 2-1.5l1-12.5',
+        'M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7',
+    ],
 } as const satisfies Record<string, readonly string[]>
 
 export type UiIconName = keyof typeof ICONS

@@ -605,6 +605,16 @@ body.loading {
     overflow: hidden;
 }
 
+/* feat-300: text for assistive technology only, e.g. the "loading" of a skeleton region. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* ═══════════════════════════════════════
    Global Button Styles
    ═══════════════════════════════════════ */

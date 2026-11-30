@@ -15,6 +15,8 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 | `UiInput`         | A text field (feat-298): the `<input>` itself, `v-model` (string), `type` (`text`/`email`/`password`/`search`/`tel`/`url`), `invalid`; a neutral surface, the accent focus.                                                           |
 | `UiSelect`        | A select drawn as `UiInput` (feat-298): options in the slot, `v-model` (string), `invalid`; `class`/`style` on the frame, the rest on the `<select>`.                                                                                 |
 | `UiBadge`         | A status label (feat-298): `tone` `neutral`/`accent`/`success`/`warning`/`danger`; text `--text-primary`, the tone a tinted background and a dot.                                                                                     |
+| `UiSkeleton`      | A loading placeholder (feat-300): `shape` `line`/`block`/`circle`, `width`, `height`; decorative, the region holding it has `role="status"`, `aria-busy` and a `.visually-hidden` text; no shimmer under reduced motion.              |
+| `UiEmptyState`    | An empty list or page (feat-300): `title` (an `h2`, or `h3` with `headingLevel`), `description`, slots `icon` (a round tile on `--accent-light`) and `actions`.                                                                       |
 
 ## Rules
 
@@ -34,7 +36,8 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 5. **Grown by need.** A primitive is added when a screen needs it, not ahead of its first user.
    `UiButton` and `UiField` came with the split of `UserAccount.vue` (feat-286), `UiIcon` with the
    header (feat-295), `UiPageHeader` and `UiCard` with the dashboard (feat-296), `UiInput`,
-   `UiSelect` and `UiBadge` with the account page (feat-298).
+   `UiSelect` and `UiBadge` with the account page (feat-298), `UiSkeleton` and `UiEmptyState`
+   with support and notifications (feat-300).
 
 ## Using `UiInput` and `UiSelect`
 
