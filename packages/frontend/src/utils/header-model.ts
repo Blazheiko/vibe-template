@@ -6,7 +6,7 @@
  * A recovery session gets `app` without the navigation, the bell and the connection status; its
  * logo leads to the account page, the only one it may open, and it has no Back (feat-306).
  */
-import { resolveSignedInTarget, SIGNED_IN_HOME } from '@/utils/navigation-target'
+import { signedInHome } from '@/utils/navigation-target'
 
 export type HeaderVariant = 'admin' | 'app' | 'public'
 
@@ -58,14 +58,7 @@ export function headerModel({
     const live = !recovery
     return {
         variant: admin ? 'admin' : 'app',
-        home: recovery
-            ? resolveSignedInTarget({
-                  redirectQuery: undefined,
-                  storedOAuthTarget: null,
-                  recovery: true,
-                  kind: 'start',
-              })
-            : SIGNED_IN_HOME,
+        home: signedInHome(recovery),
         back: live && !admin && !dashboard,
         nav: live,
         bell: live,
