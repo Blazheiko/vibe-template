@@ -7,6 +7,10 @@ export const PRECACHE_FILES: readonly string[] = [
     '/',
     '/manifest.json',
     '/favicon.svg',
+    // Self-hosted Inter (feat-302): the font must work offline too.
+    '/fonts/inter-var-latin.woff2',
+    '/fonts/inter-var-latin-ext.woff2',
+    '/fonts/inter-var-cyrillic.woff2',
     '/icons/badge-72.png',
     '/icons/icon_192x192.png',
     '/icons/icon_512x512.png',

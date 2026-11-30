@@ -192,14 +192,16 @@ if (Result.isError(throttle)) return Result.err(throttle.error)
 ```text
 default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none';
 form-action 'self'; script-src 'self';
-style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com;
+style-src 'self' 'unsafe-inline';
+style-src-elem 'self' 'unsafe-inline';
 img-src 'self' data: blob: <CDN_URL origin> <CSP_EXTRA_IMG_SRC>;
-font-src 'self' data: https://fonts.gstatic.com;
+font-src 'self' data:;
 connect-src 'self' <API origin> <WS origin> <CSP_SENTRY_ORIGIN> <CSP_EXTRA_CONNECT_SRC>;
 upgrade-insecure-requests          # лише в production-like режимі
 report-uri <CSP_REPORT_URI>        # якщо задано
 ```
+
+Шрифт Inter роздається з власного origin ([`public/fonts/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/frontend/public/fonts), feat-302), тож `style-src` і `font-src` не містять сторонніх хостів: Google Fonts не потрібні ні політиці, ні браузеру.
 
 Поза production-like режимом `connect-src` додатково дозволяє `ws://localhost:*` і `ws://127.0.0.1:*` (Vite HMR).
 

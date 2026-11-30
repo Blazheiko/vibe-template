@@ -192,14 +192,16 @@ The document policy:
 ```text
 default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none';
 form-action 'self'; script-src 'self';
-style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com;
+style-src 'self' 'unsafe-inline';
+style-src-elem 'self' 'unsafe-inline';
 img-src 'self' data: blob: <CDN_URL origin> <CSP_EXTRA_IMG_SRC>;
-font-src 'self' data: https://fonts.gstatic.com;
+font-src 'self' data:;
 connect-src 'self' <API origin> <WS origin> <CSP_SENTRY_ORIGIN> <CSP_EXTRA_CONNECT_SRC>;
 upgrade-insecure-requests          # production-like mode only
 report-uri <CSP_REPORT_URI>        # if set
 ```
+
+The Inter font is served from the own origin ([`public/fonts/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/frontend/public/fonts), feat-302), so `style-src` and `font-src` list no third-party hosts: neither the policy nor the browser needs Google Fonts.
 
 Outside production-like mode, `connect-src` additionally allows `ws://localhost:*` and `ws://127.0.0.1:*` (Vite HMR).
 

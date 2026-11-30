@@ -129,7 +129,8 @@ const optional = (value: string | null): string[] => (value === null ? [] : [val
 
 /** The policy for HTML documents (the SPA shell), built from the origins the browser actually talks to. */
 export const buildDocumentDirectives = (input: DocumentPolicyInput): CspDirectives => {
-    const styleSrc = ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com']
+    // Inter is self-hosted (public/fonts/): no third-party style or font origin.
+    const styleSrc = ["'self'", "'unsafe-inline'"]
     const directives: Record<string, readonly string[] | true> = {
         'default-src': ["'self'"],
         'base-uri': ["'self'"],
@@ -146,7 +147,7 @@ export const buildDocumentDirectives = (input: DocumentPolicyInput): CspDirectiv
             ...optional(input.mediaOrigin),
             ...input.extraImgSrc,
         ],
-        'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+        'font-src': ["'self'", 'data:'],
         'connect-src': [
             "'self'",
             ...optional(input.apiOrigin),
