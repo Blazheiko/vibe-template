@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { COLOR_THEMES } from 'shared/enums'
 
-import { contrastRatio, readPalettes, resolveToken, type Tokens } from '../../vite.palette'
+import { contrastRatio, hexToRgb, readPalettes, resolveToken, type Tokens } from '../../vite.palette'
 
 /**
  * feat-305 (Р15): WCAG 2 contrast of every palette in both modes, from the tokens of styles.css.
@@ -44,6 +44,39 @@ const PAIRS: readonly Pair[] = [
     { fg: '--text-secondary', bg: '--surface-2', min: 4.5, role: 'hovered control, secondary' },
     // Review fix (feat-299): error text (field errors, form errors) on every surface.
     ...SURFACES.map((bg): Pair => ({ fg: '--danger-text', bg, min: 4.5, role: 'error text' })),
+    // feat-306: a warning as text (.status-warning) on every surface.
+    ...SURFACES.map((bg): Pair => ({ fg: '--warning-text', bg, min: 4.5, role: 'warning text' })),
+]
+
+/** A translucent token (`rgba(r, g, b, a)`) laid over an opaque `#rrggbb` one: what is seen. */
+const composite = (rgba: string, under: string): string => {
+    const match = /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/.exec(rgba)
+    if (!match) throw new Error(`not an rgba() colour: ${rgba}`)
+    const alpha = Number(match[4])
+    const base = hexToRgb(under)
+    return `#${[1, 2, 3]
+        .map((i, k) => Math.round(Number(match[i]) * alpha + base[k] * (1 - alpha)))
+        .map((c) => c.toString(16).padStart(2, '0'))
+        .join('')}`
+}
+
+interface LayeredPair {
+    readonly fg: string
+    /** A translucent fill … */
+    readonly fill: string
+    /** … over this opaque surface. */
+    readonly under: string
+    readonly role: string
+}
+
+// feat-306 (review item 7): a hovered link or ghost button, the current menu item and the error
+// and warning boxes put a translucent fill under their text. The pair is the text on what is
+// seen, the fill composited over the surface it lies on.
+const LAYERED: readonly LayeredPair[] = [
+    ...(['--surface-0', '--surface-1'] as const).flatMap((under): LayeredPair[] => [
+        { fg: '--accent-text', fill: '--accent-light', under, role: 'hover / current item' },
+        { fg: '--danger-text', fill: '--danger-bg', under, role: 'error box' },
+    ]),
 ]
 
 const cases = (['light', 'dark'] as const).flatMap((mode) =>
@@ -58,6 +91,17 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
             ratio,
             `${fg} ${resolveToken(tokens, fg)} on ${bg} ${resolveToken(tokens, bg)}`,
         ).toBeGreaterThanOrEqual(min)
+    })
+
+    it.each(
+        (['light', 'dark'] as const).flatMap((mode) =>
+            COLOR_THEMES.flatMap((theme) => LAYERED.map((pair) => ({ mode, theme, ...pair }))),
+        ),
+    )('$mode $theme: $fg on $fill over $under ($role) >= 4.5', ({ mode, theme, fg, fill, under }) => {
+        const tokens: Tokens = palettes[mode][theme]
+        const seen = composite(resolveToken(tokens, fill), resolveToken(tokens, under))
+        const ratio = contrastRatio(resolveToken(tokens, fg), seen)
+        expect(ratio, `${fg} ${resolveToken(tokens, fg)} on ${seen}`).toBeGreaterThanOrEqual(4.5)
     })
 
     it('--on-accent is white in light mode and dark (#0d1620) in dark mode', () => {
@@ -79,12 +123,18 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
         }
     })
 
-    it('--accent-text is --accent-hover in light mode and --accent-color in dark mode', () => {
+    // feat-306: in dark mode --accent-color on the dark --accent-light fill was 3.8–4.4:1. In
+    // light mode a palette may set a darker --accent-text of its own (ocean, whose --accent-hover
+    // feeds the icons and the landing).
+    it('--accent-text is --accent-hover or darker in light mode and --accent-hover in dark', () => {
+        const luminance = (hex: string) => contrastRatio(hex, '#000000')
         for (const theme of COLOR_THEMES) {
             const light = palettes.light[theme]
             const dark = palettes.dark[theme]
-            expect(resolveToken(light, '--accent-text')).toBe(resolveToken(light, '--accent-hover'))
-            expect(resolveToken(dark, '--accent-text')).toBe(resolveToken(dark, '--accent-color'))
+            expect(luminance(resolveToken(light, '--accent-text'))).toBeLessThanOrEqual(
+                luminance(resolveToken(light, '--accent-hover')),
+            )
+            expect(resolveToken(dark, '--accent-text')).toBe(resolveToken(dark, '--accent-hover'))
         }
     })
 })
@@ -117,7 +167,27 @@ const rules = (css: string): { selector: string; body: string }[] =>
 // --primary-color is an alias of --accent-color (styles.css :root).
 const ACCENT_TEXT_COLOR = /(^|[\s;])color\s*:\s*var\(--(accent|primary)-color[,)]/
 
-describe('hover keeps the contrast (Р15)', () => {
+/**
+ * Whether one part of a selector list applies in light mode: it does unless it sits under
+ * `.dark-theme` (a `.dark-theme` inside `:not(…)` says the opposite).
+ */
+const appliesInLightMode = (part: string): boolean =>
+    !part.replace(/:not\([^)]*\)/g, '').includes('.dark-theme')
+
+/** The parts of a rule's selector list that apply in light mode. */
+const lightParts = (selector: string): string[] =>
+    selector.split(',').map((part) => part.trim()).filter(appliesInLightMode)
+
+const offendersOf = (
+    test: (rule: { selector: string; body: string }) => boolean,
+): string[] =>
+    styleFiles(SRC).flatMap((path) =>
+        rules(cssOf(path))
+            .filter(test)
+            .map(({ selector }) => `${path.slice(SRC.length)}: ${selector}`),
+    )
+
+describe('accent text keeps the contrast (Р15)', () => {
     it('resolveToken follows var() references and fallbacks', () => {
         const tokens = { '--a': 'var(--b)', '--b': '#ABCDEF', '--c': 'var(--missing, #112233)' }
         expect(resolveToken(tokens, '--a')).toBe('#abcdef')
@@ -125,20 +195,32 @@ describe('hover keeps the contrast (Р15)', () => {
         expect(() => resolveToken(tokens, '--missing')).toThrow()
     })
 
-    it('no light-mode :hover rule sets the text colour to --accent-color', () => {
-        const offenders = styleFiles(SRC).flatMap((path) =>
-            rules(cssOf(path))
-                .filter(
-                    ({ selector, body }) =>
-                        selector.includes(':hover') && ACCENT_TEXT_COLOR.test(body),
-                )
-                // Rules that apply only in dark mode are fine: there --accent-text is --accent-color.
-                .filter(({ selector }) =>
-                    selector.split(',').some((part) => !part.includes('.dark-theme')),
-                )
-                .map(({ selector }) => `${path.slice(SRC.length)}: ${selector}`),
-        )
-        expect(offenders).toEqual([])
+    it('a selector part applies in light mode unless it is under .dark-theme', () => {
+        expect(appliesInLightMode(':not(.dark-theme) .x:hover')).toBe(true)
+        expect(appliesInLightMode('.dark-theme .b:hover')).toBe(false)
+        expect(lightParts('.a, .dark-theme .b:hover')).toEqual(['.a'])
+        expect(lightParts('.dark-theme .a:hover, .dark-theme .b')).toEqual([])
+    })
+
+    // feat-306 (review item 9): not only on hover. Dark-only rules are fine: there the accent
+    // reaches 4.5:1 on the plain surfaces.
+    it('no rule that applies in light mode sets the text colour to --accent-color', () => {
+        expect(
+            offendersOf(
+                ({ selector, body }) =>
+                    ACCENT_TEXT_COLOR.test(body) && lightParts(selector).length > 0,
+            ),
+        ).toEqual([])
+    })
+
+    // feat-306 (review item 8): white on the dark mode's light accents is 2.9–3.4:1.
+    it('no rule draws white text on an accent background (use --on-accent)', () => {
+        const accentBackground =
+            /(^|[\s;])background(-color)?\s*:[^;]*var\(--(accent|primary)-(color|hover)[,)]/
+        const whiteText = /(^|[\s;])color\s*:\s*(white|#fff|#ffffff)\s*(;|$)/i
+        expect(
+            offendersOf(({ body }) => accentBackground.test(body) && whiteText.test(body)),
+        ).toEqual([])
     })
 })
 
@@ -153,5 +235,13 @@ describe('error text uses --danger-text (Р15)', () => {
                 .map(({ selector }) => `${path.slice(SRC.length)}: ${selector}`),
         )
         expect(offenders).toEqual([])
+    })
+
+    // feat-306 (review item 9): --danger-color is a fill (buttons, badges); as text it is
+    // 2.7:1 in dark mode.
+    it('no rule sets the text colour to --danger-color', () => {
+        expect(
+            offendersOf(({ body }) => /(^|[\s;])color\s*:\s*var\(--danger-color[,)]/.test(body)),
+        ).toEqual([])
     })
 })

@@ -101,7 +101,7 @@ export const useStateStore = defineStore('state', () => {
     const timeZone = computed(() => shown.timeZone)
 
     const windowWidth = ref(window.innerWidth)
-    const isMobile = ref(window.innerWidth <= 768)
+    const isMobile = ref(window.innerWidth < 768)
     const isPWAMode = ref(false)
 
     const storageConfig = ref<StorageConfig>({
@@ -113,7 +113,7 @@ export const useStateStore = defineStore('state', () => {
 
     const handleResize = () => {
         windowWidth.value = window.innerWidth
-        isMobile.value = window.innerWidth <= 768
+        isMobile.value = window.innerWidth < 768
     }
 
     const setStorageConfig = (config: Partial<StorageConfig>) => {

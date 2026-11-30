@@ -124,6 +124,13 @@ defineExpose({ show, close })
     cursor: pointer;
     transition: background-color 0.15s ease;
 }
+/* feat-306 (Р6): a 44px touch target on a phone, as the menu button. */
+@media (max-width: 767.98px) {
+    .bell-button {
+        width: 44px;
+        height: 44px;
+    }
+}
 /* feat-295 (Р8): the neutral header's hover and focus. */
 .bell-button:hover,
 .bell-button[aria-expanded='true'] {
@@ -174,7 +181,7 @@ defineExpose({ show, close })
 .link-button {
     border: none;
     background: none;
-    color: var(--accent-color);
+    color: var(--accent-text);
     cursor: pointer;
     font-size: 0.85em;
 }
@@ -193,16 +200,8 @@ defineExpose({ show, close })
 .panel-footer {
     padding: 10px 14px;
     text-align: center;
-    color: var(--accent-color);
+    color: var(--accent-text);
     text-decoration: none;
     border-top: 1px solid var(--border-color);
-}
-.visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
 }
 </style>

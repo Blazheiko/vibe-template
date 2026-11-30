@@ -64,7 +64,7 @@ function reload(): void {
     border: none;
     border-radius: var(--radius-sm);
     background: var(--primary-color);
-    color: white;
+    color: var(--on-accent);
     font-weight: 500;
     cursor: pointer;
 }

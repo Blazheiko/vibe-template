@@ -196,7 +196,7 @@ async function submit(): Promise<void> {
 }
 
 .reauth-error {
-    color: var(--danger-color, #d33);
+    color: var(--danger-text);
     margin: 0;
 }
 

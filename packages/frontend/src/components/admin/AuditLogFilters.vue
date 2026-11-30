@@ -141,6 +141,6 @@ const actionOptions = computed(() =>
 .btn--primary {
     border-color: var(--accent-color);
     background: var(--accent-color);
-    color: white;
+    color: var(--on-accent);
 }
 </style>

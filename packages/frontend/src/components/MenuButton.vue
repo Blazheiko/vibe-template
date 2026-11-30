@@ -637,7 +637,7 @@ const logout = async () => {
 }
 
 .menu-item.install-app {
-    color: var(--accent-color);
+    color: var(--accent-text);
     font-weight: 600;
     font-size: calc(14px * var(--app-font-scale, 1));
 }
@@ -647,12 +647,12 @@ const logout = async () => {
     padding: 8px 10px;
     border-radius: 6px;
     background: var(--danger-bg, rgba(185, 28, 28, 0.08));
-    color: var(--danger-color);
+    color: var(--danger-text);
     font-size: calc(12px * var(--app-font-scale, 1));
 }
 
 .menu-item.logout-item {
-    color: var(--danger-color);
+    color: var(--danger-text);
     font-size: calc(14px * var(--app-font-scale, 1));
     font-weight: 500;
 }
@@ -711,7 +711,7 @@ const logout = async () => {
     display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
     /* A 44px touch target on a phone (Р6). */
     .menu-button {
         width: 44px;

@@ -186,7 +186,7 @@ async function save() {
 .role-modal__btn--primary {
     background: var(--accent-color);
     border-color: var(--accent-color);
-    color: #fff;
+    color: var(--on-accent);
 }
 
 .role-modal__btn:disabled {

@@ -210,9 +210,9 @@ async function saveForm(): Promise<void> {
 }
 
 .btn-primary {
-    background-color: var(--accent-color, #a05a72);
-    border-color: var(--accent-color, #a05a72);
-    color: #fff;
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+    color: var(--on-accent);
 }
 
 .btn-secondary {
