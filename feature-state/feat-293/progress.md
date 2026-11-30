@@ -33,7 +33,7 @@ Plan: `docs/plan/ui-polish-plan.md`, `### feat-293`, decision Р1. Branch `ui-po
   `src/utils/main-scroll.ts` (+ `__tests__/main-scroll.spec.ts`)
 - `src/stores/notifications.ts` (+ `__tests__/notifications.spec.ts`)
 - `src/views/{NotificationsView,SupportView,Login,AiPolicy,CookiesPolicy,ManifestoSocial,
-  PrivacyPolicy,TermsAndConditions,VerifyEmailView,ResetPasswordView,OAuthLinkConfirmView}.vue`,
+PrivacyPolicy,TermsAndConditions,VerifyEmailView,ResetPasswordView,OAuthLinkConfirmView}.vue`,
   `src/views/admin/AdminLayout.vue`
 - `src/assets/auth-forms.css`
 - `e2e/mock/page-scroll.spec.ts` (new), `e2e/mock/notifications.spec.ts`,
