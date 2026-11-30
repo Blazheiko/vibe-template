@@ -322,10 +322,12 @@ test.describe('the security card of the dashboard', () => {
 
         const card = page.getByTestId('dashboard-card-security')
         await expect(card.getByRole('heading', { level: 2 })).toHaveText('Security')
-        // Skeletons in a busy region until the sessions come.
-        await expect(card.locator('[role="status"][aria-busy="true"]')).toHaveCount(1)
+        // Skeletons in a busy region until the sessions come; one status for the card (feat-306).
+        await expect(card.locator('[aria-busy="true"]')).toHaveCount(1)
+        await expect(card.getByRole('status')).toHaveCount(1)
         await expect(card.getByTestId('dashboard-security-sessions')).toContainText('2')
         await expect(card.locator('[aria-busy="true"]')).toHaveCount(0)
+        await expect(card.getByRole('status')).toHaveCount(0)
         await expect(card.getByTestId('dashboard-security-totp')).toContainText('On')
         await expect(card.getByTestId('dashboard-security-passkeys')).toContainText('1')
 
