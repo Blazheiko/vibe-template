@@ -50,7 +50,7 @@ export default {
         emailChanged: 'The email of the account changed after this sign-in started. Sign in again.',
         alreadyLinked: 'This sign-in method is already linked to an account.',
         failed: 'Could not confirm the sign-in. Please try again.',
-        openAccount: 'Open account',
+        continue: 'Continue',
         goToLogin: 'Go to sign in',
     },
 
@@ -197,7 +197,7 @@ export default {
         close: 'Close menu',
         navigation: 'Navigation',
         support: 'Support',
-        account: 'Account',
+        dashboard: 'Dashboard',
         about: 'About',
         accountGroup: 'Account',
         myAccount: 'My Account',

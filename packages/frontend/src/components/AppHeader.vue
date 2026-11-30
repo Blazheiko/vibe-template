@@ -126,7 +126,7 @@ const indicatorText = computed(() =>
 
                 <NotificationBell v-if="model.bell" />
 
-                <MenuButton v-if="model.menu" />
+                <MenuButton v-if="model.menu" :dashboard="model.dashboardItem" />
             </div>
         </div>
     </header>

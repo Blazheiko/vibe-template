@@ -93,7 +93,7 @@ describe('access sync', () => {
         replace.mockReset()
         store.applyAccessChanged('user')
         make(() => Promise.resolve(null)).recheckRoute()
-        expect(replace).toHaveBeenCalledWith('/account')
+        expect(replace).toHaveBeenCalledWith('/dashboard')
     })
 
     it('stays on a page outside the admin area', () => {

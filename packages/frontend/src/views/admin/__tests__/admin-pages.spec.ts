@@ -26,9 +26,9 @@ describe('admin pages by role', () => {
         expect(adminPagesFor(role).map((page) => page.path)).toEqual(paths)
     })
 
-    it('sends a role without admin permissions to the account page', () => {
-        expect(adminRedirect('/admin/users', 'users.read', 'user')).toBe('/account')
-        expect(adminRedirect('/admin', undefined, undefined)).toBe('/account')
+    it('sends a role without admin permissions to the dashboard (feat-296, Р13)', () => {
+        expect(adminRedirect('/admin/users', 'users.read', 'user')).toBe('/dashboard')
+        expect(adminRedirect('/admin', undefined, undefined)).toBe('/dashboard')
     })
 
     it('sends /admin to the first page the role may see', () => {
@@ -55,8 +55,10 @@ describe('admin pages by role', () => {
         expect(adminRedirect('/admin', undefined, 'kb_editor', 'mfa_session_required')).toBe(
             '/account?section=security&reason=mfa_session_required',
         )
-        // A role without admin permissions still goes to the account page itself.
-        expect(adminRedirect('/admin/users', 'users.read', 'user', 'mfa_required')).toBe('/account')
+        // A role without admin permissions still goes to the dashboard.
+        expect(adminRedirect('/admin/users', 'users.read', 'user', 'mfa_required')).toBe(
+            '/dashboard',
+        )
         expect(adminRedirect('/admin/users', 'users.read', 'admin', null)).toBeNull()
     })
 })

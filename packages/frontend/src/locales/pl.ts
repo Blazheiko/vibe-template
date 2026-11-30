@@ -55,7 +55,7 @@ const pl: typeof en = {
             'Adres e-mail konta zmienił się po rozpoczęciu logowania. Zaloguj się ponownie.',
         alreadyLinked: 'Ta metoda logowania jest już powiązana z kontem.',
         failed: 'Nie udało się potwierdzić logowania. Spróbuj ponownie.',
-        openAccount: 'Otwórz konto',
+        continue: 'Kontynuuj',
         goToLogin: 'Przejdź do logowania',
     },
 
@@ -206,7 +206,7 @@ const pl: typeof en = {
         close: 'Zamknij menu',
         navigation: 'Nawigacja',
         support: 'Pomoc',
-        account: 'Konto',
+        dashboard: 'Przegląd',
         about: 'O projekcie',
         accountGroup: 'Konto',
         myAccount: 'Moje konto',

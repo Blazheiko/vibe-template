@@ -31,7 +31,7 @@ test.describe('OAuth sign-in into an existing account', () => {
         )
     })
 
-    test('the confirmation page signs in and opens the account', async ({ page, api }) => {
+    test('the confirmation page signs in and opens the dashboard (Р13)', async ({ page, api }) => {
         await api.answer(
             'auth/oauth/link/confirm',
             200,
@@ -46,7 +46,7 @@ test.describe('OAuth sign-in into an existing account', () => {
 
         await page.goto('/oauth/link/confirm?token=link-token')
 
-        await expect(page).toHaveURL(/\/account$/)
+        await expect(page).toHaveURL(/\/dashboard$/)
         expect(api.callsTo('auth/oauth/link/confirm')).toEqual([
             {
                 method: 'POST',

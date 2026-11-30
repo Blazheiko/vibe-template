@@ -1,12 +1,119 @@
 import { describe, expect, it } from 'vitest'
 
-import { resolveBackTarget, SIGNED_IN_HOME } from '@/utils/navigation-target'
+import {
+    recoveryGuardTarget,
+    resolveBackTarget,
+    resolveSignedInTarget,
+    SIGNED_IN_HOME,
+} from '@/utils/navigation-target'
 
-// feat-295 (Р6): where the header's Back button goes.
+// feat-295 (Р6): where the header's Back button goes. feat-296 (Р13): where a sign-in ends.
 
 describe('SIGNED_IN_HOME', () => {
-    it('is /account until the dashboard exists (feat-296)', () => {
-        expect(SIGNED_IN_HOME).toBe('/account')
+    it('is the dashboard (feat-296)', () => {
+        expect(SIGNED_IN_HOME).toBe('/dashboard')
+    })
+})
+
+// Р13, the matrix of the targets after a sign-in.
+describe('resolveSignedInTarget', () => {
+    const none = { redirectQuery: undefined, storedOAuthTarget: null, recovery: false }
+
+    it('a form sign-in without ?redirect= ends on the dashboard', () => {
+        expect(resolveSignedInTarget({ ...none, kind: 'form' })).toBe('/dashboard')
+    })
+
+    it('a form sign-in with a safe ?redirect= ends there', () => {
+        expect(resolveSignedInTarget({ ...none, redirectQuery: '/support', kind: 'form' })).toBe(
+            '/support',
+        )
+    })
+
+    it('a form sign-in with an unsafe ?redirect= ends on the dashboard', () => {
+        for (const redirectQuery of ['//evil.example', '/\\evil.example', 'https://evil.example']) {
+            expect(resolveSignedInTarget({ ...none, redirectQuery, kind: 'form' })).toBe(
+                '/dashboard',
+            )
+        }
+    })
+
+    it('a form sign-in ignores the OAuth target of an unfinished sign-in', () => {
+        expect(
+            resolveSignedInTarget({ ...none, storedOAuthTarget: '/notifications', kind: 'form' }),
+        ).toBe('/dashboard')
+    })
+
+    it.each(['start', 'oauth'] as const)(
+        '%s: ?redirect=, then the stored OAuth target, then the dashboard',
+        (kind) => {
+            expect(
+                resolveSignedInTarget({
+                    ...none,
+                    redirectQuery: '/support',
+                    storedOAuthTarget: '/notifications',
+                    kind,
+                }),
+            ).toBe('/support')
+            expect(
+                resolveSignedInTarget({
+                    ...none,
+                    redirectQuery: '//evil.example',
+                    storedOAuthTarget: '/notifications',
+                    kind,
+                }),
+            ).toBe('/notifications')
+            expect(resolveSignedInTarget({ ...none, kind })).toBe('/dashboard')
+        },
+    )
+
+    it('the stored target is checked again: an unsafe one is not followed', () => {
+        expect(
+            resolveSignedInTarget({ ...none, storedOAuthTarget: '//evil.example', kind: 'oauth' }),
+        ).toBe('/dashboard')
+    })
+
+    it('an OAuth link confirmation: the stored OAuth target, then the dashboard', () => {
+        expect(
+            resolveSignedInTarget({ ...none, storedOAuthTarget: '/support', kind: 'link' }),
+        ).toBe('/support')
+        expect(resolveSignedInTarget({ ...none, kind: 'link' })).toBe('/dashboard')
+    })
+
+    it.each(['form', 'start', 'oauth', 'link'] as const)(
+        'a recovery session (%s) ends on the account page whatever ?redirect= says',
+        (kind) => {
+            expect(
+                resolveSignedInTarget({
+                    redirectQuery: '/support',
+                    storedOAuthTarget: '/notifications',
+                    recovery: true,
+                    kind,
+                }),
+            ).toBe('/account')
+        },
+    )
+})
+
+// Р13: a recovery session may open only the account page among the protected routes.
+describe('recoveryGuardTarget', () => {
+    it('sends a recovery session from any other protected page to the account page', () => {
+        for (const path of ['/dashboard', '/support', '/notifications', '/admin/users']) {
+            expect(recoveryGuardTarget({ path, requiresAuth: true, recovery: true })).toBe(
+                '/account',
+            )
+        }
+    })
+
+    it('leaves the account page, public pages and a full session alone', () => {
+        expect(recoveryGuardTarget({ path: '/account', requiresAuth: true, recovery: true })).toBe(
+            null,
+        )
+        expect(recoveryGuardTarget({ path: '/terms', requiresAuth: false, recovery: true })).toBe(
+            null,
+        )
+        expect(
+            recoveryGuardTarget({ path: '/dashboard', requiresAuth: true, recovery: false }),
+        ).toBe(null)
     })
 })
 
@@ -24,7 +131,7 @@ describe('resolveBackTarget', () => {
     it('without a previous entry (opened from outside) replaces with the home of the visitor', () => {
         expect(resolveBackTarget({ back: null, signedIn: true })).toEqual({
             kind: 'replace',
-            to: '/account',
+            to: '/dashboard',
         })
         expect(resolveBackTarget({ back: undefined, signedIn: false })).toEqual({
             kind: 'replace',
@@ -36,7 +143,7 @@ describe('resolveBackTarget', () => {
         for (const back of ['//evil.example', '/\\evil.example', 'https://evil.example', 42, {}]) {
             expect(resolveBackTarget({ back, signedIn: true })).toEqual({
                 kind: 'replace',
-                to: '/account',
+                to: '/dashboard',
             })
         }
     })
@@ -45,7 +152,7 @@ describe('resolveBackTarget', () => {
         for (const back of ['/', '/login', '/register', '/login?redirect=%2Fsupport', '/login#x']) {
             expect(resolveBackTarget({ back, signedIn: true })).toEqual({
                 kind: 'replace',
-                to: '/account',
+                to: '/dashboard',
             })
         }
     })

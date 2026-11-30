@@ -7,6 +7,7 @@ import { connectionIndicator, headerModel } from '@/utils/header-model'
 const page = {
     hideHeader: false,
     admin: false,
+    dashboard: false,
     signedIn: true,
     recovery: false,
 }
@@ -25,6 +26,7 @@ describe('headerModel (Р4)', () => {
             bell: true,
             connection: true,
             menu: true,
+            dashboardItem: true,
         })
     })
 
@@ -36,6 +38,7 @@ describe('headerModel (Р4)', () => {
             bell: true,
             connection: true,
             menu: true,
+            dashboardItem: true,
         })
     })
 
@@ -47,6 +50,7 @@ describe('headerModel (Р4)', () => {
             bell: false,
             connection: false,
             menu: false,
+            dashboardItem: false,
         })
         expect(headerModel({ ...page, signedIn: false, admin: true })?.variant).toBe('public')
     })
@@ -59,7 +63,15 @@ describe('headerModel (Р4)', () => {
             bell: false,
             connection: false,
             menu: true,
+            dashboardItem: false,
         })
+    })
+})
+
+describe('headerModel on the dashboard (feat-296, Р6)', () => {
+    it('no Back on /dashboard: the logo leads there', () => {
+        expect(headerModel({ ...page, dashboard: true })?.back).toBe(false)
+        expect(headerModel({ ...page, dashboard: true })?.variant).toBe('app')
     })
 })
 

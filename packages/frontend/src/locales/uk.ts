@@ -55,7 +55,7 @@ const uk: typeof en = {
         emailChanged: 'Пошта акаунта змінилася після початку входу. Увійдіть знову.',
         alreadyLinked: 'Цей спосіб входу вже прив’язано до акаунта.',
         failed: 'Не вдалося підтвердити вхід. Спробуйте ще раз.',
-        openAccount: 'Відкрити акаунт',
+        continue: 'Продовжити',
         goToLogin: 'Перейти до входу',
     },
 
@@ -199,7 +199,7 @@ const uk: typeof en = {
         close: 'Закрити меню',
         navigation: 'Навігація',
         support: 'Підтримка',
-        account: 'Акаунт',
+        dashboard: 'Огляд',
         about: 'Про проєкт',
         accountGroup: 'Акаунт',
         myAccount: 'Мій акаунт',
