@@ -91,6 +91,41 @@ export function createMainScroll(options: MainScrollOptions): MainScroll {
 }
 
 /**
+ * feat-306: calls back when the container `main` can scroll further or less far than before. The
+ * page in it may be a `v-if` (a comment at first), may be swapped for another root, or may keep a
+ * fixed height while its content overflows it, so the watch is on the whole subtree (a
+ * MutationObserver) and on the size of whichever element roots are there now (a ResizeObserver,
+ * re-attached on each change: an image or a font changes a size without a DOM change). What is
+ * compared is the scroll range itself. Returns the function that stops watching.
+ */
+export function watchContentOf(main: HTMLElement, callback: () => void): () => void {
+    const range = (): number => main.scrollHeight - main.clientHeight
+    let last = range()
+    const check = (): void => {
+        const now = range()
+        if (now === last) return
+        last = now
+        callback()
+    }
+    const resizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check)
+    const observeRoots = (): void => {
+        if (resizes === null) return
+        resizes.disconnect()
+        for (const child of main.children) resizes.observe(child)
+    }
+    const mutations = new MutationObserver(() => {
+        observeRoots()
+        check()
+    })
+    mutations.observe(main, { childList: true, subtree: true, characterData: true })
+    observeRoots()
+    return () => {
+        mutations.disconnect()
+        resizes?.disconnect()
+    }
+}
+
+/**
  * Back and Forward: the history calls its listeners on popstate only (not on push or replace).
  * The returned function, called in `afterEach` for every navigation, tells whether the one that
  * completed is that Back/Forward itself. A guard that redirects it starts another navigation
@@ -124,8 +159,7 @@ const isEditable = (target: EventTarget | null): boolean =>
 
 /**
  * Calls `onUser` when the user starts scrolling the container: a wheel or a touch inside it, a
- * pointerdown on the container itself (its scrollbar: feat-306), or a scroll key outside a text
- * field. Returns the function that stops listening.
+ * pointerdown on its scrollbar (feat-306), or a scroll key outside a text field. Returns the function that stops listening.
  */
 export function listenUserScroll(
     target: Pick<Document, 'addEventListener' | 'removeEventListener'>,
@@ -136,10 +170,19 @@ export function listenUserScroll(
         const box = container()
         if (box !== null && event.target instanceof Node && box.contains(event.target)) onUser()
     }
-    // A press on the content is a click; on the container itself it grabs the scrollbar.
+    // A press on the content is a click; on the container itself, it grabs the scrollbar only
+    // outside the client area (feat-306: the padding and an empty area are inside it).
     const scrollbar = (event: Event): void => {
         const box = container()
-        if (box !== null && event.target === box) onUser()
+        if (box === null || event.target !== box || !(event instanceof MouseEvent)) return
+        const rect = box.getBoundingClientRect()
+        const left = rect.left + box.clientLeft
+        const top = rect.top + box.clientTop
+        const x = event.clientX
+        const y = event.clientY
+        if (x < left || x >= left + box.clientWidth || y < top || y >= top + box.clientHeight) {
+            onUser()
+        }
     }
     const key = (event: KeyboardEvent): void => {
         if (SCROLL_KEYS.has(event.key) && !isEditable(event.target)) onUser()
