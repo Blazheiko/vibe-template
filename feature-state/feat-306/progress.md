@@ -167,10 +167,14 @@ A second review of PR #965 reproduced three issues. Each one got a failing test 
    page-scroll.spec "Back below the first page after a full page of new ones". This e2e
    failed with the cap set to 0: notification-61 was missing.
 
-Not changed: after an _accepted_ send the message is still forgotten as local. The server
-inserts it in the background after `ok`, so a read in that short window can still miss it
-until the next read. This is outside the review's scope. `clientMessageId` in the history
-now makes keeping it possible.
+4. **Follow-up (asked by the coordinator): an accepted message.** The server answers `ok`
+   and inserts the message in the background, so a read in that window could drop it.
+   `settleMessage` now marks the message `accepted`. It is not dimmed and has no retry, and
+   it stays until a history read returns its `clientMessageId`. Two existing SupportView
+   tests served the stored copy without `clientMessageId`, which the real server now sends;
+   they now use `storedLastSent(id)`. Tests (failing first): SupportView.spec "an accepted
+   message not stored yet", plus support.spec "keeps an accepted message until the history
+   has it". Docs: "Client on refusal" in both locales.
 
 ### Files (second review)
 
@@ -202,4 +206,11 @@ now makes keeping it possible.
   `SHARED/feat-306-review2-e2e.log`.
 - `pnpm --filter frontend test:e2e:csp` (own DB `itvibe_template_306a`): enforce 7/7,
   report-only 7/7. Log: `SHARED/feat-306-review2-csp.log`.
+- After item 4:
+    - `make check`: exit 0. frontend 127 / 1787, backend 273 / 3991, landing 103,
+      api-playground 115, shared 162. Lint: 3 pre-existing warnings. Cold start: 131.8 KB.
+      Log: `SHARED/feat-306-review2-check2.log`.
+    - docs build and verify: passed. Log: `SHARED/feat-306-review2-docs2.log`.
+    - mock e2e for support, page-scroll and notifications (under the lock): 28 passed. Log:
+      `SHARED/feat-306-review2-e2e2.log`.
 - `pnpm format:check` after the final commit: clean.
