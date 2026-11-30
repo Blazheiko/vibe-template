@@ -190,7 +190,7 @@ describe('AuthModals', () => {
         expect(setUserMock).toHaveBeenCalledWith(user)
         expect(wrapper.emitted('close')).toBeTruthy()
         expect(wrapper.emitted('auth-success')).toBeTruthy()
-        expect(pushMock).toHaveBeenCalledWith({ name: 'UserAccount' })
+        expect(pushMock).toHaveBeenCalledWith('/dashboard')
         expect(eventBusEmitMock).toHaveBeenCalledWith('init_app')
         expect(modal.text()).not.toContain(
             'If the email can be used for registration, continue with the verification instructions sent to your inbox.',

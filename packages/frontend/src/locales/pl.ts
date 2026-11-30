@@ -222,6 +222,23 @@ const pl: typeof en = {
         installApp: 'Zainstaluj aplikację',
     },
 
+    // feat-296 (Р13): Przegląd, strona startowa po zalogowaniu.
+    dashboard: {
+        title: 'Przegląd',
+        greeting: 'Witaj, {name}',
+        emailReminder:
+            'Potwierdź adres e-mail {email}, aby otrzymywać powiadomienia i móc odzyskać dostęp.',
+        emailReminderAction: 'Otwórz konto',
+        account: { title: 'Konto', text: 'Profil, metody logowania, sesje i ustawienia.' },
+        notifications: {
+            title: 'Powiadomienia',
+            text: 'Alerty bezpieczeństwa i wiadomości o Twoim koncie.',
+            unread: 'Nieprzeczytane: {count}',
+        },
+        support: { title: 'Wsparcie', text: 'Zadaj pytanie lub napisz do asystenta.' },
+        admin: { title: 'Panel administracyjny' },
+    },
+
     pwaInstall: {
         title: 'Zainstaluj {name}',
         close: 'Rozumiem',

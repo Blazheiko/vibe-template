@@ -213,6 +213,22 @@ export default {
         installApp: 'Install App',
     },
 
+    // feat-296 (Р13): the dashboard, the start page after a sign-in.
+    dashboard: {
+        title: 'Dashboard',
+        greeting: 'Hello, {name}',
+        emailReminder: 'Confirm your email {email} to receive notifications and restore access.',
+        emailReminderAction: 'Open the account',
+        account: { title: 'Account', text: 'Profile, sign-in methods, sessions and settings.' },
+        notifications: {
+            title: 'Notifications',
+            text: 'Security alerts and messages about your account.',
+            unread: '{count} unread',
+        },
+        support: { title: 'Support', text: 'Ask a question or chat with the assistant.' },
+        admin: { title: 'Admin Panel' },
+    },
+
     // feat-292: the install dialog for Safari. Safari's menu items as the localised Safari names them.
     pwaInstall: {
         title: 'Install {name}',

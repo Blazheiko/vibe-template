@@ -41,9 +41,6 @@ export function useCompleteSignIn(onSignedIn: () => void) {
         const readSession = (): void => {
             eventBus.emit('init_app')
         }
-        void Promise.resolve(router.push(target)).then(
-            readSession,
-            readSession,
-        )
+        void Promise.resolve(router.push(target)).then(readSession, readSession)
     }
 }

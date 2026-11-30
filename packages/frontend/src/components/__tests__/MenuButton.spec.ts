@@ -10,7 +10,7 @@ import { useStateStore } from '@/stores/state'
 import MenuButton from '../MenuButton.vue'
 
 const router = { push: vi.fn() }
-const route = reactive({ name: 'Support' as string, path: '/support' })
+const route = reactive({ path: '/support' })
 vi.mock('vue-router', () => ({ useRouter: () => router, useRoute: () => route }))
 vi.mock('@/composables/useSessionLifecycle', () => ({
     useSessionLifecycle: () => ({ logout: vi.fn() }),
@@ -68,7 +68,6 @@ describe('MenuButton mode toggle', () => {
 describe('MenuButton navigation', () => {
     beforeEach(() => {
         router.push.mockClear()
-        route.name = 'Support'
         route.path = '/support'
     })
 
@@ -86,7 +85,7 @@ describe('MenuButton navigation', () => {
         return wrapper
     }
     const navigationItems = (wrapper: Awaited<ReturnType<typeof open>>) =>
-        wrapper.findAll('.group-items').at(0)!.findAll('.menu-item')
+        wrapper.findAll('.group-items')[0].findAll('.menu-item')
 
     it('Dashboard comes first in the navigation: Dashboard, Support, About', async () => {
         const wrapper = await open(true)
@@ -118,7 +117,7 @@ describe('MenuButton navigation', () => {
 
     it('a click opens the dashboard and closes the menu', async () => {
         const wrapper = await open(true)
-        await navigationItems(wrapper)[0]!.trigger('click')
+        await navigationItems(wrapper)[0].trigger('click')
         expect(router.push).toHaveBeenCalledWith('/dashboard')
         expect(wrapper.find('.dropdown-menu').classes()).not.toContain('show')
     })
@@ -127,7 +126,6 @@ describe('MenuButton navigation', () => {
         const elsewhere = await open(true)
         expect(navigationItems(elsewhere)[0]?.attributes('aria-current')).toBeUndefined()
 
-        route.name = 'Dashboard'
         route.path = '/dashboard'
         const onDashboard = await open(true)
         expect(navigationItems(onDashboard)[0]?.attributes('aria-current')).toBe('page')
