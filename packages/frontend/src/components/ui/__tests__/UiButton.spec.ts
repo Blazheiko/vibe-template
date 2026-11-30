@@ -9,7 +9,7 @@ describe('UiButton', () => {
     it('is type="button" by default, so it never submits a form by accident', () => {
         const wrapper = mount(UiButton, { slots: { default: 'Save' } })
         expect(wrapper.attributes('type')).toBe('button')
-        expect(wrapper.classes()).toEqual(['ui-button', 'ui-button--secondary'])
+        expect(wrapper.classes()).toEqual(['ui-button', 'ui-button--secondary', 'ui-button--md'])
         expect(wrapper.text()).toBe('Save')
     })
 
@@ -37,5 +37,17 @@ describe('UiButton', () => {
     it('has a danger look', () => {
         const wrapper = mount(UiButton, { props: { variant: 'danger' } })
         expect(wrapper.classes()).toContain('ui-button--danger')
+    })
+
+    // feat-297 (Р9): sizes sm/md/lg (md unless asked) and a ghost look.
+    it.each(['sm', 'lg'] as const)('takes the %s size', (size) => {
+        const wrapper = mount(UiButton, { props: { size } })
+        expect(wrapper.classes()).toContain(`ui-button--${size}`)
+        expect(wrapper.classes()).not.toContain('ui-button--md')
+    })
+
+    it('has a ghost look', () => {
+        const wrapper = mount(UiButton, { props: { variant: 'ghost', size: 'sm' } })
+        expect(wrapper.classes()).toEqual(['ui-button', 'ui-button--ghost', 'ui-button--sm'])
     })
 })

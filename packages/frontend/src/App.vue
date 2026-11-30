@@ -239,69 +239,7 @@ const initializeApp = async () => {
 </template>
 
 <style>
-:root {
-    --box-shadow: var(--shadow-sm);
-    --border-radius: 12px;
-    --content-max-width: 800px;
-    --app-font-size: 16px;
-    --app-font-scale: 1;
-    --glass-bg: rgba(255, 255, 255, 0.8);
-    --glass-border: rgba(255, 255, 255, 0.3);
-}
-
-:root.dark-theme {
-    --glass-bg: rgba(30, 41, 59, 0.8);
-    --glass-border: rgba(255, 255, 255, 0.1);
-}
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-html,
-body {
-    width: 100%;
-    height: 100dvh;
-    overflow: hidden;
-    margin: 0;
-    padding: 0;
-    overscroll-behavior: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-}
-
-html {
-    font-size: var(--app-font-size);
-}
-
-body {
-    font-family:
-        'Inter',
-        -apple-system,
-        BlinkMacSystemFont,
-        'Segoe UI',
-        Roboto,
-        Helvetica,
-        Arial,
-        sans-serif,
-        'Apple Color Emoji',
-        'Segoe UI Emoji',
-        'Segoe UI Symbol';
-    background-color: var(--background-color);
-    color: var(--text-color);
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-    font-size: 1rem;
-}
-
+/* feat-297: the page and element defaults live in styles.css; here only the app shell. */
 #app {
     height: 100dvh;
     width: 100%;
@@ -338,72 +276,7 @@ body {
 
 /* An anchor (`/account#sessions`) is not pressed against the top edge of the area. */
 .app-main [id] {
-    scroll-margin-top: 16px;
-}
-
-button {
-    font-family: inherit;
-}
-
-a {
-    color: var(--primary-color);
-    text-decoration: none;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-    font-weight: 600;
-    line-height: 1.3;
-}
-
-img,
-svg {
-    max-width: 100%;
-    height: auto;
-}
-
-textarea,
-input {
-    font-family: inherit;
-    font-size: inherit;
-}
-
-/* Глобальные утилитарные классы */
-.container {
-    width: 100%;
-    max-width: var(--content-max-width);
-    margin: 0 auto;
-    padding: 0 20px;
-}
-
-@media (max-width: 768px) {
-    :root {
-        --content-max-width: 100%;
-    }
-
-    body {
-        font-size: 0.9375rem;
-    }
-
-    .container {
-        padding: 0 16px;
-    }
-
-    h1 {
-        font-size: calc(24px * var(--app-font-scale, 1));
-    }
-
-    h2 {
-        font-size: calc(20px * var(--app-font-scale, 1));
-    }
-
-    h3 {
-        font-size: calc(18px * var(--app-font-scale, 1));
-    }
+    scroll-margin-top: var(--space-4);
 }
 
 .loader-container {
@@ -420,30 +293,9 @@ input {
     z-index: 9999;
 }
 
-.loader {
-    width: 48px;
-    height: 48px;
-    border: 5px solid var(--primary-color);
-    border-bottom-color: transparent;
-    border-radius: 50%;
-    display: inline-block;
-    box-sizing: border-box;
-    animation: rotation 1s linear infinite;
-    margin-bottom: 16px;
-}
-
 .loader-container p {
     color: var(--text-color);
-    font-size: calc(18px * var(--app-font-scale, 1));
-    font-weight: 500;
-}
-
-@keyframes rotation {
-    0% {
-        transform: rotate(0deg);
-    }
-    100% {
-        transform: rotate(360deg);
-    }
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-medium);
 }
 </style>
