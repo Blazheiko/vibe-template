@@ -256,3 +256,110 @@ test.describe('the dashboard', () => {
         await expect(page.getByRole('button', { name: 'Dashboard' })).toHaveCount(0)
     })
 })
+
+// feat-303: the security card — the sessions, the authenticator app and the passkeys, read from
+// the account API with a state of their own, and the links to the sections of the account page.
+
+const sessionView = (id: string, current: boolean) => ({
+    id,
+    current,
+    browser: 'Firefox',
+    os: 'Linux',
+    deviceType: 'desktop',
+    userAgent: 'Mozilla/5.0',
+    ip: '203.0.113.7',
+    method: 'password',
+    provider: null,
+    signedInAt: '2026-11-20T10:00:00.000Z',
+    lastSeenAt: '2026-11-29T10:00:00.000Z',
+    online: false,
+})
+
+const SESSIONS = {
+    status: 'success',
+    current: sessionView('aaaaaaaaaaaaaaaaaaaaaa', true),
+    others: [sessionView('bbbbbbbbbbbbbbbbbbbbbb', false)],
+    nextCursor: null,
+}
+
+const MFA_STATUS = {
+    status: 'success',
+    totp: { enabled: true, createdAt: '2026-11-01T10:00:00.000Z' },
+    passkeys: 1,
+    recoveryCodesRemaining: 8,
+    recoveryContact: true,
+    stepUpProofs: ['totp'],
+    recovery: null,
+    staffFactor: null,
+}
+
+test.describe('the security card of the dashboard', () => {
+    test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 } })
+
+    test.beforeEach(async ({ page }) => {
+        await acceptAiDisclosure(page)
+    })
+
+    test('shows the sessions and the factors; the sessions row opens /account#sessions', async ({
+        page,
+        api,
+    }) => {
+        await api.answer('account/sessions', 200, SESSIONS, { delayMs: 500 })
+        await api.answer('account/mfa', 200, MFA_STATUS)
+        api.ignoreOtherRequests()
+        api.setSession(USER)
+        await page.goto('/dashboard')
+
+        const card = page.getByTestId('dashboard-card-security')
+        await expect(card.getByRole('heading', { level: 2 })).toHaveText('Security')
+        // Skeletons in a busy region until the sessions come.
+        await expect(card.locator('[role="status"][aria-busy="true"]')).toHaveCount(1)
+        await expect(card.getByTestId('dashboard-security-sessions')).toContainText('2')
+        await expect(card.locator('[aria-busy="true"]')).toHaveCount(0)
+        await expect(card.getByTestId('dashboard-security-totp')).toContainText('On')
+        await expect(card.getByTestId('dashboard-security-passkeys')).toContainText('1')
+
+        await card.getByTestId('dashboard-security-sessions').click()
+        await page.waitForURL((url) => url.pathname === '/account' && url.hash === '#sessions')
+        await expect(page.getByTestId('session-current')).toBeVisible()
+        await expect(page.locator('#sessions')).toBeInViewport()
+    })
+
+    test('a failed request stays in the card, and a retry reads it again', async ({
+        page,
+        api,
+    }) => {
+        let failing = true
+        await page.route('**/api/account/sessions', (route) =>
+            failing
+                ? route.fulfill({
+                      status: 500,
+                      contentType: 'application/json',
+                      body: JSON.stringify({ status: 'error', message: 'Internal error' }),
+                  })
+                : json(route, SESSIONS),
+        )
+        await api.answer('account/mfa', 200, {
+            ...MFA_STATUS,
+            totp: { enabled: false, createdAt: null },
+            passkeys: 0,
+        })
+        api.ignoreOtherRequests()
+        api.setSession(USER)
+        await page.goto('/dashboard')
+
+        const card = page.getByTestId('dashboard-card-security')
+        const error = card.getByTestId('dashboard-security-sessions-error')
+        await expect(error).toContainText('Could not load the sessions.')
+        // The rest of the page and of the card is there.
+        await expect(page.getByTestId('dashboard-card-account')).toBeVisible()
+        await expect(card.getByTestId('dashboard-security-empty')).toContainText(
+            'No second factor yet',
+        )
+
+        failing = false
+        await error.getByRole('button', { name: 'Retry' }).click()
+        await expect(card.getByTestId('dashboard-security-sessions')).toContainText('2')
+        await expect(error).toHaveCount(0)
+    })
+})
