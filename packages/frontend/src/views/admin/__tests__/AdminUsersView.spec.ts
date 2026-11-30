@@ -175,4 +175,20 @@ describe('AdminUsersView', () => {
         expect(ids(wrapper)).toEqual(['2'])
         expect(wrapper.find('.cell-role').text()).toBe('Knowledge base editor')
     })
+
+    // feat-306: the notice was after the table, inside the card that scrolls its rows: out of
+    // sight with a long list. It sits above the card now.
+    it('shows the MFA reset notice above the table card, not inside it', async () => {
+        api.list.mockResolvedValueOnce(page([user('2')]))
+        const wrapper = await mountView()
+        wrapper.findComponent({ name: 'MfaResetDialog' }).vm.$emit('done', 'Second factors reset')
+        await flushPromises()
+
+        const notice = wrapper.get('[data-testid="mfa-reset-notice"]')
+        expect(wrapper.find('.table-wrap [data-testid="mfa-reset-notice"]').exists()).toBe(false)
+        const card = wrapper.get('.table-wrap').element
+        expect(
+            notice.element.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+    })
 })

@@ -184,6 +184,23 @@ onMounted(() => {
             </select>
         </label>
 
+        <!-- feat-306: above the table card, which scrolls its rows: after the table it was out of
+             sight with a long list. -->
+        <div
+            v-if="!loading && error !== null && users.length > 0"
+            class="admin-page__state admin-users__inline"
+        >
+            {{ error }}
+        </div>
+        <div
+            v-if="notice !== null"
+            class="admin-users__notice admin-users__inline"
+            role="status"
+            data-testid="mfa-reset-notice"
+        >
+            {{ notice }}
+        </div>
+
         <div v-if="loading" class="admin-page__state">Loading users...</div>
         <div v-else-if="error !== null && users.length === 0" class="admin-page__state">
             {{ error }}
@@ -258,18 +275,6 @@ onMounted(() => {
                 </tbody>
             </table>
 
-            <div v-if="error !== null" class="admin-page__state admin-users__inline">
-                {{ error }}
-            </div>
-            <div
-                v-if="notice !== null"
-                class="admin-users__notice admin-users__inline"
-                role="status"
-                data-testid="mfa-reset-notice"
-            >
-                {{ notice }}
-            </div>
-
             <div v-if="hasMore" class="load-more-wrap">
                 <UiButton
                     variant="primary"
@@ -342,7 +347,7 @@ onMounted(() => {
 }
 
 .admin-users__inline {
-    padding: var(--space-3) var(--space-4) 0;
+    margin: 0 0 var(--space-3);
 }
 
 .admin-users__notice {
