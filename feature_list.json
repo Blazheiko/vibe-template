@@ -3043,6 +3043,30 @@
             "dependencies": ["feat-296", "feat-298"],
             "status": "done",
             "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. Dashboard security card: session count (GET /account/sessions) and MFA/passkeys (GET /account/mfa), per-half skeleton/error with retry/empty state, hidden in recovery, no WebSocket. Unit states + e2e dashboard -> card -> /account#sessions. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
+        },
+        {
+            "id": "feat-306",
+            "name": "Frontend: UI polish review fixes",
+            "description": "Fixes from the implementation review of feat-293…feat-305: notifications cursor after mergeHead, Back/Forward restore on cancelled navigations, header connection status after re-login, path normalization in navigation-target and App.vue, dead global modal/form styles, unstyled account subcomponents, WCAG contrast gaps (accent-text on accent-light, white on accent, danger and accent text), plus minor UI/a11y, build, test and documentation items. Plan docs/plan/ui-polish-review-fixes.md.",
+            "owner": "Blazheiko",
+            "branch": "feat/ui-polish-review-fixes",
+            "dependencies": [
+                "feat-293",
+                "feat-294",
+                "feat-295",
+                "feat-296",
+                "feat-297",
+                "feat-298",
+                "feat-299",
+                "feat-300",
+                "feat-301",
+                "feat-302",
+                "feat-303",
+                "feat-304",
+                "feat-305"
+            ],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
