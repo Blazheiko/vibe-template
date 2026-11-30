@@ -7,7 +7,7 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `UiModal`         | The frame of a modal: backdrop, panel, `role` (`dialog`/`alertdialog`), `aria-modal`, the title as the accessible name, `aria-describedby`, `aria-busy`, the keyboard of `useModalDialog`, sizes `sm`/`md`/`lg`, layers `base`/`top`. |
 | `UiConfirmDialog` | A confirmation on `UiModal` (`alertdialog`, the focus on the safe action, `variant`, `busy`).                                                                                                                                         |
-| `UiButton`        | A form button: `primary`/`secondary`/`danger`, `type="button"` unless `submit`, `loading` (disabled, `aria-busy`), a visible keyboard focus; attributes and listeners pass through.                                                   |
+| `UiButton`        | A button: `primary`/`secondary`/`danger`/`ghost`, sizes `sm`/`md`/`lg` (`md`), `type="button"` unless `submit`, `loading` (disabled, `aria-busy`), a visible focus; attributes and listeners pass through.                            |
 | `UiField`         | A labelled field: the control in the slot gets `describedBy` and `invalid`; the error is an alert with a generated or given id.                                                                                                       |
 
 ## Rules
@@ -15,9 +15,12 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 1. **No domain.** A primitive imports no store, no API module and no backend type (`shared/*`);
    data comes in through props and goes out through events. ESLint enforces it
    (`no-restricted-imports` for `src/components/ui/**`).
-2. **Tokens, not colours.** Styles use the CSS variables of `styles.css` (`--bg-*`, `--text-*`,
-   `--accent-*`, `--border-color`, `--radius-*`, `--z-modal`, `--z-modal-top`), so every colour
-   theme and dark mode work without changes here.
+2. **Tokens, not colours.** Styles use the CSS variables of `styles.css` (`--surface-*`,
+   `--text-*`, `--accent-*`, `--on-accent`, `--focus-ring`, `--border-color`, `--radius-*`,
+   `--z-modal`, `--z-modal-top`), so every colour theme and dark mode work without changes here.
+   Sizes come from the scale (feat-297, Р9): `--space-*` and `--font-size-*` are in `rem`, so the
+   user's font size scales them; `--radius-card`/`-control`/`-badge`; `--duration-fast`/`-base`
+   with `--ease-standard`, zero under `prefers-reduced-motion`.
 3. **Accessible by default.** A dialog is named by its title (`aria-labelledby`), traps the focus,
    closes on Escape and gives the focus back; a button is `type="button"` unless it submits.
 4. **Mounted while shown.** A modal is rendered with `v-if`; it closes by emitting `close`, and the
