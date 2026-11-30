@@ -124,6 +124,19 @@ export const FORBIDDEN_IN_COLD_START = [
         pattern: /[\\/]node_modules[\\/](\.pnpm[\\/])?(lit(-html|-element)?[@\\/]|@lit[+\\/])/,
         why: 'Lit',
     },
+    // feat-295: the sign-in page has no header; App.vue loads it asynchronously (feat-306).
+    {
+        pattern: /[\\/]src[\\/]components[\\/]AppHeader\.vue(\?|$)/,
+        why: 'the header (AppHeader.vue)',
+    },
+    {
+        pattern: /[\\/]src[\\/]components[\\/]MenuButton\.vue(\?|$)/,
+        why: 'the menu (MenuButton.vue)',
+    },
+    {
+        pattern: /[\\/]src[\\/]components[\\/]notifications[\\/]NotificationBell\.vue(\?|$)/,
+        why: 'the notification bell (NotificationBell.vue)',
+    },
 ]
 
 /**

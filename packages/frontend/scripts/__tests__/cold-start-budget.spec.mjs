@@ -123,6 +123,23 @@ describe('cold-start budget', () => {
         ])
     })
 
+    // feat-306: the header is loaded asynchronously, the sign-in page has none (feat-295).
+    it('keeps the header, its menu and its bell out of the cold start (feat-295)', () => {
+        const ids = [
+            '/r/packages/frontend/src/components/AppHeader.vue',
+            '/r/packages/frontend/src/components/AppHeader.vue?vue&type=style&index=0&scoped=1&lang.css',
+            '/r/packages/frontend/src/components/MenuButton.vue',
+            '/r/packages/frontend/src/components/notifications/NotificationBell.vue',
+            '/r/packages/frontend/src/components/AppHeaderish.vue',
+            '/r/packages/frontend/src/utils/header-model.ts',
+        ]
+        expect(forbiddenModules(ids, FORBIDDEN_IN_COLD_START)).toEqual([
+            { why: 'the header (AppHeader.vue)', example: ids[0], count: 2 },
+            { why: 'the menu (MenuButton.vue)', example: ids[2], count: 1 },
+            { why: 'the notification bell (NotificationBell.vue)', example: ids[3], count: 1 },
+        ])
+    })
+
     it('checks the budget against the heaviest locale', () => {
         expect(
             heaviest(
