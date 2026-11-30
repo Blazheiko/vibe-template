@@ -414,6 +414,7 @@ onMounted(() => {
     </AccountSection>
 </template>
 
+<style scoped src="./account-sections.css"></style>
 <style scoped>
 .mfa-actions,
 .mfa-setup,

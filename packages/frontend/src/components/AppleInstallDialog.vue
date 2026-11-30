@@ -228,7 +228,7 @@ async function copyLink(): Promise<void> {
     flex: none;
     width: 20px;
     height: 20px;
-    color: var(--accent-color);
+    color: var(--accent-text);
 }
 
 .apple-install-note,

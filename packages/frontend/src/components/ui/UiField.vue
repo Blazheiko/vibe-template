@@ -49,6 +49,6 @@ const describedBy = computed(() => (props.error ? errorElementId.value : undefin
 }
 
 .ui-field-error {
-    color: var(--danger-color, #c0392b);
+    color: var(--danger-text);
 }
 </style>

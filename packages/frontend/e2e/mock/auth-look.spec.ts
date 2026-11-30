@@ -114,3 +114,40 @@ for (const mode of ['light', 'dark'] as const) {
         })
     })
 }
+
+// feat-306 (review item 5): the old global .modal and .form-group input rules are gone. They
+// added 30px of padding round the panel's own header and content and drew the terms checkbox
+// as a full-width text field.
+test.describe('auth modal, no stale global styles', () => {
+    test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 } })
+
+    test('the panel has no padding of its own; the terms checkbox stays a checkbox', async ({
+        page,
+        api,
+    }) => {
+        api.ignoreOtherRequests()
+        const modal = await openRegister(page)
+        await expect(modal).toHaveCSS('padding-top', '0px')
+        await expect(modal).toHaveCSS('padding-left', '0px')
+        await modal.getByRole('button', { name: 'Continue with email' }).click()
+        const checkbox = modal.locator('.terms-agreement input[type="checkbox"]')
+        await expect(checkbox).toBeVisible()
+        await expect(checkbox).toHaveCSS('border-top-width', '0px')
+        const box = await checkbox.boundingBox()
+        expect(box?.width ?? 0).toBeLessThan(40)
+    })
+})
+
+// feat-306: with less motion asked for, the logo is written at once and its cursor does not
+// blink.
+test.describe('sign-in page, reduced motion', () => {
+    test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+
+    test('the logo shows its whole text without the typewriter', async ({ page, api }) => {
+        api.ignoreOtherRequests()
+        await page.goto('/')
+        const logo = page.getByTestId('login-card').locator('.logo')
+        await expect(logo).toHaveClass(/typing-complete/, { timeout: 500 })
+        await expect(logo.locator('.cursor')).toHaveCSS('animation-name', 'none')
+    })
+})

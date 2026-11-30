@@ -120,6 +120,7 @@ onBeforeUnmount(() => {
     </AccountSection>
 </template>
 
+<style scoped src="./account-sections.css"></style>
 <style scoped>
 .matrix {
     list-style: none;

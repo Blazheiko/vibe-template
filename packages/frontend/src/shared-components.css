@@ -146,7 +146,7 @@
 
 /* ─── Mobile Responsive ─── */
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
     .badge {
         padding: 3px 8px;
         font-size: calc(11px * var(--app-font-scale, 1));
