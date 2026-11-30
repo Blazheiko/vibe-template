@@ -141,7 +141,8 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
 
     async function sendMessage(textOverride?: string): Promise<void> {
         const text = (textOverride ?? textInput.value).trim()
-        if (!text || isSending.value) return
+        // feat-306: the history's answer would replace a message sent before it.
+        if (!text || isSending.value || store.isLoadingHistory) return
 
         const ready = await ensureSessionReady()
         if (!ready) return

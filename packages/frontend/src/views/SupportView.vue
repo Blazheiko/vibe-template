@@ -187,14 +187,14 @@ function hideOnError(e: Event): void {
                         :aria-label="t('support.inputPlaceholder')"
                         rows="1"
                         :maxlength="SUPPORT_MESSAGE_MAX_LENGTH"
-                        :disabled="isSending"
+                        :disabled="isSending || store.isLoadingHistory"
                         @keydown="handleKeydown"
                     />
                     <UiButton
                         variant="primary"
                         class="support-send-btn"
                         :aria-label="t('support.send')"
-                        :disabled="isSending || !textInput.trim()"
+                        :disabled="isSending || store.isLoadingHistory || !textInput.trim()"
                         @click="sendMessage()"
                     >
                         <UiIcon name="send" :size="20" />
