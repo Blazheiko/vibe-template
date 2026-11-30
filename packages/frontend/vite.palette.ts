@@ -11,7 +11,10 @@ import { COLOR_THEMES, type ColorTheme } from '../shared/src/enums/preferences'
 
 export const STYLES_CSS_URL = new URL('./src/styles.css', import.meta.url)
 
-/** Custom properties by name (`--accent-color`), values as written, hex in lower case. */
+/**
+ * Custom properties by name (`--accent-color`), values as written (an alias resolved), hex in
+ * lower case.
+ */
 export type Tokens = Readonly<Record<string, string>>
 
 export interface Palettes {
@@ -40,6 +43,26 @@ const rulesOf = (css: string, selector: string): Record<string, string> => {
     return tokens
 }
 
+/**
+ * feat-295 (Р9): an alias (`--bg-primary: var(--surface-0)`) gets the value it ends up with in
+ * that palette and mode, so a reader of `--bg-primary` sees a colour. Other values stay as written.
+ */
+const resolveAliases = (tokens: Record<string, string>): Tokens => {
+    const resolved: Record<string, string> = {}
+    for (const [name, value] of Object.entries(tokens)) {
+        let final = value
+        if (value.startsWith('var(')) {
+            try {
+                final = resolveToken(tokens, name)
+            } catch {
+                // A reference to a property outside styles.css (set at run time): as written.
+            }
+        }
+        resolved[name] = final
+    }
+    return resolved
+}
+
 export function readPalettes(css: string = readFileSync(STYLES_CSS_URL, 'utf8')): Palettes {
     const source = css.replace(/\/\*[\s\S]*?\*\//g, '')
     const root = rulesOf(source, ':root')
@@ -49,13 +72,13 @@ export function readPalettes(css: string = readFileSync(STYLES_CSS_URL, 'utf8'))
     for (const theme of COLOR_THEMES) {
         const own = rulesOf(source, `[data-theme='${theme}']`)
         if (!own['--accent-color']) throw new Error(`styles.css: no palette for "${theme}"`)
-        light[theme] = { ...root, ...own }
-        darkPalettes[theme] = {
+        light[theme] = resolveAliases({ ...root, ...own })
+        darkPalettes[theme] = resolveAliases({
             ...root,
             ...own,
             ...dark,
             ...rulesOf(source, `.dark-theme[data-theme='${theme}']`),
-        }
+        })
     }
     return { light, dark: darkPalettes }
 }

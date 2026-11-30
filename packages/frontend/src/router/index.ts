@@ -17,38 +17,38 @@ const routes: RouteRecordRaw[] = [
         path: '/',
         name: 'Home',
         component: Login,
-        meta: { public: true },
+        meta: { public: true, hideHeader: true },
     },
     {
         path: '/login',
         name: 'Login',
         component: Login,
-        meta: { public: true, authModal: 'login' },
+        meta: { public: true, hideHeader: true, authModal: 'login' },
     },
     {
         path: '/register',
         name: 'Register',
         component: Login,
-        meta: { public: true, authModal: 'register' },
+        meta: { public: true, hideHeader: true, authModal: 'register' },
     },
     {
         path: '/verify-email',
         name: 'VerifyEmail',
         component: () => import('@/views/VerifyEmailView.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         // feat-097: the mailed link that confirms an OAuth sign-in into an existing account.
         path: '/oauth/link/confirm',
         name: 'OAuthLinkConfirm',
         component: () => import('@/views/OAuthLinkConfirmView.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/reset-password',
         name: 'ResetPassword',
         component: () => import('@/views/ResetPasswordView.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/support',
@@ -56,7 +56,6 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/SupportView.vue'),
         meta: {
             requiresAuth: true,
-            showBack: true,
             ownScroll: true,
         },
     },
@@ -66,7 +65,6 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/UserAccount.vue'),
         meta: {
             requiresAuth: true,
-            showBack: true,
         },
     },
     // feat-236 (Р7, Р11): the notification center.
@@ -74,7 +72,7 @@ const routes: RouteRecordRaw[] = [
         path: '/notifications',
         name: 'Notifications',
         component: () => import('@/views/NotificationsView.vue'),
-        meta: { requiresAuth: true, showBack: true },
+        meta: { requiresAuth: true },
     },
     {
         path: '/notifications/:id/open',
@@ -92,31 +90,31 @@ const routes: RouteRecordRaw[] = [
         path: '/privacy-policy',
         name: 'PrivacyPolicy',
         component: () => import('@/views/PrivacyPolicy.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/terms',
         name: 'TermsAndConditions',
         component: () => import('@/views/TermsAndConditions.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/cookies',
         name: 'CookiesPolicy',
         component: () => import('@/views/CookiesPolicy.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/ai-policy',
         name: 'AiPolicy',
         component: () => import('@/views/AiPolicy.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/admin',
         component: () => import('@/views/admin/AdminLayout.vue'),
         // feat-240: `/admin` itself goes to the first page the role may see (the guard below).
-        meta: { requiresAuth: true, requiresStaff: true, hideHeader: true, ownScroll: true },
+        meta: { requiresAuth: true, requiresStaff: true, ownScroll: true },
         children: [
             {
                 path: 'knowledge-base',
@@ -156,7 +154,7 @@ const routes: RouteRecordRaw[] = [
         path: '/:pathMatch(.*)*',
         name: 'NotFound',
         component: () => import('@/views/NotFoundView.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
 ]
 

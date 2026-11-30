@@ -95,10 +95,8 @@ test.describe('header by keyboard', () => {
             await page.getByRole('button', { name: 'Відкрити меню' }).click()
             await expect(page.getByRole('button', { name: 'Навігація' })).toBeVisible()
             await expect(page.getByRole('button', { name: 'Вийти' })).toBeVisible()
-            await expect(page.locator('.websocket-status')).toHaveAttribute(
-                'title',
-                /^Стан WebSocket: /,
-            )
+            // feat-295 (Р10): the connection status shows only a problem after the first open.
+            await expect(page.getByTestId('connection-status')).toHaveCount(0)
         })
     })
 })

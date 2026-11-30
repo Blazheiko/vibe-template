@@ -52,16 +52,27 @@
 }
 
 /*
- * feat-294: the palette (--accent-*, --bg-primary) lives only in the [data-theme] rules below.
+ * feat-294: the palette (--accent-*, --surface-0) lives only in the [data-theme] rules below.
  * index.html carries data-theme of DEFAULT_COLOR_THEME, and vite.product.ts writes theme-color,
  * TileColor and manifest.json from that palette; the derived files (landing, browserconfig.xml,
  * SVG and PNG icons) are checked by src/__tests__/palette-consistency.spec.ts.
  */
 :root {
+    /* feat-295 (Р9): the surfaces. --surface-0 is the page (its tint is the palette's, in the
+       [data-theme] rules below), --surface-1 the header, cards and panels, --surface-2 the
+       neutral fill of a hovered control. The old names stay as aliases. */
+    --surface-1: #ffffff;
+    --surface-2: #eceff4;
+    --border-subtle: #e2e6ec;
+    /* The keyboard focus: at least 3:1 on every surface (src/__tests__/contrast.spec.ts). */
+    --focus-ring: var(--accent-text);
+    --header-height: 56px;
+    --bg-primary: var(--surface-0);
+    --bg-secondary: var(--surface-1);
+    --surface-color: var(--surface-1);
+
     --primary-color: var(--accent-color);
     --background-color: var(--bg-primary);
-    --surface-color: var(--bg-secondary, #ffffff);
-    --bg-secondary: #ffffff;
     --text-color: var(--text-primary, #2c3440);
     --text-primary: #2c3440;
     --text-secondary: #5e6977;
@@ -109,6 +120,13 @@
     --badge-font-size: calc(12px * var(--app-font-scale, 1));
 }
 
+/* feat-295 (Р4): one header height; a phone gets a little less. */
+@media (max-width: 768px) {
+    :root {
+        --header-height: 52px;
+    }
+}
+
 /* ═══════════════════════════════════════
    Color Themes — Light
    ═══════════════════════════════════════ */
@@ -119,7 +137,7 @@
     --accent-hover: #3d6e97;
     --accent-light: rgba(74, 121, 160, 0.1);
     --accent-medium: rgba(74, 121, 160, 0.22);
-    --bg-primary: #edf1f7;
+    --surface-0: #edf1f7;
 }
 
 /* Mint Tea — тёмно-зелёный шалфей */
@@ -128,7 +146,7 @@
     --accent-hover: #2e7452;
     --accent-light: rgba(58, 130, 92, 0.1);
     --accent-medium: rgba(58, 130, 92, 0.22);
-    --bg-primary: #eef6f2;
+    --surface-0: #eef6f2;
 }
 
 /* Lavender Dream — тёмная лаванда / сливовый */
@@ -137,7 +155,7 @@
     --accent-hover: #5e4a92;
     --accent-light: rgba(112, 89, 166, 0.1);
     --accent-medium: rgba(112, 89, 166, 0.22);
-    --bg-primary: #f0edf8;
+    --surface-0: #f0edf8;
 }
 
 /* Rose Petal — пыльная роза / мэйв */
@@ -146,7 +164,7 @@
     --accent-hover: #96516a;
     --accent-light: rgba(167, 95, 120, 0.1);
     --accent-medium: rgba(167, 95, 120, 0.22);
-    --bg-primary: #faf0f3;
+    --surface-0: #faf0f3;
 }
 
 /* Sunset Glow — терракота / жжёная умбра */
@@ -155,7 +173,7 @@
     --accent-hover: #a55a2e;
     --accent-light: rgba(172, 98, 56, 0.1);
     --accent-medium: rgba(172, 98, 56, 0.22);
-    --bg-primary: #faf1eb;
+    --surface-0: #faf1eb;
 }
 
 /* Soft Monochrome — глубокий сланцево-серый */
@@ -164,7 +182,7 @@
     --accent-hover: #4e5a66;
     --accent-light: rgba(94, 107, 120, 0.1);
     --accent-medium: rgba(94, 107, 120, 0.22);
-    --bg-primary: #f0f2f4;
+    --surface-0: #f0f2f4;
 }
 
 /* ═══════════════════════════════════════
@@ -172,8 +190,10 @@
    ═══════════════════════════════════════ */
 
 .dark-theme {
-    --bg-primary: #141820;
-    --bg-secondary: #1c2130;
+    --surface-0: #141820;
+    --surface-1: #1c2130;
+    --surface-2: #242b39;
+    --border-subtle: #272e3c;
     --text-primary: #dce3ec;
     --text-secondary: #8a96a6;
     --border-color: #2c3444;

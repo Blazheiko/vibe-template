@@ -244,12 +244,16 @@ const uk: typeof en = {
     header: {
         back: 'Назад',
         support: 'Підтримка',
-        websocketStatus: 'Стан WebSocket: {status}',
-        websocket: {
-            open: 'Підключено',
-            connecting: 'Підключення...',
-            closed: 'Відключено',
-            unknown: 'Невідомо',
+        // feat-295 (Р4, Р6): the logo, and the Back button of an anonymous visitor with no
+        // page to go back to; the admin variant.
+        home: 'На головну',
+        adminTitle: 'Адмін-панель',
+        exitAdmin: 'До застосунку',
+        // Р10: the connection status shows only a problem.
+        connection: {
+            status: "З'єднання: {status}",
+            reconnecting: 'Перепідключення…',
+            offline: 'Офлайн',
         },
     },
 
