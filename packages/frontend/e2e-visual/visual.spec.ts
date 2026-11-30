@@ -13,8 +13,6 @@ const VIEWPORTS = {
 } as const
 
 async function prepare(page: Page, api: Api, signedIn: boolean): Promise<void> {
-    // The system font, not Inter from Google Fonts: the same pixels on every run.
-    await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort())
     api.ignoreOtherRequests()
     api.setSession(signedIn ? USER : null)
     await api.answer('auth/sign-in-methods', 200, {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PRECACHE_FILES } from '../sw-precache'
 import { GENERATED_PUBLIC_FILES } from '../../../vite.product'
@@ -128,5 +130,24 @@ describe('service worker: the precache list', () => {
 
         expect(publicFiles.size).toBeGreaterThan(0)
         expect(missing).toEqual([])
+    })
+
+    // feat-302 (Р12): Inter is self-hosted, so the app keeps its font offline only when every
+    // subset the stylesheet names is stored on install.
+    it('stores every self-hosted font the stylesheet names', () => {
+        const styles = readFileSync(resolve('src/styles.css'), 'utf8')
+        const fontUrls = [...styles.matchAll(/url\(['"]?(\/fonts\/[^'")]+)['"]?\)/g)].map(
+            (match) => match[1],
+        )
+        const fontFiles = [...publicFiles].filter((path) => path.startsWith('/fonts/'))
+        const woff2 = fontFiles.filter((path) => path.endsWith('.woff2'))
+
+        expect(fontUrls.sort()).toEqual([
+            '/fonts/inter-var-cyrillic.woff2',
+            '/fonts/inter-var-latin-ext.woff2',
+            '/fonts/inter-var-latin.woff2',
+        ])
+        expect(woff2.sort()).toEqual(fontUrls)
+        expect(fontUrls.filter((url) => !PRECACHE_FILES.includes(url))).toEqual([])
     })
 })

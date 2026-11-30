@@ -47,6 +47,7 @@ describe('classifyRequest', () => {
         ['/manifest.json'],
         ['/favicon.svg'],
         ['/styles/theme.css'],
+        ['/fonts/inter-var-latin.woff2'],
     ])('serves %s cache-first', (path) => {
         expect(classifyRequest(describeRequest(path))).toBe('cache-first')
     })
