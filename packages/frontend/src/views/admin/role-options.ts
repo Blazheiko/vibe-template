@@ -11,6 +11,15 @@ export const ROLE_LABELS: Readonly<Record<Role, string>> = {
     admin: 'Administrator',
 }
 
+/** feat-301 (story 62): the badge of a role in the admin lists — staff roles stand out. */
+export const ROLE_TONES: Readonly<Record<Role, 'neutral' | 'accent' | 'warning'>> = {
+    user: 'neutral',
+    support_operator: 'accent',
+    kb_editor: 'accent',
+    user_admin: 'accent',
+    admin: 'warning',
+}
+
 export interface RoleOption {
     role: Role
     label: string

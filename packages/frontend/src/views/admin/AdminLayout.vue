@@ -197,10 +197,18 @@ useAdminChannel(() => {
 }
 
 .admin-content {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     min-width: 0;
     overflow-y: auto;
-    padding: 24px;
+    padding: var(--space-6);
+}
+
+@media (max-width: 900px) {
+    .admin-content {
+        padding: var(--space-4);
+    }
 }
 </style>
 

@@ -147,7 +147,7 @@ test.describe('admin tables', () => {
     test('roles are badges in the user list', async ({ page, api }) => {
         await serve(api)
         await page.goto('/admin/users')
-        const row = page.getByRole('row', { name: /user-5@example\.test/ })
+        const row = page.getByRole('row', { name: /user-4@example\.test/ })
         await expect(row.locator('.ui-badge', { hasText: 'Administrator' })).toBeVisible()
         const userRow = page.getByRole('row', { name: /user-1@example\.test/ })
         await expect(userRow.locator('.ui-badge', { hasText: 'Support operator' })).toBeVisible()

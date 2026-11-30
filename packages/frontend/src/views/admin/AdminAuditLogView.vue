@@ -5,6 +5,8 @@ import type { AuditEvent } from 'shared/responses'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useAuditLogQuery } from '@/composables/useAuditLogQuery'
 import AuditLogFilters from '@/components/admin/AuditLogFilters.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 
 const { t } = useI18n()
 const { formatDateTime } = useDateFormat()
@@ -113,13 +115,8 @@ async function copyRequestId(requestId: string): Promise<void> {
 </script>
 
 <template>
-    <div class="audit-log">
-        <div class="audit-log__header">
-            <div>
-                <h1 class="audit-log__title">{{ t('auditLog.title') }}</h1>
-                <p class="audit-log__subtitle">{{ t('auditLog.subtitle') }}</p>
-            </div>
-        </div>
+    <div class="admin-page audit-log">
+        <UiPageHeader :title="t('auditLog.title')" :subtitle="t('auditLog.subtitle')" />
 
         <AuditLogFilters
             v-model="form"
@@ -131,22 +128,22 @@ async function copyRequestId(requestId: string): Promise<void> {
             @reset="reset"
         />
 
-        <div v-if="loading" class="audit-log__state" data-testid="audit-loading">
+        <div v-if="loading" class="admin-page__state" data-testid="audit-loading">
             {{ t('auditLog.states.loading') }}
         </div>
         <div
             v-else-if="error !== null && items.length === 0"
-            class="audit-log__state audit-log__state--error"
+            class="admin-page__state audit-log__error"
             data-testid="audit-error"
         >
             {{ error }}
         </div>
-        <div v-else-if="items.length === 0" class="audit-log__state" data-testid="audit-empty">
+        <div v-else-if="items.length === 0" class="admin-page__state" data-testid="audit-empty">
             {{ t('auditLog.states.empty') }}
         </div>
 
         <div v-else class="table-wrap">
-            <table class="audit-table">
+            <table class="admin-table">
                 <thead>
                     <tr>
                         <th>{{ t('auditLog.columns.time') }}</th>
@@ -159,12 +156,12 @@ async function copyRequestId(requestId: string): Promise<void> {
                 <tbody>
                     <template v-for="event in items" :key="event.id">
                         <tr
-                            class="audit-table__row"
+                            class="admin-table__row"
                             data-testid="audit-row"
                             :aria-expanded="expanded === event.id"
                             @click="toggle(event.id)"
                         >
-                            <td class="cell-time">{{ formatDateTime(event.occurredAt) }}</td>
+                            <td class="cell-nowrap">{{ formatDateTime(event.occurredAt) }}</td>
                             <td data-testid="audit-actor">{{ actorLabel(event) }}</td>
                             <td>{{ actionLabel(event.action) }}</td>
                             <td>{{ targetLabel(event) }}</td>
@@ -200,10 +197,9 @@ async function copyRequestId(requestId: string): Promise<void> {
                                         <dd>{{ value }}</dd>
                                     </template>
                                 </dl>
-                                <button
+                                <UiButton
                                     v-if="event.requestId !== null"
-                                    type="button"
-                                    class="btn"
+                                    size="sm"
                                     @click.stop="copyRequestId(event.requestId)"
                                 >
                                     {{
@@ -211,23 +207,22 @@ async function copyRequestId(requestId: string): Promise<void> {
                                             ? t('auditLog.details.copied')
                                             : t('auditLog.details.copy')
                                     }}
-                                </button>
+                                </UiButton>
                             </td>
                         </tr>
                     </template>
                 </tbody>
             </table>
 
-            <div v-if="error !== null" class="audit-log__state audit-log__state--error">
+            <div v-if="error !== null" class="admin-page__state audit-log__error audit-log__inline">
                 {{ error }}
             </div>
 
             <div v-if="nextCursor !== null" class="load-more-wrap">
-                <button
-                    class="load-more-btn"
-                    type="button"
+                <UiButton
+                    variant="primary"
                     data-testid="audit-load-more"
-                    :disabled="loadingMore"
+                    :loading="loadingMore"
                     @click="load(false)"
                 >
                     {{
@@ -235,100 +230,67 @@ async function copyRequestId(requestId: string): Promise<void> {
                             ? t('auditLog.states.loadingMore')
                             : t('auditLog.states.loadMore')
                     }}
-                </button>
+                </UiButton>
             </div>
         </div>
     </div>
 </template>
 
 <style scoped>
-.audit-log {
-    padding: 24px;
-    color: var(--text-primary);
+/* feat-301 (story 62): the page column, the table card and the cells are in assets/admin.css. */
+.audit-log__error {
+    color: var(--danger-text);
 }
 
-.audit-log__header {
-    margin-bottom: 20px;
+.audit-log__inline {
+    padding: var(--space-3) var(--space-4) 0;
 }
 
-.audit-log__title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    margin: 0;
-}
-
-.audit-log__subtitle,
 .audit-log__muted {
-    margin: 6px 0 0;
+    margin: 0;
     color: var(--text-secondary);
-    font-size: 0.875rem;
+    font-size: var(--font-size-base);
 }
 
-.audit-log__state {
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-}
-
-.audit-log__state--error {
-    color: var(--danger-color, #c0392b);
-}
-
-.table-wrap {
-    overflow-x: auto;
-}
-
-.audit-table,
-.changes-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-}
-
-.audit-table th,
-.audit-table td,
-.changes-table th,
-.changes-table td {
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--border-color);
-    text-align: left;
-    vertical-align: top;
-}
-
-.audit-table th,
-.changes-table th {
-    font-weight: 600;
-    color: var(--text-secondary);
-    font-size: 0.8125rem;
-}
-
-.audit-table__row {
-    cursor: pointer;
-}
-
-.audit-table__row:hover {
-    background: color-mix(in srgb, var(--accent-color) 6%, transparent);
-}
-
-.audit-table__details > td {
-    background: color-mix(in srgb, var(--accent-color) 3%, transparent);
-}
-
-.cell-time {
+.cell-nowrap {
     white-space: nowrap;
 }
 
 .cell-mono {
-    font-family: ui-monospace, monospace;
-    font-size: 0.8125rem;
+    font-size: var(--font-size-sm);
     word-break: break-all;
+}
+
+.audit-table__details > td {
+    background-color: var(--surface-0);
+}
+
+.changes-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-base);
+}
+
+.changes-table th,
+.changes-table td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: left;
+    vertical-align: top;
+}
+
+.changes-table th {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
 }
 
 .metadata {
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 4px 12px;
-    margin: 12px 0;
-    font-size: 0.8125rem;
+    gap: var(--space-1) var(--space-3);
+    margin: var(--space-3) 0;
+    font-size: var(--font-size-sm);
 }
 
 .metadata dt {
@@ -337,33 +299,5 @@ async function copyRequestId(requestId: string): Promise<void> {
 
 .metadata dd {
     margin: 0;
-}
-
-.load-more-wrap {
-    display: flex;
-    justify-content: center;
-    margin-top: 20px;
-}
-
-.load-more-btn {
-    appearance: none;
-    border: 1px solid var(--accent-color);
-    background: var(--accent-color);
-    color: white;
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 0.875rem;
-    cursor: pointer;
-}
-
-.load-more-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-@media (max-width: 900px) {
-    .audit-log {
-        padding: 16px;
-    }
 }
 </style>
