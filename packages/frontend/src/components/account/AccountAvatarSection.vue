@@ -261,16 +261,21 @@ async function resendPendingEmailLink(): Promise<void> {
 }
 
 .account-profile__contact {
-    margin-right: var(--space-2);
+    display: block;
     overflow-wrap: anywhere;
 }
 
+/* The email's state on a line of its own: the badge, then its action. */
 .account-profile__status {
-    display: inline-flex;
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    vertical-align: middle;
+    gap: var(--space-1) var(--space-2);
+    margin-top: var(--space-1);
+}
+
+.account-profile__status :deep(.ui-button--ghost) {
+    margin-left: calc(-1 * var(--space-1));
 }
 
 .pending-email {

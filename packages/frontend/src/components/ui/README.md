@@ -12,6 +12,9 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 | `UiIcon`          | The one icon set (feat-295, Р7): inline stroke SVGs on a 24px grid, `currentColor`; `name`, `size`, `label` (a meaningful icon's name, decorative without it).                                                                        |
 | `UiPageHeader`    | The head of a page (feat-296, Р5): its one `h1` (`title`), `subtitle` (or slot), slots `leading` (an avatar) and `actions`.                                                                                                           |
 | `UiCard`          | A card (feat-296): `--surface-1`, a thin border, slots `icon`, `title`, `aside`, default, `footer`; `interactive` with a `.ui-card__link` in the title makes the whole card that link.                                                |
+| `UiInput`         | A text field (feat-298): the `<input>` itself, `v-model` (string), `type` (`text`/`email`/`password`/`search`/`tel`/`url`), `invalid`; a neutral surface, the accent focus.                                                           |
+| `UiSelect`        | A select drawn as `UiInput` (feat-298): options in the slot, `v-model` (string), `invalid`; `class`/`style` on the frame, the rest on the `<select>`.                                                                                 |
+| `UiBadge`         | A status label (feat-298): `tone` `neutral`/`accent`/`success`/`warning`/`danger`; text `--text-primary`, the tone a tinted background and a dot.                                                                                     |
 
 ## Rules
 
@@ -30,8 +33,31 @@ The building blocks the screens share (feat-285; the rules come from the fronten
    parent removes it. `dismissible: false` or `busy` keeps Escape and the backdrop from closing it.
 5. **Grown by need.** A primitive is added when a screen needs it, not ahead of its first user.
    `UiButton` and `UiField` came with the split of `UserAccount.vue` (feat-286), `UiIcon` with the
-   header (feat-295), `UiPageHeader` and `UiCard` with the dashboard (feat-296); the plan's
-   `UiInput` and `UiBadge` wait for a screen that needs them.
+   header (feat-295), `UiPageHeader` and `UiCard` with the dashboard (feat-296), `UiInput`,
+   `UiSelect` and `UiBadge` with the account page (feat-298).
+
+## Using `UiInput` and `UiSelect`
+
+Inside `UiField`, pass the slot's `describedBy` and `invalid` on. Every other attribute
+(`name`, `autocomplete`, `placeholder`, `maxlength`, `data-testid`, `id`) and listener
+(`@input`, `@change`) reaches the native control, so tests and password managers see the same
+`<input name="…">` / `<select name="…">` as before.
+
+```vue
+<UiField :label="t('…')" :error="nameError">
+    <template #default="{ describedBy, invalid }">
+        <UiInput v-model="name" name="name" :invalid="invalid" :aria-describedby="describedBy" />
+    </template>
+</UiField>
+<UiField :label="t('…')">
+    <UiSelect v-model="locale" name="locale" @change="markEdited">
+        <option value="">…</option>
+    </UiSelect>
+</UiField>
+```
+
+Their look lives in `ui-control.css` (`.ui-input`), shared by both. A checkbox, a radio or a
+range stays a native `<input>`, styled with `accent-color`.
 
 ## Using `UiModal`
 

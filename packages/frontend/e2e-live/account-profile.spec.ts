@@ -31,7 +31,7 @@ async function signInClean(page: Page, account: typeof USER_1, name: string): Pr
     await loginInUi(page, account)
     await patchProfile(page, { name, ...NO_PREFERENCES })
     await page.reload()
-    await expect(page.locator('.profile-copy h1')).toHaveText(name)
+    await expect(page.locator('[data-testid="account-profile"] h1')).toHaveText(name)
 }
 
 async function logoutInUi(page: Page): Promise<void> {
@@ -95,7 +95,7 @@ test('name, language, zone and theme survive a reload and show in a second brows
     expect(await isDark(a.page)).toBe(true)
 
     await a.page.reload()
-    await expect(a.page.locator('.profile-copy h1')).toHaveText('Renamed Live User')
+    await expect(a.page.locator('[data-testid="account-profile"] h1')).toHaveText('Renamed Live User')
     await expect(a.page.getByRole('heading', { name: 'Профіль' })).toBeVisible()
     await expect(form(a.page).locator('select[name="profile-time-zone"]')).toHaveValue(
         'America/New_York',
@@ -106,7 +106,7 @@ test('name, language, zone and theme survive a reload and show in a second brows
     const b = await newBrowser(browser)
     await b.page.emulateMedia({ colorScheme: 'light' })
     await loginInUi(b.page, USER_1)
-    await expect(b.page.locator('.profile-copy h1')).toHaveText('Renamed Live User')
+    await expect(b.page.locator('[data-testid="account-profile"] h1')).toHaveText('Renamed Live User')
     await expect(b.page.getByRole('heading', { name: 'Профіль' })).toBeVisible()
     await expect(form(b.page).locator('select[name="profile-time-zone"]')).toHaveValue(
         'America/New_York',
@@ -130,7 +130,7 @@ test('"Same as the system" follows the system theme after a reload', async ({ br
     await chooseTheme(a.page, 'system')
     expect(await isDark(a.page)).toBe(true)
     await a.page.reload()
-    await expect(a.page.locator('.profile-copy h1')).toHaveText(NAME_1)
+    await expect(a.page.locator('[data-testid="account-profile"] h1')).toHaveText(NAME_1)
     expect(await isDark(a.page)).toBe(true)
     await a.page.emulateMedia({ colorScheme: 'light' })
     await expect.poll(() => isDark(a.page)).toBe(false)
@@ -156,7 +156,7 @@ test('signing out and in as another user shows none of the previous look', async
 
     await logoutInUi(a.page)
     await loginInUi(a.page, USER_2)
-    await expect(a.page.locator('.profile-copy h1')).toHaveText(NAME_2)
+    await expect(a.page.locator('[data-testid="account-profile"] h1')).toHaveText(NAME_2)
     await expect(a.page.locator('html')).toHaveAttribute('data-theme', 'ocean')
     expect(await isDark(a.page)).toBe(false)
 
@@ -180,8 +180,8 @@ test('a name with markup is text in the account header and in the admin list and
     })
     await signInClean(user.page, USER_1, NAME_1)
     await saveProfileForm(user.page, { name: markup })
-    await expect(user.page.locator('.profile-copy h1')).toHaveText(markup)
-    expect(await user.page.locator('.profile-copy h1 img').count()).toBe(0)
+    await expect(user.page.locator('[data-testid="account-profile"] h1')).toHaveText(markup)
+    expect(await user.page.locator('[data-testid="account-profile"] h1 img').count()).toBe(0)
 
     const admin = await newBrowser(browser)
     admin.page.on('dialog', (dialog) => {
@@ -217,7 +217,7 @@ test('a change shows in another tab of the session and in another browser withou
     const tab = await a.context.newPage()
     await tab.emulateMedia({ colorScheme: 'light' })
     await tab.goto('/account')
-    await expect(tab.locator('.profile-copy h1')).toHaveText(NAME_1)
+    await expect(tab.locator('[data-testid="account-profile"] h1')).toHaveText(NAME_1)
 
     const b = await newBrowser(browser)
     await b.page.emulateMedia({ colorScheme: 'light' })
@@ -234,7 +234,7 @@ test('a change shows in another tab of the session and in another browser withou
 
     for (const page of [tab, b.page]) {
         await expect.poll(() => isDark(page)).toBe(true)
-        await expect(page.locator('.profile-copy h1')).toHaveText('Live Synced Name')
+        await expect(page.locator('[data-testid="account-profile"] h1')).toHaveText('Live Synced Name')
     }
 
     await patchProfile(a.page, { name: NAME_1 })

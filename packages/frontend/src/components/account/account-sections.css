@@ -90,6 +90,12 @@
     justify-content: space-between;
     gap: var(--space-3);
     min-height: 2.75rem;
+    margin-bottom: var(--space-5);
+}
+
+.setting-row:last-child,
+.setting-group:last-child {
+    margin-bottom: 0;
 }
 
 .setting-row input[type='range'] {
