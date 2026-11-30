@@ -33,12 +33,54 @@ const parseDeclarations = (body: string): Record<string, string> => {
     return tokens
 }
 
+interface Rule {
+    selectors: string[]
+    body: string
+}
+
+/**
+ * The top-level style rules of a stylesheet (comments already stripped). An at-rule block
+ * (@media, @supports, @font-face…) is skipped whole: a token it overrides holds only under its
+ * condition, so it is not the palette's value.
+ */
+const topLevelRules = (css: string): Rule[] => {
+    const rules: Rule[] = []
+    let depth = 0
+    let start = 0
+    let prelude = ''
+    let bodyStart = 0
+    for (let i = 0; i < css.length; i++) {
+        const char = css[i]
+        if (char === '{') {
+            if (depth === 0) {
+                prelude = css.slice(start, i).trim()
+                bodyStart = i + 1
+            }
+            depth += 1
+        } else if (char === '}' && depth > 0) {
+            depth -= 1
+            if (depth === 0) {
+                if (!prelude.startsWith('@')) {
+                    const selectors = prelude.split(',').map((part) => part.trim())
+                    rules.push({ selectors, body: css.slice(bodyStart, i) })
+                }
+                start = i + 1
+            }
+        } else if (char === ';' && depth === 0) {
+            // A statement at-rule (`@import …;`, `@charset …;`).
+            start = i + 1
+        }
+    }
+    return rules
+}
+
 /** The custom properties of the top-level rules whose selector list contains `selector`. */
-const rulesOf = (css: string, selector: string): Record<string, string> => {
+const rulesOf = (rules: readonly Rule[], selector: string): Record<string, string> => {
     let tokens: Record<string, string> = {}
-    for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        const selectors = match[1].split(',').map((part) => part.trim())
-        if (selectors.includes(selector)) tokens = { ...tokens, ...parseDeclarations(match[2]) }
+    for (const rule of rules) {
+        if (rule.selectors.includes(selector)) {
+            tokens = { ...tokens, ...parseDeclarations(rule.body) }
+        }
     }
     return tokens
 }
@@ -64,7 +106,7 @@ const resolveAliases = (tokens: Record<string, string>): Tokens => {
 }
 
 export function readPalettes(css: string = readFileSync(STYLES_CSS_URL, 'utf8')): Palettes {
-    const source = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const source = topLevelRules(css.replace(/\/\*[\s\S]*?\*\//g, ''))
     const root = rulesOf(source, ':root')
     const dark = rulesOf(source, '.dark-theme')
     const light = {} as Record<ColorTheme, Tokens>
