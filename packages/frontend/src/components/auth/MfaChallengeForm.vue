@@ -6,6 +6,7 @@ import type { SignedInUser } from '@/composables/useCompleteSignIn'
 import { usePasskey } from '@/composables/usePasskeys'
 import { useUserStore } from '@/stores/user'
 import { authApi } from '@/utils/api'
+import UiInput from '@/components/ui/UiInput.vue'
 import { getErrorReason } from '@/utils/response-normalizer'
 
 // feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, Р15): the second sign-in step. The ticket is an
@@ -243,7 +244,7 @@ async function withPasskey(): Promise<void> {
             <label for="mfa-code">
                 {{ method === 'totp' ? t('loginMfa.totpLabel') : t('loginMfa.recoveryLabel') }}
             </label>
-            <input
+            <UiInput
                 id="mfa-code"
                 v-model="code"
                 :inputmode="method === 'totp' ? 'numeric' : 'text'"

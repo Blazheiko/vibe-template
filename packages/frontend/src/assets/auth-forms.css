@@ -1,11 +1,16 @@
 /* The forms of the auth modals (login, forgot password, registration): shared by the components
    in components/auth/ and so not scoped. Every rule is under `.auth-modal`, the root class of the
-   modal, so nothing outside it is touched. */
+   modal, so nothing outside it is touched.
+
+   feat-299 (story 60): one hierarchy in every step. The main action is a filled `.auth-button`,
+   the second one is outlined in the palette (`.auth-button.secondary`), the social sign-ins are
+   neutral (SocialAuthButtons). The text fields are UiInput and have their look from it; the
+   checkboxes are native, in the accent. */
 .auth-modal .auth-description {
-    margin: 0 0 16px;
+    margin: 0 0 var(--space-4);
     color: var(--text-secondary);
-    font-size: calc(14px * var(--app-font-scale, 1));
-    line-height: 1.5;
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-base);
 }
 
 .auth-modal .auth-description-centered {
@@ -17,203 +22,84 @@
 .auth-modal .auth-choice-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin: 16px 0;
+    gap: var(--space-3);
+    margin: var(--space-4) 0;
 }
 
 .auth-modal .form-group {
-    margin-bottom: 14px;
+    margin-bottom: var(--space-4);
 }
 
-.auth-modal .form-group label {
+.auth-modal .form-group > label:not(.checkbox-container) {
     display: block;
-    margin-bottom: 6px;
-    font-weight: 500;
-    font-size: calc(13px * var(--app-font-scale, 1));
-    color: var(--text-color);
+    margin-bottom: var(--space-2);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-sm);
+    color: var(--text-primary);
 }
 
-.dark-theme .auth-modal .form-group label {
-    color: #e0e0e0;
-}
-
-.auth-modal input[type='email'],
-.auth-modal input[type='password'],
-.auth-modal input[type='text'],
-.auth-modal input[type='tel'] {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--border-color, #ddd);
-    border-radius: 8px;
-    font-size: calc(14px * var(--app-font-scale, 1));
-    transition: all 0.2s ease;
-    background-color: white;
-    color: var(--text-color);
-    outline: none;
-    box-sizing: border-box;
-    background-repeat: no-repeat;
-    background-position: 12px center;
-    background-size: 18px 18px;
-}
-
-.auth-modal input[type='email'],
-.auth-modal #login-identifier {
-    padding-left: 40px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z'/%3E%3Cpolyline points='22,6 12,13 2,6'/%3E%3C/svg%3E");
-}
-
-.auth-modal input[type='password'] {
-    padding-left: 40px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='11' width='18' height='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E");
-}
-
-.auth-modal input[type='tel'] {
-    padding-left: 40px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E");
-}
-
-.auth-modal input[id$='-name'] {
-    padding-left: 40px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E");
-}
-
-.auth-modal input[type='email']:focus,
-.auth-modal input[type='password']:focus,
-.auth-modal input[type='text']:focus,
-.auth-modal input[type='tel']:focus {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 2px var(--accent-medium);
-}
-
-.dark-theme .auth-modal input[type='email'],
-.dark-theme .auth-modal input[type='password'],
-.dark-theme .auth-modal input[type='text'],
-.dark-theme .auth-modal input[type='tel'] {
-    background-color: #2a2a2a;
-    border-color: #444;
-    color: #e0e0e0;
-}
-
-.dark-theme .auth-modal input:-webkit-autofill,
-.dark-theme .auth-modal input:-webkit-autofill:hover,
-.dark-theme .auth-modal input:-webkit-autofill:focus,
-.dark-theme .auth-modal input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 30px #2a2a2a inset !important;
-    -webkit-text-fill-color: #e0e0e0 !important;
-    caret-color: #e0e0e0;
-    transition: background-color 5000s ease-in-out 0s;
-}
-
-.auth-modal input:-webkit-autofill,
-.auth-modal input:-webkit-autofill:hover,
-.auth-modal input:-webkit-autofill:focus,
-.auth-modal input:-webkit-autofill:active {
-    transition: background-color 5000s ease-in-out 0s;
-}
-
+/* The field errors and the error of the step. Dark mode needs a lighter red than
+   --danger-color to be read on the dark surface. */
 .auth-modal .error-message {
-    color: #dc3545;
-    font-size: calc(13px * var(--app-font-scale, 1));
-    margin-top: 6px;
+    color: var(--danger-text);
+    font-size: var(--font-size-sm);
+    margin-top: var(--space-2);
     margin-bottom: 0;
 }
 
 .auth-modal .form-error {
-    background-color: rgba(220, 53, 69, 0.1);
-    color: #dc3545;
-    padding: 12px;
-    border-radius: 8px;
-    margin-bottom: 16px;
-    font-size: calc(14px * var(--app-font-scale, 1));
-    font-weight: 500;
+    background-color: var(--danger-bg);
+    color: var(--danger-text);
+    padding: var(--space-3);
+    border-radius: var(--radius-control);
+    margin-top: 0;
+    margin-bottom: var(--space-4);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
 }
 
+.dark-theme .auth-modal .error-message,
 .dark-theme .auth-modal .form-error {
-    background-color: rgba(220, 53, 69, 0.2);
-    color: #ff6b6b;
+    color: #ff8a8a;
 }
 
 .auth-modal .form-options {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 16px;
-    gap: 12px;
+    margin-bottom: var(--space-4);
+    gap: var(--space-3);
     flex-wrap: wrap;
 }
 
 .auth-modal .checkbox-container {
     display: flex;
     align-items: center;
-    position: relative;
-    padding-left: 30px;
+    gap: var(--space-2);
     cursor: pointer;
-    font-size: calc(14px * var(--app-font-scale, 1));
-    color: var(--text-color);
+    font-size: var(--font-size-base);
+    color: var(--text-primary);
     user-select: none;
-    line-height: 20px;
-    min-height: 20px;
 }
 
 .auth-modal .checkbox-container input {
-    position: absolute;
-    opacity: 0;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--accent-color);
     cursor: pointer;
-    height: 0;
-    width: 0;
 }
 
-.auth-modal .checkmark {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 20px;
-    width: 20px;
-    background-color: #f8f9fa;
-    border: 1px solid var(--border-color, #ddd);
-    border-radius: 4px;
-    box-sizing: border-box;
-}
-
-.dark-theme .auth-modal .checkmark {
-    background-color: #2a2a2a;
-    border-color: #444;
-}
-
-.auth-modal .checkbox-container:hover input ~ .checkmark {
-    background-color: #e9ecef;
-}
-
-.auth-modal .checkbox-container input:checked ~ .checkmark {
-    background-color: var(--primary-color);
-    border-color: var(--primary-color);
-}
-
-.auth-modal .checkmark:after {
-    content: '';
-    position: absolute;
-    display: none;
-}
-
-.auth-modal .checkbox-container input:checked ~ .checkmark:after {
-    display: block;
-}
-
-.auth-modal .checkbox-container .checkmark:after {
-    left: 7px;
-    top: 3px;
-    width: 5px;
-    height: 10px;
-    border: solid white;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
+.auth-modal .checkbox-container input:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 .auth-modal .forgot-password {
     color: var(--accent-text);
-    font-size: calc(14px * var(--app-font-scale, 1));
+    font-size: var(--font-size-base);
     text-decoration: none;
-    transition: all 0.2s ease;
 }
 
 .auth-modal .forgot-password:hover {
@@ -221,92 +107,86 @@
 }
 
 .auth-modal .terms-agreement {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-4);
 }
 
 .auth-modal .terms-agreement.has-error .checkbox-container {
-    color: var(--danger-color, #b83232);
+    color: var(--danger-text);
 }
 
-.auth-modal .terms-agreement.has-error .checkmark {
-    border-color: var(--danger-color, #b83232);
+.dark-theme .auth-modal .terms-agreement.has-error .checkbox-container {
+    color: #ff8a8a;
 }
 
+/* The main action: filled in the accent, the tallest button of the modal. */
 .auth-modal .auth-button {
-    width: 100%;
-    padding: 11px 14px;
-    background-color: var(--primary-color);
-    color: var(--on-accent);
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    font-size: calc(15px * var(--app-font-scale, 1));
-    font-weight: 500;
-    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     display: flex;
     align-items: center;
     justify-content: center;
-    line-height: 1.2;
-}
-
-.auth-modal .auth-button:hover {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-4);
     background-color: var(--accent-color);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+    color: var(--on-accent);
+    border: 1px solid var(--accent-color);
+    border-radius: var(--radius-control);
+    cursor: pointer;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
+    transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard);
 }
 
-.auth-modal .auth-button:active {
-    transform: translateY(1px) scale(0.98);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+.auth-modal .auth-button:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.auth-modal .auth-button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 .auth-modal .auth-button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-    transform: none;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.auth-modal .auth-button:disabled:hover {
-    transform: none;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 /* feat-293: two buttons in a row do not touch; in the choice grid its gap spaces them. */
 .auth-modal .auth-button + .auth-button {
-    margin-top: 10px;
+    margin-top: var(--space-3);
 }
 
 .auth-modal .auth-choice-grid > .auth-button + .auth-button {
     margin-top: 0;
 }
 
-/* feat-293: the second action is outlined in the palette, not grey. */
+/* The second action: outlined in the palette, text --accent-text (feat-305). */
 .auth-modal .auth-button.secondary {
     background-color: transparent;
-    border: 1px solid var(--accent-color);
+    border-color: var(--accent-color);
     color: var(--accent-text);
-    box-shadow: none;
+    font-weight: var(--font-weight-medium);
 }
 
-.auth-modal .auth-button.secondary:hover {
+.auth-modal .auth-button.secondary:hover:not(:disabled) {
     background-color: var(--accent-light);
-    box-shadow: none;
+    border-color: var(--accent-color);
 }
 
 .auth-modal .auth-switch {
-    margin-top: 14px;
+    margin-top: var(--space-4);
     text-align: center;
-    color: var(--text-secondary, #6c757d);
-    font-size: calc(13px * var(--app-font-scale, 1));
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
 }
 
 .auth-modal .auth-switch a {
     color: var(--accent-text);
     text-decoration: none;
-    font-weight: 500;
-    transition: all 0.2s ease;
+    font-weight: var(--font-weight-medium);
     cursor: pointer;
 }
 
@@ -315,32 +195,16 @@
 }
 
 .auth-modal .callout {
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 16px;
-    font-size: 14px;
-    line-height: 1.5;
+    border-radius: var(--radius-control);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-4);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-base);
 }
 
 .auth-modal .callout--info {
     background: var(--accent-light);
-    color: var(--text-color);
-}
-
-@media (max-width: 768px) {
-    .auth-modal .form-group {
-        margin-bottom: 14px;
-    }
-
-    .auth-modal .auth-button {
-        padding: 12px;
-        font-size: calc(15px * var(--app-font-scale, 1));
-    }
-
-    .auth-modal .auth-switch {
-        margin-top: 16px;
-        font-size: calc(13px * var(--app-font-scale, 1));
-    }
+    color: var(--text-primary);
 }
 
 @media (max-width: 640px) {
