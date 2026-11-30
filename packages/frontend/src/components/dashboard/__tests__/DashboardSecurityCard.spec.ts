@@ -179,11 +179,23 @@ describe('DashboardSecurityCard', () => {
         expect(byId(wrapper, 'mfa-error').exists()).toBe(true)
     })
 
-    it('no status is left once both parts have loaded', async () => {
+    // feat-306 review: a live region added together with its text is often not announced; the
+    // region stays and only its text changes.
+    it('keeps its one status region once both parts have loaded, empty', async () => {
+        account.listSessions.mockReturnValue(new Promise(() => {}))
         const wrapper = mountCard()
+        const before = wrapper.get('[role="status"]').element
         await flushPromises()
-        expect(wrapper.find('[role="status"]').exists()).toBe(false)
-        expect(wrapper.find('[aria-busy="true"]').exists()).toBe(false)
+        expect(wrapper.get('[role="status"]').element).toBe(before) // still loading the sessions
+
+        account.listSessions.mockResolvedValue(sessions(3))
+        const loaded = mountCard()
+        const region = loaded.get('[role="status"]').element
+        await flushPromises()
+        expect(loaded.findAll('[role="status"]')).toHaveLength(1)
+        expect(loaded.get('[role="status"]').element).toBe(region)
+        expect(loaded.get('[role="status"]').text()).toBe('')
+        expect(loaded.find('[aria-busy="true"]').exists()).toBe(false)
     })
 
     // feat-306: an answer with an error is a failure whatever its body says.

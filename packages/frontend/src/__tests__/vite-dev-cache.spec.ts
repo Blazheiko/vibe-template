@@ -7,13 +7,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // nor parse styles.css again for every index.html; it caches both and drops a cache when the dev
 // server's watcher sees a change of a file it was made from.
 
-const palette = vi.hoisted(() => ({ reads: 0 }))
+const palette = vi.hoisted(() => ({ reads: 0, missing: false }))
 vi.mock('../../vite.palette', async (importOriginal) => {
     const original = await importOriginal<typeof import('../../vite.palette')>()
     return {
         ...original,
         readPalettes: (...args: Parameters<typeof original.readPalettes>) => {
             palette.reads += 1
+            // styles.css between the unlink and the add of an editor that replaces the file.
+            if (palette.missing) {
+                throw Object.assign(new Error('ENOENT: no such file, open styles.css'), {
+                    code: 'ENOENT',
+                })
+            }
             return original.readPalettes(...args)
         },
     }
@@ -67,6 +73,7 @@ type Hooks = Record<string, (...args: unknown[]) => unknown>
 
 afterEach(() => {
     palette.reads = 0
+    palette.missing = false
 })
 
 describe('/theme-boot.js in dev', () => {
@@ -137,8 +144,15 @@ describe('index.html colours in dev', () => {
         expect(palette.reads).toBe(2)
 
         // feat-306: an editor that saves by replacing the file reports unlink + add, not change.
+        // A page loaded in between keeps the last colours read; the add reads the new file.
         dev.watcher.emit('unlink', STYLES)
-        render()
+        palette.missing = true
+        expect(render()).toBe('<html data-theme="ocean">')
         expect(palette.reads).toBe(3)
+        palette.missing = false
+        dev.watcher.emit('add', STYLES)
+        render()
+        render()
+        expect(palette.reads).toBe(4)
     })
 })

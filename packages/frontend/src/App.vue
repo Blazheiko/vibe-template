@@ -3,7 +3,7 @@
 import { onMounted, ref, computed, onBeforeUnmount, watch, defineAsyncComponent } from 'vue'
 import { takePostSignInTarget } from '@/utils/post-sign-in-target'
 import { isPublicAddress, normalizeRoutePath } from '@/utils/route-path'
-import { isSignInPage, resolveSignedInTarget } from '@/utils/navigation-target'
+import { isSignInPage, resolveSignedInTarget, signedInHome } from '@/utils/navigation-target'
 import { useI18n } from 'vue-i18n'
 import { usePushStore } from '@/stores/push'
 import { useStateStore } from '@/stores/state'
@@ -164,12 +164,7 @@ const initializeApp = async () => {
             userStore.setRecovery(data.recovery ?? null)
             if (data.recovery !== undefined) {
                 // Р13: whatever the address says, the recovery wizard of the account page.
-                const target = resolveSignedInTarget({
-                    redirectQuery: undefined,
-                    storedOAuthTarget: null,
-                    recovery: true,
-                    kind: 'start',
-                })
+                const target = signedInHome(true)
                 if (normalizeRoutePath(routePath) !== target) void router.push(target)
                 return null
             }

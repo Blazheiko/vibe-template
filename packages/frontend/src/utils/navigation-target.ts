@@ -15,6 +15,14 @@ export const SIGNED_IN_HOME = '/dashboard'
 const ACCOUNT_PAGE = '/account'
 
 /**
+ * feat-306: the home of a session, where the header's logo leads and where a recovery session
+ * starts whatever the address: the account page for a recovery session (the only page it may
+ * open), `SIGNED_IN_HOME` otherwise.
+ */
+export const signedInHome = (recovery: boolean): string =>
+    recovery ? ACCOUNT_PAGE : SIGNED_IN_HOME
+
+/**
  * How the session came to be: a form sign-in (`form`), a start with a valid session on a sign-in
  * page, the return of an OAuth sign-in (`/?oauth=success`) included (`start`), or the
  * confirmation of an OAuth link (`link`).
@@ -42,7 +50,7 @@ export function resolveSignedInTarget({
     recovery,
     kind,
 }: SignedInInput): string {
-    if (recovery) return ACCOUNT_PAGE
+    if (recovery) return signedInHome(true)
     const redirect = kind === 'link' ? null : safeRedirectTarget(redirectQuery)
     const stored = kind === 'form' ? null : safeRedirectTarget(storedOAuthTarget)
     return redirect ?? stored ?? SIGNED_IN_HOME

@@ -62,10 +62,15 @@ const isInitialized = ref(false)
 const socketGeneration = ref(0)
 /**
  * Whether a socket of this session has been open (feat-306, Р10): the header shows "Offline" and
- * "Reconnecting…" only then. Unlike socketGeneration it goes back to false on a sign-out, so the
- * first connect after signing in again is not a reconnect.
+ * "Reconnecting…" only then. Unlike socketGeneration it goes back to false on a sign-out, and at
+ * the next open after a stop, so the first connect after signing in again is not a reconnect.
  */
 const hasOpenedInSession = ref(false)
+/**
+ * The socket was stopped (stopSocket: a 4000-4099 code, a refused token refresh, a sign-out). It
+ * is not reopened within that session, so the next websocketOpen() starts a new one (feat-306).
+ */
+let socketStopped = false
 // Mutable array passed to vueuse by reference — mutate before reconnecting so
 // the next WebSocket is constructed with the updated Sec-WebSocket-Protocol value.
 const wsProtocols: string[] = ['', 'app-web']
@@ -451,6 +456,7 @@ const stopSocket = (): void => {
 
     // Reset state
     isInitialized.value = false
+    socketStopped = true
 
     // Clear all pending API requests
     resetApiResolve()
@@ -498,6 +504,11 @@ const websocketOpen = (url: string, token: string) => {
     clearReconnectTimeout()
     // A socket with a fresh token replaces whatever refresh was held back.
     refreshDeferred = false
+    // After a stop, this is a new session (signing in again): its first connect is no reconnect.
+    if (socketStopped) {
+        socketStopped = false
+        hasOpenedInSession.value = false
+    }
 
     // A live socket is about to be replaced (a token refresh over an open connection):
     // vueuse closes it inside open(), and its close event arrives after the new one exists.

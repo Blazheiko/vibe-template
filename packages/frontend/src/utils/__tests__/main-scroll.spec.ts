@@ -7,6 +7,7 @@ import {
     createMainScroll,
     listenUserScroll,
     MAIN_SCROLL_RESTORE_WAIT_MS,
+    watchContentOf,
 } from '../main-scroll'
 import { scrollToHash as realScrollToHash } from '../scroll-to-hash'
 
@@ -294,17 +295,39 @@ describe('listenUserScroll', () => {
         expect(onUser).toHaveBeenCalledTimes(2)
     })
 
-    // feat-306: dragging the scrollbar starts with a pointerdown on the container itself.
+    // feat-306: dragging the scrollbar starts with a pointerdown on the container itself, outside
+    // its client area (the padding and an empty area are inside it: a click there is a click).
     it('a pointerdown on the scrollbar is the user scrolling, one on the content is not', () => {
         const { onUser, stop } = setup()
-        const main = document.querySelector('.app-main')
-        main?.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+        const main = at('inside').parentElement
+        if (main === null) throw new Error('no .app-main')
+        // A 400×300 box at (100, 50), 1 px border, a 15 px scrollbar on the right and at the
+        // bottom: the client area is x 101…485, y 51…335.
+        main.getBoundingClientRect = () => new DOMRect(100, 50, 400, 300)
+        for (const [name, value] of [
+            ['clientLeft', 1],
+            ['clientTop', 1],
+            ['clientWidth', 384],
+            ['clientHeight', 284],
+        ] as const) {
+            Object.defineProperty(main, name, { configurable: true, value })
+        }
+        const press = (target: Element, clientX: number, clientY: number): void => {
+            target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX, clientY }))
+        }
+
+        press(main, 490, 120) // the vertical scrollbar
         expect(onUser).toHaveBeenCalledTimes(1)
-        at('inside').dispatchEvent(new Event('pointerdown', { bubbles: true }))
-        expect(onUser).toHaveBeenCalledTimes(1)
+        press(main, 200, 340) // the horizontal one
+        expect(onUser).toHaveBeenCalledTimes(2)
+        press(main, 110, 60) // the padding, or an empty area under the page
+        press(main, 480, 330)
+        expect(onUser).toHaveBeenCalledTimes(2)
+        press(at('inside'), 490, 120) // the content
+        expect(onUser).toHaveBeenCalledTimes(2)
         stop()
-        main?.dispatchEvent(new Event('pointerdown', { bubbles: true }))
-        expect(onUser).toHaveBeenCalledTimes(1)
+        press(main, 490, 120)
+        expect(onUser).toHaveBeenCalledTimes(2)
     })
 
     it('a scroll key is the user scrolling, other keys and keys in a field are not', () => {
@@ -317,6 +340,115 @@ describe('listenUserScroll', () => {
         at('field').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
         expect(onUser).toHaveBeenCalledTimes(7)
         stop()
+    })
+})
+
+// feat-306: what the wait for a position watches in the router. The page in `.app-main` can be a
+// `v-if` (a comment node at first), can be swapped for another root, or can keep a fixed height
+// while its content overflows it: what counts is how far the container can scroll.
+describe('watchContentOf', () => {
+    /** A ResizeObserver stand-in: `resize()` reports a new size of every watched element. */
+    const observers = new Set<FakeResizeObserver>()
+    const observed = new Set<Element>()
+    class FakeResizeObserver {
+        readonly targets = new Set<Element>()
+        constructor(readonly callback: () => void) {
+            observers.add(this)
+        }
+        observe(target: Element): void {
+            this.targets.add(target)
+            observed.add(target)
+        }
+        unobserve(target: Element): void {
+            this.targets.delete(target)
+            observed.delete(target)
+        }
+        disconnect(): void {
+            for (const target of this.targets) observed.delete(target)
+            this.targets.clear()
+        }
+    }
+    const resize = (): void => {
+        for (const observer of observers) if (observer.targets.size > 0) observer.callback()
+    }
+    /** Lets the MutationObserver deliver (a microtask). */
+    const mutations = async (): Promise<void> => {
+        await Promise.resolve()
+    }
+
+    let scrollHeight = 500
+    const setup = () => {
+        document.body.innerHTML = '<main class="app-main"><!--v-if--></main>'
+        const main = document.querySelector<HTMLElement>('.app-main')
+        if (main === null) throw new Error('no .app-main')
+        scrollHeight = 500
+        Object.defineProperty(main, 'scrollHeight', { configurable: true, get: () => scrollHeight })
+        Object.defineProperty(main, 'clientHeight', { configurable: true, value: 500 })
+        const callback = vi.fn()
+        const stop = watchContentOf(main, callback)
+        return { main, callback, stop }
+    }
+
+    beforeEach(() => {
+        vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+        observed.clear()
+        observers.clear()
+    })
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('sees a v-if root appear with its content', async () => {
+        const { main, callback, stop } = setup()
+        const page = document.createElement('section')
+        main.append(page)
+        scrollHeight = 1500
+        await mutations()
+        expect(callback).toHaveBeenCalledTimes(1)
+        expect(observed.has(page)).toBe(true)
+        stop()
+    })
+
+    it('watches the size of a root that replaced the first one', async () => {
+        const { main, callback, stop } = setup()
+        const first = document.createElement('section')
+        main.append(first)
+        await mutations()
+        const second = document.createElement('section')
+        first.replaceWith(second)
+        await mutations()
+        expect(observed.has(second)).toBe(true)
+        expect(observed.has(first)).toBe(false)
+        expect(callback).not.toHaveBeenCalled()
+        scrollHeight = 2000 // the new root grows (an image, a font): no DOM change
+        resize()
+        expect(callback).toHaveBeenCalledTimes(1)
+        stop()
+    })
+
+    it('sees content added deep inside a root of fixed height', async () => {
+        const { main, callback, stop } = setup()
+        main.innerHTML = '<section style="height: 100px"><ul></ul></section>'
+        await mutations()
+        expect(callback).not.toHaveBeenCalled() // the container cannot scroll further yet
+        main.querySelector('ul')?.append(document.createElement('li'))
+        scrollHeight = 900
+        await mutations()
+        expect(callback).toHaveBeenCalledTimes(1)
+        stop()
+    })
+
+    it('stops watching when stopped', async () => {
+        const { main, callback, stop } = setup()
+        main.append(document.createElement('section'))
+        await mutations()
+        stop()
+        expect(observed.size).toBe(0)
+        main.append(document.createElement('section'))
+        scrollHeight = 1500
+        await mutations()
+        resize()
+        expect(callback).not.toHaveBeenCalled()
     })
 })
 

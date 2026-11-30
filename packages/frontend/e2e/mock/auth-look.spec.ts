@@ -151,3 +151,28 @@ test.describe('sign-in page, reduced motion', () => {
         await expect(logo.locator('.cursor')).toHaveCSS('animation-name', 'none')
     })
 })
+
+// feat-306: a pressed button "squeezes" only when the system does not ask for less motion. The
+// cascade is what counts here: a `transform: none` that a later rule overrides would pass a
+// test of styles.css alone.
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    test.describe(`a pressed button, reduced motion: ${reducedMotion}`, () => {
+        test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 }, reducedMotion })
+
+        test('squeezes only without reduced motion', async ({ page, api }) => {
+            api.ignoreOtherRequests()
+            await page.goto('/')
+            const button = page.getByTestId('login-card').getByRole('button', {
+                name: 'Create Account',
+            })
+            await button.hover()
+            await page.mouse.down()
+            // Retried: past the 0.1 s transition when there is one.
+            await expect(button).toHaveCSS(
+                'transform',
+                reducedMotion === 'reduce' ? 'none' : /^matrix\(0\.97, 0, 0, 0\.97/,
+            )
+            await page.mouse.up()
+        })
+    })
+}

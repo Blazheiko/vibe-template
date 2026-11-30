@@ -90,10 +90,24 @@ describe('design tokens (Р9)', () => {
         const reduced = declarationsOf(mediaBody('prefers-reduced-motion: reduce'), ':root')
         expect(reduced['--duration-fast']).toBe('0ms')
         expect(reduced['--duration-base']).toBe('0ms')
-        // feat-306: and no press "squeeze" of a button.
-        expect(mediaBody('prefers-reduced-motion: reduce')).toMatch(
-            /button:active\s*\{\s*transform:\s*none;/,
-        )
+    })
+
+    it('squeezes a pressed button only when the system does not ask for less motion', () => {
+        // feat-306: a `transform: none` under `reduce` loses to a later top-level
+        // `button:active` of the same specificity, so the squeeze itself must sit under
+        // `no-preference` and nowhere else.
+        const transformsOf = (source: string): string[] =>
+            [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+                .filter((rule) => rule[1].split(',').some((part) => /:active\b/.test(part)))
+                .filter(
+                    (rule) => rule[1].includes('button') && /(^|[;\s])transform\s*:/.test(rule[2]),
+                )
+                .map((rule) => rule[1].trim())
+
+        expect(transformsOf(css.replace(MEDIA, ''))).toEqual([])
+        expect(transformsOf(mediaBody('prefers-reduced-motion: no-preference'))).toEqual([
+            'button:active',
+        ])
     })
 
     it('keeps no px font size scaled by hand in the global styles', () => {

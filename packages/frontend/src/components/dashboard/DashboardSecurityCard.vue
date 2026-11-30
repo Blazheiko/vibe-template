@@ -76,9 +76,11 @@ onMounted(() => {
         <template #icon><UiIcon name="shield" :size="22" /></template>
 
         <div class="security-card">
-            <span v-if="loading" class="visually-hidden" role="status">
-                {{ t('dashboard.security.loading') }}
-            </span>
+            <!-- feat-306: the live region stays; only its text changes (one added together with
+                 its text is often not announced). -->
+            <span class="visually-hidden" role="status">{{
+                loading ? t('dashboard.security.loading') : ''
+            }}</span>
             <div
                 v-if="sessions.state === 'loading'"
                 class="security-card__loading"

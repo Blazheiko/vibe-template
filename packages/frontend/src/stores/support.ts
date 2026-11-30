@@ -22,6 +22,13 @@ export const useSupportStore = defineStore('support', () => {
     // is not one (two messages within a millisecond), and the id is what takes one back.
     let localMessageCounter = 0
     const nextLocalId = (): string => `local-${String(++localMessageCounter)}`
+    // feat-306: the messages added here whose send has not been answered yet, each with what
+    // settles when it is. A history read replaces the list: it first waits for the sends already
+    // on their way (the server has the message then, or never will), and it keeps the messages
+    // added while it is in flight (they are sent after it: `whenHistoryLoaded`).
+    const unsent = new Map<string, { settled: Promise<void>; settle: () => void }>()
+    // The history read in flight, if any.
+    let historyLoad: Promise<void> | null = null
 
     function markHistoryLoaded(): void {
         historyResource.state.isLoaded = true
@@ -30,9 +37,20 @@ export const useSupportStore = defineStore('support', () => {
     }
 
     async function runHistoryLoad(force: boolean): Promise<void> {
+        const load = readHistory(force)
+        historyLoad = load
+        try {
+            await load
+        } finally {
+            if (historyLoad === load) historyLoad = null
+        }
+    }
+
+    async function readHistory(force: boolean): Promise<void> {
         try {
             isLoadingHistory.value = true
             error.value = null
+            await Promise.all([...unsent.values()].map((send) => send.settled))
             await historyResource.ensureLoaded(
                 async ({ signal, isAborted }) => {
                     const history = await supportApi.getChatHistory({ signal })
@@ -41,7 +59,10 @@ export const useSupportStore = defineStore('support', () => {
                     }
                     // A failed read is not an empty conversation: keep what is shown.
                     if (history === null) throw new Error('Failed to load history')
-                    messages.value = history.messages
+                    messages.value = [
+                        ...history.messages,
+                        ...messages.value.filter((m) => unsent.has(m.id)),
+                    ]
                     hasMoreHistory.value = history.hasMore
                 },
                 { force },
@@ -57,6 +78,11 @@ export const useSupportStore = defineStore('support', () => {
         } finally {
             isLoadingHistory.value = false
         }
+    }
+
+    /** Resolves when no history read is in flight (at once when none is). */
+    async function whenHistoryLoaded(): Promise<void> {
+        while (historyLoad !== null) await historyLoad
     }
 
     async function loadHistory(): Promise<void> {
@@ -146,9 +172,17 @@ export const useSupportStore = defineStore('support', () => {
         historyResource.markStale()
     }
 
-    /** Adds the message optimistically; the returned id takes it back (`removeMessage`). */
+    /**
+     * Adds the message optimistically; the returned id takes it back (`removeMessage`), or
+     * `settleMessage` tells that its send was answered. Until then a history read keeps it.
+     */
     function addUserMessage(text: string): string {
         const id = nextLocalId()
+        let settle!: () => void
+        const settled = new Promise<void>((resolve) => {
+            settle = resolve
+        })
+        unsent.set(id, { settled, settle })
         messages.value.push({
             id,
             role: 'user',
@@ -165,8 +199,20 @@ export const useSupportStore = defineStore('support', () => {
      * the greeting may have completed after it and before the refusal arrived.
      */
     function removeMessage(id: string): void {
+        settleMessage(id)
         const index = messages.value.findIndex((m) => m.id === id)
         if (index !== -1) messages.value.splice(index, 1)
+    }
+
+    /** The send of a message added here was answered (accepted, or no answer will come). */
+    function settleMessage(id: string): void {
+        unsent.get(id)?.settle()
+        unsent.delete(id)
+    }
+
+    /** Whether the message was added here and its send is not answered yet. */
+    function isUnsent(id: string): boolean {
+        return unsent.has(id)
     }
 
     function setLoading(val: boolean): void {
@@ -186,6 +232,7 @@ export const useSupportStore = defineStore('support', () => {
         streamingContent.value = ''
         isStreaming.value = false
         error.value = null
+        for (const id of [...unsent.keys()]) settleMessage(id)
         historyResource.reset()
     }
 
@@ -200,6 +247,7 @@ export const useSupportStore = defineStore('support', () => {
         error,
         historyResource: historyResource.state,
         loadHistory,
+        whenHistoryLoaded,
         ensureSupportHistoryLoaded,
         loadEarlier,
         clearHistory,
@@ -208,6 +256,8 @@ export const useSupportStore = defineStore('support', () => {
         abandonStreaming,
         addUserMessage,
         removeMessage,
+        settleMessage,
+        isUnsent,
         setLoading,
         setError,
         reset,
