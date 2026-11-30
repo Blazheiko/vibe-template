@@ -113,16 +113,17 @@ Other options: stop the local server or set a different `PGSQL_PORT` in `.env` (
 
 ## Documentation and build
 
-| Target            | pnpm script       | What it does                                                         |
-| ----------------- | ----------------- | -------------------------------------------------------------------- |
-| `docs-dev`        | `docs:dev`        | VitePress dev server                                                 |
-| `docs-build`      | `docs:build`      | site build                                                           |
-| `docs-preview`    | `docs:preview`    | preview of the built site                                            |
-| `docs-verify`     | `docs:verify`     | build check: links, anchors, key pages                               |
-| `build`           | `build`           | build of all packages                                                |
-| `build-landing`   | `build:landing`   | builds the [landing page](/en/landing/) into `packages/landing/dist` |
-| `preview-landing` | `preview:landing` | serves the built landing on `http://localhost:4174`                  |
-| `clean`           | `clean`           | removes build artifacts and `node_modules`                           |
+| Target            | pnpm script                    | What it does                                                                                                                                                                                  |
+| ----------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs-dev`        | `docs:dev`                     | VitePress dev server                                                                                                                                                                          |
+| `docs-build`      | `docs:build`                   | site build                                                                                                                                                                                    |
+| `docs-preview`    | `docs:preview`                 | preview of the built site                                                                                                                                                                     |
+| `docs-verify`     | `docs:verify`                  | build check: links, anchors, key pages                                                                                                                                                        |
+| `build`           | `build`                        | build of all packages                                                                                                                                                                         |
+| `build-landing`   | `build:landing`                | builds the [landing page](/en/landing/) into `packages/landing/dist`                                                                                                                          |
+| `preview-landing` | `preview:landing`              | serves the built landing on `http://localhost:4174`                                                                                                                                           |
+| `pwa-images`      | `frontend generate:pwa-images` | renders the PWA PNG icons, the notification badge and the splash screens from their SVG sources in `packages/frontend/public/`; run it after changing the default palette and commit the PNGs |
+| `clean`           | `clean`                        | removes build artifacts and `node_modules`                                                                                                                                                    |
 
 ## Windows
 

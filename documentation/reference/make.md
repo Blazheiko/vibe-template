@@ -113,16 +113,17 @@ make services-up ARGS="redis s3 mailpit"   # pnpm services:up redis s3 mailpit
 
 ## Документація і збірка
 
-| Ціль              | pnpm-скрипт       | Що робить                                              |
-| ----------------- | ----------------- | ------------------------------------------------------ |
-| `docs-dev`        | `docs:dev`        | dev-сервер VitePress                                   |
-| `docs-build`      | `docs:build`      | збірка сайту                                           |
-| `docs-preview`    | `docs:preview`    | перегляд зібраного сайту                               |
-| `docs-verify`     | `docs:verify`     | перевірка збірки: посилання, якорі, ключові сторінки   |
-| `build`           | `build`           | збірка всіх пакетів                                    |
-| `build-landing`   | `build:landing`   | збірка [лендінгу](/landing/) у `packages/landing/dist` |
-| `preview-landing` | `preview:landing` | віддає зібраний лендінг на `http://localhost:4174`     |
-| `clean`           | `clean`           | видаляє артефакти збірки й `node_modules`              |
+| Ціль              | pnpm-скрипт                    | Що робить                                                                                                                                                                  |
+| ----------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs-dev`        | `docs:dev`                     | dev-сервер VitePress                                                                                                                                                       |
+| `docs-build`      | `docs:build`                   | збірка сайту                                                                                                                                                               |
+| `docs-preview`    | `docs:preview`                 | перегляд зібраного сайту                                                                                                                                                   |
+| `docs-verify`     | `docs:verify`                  | перевірка збірки: посилання, якорі, ключові сторінки                                                                                                                       |
+| `build`           | `build`                        | збірка всіх пакетів                                                                                                                                                        |
+| `build-landing`   | `build:landing`                | збірка [лендінгу](/landing/) у `packages/landing/dist`                                                                                                                     |
+| `preview-landing` | `preview:landing`              | віддає зібраний лендінг на `http://localhost:4174`                                                                                                                         |
+| `pwa-images`      | `frontend generate:pwa-images` | рендерить PNG-іконки, бейдж сповіщень і splash-екрани PWA з їхніх SVG-джерел у `packages/frontend/public/`; запускайте після зміни палітри за замовчуванням і комітьте PNG |
+| `clean`           | `clean`                        | видаляє артефакти збірки й `node_modules`                                                                                                                                  |
 
 ## Windows
 
