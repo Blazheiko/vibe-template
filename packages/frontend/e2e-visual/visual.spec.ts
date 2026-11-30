@@ -18,6 +18,27 @@ const ADMIN_USERS = (['admin', 'kb_editor', 'user', 'support_operator'] as const
     }),
 )
 
+const AUDIT_EVENT = {
+    id: '1',
+    occurredAt: '2026-11-20T10:00:00.000000Z',
+    action: 'kb.article.updated',
+    group: 'kb',
+    actor: {
+        kind: 'user',
+        userId: '1',
+        name: 'Jane',
+        deleted: false,
+        role: 'admin',
+        proof: null,
+        source: null,
+    },
+    target: { type: 'kb_article', id: '9' },
+    targetUser: null,
+    requestId: '0f8fad5b-d9cb-469f-a165-708677289501',
+    changes: { title: { from: 'Before', to: 'After' } },
+    metadata: null,
+}
+
 const VIEWPORTS = {
     desktop: { width: 1280, height: 800 },
     phone: { width: 390, height: 844 },
@@ -44,6 +65,11 @@ async function prepare(page: Page, api: Api, signedIn: boolean): Promise<void> {
         total: ADMIN_USERS.length,
         nextCursor: null,
         hasMore: false,
+    })
+    await api.answer('admin/audit-events*', 200, {
+        status: 'success',
+        items: [AUDIT_EVENT],
+        nextCursor: null,
     })
 }
 

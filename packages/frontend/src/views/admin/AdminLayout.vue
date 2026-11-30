@@ -210,6 +210,30 @@ useAdminChannel(() => {
         padding: var(--space-4);
     }
 }
+
+/* feat-301: on a phone the sidebar is a strip of tabs above the page, which keeps its width. */
+@media (max-width: 767.98px) {
+    .admin-body {
+        flex-direction: column;
+    }
+
+    .admin-sidebar {
+        flex-direction: row;
+        flex-shrink: 0;
+        width: auto;
+        min-width: 0;
+        padding: var(--space-2) var(--space-3);
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .admin-sidebar__item {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+}
 </style>
 
 <style src="../../assets/admin.css"></style>

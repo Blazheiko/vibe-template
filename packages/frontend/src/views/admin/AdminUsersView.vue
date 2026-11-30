@@ -316,6 +316,21 @@ onMounted(() => {
     font-size: var(--font-size-base);
 }
 
+.admin-users__role-filter select {
+    min-height: 2.25rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-0);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.admin-users__role-filter select:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
 .cell-nowrap {
     white-space: nowrap;
 }
