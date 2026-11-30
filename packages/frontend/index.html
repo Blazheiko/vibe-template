@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="%THEME_NAME%">
     <head>
         <meta charset="UTF-8" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -32,10 +32,10 @@
         <meta name="twitter:description" content="%PRODUCT_DESCRIPTION%" />
         <meta name="twitter:image" content="/icons/icon_512x512.png" />
 
-        <!-- PWA and Theme Configuration: static OS/browser brand colors, not the in-app selectable theme. -->
+        <!-- PWA colours: the default palette of styles.css, filled in by vite.product.ts (feat-294). -->
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#4E7FA8" />
-        <meta name="theme-color" content="#3D6E97" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="%THEME_ACCENT%" />
+        <meta name="theme-color" content="%THEME_ACCENT_DEEP%" media="(prefers-color-scheme: dark)" />
 
         <!-- Apple-specific PWA meta tags -->
         <meta name="mobile-web-app-capable" content="yes" />
@@ -62,7 +62,7 @@
         />
 
         <!-- Windows-specific PWA meta tags -->
-        <meta name="msapplication-TileColor" content="#4E7FA8" />
+        <meta name="msapplication-TileColor" content="%THEME_ACCENT%" />
         <meta name="msapplication-config" content="/browserconfig.xml" />
 
         <!-- Fonts -->
