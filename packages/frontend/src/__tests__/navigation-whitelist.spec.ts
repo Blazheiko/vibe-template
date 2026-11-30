@@ -16,6 +16,8 @@ const ALLOWED: Record<string, string> = {
     'views/VerifyEmailView.vue': '"Open the account" after the email is confirmed',
     'components/MenuButton.vue': '"My account" in the menu',
     'views/DashboardView.vue': 'the account card and the email reminder',
+    'components/dashboard/DashboardSecurityCard.vue':
+        'feat-303: the security card opens the sessions and sign-in security sections',
     'components/account/SignInSecurity.vue': 'back to the account after a new sign-in',
     'components/account/PasskeyList.vue': 'back to the account after a new sign-in',
 }

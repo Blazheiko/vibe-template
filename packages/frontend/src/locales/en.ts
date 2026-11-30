@@ -227,6 +227,24 @@ export default {
         },
         support: { title: 'Support', text: 'Ask a question or chat with the assistant.' },
         admin: { title: 'Admin Panel' },
+        security: {
+            title: 'Security',
+            loading: 'Loading the security status…',
+            sessions: 'Active sessions',
+            atLeast: '{count}+',
+            totp: 'Authenticator app',
+            passkeys: 'Passkeys',
+            on: 'On',
+            off: 'Off',
+            none: 'None',
+            emptyTitle: 'No second factor yet',
+            emptyText:
+                'Add a passkey or an authenticator app so a password alone is not enough to sign in.',
+            emptyAction: 'Set up sign-in protection',
+            sessionsError: 'Could not load the sessions.',
+            mfaError: 'Could not load the sign-in protection.',
+            retry: 'Retry',
+        },
     },
 
     // feat-292: the install dialog for Safari. Safari's menu items as the localised Safari names them.

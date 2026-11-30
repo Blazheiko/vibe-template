@@ -237,6 +237,24 @@ const pl: typeof en = {
         },
         support: { title: 'Wsparcie', text: 'Zadaj pytanie lub napisz do asystenta.' },
         admin: { title: 'Panel administracyjny' },
+        security: {
+            title: 'Bezpieczeństwo',
+            loading: 'Wczytywanie stanu bezpieczeństwa…',
+            sessions: 'Aktywne sesje',
+            atLeast: '{count}+',
+            totp: 'Aplikacja uwierzytelniająca',
+            passkeys: 'Klucze dostępu',
+            on: 'Włączona',
+            off: 'Wyłączona',
+            none: 'Brak',
+            emptyTitle: 'Brak drugiego składnika',
+            emptyText:
+                'Dodaj klucz dostępu lub aplikację uwierzytelniającą, aby samo hasło nie wystarczało do logowania.',
+            emptyAction: 'Skonfiguruj ochronę logowania',
+            sessionsError: 'Nie udało się wczytać sesji.',
+            mfaError: 'Nie udało się wczytać ochrony logowania.',
+            retry: 'Ponów',
+        },
     },
 
     pwaInstall: {

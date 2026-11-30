@@ -1,0 +1,180 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import en from '@/locales/en'
+
+// feat-303 (Р13): the security card of the dashboard — the active sessions, the authenticator app
+// and the passkeys, each read from the account API with its own skeleton, error and retry.
+
+const account = vi.hoisted(() => ({ listSessions: vi.fn() }))
+const mfa = vi.hoisted(() => ({ status: vi.fn() }))
+vi.mock('@/utils/api', () => ({ accountApi: account, mfaApi: mfa }))
+
+const { default: DashboardSecurityCard } = await import('../DashboardSecurityCard.vue')
+
+const RouterLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
+
+const session = (id: string, current = false) => ({ id, current })
+
+const sessions = (count: number, nextCursor: string | null = null) => ({
+    data: {
+        status: 'success',
+        current: count > 0 ? session('s0', true) : null,
+        others: Array.from({ length: Math.max(count - 1, 0) }, (_, i) => session(`s${i + 1}`)),
+        nextCursor,
+    },
+    error: null,
+})
+
+const mfaStatus = (over: Record<string, unknown> = {}) => ({
+    data: {
+        status: 'success',
+        totp: { enabled: false, createdAt: null },
+        passkeys: 0,
+        recoveryCodesRemaining: 0,
+        recoveryContact: true,
+        stepUpProofs: ['password'],
+        recovery: null,
+        staffFactor: null,
+        ...over,
+    },
+    error: null,
+})
+
+const failure = (transportCode = 500) => ({
+    data: null,
+    error: { transportCode, clientCode: null, message: 'x' },
+})
+
+const mountCard = () =>
+    mount(DashboardSecurityCard, {
+        global: {
+            plugins: [createI18n({ legacy: false, locale: 'en', messages: { en } })],
+            stubs: { RouterLink },
+        },
+    })
+
+const byId = (wrapper: ReturnType<typeof mountCard>, id: string) =>
+    wrapper.find(`[data-testid="dashboard-security-${id}"]`)
+
+beforeEach(() => {
+    vi.clearAllMocks()
+    account.listSessions.mockResolvedValue(sessions(3))
+    mfa.status.mockResolvedValue(
+        mfaStatus({ totp: { enabled: true, createdAt: 'x' }, passkeys: 2 }),
+    )
+})
+
+describe('DashboardSecurityCard', () => {
+    it('shows skeletons in a busy region while the two requests are on the way', () => {
+        account.listSessions.mockReturnValue(new Promise(() => {}))
+        mfa.status.mockReturnValue(new Promise(() => {}))
+        const wrapper = mountCard()
+
+        const loading = wrapper.findAll('[aria-busy="true"]')
+        expect(loading).toHaveLength(2)
+        for (const region of loading) {
+            expect(region.attributes('role')).toBe('status')
+            expect(region.find('.ui-skeleton').exists()).toBe(true)
+        }
+        expect(wrapper.find('[data-testid="dashboard-card-security"] h2').text()).toBe('Security')
+    })
+
+    it('counts the active sessions and leads to the sessions section', async () => {
+        const wrapper = mountCard()
+        await flushPromises()
+
+        const row = byId(wrapper, 'sessions')
+        expect(row.text()).toContain('Active sessions')
+        expect(row.text()).toContain('3')
+        expect(row.attributes('href')).toBe('/account#sessions')
+        expect(account.listSessions).toHaveBeenCalledWith()
+    })
+
+    it('marks the count as "at least" when the sessions go on past the first page', async () => {
+        account.listSessions.mockResolvedValue(sessions(50, 'cursor'))
+        const wrapper = mountCard()
+        await flushPromises()
+        expect(byId(wrapper, 'sessions').text()).toContain('50+')
+    })
+
+    it('shows the authenticator app and the passkeys, leading to the security section', async () => {
+        const wrapper = mountCard()
+        await flushPromises()
+
+        const totp = byId(wrapper, 'totp')
+        expect(totp.text()).toContain('Authenticator app')
+        expect(totp.find('.ui-badge--success').text()).toBe('On')
+        expect(totp.attributes('href')).toBe('/account#security')
+
+        const passkeys = byId(wrapper, 'passkeys')
+        expect(passkeys.text()).toContain('Passkeys')
+        expect(passkeys.text()).toContain('2')
+        expect(passkeys.attributes('href')).toBe('/account#security')
+        expect(byId(wrapper, 'empty').exists()).toBe(false)
+    })
+
+    it('an app without passkeys: the app is on, the passkeys read "None"', async () => {
+        mfa.status.mockResolvedValue(mfaStatus({ totp: { enabled: true, createdAt: 'x' } }))
+        const wrapper = mountCard()
+        await flushPromises()
+        expect(byId(wrapper, 'totp').find('.ui-badge--success').text()).toBe('On')
+        expect(byId(wrapper, 'passkeys').find('.ui-badge--neutral').text()).toBe('None')
+    })
+
+    it('without a second factor: the empty state invites to set one up', async () => {
+        mfa.status.mockResolvedValue(mfaStatus())
+        const wrapper = mountCard()
+        await flushPromises()
+
+        const empty = byId(wrapper, 'empty')
+        expect(empty.find('h3').text()).toBe('No second factor yet')
+        expect(empty.get('a').attributes('href')).toBe('/account#security')
+        expect(byId(wrapper, 'totp').exists()).toBe(false)
+        expect(byId(wrapper, 'passkeys').exists()).toBe(false)
+        // The sessions stay.
+        expect(byId(wrapper, 'sessions').exists()).toBe(true)
+    })
+
+    it('a failed sessions request shows an error with a retry; the factors still show', async () => {
+        account.listSessions.mockResolvedValueOnce(failure())
+        const wrapper = mountCard()
+        await flushPromises()
+
+        const error = byId(wrapper, 'sessions-error')
+        expect(error.text()).toContain('Could not load the sessions.')
+        expect(byId(wrapper, 'sessions').exists()).toBe(false)
+        expect(byId(wrapper, 'totp').exists()).toBe(true)
+
+        await error.get('button').trigger('click')
+        await flushPromises()
+        expect(account.listSessions).toHaveBeenCalledTimes(2)
+        expect(byId(wrapper, 'sessions-error').exists()).toBe(false)
+        expect(byId(wrapper, 'sessions').text()).toContain('3')
+    })
+
+    it('a failed MFA request shows an error with a retry; the sessions still show', async () => {
+        mfa.status.mockResolvedValueOnce(failure(503))
+        const wrapper = mountCard()
+        await flushPromises()
+
+        const error = byId(wrapper, 'mfa-error')
+        expect(error.text()).toContain('Could not load the sign-in protection.')
+        expect(byId(wrapper, 'sessions').exists()).toBe(true)
+
+        await error.get('button').trigger('click')
+        await flushPromises()
+        expect(mfa.status).toHaveBeenCalledTimes(2)
+        expect(byId(wrapper, 'totp').exists()).toBe(true)
+    })
+
+    it('a request that throws is an error too, not an unhandled rejection', async () => {
+        account.listSessions.mockRejectedValueOnce(new Error('network'))
+        mfa.status.mockRejectedValueOnce(new Error('network'))
+        const wrapper = mountCard()
+        await flushPromises()
+        expect(byId(wrapper, 'sessions-error').exists()).toBe(true)
+        expect(byId(wrapper, 'mfa-error').exists()).toBe(true)
+    })
+})

@@ -2,11 +2,13 @@
 // feat-296 (Р13): the Dashboard — where a sign-in ends and the logo and the menu lead. The first
 // version shows only what the client already has (no requests of its own): the greeting, the
 // cards that lead to the sections, the unread count, the admin pages of a staff role and the
-// reminder to confirm the email. The security card (sessions, MFA, passkeys) is feat-303.
+// reminder to confirm the email. feat-303 adds the security card (sessions, MFA, passkeys): it
+// reads the account API itself and is not shown in a recovery session.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { isStaffRole } from 'shared/access'
+import DashboardSecurityCard from '@/components/dashboard/DashboardSecurityCard.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
@@ -30,6 +32,7 @@ const unread = computed(() => notifications.unreadCount)
 const adminPages = computed(() =>
     isStaffRole(user.value?.role) ? adminPagesFor(user.value?.role) : [],
 )
+const recovery = computed(() => userStore.recovery !== null)
 const emailToConfirm = computed(() =>
     user.value?.email && !user.value.emailVerified ? user.value.email : null,
 )
@@ -73,6 +76,8 @@ const emailToConfirm = computed(() =>
                 </template>
                 {{ t('dashboard.account.text') }}
             </UiCard>
+
+            <DashboardSecurityCard v-if="!recovery" />
 
             <UiCard interactive data-testid="dashboard-card-notifications">
                 <template #icon><UiIcon name="bell" :size="22" /></template>
