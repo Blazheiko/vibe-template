@@ -43,7 +43,10 @@ const maxId = (items: readonly NotificationItem[]): string | null => {
     return best === null ? null : String(best)
 }
 
-type Head = { items: readonly NotificationItem[]; next: EntityId | null }
+interface Head {
+    items: readonly NotificationItem[]
+    next: EntityId | null
+}
 
 /**
  * Whether the pages read from the top reach the loaded list: their oldest is at or below its
