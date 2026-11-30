@@ -185,7 +185,7 @@ describe('SupportView: the page', () => {
         await flushPromises()
         const h1 = wrapper.findAll('h1')
         expect(h1).toHaveLength(1)
-        expect(h1[0]!.text()).toBe('Support')
+        expect(h1[0].text()).toBe('Support')
         expect(wrapper.find('.ui-page-header button[title="Clear history"]').exists()).toBe(true)
     })
 

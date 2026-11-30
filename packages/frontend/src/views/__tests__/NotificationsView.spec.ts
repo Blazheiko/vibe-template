@@ -91,7 +91,7 @@ describe('NotificationsView', () => {
         const wrapper = render()
         const h1 = wrapper.findAll('h1')
         expect(h1).toHaveLength(1)
-        expect(h1[0]!.text()).toBe('Notifications')
+        expect(h1[0].text()).toBe('Notifications')
         expect(
             wrapper.get('.ui-page-header [data-testid="notifications-page-mark-all"]').text(),
         ).toBe('Mark all as read')
