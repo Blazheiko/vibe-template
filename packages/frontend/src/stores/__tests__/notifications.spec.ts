@@ -37,7 +37,7 @@ vi.mock('@/stores/user', () => ({
     }),
 }))
 
-const { useNotificationsStore, NOTIFICATIONS_REFRESH_COALESCE_MS } =
+const { useNotificationsStore, NOTIFICATIONS_REFRESH_COALESCE_MS, NOTIFICATIONS_GAP_PAGES } =
     await import('../notifications')
 const { useEventBus } = await import('@/utils/event-bus')
 
@@ -565,6 +565,59 @@ describe('notifications store', () => {
 
         expect(store.items.map((n) => n.id)).toEqual(['30', '28'])
         expect(store.next).toBeNull()
+    })
+
+    // Second review of feat-306 (spec US 6): a full page of new ones arrived while a notification
+    // of the second page was open. The first page does not reach the list: the pages after it are
+    // read until one does, and the loaded tail stays with its cursor.
+    it('a first page read again above a gap reads on until it reaches the list', async () => {
+        const ids = (from: number, to: number) =>
+            Array.from({ length: from - to + 1 }, (_, i) => item(String(from - i)))
+        const store = useNotificationsStore()
+        store.openList('page')
+        api.list.mockResolvedValueOnce(ok({ items: ids(100, 81), next: '81', unreadCount: 40 }))
+        await tick()
+        api.list.mockResolvedValueOnce(ok({ items: ids(80, 61), next: '61', unreadCount: 40 }))
+        await store.loadMore()
+
+        api.list.mockImplementation((query: { before?: string }) =>
+            Promise.resolve(
+                query.before === undefined
+                    ? ok({ items: ids(120, 101), next: '101', unreadCount: 60 })
+                    : ok({ items: ids(100, 81), next: '81', unreadCount: 60 }),
+            ),
+        )
+        useEventBus().emit('notifications_changed', {})
+        await tick()
+
+        expect(api.list).toHaveBeenLastCalledWith({ unread: false, before: '101', limit: 20 })
+        expect(store.items.map((n) => n.id)).toEqual(ids(120, 61).map((n) => n.id))
+        expect(store.next).toBe('61')
+    })
+
+    it('a gap that the capped pages do not close replaces the list', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('2'), item('1')], next: '1', unreadCount: 2 }),
+        )
+        await tick()
+
+        // Every page is far above the list, and there is always one more.
+        let top = 1000
+        api.list.mockImplementation(() => {
+            const page = [item(String(top)), item(String(top - 1))]
+            const next = String(top - 1)
+            top -= 2
+            return Promise.resolve(ok({ items: page, next, unreadCount: 2 }))
+        })
+        useEventBus().emit('notifications_changed', {})
+        await tick()
+
+        expect(api.list.mock.calls.length).toBeLessThanOrEqual(1 + 1 + NOTIFICATIONS_GAP_PAGES)
+        expect(store.items[0]?.id).toBe('1000')
+        expect(store.items.map((n) => n.id)).not.toContain('2')
+        expect(store.next).toBe(String(top + 1))
     })
 
     it('a first page read again that shares nothing with the list replaces it', async () => {
