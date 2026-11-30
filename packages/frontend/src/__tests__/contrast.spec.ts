@@ -5,7 +5,13 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { COLOR_THEMES } from 'shared/enums'
 
-import { contrastRatio, hexToRgb, readPalettes, resolveToken, type Tokens } from '../../vite.palette'
+import {
+    contrastRatio,
+    hexToRgb,
+    readPalettes,
+    resolveToken,
+    type Tokens,
+} from '../../vite.palette'
 
 /**
  * feat-305 (Р15): WCAG 2 contrast of every palette in both modes, from the tokens of styles.css.
@@ -97,12 +103,17 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
         (['light', 'dark'] as const).flatMap((mode) =>
             COLOR_THEMES.flatMap((theme) => LAYERED.map((pair) => ({ mode, theme, ...pair }))),
         ),
-    )('$mode $theme: $fg on $fill over $under ($role) >= 4.5', ({ mode, theme, fg, fill, under }) => {
-        const tokens: Tokens = palettes[mode][theme]
-        const seen = composite(resolveToken(tokens, fill), resolveToken(tokens, under))
-        const ratio = contrastRatio(resolveToken(tokens, fg), seen)
-        expect(ratio, `${fg} ${resolveToken(tokens, fg)} on ${seen}`).toBeGreaterThanOrEqual(4.5)
-    })
+    )(
+        '$mode $theme: $fg on $fill over $under ($role) >= 4.5',
+        ({ mode, theme, fg, fill, under }) => {
+            const tokens: Tokens = palettes[mode][theme]
+            const seen = composite(resolveToken(tokens, fill), resolveToken(tokens, under))
+            const ratio = contrastRatio(resolveToken(tokens, fg), seen)
+            expect(ratio, `${fg} ${resolveToken(tokens, fg)} on ${seen}`).toBeGreaterThanOrEqual(
+                4.5,
+            )
+        },
+    )
 
     it('--on-accent is white in light mode and dark (#0d1620) in dark mode', () => {
         for (const theme of COLOR_THEMES) {
@@ -176,11 +187,12 @@ const appliesInLightMode = (part: string): boolean =>
 
 /** The parts of a rule's selector list that apply in light mode. */
 const lightParts = (selector: string): string[] =>
-    selector.split(',').map((part) => part.trim()).filter(appliesInLightMode)
+    selector
+        .split(',')
+        .map((part) => part.trim())
+        .filter(appliesInLightMode)
 
-const offendersOf = (
-    test: (rule: { selector: string; body: string }) => boolean,
-): string[] =>
+const offendersOf = (test: (rule: { selector: string; body: string }) => boolean): string[] =>
     styleFiles(SRC).flatMap((path) =>
         rules(cssOf(path))
             .filter(test)
