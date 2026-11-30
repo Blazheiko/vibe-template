@@ -44,7 +44,9 @@ export default defineConfig({
         },
     },
     define: {
-        BUILD_TIMESTAMP: JSON.stringify(Date.now()),
+        // A string, as env.d.ts declares it and vite.sw.config.ts defines it: the page compares
+        // it with the service worker's (sw-manager.ts).
+        BUILD_TIMESTAMP: JSON.stringify(String(Date.now())),
         __INTLIFY_JIT_COMPILATION__: true,
         __INTLIFY_DROP_MESSAGE_COMPILER__: false,
     },
