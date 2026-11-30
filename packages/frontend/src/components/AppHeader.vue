@@ -47,10 +47,10 @@ const exitAdmin = () => {
     void router.push(SIGNED_IN_HOME)
 }
 
-const { statusWebSocket, socketGeneration } = useWebSocketConnection()
+const { statusWebSocket, hasOpenedInSession } = useWebSocketConnection()
 const indicator = computed(() =>
     props.model.connection
-        ? connectionIndicator(statusWebSocket.value, socketGeneration.value > 0)
+        ? connectionIndicator(statusWebSocket.value, hasOpenedInSession.value)
         : null,
 )
 const indicatorText = computed(() =>

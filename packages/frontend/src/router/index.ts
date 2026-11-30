@@ -196,7 +196,7 @@ router.beforeEach(() => {
     mainScroll.leave()
 })
 router.afterEach((to, _from, failure) => {
-    const restore = isBackOrForward(to)
+    const restore = isBackOrForward(to, failure)
     if (failure !== undefined) return
     // After the new page has rendered, as the router's own scrolling does.
     void nextTick(() => {

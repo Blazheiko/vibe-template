@@ -5,6 +5,7 @@
 // most MAIN_SCROLL_RESTORE_WAIT_MS; a newer navigation or the user scrolling stops the wait, and
 // the same holds for the wait for a fragment.
 
+import { isNavigationFailure, NavigationFailureType, type NavigationFailure } from 'vue-router'
 import type { ScrollToHashOptions } from './scroll-to-hash'
 
 export const MAIN_SCROLL_RESTORE_WAIT_MS = 3000
@@ -80,17 +81,23 @@ export function createMainScroll(options: MainScrollOptions): MainScroll {
  * The returned function, called in `afterEach` for every navigation, tells whether the one that
  * completed is that Back/Forward itself. A guard that redirects it starts another navigation
  * (`redirectedFrom` set, another address): that page opens at the top. Either way the popstate is
- * forgotten.
+ * forgotten, except by a navigation it cancelled.
  */
 export function backForwardTracker(
     history: { listen: (callback: (to: string) => void) => unknown },
     resolve: (to: string) => { fullPath: string },
-): (to: { fullPath: string; redirectedFrom?: unknown }) => boolean {
+): (
+    to: { fullPath: string; redirectedFrom?: unknown },
+    failure?: NavigationFailure | void,
+) => boolean {
     let popped: string | null = null
     history.listen((to) => {
         popped = resolve(to).fullPath
     })
-    return (to) => {
+    return (to, failure) => {
+        // feat-306: a Back while a push is still in its guards cancels that push, and the router
+        // reports the cancelled push to afterEach after the popstate: the Back is still pending.
+        if (isNavigationFailure(failure, NavigationFailureType.cancelled)) return false
         const hit = popped !== null && to.redirectedFrom === undefined && to.fullPath === popped
         popped = null
         return hit

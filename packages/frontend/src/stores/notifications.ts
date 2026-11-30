@@ -129,6 +129,15 @@ export const useNotificationsStore = defineStore('notifications', () => {
             next.value = data.next
         } else {
             items.value = merged
+            // feat-306: the first page may reach below the old cursor (in "unread only" the read
+            // ones left the top); then nothing of the tail is kept and the cursor follows it.
+            if (
+                next.value !== null &&
+                data.next !== null &&
+                BigInt(next.value) > BigInt(data.next)
+            ) {
+                next.value = data.next
+            }
         }
         loaded.value = true
         loadFailed.value = false

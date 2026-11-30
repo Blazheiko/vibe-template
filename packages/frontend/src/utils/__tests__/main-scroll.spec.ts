@@ -249,11 +249,15 @@ describe('backForwardTracker', () => {
             routes: ['/a', '/b', '/c', '/login'].map((path) => ({ path, component: view })),
         })
         let blockC = false
-        router.beforeEach((to) => (blockC && to.path === '/c' ? '/login' : true))
+        let holdC: Promise<void> | null = null
+        router.beforeEach(async (to) => {
+            if (to.path === '/c' && holdC !== null) await holdC
+            return blockC && to.path === '/c' ? '/login' : true
+        })
         const isBackForward = backForwardTracker(history, (to) => router.resolve(to))
         const arrived: { path: string; restore: boolean }[] = []
         router.afterEach((to, _from, failure) => {
-            const restore = isBackForward(to)
+            const restore = isBackForward(to, failure)
             if (failure === undefined) arrived.push({ path: to.path, restore })
         })
         await router.push('/a')
@@ -262,6 +266,14 @@ describe('backForwardTracker', () => {
             arrived,
             block: () => {
                 blockC = true
+            },
+            /** Holds a navigation to /c in its guard until the returned function is called. */
+            hold: () => {
+                let release!: () => void
+                holdC = new Promise((resolve) => {
+                    release = resolve
+                })
+                return release
             },
         }
     }
@@ -292,5 +304,21 @@ describe('backForwardTracker', () => {
         expect(arrived[arrived.length - 1]).toEqual({ path: '/login', restore: false })
         await router.push('/a')
         expect(arrived[arrived.length - 1]).toEqual({ path: '/a', restore: false })
+    })
+
+    // feat-306: a Back while a push is still in its guards cancels that push; the router reports
+    // the cancelled push to afterEach too, and that must not make the Back forget its restore.
+    it('a Back that cancels a pending push still restores', async () => {
+        const { router, arrived, hold } = await setup()
+        await router.push('/b')
+        const release = hold()
+        const pending = router.push('/c')
+        await settle()
+        router.back()
+        release()
+        await pending
+        await settle()
+        expect(arrived[arrived.length - 1]).toEqual({ path: '/a', restore: true })
+        expect(arrived.some((entry) => entry.path === '/c')).toBe(false)
     })
 })
