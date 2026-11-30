@@ -259,4 +259,32 @@ test.describe('forgot password by phone', () => {
         await modal.getByRole('button', { name: 'Send reset link' }).click()
         await expect(modal.locator('#forgot-phone-code')).toHaveValue('')
     })
+
+    // feat-293: two buttons of a step do not touch; the second one is outlined in the palette.
+    test('the code step: the buttons are spaced, the secondary one is not grey', async ({
+        page,
+        api,
+    }) => {
+        const modal = await toCodeStep(page, api)
+        const primary = modal.getByRole('button', { name: 'Set new password' })
+        const secondary = modal.getByRole('button', { name: 'Back to email recovery' })
+
+        const top = await primary.boundingBox()
+        const below = await secondary.boundingBox()
+        expect(top).not.toBeNull()
+        expect(below).not.toBeNull()
+        expect(below!.y - (top!.y + top!.height)).toBeGreaterThanOrEqual(8)
+
+        const look = await secondary.evaluate((button) => {
+            const probe = document.createElement('span')
+            probe.style.color = 'var(--accent-hover)'
+            document.body.append(probe)
+            const accentHover = getComputedStyle(probe).color
+            probe.remove()
+            const style = getComputedStyle(button)
+            return { color: style.color, background: style.backgroundColor, accentHover }
+        })
+        expect(look.color).toBe(look.accentHover)
+        expect(look.background).toBe('rgba(0, 0, 0, 0)')
+    })
 })
