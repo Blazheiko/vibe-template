@@ -9,6 +9,8 @@ import { useUserStore } from '@/stores/user'
 import { useEventBus } from '@/utils/event-bus'
 import { resolveSignedInTarget } from '@/utils/navigation-target'
 import { takePostSignInTarget } from '@/utils/post-sign-in-target'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiReadingPage from '@/components/ui/UiReadingPage.vue'
 
 defineOptions({
     name: 'OAuthLinkConfirmView',
@@ -104,89 +106,32 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="oauth-link-page">
-        <div class="oauth-link-card">
-            <p v-if="status === 'loading'" class="oauth-link-message" role="status">
-                {{ t('oauthLink.loading') }}
-            </p>
+    <UiReadingPage v-if="status === 'loading'">
+        <p class="oauth-link-state" role="status">{{ t('oauthLink.loading') }}</p>
+    </UiReadingPage>
 
-            <template v-else-if="status === 'success'">
-                <h1>{{ t('oauthLink.successTitle') }}</h1>
-                <p class="oauth-link-message" role="status">{{ message }}</p>
-                <div class="oauth-link-actions">
-                    <button class="oauth-link-primary" @click="openSignedInTarget">
-                        {{ t('oauthLink.continue') }}
-                    </button>
-                </div>
-            </template>
+    <UiReadingPage v-else-if="status === 'success'" :title="t('oauthLink.successTitle')">
+        <p role="status">{{ message }}</p>
+        <template #actions>
+            <UiButton variant="primary" class="oauth-link-primary" @click="openSignedInTarget">
+                {{ t('oauthLink.continue') }}
+            </UiButton>
+        </template>
+    </UiReadingPage>
 
-            <template v-else>
-                <h1>{{ t('oauthLink.errorTitle') }}</h1>
-                <p class="oauth-link-message" role="alert">{{ message }}</p>
-                <div class="oauth-link-actions">
-                    <button class="oauth-link-primary" @click="goToLogin">
-                        {{ t('oauthLink.goToLogin') }}
-                    </button>
-                </div>
-            </template>
-        </div>
-    </div>
+    <UiReadingPage v-else :title="t('oauthLink.errorTitle')">
+        <p role="alert">{{ message }}</p>
+        <template #actions>
+            <UiButton variant="primary" class="oauth-link-primary" @click="goToLogin">
+                {{ t('oauthLink.goToLogin') }}
+            </UiButton>
+        </template>
+    </UiReadingPage>
 </template>
 
 <style scoped>
-.oauth-link-page {
-    min-height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background:
-        radial-gradient(
-            circle at top,
-            color-mix(in srgb, var(--accent-color) 12%, transparent),
-            transparent 42%
-        ),
-        linear-gradient(180deg, var(--bg-primary), var(--surface-color));
-}
-
-.oauth-link-card {
-    width: min(100%, 520px);
-    padding: 32px;
-    border-radius: 20px;
-    background: var(--surface-color);
-    box-shadow: var(--shadow-md);
-    text-align: center;
-}
-
-.oauth-link-card h1 {
-    margin: 0 0 12px;
-    color: var(--text-primary);
-    font-size: 2rem;
-}
-
-.oauth-link-message {
-    margin: 0;
+/* feat-301 (story 63): a service page in the reading column (UiReadingPage). */
+.oauth-link-state {
     color: var(--text-secondary);
-    line-height: 1.6;
-}
-
-.oauth-link-actions {
-    margin-top: 24px;
-    display: flex;
-    justify-content: center;
-}
-
-.oauth-link-primary {
-    border: none;
-    border-radius: 12px;
-    background: var(--primary-color);
-    color: #fff;
-    padding: 12px 18px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.oauth-link-primary:hover {
-    background: var(--primary-hover);
 }
 </style>
