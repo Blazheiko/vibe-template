@@ -31,19 +31,32 @@ export interface DefaultTheme {
     readonly background: string
 }
 
-// Read once: the dev server renders index.html for every page load. Its watcher drops it when
-// styles.css changes (productBranding).
+// Read once: the dev server renders index.html for every page load. Its watcher marks it stale
+// when styles.css changes (productBranding); the next page load reads the file again.
 let cachedTheme: DefaultTheme | null = null
+let cachedThemeStale = false
+
+const isMissingFile = (error: unknown): boolean =>
+    error instanceof Error && (error as NodeJS.ErrnoException).code === 'ENOENT'
 
 export function defaultTheme(): DefaultTheme {
-    if (cachedTheme !== null) return cachedTheme
-    const palette = readPalettes().light[DEFAULT_COLOR_THEME]
+    if (cachedTheme !== null && !cachedThemeStale) return cachedTheme
+    let palette: Record<string, string>
+    try {
+        palette = readPalettes().light[DEFAULT_COLOR_THEME]
+    } catch (error) {
+        // feat-306: an editor that saves by replacing styles.css leaves a moment without it
+        // (unlink, then add). A page loaded then keeps the last colours; the next one reads again.
+        if (cachedTheme !== null && isMissingFile(error)) return cachedTheme
+        throw error
+    }
     cachedTheme = {
         name: DEFAULT_COLOR_THEME,
         accent: palette['--accent-color'],
         accentDeep: palette['--accent-hover'],
         background: palette['--bg-primary'],
     }
+    cachedThemeStale = false
     return cachedTheme
 }
 
@@ -175,11 +188,12 @@ export const productBranding = (): Plugin => ({
         // Here, not at the top: under jsdom (tests that import this file) the URL is no file URL.
         const styles = fileURLToPath(STYLES_CSS_URL)
         const stale = (file: string): void => {
-            if (file === styles) cachedTheme = null
+            if (file === styles) cachedThemeStale = true
         }
-        // An editor that saves by replacing the file reports unlink (+ add), not change.
+        // An editor that saves by replacing the file reports unlink + add, not change.
         server.watcher.on('change', stale)
         server.watcher.on('unlink', stale)
+        server.watcher.on('add', stale)
         server.middlewares.use((req, res, next) => {
             const path = new URL(req.url ?? '/', 'http://localhost').pathname
             const file = GENERATED.get(path.slice(1))
