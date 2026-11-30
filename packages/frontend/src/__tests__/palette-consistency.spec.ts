@@ -35,7 +35,7 @@ const rootTokens = (css: string): Record<string, string> => {
 }
 
 describe('light accents (Р15)', () => {
-    // The full 6 palettes x 2 modes contrast test is feat-305.
+    // The full 6 palettes x 2 modes contrast test is contrast.spec.ts (feat-305).
     it.each(['ocean', 'mint', 'rose', 'sunset'] as const)(
         'white text on the %s --accent-color reaches 4.5:1',
         (theme) => {

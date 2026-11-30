@@ -57,12 +57,12 @@
 
 Вручну лишається замінити те, що не є текстом, і технічні ідентифікатори:
 
-| Що                               | Де                                                                                                                                                                                             |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Іконки, splash, favicon, логотип | SVG-джерела в `packages/frontend/public/icons/`, `public/splash/`, `public/favicon.svg`, `src/assets/logo.svg`; потім `make pwa-images` рендерить PNG                                          |
-| Кольори PWA                      | палітра `DEFAULT_COLOR_THEME` у `packages/frontend/src/styles.css`: `vite.product.ts` пише з неї `index.html` і `manifest.json`; `palette-consistency.spec.ts` називає файли, що її повторюють |
-| Назва workspace                  | `package.json` (`"name": "vibe-template"`)                                                                                                                                                     |
-| Назва БД за замовчуванням        | `packages/backend/src/config/database.ts` (`vibe_template`) і `PGSQL_DB_NAME` нижче                                                                                                            |
+| Що                               | Де                                                                                                                                                                                                                                                                    |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Іконки, splash, favicon, логотип | SVG-джерела в `packages/frontend/public/icons/`, `public/splash/`, `public/favicon.svg`, `src/assets/logo.svg`; потім `make pwa-images` рендерить PNG                                                                                                                 |
+| Кольори PWA                      | палітра `DEFAULT_COLOR_THEME` у `packages/frontend/src/styles.css`: `vite.product.ts` пише з неї `index.html` і `manifest.json`; `palette-consistency.spec.ts` називає файли, що її повторюють; `contrast.spec.ts` перевіряє контраст WCAG усіх палітр в обох режимах |
+| Назва workspace                  | `package.json` (`"name": "vibe-template"`)                                                                                                                                                                                                                            |
+| Назва БД за замовчуванням        | `packages/backend/src/config/database.ts` (`vibe_template`) і `PGSQL_DB_NAME` нижче                                                                                                                                                                                   |
 
 У `.env` змініть:
 

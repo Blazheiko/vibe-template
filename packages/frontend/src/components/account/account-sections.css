@@ -34,7 +34,7 @@
     overflow: hidden;
     padding: 0;
     background: var(--accent-color);
-    color: #fff;
+    color: var(--on-accent);
     cursor: pointer;
 }
 

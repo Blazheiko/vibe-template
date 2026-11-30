@@ -22,7 +22,7 @@
 
 .btn-primary {
     background: var(--accent-color);
-    color: white;
+    color: var(--on-accent);
     border: none;
     padding: 10px 20px;
     border-radius: var(--radius-sm);

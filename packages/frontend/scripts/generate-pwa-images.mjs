@@ -8,6 +8,7 @@
 //   node scripts/generate-pwa-images.mjs           write every PNG
 //   node scripts/generate-pwa-images.mjs --list    print the targets, write nothing
 import { readFileSync, writeFileSync } from 'node:fs'
+import { crc32, deflateSync } from 'node:zlib'
 import { Resvg } from '@resvg/resvg-js'
 
 const PUBLIC = new URL('../public/', import.meta.url)
@@ -52,6 +53,81 @@ export function sizedSvg(svg, width, height) {
     })
 }
 
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+
+const pngChunk = (type, data) => {
+    const length = Buffer.alloc(4)
+    length.writeUInt32BE(data.length)
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data])
+    const crc = Buffer.alloc(4)
+    crc.writeUInt32BE(crc32(body))
+    return Buffer.concat([length, body, crc])
+}
+
+const paeth = (a, b, c) => {
+    const p = a + b - c
+    const pa = Math.abs(p - a)
+    const pb = Math.abs(p - b)
+    const pc = Math.abs(p - c)
+    return pa <= pb && pa <= pc ? a : pb <= pc ? b : c
+}
+
+/**
+ * Lossless 8-bit PNG of RGBA pixels, smaller than resvg's own: RGB when every pixel is opaque,
+ * the PNG filter chosen per row (least sum of absolute differences), zlib level 9. On the
+ * gradient splash screens this is ~2.7x smaller (feat-305: 1.4 MB -> 0.52 MB for all images).
+ */
+export function encodePng(rgba, width, height) {
+    let opaque = true
+    for (let i = 3; i < rgba.length; i += 4) {
+        if (rgba[i] !== 255) {
+            opaque = false
+            break
+        }
+    }
+    const bpp = opaque ? 3 : 4
+    const stride = width * bpp
+    const raw = Buffer.alloc((stride + 1) * height)
+    let previous = Buffer.alloc(stride)
+    const candidate = Buffer.alloc(stride + 1)
+    for (let y = 0; y < height; y++) {
+        const line = Buffer.alloc(stride)
+        for (let x = 0; x < width; x++) {
+            for (let c = 0; c < bpp; c++) line[x * bpp + c] = rgba[(y * width + x) * 4 + c]
+        }
+        let bestSum = Infinity
+        for (let filter = 0; filter < 5; filter++) {
+            candidate[0] = filter
+            let sum = 0
+            for (let i = 0; i < stride; i++) {
+                const a = i >= bpp ? line[i - bpp] : 0
+                const b = previous[i]
+                const c = i >= bpp ? previous[i - bpp] : 0
+                const predictor = [0, a, b, (a + b) >> 1, paeth(a, b, c)][filter]
+                const value = (line[i] - predictor) & 0xff
+                candidate[i + 1] = value
+                sum += value < 128 ? value : 256 - value
+            }
+            if (sum < bestSum) {
+                bestSum = sum
+                candidate.copy(raw, y * (stride + 1))
+            }
+        }
+        previous = line
+    }
+    const header = Buffer.alloc(13)
+    header.writeUInt32BE(width, 0)
+    header.writeUInt32BE(height, 4)
+    header[8] = 8 // bit depth
+    header[9] = opaque ? 2 : 6 // RGB : RGBA
+    return Buffer.concat([
+        PNG_SIGNATURE,
+        pngChunk('IHDR', header),
+        pngChunk('IDAT', deflateSync(raw, { level: 9 })),
+        pngChunk('IEND', Buffer.alloc(0)),
+    ])
+}
+
 export function renderPng(svg, width, height) {
     const resvg = new Resvg(sizedSvg(svg, width, height), {
         fitTo: { mode: 'original' },
@@ -61,7 +137,7 @@ export function renderPng(svg, width, height) {
     if (image.width !== width || image.height !== height) {
         throw new Error(`rendered ${image.width}x${image.height}, expected ${width}x${height}`)
     }
-    return image.asPng()
+    return encodePng(image.pixels, width, height)
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

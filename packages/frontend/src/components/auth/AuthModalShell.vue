@@ -172,7 +172,7 @@ useModalDialog({
 }
 
 .close-modal:hover {
-    color: var(--primary-color);
+    color: var(--accent-text);
     background-color: rgba(0, 0, 0, 0.05);
     transform: rotate(90deg);
 }

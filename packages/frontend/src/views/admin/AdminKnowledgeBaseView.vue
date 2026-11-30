@@ -498,7 +498,7 @@ onMounted(() => {
 
 .btn-secondary:hover:not(:disabled) {
     border-color: var(--accent-color, #a05a72);
-    color: var(--accent-color, #a05a72);
+    color: var(--accent-text);
 }
 
 .btn-xs {
