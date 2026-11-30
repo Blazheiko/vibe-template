@@ -16,11 +16,17 @@ export const THEME_BOOT_FILE = 'theme-boot.js'
 
 const ENTRY = '\0theme-boot-entry'
 
+export interface ThemeBootBuild {
+    code: string
+    /** The files it was made from (absolute paths): a change of one of them makes it stale. */
+    inputs: string[]
+}
+
 /**
- * The script, minified. `sharedSource`: read `shared` from its src/, as the dev server does
- * (`vite.shared-source.ts`); the build reads dist/ like the app.
+ * The script, minified, with the files it was made from. `sharedSource`: read `shared` from its
+ * src/, as the dev server does (`vite.shared-source.ts`); the build reads dist/ like the app.
  */
-export async function buildThemeBoot({ sharedSource = false } = {}): Promise<string> {
+export async function buildThemeBootModule({ sharedSource = false } = {}): Promise<ThemeBootBuild> {
     // Loaded here, not at the top: vite.product.ts imports THEME_BOOT_FILE, and jsdom tests that
     // read that list must not load esbuild (it refuses jsdom's TextEncoder).
     const { build, defaultClientConditions } = await import('vite')
@@ -66,11 +72,27 @@ export async function buildThemeBoot({ sharedSource = false } = {}): Promise<str
         .flatMap((result) => ('output' in result ? result.output : []))
         .find((item) => item.type === 'chunk')
     if (chunk === undefined) throw new Error('theme-boot: the build produced no script')
-    return chunk.code
+    // Every module of the chunk, the ones tree-shaken to nothing included (an edit can bring
+    // them back); virtual ids (`\0…`) are no files.
+    return { code: chunk.code, inputs: chunk.moduleIds.filter((id) => !id.startsWith('\0')) }
 }
 
-export const themeBoot = (): Plugin => {
+/** The script, minified (see buildThemeBootModule). */
+export async function buildThemeBoot({ sharedSource = false } = {}): Promise<string> {
+    return (await buildThemeBootModule({ sharedSource })).code
+}
+
+export interface ThemeBootOptions {
+    /** How the dev server builds it; a test double in tests. */
+    build?: (options: { sharedSource: boolean }) => Promise<ThemeBootBuild>
+}
+
+export const themeBoot = ({ build = buildThemeBootModule }: ThemeBootOptions = {}): Plugin => {
     let serving = false
+    // The dev server builds it once and again only after a change of one of its inputs (the
+    // watcher of the dev server tells); a failed build is not kept.
+    let cached: Promise<ThemeBootBuild> | null = null
+    let inputs = new Set<string>()
     return {
         name: 'theme-boot',
         configResolved(config) {
@@ -86,15 +108,34 @@ export const themeBoot = (): Plugin => {
             },
         ],
         configureServer(server) {
+            const stale = (file: string): void => {
+                if (inputs.has(file)) cached = null
+            }
+            server.watcher.on('change', stale)
+            server.watcher.on('unlink', stale)
+            const current = (): Promise<ThemeBootBuild> => {
+                if (cached === null) {
+                    const pending = build({ sharedSource: serving }).then((result) => {
+                        inputs = new Set(result.inputs)
+                        // `shared` is outside the root: the watcher must be told about it.
+                        server.watcher.add(result.inputs)
+                        return result
+                    })
+                    pending.catch(() => {
+                        if (cached === pending) cached = null
+                    })
+                    cached = pending
+                }
+                return cached
+            }
             server.middlewares.use((req, res, next) => {
                 const path = new URL(req.url ?? '/', 'http://localhost').pathname
                 if (path !== `/${THEME_BOOT_FILE}`) {
                     next()
                     return
                 }
-                // Built per request: a few milliseconds, and an edit of the source is live.
-                buildThemeBoot({ sharedSource: serving }).then(
-                    (code) => {
+                current().then(
+                    ({ code }) => {
                         res.setHeader('Content-Type', 'text/javascript; charset=utf-8')
                         res.end(code)
                     },

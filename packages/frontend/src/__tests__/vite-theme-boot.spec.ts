@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm'
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 
-import { buildThemeBoot } from '../../vite.theme-boot'
+import { buildThemeBoot, buildThemeBootModule } from '../../vite.theme-boot'
 
 // feat-304 (Р14): /theme-boot.js is a classic script (no module syntax), so it runs in <head>
 // before the stylesheet; built from src/theme-boot.ts, it stays a few hundred bytes.
@@ -50,5 +50,15 @@ describe('buildThemeBoot', () => {
         const empty = page({})
         runInNewContext(code, empty.context)
         expect(empty.frame()).toEqual({ theme: 'ocean', dark: false, fontSize: undefined })
+    })
+
+    // The dev server builds it again when one of these changes (vite-dev-cache.spec.ts).
+    it('names the files it is made from', async () => {
+        const { inputs } = await buildThemeBootModule({ sharedSource: true })
+        const ends = (suffix: string) => inputs.some((file) => file.endsWith(suffix))
+        expect(ends('/src/theme-boot.ts')).toBe(true)
+        expect(ends('/src/utils/preference-keys.ts')).toBe(true)
+        expect(ends('/shared/src/enums/preferences.ts')).toBe(true)
+        expect(inputs.every((file) => !file.startsWith('\0'))).toBe(true)
     })
 })
