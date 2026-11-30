@@ -2911,8 +2911,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-safari-install-dialog",
             "dependencies": ["feat-278", "feat-279", "feat-285"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #957 (merge 5e85e7c5), entry + start #956. @khmyznikov/pwa-install and Lit removed; AppleInstallDialog (UiModal, teleported to body) opens only from the Install App item, never by itself; platform from the user agent (utils/apple-install.ts). /login cold start 179.7 -> 138.6 KB (uk), BUDGET_BYTES 144 500, the package and Lit forbidden in the cold start. Evidence: make check exit 0 (frontend 1142, backend 3989); test:e2e 165, 0 flaky; install-app-* e2e (WebKit desktop and iPhone, Chromium, Pixel 7, Firefox, standalone); test:visual 28/28 equal to main baselines; docs:build + docs:verify; CI quality, e2e, e2e-live, test-pg, test-redis green (https://github.com/Blazheiko/vibe-template/actions/runs/46303912494). WebKit series (docs/plan/feat-292-t0/, feat-292-t6/), 30 runs per cell, macOS and Linux Docker: self-open 0 of 270 (main 179 of 180); S2 menu -> dialog -> close -> menu 30/30 on both; Linux S1 thread-blocks follow the machine load, not the variant (paired with main: main 3/60, feat-292 0/60; over T0 + T6 4/150 each). Not done: manual check on Apple devices (iPhone, iPad, Mac Safari, another iOS browser) and the Safari menu item names in uk/pl were not verified; marked done by the owner's decision. A rare WebKit thread-block on main (Linux, under load) is a separate issue, not fixed here."
         }
     ]
 }

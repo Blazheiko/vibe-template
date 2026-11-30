@@ -184,12 +184,12 @@ Lazy-завантаження бібліотеки (`feat-281`) тягнуло �
     - `pnpm docs:build && pnpm docs:verify`.
 - [x] `src/composables/README.md` (рядок 95): опис `usePwaInstallButton`.
 - [x] `docs/plan/frontend-tasks.md`: розділ feat-281 — примітка «скасовано, замінено feat-292» (історичні `[ ]` не відмічати).
-- [ ] **Ручна перевірка golden path** на реальних пристроях: iPhone (Safari), **iPad (Safari)**, Mac (Safari 17+ на Sonoma 14+; якщо є — Safari 17 на старішій macOS як негативний сценарій), **один сценарій `ios-other`** (Chrome на iPhone або вбудований браузер Telegram/Instagram), Chrome на Android/desktop; назви пунктів меню Apple у локалізаціях en/uk/pl. Записати в `progress.md`.
+- [ ] **Ручна перевірка golden path** на реальних пристроях: iPhone (Safari), **iPad (Safari)**, Mac (Safari 17+ на Sonoma 14+; якщо є — Safari 17 на старішій macOS як негативний сценарій), **один сценарій `ios-other`** (Chrome на iPhone або вбудований браузер Telegram/Instagram), Chrome на Android/desktop; назви пунктів меню Apple у локалізаціях en/uk/pl. Записати в `progress.md`. _Не проводилась: фічу закрито рішенням власника 2026-11-30._
 
 ### T8 · Завершення
 
 - [x] `make check`, `test:e2e`, `test:visual`, `docs:build`/`docs:verify`, таблиці T0 і T6 → Evidence of Completion у `progress.md`.
-- [ ] PR реалізації і статусний PR `review`; CI `quality`, `e2e`, `e2e-live`; злиття; «Mark feat-292 done». Після цього — прибрати worktree й гілку `feat/fe-pwa-install-lazy` (запис блокера лишається в `evidence` `feat-281`).
+- [x] PR реалізації і статусний PR `review`; CI `quality`, `e2e`, `e2e-live`; злиття; «Mark feat-292 done». Після цього — прибрати worktree й гілку `feat/fe-pwa-install-lazy` (запис блокера лишається в `evidence` `feat-281`). _#957 (злито `5e85e7c5`), статус `review` пропущено._
 
 ## 6. Критерії приймання
 
