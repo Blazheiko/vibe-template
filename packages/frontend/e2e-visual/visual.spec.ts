@@ -26,10 +26,16 @@ async function prepare(page: Page, api: Api, signedIn: boolean): Promise<void> {
         next: null,
         unreadCount: 0,
     })
+    // feat-299: the sign-in modal shows its whole hierarchy (main, outlined, social).
+    await api.answer('auth/oauth/providers', 200, {
+        status: 'success',
+        providers: ['google', 'github'],
+    })
 }
 
 const SCREENS: { name: string; path: string; signedIn: boolean; menu?: boolean }[] = [
     { name: 'login', path: '/login', signedIn: false },
+    { name: 'register', path: '/register', signedIn: false },
     { name: 'home', path: '/', signedIn: false },
     { name: 'dashboard', path: '/dashboard', signedIn: true },
     { name: 'account', path: '/account', signedIn: true },
