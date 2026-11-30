@@ -94,10 +94,14 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
     // disabled and the typing indicator stayed on until the page was left.
     const reloadWhenConnected = ref(false)
 
+    // A send whose outcome is not known yet (queued behind a history read, or on its way): it
+    // ends the wait itself, so a dropped connection does not.
+    let sendInProgress = false
+
     watch(isConnected, (connected) => {
         if (!connected) {
             if (!isSending.value && !store.isStreaming) return
-            isSending.value = false
+            if (!sendInProgress) isSending.value = false
             store.abandonStreaming()
             store.setError(t('support.connectionLost'))
             reloadWhenConnected.value = true
@@ -145,23 +149,46 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
         if (!text || isSending.value) return
 
         // feat-306: the message is shown at once; a history read in flight keeps it, and it is
-        // sent after that read (sent before, the read might or might not have it).
-        const optimisticId = store.addUserMessage(text)
+        // handed over after that read (sent before, the read might or might not have it).
+        const clientMessageId = newClientMessageId()
+        const localId = store.addUserMessage(text, clientMessageId)
         textInput.value = ''
         isSending.value = true
+        sendInProgress = true
         store.setError(null)
         scrollToBottom()
-        await store.whenHistoryLoaded()
+        try {
+            await store.whenHistoryLoaded()
+            const ready = await ensureSessionReady()
+            if (!ready) {
+                store.removeMessage(localId)
+                textInput.value = text
+                isSending.value = false
+                return
+            }
+            await deliver(localId, text, clientMessageId, false)
+        } finally {
+            sendInProgress = false
+        }
+    }
 
-        const ready = await ensureSessionReady()
-        if (!ready) {
-            store.removeMessage(optimisticId)
-            textInput.value = text
+    /**
+     * Sends a message added here and settles it. A lost answer leaves it `unconfirmed`: it stays
+     * in the conversation, marked, until the history has it or the user discards it; the text
+     * is not put back (that would invite a duplicate). A refusal of the first send takes it back
+     * and puts the text in the input; a refusal of a resend says nothing about the original.
+     */
+    async function deliver(
+        localId: string,
+        text: string,
+        clientMessageId: string,
+        resend: boolean,
+    ): Promise<void> {
+        if (!(await store.handOver(localId))) {
+            // Discarded, or the conversation was cleared, while it waited.
             isSending.value = false
             return
         }
-
-        const clientMessageId = newClientMessageId()
         activeMessageId.value = clientMessageId
 
         // A lost answer is answered by sending the same request again: the id makes it safe.
@@ -172,26 +199,50 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
                 clientMessageId,
             }),
         )
-        if (result.kind !== 'refused') store.settleMessage(optimisticId)
-        if (result.kind === 'accepted') return
+        if (result.kind === 'accepted') {
+            store.settleMessage(localId)
+            return
+        }
 
         isSending.value = false
-        if (result.kind === 'unconfirmed') {
-            // The message may be stored, or still be stored a moment later: it stays in the
-            // conversation, and the text is not put back (that would invite a duplicate). The
-            // events of its answer, if it was accepted, still arrive under its id.
-            store.setError(
-                'Could not confirm that the message was delivered. Check the conversation before sending it again.',
-            )
+        if (result.kind === 'unconfirmed' || resend) {
+            // The events of its answer, if it was accepted, still arrive under its id.
+            store.markUnconfirmed(localId)
+            if (resend) store.setError(getResponseMessage(result.error, 'Failed to send message'))
             return
         }
         // The server refused the message (too frequent, the previous answer is still being
         // written, too long), or it could not be sent at all: nothing was stored, so the text
         // goes back into the input for another try.
         activeMessageId.value = undefined
-        store.removeMessage(optimisticId)
+        store.removeMessage(localId)
         textInput.value = text
         store.setError(getResponseMessage(result.error, 'Failed to send message'))
+    }
+
+    /** "Send again" on a message whose delivery was not confirmed: the same request, same id. */
+    async function resendMessage(localId: string): Promise<void> {
+        const message = store.messages.find((m) => m.id === localId)
+        if (
+            isSending.value ||
+            message?.clientMessageId === undefined ||
+            store.deliveryOf(localId) !== 'unconfirmed'
+        ) {
+            return
+        }
+        isSending.value = true
+        sendInProgress = true
+        store.setError(null)
+        try {
+            await deliver(localId, message.content, message.clientMessageId, true)
+        } finally {
+            sendInProgress = false
+        }
+    }
+
+    /** "Discard" on a message whose delivery was not confirmed. */
+    function discardMessage(localId: string): void {
+        if (store.deliveryOf(localId) === 'unconfirmed') store.removeMessage(localId)
     }
 
     // The earlier page is put in front of what is shown; the view keeps looking at the same
@@ -247,6 +298,8 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
         isEmptyState,
         openChat,
         sendMessage,
+        resendMessage,
+        discardMessage,
         showEarlier,
         handleKeydown,
         clearHistory,

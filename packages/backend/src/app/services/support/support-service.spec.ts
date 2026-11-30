@@ -209,6 +209,25 @@ describe('supportService', () => {
             })
         })
 
+        // feat-306 (second review): the client keeps a message whose delivery it could not
+        // confirm until the history has it under the id it gave it.
+        it('gives a user message the client id it was sent with', async () => {
+            supportRepositoryMock.findChatHistoryPage.mockResolvedValue({
+                rows: [
+                    { ...row(1n, 'Hi'), role: 'user', screenshots: null, clientMessageId: 'c-1' },
+                    { ...row(2n, 'Hello'), clientMessageId: null },
+                ],
+                hasMore: false,
+            })
+
+            const { supportService } = await loadSupportService()
+            const result = await supportService.getChatHistory(uid(11), { limit: 50 })
+
+            const data = Result.isOk(result) ? result.value.data : []
+            expect(data[0]?.clientMessageId).toBe('c-1')
+            expect(data[1]).not.toHaveProperty('clientMessageId')
+        })
+
         it('passes the cursor and the page size to the repository', async () => {
             supportRepositoryMock.findChatHistoryPage.mockResolvedValue({
                 rows: [],

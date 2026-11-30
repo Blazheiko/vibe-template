@@ -126,3 +126,91 @@ Covered by e2e on the mock project:
 - The admin MFA reset notice appears in its region.
 - Support chat: the history loads, and a message is sent and answered.
 - Back and Forward restore the scroll position (page-scroll.spec).
+
+## Second review (`ui-polish/306-review2`)
+
+A second review of PR #965 reproduced three issues. Each one got a failing test first.
+
+1. **P1: the support chat locks up after a reconnect.** A message sent while the history
+   loads waited for that read. A reconnect started a second read. The second read waited for
+   the message, and the message waited for the second read, so it never reached the
+   WebSocket. Fix in `stores/support.ts`: each local message is `queued`, `sending` or
+   `unconfirmed`. A history read waits only for `sending` messages. `handOver(id)` waits for
+   the read in flight, then marks the message `sending` in the same turn. A read never waits
+   for a `queued` message, so the two can no longer wait on each other. `useSupportChat`
+   calls `handOver` before `callWs`. A dropped connection no longer clears `isSending` while
+   a send is still undecided; that send clears it when it ends.
+   Test: SupportView.spec, "a reconnect while a message waits for the history read: both go
+   on".
+2. **P1: an unconfirmed message disappears.** A send that got no answer used to stop being
+   tracked as local. A history read that came before the server stored it then dropped the
+   message. Now "the send ended" and "delivery confirmed" are separate states. An
+   `unconfirmed` message stays in the conversation, dimmed, with "Delivery not confirmed",
+   "Send again" (the same request with the same `clientMessageId`) and "Discard". It stays
+   until a history read returns its `clientMessageId` or the user discards it.
+   The history API now returns `clientMessageId` on user messages that were sent with one:
+   shared `SupportChatHistoryItemSchema` has `'clientMessageId?'` and `support-service.ts`
+   maps it. The docs rule "do not compare texts" is kept. The old hard-coded English error
+   is replaced by the per-message status, with locale strings in en, uk and pl. A refused
+   resend keeps the message `unconfirmed` and shows the error.
+   Tests: SupportView.spec (4 tests), support.spec (4 tests on the store contract),
+   support-service.spec, support-history-http.pg.test.
+3. **P2: Back loses the loaded notifications.** If 20 new notifications arrived while one
+   from page 2 was open, the first page read again shared nothing with the list. `mergeHead`
+   then replaced the whole list. Fix in `stores/notifications.ts`: `closeGap` reads the
+   pages after the new first page until one reaches the kept list (its oldest id is at or
+   below the list's newest id), there are no more, or `NOTIFICATIONS_GAP_PAGES` (5) were
+   read. Past that cap the list is replaced. `mergeHead` now joins on that range rule
+   instead of a shared id. "Unread only" and an account change still replace the list.
+   A dropped read (newer list, other account, mark-read) stops the gap reads.
+   Tests: notifications.spec (gap closed; cap reached means replace), mock e2e
+   page-scroll.spec "Back below the first page after a full page of new ones". This e2e
+   failed with the cap set to 0: notification-61 was missing.
+
+4. **Follow-up (asked by the coordinator): an accepted message.** The server answers `ok`
+   and inserts the message in the background, so a read in that window could drop it.
+   `settleMessage` now marks the message `accepted`. It is not dimmed and has no retry, and
+   it stays until a history read returns its `clientMessageId`. Two existing SupportView
+   tests served the stored copy without `clientMessageId`, which the real server now sends;
+   they now use `storedLastSent(id)`. Tests (failing first): SupportView.spec "an accepted
+   message not stored yet", plus support.spec "keeps an accepted message until the history
+   has it". Docs: "Client on refusal" in both locales.
+
+### Files (second review)
+
+- frontend: `src/stores/support.ts`, `src/composables/useSupportChat.ts`,
+  `src/views/SupportView.vue`, `src/locales/{en,uk,pl}.ts`, `src/stores/notifications.ts`.
+- tests: `src/views/__tests__/SupportView.spec.ts`, `src/stores/__tests__/support.spec.ts`,
+  `src/stores/__tests__/notifications.spec.ts`, `e2e/mock/page-scroll.spec.ts`.
+- shared: `src/responses/support-controller.ts`.
+- backend: `src/app/services/support/support-service.ts` (+ `.spec.ts`),
+  `support-history-http.pg.test.ts`.
+- docs: `documentation/backend/ai.md`, `documentation/en/backend/ai.md` ("Chat history",
+  "Client on refusal").
+
+### Evidence (second review)
+
+- `make check`: exit 0. Log: `SHARED/feat-306-review2-check.log`.
+    - frontend: 127 files / 1785 tests. backend: 273 / 3991. landing: 6 / 103.
+      api-playground: 11 / 115. shared: 162.
+    - Lint: 0 errors, 3 warnings, all pre-existing.
+    - Cold start /login: max 131.8 KB (uk) against a 141.1 KB budget. The new uk strings
+      added 0.2 KB.
+- PG suite, scoped to the support history HTTP test and the support repository:
+  `PG_TEST_URL=… REDIS_TEST_URL=… vitest --config vitest.pg.config.ts`. 3 files, 39 passed,
+  0 skipped.
+- `pnpm docs:build && pnpm docs:verify`: all checks passed. Log:
+  `SHARED/feat-306-review2-docs.log`.
+- `pnpm --filter frontend test:e2e` (full, under the lock): 265 passed, 4 failed. The 4 are
+  the known Firefox launch failures: mobile-layout x2, vue.spec, install-app-firefox. Log:
+  `SHARED/feat-306-review2-e2e.log`.
+- `pnpm --filter frontend test:e2e:csp` (own DB `itvibe_template_306a`): enforce 7/7,
+  report-only 7/7. Log: `SHARED/feat-306-review2-csp.log`.
+- After item 4:
+    - `make check`: exit 0. frontend 127 / 1787, backend 273 / 3991, landing 103,
+      api-playground 115, shared 162. Lint: 3 pre-existing warnings. Cold start: 131.8 KB.
+      Log: `SHARED/feat-306-review2-check2.log`.
+    - docs build and verify: passed. Log: `SHARED/feat-306-review2-docs2.log`.
+    - mock e2e for support, page-scroll and notifications (under the lock): 28 passed. Log:
+      `SHARED/feat-306-review2-e2e2.log`.
+- `pnpm format:check` after the final commit: clean.

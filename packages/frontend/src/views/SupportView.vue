@@ -36,6 +36,8 @@ const {
     isEmptyState,
     openChat,
     sendMessage,
+    resendMessage,
+    discardMessage,
     showEarlier,
     handleKeydown,
     clearHistory,
@@ -138,7 +140,10 @@ function hideOnError(e: Event): void {
                         v-for="msg in displayMessages"
                         :key="msg.id"
                         class="support-message"
-                        :class="msg.role"
+                        :class="[
+                            msg.role,
+                            { unconfirmed: store.deliveryOf(msg.id) === 'unconfirmed' },
+                        ]"
                     >
                         <div class="message-bubble">
                             <p class="message-text">{{ messageText(msg.content) }}</p>
@@ -159,6 +164,30 @@ function hideOnError(e: Event): void {
                                     @error="hideOnError"
                                 />
                             </div>
+                        </div>
+                        <div
+                            v-if="store.deliveryOf(msg.id) === 'unconfirmed'"
+                            class="message-delivery"
+                            data-testid="support-unconfirmed"
+                        >
+                            <span role="status">{{ t('support.unconfirmed') }}</span>
+                            <UiButton
+                                variant="ghost"
+                                size="sm"
+                                data-testid="support-unconfirmed-retry"
+                                :disabled="isSending"
+                                @click="resendMessage(msg.id)"
+                            >
+                                {{ t('support.sendAgain') }}
+                            </UiButton>
+                            <UiButton
+                                variant="ghost"
+                                size="sm"
+                                data-testid="support-unconfirmed-discard"
+                                @click="discardMessage(msg.id)"
+                            >
+                                {{ t('support.discard') }}
+                            </UiButton>
                         </div>
                     </div>
 
@@ -280,6 +309,27 @@ function hideOnError(e: Event): void {
 .support-message.user,
 .skeleton-message.user {
     justify-content: flex-end;
+}
+
+/* A message whose delivery is not confirmed: the bubble, and under it what can be done. */
+.support-message.unconfirmed {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-1);
+}
+
+.support-message.unconfirmed .message-bubble {
+    opacity: 0.7;
+}
+
+.message-delivery {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
 }
 
 .skeleton-bubble {

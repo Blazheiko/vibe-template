@@ -22,6 +22,9 @@ export const SupportChatHistoryItemSchema = type({
     content: 'string',
     screenshots: 'string[] | null',
     createdAt: IsoDateTimeSchema,
+    // The id the client gave a user message when it sent it (absent for an answer and for a
+    // message sent without one): it tells the client which of its pending messages are stored.
+    'clientMessageId?': 'string',
 })
 export type SupportChatHistoryItem = typeof SupportChatHistoryItemSchema.infer
 
