@@ -95,7 +95,9 @@ test('name, language, zone and theme survive a reload and show in a second brows
     expect(await isDark(a.page)).toBe(true)
 
     await a.page.reload()
-    await expect(a.page.locator('[data-testid="account-profile"] h1')).toHaveText('Renamed Live User')
+    await expect(a.page.locator('[data-testid="account-profile"] h1')).toHaveText(
+        'Renamed Live User',
+    )
     await expect(a.page.getByRole('heading', { name: 'Профіль' })).toBeVisible()
     await expect(form(a.page).locator('select[name="profile-time-zone"]')).toHaveValue(
         'America/New_York',
@@ -106,7 +108,9 @@ test('name, language, zone and theme survive a reload and show in a second brows
     const b = await newBrowser(browser)
     await b.page.emulateMedia({ colorScheme: 'light' })
     await loginInUi(b.page, USER_1)
-    await expect(b.page.locator('[data-testid="account-profile"] h1')).toHaveText('Renamed Live User')
+    await expect(b.page.locator('[data-testid="account-profile"] h1')).toHaveText(
+        'Renamed Live User',
+    )
     await expect(b.page.getByRole('heading', { name: 'Профіль' })).toBeVisible()
     await expect(form(b.page).locator('select[name="profile-time-zone"]')).toHaveValue(
         'America/New_York',
@@ -234,7 +238,9 @@ test('a change shows in another tab of the session and in another browser withou
 
     for (const page of [tab, b.page]) {
         await expect.poll(() => isDark(page)).toBe(true)
-        await expect(page.locator('[data-testid="account-profile"] h1')).toHaveText('Live Synced Name')
+        await expect(page.locator('[data-testid="account-profile"] h1')).toHaveText(
+            'Live Synced Name',
+        )
     }
 
     await patchProfile(a.page, { name: NAME_1 })

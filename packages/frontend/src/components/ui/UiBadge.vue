@@ -1,10 +1,9 @@
 <script setup lang="ts">
 // feat-298 (Р9, story 59): a short status label. The text is always --text-primary (the status
 // colours are too light for text on every surface); the tone is a tinted background and a dot.
-withDefaults(
-    defineProps<{ tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' }>(),
-    { tone: 'neutral' },
-)
+withDefaults(defineProps<{ tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' }>(), {
+    tone: 'neutral',
+})
 </script>
 
 <template>
