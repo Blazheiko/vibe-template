@@ -2,6 +2,7 @@
 // feat-286: the look of the app: mode, font size and palette (feat-232, feat-294).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useStateStore } from '@/stores/state'
 import { useProfileSave } from '@/composables/useProfileSave'
@@ -33,8 +34,12 @@ const settingsMessage = computed(() => {
 </script>
 
 <template>
-    <section class="panel" data-testid="preferences">
-        <h2>{{ t('account.settings.title') }}</h2>
+    <AccountSection
+        id="appearance"
+        :title="t('account.settings.title')"
+        :description="t('account.sections.appearance')"
+        data-testid="preferences"
+    >
         <fieldset class="setting-group">
             <legend>{{ t('account.settings.theme') }}</legend>
             <label class="setting-choice">
@@ -69,7 +74,9 @@ const settingsMessage = computed(() => {
             </label>
         </fieldset>
         <div class="setting-row">
-            <label for="font-size-range">{{ t('account.settings.fontSize') }}</label>
+            <label class="setting-label" for="font-size-range">{{
+                t('account.settings.fontSize')
+            }}</label>
             <input
                 id="font-size-range"
                 :value="fontSize"
@@ -118,7 +125,7 @@ const settingsMessage = computed(() => {
             </div>
         </fieldset>
         <p v-if="settingsMessage" class="form-message" role="status">{{ settingsMessage }}</p>
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped src="./account-sections.css"></style>

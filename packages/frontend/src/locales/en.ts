@@ -403,6 +403,16 @@ export default {
             errorTooMany: 'Too many attempts. Try again later.',
             errorGeneric: 'Could not confirm. Try again.',
         },
+        // feat-298: the section navigation and the intro of each section.
+        nav: { label: 'Account sections' },
+        sections: {
+            profile: 'Your name, the language of the app and your time zone.',
+            password: 'Change the password you sign in with.',
+            security: 'Two-step sign-in, passkeys and recovery codes.',
+            contacts: 'Link a phone number or an email to the account.',
+            appearance: 'Mode, font size and palette of the app.',
+            push: 'Notifications on this device, even when the app is closed.',
+        },
         profile: {
             title: 'Profile',
             name: 'Name',
@@ -429,6 +439,7 @@ export default {
             success: 'Verification email sent',
             pending: 'Email awaits confirmation. Open the link we sent to it.',
             resendPending: 'Send the confirmation link again',
+            verified: 'Verified',
             pendingSent: 'Confirmation link sent',
             noPendingEmail: 'There is no email to confirm. Link one below.',
             pendingConflict: 'This email is already linked to another account.',
@@ -507,6 +518,7 @@ export default {
         contactMethods: {
             title: 'Contact methods',
             phone: 'Phone',
+            country: 'Country code',
             email: 'Email',
             code: 'Code',
             linkPhone: 'Link phone',

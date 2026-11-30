@@ -11,10 +11,11 @@ const model = defineModel<string>({ default: '' })
 
 const attrs = useAttrs()
 const frameAttrs = computed(() => ({ class: attrs.class, style: attrs.style }))
-const controlAttrs = computed(() => {
-    const { class: _class, style: _style, ...rest } = attrs
-    return rest
-})
+const controlAttrs = computed(() =>
+    Object.fromEntries(
+        Object.entries(attrs).filter(([name]) => name !== 'class' && name !== 'style'),
+    ),
+)
 </script>
 
 <template>

@@ -418,6 +418,16 @@ const pl: typeof en = {
             errorTooMany: 'Zbyt wiele prób. Spróbuj później.',
             errorGeneric: 'Nie udało się potwierdzić. Spróbuj ponownie.',
         },
+        // feat-298: the section navigation and the intro of each section.
+        nav: { label: 'Sekcje konta' },
+        sections: {
+            profile: 'Twoje imię, język aplikacji i strefa czasowa.',
+            password: 'Zmień hasło, którym się logujesz.',
+            security: 'Logowanie dwuetapowe, klucze dostępu i kody odzyskiwania.',
+            contacts: 'Połącz z kontem numer telefonu lub adres email.',
+            appearance: 'Tryb, rozmiar czcionki i paleta aplikacji.',
+            push: 'Powiadomienia na tym urządzeniu, także gdy aplikacja jest zamknięta.',
+        },
         profile: {
             title: 'Profil',
             name: 'Imię',
@@ -444,6 +454,7 @@ const pl: typeof en = {
             success: 'Wiadomość weryfikacyjna została wysłana',
             pending: 'Adres e-mail czeka na potwierdzenie. Otwórz link, który na niego wysłaliśmy.',
             resendPending: 'Wyślij link potwierdzający ponownie',
+            verified: 'Zweryfikowany',
             pendingSent: 'Link potwierdzający został wysłany',
             noPendingEmail: 'Brak adresu e-mail do potwierdzenia. Powiąż go poniżej.',
             pendingConflict: 'Ten adres e-mail jest już powiązany z innym kontem.',
@@ -522,6 +533,7 @@ const pl: typeof en = {
         contactMethods: {
             title: 'Metody kontaktu',
             phone: 'Telefon',
+            country: 'Kod kraju',
             email: 'E-mail',
             code: 'Kod',
             linkPhone: 'Powiąż telefon',
