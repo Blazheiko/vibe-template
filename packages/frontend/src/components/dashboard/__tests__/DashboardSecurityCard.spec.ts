@@ -74,10 +74,11 @@ describe('DashboardSecurityCard', () => {
 
         const loading = wrapper.findAll('[aria-busy="true"]')
         expect(loading).toHaveLength(2)
-        for (const region of loading) {
-            expect(region.attributes('role')).toBe('status')
-            expect(region.find('.ui-skeleton').exists()).toBe(true)
-        }
+        for (const region of loading) expect(region.find('.ui-skeleton').exists()).toBe(true)
+        // feat-306: one status says the card is loading; two said the same text twice.
+        const status = wrapper.findAll('[role="status"]')
+        expect(status).toHaveLength(1)
+        expect(status[0].text()).toBe(en.dashboard.security.loading)
         expect(wrapper.find('[data-testid="dashboard-card-security"] h2').text()).toBe('Security')
     })
 
@@ -172,6 +173,23 @@ describe('DashboardSecurityCard', () => {
     it('a request that throws is an error too, not an unhandled rejection', async () => {
         account.listSessions.mockRejectedValueOnce(new Error('network'))
         mfa.status.mockRejectedValueOnce(new Error('network'))
+        const wrapper = mountCard()
+        await flushPromises()
+        expect(byId(wrapper, 'sessions-error').exists()).toBe(true)
+        expect(byId(wrapper, 'mfa-error').exists()).toBe(true)
+    })
+
+    it('no status is left once both parts have loaded', async () => {
+        const wrapper = mountCard()
+        await flushPromises()
+        expect(wrapper.find('[role="status"]').exists()).toBe(false)
+        expect(wrapper.find('[aria-busy="true"]').exists()).toBe(false)
+    })
+
+    // feat-306: an answer with an error is a failure whatever its body says.
+    it('an answer with an error is an error even with a body', async () => {
+        account.listSessions.mockResolvedValueOnce({ ...sessions(3), error: failure().error })
+        mfa.status.mockResolvedValueOnce({ ...mfaStatus(), error: failure().error })
         const wrapper = mountCard()
         await flushPromises()
         expect(byId(wrapper, 'sessions-error').exists()).toBe(true)

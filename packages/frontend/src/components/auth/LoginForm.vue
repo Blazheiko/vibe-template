@@ -261,7 +261,7 @@ async function handleLogin(): Promise<void> {
         <p class="auth-description">
             {{ phoneAuthEnabled ? t('auth.identifierLoginHelp') : t('auth.emailLoginHelp') }}
         </p>
-        <div v-if="loginError" class="error-message form-error">{{ loginError }}</div>
+        <div v-if="loginError" class="error-message form-error" role="alert">{{ loginError }}</div>
         <div class="form-group">
             <label for="login-identifier">
                 {{ phoneAuthEnabled ? t('auth.identifier') : t('auth.email') }}
@@ -277,8 +277,9 @@ async function handleLogin(): Promise<void> {
                 @pointerdown="startAutofill"
                 @keydown="startAutofill"
                 :invalid="Boolean(loginIdentifierError)"
+                :aria-describedby="loginIdentifierError ? 'login-identifier-error' : undefined"
             />
-            <div v-if="loginIdentifierError" class="error-message">
+            <div v-if="loginIdentifierError" id="login-identifier-error" class="error-message">
                 {{ loginIdentifierError }}
             </div>
         </div>
@@ -291,8 +292,9 @@ async function handleLogin(): Promise<void> {
                 :placeholder="t('auth.passwordPlaceholder')"
                 autocomplete="current-password"
                 :invalid="Boolean(loginPasswordError)"
+                :aria-describedby="loginPasswordError ? 'login-password-error' : undefined"
             />
-            <div v-if="loginPasswordError" class="error-message">
+            <div v-if="loginPasswordError" id="login-password-error" class="error-message">
                 {{ loginPasswordError }}
             </div>
         </div>

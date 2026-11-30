@@ -113,7 +113,7 @@ function handleSocialAuth(url: string): void {
 </script>
 
 <template>
-    <div v-if="registerError" class="error-message form-error">
+    <div v-if="registerError" class="error-message form-error" role="alert">
         {{ registerError }}
     </div>
     <div class="form-group">
@@ -125,8 +125,9 @@ function handleSocialAuth(url: string): void {
             :placeholder="t('auth.namePlaceholder')"
             autocomplete="name"
             :invalid="Boolean(registerNameError)"
+            :aria-describedby="registerNameError ? 'register-name-error' : undefined"
         />
-        <div v-if="registerNameError" class="error-message">
+        <div v-if="registerNameError" id="register-name-error" class="error-message">
             {{ registerNameError }}
         </div>
     </div>
@@ -139,8 +140,9 @@ function handleSocialAuth(url: string): void {
             :placeholder="t('auth.emailPlaceholder')"
             autocomplete="email"
             :invalid="Boolean(registerEmailError)"
+            :aria-describedby="registerEmailError ? 'register-email-error' : undefined"
         />
-        <div v-if="registerEmailError" class="error-message">
+        <div v-if="registerEmailError" id="register-email-error" class="error-message">
             {{ registerEmailError }}
         </div>
     </div>
@@ -153,8 +155,9 @@ function handleSocialAuth(url: string): void {
             :placeholder="t('auth.passwordPlaceholder')"
             autocomplete="new-password"
             :invalid="Boolean(registerPasswordError)"
+            :aria-describedby="registerPasswordError ? 'register-password-error' : undefined"
         />
-        <div v-if="registerPasswordError" class="error-message">
+        <div v-if="registerPasswordError" id="register-password-error" class="error-message">
             {{ registerPasswordError }}
         </div>
     </div>
@@ -167,8 +170,15 @@ function handleSocialAuth(url: string): void {
             :placeholder="t('auth.confirmNewPassword')"
             autocomplete="new-password"
             :invalid="Boolean(registerPasswordConfirmError)"
+            :aria-describedby="
+                registerPasswordConfirmError ? 'register-password-confirm-error' : undefined
+            "
         />
-        <div v-if="registerPasswordConfirmError" class="error-message">
+        <div
+            v-if="registerPasswordConfirmError"
+            id="register-password-confirm-error"
+            class="error-message"
+        >
             {{ registerPasswordConfirmError }}
         </div>
     </div>

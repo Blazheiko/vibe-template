@@ -5,7 +5,7 @@
 // with its own skeleton, error and retry: a failure stays inside its part of the card and never
 // breaks the page. The card reads, it does not listen to the socket or open one. The dashboard
 // hides it in a recovery session (the guard sends such a session to the account page anyway).
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -28,12 +28,16 @@ const { t } = useI18n()
 /** The sessions of the first page; `more` when the list goes on past it. */
 const sessions = ref<Part<{ count: number; more: boolean }>>({ state: 'loading' })
 const factors = ref<Part<{ totp: boolean; passkeys: number }>>({ state: 'loading' })
+/** feat-306: one status for the card; one per part read the same text twice. */
+const loading = computed(
+    () => sessions.value.state === 'loading' || factors.value.state === 'loading',
+)
 
 async function loadSessions(): Promise<void> {
     sessions.value = { state: 'loading' }
     try {
-        const { data } = await accountApi.listSessions()
-        if (data?.status !== 'success') {
+        const { data, error } = await accountApi.listSessions()
+        if (error !== null || data?.status !== 'success') {
             sessions.value = { state: 'error' }
             return
         }
@@ -47,8 +51,8 @@ async function loadSessions(): Promise<void> {
 async function loadFactors(): Promise<void> {
     factors.value = { state: 'loading' }
     try {
-        const { data } = await mfaApi.status()
-        if (data?.status !== 'success') {
+        const { data, error } = await mfaApi.status()
+        if (error !== null || data?.status !== 'success') {
             factors.value = { state: 'error' }
             return
         }
@@ -72,13 +76,14 @@ onMounted(() => {
         <template #icon><UiIcon name="shield" :size="22" /></template>
 
         <div class="security-card">
+            <span v-if="loading" class="visually-hidden" role="status">
+                {{ t('dashboard.security.loading') }}
+            </span>
             <div
                 v-if="sessions.state === 'loading'"
                 class="security-card__loading"
-                role="status"
                 aria-busy="true"
             >
-                <span class="visually-hidden">{{ t('dashboard.security.loading') }}</span>
                 <UiSkeleton width="60%" />
             </div>
             <div
@@ -106,13 +111,7 @@ onMounted(() => {
                 </span>
             </RouterLink>
 
-            <div
-                v-if="factors.state === 'loading'"
-                class="security-card__loading"
-                role="status"
-                aria-busy="true"
-            >
-                <span class="visually-hidden">{{ t('dashboard.security.loading') }}</span>
+            <div v-if="factors.state === 'loading'" class="security-card__loading" aria-busy="true">
                 <UiSkeleton width="70%" />
                 <UiSkeleton width="50%" />
             </div>
