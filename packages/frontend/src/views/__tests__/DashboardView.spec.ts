@@ -4,7 +4,7 @@ import { createI18n } from 'vue-i18n'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Role } from 'shared/access'
 
-import { asEntityId, testUser } from '@/__tests__/brands'
+import { asEntityId, asIsoDateTime, testUser } from '@/__tests__/brands'
 import en from '@/locales/en'
 import pl from '@/locales/pl'
 import uk from '@/locales/uk'
@@ -28,10 +28,13 @@ const mountDashboard = (
     return mount(DashboardView, {
         global: {
             plugins: [createI18n({ legacy: false, locale, messages: { en, uk, pl } })],
-            stubs: { RouterLink },
+            // feat-303: the security card reads the API; DashboardSecurityCard.spec.ts tests it.
+            stubs: { RouterLink, DashboardSecurityCard: SecurityCard },
         },
     })
 }
+
+const SecurityCard = { template: '<section data-testid="dashboard-card-security" />' }
 
 const card = (wrapper: ReturnType<typeof mountDashboard>, id: string) =>
     wrapper.find(`[data-testid="dashboard-card-${id}"]`)
@@ -95,6 +98,16 @@ describe('DashboardView', () => {
         )
         expect(reminder.text()).toContain('jane@example.com')
         expect(reminder.get('a').attributes('href')).toBe('/account')
+    })
+
+    it('has the security card (feat-303), but not in a recovery session', () => {
+        expect(card(mountDashboard(), 'security').exists()).toBe(true)
+        setActivePinia(createPinia())
+        useUserStore().setRecovery({
+            expiresAt: asIsoDateTime('2026-11-22T12:15:00.000Z'),
+            replaced: false,
+        })
+        expect(card(mountDashboard(), 'security').exists()).toBe(false)
     })
 
     it('no reminder for a verified email or an account without one', () => {
