@@ -192,13 +192,15 @@ onMounted(() => {
         >
             {{ error }}
         </div>
+        <!-- The live region stays; only its text changes (one added together with its text is
+             often not announced). Empty, it takes no room. -->
         <div
-            v-if="notice !== null"
-            class="admin-users__notice admin-users__inline"
+            class="admin-users__notice"
+            :class="{ 'admin-users__inline': notice !== null }"
             role="status"
             data-testid="mfa-reset-notice"
         >
-            {{ notice }}
+            {{ notice ?? '' }}
         </div>
 
         <div v-if="loading" class="admin-page__state">Loading users...</div>

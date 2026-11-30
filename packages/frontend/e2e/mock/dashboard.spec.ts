@@ -327,7 +327,8 @@ test.describe('the security card of the dashboard', () => {
         await expect(card.getByRole('status')).toHaveCount(1)
         await expect(card.getByTestId('dashboard-security-sessions')).toContainText('2')
         await expect(card.locator('[aria-busy="true"]')).toHaveCount(0)
-        await expect(card.getByRole('status')).toHaveCount(0)
+        // The region stays for the next announcement; only its text goes.
+        await expect(card.getByRole('status')).toHaveText('')
         await expect(card.getByTestId('dashboard-security-totp')).toContainText('On')
         await expect(card.getByTestId('dashboard-security-passkeys')).toContainText('1')
 

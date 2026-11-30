@@ -181,10 +181,17 @@ describe('AdminUsersView', () => {
     it('shows the MFA reset notice above the table card, not inside it', async () => {
         api.list.mockResolvedValueOnce(page([user('2')]))
         const wrapper = await mountView()
+        // feat-306 review: the live region is there before the notice, empty; only its text
+        // changes (a region added with its text is often not announced).
+        const region = wrapper.get('[data-testid="mfa-reset-notice"]')
+        expect(region.attributes('role')).toBe('status')
+        expect(region.text()).toBe('')
         wrapper.findComponent({ name: 'MfaResetDialog' }).vm.$emit('done', 'Second factors reset')
         await flushPromises()
 
         const notice = wrapper.get('[data-testid="mfa-reset-notice"]')
+        expect(notice.element).toBe(region.element)
+        expect(notice.text()).toBe('Second factors reset')
         expect(wrapper.find('.table-wrap [data-testid="mfa-reset-notice"]').exists()).toBe(false)
         const card = wrapper.get('.table-wrap').element
         expect(
