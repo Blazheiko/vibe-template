@@ -13,7 +13,7 @@ import { PRODUCT } from 'shared/product'
 
 <style scoped>
 .static-view {
-    min-height: 100dvh;
+    min-height: 100%;
     padding: 32px 20px;
     background: var(--bg-primary);
     color: var(--text-primary);

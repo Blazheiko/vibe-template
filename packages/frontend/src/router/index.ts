@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { redirectWithoutUrlToken } from '@/utils/one-time-url-token'
+import { createMainScroll } from '@/utils/main-scroll'
 import { scrollToHash } from '@/utils/scroll-to-hash'
 import type { RouteRecordRaw } from 'vue-router'
 import Login from '@/views/Login.vue'
@@ -55,6 +56,7 @@ const routes: RouteRecordRaw[] = [
         meta: {
             requiresAuth: true,
             showBack: true,
+            ownScroll: true,
         },
     },
     {
@@ -89,31 +91,31 @@ const routes: RouteRecordRaw[] = [
         path: '/privacy-policy',
         name: 'PrivacyPolicy',
         component: () => import('@/views/PrivacyPolicy.vue'),
-        meta: { public: true, scrollable: true, hideHeader: true },
+        meta: { public: true, hideHeader: true },
     },
     {
         path: '/terms',
         name: 'TermsAndConditions',
         component: () => import('@/views/TermsAndConditions.vue'),
-        meta: { public: true, scrollable: true, hideHeader: true },
+        meta: { public: true, hideHeader: true },
     },
     {
         path: '/cookies',
         name: 'CookiesPolicy',
         component: () => import('@/views/CookiesPolicy.vue'),
-        meta: { public: true, scrollable: true, hideHeader: true },
+        meta: { public: true, hideHeader: true },
     },
     {
         path: '/ai-policy',
         name: 'AiPolicy',
         component: () => import('@/views/AiPolicy.vue'),
-        meta: { public: true, scrollable: true, hideHeader: true },
+        meta: { public: true, hideHeader: true },
     },
     {
         path: '/admin',
         component: () => import('@/views/admin/AdminLayout.vue'),
         // feat-240: `/admin` itself goes to the first page the role may see (the guard below).
-        meta: { requiresAuth: true, requiresStaff: true, hideHeader: true },
+        meta: { requiresAuth: true, requiresStaff: true, hideHeader: true, ownScroll: true },
         children: [
             {
                 path: 'knowledge-base',
@@ -157,14 +159,30 @@ const routes: RouteRecordRaw[] = [
     },
 ]
 
+// feat-293 (Р1): the page scrolls in `.app-main` (App.vue), not in the window. A new page starts at
+// the top, or at its fragment: feat-236 (Р7), `/account#sessions` from a notification opens the
+// page at that section. Back and Forward (a saved position) bring the position of the entry back.
+const mainScroll = createMainScroll({
+    container: () => document.querySelector<HTMLElement>('.app-main'),
+    key: () => {
+        const position: unknown = (window.history.state as { position?: unknown } | null)?.position
+        return typeof position === 'number' ? position : null
+    },
+    scrollToHash,
+})
+
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     routes,
+    scrollBehavior(to, _from, savedPosition) {
+        mainScroll.arrive({ restore: savedPosition !== null, hash: to.hash })
+        // The window itself does not scroll.
+        return false
+    },
 })
 
-// feat-236 (Р7): `/account#sessions` from a notification opens the page at that section.
-router.afterEach((to) => {
-    if (to.hash !== '') void scrollToHash(to.hash)
+router.beforeEach(() => {
+    mainScroll.leave()
 })
 
 // feat-205: the one-time token of a mailed link does not stay in the address. main.ts takes it
