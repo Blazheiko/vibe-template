@@ -275,7 +275,7 @@ Open `http://localhost:5173`, click **Sign In** and enter `SEED_ADMIN_EMAIL` and
 
 ![Dashboard after login](/screenshots/dashboard.jpg)
 
-The Account card or "My Account" in the menu opens the account page. It already supports changing the password, linking a phone and email, the theme and the font size. The avatar uploads if S3 is configured (see the table above).
+The Account card or "My Account" in the menu opens the account page. It already supports changing the password, linking a phone and email, the mode and palette, and the font size. The avatar uploads if S3 is configured (see the table above).
 
 ### Look at the requests in DevTools
 

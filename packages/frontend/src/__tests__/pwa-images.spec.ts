@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_COLOR_THEME } from 'shared/enums'
 
+import { PWA_IMAGES } from '../../scripts/generate-pwa-images.mjs'
 import { hexToRgb, readPalettes } from '../../vite.palette'
 import { readPng, type Png } from './png'
 
@@ -10,7 +11,7 @@ import { readPng, type Png } from './png'
  * scripts/generate-pwa-images.mjs. This test samples their pixels at known points against the
  * default palette of styles.css (±2 per channel), so SVGs changed without regenerating the PNGs,
  * or a palette changed without both, fail here. Store screenshots (public/screenshots) are
- * illustrations and are not checked.
+ * illustrations and are not checked. feat-306: every PNG the script writes is checked here.
  */
 
 const { light, dark } = readPalettes()
@@ -109,5 +110,37 @@ describe.each(SPLASHES)('%s', (file, width, height) => {
         const mark = toPixel(425 + 296 * 0.859375, 1080 + 254 * 0.859375)
         expect(mismatch(image, mark, ACCENT)).toBeNull()
         expect(mismatch(image, toPixel(445, 1300), WHITE)).toBeNull()
+    })
+})
+
+// The notification badge (Android status bar) is a white mark on transparency: the OS tints it,
+// so it carries no palette colour.
+describe('icons/badge-72.png', () => {
+    const image = png('icons/badge-72.png')
+
+    it('has its size', () => {
+        expect([image.width, image.height]).toEqual([72, 72])
+    })
+
+    it('the mark is white and the rest transparent', () => {
+        // The stem of "b" at (296, 258) of 512 (the source moves the mark 4 down).
+        const stem: [number, number] = [Math.floor((72 * 296) / 512), Math.floor((72 * 258) / 512)]
+        expect(mismatch(image, stem, WHITE)).toBeNull()
+        expect(image.pixel(2, 2)[3]).toBe(0)
+        expect(image.pixel(69, 69)[3]).toBe(0)
+    })
+})
+
+describe('the images this test checks', () => {
+    it('are exactly those scripts/generate-pwa-images.mjs renders, at their sizes', () => {
+        const checked = [
+            ...ICONS.map(([file, size]) => [file, size, size]),
+            ['icons/badge-72.png', 72, 72],
+            ...SPLASHES,
+        ]
+        const rendered = PWA_IMAGES.map(({ file, width, height }) => [file, width, height])
+        const byFile = (a: readonly unknown[], b: readonly unknown[]) =>
+            String(a[0]).localeCompare(String(b[0]))
+        expect([...checked].sort(byFile)).toEqual([...rendered].sort(byFile))
     })
 })
