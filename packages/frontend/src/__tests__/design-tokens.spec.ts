@@ -65,11 +65,12 @@ describe('design tokens (Р9)', () => {
         expect(root[name]).toBe(value)
     })
 
-    it('has unitless line heights', () => {
-        for (const name of ['--line-height-tight', '--line-height-snug', '--line-height-base']) {
-            expect(root[name], name).toMatch(/^\d(\.\d+)?$/)
-        }
-    })
+    it.each(['--line-height-tight', '--line-height-snug', '--line-height-base'])(
+        'line height %s is unitless',
+        (name) => {
+            expect(root[name]).toMatch(/^\d(\.\d+)?$/)
+        },
+    )
 
     it.each([
         ['--radius-card', '16px'],

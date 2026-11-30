@@ -13,15 +13,21 @@ interface Measured {
 }
 
 const measure = (page: Page): Promise<Measured> =>
-    page.evaluate(() => {
-        const probe = document.createElement('div')
-        document.body.append(probe)
-        const px = (style: string, property: 'paddingLeft' | 'fontSize'): number => {
-            probe.setAttribute('style', style)
-            return Number.parseFloat(getComputedStyle(probe)[property])
+    page.locator('html').evaluate((html) => {
+        const doc = html.ownerDocument
+        const style = (element: typeof html) => {
+            const view = doc.defaultView
+            if (view === null) throw new Error('no window')
+            return view.getComputedStyle(element)
+        }
+        const probe = doc.createElement('div')
+        doc.body.append(probe)
+        const px = (css: string, property: 'paddingLeft' | 'fontSize'): number => {
+            probe.setAttribute('style', css)
+            return Number.parseFloat(style(probe)[property])
         }
         const result = {
-            root: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+            root: Number.parseFloat(style(html).fontSize),
             space4: px('padding-left: var(--space-4)', 'paddingLeft'),
             space12: px('padding-left: var(--space-12)', 'paddingLeft'),
             text: px('font-size: var(--font-size-base)', 'fontSize'),
