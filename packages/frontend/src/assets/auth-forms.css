@@ -58,11 +58,6 @@
     font-weight: var(--font-weight-medium);
 }
 
-.dark-theme .auth-modal .error-message,
-.dark-theme .auth-modal .form-error {
-    color: #ff8a8a;
-}
-
 .auth-modal .form-options {
     display: flex;
     justify-content: space-between;
@@ -112,10 +107,6 @@
 
 .auth-modal .terms-agreement.has-error .checkbox-container {
     color: var(--danger-text);
-}
-
-.dark-theme .auth-modal .terms-agreement.has-error .checkbox-container {
-    color: #ff8a8a;
 }
 
 /* The main action: filled in the accent, the tallest button of the modal. */

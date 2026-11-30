@@ -511,10 +511,6 @@ onMounted(() => {
     color: var(--danger-text);
 }
 
-.dark-theme .oauth-error {
-    color: #ff8a8a;
-}
-
 .oauth-notice {
     background-color: var(--accent-light);
     color: var(--text-primary);

@@ -258,6 +258,8 @@
     /* Dark accents are light, so text on them is dark (as the landing's --color-on-primary). */
     --on-accent: #0d1620;
     --accent-text: var(--accent-color);
+    /* Error text: the light #b83232 is unreadable on the dark surfaces. */
+    --danger-text: #ff8a8a;
     --card-border: rgba(255, 255, 255, 0.07);
     --glass-bg: rgba(30, 41, 59, 0.8);
     --glass-border: rgba(255, 255, 255, 0.1);
