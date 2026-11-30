@@ -157,11 +157,11 @@ test('signing out and in as another user shows none of the previous look', async
     await logoutInUi(a.page)
     await loginInUi(a.page, USER_2)
     await expect(a.page.locator('.profile-copy h1')).toHaveText(NAME_2)
-    await expect(a.page.locator('html')).toHaveAttribute('data-theme', 'rose')
+    await expect(a.page.locator('html')).toHaveAttribute('data-theme', 'ocean')
     expect(await isDark(a.page)).toBe(false)
 
     await a.page.reload()
-    await expect(a.page.locator('html')).toHaveAttribute('data-theme', 'rose')
+    await expect(a.page.locator('html')).toHaveAttribute('data-theme', 'ocean')
     expect(await isDark(a.page)).toBe(false)
 
     await a.context.close()

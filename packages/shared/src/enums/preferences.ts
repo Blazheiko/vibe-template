@@ -9,8 +9,12 @@ export type Theme = (typeof THEMES)[number]
 export const COLOR_THEMES = ['ocean', 'mint', 'lavender', 'rose', 'sunset', 'monochrome'] as const
 export type ColorTheme = (typeof COLOR_THEMES)[number]
 
-/** The color theme shown while the profile has none (`color_theme = NULL`). */
-export const DEFAULT_COLOR_THEME: ColorTheme = 'rose'
+/**
+ * The palette shown while the profile has none (`color_theme = NULL`) and to anonymous visitors.
+ * The frontend writes index.html, manifest.json and the PWA colours from this palette of its
+ * styles.css (feat-294), so changing it here changes them all.
+ */
+export const DEFAULT_COLOR_THEME: ColorTheme = 'ocean'
 
 export const FONT_SIZE_MIN = 14
 export const FONT_SIZE_MAX = 20
