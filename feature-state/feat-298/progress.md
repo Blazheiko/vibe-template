@@ -69,8 +69,9 @@ tests listed above.
   passkeys, admin-staff-mfa, notifications — all of those passed.
 - e2e full (`pnpm --filter frontend test:e2e`, under the lock): 232 passed, 4 failed — the
   4 Firefox specs (`mobile-layout` ×2, `vue.spec`, `install-app-firefox`) that cannot launch
-  Firefox in this sandbox (`sandbox_extension_issue_file_to_process … Operation not
-  permitted`); known environment noise, unrelated to the change.
+  Firefox in this sandbox
+  (`sandbox_extension_issue_file_to_process … Operation not permitted`); known environment
+  noise, unrelated to the change.
 - `origin/feat/ui-polish` had no new commits since `59aad8ad` at the end, so the merge was a
   no-op; `make check` and the e2e above ran on the final tree.
 - `test:visual`: baselines on `59aad8ad`, then after the change: 28 passed, 4 differ — only
