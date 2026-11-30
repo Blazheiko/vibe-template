@@ -255,6 +255,26 @@ describe('support store: the messages added here and a history read', () => {
         expect(store.deliveryOf(id)).toBeUndefined()
     })
 
+    it('keeps an accepted message until the history has it (it is stored after `ok`)', async () => {
+        const store = await freshStore()
+        const id = store.addUserMessage('accepted', 'c-1')
+        await store.handOver(id)
+        store.settleMessage(id)
+        getChatHistory.mockResolvedValueOnce(page([1], false))
+
+        await store.loadHistory()
+        expect(store.messages.map((m) => m.id)).toEqual(['1', id])
+        expect(store.deliveryOf(id)).toBe('accepted')
+
+        getChatHistory.mockResolvedValueOnce({
+            messages: [msg(1), { ...msg(3, 'accepted'), clientMessageId: 'c-1' }],
+            hasMore: false,
+        })
+        await store.loadHistory()
+        expect(store.messages.map((m) => m.id)).toEqual(['1', '3'])
+        expect(store.isUnsent(id)).toBe(false)
+    })
+
     it('hands over nothing once the message is discarded', async () => {
         const store = await freshStore()
         const id = store.addUserMessage('discarded', 'c-1')

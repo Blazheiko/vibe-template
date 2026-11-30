@@ -38,6 +38,15 @@ const message = (id: string, role: 'user' | 'assistant', content: string) => ({
 
 const GREETING = message('1', 'assistant', 'Hello, how can we help?')
 
+/** The last message sent over the socket as the history returns it once stored: with its id. */
+const storedLastSent = (id: string) => {
+    const sent = connection.websocketApi.mock.lastCall?.[1] as {
+        message: string
+        clientMessageId: string
+    }
+    return { ...message(id, 'user', sent.message), clientMessageId: sent.clientMessageId }
+}
+
 const mountView = () =>
     mount(SupportView, {
         global: {
@@ -90,7 +99,7 @@ describe('SupportView: the connection drops while an answer is awaited', () => {
         supportApi.getChatHistory.mockResolvedValue({
             messages: [
                 GREETING,
-                message('2', 'user', 'My invoice is wrong'),
+                storedLastSent('2'),
                 message('3', 'assistant', 'Let me check that invoice.'),
             ],
             hasMore: false,
@@ -268,7 +277,7 @@ describe('SupportView: while the history loads', () => {
         expect(useSupportStore().messages.map((m) => m.content)).toContain('My invoice is wrong')
 
         supportApi.getChatHistory.mockResolvedValue({
-            messages: [GREETING, message('2', 'user', 'My invoice is wrong')],
+            messages: [GREETING, storedLastSent('2')],
             hasMore: false,
         })
         accept({ status: 'ok' })
@@ -306,6 +315,39 @@ describe('SupportView: while the history loads', () => {
             GREETING.content,
             'Hello',
         ])
+    })
+})
+
+// The server answers `ok` and stores the message in the background: a read in that window does
+// not have it yet, and must not drop it.
+describe('SupportView: an accepted message not stored yet', () => {
+    it('stays, unmarked, until the history has it, and is then shown once', async () => {
+        const wrapper = mountView()
+        await flushPromises()
+        await send(wrapper, 'My invoice is wrong')
+        const { clientMessageId } = connection.websocketApi.mock.lastCall?.[1] as {
+            clientMessageId: string
+        }
+
+        await useSupportStore().loadHistory()
+        await flushPromises()
+        const shown = () =>
+            useSupportStore().messages.filter((m) => m.content === 'My invoice is wrong')
+        expect(shown()).toHaveLength(1)
+        expect(wrapper.find('[data-testid="support-unconfirmed"]').exists()).toBe(false)
+        expect(wrapper.find('.support-message.unconfirmed').exists()).toBe(false)
+
+        supportApi.getChatHistory.mockResolvedValue({
+            messages: [
+                GREETING,
+                { ...message('2', 'user', 'My invoice is wrong'), clientMessageId },
+            ],
+            hasMore: false,
+        })
+        await useSupportStore().loadHistory()
+        await flushPromises()
+        expect(shown()).toHaveLength(1)
+        expect(useSupportStore().messages.map((m) => m.id)).toEqual(['1', '2'])
     })
 })
 

@@ -8,7 +8,7 @@ import { createResource, isAbortError } from '@/utils/resource-state'
 export type { SupportChatMessage }
 
 /** Where the send of a message added here is (feat-306, second review). */
-export type LocalDeliveryState = 'queued' | 'sending' | 'unconfirmed'
+export type LocalDeliveryState = 'queued' | 'sending' | 'accepted' | 'unconfirmed'
 
 interface LocalSend {
     /** Settles when the send handed over is answered; null while none is on its way. */
@@ -33,8 +33,8 @@ export const useSupportStore = defineStore('support', () => {
     const nextLocalId = (): string => `local-${String(++localMessageCounter)}`
     // feat-306: the user's messages added here and not yet seen in a history read, by local id.
     // A message is `queued` until it is handed to the WebSocket, `sending` until that send is
-    // answered, and `unconfirmed` when no answer came (it may be stored, or stored a moment
-    // later). A history read replaces the list: it waits for the `sending` ones only (the server
+    // answered, then `accepted` (the server answered `ok` and stores it in the background) or
+    // `unconfirmed` when no answer came (it may be stored, or stored a moment later). A history read replaces the list: it waits for the `sending` ones only (the server
     // has them then, or never will), and keeps the others after the server list until the history
     // has their `clientMessageId`. A send waits for the read in flight before it is handed over,
     // and a read never waits for a message not handed over: no cycle (second review).
@@ -262,9 +262,21 @@ export const useSupportStore = defineStore('support', () => {
         if (index !== -1) messages.value.splice(index, 1)
     }
 
-    /** The server accepted the message: it is stored, and the next read shows it. */
+    /** Ends the send of a message handed over; a read keeps it until it has its client id. */
+    function endSend(id: string, state: 'accepted' | 'unconfirmed'): void {
+        const send = localSends.get(id)
+        if (send === undefined) return
+        send.settle()
+        send.settled = null
+        delivery.set(id, state)
+    }
+
+    /**
+     * The server accepted the message (`ok`). It stores it in the background after answering,
+     * so a read in that window may not have it yet: the message stays until a read has it.
+     */
     function settleMessage(id: string): void {
-        forget(id)
+        endSend(id, 'accepted')
     }
 
     /**
@@ -272,11 +284,7 @@ export const useSupportStore = defineStore('support', () => {
      * be stored a moment later. A read no longer waits for it, and keeps it until it has it.
      */
     function markUnconfirmed(id: string): void {
-        const send = localSends.get(id)
-        if (send === undefined) return
-        send.settle()
-        send.settled = null
-        delivery.set(id, 'unconfirmed')
+        endSend(id, 'unconfirmed')
     }
 
     /** Whether the message was added here and has not been seen in the history yet. */
