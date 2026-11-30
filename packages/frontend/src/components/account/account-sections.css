@@ -185,7 +185,7 @@ input {
 }
 
 .theme-button[aria-pressed='true'] {
-    outline: 2px solid var(--theme-color, var(--accent-color));
+    outline: 2px solid var(--accent-color);
     outline-offset: 2px;
 }
 
@@ -195,14 +195,14 @@ input {
     gap: 8px;
 }
 
-.theme-button::before {
-    content: '';
+/* feat-294: the swatch carries data-theme and reads only --accent-color of that palette. */
+.theme-swatch {
     display: inline-block;
     width: 10px;
     height: 10px;
     border-radius: 50%;
     margin-right: 6px;
-    background: var(--theme-color);
+    background-color: var(--accent-color);
 }
 
 @media (max-width: 640px) {
