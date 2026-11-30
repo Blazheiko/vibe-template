@@ -224,7 +224,7 @@ test('a change shows in another tab of the session and in another browser withou
     await loginInUi(b.page, USER_1)
     // Both sockets are open before the change: events are not replayed.
     for (const page of [a.page, tab, b.page]) {
-        await expect(page.locator('.websocket-status .status-text')).toHaveText('Connected')
+        await expect(page.getByTestId('app-header')).toHaveAttribute('data-socket', 'open')
     }
     expect(await isDark(tab)).toBe(false)
     expect(await isDark(b.page)).toBe(false)

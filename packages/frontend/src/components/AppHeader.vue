@@ -59,7 +59,13 @@ const indicatorText = computed(() =>
 </script>
 
 <template>
-    <header class="app-header" :class="`app-header--${model.variant}`" data-testid="app-header">
+    <!-- data-socket: the socket's state for tests that wait for it (the pill shows only problems). -->
+    <header
+        class="app-header"
+        :class="`app-header--${model.variant}`"
+        data-testid="app-header"
+        :data-socket="model.connection ? statusWebSocket.toLowerCase() : undefined"
+    >
         <div class="header-content">
             <div class="left-side">
                 <!-- feat-279: the text is hidden on narrow screens, the aria-label keeps the name. -->

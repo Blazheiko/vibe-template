@@ -86,7 +86,8 @@ const header = computed(() =>
         hideHeader: route.meta.hideHeader === true,
         admin: route.matched.some((record) => record.meta.requiresStaff === true),
         signedIn: userStore.user !== null,
-        recovery: userStore.recovery !== null,
+        // Not only null: a partial answer (a test double) can leave it undefined.
+        recovery: Boolean(userStore.recovery),
     }),
 )
 
