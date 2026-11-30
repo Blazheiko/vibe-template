@@ -174,9 +174,12 @@ export const productBranding = (): Plugin => ({
     configureServer(server) {
         // Here, not at the top: under jsdom (tests that import this file) the URL is no file URL.
         const styles = fileURLToPath(STYLES_CSS_URL)
-        server.watcher.on('change', (file) => {
+        const stale = (file: string): void => {
             if (file === styles) cachedTheme = null
-        })
+        }
+        // An editor that saves by replacing the file reports unlink (+ add), not change.
+        server.watcher.on('change', stale)
+        server.watcher.on('unlink', stale)
         server.middlewares.use((req, res, next) => {
             const path = new URL(req.url ?? '/', 'http://localhost').pathname
             const file = GENERATED.get(path.slice(1))
