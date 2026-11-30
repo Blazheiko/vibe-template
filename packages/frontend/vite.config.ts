@@ -6,6 +6,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 import { buildMeta } from './vite.build-meta'
 import { productBranding } from './vite.product'
+import { themeBoot } from './vite.theme-boot'
 import { stripConsoleLogs } from './vite.console'
 import { sharedSource } from './vite.shared-source'
 import { pinApiPrefix, readDevBackend } from './vite.backend'
@@ -18,7 +19,7 @@ pinApiPrefix(backend.prefix)
 
 // https://vite.dev/config/
 export default defineConfig({
-    plugins: [vue(), vueDevTools(), buildMeta(), productBranding(), sharedSource()],
+    plugins: [vue(), vueDevTools(), buildMeta(), productBranding(), themeBoot(), sharedSource()],
     esbuild: stripConsoleLogs,
     build: {
         // Vite 7 changed the default to 'baseline-widely-available' (chrome107/safari16).
