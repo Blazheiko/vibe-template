@@ -41,17 +41,18 @@ Done. All four tasks of the plan, plus the compact PNG encoder asked for in the 
    itself (`encodePng`: RGB when opaque, per-row adaptive filter, zlib 9; lossless).
    Regenerated with `make pwa-images`; `pwa-images.spec.ts` green.
 
-    | Images                   | feat-294 (resvg) | now       |
-    | ------------------------ | ---------------- | --------- |
-    | apple-splash-1290x2796   | 337 813 B        | 132 270 B |
-    | apple-splash-1179x2556   | 308 097 B        | 123 566 B |
-    | apple-splash-1170x2532   | 301 994 B        | 105 259 B |
-    | splash-1080x2400         | 277 259 B        | 102 258 B |
-    | 9 icons together         | 173 894 B        | 60 258 B  |
-    | all 13                   | 1 399 057 B      | 523 611 B |
+    | Images                 | feat-294 (resvg) | now       |
+    | ---------------------- | ---------------- | --------- |
+    | apple-splash-1290x2796 | 337 813 B        | 132 270 B |
+    | apple-splash-1179x2556 | 308 097 B        | 123 566 B |
+    | apple-splash-1170x2532 | 301 994 B        | 105 259 B |
+    | splash-1080x2400       | 277 259 B        | 102 258 B |
+    | 9 icons together       | 173 894 B        | 60 258 B  |
+    | all 13                 | 1 399 057 B      | 523 611 B |
 
     Splash screens are still above the pre-feat-294 ~85 KB (those were 16-bit greyscale and
     partly the wrong size), but the precache is ~0.88 MB smaller than after feat-294.
+
 6. Docs: `guide/your-project.md` (uk + en) names `contrast.spec.ts` next to
    `palette-consistency.spec.ts`.
 
