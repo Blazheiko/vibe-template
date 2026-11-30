@@ -434,6 +434,70 @@ describe('notifications store', () => {
         expect(store.unreadCount).toBe(0)
     })
 
+    // feat-293 (Р1): coming back to the history reads it again; the pages loaded stay, so the
+    // position below the first page can be restored.
+    it('a read again keeps the loaded tail and its cursor, adds new ones on top', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 4 }),
+        )
+        await tick()
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('28'), item('27')], next: '27', unreadCount: 4 }),
+        )
+        await store.loadMore()
+        store.closeList('page')
+
+        // Meanwhile 31 arrived and 29 was read elsewhere.
+        api.list.mockResolvedValue(
+            ok({
+                items: [item('31'), item('30'), item('29', '2026-11-21T10:00:00.000Z')],
+                next: '29',
+                unreadCount: 4,
+            }),
+        )
+        store.openList('page')
+        await tick()
+
+        expect(store.items.map((n) => n.id)).toEqual(['31', '30', '29', '28', '27'])
+        expect(store.items.find((n) => n.id === '29')?.readAt).toBe('2026-11-21T10:00:00.000Z')
+        expect(store.next).toBe('27')
+    })
+
+    it('a first page read again that shares nothing with the list replaces it', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        await tick()
+        expect(store.items).toEqual([])
+
+        api.list.mockResolvedValue(
+            ok({ items: [item('31'), item('30')], next: '30', unreadCount: 2 }),
+        )
+        useEventBus().emit('notifications_changed', {})
+        await tick()
+
+        expect(store.items.map((n) => n.id)).toEqual(['31', '30'])
+        expect(store.next).toBe('30')
+    })
+
+    it('switching to "unread only" still replaces the list and its cursor', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 1 }),
+        )
+        await tick()
+
+        api.list.mockResolvedValueOnce(ok({ items: [item('29')], next: null, unreadCount: 1 }))
+        store.setUnreadOnly(true)
+        await flush()
+
+        expect(api.list).toHaveBeenLastCalledWith({ unread: true, limit: 20 })
+        expect(store.items.map((n) => n.id)).toEqual(['29'])
+        expect(store.next).toBeNull()
+    })
+
     it('caps the badge at 99+', async () => {
         const store = useNotificationsStore()
         api.unreadCount.mockResolvedValue(ok({ unreadCount: 100 }))
