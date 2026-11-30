@@ -119,6 +119,19 @@ describe('AppHeader and the dashboard', () => {
     })
 })
 
+// feat-306 (US 25): a recovery session can open only the account page.
+describe('AppHeader in a recovery session', () => {
+    it('the logo leads to the account page and there is no Back', () => {
+        const wrapper = mountHeader(model({ recovery: true }))
+        expect(wrapper.find('.brand').attributes('href')).toBe('/account')
+        expect(wrapper.find('[data-testid="header-back"]').exists()).toBe(false)
+    })
+
+    it('outside it the logo leads to the dashboard', () => {
+        expect(mountHeader(model()).find('.brand').attributes('href')).toBe('/dashboard')
+    })
+})
+
 describe('AppHeader connection status (Р10)', () => {
     const pill = (wrapper: ReturnType<typeof mountHeader>) =>
         wrapper.find('[data-testid="connection-status"]')
