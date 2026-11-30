@@ -61,6 +61,14 @@ Shared agent skills live in `.claude/skills/<name>/SKILL.md` and are versioned w
 - A change to the backend layering or route patterns (`AppResult` and the error helpers, the controller helpers, transformers, contracts and the schema registry, `layering.spec.ts`) updates the tutorial (both locales) and `backend-feature` in the same PR.
 - `scheduled-job` adds a job to the backend scheduler. Its source of truth is "Adding a job" in `documentation/en/backend/scheduler.md`. A change to the scheduler contract (`defineJob`, `JobContext`, `withJobLease`, the Р13 lease bound) updates that page (both locales) and `scheduled-job` in the same PR.
 
+### Issue tracker
+
+Work is tracked in `feature_list.json` on `main` and the plans in `docs/plan/`, not GitHub Issues. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
+
 ## End of Session
 
 This applies only to implementation sessions, and only to your own changes within the active feature. Commit and push the feature branch with an updated `progress.md` (current state, files modified, next step) and, if work is unfinished, fill `session-handoff.md` so the next session can restart cleanly. Analysis and review sessions create no commits. If push is unavailable, keep the commit locally and report why.
