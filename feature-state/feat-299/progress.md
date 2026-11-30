@@ -65,6 +65,9 @@ ForgotPasswordFlow,RegisterEmailForm,RegisterPhoneFlow,MfaChallengeForm}.vue`,
   `install-app-firefox`), the known local noise; no Chromium/WebKit failure.
 - `test:visual` (40 screens): baseline on the base; after, exactly 12 differ — `login`,
   `register`, `home` in light/dark × desktop/phone — the other 28 identical. PNGs not committed.
+- After merging `origin/feat/ui-polish` (`74e3e319`, feat-303): `make check` green (frontend
+  1574 tests passed), cold start 129.7 KB of 141.1 KB; the narrow auth specs above plus
+  `dashboard.spec.ts`: 127 passed.
 - Manual check of the golden path: the after screenshots of `/` (light desktop, dark phone) and
   the sign-in modal (light desktop) were looked at: filled Sign In, outlined passkey, neutral
   Google/GitHub, no divider under the title, neutral fields with the accent focus.
