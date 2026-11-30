@@ -2,6 +2,7 @@
 // feat-286: Web Push on this device: subscribe, unsubscribe, send a test.
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { usePushStore } from '@/stores/push'
 import { pushSubscriptionApi } from '@/utils/api'
@@ -85,8 +86,11 @@ watch(
 </script>
 
 <template>
-    <section class="panel">
-        <h2>{{ t('account.settings.pushNotifications') }}</h2>
+    <AccountSection
+        id="push"
+        :title="t('account.settings.pushNotifications')"
+        :description="t('account.sections.push')"
+    >
         <label class="setting-row">
             <span>{{ t('account.settings.enablePushNotifications') }}</span>
             <input
@@ -101,7 +105,7 @@ watch(
         </UiButton>
         <p v-if="pushStatusMessage" class="form-message">{{ pushStatusMessage }}</p>
         <p v-if="testPushResult" class="form-message">{{ testPushResult }}</p>
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped src="./account-sections.css"></style>

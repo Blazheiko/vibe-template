@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
 import type { SessionView } from 'shared'
 import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 import { useActiveSessions } from '@/composables/useActiveSessions'
@@ -91,10 +94,12 @@ const all = computed(() =>
 </script>
 
 <template>
-    <section id="sessions" class="panel" data-testid="active-sessions">
-        <h2>{{ t('account.sessions.title') }}</h2>
-        <p class="hint">{{ t('account.sessions.help') }}</p>
-
+    <AccountSection
+        id="sessions"
+        :title="t('account.sessions.title')"
+        :description="t('account.sessions.help')"
+        data-testid="active-sessions"
+    >
         <p v-if="!sessions.loaded.value && sessions.loading.value" class="form-message">
             {{ t('account.sessions.loading') }}
         </p>
@@ -109,9 +114,9 @@ const all = computed(() =>
                     ? t('account.sessions.errorUnavailable')
                     : t('account.sessions.errorLoad')
             }}
-            <button class="secondary-button" type="button" @click="sessions.load()">
+            <UiButton size="sm" @click="sessions.load()">
                 {{ t('account.sessions.retry') }}
-            </button>
+            </UiButton>
         </div>
 
         <ul v-if="sessions.loaded.value" class="session-list">
@@ -136,16 +141,12 @@ const all = computed(() =>
                         <span class="visually-hidden">
                             {{ t(`account.sessions.deviceTypes.${session.deviceType}`) }}
                         </span>
-                        <span v-if="session.current" class="badge badge-current">
+                        <UiBadge v-if="session.current" tone="accent">
                             {{ t('account.sessions.thisDevice') }}
-                        </span>
-                        <span
-                            v-if="session.online"
-                            class="badge badge-online"
-                            data-testid="session-online"
-                        >
+                        </UiBadge>
+                        <UiBadge v-if="session.online" tone="success" data-testid="session-online">
                             {{ t('account.sessions.online') }}
-                        </span>
+                        </UiBadge>
                     </div>
                     <p class="session-meta">
                         <span>{{ t('account.sessions.ip', { ip: session.ip }) }}</span>
@@ -165,16 +166,15 @@ const all = computed(() =>
                     </p>
                     <p class="session-ua" :title="session.userAgent">{{ session.userAgent }}</p>
                 </div>
-                <button
+                <UiButton
                     v-if="!session.current"
-                    class="secondary-button"
-                    type="button"
+                    size="sm"
                     data-testid="session-end"
                     :disabled="sessions.ending.value.has(session.id)"
                     @click="pending = { kind: 'one', session }"
                 >
                     {{ t('account.sessions.end') }}
-                </button>
+                </UiButton>
             </li>
         </ul>
 
@@ -191,26 +191,22 @@ const all = computed(() =>
         </p>
 
         <div class="session-actions">
-            <button
+            <UiButton
                 v-if="sessions.nextCursor.value"
-                class="secondary-button"
-                type="button"
                 data-testid="sessions-more"
                 :disabled="sessions.loadingMore.value"
                 @click="sessions.loadMore()"
             >
                 {{ t('account.sessions.showMore') }}
-            </button>
-            <button
+            </UiButton>
+            <UiButton
                 v-if="sessions.others.value.length > 0 || sessions.nextCursor.value"
-                class="secondary-button"
-                type="button"
                 data-testid="sessions-end-others"
                 :disabled="sessions.endingOthers.value"
                 @click="pending = { kind: 'others' }"
             >
                 {{ t('account.sessions.endOthers') }}
-            </button>
+            </UiButton>
         </div>
 
         <p
@@ -236,52 +232,45 @@ const all = computed(() =>
             @confirm="confirm"
             @cancel="pending = null"
         />
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped>
-.panel {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 20px;
-}
-
-.panel h2 {
-    margin: 0 0 8px;
-}
-
-.hint,
 .form-message {
-    margin: 0 0 12px;
+    margin: 0 0 var(--space-3);
     color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.form-message:last-child {
+    margin-bottom: 0;
 }
 
 .status-warning {
-    color: var(--warning-color, #a16207);
+    color: var(--warning-color);
 }
 
 .session-list {
     list-style: none;
-    margin: 0 0 12px;
+    margin: 0 0 var(--space-4);
     padding: 0;
     display: grid;
-    gap: 10px;
+    gap: var(--space-2);
 }
 
 .session-card {
     display: flex;
-    gap: 12px;
+    gap: var(--space-3);
     align-items: flex-start;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 12px;
-    background: var(--bg-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-control);
+    padding: var(--space-3);
+    background: var(--surface-0);
 }
 
 .device-icon {
-    width: 28px;
-    height: 28px;
+    width: 1.75rem;
+    height: 1.75rem;
     flex: none;
     color: var(--text-secondary);
 }
@@ -295,39 +284,21 @@ const all = computed(() =>
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-}
-
-.badge {
-    font-size: 12px;
-    border-radius: 999px;
-    padding: 2px 8px;
-    border: 1px solid var(--border-color);
-}
-
-.badge-current {
-    background: var(--accent-color);
-    border-color: var(--accent-color);
-    color: var(--on-accent);
-}
-
-.badge-online {
-    color: var(--success-color, #15803d);
-    border-color: currentColor;
+    gap: var(--space-2);
 }
 
 .session-meta {
-    margin: 4px 0 0;
+    margin: var(--space-1) 0 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: var(--space-1) var(--space-3);
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: var(--font-size-sm);
 }
 
 .session-ua {
-    margin: 4px 0 0;
-    font-size: 12px;
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-xs);
     color: var(--text-secondary);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -337,22 +308,7 @@ const all = computed(() =>
 .session-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-}
-
-.secondary-button {
-    min-height: 36px;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 0 12px;
-    cursor: pointer;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-}
-
-.secondary-button:disabled {
-    cursor: default;
-    opacity: 0.6;
+    gap: var(--space-2);
 }
 
 .visually-hidden {

@@ -2,6 +2,7 @@
 // feat-286: the OAuth identities linked to the account, each of which can be removed.
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useSignInAgain } from '@/composables/useSignInAgain'
@@ -85,9 +86,12 @@ onMounted(() => {
 </script>
 
 <template>
-    <section class="panel" data-testid="sign-in-methods">
-        <h2>{{ t('account.signInMethods.title') }}</h2>
-        <p class="form-message">{{ t('account.signInMethods.help') }}</p>
+    <AccountSection
+        id="sign-in-methods"
+        :title="t('account.signInMethods.title')"
+        :description="t('account.signInMethods.help')"
+        data-testid="sign-in-methods"
+    >
         <p v-if="signInMethodsLoaded && signInMethods.length === 0" class="form-message">
             {{ t('account.signInMethods.empty') }}
         </p>
@@ -121,7 +125,7 @@ onMounted(() => {
         <p v-if="signInMethodsMessage" class="form-message" role="status">
             {{ signInMethodsMessage }}
         </p>
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped src="./account-sections.css"></style>

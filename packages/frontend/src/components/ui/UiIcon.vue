@@ -25,6 +25,8 @@ const ICONS = {
         'M3.5 7 12 13l8.5-6',
     ],
     'chevron-right': ['M9 6l6 6-6 6'],
+    // feat-298: UiSelect.
+    'chevron-down': ['M6 9l6 6 6-6'],
     'log-out': [
         'M9 20.5H5.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9',
         'M16 16.5 20.5 12 16 7.5',

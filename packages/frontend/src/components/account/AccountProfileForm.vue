@@ -2,6 +2,9 @@
 // feat-286: the profile form of the account page (name, language, time zone; feat-232).
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 import UiField from '@/components/ui/UiField.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useUserStore } from '@/stores/user'
@@ -130,8 +133,12 @@ async function saveProfile(): Promise<void> {
 </script>
 
 <template>
-    <section class="panel" data-testid="profile-form">
-        <h2>{{ t('account.profile.title') }}</h2>
+    <AccountSection
+        id="profile"
+        :title="t('account.profile.title')"
+        :description="t('account.sections.profile')"
+        data-testid="profile-form"
+    >
         <form class="profile-form" novalidate @submit.prevent="saveProfile">
             <UiField
                 class="field"
@@ -141,19 +148,19 @@ async function saveProfile(): Promise<void> {
                 error-testid="profile-name-error"
             >
                 <template #default="{ describedBy, invalid }">
-                    <input
+                    <UiInput
                         v-model="profileForm.name"
                         name="profile-name"
                         autocomplete="name"
                         maxlength="100"
-                        :aria-invalid="invalid"
+                        :invalid="invalid"
                         :aria-describedby="describedBy"
                         @input="markEdited('name')"
                     />
                 </template>
             </UiField>
             <UiField class="field" :label="t('account.profile.language')">
-                <select
+                <UiSelect
                     v-model="profileForm.locale"
                     name="profile-locale"
                     @change="markEdited('locale')"
@@ -166,7 +173,7 @@ async function saveProfile(): Promise<void> {
                     >
                         {{ option.label }}
                     </option>
-                </select>
+                </UiSelect>
             </UiField>
             <!-- feat-290: the label names the select; the search has a name of its own. -->
             <UiField
@@ -174,14 +181,14 @@ async function saveProfile(): Promise<void> {
                 :label="t('account.profile.timeZone')"
                 control-id="profile-time-zone"
             >
-                <input
+                <UiInput
                     v-model="timeZoneSearch"
                     type="search"
                     name="profile-time-zone-search"
                     :aria-label="t('account.profile.timeZoneSearch')"
                     :placeholder="t('account.profile.timeZoneSearch')"
                 />
-                <select
+                <UiSelect
                     id="profile-time-zone"
                     v-model="profileForm.timeZone"
                     name="profile-time-zone"
@@ -191,14 +198,14 @@ async function saveProfile(): Promise<void> {
                     <option v-for="zone in filteredTimeZones" :key="zone" :value="zone">
                         {{ zone === UTC_TIME_ZONE ? 'UTC' : zone.replace(/_/g, ' ') }}
                     </option>
-                </select>
+                </UiSelect>
             </UiField>
             <UiButton variant="primary" type="submit" :loading="isSavingProfile">
                 {{ t('account.profile.save') }}
             </UiButton>
             <p v-if="profileMessage" class="form-message" role="status">{{ profileMessage }}</p>
         </form>
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped src="./account-sections.css"></style>

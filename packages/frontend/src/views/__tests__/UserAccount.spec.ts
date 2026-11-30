@@ -5,18 +5,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import UserAccount from '../UserAccount.vue'
 import en from '../../locales/en'
 
-const { currentUser, resendOAuthEmailLinkMock, signInMethodsMock, unlinkSignInMethodMock } =
-    vi.hoisted(() => {
-        const currentUser: { value: Record<string, unknown> } = {
-            value: { id: '1', name: 'Jane', email: 'jane@example.com' },
-        }
-        return {
-            currentUser,
-            resendOAuthEmailLinkMock: vi.fn(),
-            signInMethodsMock: vi.fn(),
-            unlinkSignInMethodMock: vi.fn(),
-        }
-    })
+const {
+    currentUser,
+    resendOAuthEmailLinkMock,
+    resendVerificationEmailMock,
+    signInMethodsMock,
+    unlinkSignInMethodMock,
+} = vi.hoisted(() => {
+    const currentUser: { value: Record<string, unknown> } = {
+        value: { id: '1', name: 'Jane', email: 'jane@example.com' },
+    }
+    return {
+        currentUser,
+        resendOAuthEmailLinkMock: vi.fn(),
+        resendVerificationEmailMock: vi.fn(),
+        signInMethodsMock: vi.fn(),
+        unlinkSignInMethodMock: vi.fn(),
+    }
+})
 
 // feat-232: the profile and its save queue. The queue itself is tested in useProfileSave.spec.ts;
 // here it only records what the page asks it to send.
@@ -69,7 +75,7 @@ vi.mock('@/utils/api', () => ({
     mfaApi: { status: vi.fn(() => Promise.resolve({ data: null, error: null })) },
     authApi: {
         changePassword: vi.fn(),
-        resendVerificationEmail: vi.fn(),
+        resendVerificationEmail: resendVerificationEmailMock,
         startPhoneLink: vi.fn(),
         confirmPhoneLink: vi.fn(),
         startEmailLink: vi.fn(),
@@ -100,9 +106,10 @@ vi.mock('@/stores/user', () => ({
     }),
 }))
 // feat-247: `?section=security&reason=…` of the admin area; none here.
+const routerPush = vi.hoisted(() => vi.fn())
 vi.mock('vue-router', () => ({
-    useRoute: () => ({ path: '/account', fullPath: '/account', query: {} }),
-    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+    useRoute: () => ({ path: '/account', fullPath: '/account', query: {}, hash: '' }),
+    useRouter: () => ({ push: routerPush, replace: vi.fn() }),
 }))
 vi.mock('@/stores/state', () => ({
     useStateStore: () => ({
@@ -683,5 +690,82 @@ describe('UserAccount profile form: each field on its own', () => {
         await flushPromises()
 
         expect((nameInput(wrapper).element as HTMLInputElement).value).toBe('Renamed elsewhere')
+    })
+})
+
+// feat-298 (stories 56–59): the page is a profile head and sections, with a section navigation.
+describe('UserAccount layout', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        currentUser.value = { id: '1', name: 'Jane', email: 'jane@example.com' }
+    })
+
+    it('is headed by the name of the user, with the email under it', () => {
+        const wrapper = mountAccount()
+        const head = wrapper.get('[data-testid="account-profile"]')
+        expect(head.get('h1').text()).toBe('Jane')
+        expect(head.text()).toContain('jane@example.com')
+    })
+
+    it('links every section from the section navigation', () => {
+        const wrapper = mountAccount()
+        const nav = wrapper.get('nav[aria-label="Account sections"]')
+        const links = nav.findAll('a')
+        expect(links.map((link) => link.attributes('href'))).toEqual([
+            '#profile',
+            '#password',
+            '#security',
+            '#sessions',
+            '#sign-in-methods',
+            '#contacts',
+            '#appearance',
+            '#push',
+            '#notifications',
+        ])
+        for (const link of links) {
+            expect(wrapper.find(link.attributes('href')!).exists()).toBe(true)
+        }
+        expect(links[0]?.text()).toBe(en.account.profile.title)
+    })
+
+    it('moves to a section through the router, so the page scrolls to it', async () => {
+        const wrapper = mountAccount()
+        await wrapper.get('nav a[href="#sessions"]').trigger('click')
+        expect(routerPush).toHaveBeenCalledWith({ hash: '#sessions' })
+    })
+
+    it('shows an unconfirmed email as a badge with the resend action', async () => {
+        currentUser.value = {
+            id: '1',
+            name: 'Jane',
+            email: 'jane@example.com',
+            emailVerified: false,
+        }
+        resendVerificationEmailMock.mockResolvedValueOnce({
+            data: { status: 'success', message: 'Verification email sent' },
+            error: null,
+        })
+        const wrapper = mountAccount()
+        const status = wrapper.get('[data-testid="email-status"]')
+        expect(status.get('.ui-badge').text()).toBe(en.account.emailVerification.notVerified)
+        expect(status.get('.ui-badge').classes()).toContain('ui-badge--warning')
+
+        await status.get('button').trigger('click')
+        await flushPromises()
+        expect(resendVerificationEmailMock).toHaveBeenCalledOnce()
+        expect(wrapper.text()).toContain(en.account.emailVerification.success)
+    })
+
+    it('shows a confirmed email as a badge without an action', () => {
+        currentUser.value = {
+            id: '1',
+            name: 'Jane',
+            email: 'jane@example.com',
+            emailVerified: true,
+        }
+        const status = mountAccount().get('[data-testid="email-status"]')
+        expect(status.get('.ui-badge').text()).toBe(en.account.emailVerification.verified)
+        expect(status.get('.ui-badge').classes()).toContain('ui-badge--success')
+        expect(status.find('button').exists()).toBe(false)
     })
 })

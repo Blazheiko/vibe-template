@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useSessionLifecycle } from '@/composables/useSessionLifecycle'
 import { useUserStore } from '@/stores/user'
@@ -257,9 +259,12 @@ onMounted(() => {
 </script>
 
 <template>
-    <section class="panel" data-testid="mfa-settings">
-        <h2>{{ t('account.mfa.title') }}</h2>
-
+    <AccountSection
+        id="security"
+        :title="t('account.mfa.title')"
+        :description="t('account.sections.security')"
+        data-testid="mfa-settings"
+    >
         <div v-if="inRecovery" class="mfa-recovery" role="status" data-testid="mfa-recovery">
             <p>{{ t('account.mfa.recoveryIntro') }}</p>
             <ol>
@@ -306,7 +311,7 @@ onMounted(() => {
                     {{ t('account.mfa.manual') }}
                     <code data-testid="mfa-secret">{{ setup.secret }}</code>
                 </p>
-                <input
+                <UiInput
                     v-model="setupCode"
                     inputmode="numeric"
                     autocomplete="one-time-code"
@@ -406,7 +411,7 @@ onMounted(() => {
             @confirm="disable"
             @cancel="confirmingDisable = false"
         />
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped>

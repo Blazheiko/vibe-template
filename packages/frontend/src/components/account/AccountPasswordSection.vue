@@ -2,6 +2,9 @@
 // feat-286: the new password of the account page.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiField from '@/components/ui/UiField.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useSignInAgain } from '@/composables/useSignInAgain'
@@ -80,29 +83,34 @@ async function changePassword(): Promise<void> {
 </script>
 
 <template>
-    <section class="panel">
-        <h2>{{ t('account.security.title') }}</h2>
+    <AccountSection
+        id="password"
+        :title="t('account.security.title')"
+        :description="t('account.sections.password')"
+    >
         <div class="form-grid">
-            <input
-                v-model="newPassword"
-                type="password"
-                name="new-password"
-                autocomplete="new-password"
-                :placeholder="t('account.security.newPassword')"
-            />
-            <input
-                v-model="confirmPassword"
-                type="password"
-                name="confirm-password"
-                autocomplete="new-password"
-                :placeholder="t('account.security.confirmPassword')"
-            />
+            <UiField class="field" :label="t('account.security.newPassword')">
+                <UiInput
+                    v-model="newPassword"
+                    type="password"
+                    name="new-password"
+                    autocomplete="new-password"
+                />
+            </UiField>
+            <UiField class="field" :label="t('account.security.confirmPassword')">
+                <UiInput
+                    v-model="confirmPassword"
+                    type="password"
+                    name="confirm-password"
+                    autocomplete="new-password"
+                />
+            </UiField>
         </div>
         <UiButton variant="primary" :loading="isChangingPassword" @click="changePassword">
             {{ t('account.security.updatePassword') }}
         </UiButton>
         <p v-if="passwordMessage" class="form-message">{{ passwordMessage }}</p>
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped src="./account-sections.css"></style>

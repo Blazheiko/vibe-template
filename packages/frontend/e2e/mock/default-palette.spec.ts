@@ -52,7 +52,7 @@ test.describe('the default palette', () => {
 
         await page.goto('/account')
 
-        await expect(page.locator('.profile-copy h1')).toHaveText('Jane')
+        await expect(page.locator('[data-testid="account-profile"] h1')).toHaveText('Jane')
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'ocean')
     })
 
