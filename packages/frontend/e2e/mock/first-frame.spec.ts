@@ -1,0 +1,113 @@
+import type { Page, Route } from '@playwright/test'
+import { expect, test } from './support.js'
+
+// feat-304 (Р14): the saved palette and mode are on <html> before the app's module runs, so the
+// first frame never flashes ocean or light. The module script is deferred and runs before
+// DOMContentLoaded, so a check at that event would pass with the store alone: these tests hold
+// the response of the app's entry chunk instead and read <html> while it is held.
+
+const ENTRY_CHUNK = /\/assets\/index-[\w-]+\.js$/
+const THEME_BOOT = /\/theme-boot\.js$/
+
+/** What the store saved for an account in dark mode with the rose palette. */
+const ROSE_DARK = {
+    'prefs:current': '7',
+    'prefs:7': JSON.stringify({
+        locale: null,
+        timeZone: null,
+        theme: 'dark',
+        colorTheme: 'rose',
+        fontSize: null,
+    }),
+}
+
+interface Frame {
+    theme: string | null
+    dark: boolean
+    appMounted: boolean
+}
+
+/** <html> as it is now; `appMounted`: the app put anything into #app. */
+const frame = async (page: Page): Promise<Frame> =>
+    JSON.parse(
+        await page.evaluate<string>(`JSON.stringify({
+            theme: document.documentElement.getAttribute('data-theme'),
+            dark: document.documentElement.classList.contains('dark-theme'),
+            appMounted: (document.getElementById('app')?.childElementCount ?? 0) > 0,
+        })`),
+    ) as Frame
+
+/** Holds every response to `url` until the test ends; resolves when the first one arrives. */
+async function hold(page: Page, url: RegExp) {
+    let release = () => {}
+    const released = new Promise<void>((resolve) => {
+        release = resolve
+    })
+    let arrived = () => {}
+    const requested = new Promise<void>((resolve) => {
+        arrived = resolve
+    })
+    await page.route(url, async (route: Route) => {
+        arrived()
+        await released
+        await route.continue().catch(() => {})
+    })
+    return { requested, release }
+}
+
+const saved = (page: Page, storage: Record<string, string>) =>
+    page.addInitScript(
+        `for (const [key, value] of Object.entries(${JSON.stringify(storage)})) localStorage.setItem(key, value)`,
+    )
+
+/** The first frame: the page is parsed, the app's entry chunk has not run. */
+async function firstFrame(page: Page): Promise<Frame> {
+    const entry = await hold(page, ENTRY_CHUNK)
+    try {
+        await page.goto('/', { waitUntil: 'commit' })
+        await entry.requested
+        await page.waitForFunction(`document.readyState !== 'loading'`)
+        const result = await frame(page)
+        expect(result.appMounted).toBe(false)
+        return result
+    } finally {
+        entry.release()
+    }
+}
+
+test.describe('the first frame', () => {
+    test.beforeEach(({ api }) => {
+        api.ignoreOtherRequests()
+    })
+
+    test('shows the saved palette and dark mode before the app runs', async ({ page }) => {
+        await saved(page, ROSE_DARK)
+
+        expect(await firstFrame(page)).toEqual({ theme: 'rose', dark: true, appMounted: false })
+    })
+
+    test('shows ocean without saved preferences', async ({ page }) => {
+        expect(await firstFrame(page)).toEqual({ theme: 'ocean', dark: false, appMounted: false })
+    })
+
+    test('keeps the HTML defaults for values it does not know', async ({ page }) => {
+        await saved(page, { 'prefs:current': '7', 'prefs:7': '{"colorTheme":"neon"}' })
+
+        expect(await firstFrame(page)).toEqual({ theme: 'ocean', dark: false, appMounted: false })
+    })
+
+    // The check depends on the script: while /theme-boot.js is held, <html> is still what
+    // index.html ships, so the first test would fail without it.
+    test('is ocean and light while /theme-boot.js is held', async ({ page }) => {
+        await saved(page, ROSE_DARK)
+        const script = await hold(page, THEME_BOOT)
+        try {
+            await page.goto('/', { waitUntil: 'commit' })
+            await script.requested
+
+            expect(await frame(page)).toEqual({ theme: 'ocean', dark: false, appMounted: false })
+        } finally {
+            script.release()
+        }
+    })
+})
