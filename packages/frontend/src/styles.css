@@ -188,11 +188,6 @@
         transition-duration: 0ms !important;
         scroll-behavior: auto !important;
     }
-
-    /* feat-306: no press "squeeze" either. */
-    button:active {
-        transform: none;
-    }
 }
 
 /* ═══════════════════════════════════════
@@ -525,8 +520,16 @@ button {
 }
 
 button:active {
-    transform: scale(0.97);
     opacity: 0.9;
+}
+
+/* feat-306: the press "squeeze" is motion, so it only exists when the system does not ask for
+   less (a `transform: none` under `reduce` would lose to this later rule of the same
+   specificity). */
+@media (prefers-reduced-motion: no-preference) {
+    button:active {
+        transform: scale(0.97);
+    }
 }
 
 /* ═══════════════════════════════════════

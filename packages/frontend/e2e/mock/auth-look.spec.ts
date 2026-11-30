@@ -151,3 +151,33 @@ test.describe('sign-in page, reduced motion', () => {
         await expect(logo.locator('.cursor')).toHaveCSS('animation-name', 'none')
     })
 })
+
+/** The computed transform of a button while the mouse is held down on it. */
+async function pressedTransform(page: Page, name: string): Promise<string> {
+    const button = page.getByTestId('login-card').getByRole('button', { name })
+    await button.hover()
+    await page.mouse.down()
+    // Past the 0.1 s transition when there is one.
+    await page.waitForTimeout(300)
+    const transform = await button.evaluate((el) => getComputedStyle(el).transform)
+    await page.mouse.up()
+    return transform
+}
+
+// feat-306: a pressed button "squeezes" only when the system does not ask for less motion. The
+// cascade is what counts here: a `transform: none` that a later rule overrides would pass a
+// test of styles.css alone.
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    test.describe(`a pressed button, reduced motion: ${reducedMotion}`, () => {
+        test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 }, reducedMotion })
+
+        test('squeezes only without reduced motion', async ({ page, api }) => {
+            api.ignoreOtherRequests()
+            await page.goto('/')
+            await expect(page.getByTestId('login-card')).toBeVisible()
+            const transform = await pressedTransform(page, 'Create Account')
+            if (reducedMotion === 'reduce') expect(transform).toBe('none')
+            else expect(transform).toMatch(/^matrix\(0\.97, 0, 0, 0\.97/)
+        })
+    })
+}
