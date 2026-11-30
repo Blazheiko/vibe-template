@@ -30,6 +30,9 @@ export default defineConfig({
         },
     },
     define: {
-        BUILD_TIMESTAMP: JSON.stringify(Date.now()),
+        // A string, as `env.d.ts` declares it: the worker names its cache with it and compares
+        // that name with `caches.keys()`, which are strings. A number here made `activate` delete
+        // the cache `install` had just filled, so nothing was precached (found by feat-302).
+        BUILD_TIMESTAMP: JSON.stringify(String(Date.now())),
     },
 })
