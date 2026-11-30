@@ -7,6 +7,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/stores/user'
 import { isStaffMfaReason } from '@/utils/staff-mfa'
+import { scrollToHash } from '@/utils/scroll-to-hash'
 import { ACCOUNT_SECTIONS, type AccountSectionId } from '@/components/account/account-sections'
 import AccountAvatarSection from '@/components/account/AccountAvatarSection.vue'
 import AccountProfileForm from '@/components/account/AccountProfileForm.vue'
@@ -43,8 +44,12 @@ onMounted(() => {
 
 // feat-298: a section link goes through the router, which scrolls `.app-main` to the fragment
 // (router/index.ts, scroll-to-hash.ts) and keeps the address shareable (`/account#sessions`).
+// The fragment already in the address: a push of it is a duplicated navigation that scrolls
+// nothing, so the section is scrolled to here.
 function goToSection(id: AccountSectionId): void {
-    void router.push({ hash: `#${id}` })
+    const hash = `#${id}`
+    if (route.hash === hash) void scrollToHash(hash)
+    else void router.push({ hash })
 }
 
 // feat-245 (Р8): a recovery session may use only the recovery routes.

@@ -73,4 +73,24 @@ test.describe('/account layout', () => {
         // The navigation stays in the window while the page scrolls.
         await expect(nav).toBeInViewport()
     })
+
+    // Review fix: the link of the fragment already in the address scrolls to it again (a push of
+    // the same address is a duplicated navigation, which scrolls nothing).
+    test('the link of the current section scrolls to it again', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 })
+        await page.goto('/account')
+        const nav = page.getByRole('navigation', { name: 'Account sections' })
+        const link = nav.getByRole('link', { name: 'Notification settings' })
+        const section = page.locator('#notifications')
+        await link.click()
+        await expect(section).toBeInViewport()
+
+        await main(page).evaluate((element) => {
+            element.scrollTop = 0
+        })
+        await expect(section).not.toBeInViewport()
+        await link.click()
+        await expect(section).toBeInViewport()
+        await expect(page).toHaveURL(/\/account#notifications$/)
+    })
 })
