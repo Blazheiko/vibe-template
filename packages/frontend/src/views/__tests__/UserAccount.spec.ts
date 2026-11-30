@@ -579,6 +579,18 @@ describe('UserAccount profile form and settings', () => {
         ])
     })
 
+    it('labels the groups "Mode" and "Palette"; a swatch takes its colour from CSS (feat-294)', () => {
+        const panel = mountAccount().find('[data-testid="preferences"]')
+
+        expect(panel.findAll('legend').map((legend) => legend.text())).toEqual(['Mode', 'Palette'])
+        const mint = panel.find('[data-color-theme="mint"]')
+        expect(mint.text()).toBe('Mint')
+        // data-theme only on the inner swatch, so the button keeps the surface of the page (Р3).
+        expect(mint.attributes('data-theme')).toBeUndefined()
+        expect(mint.attributes('style')).toBeUndefined()
+        expect(mint.find('.theme-swatch').attributes('data-theme')).toBe('mint')
+    })
+
     it('the font size slider waits for the final value', async () => {
         const wrapper = mountAccount()
         const panel = wrapper.find('[data-testid="preferences"]')

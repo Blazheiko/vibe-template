@@ -1,4 +1,5 @@
-/* Colours follow the app (frontend manifest: theme #4E7FA8, background #EDF1F7). */
+/* Colours follow the default palette of the app (frontend src/styles.css); the roles are checked
+   by frontend src/__tests__/palette-consistency.spec.ts (feat-294). */
 :root {
     --color-bg: #edf1f7;
     --color-surface: #ffffff;

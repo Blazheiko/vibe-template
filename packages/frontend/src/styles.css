@@ -51,14 +51,15 @@
     --z-modal-top: 2100;
 }
 
+/*
+ * feat-294: the palette (--accent-*, --bg-primary) lives only in the [data-theme] rules below.
+ * index.html carries data-theme of DEFAULT_COLOR_THEME, and vite.product.ts writes theme-color,
+ * TileColor and manifest.json from that palette; the derived files (landing, browserconfig.xml,
+ * SVG and PNG icons) are checked by src/__tests__/palette-consistency.spec.ts.
+ */
 :root {
-    --primary-color: var(--accent-color, #4e7fa8);
-    --accent-color: #4e7fa8;
-    --accent-hover: #3d6e97;
-    --accent-light: rgba(78, 127, 168, 0.1);
-    --accent-medium: rgba(78, 127, 168, 0.22);
-    --background-color: var(--bg-primary, #edf1f7);
-    --bg-primary: #edf1f7;
+    --primary-color: var(--accent-color);
+    --background-color: var(--bg-primary);
     --surface-color: var(--bg-secondary, #ffffff);
     --bg-secondary: #ffffff;
     --text-color: var(--text-primary, #2c3440);
@@ -105,21 +106,21 @@
    Color Themes — Light
    ═══════════════════════════════════════ */
 
-/* Ocean Breeze — глубокий стальной синий */
+/* Ocean Breeze — глубокий стальной синий (DEFAULT_COLOR_THEME, feat-294) */
 [data-theme='ocean'] {
-    --accent-color: #4e7fa8;
+    --accent-color: #4a79a0;
     --accent-hover: #3d6e97;
-    --accent-light: rgba(78, 127, 168, 0.1);
-    --accent-medium: rgba(78, 127, 168, 0.22);
+    --accent-light: rgba(74, 121, 160, 0.1);
+    --accent-medium: rgba(74, 121, 160, 0.22);
     --bg-primary: #edf1f7;
 }
 
 /* Mint Tea — тёмно-зелёный шалфей */
 [data-theme='mint'] {
-    --accent-color: #3d8a62;
+    --accent-color: #3a825c;
     --accent-hover: #2e7452;
-    --accent-light: rgba(61, 138, 98, 0.1);
-    --accent-medium: rgba(61, 138, 98, 0.22);
+    --accent-light: rgba(58, 130, 92, 0.1);
+    --accent-medium: rgba(58, 130, 92, 0.22);
     --bg-primary: #eef6f2;
 }
 
@@ -134,19 +135,19 @@
 
 /* Rose Petal — пыльная роза / мэйв */
 [data-theme='rose'] {
-    --accent-color: #a8627a;
+    --accent-color: #a75f78;
     --accent-hover: #96516a;
-    --accent-light: rgba(168, 98, 122, 0.1);
-    --accent-medium: rgba(168, 98, 122, 0.22);
+    --accent-light: rgba(167, 95, 120, 0.1);
+    --accent-medium: rgba(167, 95, 120, 0.22);
     --bg-primary: #faf0f3;
 }
 
 /* Sunset Glow — терракота / жжёная умбра */
 [data-theme='sunset'] {
-    --accent-color: #b8693c;
+    --accent-color: #ac6238;
     --accent-hover: #a55a2e;
-    --accent-light: rgba(184, 105, 60, 0.1);
-    --accent-medium: rgba(184, 105, 60, 0.22);
+    --accent-light: rgba(172, 98, 56, 0.1);
+    --accent-medium: rgba(172, 98, 56, 0.22);
     --bg-primary: #faf1eb;
 }
 
@@ -175,38 +176,45 @@
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
-/* Dark тема — более светлые/яркие акценты для читаемости на тёмном фоне */
-.dark-theme[data-theme='ocean'] {
+/* Dark тема — более светлые/яркие акценты для читаемости на тёмном фоне.
+   feat-294: the descendant selector lets a swatch (data-theme on a span) show the dark accent. */
+.dark-theme[data-theme='ocean'],
+.dark-theme [data-theme='ocean'] {
     --accent-color: #6a9dc4;
     --accent-hover: #7aade0;
     --accent-light: rgba(106, 157, 196, 0.15);
     --accent-medium: rgba(106, 157, 196, 0.28);
 }
-.dark-theme[data-theme='mint'] {
+.dark-theme[data-theme='mint'],
+.dark-theme [data-theme='mint'] {
     --accent-color: #52a87a;
     --accent-hover: #62ba8c;
     --accent-light: rgba(82, 168, 122, 0.15);
     --accent-medium: rgba(82, 168, 122, 0.28);
 }
-.dark-theme[data-theme='lavender'] {
+.dark-theme[data-theme='lavender'],
+.dark-theme [data-theme='lavender'] {
     --accent-color: #9480c8;
     --accent-hover: #a890dc;
     --accent-light: rgba(148, 128, 200, 0.15);
     --accent-medium: rgba(148, 128, 200, 0.28);
 }
-.dark-theme[data-theme='rose'] {
+.dark-theme[data-theme='rose'],
+.dark-theme [data-theme='rose'] {
     --accent-color: #c87e96;
     --accent-hover: #dc90a8;
     --accent-light: rgba(200, 126, 150, 0.15);
     --accent-medium: rgba(200, 126, 150, 0.28);
 }
-.dark-theme[data-theme='sunset'] {
+.dark-theme[data-theme='sunset'],
+.dark-theme [data-theme='sunset'] {
     --accent-color: #d4845a;
     --accent-hover: #e8966c;
     --accent-light: rgba(212, 132, 90, 0.15);
     --accent-medium: rgba(212, 132, 90, 0.28);
 }
-.dark-theme[data-theme='monochrome'] {
+.dark-theme[data-theme='monochrome'],
+.dark-theme [data-theme='monochrome'] {
     --accent-color: #8494a6;
     --accent-hover: #96a6b8;
     --accent-light: rgba(132, 148, 166, 0.15);

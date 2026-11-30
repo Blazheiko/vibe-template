@@ -5,13 +5,39 @@ import type { Plugin } from 'vite'
 // dev server when the file changes, so index.html, manifest.json and robots.txt follow an edit
 // without rebuilding `shared` (feat-193). ESLint forbids `shared/*` in Vite configs.
 import { PRODUCT, type ProductInfo } from '../shared/src/product/index'
+import { DEFAULT_COLOR_THEME } from '../shared/src/enums/preferences'
+import { readPalettes } from './vite.palette'
 
 /**
  * Puts the product name and texts from `shared/product` into the files a browser reads before any
  * script runs: index.html (`%PRODUCT_*%` placeholders), manifest.json and robots.txt. The dev
  * server answers the last two from memory, `vite build` writes them next to index.html. Renaming
  * the app is then one edit in packages/shared/src/product/index.ts (feat-191).
+ *
+ * The colours of those files (`%THEME_*%`, the manifest's `theme_color` and `background_color`)
+ * come the same way from the palette DEFAULT_COLOR_THEME of src/styles.css (feat-294, Р3).
  */
+
+/** The colours of the default palette the browser and the OS read before any CSS. */
+export interface DefaultTheme {
+    readonly name: string
+    /** `--accent-color` in light mode: theme-color, TileColor, the manifest's theme_color. */
+    readonly accent: string
+    /** `--accent-hover` in light mode: theme-color while the OS is dark. */
+    readonly accentDeep: string
+    /** `--bg-primary` in light mode: the manifest's background_color. */
+    readonly background: string
+}
+
+export function defaultTheme(): DefaultTheme {
+    const palette = readPalettes().light[DEFAULT_COLOR_THEME]
+    return {
+        name: DEFAULT_COLOR_THEME,
+        accent: palette['--accent-color'],
+        accentDeep: palette['--accent-hover'],
+        background: palette['--bg-primary'],
+    }
+}
 
 const escapeHtml = (value: string): string =>
     value
@@ -43,23 +69,33 @@ const jsonLd = (product: ProductInfo) => ({
     ],
 })
 
-/** Fills the `%PRODUCT_*%` placeholders of index.html; an unknown one fails the build. */
-export function renderProductHtml(html: string, product: ProductInfo = PRODUCT): string {
+/** Fills the `%PRODUCT_*%` and `%THEME_*%` placeholders of index.html; an unknown one fails. */
+export function renderProductHtml(
+    html: string,
+    product: ProductInfo = PRODUCT,
+    theme: DefaultTheme = defaultTheme(),
+): string {
     const values = new Map([
+        ['THEME_NAME', escapeHtml(theme.name)],
+        ['THEME_ACCENT', escapeHtml(theme.accent)],
+        ['THEME_ACCENT_DEEP', escapeHtml(theme.accentDeep)],
         ['PRODUCT_NAME', escapeHtml(product.name)],
         ['PRODUCT_TITLE', escapeHtml(`${product.name} — ${product.tagline}`)],
         ['PRODUCT_DESCRIPTION', escapeHtml(product.description)],
         ['PRODUCT_SITE_URL', escapeHtml(product.siteUrl)],
         ['PRODUCT_JSON_LD', scriptJson(jsonLd(product))],
     ])
-    return html.replace(/%(PRODUCT_[A-Z_]+)%/g, (placeholder, key: string) => {
+    return html.replace(/%((?:PRODUCT|THEME)_[A-Z_]+)%/g, (placeholder, key: string) => {
         const value = values.get(key)
         if (value === undefined) throw new Error(`index.html: unknown placeholder ${placeholder}`)
         return value
     })
 }
 
-export function productManifest(product: ProductInfo = PRODUCT): string {
+export function productManifest(
+    product: ProductInfo = PRODUCT,
+    theme: DefaultTheme = defaultTheme(),
+): string {
     const manifest = {
         name: product.name,
         short_name: product.shortName,
@@ -71,8 +107,8 @@ export function productManifest(product: ProductInfo = PRODUCT): string {
         launch_handler: { client_mode: 'navigate-existing' },
         prefer_related_applications: false,
         related_applications: [{ platform: 'webapp', url: '/manifest.json', id: '' }],
-        background_color: '#EDF1F7',
-        theme_color: '#4E7FA8',
+        background_color: theme.background,
+        theme_color: theme.accent,
         description: product.description,
         categories: ['education', 'developer', 'productivity'],
         icons: [

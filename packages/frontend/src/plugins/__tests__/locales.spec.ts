@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SHIPPED_LOCALE_CODES } from 'shared/enums'
+import { COLOR_THEMES, SHIPPED_LOCALE_CODES } from 'shared/enums'
 import en from '@/locales/en'
 import pl from '@/locales/pl'
 import uk from '@/locales/uk'
@@ -57,12 +57,14 @@ describe('the locale files', () => {
         const same = Object.entries(english).filter(
             ([path, text]) => translations[code][path] === text,
         )
-        // The example phone number, email and the code mask are the same in every language
+        // The example phone number, email and the code mask are the same in every language, and
+        // so are the palette names, proper names (feat-294).
         expect(same.map(([path]) => path).sort()).toEqual(
             [
                 'auth.phonePlaceholder',
                 'auth.verificationCodePlaceholder',
                 'auth.emailPlaceholder',
+                ...COLOR_THEMES.map((theme) => `account.settings.paletteNames.${theme}`),
             ].sort(),
         )
         expect(Object.values(translations[code]).every((text) => text.trim() !== '')).toBe(true)

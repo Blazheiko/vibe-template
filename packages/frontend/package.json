@@ -10,6 +10,7 @@
         "test:unit": "vitest",
         "check:bundle-graph": "node scripts/check-bundle-graph.mjs",
         "check:cold-start": "node scripts/check-cold-start-budget.mjs",
+        "generate:pwa-images": "node scripts/generate-pwa-images.mjs",
         "test:e2e": "playwright test",
         "test:e2e:security": "../../scripts/prod-local.sh --build-only && playwright test -c playwright.security.config.ts",
         "test:e2e:live": "PORT=3100 VITE_AUTH_PHONE_ENABLED=false ../../scripts/prod-local.sh --build-only && playwright test -c playwright.live.config.ts && playwright test -c playwright.live-passkey.config.ts && PORT=3100 VITE_AUTH_PHONE_ENABLED=false API_PATH_PREFIX=v2/api ../../scripts/prod-local.sh --build-only && playwright test -c playwright.live-prefix.config.ts",
@@ -42,6 +43,7 @@
     },
     "devDependencies": {
         "@playwright/test": "^1.64.1",
+        "@resvg/resvg-js": "2.6.2",
         "@tsconfig/node24": "^24.0.5",
         "@types/jsdom": "^30.0.0",
         "@types/node": "^24.19.2",

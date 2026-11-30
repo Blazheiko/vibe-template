@@ -1,0 +1,84 @@
+import { readFileSync } from 'node:fs'
+// The source, not the `shared/enums` package: see the comment on the import in vite.product.ts.
+import { COLOR_THEMES, type ColorTheme } from '../shared/src/enums/preferences'
+
+/**
+ * The palettes of src/styles.css as plain values, for the files a browser or an OS reads before
+ * any CSS: index.html, manifest.json (vite.product.ts), and the tests that check the files which
+ * cannot import anything (palette-consistency.spec.ts, pwa-images.spec.ts). styles.css stays the
+ * one place a palette colour is written (feat-294, Р3).
+ */
+
+export const STYLES_CSS_URL = new URL('./src/styles.css', import.meta.url)
+
+/** Custom properties by name (`--accent-color`), values as written, hex in lower case. */
+export type Tokens = Readonly<Record<string, string>>
+
+export interface Palettes {
+    /** Every token of a palette in light mode: `:root`, then `[data-theme='…']`. */
+    readonly light: Readonly<Record<ColorTheme, Tokens>>
+    /** In dark mode: also `.dark-theme`, then `.dark-theme[data-theme='…']`. */
+    readonly dark: Readonly<Record<ColorTheme, Tokens>>
+}
+
+const parseDeclarations = (body: string): Record<string, string> => {
+    const tokens: Record<string, string> = {}
+    for (const match of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+        const value = match[2].trim()
+        tokens[match[1]] = /^#[0-9a-f]+$/i.test(value) ? value.toLowerCase() : value
+    }
+    return tokens
+}
+
+/** The custom properties of the top-level rules whose selector list contains `selector`. */
+const rulesOf = (css: string, selector: string): Record<string, string> => {
+    let tokens: Record<string, string> = {}
+    for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const selectors = match[1].split(',').map((part) => part.trim())
+        if (selectors.includes(selector)) tokens = { ...tokens, ...parseDeclarations(match[2]) }
+    }
+    return tokens
+}
+
+export function readPalettes(css: string = readFileSync(STYLES_CSS_URL, 'utf8')): Palettes {
+    const source = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const root = rulesOf(source, ':root')
+    const dark = rulesOf(source, '.dark-theme')
+    const light = {} as Record<ColorTheme, Tokens>
+    const darkPalettes = {} as Record<ColorTheme, Tokens>
+    for (const theme of COLOR_THEMES) {
+        const own = rulesOf(source, `[data-theme='${theme}']`)
+        if (!own['--accent-color']) throw new Error(`styles.css: no palette for "${theme}"`)
+        light[theme] = { ...root, ...own }
+        darkPalettes[theme] = {
+            ...root,
+            ...own,
+            ...dark,
+            ...rulesOf(source, `.dark-theme[data-theme='${theme}']`),
+        }
+    }
+    return { light, dark: darkPalettes }
+}
+
+/** `#4a79a0` → `[74, 121, 160]`; a hex token is expected, anything else fails. */
+export function hexToRgb(hex: string): [number, number, number] {
+    const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
+    if (!match) throw new Error(`not a #rrggbb colour: ${hex}`)
+    return [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)]
+}
+
+const channel = (value: number): number => {
+    const c = value / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+}
+
+const luminance = (hex: string): number => {
+    const [r, g, b] = hexToRgb(hex)
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+}
+
+/** The WCAG 2 contrast ratio of two `#rrggbb` colours (1…21); feat-305 builds on it. */
+export function contrastRatio(a: string, b: string): number {
+    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+    return (high + 0.05) / (low + 0.05)
+}

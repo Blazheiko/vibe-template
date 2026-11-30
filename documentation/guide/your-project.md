@@ -17,7 +17,7 @@
 
 ![Форма входу](/screenshots/login.jpg)
 
-**Акаунт.** Зміна пароля, прив'язка телефону й email, тема, розмір шрифту, кольорові схеми. Аватар завантажується в S3.
+**Акаунт.** Зміна пароля, прив'язка телефону й email, режим, розмір шрифту, палітри. Аватар завантажується в S3.
 
 ![Сторінка акаунта](/screenshots/account.jpg)
 
@@ -57,12 +57,12 @@
 
 Вручну лишається замінити те, що не є текстом, і технічні ідентифікатори:
 
-| Що                               | Де                                                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Іконки, splash, favicon, логотип | `packages/frontend/public/icons/`, `public/splash/`, `public/favicon.svg`, `src/assets/logo.svg`      |
-| Кольори PWA                      | `packages/frontend/vite.product.ts` (`theme_color`, `background_color`), `index.html` (`theme-color`) |
-| Назва workspace                  | `package.json` (`"name": "vibe-template"`)                                                            |
-| Назва БД за замовчуванням        | `packages/backend/src/config/database.ts` (`vibe_template`) і `PGSQL_DB_NAME` нижче                   |
+| Що                               | Де                                                                                                                                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Іконки, splash, favicon, логотип | SVG-джерела в `packages/frontend/public/icons/`, `public/splash/`, `public/favicon.svg`, `src/assets/logo.svg`; потім `make pwa-images` рендерить PNG                                          |
+| Кольори PWA                      | палітра `DEFAULT_COLOR_THEME` у `packages/frontend/src/styles.css`: `vite.product.ts` пише з неї `index.html` і `manifest.json`; `palette-consistency.spec.ts` називає файли, що її повторюють |
+| Назва workspace                  | `package.json` (`"name": "vibe-template"`)                                                                                                                                                     |
+| Назва БД за замовчуванням        | `packages/backend/src/config/database.ts` (`vibe_template`) і `PGSQL_DB_NAME` нижче                                                                                                            |
 
 У `.env` змініть:
 
