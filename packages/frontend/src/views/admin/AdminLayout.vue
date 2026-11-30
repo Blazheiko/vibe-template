@@ -1,22 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useAdminChannel } from '@/composables/useAdminChannel'
 import { useUserStore } from '@/stores/user'
 import { useEventBus } from '@/utils/event-bus'
 import { adminPagesFor } from '@/views/admin/admin-pages'
 
-const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
 const eventBus = useEventBus()
 
-// feat-240 (Р10): only the pages the role may see.
+// feat-240 (Р10): only the pages the role may see. feat-295 (Р4): the title and the way out of
+// the admin area are in the app header (its `admin` variant).
 const navItems = computed(() => adminPagesFor(userStore.user?.role))
-
-function goBack() {
-    void router.push('/account')
-}
 
 // feat-240 (Р8): the online updates follow users.read and the socket; after a paused channel is
 // joined again the online list is read again.
@@ -27,22 +23,6 @@ useAdminChannel(() => {
 
 <template>
     <div class="admin-shell">
-        <header class="admin-header">
-            <span class="admin-header__title">Admin Panel</span>
-            <button class="admin-header__back" @click="goBack">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path
-                        d="M10 3L5 8l5 5"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    />
-                </svg>
-                Back to App
-            </button>
-        </header>
-
         <div class="admin-body">
             <nav class="admin-sidebar">
                 <router-link
@@ -172,45 +152,6 @@ useAdminChannel(() => {
     overflow: hidden;
 }
 
-.admin-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 24px;
-    height: 52px;
-    min-height: 52px;
-    background-color: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
-    flex-shrink: 0;
-}
-
-.admin-header__title {
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.admin-header__back {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    background: none;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    color: var(--text-secondary);
-    font-size: 0.8125rem;
-    cursor: pointer;
-    transition:
-        color 0.15s,
-        border-color 0.15s;
-}
-
-.admin-header__back:hover {
-    color: var(--accent-text);
-    border-color: var(--accent-color);
-}
-
 .admin-body {
     display: flex;
     flex: 1;
@@ -251,7 +192,7 @@ useAdminChannel(() => {
 
 .admin-sidebar__item--active {
     background-color: var(--accent-color);
-    color: #fff;
+    color: var(--on-accent);
     font-weight: 500;
 }
 

@@ -243,12 +243,16 @@ export default {
     header: {
         back: 'Back',
         support: 'Support',
-        websocketStatus: 'WebSocket Status: {status}',
-        websocket: {
-            open: 'Connected',
-            connecting: 'Connecting...',
-            closed: 'Disconnected',
-            unknown: 'Unknown',
+        // feat-295 (Р4, Р6): the logo, and the Back button of an anonymous visitor with no
+        // page to go back to; the admin variant.
+        home: 'Home',
+        adminTitle: 'Admin Panel',
+        exitAdmin: 'Back to app',
+        // Р10: the connection status shows only a problem.
+        connection: {
+            status: 'Connection: {status}',
+            reconnecting: 'Reconnecting…',
+            offline: 'Offline',
         },
     },
 

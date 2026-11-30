@@ -18,13 +18,13 @@ declare module 'vue-router' {
          * scrolls in `.app-main`.
          */
         ownScroll?: boolean
+        /** feat-295 (Р4): no header — only the sign-in page (`/`, `/login`, `/register`). */
         hideHeader?: boolean
         authModal?: 'login' | 'register'
         /** feat-240: the admin area, for a role with at least one admin permission. */
         requiresStaff?: boolean
         /** feat-240: the permission an admin page needs (views/admin/admin-pages.ts). */
         permission?: import('shared/access').Permission
-        showBack?: boolean
     }
 }
 

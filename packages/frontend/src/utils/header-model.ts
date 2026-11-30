@@ -3,13 +3,15 @@
  * - `admin`: `/admin/*` — the "Admin Panel" title and the way out of the admin area;
  * - `app`: whoever is signed in, on every other page, public ones included;
  * - `public`: an anonymous visitor — the logo and Back (or Home), nothing else.
- * A recovery session gets `app` without the bell and the connection status.
+ * A recovery session gets `app` without the navigation, the bell and the connection status.
  */
 export type HeaderVariant = 'admin' | 'app' | 'public'
 
 export interface HeaderModel {
     readonly variant: HeaderVariant
     readonly back: boolean
+    /** The Support link: a recovery session may open only its account page. */
+    readonly nav: boolean
     readonly bell: boolean
     readonly connection: boolean
     readonly menu: boolean
@@ -32,12 +34,20 @@ export function headerModel({
 }: HeaderInput): HeaderModel | null {
     if (hideHeader) return null
     if (!signedIn) {
-        return { variant: 'public', back: true, bell: false, connection: false, menu: false }
+        return {
+            variant: 'public',
+            back: true,
+            nav: false,
+            bell: false,
+            connection: false,
+            menu: false,
+        }
     }
     const live = !recovery
     return {
         variant: admin ? 'admin' : 'app',
         back: !admin,
+        nav: live,
         bell: live,
         connection: live,
         menu: true,

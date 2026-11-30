@@ -36,7 +36,7 @@ describe('UiIcon', () => {
     it('every icon of the set draws something', () => {
         for (const name of UI_ICON_NAMES) {
             const svg = mount(UiIcon, { props: { name } }).get('svg')
-            expect(svg.element.innerHTML, name).not.toBe('')
+            expect(svg.findAll('path').length).toBeGreaterThan(0)
         }
     })
 })

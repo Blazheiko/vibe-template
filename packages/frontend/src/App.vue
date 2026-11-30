@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Главный компонент приложения
-import { onMounted, ref, computed, onBeforeUnmount, watch } from 'vue'
+import { onMounted, ref, computed, onBeforeUnmount, watch, defineAsyncComponent } from 'vue'
 import { takePostSignInTarget } from '@/utils/post-sign-in-target'
 import { isPublicAddress } from '@/utils/route-path'
 import { safeRedirectTarget } from '@/utils/safe-redirect'
@@ -12,7 +12,6 @@ import { useRouter, useRoute } from 'vue-router'
 import { mainApi } from '@/utils/api'
 import { setCurrentUserIdProvider } from '@/utils/base-api'
 import { useEventBus } from '@/utils/event-bus'
-import AppHeader from '@/components/AppHeader.vue'
 import ReauthDialog from '@/components/account/ReauthDialog.vue'
 import UpdateNotification from '@/components/UpdateNotification.vue'
 import ChunkLoadNotice from '@/components/ChunkLoadNotice.vue'
@@ -23,6 +22,10 @@ import { useProfileSync } from '@/composables/useProfileSave'
 import { useAccessSync } from '@/composables/useAccessSync'
 import { applyLocalePreference } from '@/composables/useLocale'
 import { hasResponseError, isUnauthorizedError } from '@/utils/response-normalizer'
+import { headerModel } from '@/utils/header-model'
+
+// feat-295 (Р4): the header is its own chunk; /login has none, so its cold start does not load it.
+const AppHeader = defineAsyncComponent(() => import('@/components/AppHeader.vue'))
 
 const { t } = useI18n()
 const router = useRouter()
@@ -76,8 +79,16 @@ const onReauthorize = async () => {
     await redirectToLogin()
 }
 
-// Пропсы для глобального хедера из meta маршрута
-const headerShowBack = computed(() => Boolean(route.meta.showBack))
+// feat-295 (Р4): one header for every page but the sign-in page; its variant follows the route
+// and the session.
+const header = computed(() =>
+    headerModel({
+        hideHeader: route.meta.hideHeader === true,
+        admin: route.matched.some((record) => record.meta.requiresStaff === true),
+        signedIn: userStore.user !== null,
+        recovery: userStore.recovery !== null,
+    }),
+)
 
 // feat-293 (Р1): every page scrolls in `.app-main` under the header, except a page with its own
 // scroll container (route meta `ownScroll`).
@@ -195,10 +206,7 @@ const initializeApp = async () => {
             <p>{{ t('app.loading') }}</p>
         </div>
         <template v-else>
-            <AppHeader
-                v-if="userStore.user && !route.meta.hideHeader"
-                :show-back="headerShowBack"
-            />
+            <AppHeader v-if="header !== null" :model="header" />
             <div
                 :class="['app-main', { 'app-main--own-scroll': hasOwnScroll }]"
                 data-testid="app-main"
@@ -222,13 +230,10 @@ const initializeApp = async () => {
     --box-shadow: var(--shadow-sm);
     --border-radius: 12px;
     --content-max-width: 800px;
-    --header-height: 56px;
     --app-font-size: 16px;
     --app-font-scale: 1;
-    /* Indicator colors */
     --glass-bg: rgba(255, 255, 255, 0.8);
     --glass-border: rgba(255, 255, 255, 0.3);
-    --app-header-bg: var(--accent-hover);
 }
 
 :root.dark-theme {
@@ -301,10 +306,6 @@ body {
     overflow: hidden;
 }
 
-.app-container > .app-header {
-    flex-shrink: 0;
-}
-
 /* feat-293 (Р1): the one scroll container of a page; the header above it stays in place. */
 .app-main {
     flex: 1;
@@ -369,7 +370,6 @@ input {
 @media (max-width: 768px) {
     :root {
         --content-max-width: 100%;
-        --header-height: 48px;
     }
 
     body {

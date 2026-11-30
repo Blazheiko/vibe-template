@@ -251,12 +251,16 @@ const pl: typeof en = {
     header: {
         back: 'Wstecz',
         support: 'Pomoc',
-        websocketStatus: 'Stan WebSocket: {status}',
-        websocket: {
-            open: 'Połączono',
-            connecting: 'Łączenie...',
-            closed: 'Rozłączono',
-            unknown: 'Nieznany',
+        // feat-295 (Р4, Р6): the logo, and the Back button of an anonymous visitor with no
+        // page to go back to; the admin variant.
+        home: 'Strona główna',
+        adminTitle: 'Panel administracyjny',
+        exitAdmin: 'Wróć do aplikacji',
+        // Р10: the connection status shows only a problem.
+        connection: {
+            status: 'Połączenie: {status}',
+            reconnecting: 'Ponowne łączenie…',
+            offline: 'Brak połączenia',
         },
     },
 

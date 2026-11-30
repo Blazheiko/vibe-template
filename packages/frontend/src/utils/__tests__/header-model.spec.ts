@@ -21,6 +21,7 @@ describe('headerModel (Р4)', () => {
         expect(headerModel(page)).toEqual({
             variant: 'app',
             back: true,
+            nav: true,
             bell: true,
             connection: true,
             menu: true,
@@ -31,6 +32,7 @@ describe('headerModel (Р4)', () => {
         expect(headerModel({ ...page, admin: true })).toEqual({
             variant: 'admin',
             back: false,
+            nav: true,
             bell: true,
             connection: true,
             menu: true,
@@ -41,6 +43,7 @@ describe('headerModel (Р4)', () => {
         expect(headerModel({ ...page, signedIn: false })).toEqual({
             variant: 'public',
             back: true,
+            nav: false,
             bell: false,
             connection: false,
             menu: false,
@@ -48,10 +51,11 @@ describe('headerModel (Р4)', () => {
         expect(headerModel({ ...page, signedIn: false, admin: true })?.variant).toBe('public')
     })
 
-    it('a recovery session: app without the bell and the connection status', () => {
+    it('a recovery session: app without the navigation, the bell and the connection status', () => {
         expect(headerModel({ ...page, recovery: true })).toEqual({
             variant: 'app',
             back: true,
+            nav: false,
             bell: false,
             connection: false,
             menu: true,
