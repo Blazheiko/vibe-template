@@ -331,6 +331,9 @@ const pl: typeof en = {
         inputPlaceholder: 'Wpisz wiadomość...',
         send: 'Wyślij wiadomość',
         connectionLost: 'Połączenie zostało utracone. Rozmowa odświeży się po jego przywróceniu.',
+        unconfirmed: 'Nie potwierdzono dostarczenia.',
+        sendAgain: 'Wyślij ponownie',
+        discard: 'Odrzuć',
     },
 
     account: {

@@ -8,6 +8,7 @@ import SupportView from '../SupportView.vue'
 import en from '../../locales/en'
 import { useSupportStore } from '@/stores/support'
 import { useEventBus } from '@/utils/event-bus'
+import { WsDeliveryUnknownError } from '@/utils/websocket-types'
 
 // feat-152 (review 2026-11-10, M11): the "answer in progress" state used to end only with the
 // answer's own events. A dropped socket aborts the stream on the server, so no event comes;
@@ -276,5 +277,108 @@ describe('SupportView: while the history loads', () => {
         expect(supportApi.getChatHistory.mock.calls.length).toBe(loadsBefore + 1)
         const shown = useSupportStore().messages
         expect(shown.filter((m) => m.content === 'My invoice is wrong')).toHaveLength(1)
+    })
+
+    // Second review of feat-306: the reconnect read used to wait for the message, and the
+    // message for that read: neither ever went.
+    it('a reconnect while a message waits for the history read: both go on', async () => {
+        let answer!: (value: unknown) => void
+        supportApi.getChatHistory.mockReturnValueOnce(
+            new Promise((resolve) => {
+                answer = resolve
+            }),
+        )
+        const wrapper = mountView()
+        await flushPromises()
+        await send(wrapper, 'Hello')
+
+        connection.isConnected.value = false
+        await flushPromises()
+        connection.isConnected.value = true
+        await flushPromises()
+        answer({ messages: [GREETING], hasMore: false })
+        await flushPromises()
+
+        expect(connection.websocketApi).toHaveBeenCalledOnce()
+        expect(connection.websocketApi.mock.lastCall?.[1]).toMatchObject({ message: 'Hello' })
+        expect(useSupportStore().isLoadingHistory).toBe(false)
+        expect(useSupportStore().messages.map((m) => m.content)).toEqual([
+            GREETING.content,
+            'Hello',
+        ])
+    })
+})
+
+describe('SupportView: a message whose delivery is not confirmed', () => {
+    const lostAnswers = async (wrapper: ReturnType<typeof mountView>, text: string) => {
+        connection.websocketApi.mockRejectedValue(new WsDeliveryUnknownError('Request timeout'))
+        await send(wrapper, text)
+        const payload = connection.websocketApi.mock.lastCall?.[1] as { clientMessageId: string }
+        return payload.clientMessageId
+    }
+    const shownTimes = (text: string) =>
+        useSupportStore().messages.filter((m) => m.content === text).length
+
+    it('stays, marked, when the history read after it does not have it yet', async () => {
+        const wrapper = mountView()
+        await flushPromises()
+        await lostAnswers(wrapper, 'My invoice is wrong')
+        expect(textarea(wrapper).attributes('disabled')).toBeUndefined()
+
+        // The reconnect read comes before the server stored the message.
+        await useSupportStore().loadHistory()
+        await flushPromises()
+
+        expect(shownTimes('My invoice is wrong')).toBe(1)
+        expect(wrapper.find('[data-testid="support-unconfirmed"]').exists()).toBe(true)
+    })
+
+    it('is replaced by the stored one once the history has it', async () => {
+        const wrapper = mountView()
+        await flushPromises()
+        const clientMessageId = await lostAnswers(wrapper, 'My invoice is wrong')
+
+        supportApi.getChatHistory.mockResolvedValue({
+            messages: [
+                GREETING,
+                { ...message('2', 'user', 'My invoice is wrong'), clientMessageId },
+            ],
+            hasMore: false,
+        })
+        await useSupportStore().loadHistory()
+        await flushPromises()
+
+        expect(shownTimes('My invoice is wrong')).toBe(1)
+        expect(useSupportStore().messages.map((m) => m.id)).toEqual(['1', '2'])
+        expect(wrapper.find('[data-testid="support-unconfirmed"]').exists()).toBe(false)
+    })
+
+    it('"send again" sends the same message under the same id', async () => {
+        const wrapper = mountView()
+        await flushPromises()
+        const clientMessageId = await lostAnswers(wrapper, 'My invoice is wrong')
+        connection.websocketApi.mockResolvedValue({ status: 'ok' })
+
+        await wrapper.get('[data-testid="support-unconfirmed-retry"]').trigger('click')
+        await flushPromises()
+
+        expect(connection.websocketApi.mock.lastCall?.[1]).toMatchObject({
+            message: 'My invoice is wrong',
+            clientMessageId,
+        })
+        expect(wrapper.find('[data-testid="support-unconfirmed"]').exists()).toBe(false)
+        expect(shownTimes('My invoice is wrong')).toBe(1)
+    })
+
+    it('"discard" takes it out of the conversation', async () => {
+        const wrapper = mountView()
+        await flushPromises()
+        await lostAnswers(wrapper, 'My invoice is wrong')
+
+        await wrapper.get('[data-testid="support-unconfirmed-discard"]').trigger('click')
+        await flushPromises()
+
+        expect(shownTimes('My invoice is wrong')).toBe(0)
+        expect(wrapper.find('[data-testid="support-unconfirmed"]').exists()).toBe(false)
     })
 })

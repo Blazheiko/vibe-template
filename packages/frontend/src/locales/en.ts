@@ -322,6 +322,9 @@ export default {
         inputPlaceholder: 'Type your message...',
         send: 'Send message',
         connectionLost: 'The connection was lost. The conversation will refresh when it is back.',
+        unconfirmed: 'Delivery not confirmed.',
+        sendAgain: 'Send again',
+        discard: 'Discard',
     },
 
     account: {

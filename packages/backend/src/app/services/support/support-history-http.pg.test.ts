@@ -108,6 +108,7 @@ describe.skipIf(!hasPg || !hasRedis)('support chat history over HTTP', async () 
         id: string
         role: string
         content: string
+        clientMessageId?: string
     }
     interface Reply {
         status: number
@@ -257,6 +258,17 @@ describe.skipIf(!hasPg || !hasRedis)('support chat history over HTTP', async () 
 
         expect(contents(reply)).toEqual(['m1', 'm2', 'm3'])
         expect(reply.body.hasMore).toBe(false)
+    })
+
+    // feat-306 (second review): the client finds its pending message by the id it gave it.
+    it('gives a user message the client id it was sent with, and no id to others', async () => {
+        const { user, browser } = await userWith(1)
+        await supportRepository.addUserMessageOnce(user.id, 'with an id', 'client-id-1')
+
+        const reply = await browser.history()
+
+        const data = reply.body.data ?? []
+        expect(data.map((m) => m.clientMessageId)).toEqual([undefined, 'client-id-1'])
     })
 
     it('is empty for a user without messages', async () => {
