@@ -217,9 +217,11 @@ describe('SupportView: the page', () => {
     })
 })
 
-// feat-306: a message typed while the history loads would be replaced by the history's answer.
+// feat-306: a history read replaces what is shown. A message sent while it is in flight must not
+// be dropped by it, and the input stays usable (disabling it took the focus away mid-typing when
+// a reconnect read the conversation again).
 describe('SupportView: while the history loads', () => {
-    it('the input and the send button wait for the history', async () => {
+    it('the input stays usable; a message sent meanwhile goes after the history, and stays', async () => {
         let answer!: (value: unknown) => void
         supportApi.getChatHistory.mockReturnValue(
             new Promise((resolve) => {
@@ -229,12 +231,50 @@ describe('SupportView: while the history loads', () => {
         const wrapper = mountView()
         await flushPromises()
         expect(wrapper.find('[data-testid="support-loading"]').exists()).toBe(true)
-        expect(textarea(wrapper).attributes('disabled')).toBeDefined()
-        await textarea(wrapper).setValue('Hello')
-        expect(wrapper.get('button.support-send-btn').attributes('disabled')).toBeDefined()
+        expect(textarea(wrapper).attributes('disabled')).toBeUndefined()
+
+        await send(wrapper, 'Hello')
+        expect(useSupportStore().messages.map((m) => m.content)).toEqual(['Hello'])
+        // Not sent yet: the history might not have it, or might have it twice.
+        expect(connection.websocketApi).not.toHaveBeenCalled()
 
         answer({ messages: [GREETING], hasMore: false })
         await flushPromises()
-        expect(textarea(wrapper).attributes('disabled')).toBeUndefined()
+        expect(useSupportStore().messages.map((m) => m.content)).toEqual([
+            GREETING.content,
+            'Hello',
+        ])
+        expect(connection.websocketApi).toHaveBeenCalledOnce()
+        expect(connection.websocketApi.mock.lastCall?.[1]).toMatchObject({ message: 'Hello' })
+    })
+
+    it('a history read waits for a message whose send is not answered yet', async () => {
+        const wrapper = mountView()
+        await flushPromises()
+        let accept!: (value: unknown) => void
+        connection.websocketApi.mockReturnValueOnce(
+            new Promise((resolve) => {
+                accept = resolve
+            }),
+        )
+        await send(wrapper, 'My invoice is wrong')
+        const loadsBefore = supportApi.getChatHistory.mock.calls.length
+
+        // A reload (a reconnect, a cut-off answer) while the message is on its way.
+        const reload = useSupportStore().loadHistory()
+        await flushPromises()
+        expect(supportApi.getChatHistory.mock.calls.length).toBe(loadsBefore)
+        expect(useSupportStore().messages.map((m) => m.content)).toContain('My invoice is wrong')
+
+        supportApi.getChatHistory.mockResolvedValue({
+            messages: [GREETING, message('2', 'user', 'My invoice is wrong')],
+            hasMore: false,
+        })
+        accept({ status: 'ok' })
+        await reload
+        await flushPromises()
+        expect(supportApi.getChatHistory.mock.calls.length).toBe(loadsBefore + 1)
+        const shown = useSupportStore().messages
+        expect(shown.filter((m) => m.content === 'My invoice is wrong')).toHaveLength(1)
     })
 })

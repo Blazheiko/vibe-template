@@ -131,7 +131,8 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
     }
 
     async function ensureSessionReady(): Promise<boolean> {
-        if (sessionReady.value || displayMessages.value.length > 0) {
+        // A message of this page not sent yet is not a conversation the server has.
+        if (sessionReady.value || store.messages.some((m) => !store.isUnsent(m.id))) {
             sessionReady.value = true
             return true
         }
@@ -141,19 +142,27 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
 
     async function sendMessage(textOverride?: string): Promise<void> {
         const text = (textOverride ?? textInput.value).trim()
-        // feat-306: the history's answer would replace a message sent before it.
-        if (!text || isSending.value || store.isLoadingHistory) return
+        if (!text || isSending.value) return
 
-        const ready = await ensureSessionReady()
-        if (!ready) return
-
-        const clientMessageId = newClientMessageId()
+        // feat-306: the message is shown at once; a history read in flight keeps it, and it is
+        // sent after that read (sent before, the read might or might not have it).
         const optimisticId = store.addUserMessage(text)
-        activeMessageId.value = clientMessageId
         textInput.value = ''
         isSending.value = true
         store.setError(null)
         scrollToBottom()
+        await store.whenHistoryLoaded()
+
+        const ready = await ensureSessionReady()
+        if (!ready) {
+            store.removeMessage(optimisticId)
+            textInput.value = text
+            isSending.value = false
+            return
+        }
+
+        const clientMessageId = newClientMessageId()
+        activeMessageId.value = clientMessageId
 
         // A lost answer is answered by sending the same request again: the id makes it safe.
         const result = await sendUntilAnswered(() =>
@@ -163,6 +172,7 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
                 clientMessageId,
             }),
         )
+        if (result.kind !== 'refused') store.settleMessage(optimisticId)
         if (result.kind === 'accepted') return
 
         isSending.value = false
