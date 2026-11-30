@@ -46,9 +46,15 @@ const render = () =>
         global: { plugins: [i18n], stubs: { RouterLink: { template: '<a><slot /></a>' } } },
     })
 
+const ITEMS = [...store.items]
+
 afterEach(() => {
     vi.clearAllMocks()
     route.query = {}
+    store.items = [...ITEMS]
+    store.loaded = true
+    store.loadFailed = false
+    store.unreadOnly = false
 })
 
 describe('NotificationsView', () => {
@@ -79,5 +85,53 @@ describe('NotificationsView', () => {
         expect(wrapper.get('[data-testid="notifications-notice"]').text()).toBe(
             en.notifications.notice[notice as 'gone' | 'error'],
         )
+    })
+
+    it('the page header is the one h1, with "mark all as read" as its action', () => {
+        const wrapper = render()
+        const h1 = wrapper.findAll('h1')
+        expect(h1).toHaveLength(1)
+        expect(h1[0]!.text()).toBe('Notifications')
+        expect(
+            wrapper.get('.ui-page-header [data-testid="notifications-page-mark-all"]').text(),
+        ).toBe('Mark all as read')
+    })
+
+    // feat-300 (story 61): skeletons while loading, an empty state, never a blank page.
+    it('shows a skeleton list while the first page loads, and no empty state', () => {
+        store.loaded = false
+        store.items = []
+        const wrapper = render()
+        const loading = wrapper.get('[data-testid="notifications-loading"]')
+        expect(loading.attributes('role')).toBe('status')
+        expect(loading.attributes('aria-busy')).toBe('true')
+        expect(loading.text()).toBe('Loading notifications…')
+        expect(loading.findAll('.ui-skeleton').length).toBeGreaterThan(0)
+        expect(wrapper.find('[data-testid="notifications-empty"]').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="notifications-list"]').exists()).toBe(false)
+    })
+
+    it('a load that failed before anything came says so, with no skeleton', () => {
+        store.loaded = false
+        store.loadFailed = true
+        store.items = []
+        const wrapper = render()
+        expect(wrapper.get('[data-testid="notifications-error"]').text()).toContain(
+            'Could not load notifications',
+        )
+        expect(wrapper.find('[data-testid="notifications-loading"]').exists()).toBe(false)
+    })
+
+    it.each([
+        [false, 'No notifications yet', 'Security alerts and support replies will appear here.'],
+        [true, 'No unread notifications', 'You have read them all.'],
+    ])('an empty list (unread only: %s) shows an empty state', (unreadOnly, title, hint) => {
+        store.unreadOnly = unreadOnly
+        store.items = []
+        const wrapper = render()
+        const empty = wrapper.get('[data-testid="notifications-empty"]')
+        expect(empty.get('h2').text()).toBe(title)
+        expect(empty.text()).toContain(hint)
+        expect(wrapper.find('[data-testid="notifications-list"]').exists()).toBe(false)
     })
 })
