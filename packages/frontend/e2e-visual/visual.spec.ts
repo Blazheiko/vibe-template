@@ -7,6 +7,17 @@ import { expect, test, type Api } from '../e2e/mock/support.js'
 
 const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'admin' }
 
+const ADMIN_USERS = (['admin', 'kb_editor', 'user', 'support_operator'] as const).map(
+    (role, index) => ({
+        id: String(index + 1),
+        name: `User ${String(index + 1)}`,
+        email: `user-${String(index + 1)}@example.com`,
+        registeredAt: '2026-11-10T10:00:00.000Z',
+        role,
+        emailVerified: true,
+    }),
+)
+
 const VIEWPORTS = {
     desktop: { width: 1280, height: 800 },
     phone: { width: 390, height: 844 },
@@ -26,6 +37,14 @@ async function prepare(page: Page, api: Api, signedIn: boolean): Promise<void> {
         next: null,
         unreadCount: 0,
     })
+    // feat-301: a few users, so the admin list shows its rows and role badges.
+    await api.answer('admin/users?*', 200, {
+        status: 'success',
+        items: ADMIN_USERS,
+        total: ADMIN_USERS.length,
+        nextCursor: null,
+        hasMore: false,
+    })
 }
 
 const SCREENS: { name: string; path: string; signedIn: boolean; menu?: boolean }[] = [
@@ -37,6 +56,8 @@ const SCREENS: { name: string; path: string; signedIn: boolean; menu?: boolean }
     { name: 'notifications', path: '/notifications', signedIn: true },
     { name: 'admin-users', path: '/admin/users', signedIn: true },
     { name: 'admin-audit', path: '/admin/audit-log', signedIn: true },
+    { name: 'terms', path: '/terms', signedIn: false },
+    { name: 'verify-email', path: '/verify-email', signedIn: false },
     { name: 'menu', path: '/notifications', signedIn: true, menu: true },
 ]
 
