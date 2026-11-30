@@ -24,7 +24,9 @@ import { coldStartFiles, forbiddenModules, heaviest } from './cold-start-budget.
 // feat-278, lazy routes and avatar editor: en 277 636, uk 286 846, pl 285 872 (max uk).
 // feat-280, lazy Sentry SDK: en 175 782, uk 184 992, pl 184 018 (max uk).
 // feat-282, CSS cleanup (CSS 11.3 -> 8.6 KB): en 173 265, uk 182 798, pl 181 798 (max uk).
-const BUDGET_BYTES = 186_500
+// feat-292, no @khmyznikov/pwa-install and Lit, own Safari dialog (2 993 B of it): en 131 591,
+// uk 141 564, pl 140 507 (max uk).
+const BUDGET_BYTES = 144_500
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 

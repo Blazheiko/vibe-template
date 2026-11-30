@@ -213,6 +213,33 @@ export default {
         installApp: 'Install App',
     },
 
+    // feat-292: the install dialog for Safari. Safari's menu items as the localised Safari names them.
+    pwaInstall: {
+        title: 'Install {name}',
+        close: 'Got it',
+        ios: {
+            share: 'Tap “Share” in the browser bar (in iOS 26, tap “More” first if there is no Share icon).',
+            addToHome: 'Choose “Add to Home Screen”.',
+            webApp: 'Turn on “Open as Web App” if that switch is there.',
+            add: 'Tap “Add”.',
+        },
+        macos: {
+            menu: 'Open the “File” menu (or “Share” in the toolbar).',
+            addToDock: 'Choose “Add to Dock”.',
+            add: 'Click “Add”.',
+            sonoma: 'Add to Dock needs macOS Sonoma 14 or later.',
+        },
+        iosOther: {
+            share: 'Open this browser’s “Share” menu.',
+            addToHome: 'Choose “Add to Home Screen”.',
+            fallback:
+                'If there is no such item (an in-app browser, for example), open the link in Safari.',
+            copy: 'Copy link',
+            copied: 'Copied',
+            copyFailed: 'Could not copy. Copy this address by hand:',
+        },
+    },
+
     header: {
         back: 'Back',
         support: 'Support',

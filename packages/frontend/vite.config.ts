@@ -18,19 +18,7 @@ pinApiPrefix(backend.prefix)
 
 // https://vite.dev/config/
 export default defineConfig({
-    plugins: [
-        vue({
-            template: {
-                compilerOptions: {
-                    isCustomElement: (tag) => tag === 'pwa-install',
-                },
-            },
-        }),
-        vueDevTools(),
-        buildMeta(),
-        productBranding(),
-        sharedSource(),
-    ],
+    plugins: [vue(), vueDevTools(), buildMeta(), productBranding(), sharedSource()],
     esbuild: stripConsoleLogs,
     build: {
         // Vite 7 changed the default to 'baseline-widely-available' (chrome107/safari16).

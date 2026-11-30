@@ -1,20 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, reactive, ref, toRaw } from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
 import { mount } from '@vue/test-utils'
-import type { PwaInstallElement } from '../usePwaInstallButton'
+import type { AppleInstallPlatform } from '@/utils/apple-install'
 
-// feat-076 (J): the "Install App" item of the menu: when it is offered, and what a click does.
+// feat-076 (J), feat-292: the "Install App" item of the menu: when it is offered, and what a click
+// does — the native prompt where the browser has one, our Apple dialog where it has not.
 
-const state = reactive({ isPWAMode: false, colorTheme: 'rose', darkMode: false })
+const state = reactive({ isPWAMode: false })
 vi.mock('@/stores/state', () => ({ useStateStore: () => state }))
 
 const isInstallAvailable = ref(false)
-const deferredPromptEvent = ref<unknown>(null)
 const hasInstalledRelatedApp = ref(false)
 const promptPwaInstall = vi.hoisted(() => vi.fn())
 vi.mock('@/utils/pwa-install', () => ({
-    usePwaInstallState: () => ({ isInstallAvailable, deferredPromptEvent, hasInstalledRelatedApp }),
+    usePwaInstallState: () => ({ isInstallAvailable, hasInstalledRelatedApp }),
     promptPwaInstall,
+}))
+
+const platform = vi.hoisted(() => ({ current: null as AppleInstallPlatform | null }))
+vi.mock('@/utils/apple-install', () => ({
+    currentAppleInstallPlatform: () => platform.current,
 }))
 
 const { resolveInstallAvailable, usePwaInstallButton } = await import('../usePwaInstallButton')
@@ -22,10 +27,9 @@ const { resolveInstallAvailable, usePwaInstallButton } = await import('../usePwa
 afterEach(() => {
     state.isPWAMode = false
     isInstallAvailable.value = false
-    deferredPromptEvent.value = null
     hasInstalledRelatedApp.value = false
+    platform.current = null
     promptPwaInstall.mockReset()
-    vi.unstubAllGlobals()
 })
 
 describe('resolveInstallAvailable', () => {
@@ -33,7 +37,7 @@ describe('resolveInstallAvailable', () => {
         isAppInstalled: false,
         browserInstallAvailable: false,
         supportsNativeInstallPrompt: false,
-        elementInstallAvailable: false,
+        applePlatform: null,
     }
 
     it.each([
@@ -42,67 +46,60 @@ describe('resolveInstallAvailable', () => {
             { ...base, isAppInstalled: true, browserInstallAvailable: true },
             false,
         ],
-        ['the browser has a prompt ready', { ...base, browserInstallAvailable: true }, true],
         [
-            'a Chromium browser without a prompt (yet): the element is not believed',
-            { ...base, supportsNativeInstallPrompt: true, elementInstallAvailable: true },
+            'installed: no Apple dialog either',
+            { ...base, isAppInstalled: true, applePlatform: 'ios-safari' as const },
             false,
         ],
+        ['the browser has a prompt ready', { ...base, browserInstallAvailable: true }, true],
         [
-            'no native prompt at all (Safari): the element decides, yes',
-            { ...base, elementInstallAvailable: true },
-            true,
+            'a Chromium browser without a prompt (yet)',
+            { ...base, supportsNativeInstallPrompt: true },
+            false,
         ],
-        ['no native prompt at all: the element decides, no', base, false],
+        ['Safari on a Mac', { ...base, applePlatform: 'macos-safari' as const }, true],
+        ['another browser on iOS', { ...base, applePlatform: 'ios-other' as const }, true],
+        ['no native prompt and no Apple platform (Firefox)', base, false],
     ])('%s', (_name, input, expected) => {
         expect(resolveInstallAvailable(input)).toBe(expected)
     })
 })
 
-function host(beforeInstall: () => void, withElement = true) {
+function host(beforeInstall: () => void = () => undefined, beforeDialog?: () => void) {
     let api!: ReturnType<typeof usePwaInstallButton>
     const wrapper = mount(
         defineComponent({
             setup() {
-                api = usePwaInstallButton(beforeInstall)
-                return () =>
-                    withElement
-                        ? h('pwa-install', {
-                              ref: api.pwaInstall as never,
-                              style: api.pwaStyles.value,
-                          })
-                        : h('div')
+                api = usePwaInstallButton(beforeInstall, beforeDialog)
+                return () => h('div')
             },
         }),
     )
     return { api, wrapper }
 }
 
-function elementOf(api: ReturnType<typeof usePwaInstallButton>): PwaInstallElement {
-    const element = api.pwaInstall.value
-    if (element === null) throw new Error('the element is not rendered')
-    return element
-}
-
 describe('usePwaInstallButton', () => {
     it('offers the install while the browser has a prompt, and stops once the app is installed', () => {
-        const { api, wrapper } = host(() => undefined)
+        const { api, wrapper } = host()
         expect(api.isInstallAvailable.value).toBe(false)
         isInstallAvailable.value = true
         expect(api.isInstallAvailable.value).toBe(true)
         hasInstalledRelatedApp.value = true
         expect(api.isInstallAvailable.value).toBe(false)
-        expect(api.shouldMountPwaInstall.value).toBe(false)
         wrapper.unmount()
     })
 
-    it('does not offer it, and has no element, when the app runs as an installed one', () => {
+    it('offers it in Safari from the start, and not when the page runs as the installed app', () => {
+        platform.current = 'ios-safari'
+        const first = host()
+        expect(first.api.isInstallAvailable.value).toBe(true)
+        expect(first.api.appleDialogOpen.value).toBe(false)
+        first.wrapper.unmount()
+
         state.isPWAMode = true
-        isInstallAvailable.value = true
-        const { api, wrapper } = host(() => undefined)
-        expect(api.isInstallAvailable.value).toBe(false)
-        expect(api.shouldMountPwaInstall.value).toBe(false)
-        wrapper.unmount()
+        const second = host()
+        expect(second.api.isInstallAvailable.value).toBe(false)
+        second.wrapper.unmount()
     })
 
     it('a click closes the menu first, then uses the native prompt and never opens the dialog', async () => {
@@ -111,80 +108,48 @@ describe('usePwaInstallButton', () => {
             order.push('prompt')
             return Promise.resolve('accepted')
         })
-        const { api, wrapper } = host(() => order.push('close'))
-        await nextTick()
-        const element = elementOf(api)
-        const showDialog = vi.fn()
-        element.showDialog = showDialog
+        platform.current = 'macos-safari'
+        const { api, wrapper } = host(
+            () => order.push('close'),
+            () => order.push('focus'),
+        )
         await api.installApp()
         expect(order).toEqual(['close', 'prompt'])
-        expect(showDialog).not.toHaveBeenCalled()
+        expect(api.appleDialogOpen.value).toBe(false)
         wrapper.unmount()
     })
 
-    it('opens the dialog of the element when the browser had no prompt to use', async () => {
+    it('opens the Apple dialog when the browser had no prompt, after moving the focus', async () => {
+        const order: string[] = []
         promptPwaInstall.mockResolvedValue(null)
-        const { api, wrapper } = host(() => undefined)
-        await nextTick()
-        const element = elementOf(api)
-        const showDialog = vi.fn()
-        element.showDialog = showDialog
+        platform.current = 'macos-safari'
+        const { api, wrapper } = host(
+            () => order.push('close'),
+            () => order.push(`focus, open=${String(api.appleDialogOpen.value)}`),
+        )
         await api.installApp()
-        expect(showDialog).toHaveBeenCalledTimes(1)
+        expect(order).toEqual(['close', 'focus, open=false'])
+        expect(api.appleDialogOpen.value).toBe(true)
         wrapper.unmount()
     })
 
-    it('listens to the element: where there is no native prompt it decides, and its success turns the item off', async () => {
-        const { api, wrapper } = host(() => undefined)
-        await nextTick()
-        const element = elementOf(api)
-        element.dispatchEvent(new Event('pwa-install-available-event'))
-        expect(api.isInstallAvailable.value).toBe(true)
-        element.dispatchEvent(new Event('pwa-install-success-event'))
+    it('never opens the Apple dialog in a browser with its own prompt', async () => {
+        vi.stubGlobal('BeforeInstallPromptEvent', function BeforeInstallPromptEvent() {})
+        promptPwaInstall.mockResolvedValue(null)
+        platform.current = 'macos-safari'
+        const { api, wrapper } = host()
         expect(api.isInstallAvailable.value).toBe(false)
+        await api.installApp()
+        expect(api.appleDialogOpen.value).toBe(false)
         wrapper.unmount()
+        vi.unstubAllGlobals()
     })
 
-    it('hands the element the prompt the browser gave, as it arrives', async () => {
-        const { api, wrapper } = host(() => undefined)
-        await nextTick()
-        const event = { prompt: vi.fn() }
-        deferredPromptEvent.value = event
-        await nextTick()
-        expect(toRaw(elementOf(api).externalPromptEvent)).toBe(event)
+    it('opens nothing without a prompt outside Apple platforms', async () => {
+        promptPwaInstall.mockResolvedValue(null)
+        const { api, wrapper } = host()
+        await api.installApp()
+        expect(api.appleDialogOpen.value).toBe(false)
         wrapper.unmount()
-    })
-
-    it('styles the dialog with the accent of the theme, and again when the theme changes', async () => {
-        document.documentElement.style.setProperty('--accent-color', ' #112233 ')
-        const { api, wrapper } = host(() => undefined)
-        expect(api.pwaStyles.value).toEqual({
-            '--tint-color': '#112233',
-            '--background-color-button': '#112233',
-        })
-        document.documentElement.style.setProperty('--accent-color', '#445566')
-        state.darkMode = true
-        await nextTick()
-        expect(api.pwaStyles.value['--tint-color']).toBe('#445566')
-        state.darkMode = false
-        document.documentElement.style.removeProperty('--accent-color')
-        await nextTick()
-        expect(api.pwaStyles.value['--tint-color']).toBe('#A8627A')
-        wrapper.unmount()
-    })
-
-    it('stops listening to the element when the component goes', async () => {
-        const { api, wrapper } = host(() => undefined)
-        await nextTick()
-        const element = elementOf(api)
-        const removed: string[] = []
-        element.removeEventListener = (type: string) => {
-            removed.push(type)
-        }
-        wrapper.unmount()
-        expect(removed.filter((type) => type.startsWith('pwa-install'))).toEqual([
-            'pwa-install-available-event',
-            'pwa-install-success-event',
-        ])
     })
 })

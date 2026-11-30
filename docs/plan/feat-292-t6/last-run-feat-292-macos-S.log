@@ -1,0 +1,11 @@
+[WebServer] [plugin vite:reporter] 
+[WebServer] (!) $REPO/packages/frontend/src/locales/en.ts is dynamically imported by $REPO/packages/frontend/src/plugins/i18n.ts but also statically imported by $REPO/packages/frontend/src/plugins/i18n.ts, dynamic import will not move module into another chunk.
+[WebServer] 
+[WebServer] [plugin vite:reporter] 
+[WebServer] (!) $REPO/packages/frontend/src/locales/en.ts is dynamically imported by $REPO/packages/frontend/src/plugins/i18n.ts but also statically imported by $REPO/packages/frontend/src/plugins/i18n.ts, dynamic import will not move module into another chunk.
+[WebServer] 
+
+Running 90 tests using 1 worker
+················································································
+··········
+  90 passed (15.1m)

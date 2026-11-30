@@ -6,6 +6,7 @@
 # Env:
 #   WT        checkout to run in (default: the repository root); a worktree on the commit under test
 #   OUT_DIR   where the JSONL lines go (default: this directory)
+#   PROBE     the probe spec (default: t0-probe.spec.mjs; T6 uses ../feat-292-t6/t6-probe.spec.mjs)
 #
 # The mock project only picks up mock/**/*.spec.ts, so the probe is copied in as
 # e2e/mock/zz-feat292-t0-probe.spec.ts and removed after the series. Playwright does not
@@ -25,7 +26,7 @@ OUT_DIR=${OUT_DIR:-$HERE}
 FE=$WT/packages/frontend
 variant=$1 platform=$2 grep=$3 repeat=$4
 
-cp "$HERE/t0-probe.spec.mjs" "$FE/e2e/mock/zz-feat292-t0-probe.spec.ts"
+cp "${PROBE:-$HERE/t0-probe.spec.mjs}" "$FE/e2e/mock/zz-feat292-t0-probe.spec.ts"
 cd "$FE"
 load() { uptime | sed 's/.*load averages*: //' }
 echo "{\"series\":\"$variant $platform $grep x$repeat\",\"head\":\"$(git rev-parse --short HEAD)\",\"loadBefore\":\"$(load)\"}" \

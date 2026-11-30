@@ -222,6 +222,32 @@ const pl: typeof en = {
         installApp: 'Zainstaluj aplikację',
     },
 
+    pwaInstall: {
+        title: 'Zainstaluj {name}',
+        close: 'Rozumiem',
+        ios: {
+            share: 'Stuknij „Udostępnij” na pasku przeglądarki (w iOS 26 najpierw „Więcej”, jeśli nie ma ikony „Udostępnij”).',
+            addToHome: 'Wybierz „Do ekranu początkowego”.',
+            webApp: 'Włącz „Otwórz jako aplikację webową”, jeśli jest taki przełącznik.',
+            add: 'Stuknij „Dodaj”.',
+        },
+        macos: {
+            menu: 'Otwórz menu „Plik” (lub „Udostępnij” na pasku narzędzi).',
+            addToDock: 'Wybierz „Dodaj do Docka”.',
+            add: 'Kliknij „Dodaj”.',
+            sonoma: '„Dodaj do Docka” wymaga macOS Sonoma 14 lub nowszego.',
+        },
+        iosOther: {
+            share: 'Otwórz menu „Udostępnij” tej przeglądarki.',
+            addToHome: 'Wybierz „Do ekranu początkowego”.',
+            fallback:
+                'Jeśli nie ma takiej opcji (np. w przeglądarce wbudowanej w aplikację), otwórz link w Safari.',
+            copy: 'Kopiuj link',
+            copied: 'Skopiowano',
+            copyFailed: 'Nie udało się skopiować. Skopiuj adres ręcznie:',
+        },
+    },
+
     header: {
         back: 'Wstecz',
         support: 'Pomoc',

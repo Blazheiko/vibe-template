@@ -92,5 +92,5 @@ await callWs(adminWsContracts.subscribeOnlineUsers)
 | `useCompleteSignIn.ts`       | после входа/регистрации: сохранить пользователя, перейти на `?redirect=` (или в аккаунт), затем `init_app`     |
 | `useModalDialog.ts`          | клавиатура модального окна: фокус внутрь, Tab в пределах панели, Escape закрывает, возврат фокуса              |
 | `useOAuthProviders.ts`       | список OAuth-провайдеров с бэкенда, загружается один раз на страницу                                           |
-| `usePwaInstallButton.ts`     | пункт меню «Install App»: системный prompt браузера или диалог `<pwa-install>`                                 |
+| `usePwaInstallButton.ts`     | пункт меню «Install App»: системный prompt браузера или инструкция для Safari (`AppleInstallDialog`, feat-292) |
 | `useSessionLifecycle.ts`     | реакция на окончание сессии (`redirectToLogin`)                                                                |

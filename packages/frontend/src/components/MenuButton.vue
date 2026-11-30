@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import '@khmyznikov/pwa-install'
 import { nextTick, ref, onMounted, onUnmounted, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useStateStore } from '@/stores/state'
 import PwaInstallButton from '@/components/PwaInstallButton.vue'
+import AppleInstallDialog from '@/components/AppleInstallDialog.vue'
 import { usePwaInstallButton } from '@/composables/usePwaInstallButton'
 import { useSessionLifecycle } from '@/composables/useSessionLifecycle'
 import { usePreferences } from '@/composables/usePreferences'
-import { PRODUCT } from 'shared/product'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -33,11 +32,16 @@ const toggleGroup = (group: 'navigation' | 'account' | 'legal') => {
     openGroup.value = openGroup.value === group ? null : group
 }
 
-// PWA установка
-const { pwaInstall, shouldMountPwaInstall, isInstallAvailable, pwaStyles, installApp } =
-    usePwaInstallButton(() => {
+// PWA установка. feat-292: the menu hides once closed, so the hamburger takes the focus before
+// the Apple dialog opens; the dialog gives it back there when it closes.
+const { isInstallAvailable, applePlatform, appleDialogOpen, installApp } = usePwaInstallButton(
+    () => {
         closeMenu()
-    })
+    },
+    () => {
+        menuButton.value?.focus()
+    },
+)
 
 // feat-279: ids for aria-controls, the hamburger to return the focus to.
 const menuId = useId()
@@ -123,16 +127,11 @@ const logout = async () => {
 
 <template>
     <div class="menu-container">
-        <pwa-install
-            v-if="shouldMountPwaInstall"
-            ref="pwaInstall"
-            manifest-url="/manifest.json"
-            :name="PRODUCT.name"
-            :description="PRODUCT.description"
-            icon="/icons/icon_192x192.png"
-            disable-android-fallback
-            :styles="pwaStyles"
-        ></pwa-install>
+        <AppleInstallDialog
+            v-if="appleDialogOpen && applePlatform !== null"
+            :platform="applePlatform"
+            @close="appleDialogOpen = false"
+        />
 
         <button
             ref="menuButton"
