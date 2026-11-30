@@ -34,6 +34,7 @@ const SCREENS: { name: string; path: string; signedIn: boolean; menu?: boolean }
     { name: 'dashboard', path: '/dashboard', signedIn: true },
     { name: 'account', path: '/account', signedIn: true },
     { name: 'support', path: '/support', signedIn: true },
+    { name: 'notifications', path: '/notifications', signedIn: true },
     { name: 'admin-users', path: '/admin/users', signedIn: true },
     { name: 'admin-audit', path: '/admin/audit-log', signedIn: true },
     { name: 'menu', path: '/notifications', signedIn: true, menu: true },
