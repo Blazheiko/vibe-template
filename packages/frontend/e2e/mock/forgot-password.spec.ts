@@ -275,13 +275,25 @@ test.describe('forgot password by phone', () => {
         expect(below).not.toBeNull()
         expect(below!.y - (top!.y + top!.height)).toBeGreaterThanOrEqual(8)
 
+        // The e2e code has no DOM types: the browser globals are typed here.
+        interface Styled {
+            style: { color: string }
+            remove: () => void
+        }
         const look = await secondary.evaluate((button) => {
-            const probe = document.createElement('span')
+            const browser = globalThis as unknown as {
+                document: {
+                    createElement: (tag: string) => Styled
+                    body: { append: (node: Styled) => void }
+                }
+                getComputedStyle: (node: unknown) => { color: string; backgroundColor: string }
+            }
+            const probe = browser.document.createElement('span')
             probe.style.color = 'var(--accent-hover)'
-            document.body.append(probe)
-            const accentHover = getComputedStyle(probe).color
+            browser.document.body.append(probe)
+            const accentHover = browser.getComputedStyle(probe).color
             probe.remove()
-            const style = getComputedStyle(button)
+            const style = browser.getComputedStyle(button)
             return { color: style.color, background: style.backgroundColor, accentHover }
         })
         expect(look.color).toBe(look.accentHover)

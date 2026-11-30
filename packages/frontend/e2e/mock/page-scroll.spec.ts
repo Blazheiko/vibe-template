@@ -138,9 +138,7 @@ test.describe('page scrolling', () => {
                 localStorage.setItem('fontSize', '20')
             })
             await page.goto(path)
-            await expect
-                .poll(() => page.evaluate(() => document.documentElement.style.fontSize))
-                .toBe('20px')
+            await expect(page.locator('html')).toHaveAttribute('style', /font-size: 20px/)
 
             const scope = path === '/login' ? page.getByRole('dialog') : page
             const buttons =
