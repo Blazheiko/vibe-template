@@ -22,15 +22,15 @@ const acceptAiDisclosure = (page: Page) =>
 /**
  * Every change of the address the application makes with push or replace, in order
  * (`window.__navigations`). The router also rewrites the state of the current entry: that keeps
- * the address and is not counted.
+ * the address and is not counted. A string: the e2e tsconfig has no DOM lib.
  */
 const recordNavigations = (page: Page) =>
-    page.addInitScript(() => {
-        const seen: string[] = []
-        Object.assign(window, { __navigations: seen })
-        for (const method of ['pushState', 'replaceState'] as const) {
+    page.addInitScript(`
+        const seen = []
+        window.__navigations = seen
+        for (const method of ['pushState', 'replaceState']) {
             const original = history[method].bind(history)
-            history[method] = (state: unknown, unused: string, url?: string | URL | null) => {
+            history[method] = (state, unused, url) => {
                 const next = url === undefined || url === null ? null : new URL(url, location.href)
                 if (next !== null && next.href !== location.href) {
                     seen.push(next.pathname + next.search)
@@ -38,7 +38,7 @@ const recordNavigations = (page: Page) =>
                 original(state, unused, url)
             }
         }
-    })
+    `)
 const navigations = (page: Page): Promise<string[]> => page.evaluate('window.__navigations')
 
 test.describe('the dashboard', () => {
@@ -96,7 +96,7 @@ test.describe('the dashboard', () => {
             await modal.locator('#login-identifier').fill('jane@example.com')
             await modal.locator('#login-password').fill('correct-horse')
             await modal.getByRole('button', { name: 'Sign In' }).click()
-            await page.waitForURL((url) => url.pathname === landing)
+            await expect(page).toHaveURL((url) => url.pathname === landing)
         }
     })
 
@@ -117,7 +117,7 @@ test.describe('the dashboard', () => {
         api.ignoreOtherRequests()
         api.setSession(USER)
         await page.goto('/login')
-        await page.waitForURL((url) => url.pathname === '/dashboard')
+        await expect(page).toHaveURL(/\/dashboard$/)
     })
 
     test('the return of an OAuth sign-in opens the kept page in one navigation', async ({
@@ -218,7 +218,7 @@ test.describe('the dashboard', () => {
         for (const path of ['/support', '/admin/users']) {
             await page.goto(path)
             await header(page).getByRole('link', { name: 'Home' }).click()
-            await page.waitForURL((url) => url.pathname === '/dashboard')
+            await expect(page).toHaveURL(/\/dashboard$/)
         }
     })
 
