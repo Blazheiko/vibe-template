@@ -33,11 +33,51 @@ async function prepare(page: Page, api: Api, signedIn: boolean): Promise<void> {
     })
 }
 
-const SCREENS: { name: string; path: string; signedIn: boolean; menu?: boolean }[] = [
+/** feat-303: the security card of the dashboard, with its two requests answered. */
+async function securityCard(api: Api): Promise<void> {
+    const session = (id: string, current: boolean) => ({
+        id,
+        current,
+        browser: 'Firefox',
+        os: 'Linux',
+        deviceType: 'desktop',
+        userAgent: 'Mozilla/5.0',
+        ip: '203.0.113.7',
+        method: 'password',
+        provider: null,
+        signedInAt: '2026-11-20T10:00:00.000Z',
+        lastSeenAt: null,
+        online: false,
+    })
+    await api.answer('account/sessions', 200, {
+        status: 'success',
+        current: session('aaaaaaaaaaaaaaaaaaaaaa', true),
+        others: [session('bbbbbbbbbbbbbbbbbbbbbb', false)],
+        nextCursor: null,
+    })
+    await api.answer('account/mfa', 200, {
+        status: 'success',
+        totp: { enabled: true, createdAt: '2026-11-01T10:00:00.000Z' },
+        passkeys: 1,
+        recoveryCodesRemaining: 8,
+        recoveryContact: true,
+        stepUpProofs: ['totp'],
+        recovery: null,
+        staffFactor: null,
+    })
+}
+
+const SCREENS: {
+    name: string
+    path: string
+    signedIn: boolean
+    menu?: boolean
+    setup?: (api: Api) => Promise<void>
+}[] = [
     { name: 'login', path: '/login', signedIn: false },
     { name: 'register', path: '/register', signedIn: false },
     { name: 'home', path: '/', signedIn: false },
-    { name: 'dashboard', path: '/dashboard', signedIn: true },
+    { name: 'dashboard', path: '/dashboard', signedIn: true, setup: securityCard },
     { name: 'account', path: '/account', signedIn: true },
     { name: 'support', path: '/support', signedIn: true },
     { name: 'notifications', path: '/notifications', signedIn: true },
@@ -54,6 +94,7 @@ for (const scheme of ['light', 'dark'] as const) {
             for (const screen of SCREENS) {
                 test(screen.name, async ({ page, api }) => {
                     await prepare(page, api, screen.signedIn)
+                    await screen.setup?.(api)
                     await page.goto(screen.path)
                     await page.waitForLoadState('networkidle')
                     if (screen.menu === true) {
