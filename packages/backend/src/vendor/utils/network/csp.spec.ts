@@ -129,6 +129,15 @@ describe('buildDocumentDirectives', () => {
         expect(directive(policy, 'report-uri')).toBe('report-uri https://reports.test/csp')
     })
 
+    it('allows fonts and styles only from the own origin: Inter is self-hosted', () => {
+        const policy = buildCspValue(buildDocumentDirectives(baseInput))
+
+        expect(directive(policy, 'font-src')).toBe("font-src 'self' data:")
+        expect(directive(policy, 'style-src')).toBe("style-src 'self' 'unsafe-inline'")
+        expect(directive(policy, 'style-src-elem')).toBe("style-src-elem 'self' 'unsafe-inline'")
+        expect(policy).not.toMatch(/fonts\.(googleapis|gstatic)\.com/)
+    })
+
     it('allows local HMR sockets and drops upgrade-insecure-requests outside production', () => {
         const policy = buildCspValue(buildDocumentDirectives({ ...baseInput, isProduction: false }))
 
