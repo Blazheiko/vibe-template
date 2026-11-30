@@ -299,7 +299,8 @@ describe('listenUserScroll', () => {
     // its client area (the padding and an empty area are inside it: a click there is a click).
     it('a pointerdown on the scrollbar is the user scrolling, one on the content is not', () => {
         const { onUser, stop } = setup()
-        const main = at('inside').parentElement as HTMLElement
+        const main = at('inside').parentElement
+        if (main === null) throw new Error('no .app-main')
         // A 400×300 box at (100, 50), 1 px border, a 15 px scrollbar on the right and at the
         // bottom: the client area is x 101…485, y 51…335.
         main.getBoundingClientRect = () => new DOMRect(100, 50, 400, 300)
@@ -378,7 +379,8 @@ describe('watchContentOf', () => {
     let scrollHeight = 500
     const setup = () => {
         document.body.innerHTML = '<main class="app-main"><!--v-if--></main>'
-        const main = document.querySelector('.app-main') as HTMLElement
+        const main = document.querySelector<HTMLElement>('.app-main')
+        if (main === null) throw new Error('no .app-main')
         scrollHeight = 500
         Object.defineProperty(main, 'scrollHeight', { configurable: true, get: () => scrollHeight })
         Object.defineProperty(main, 'clientHeight', { configurable: true, value: 500 })

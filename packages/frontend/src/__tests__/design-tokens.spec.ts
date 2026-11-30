@@ -99,7 +99,9 @@ describe('design tokens (Р9)', () => {
         const transformsOf = (source: string): string[] =>
             [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
                 .filter((rule) => rule[1].split(',').some((part) => /:active\b/.test(part)))
-                .filter((rule) => /button/.test(rule[1]) && /(^|[;\s])transform\s*:/.test(rule[2]))
+                .filter(
+                    (rule) => rule[1].includes('button') && /(^|[;\s])transform\s*:/.test(rule[2]),
+                )
                 .map((rule) => rule[1].trim())
 
         expect(transformsOf(css.replace(MEDIA, ''))).toEqual([])
