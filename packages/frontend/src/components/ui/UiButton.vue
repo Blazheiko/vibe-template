@@ -36,7 +36,7 @@ withDefaults(
 
 .ui-button--primary {
     background: var(--accent-color);
-    color: #fff;
+    color: var(--on-accent);
     border-color: var(--accent-color);
 }
 

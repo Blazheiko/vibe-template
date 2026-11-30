@@ -342,7 +342,7 @@ function hideOnError(e: Event): void {
 }
 
 .support-earlier-button:hover:not(:disabled) {
-    color: var(--accent-color);
+    color: var(--accent-text);
     border-color: var(--accent-color);
 }
 

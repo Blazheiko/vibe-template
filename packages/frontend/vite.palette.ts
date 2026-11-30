@@ -82,3 +82,21 @@ export function contrastRatio(a: string, b: string): number {
     const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x)
     return (high + 0.05) / (low + 0.05)
 }
+
+/**
+ * The value a token ends up with: follows `var(--x)` and `var(--x, fallback)` through `tokens`
+ * (as returned by readPalettes), so `--accent-text: var(--accent-hover)` gives a hex (feat-305).
+ */
+export function resolveToken(tokens: Tokens, name: string, seen: readonly string[] = []): string {
+    if (seen.includes(name)) throw new Error(`styles.css: cyclic ${[...seen, name].join(' -> ')}`)
+    if (!Object.hasOwn(tokens, name)) throw new Error(`styles.css: no token ${name}`)
+    const value = tokens[name]
+    const ref = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(value)
+    if (!ref) return /^#[0-9a-f]+$/i.test(value) ? value.toLowerCase() : value
+    const target = ref[1]
+    const fallback: string | undefined = ref[2]
+    if (!Object.hasOwn(tokens, target) && fallback) {
+        return resolveToken({ ...tokens, [name]: fallback.trim() }, name, seen)
+    }
+    return resolveToken(tokens, target, [...seen, name])
+}

@@ -308,7 +308,7 @@ const all = computed(() =>
 .badge-current {
     background: var(--accent-color);
     border-color: var(--accent-color);
-    color: #fff;
+    color: var(--on-accent);
 }
 
 .badge-online {
