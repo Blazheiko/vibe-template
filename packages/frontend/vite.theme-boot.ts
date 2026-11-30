@@ -35,7 +35,7 @@ export async function buildThemeBoot({ sharedSource = false } = {}): Promise<str
             alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
             conditions: sharedSource
                 ? ['shared-source', ...defaultClientConditions]
-                : defaultClientConditions,
+                : [...defaultClientConditions],
         },
         plugins: [
             {

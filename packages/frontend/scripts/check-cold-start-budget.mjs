@@ -15,12 +15,7 @@ import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
 import { SHIPPED_LOCALE_CODES } from 'shared/enums'
 
-import {
-    classicScripts,
-    coldStartFiles,
-    forbiddenModules,
-    heaviest,
-} from './cold-start-budget.mjs'
+import { classicScripts, coldStartFiles, forbiddenModules, heaviest } from './cold-start-budget.mjs'
 
 // The budget, gzip bytes. Set from the measurement of the build it guards plus about 2 %
 // headroom; lower it whenever a change shrinks the cold start (see the history in

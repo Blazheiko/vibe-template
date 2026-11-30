@@ -67,12 +67,12 @@ afterEach(() => {
 describe('theme-boot: the first frame', () => {
     it('shows the palette, mode and font size the store saved for the account', () => {
         expect(
-            bootAfter((state) =>
+            bootAfter((state) => {
                 state.showAccountPreferences(
                     '7',
                     prefs({ theme: 'dark', colorTheme: 'rose', fontSize: 18 }),
-                ),
-            ),
+                )
+            }),
         ).toEqual({ theme: 'rose', dark: true, fontSize: '18px' })
     })
 
@@ -99,17 +99,19 @@ describe('theme-boot: the first frame', () => {
     it('follows the system mode while no mode is chosen, like the store', () => {
         systemIsDark = true
         expect(
-            bootAfter((state) => state.showAccountPreferences('7', prefs({ colorTheme: 'rose' }))),
+            bootAfter((state) => {
+                state.showAccountPreferences('7', prefs({ colorTheme: 'rose' }))
+            }),
         ).toEqual({ theme: 'rose', dark: true, fontSize: '' })
     })
 
     it('matches the first frame the store itself gives the same storage', () => {
-        const booted = bootAfter((state) =>
+        const booted = bootAfter((state) => {
             state.showAccountPreferences(
                 '9',
                 prefs({ theme: 'light', colorTheme: 'lavender', fontSize: 20 }),
-            ),
-        )
+            )
+        })
         resetHtml()
         setActivePinia(createPinia())
         useStateStore()

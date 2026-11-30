@@ -28,9 +28,7 @@ const parse = (raw: string | null): Record<string, unknown> | null => {
     if (raw === null) return null
     try {
         const value: unknown = JSON.parse(raw)
-        return typeof value === 'object' && value !== null
-            ? (value as Record<string, unknown>)
-            : {}
+        return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
     } catch {
         return null
     }
