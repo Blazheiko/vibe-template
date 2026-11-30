@@ -57,32 +57,32 @@ useModalDialog({
 </template>
 
 <style scoped>
+/* feat-299 (story 60): the panel is a --surface-1 card; the title has no divider line under it,
+   the space between them is enough. Not moved onto UiModal (feat-285): the e2e selectors and
+   the always-mounted, class-shown dialogs stay as they are. */
 .modal-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     background-color: rgba(0, 0, 0, 0.5);
     display: flex;
     justify-content: center;
     align-items: center;
     opacity: 0;
     visibility: hidden;
-    transition: all 0.3s ease;
+    transition:
+        opacity var(--duration-base) var(--ease-standard),
+        visibility var(--duration-base) var(--ease-standard);
     z-index: 1000;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    padding: 16px;
-    padding-top: calc(16px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: var(--space-4);
+    padding-top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
 }
 
 .dark-theme .modal-overlay {
     background-color: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 
 .modal-overlay.show {
@@ -96,16 +96,17 @@ useModalDialog({
 }
 
 .modal {
-    background-color: white;
-    border-radius: 16px;
+    background-color: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
     width: 100%;
-    max-width: 440px;
+    max-width: 27.5rem;
     max-height: calc(
         100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px
     );
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadow-lg);
     transform: translateY(-20px);
-    transition: all 0.3s ease;
+    transition: transform var(--duration-base) var(--ease-standard);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -116,37 +117,20 @@ useModalDialog({
     outline: none;
 }
 
-.dark-theme .modal {
-    background-color: #1e1e1e;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-}
-
-.auth-modal {
-    max-width: 440px;
-}
-
 .modal-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid #eee;
+    padding: var(--space-5) var(--space-6) var(--space-2);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    position: relative;
-}
-
-.dark-theme .modal-header {
-    border-bottom-color: #333;
+    gap: var(--space-3);
 }
 
 .modal-header h3 {
     margin: 0;
-    color: var(--primary-color);
-    font-size: calc(20px * var(--app-font-scale, 1));
-    font-weight: 700;
-}
-
-.dark-theme .modal-header h3 {
-    color: #e0e0e0;
+    color: var(--text-primary);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
 }
 
 .close-modal {
@@ -156,38 +140,31 @@ useModalDialog({
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #6c757d;
-    transition: all 0.2s ease;
+    color: var(--text-secondary);
     padding: 0;
     line-height: 1;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    font-size: 22px;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-full);
+    font-size: 1.375rem;
     flex-shrink: 0;
-}
-
-.dark-theme .close-modal {
-    color: #adb5bd;
+    transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        color var(--duration-fast) var(--ease-standard);
 }
 
 .close-modal:hover {
-    color: var(--accent-text);
-    background-color: rgba(0, 0, 0, 0.05);
-    transform: rotate(90deg);
+    color: var(--text-primary);
+    background-color: var(--surface-2);
 }
 
-.dark-theme .close-modal:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: #fff;
-}
-
-.close-modal:active {
-    transform: scale(0.9) rotate(90deg);
+.close-modal:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 .modal-content {
-    padding: 16px 20px 20px;
+    padding: var(--space-2) var(--space-6) var(--space-6);
     flex: 0 1 auto;
     display: flex;
     flex-direction: column;
@@ -199,20 +176,14 @@ useModalDialog({
 @media (max-width: 768px) {
     .modal {
         max-width: 100%;
-        border-radius: 16px;
-        min-height: auto;
     }
 
     .modal-header {
-        padding: 14px 16px;
-    }
-
-    .modal-header h3 {
-        font-size: calc(18px * var(--app-font-scale, 1));
+        padding: var(--space-4) var(--space-4) var(--space-2);
     }
 
     .modal-content {
-        padding: 14px 16px 18px;
+        padding: var(--space-2) var(--space-4) var(--space-5);
     }
 }
 </style>

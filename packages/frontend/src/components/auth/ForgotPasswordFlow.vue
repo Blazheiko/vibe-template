@@ -6,6 +6,7 @@ import { getResponseMessage, hasResponseError } from '@/utils/response-normalize
 import { isEmail, looksLikeIdentifierPhone } from '@/utils/auth-identifiers'
 import { isPhoneAuthEnabled } from '@/utils/phone-auth'
 import { passwordLengthProblem } from '@/utils/validate-password'
+import UiInput from '@/components/ui/UiInput.vue'
 import { useAuthRequest } from '@/composables/useAuthRequest'
 
 // The "forgot password" part of the login modal: ask for a reset link (or an SMS code for a phone
@@ -194,7 +195,7 @@ async function handleForgotPhoneReset(): Promise<void> {
             <label for="forgot-identifier">
                 {{ phoneAuthEnabled ? t('auth.identifier') : t('auth.email') }}
             </label>
-            <input
+            <UiInput
                 id="forgot-identifier"
                 v-model="forgotIdentifier"
                 type="text"
@@ -202,7 +203,7 @@ async function handleForgotPhoneReset(): Promise<void> {
                     phoneAuthEnabled ? t('auth.identifierPlaceholder') : t('auth.emailPlaceholder')
                 "
                 autocomplete="username"
-                :class="{ 'has-error': forgotIdentifierError }"
+                :invalid="Boolean(forgotIdentifierError)"
             />
             <div v-if="forgotIdentifierError" class="error-message">
                 {{ forgotIdentifierError }}
@@ -226,12 +227,12 @@ async function handleForgotPhoneReset(): Promise<void> {
         <div v-if="forgotError" class="error-message form-error">{{ forgotError }}</div>
         <div class="form-group">
             <label for="forgot-phone-code">{{ t('auth.verificationCode') }}</label>
-            <input
+            <UiInput
                 id="forgot-phone-code"
                 v-model="forgotPhoneCode"
                 type="text"
                 :placeholder="t('auth.verificationCodePlaceholder')"
-                :class="{ 'has-error': forgotPhoneCodeError }"
+                :invalid="Boolean(forgotPhoneCodeError)"
             />
             <div v-if="forgotPhoneCodeError" class="error-message">
                 {{ forgotPhoneCodeError }}
@@ -239,13 +240,13 @@ async function handleForgotPhoneReset(): Promise<void> {
         </div>
         <div class="form-group">
             <label for="forgot-phone-password">{{ t('auth.newPassword') }}</label>
-            <input
+            <UiInput
                 id="forgot-phone-password"
                 v-model="forgotPhonePassword"
                 type="password"
                 :placeholder="t('auth.passwordPlaceholder')"
                 autocomplete="new-password"
-                :class="{ 'has-error': forgotPhonePasswordError }"
+                :invalid="Boolean(forgotPhonePasswordError)"
             />
             <div v-if="forgotPhonePasswordError" class="error-message">
                 {{ forgotPhonePasswordError }}
@@ -253,13 +254,13 @@ async function handleForgotPhoneReset(): Promise<void> {
         </div>
         <div class="form-group">
             <label for="forgot-phone-password-confirm">{{ t('auth.confirmNewPassword') }}</label>
-            <input
+            <UiInput
                 id="forgot-phone-password-confirm"
                 v-model="forgotPhonePasswordConfirm"
                 type="password"
                 :placeholder="t('auth.passwordPlaceholder')"
                 autocomplete="new-password"
-                :class="{ 'has-error': forgotPhonePasswordConfirmError }"
+                :invalid="Boolean(forgotPhonePasswordConfirmError)"
             />
             <div v-if="forgotPhonePasswordConfirmError" class="error-message">
                 {{ forgotPhonePasswordConfirmError }}

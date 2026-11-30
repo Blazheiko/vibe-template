@@ -51,7 +51,7 @@ async function openEmailForm(page: Page): Promise<Locator> {
     return modal
 }
 
-// The checkbox itself is hidden behind a styled mark; a user clicks the label.
+// A user clicks the label, as most do (feat-299: the checkbox is native, no styled mark).
 async function acceptTerms(modal: Locator): Promise<void> {
     await modal
         .locator('.checkbox-container', { hasText: 'I agree to the terms of service' })

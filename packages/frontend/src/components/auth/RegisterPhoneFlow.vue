@@ -5,6 +5,7 @@ import { looksLikePhoneNumber } from 'shared/patterns'
 import { authApi } from '@/utils/api'
 import { passwordFieldMessage } from '@/utils/validate-password'
 import { useAuthRequest } from '@/composables/useAuthRequest'
+import UiInput from '@/components/ui/UiInput.vue'
 import { useCompleteSignIn } from '@/composables/useCompleteSignIn'
 
 // Registration by phone, in three steps: the number (a code is sent), the code, then name and
@@ -192,13 +193,13 @@ async function handlePhoneComplete(): Promise<void> {
         </div>
         <div class="form-group">
             <label for="register-phone">{{ t('auth.phone') }}</label>
-            <input
+            <UiInput
                 id="register-phone"
                 v-model="registerPhone"
                 type="tel"
                 :placeholder="t('auth.phonePlaceholder')"
                 autocomplete="tel"
-                :class="{ 'has-error': registerPhoneError }"
+                :invalid="Boolean(registerPhoneError)"
             />
             <div v-if="registerPhoneError" class="error-message">
                 {{ registerPhoneError }}
@@ -206,7 +207,7 @@ async function handlePhoneComplete(): Promise<void> {
         </div>
         <div class="form-group">
             <label for="register-phone-country">{{ t('auth.phoneCountryOptional') }}</label>
-            <input
+            <UiInput
                 id="register-phone-country"
                 v-model="registerPhoneCountry"
                 type="text"
@@ -237,13 +238,13 @@ async function handlePhoneComplete(): Promise<void> {
         </div>
         <div class="form-group">
             <label for="register-phone-code">{{ t('auth.verificationCode') }}</label>
-            <input
+            <UiInput
                 id="register-phone-code"
                 v-model="registerPhoneCode"
                 type="text"
                 inputmode="numeric"
                 :placeholder="t('auth.verificationCodePlaceholder')"
-                :class="{ 'has-error': registerCodeError }"
+                :invalid="Boolean(registerCodeError)"
             />
             <div v-if="registerCodeError" class="error-message">
                 {{ registerCodeError }}
@@ -268,13 +269,13 @@ async function handlePhoneComplete(): Promise<void> {
         </div>
         <div class="form-group">
             <label for="register-phone-name">{{ t('auth.name') }}</label>
-            <input
+            <UiInput
                 id="register-phone-name"
                 v-model="registerName"
                 type="text"
                 :placeholder="t('auth.namePlaceholder')"
                 autocomplete="name"
-                :class="{ 'has-error': registerNameError }"
+                :invalid="Boolean(registerNameError)"
             />
             <div v-if="registerNameError" class="error-message">
                 {{ registerNameError }}
@@ -282,13 +283,13 @@ async function handlePhoneComplete(): Promise<void> {
         </div>
         <div class="form-group">
             <label for="register-phone-password">{{ t('auth.password') }}</label>
-            <input
+            <UiInput
                 id="register-phone-password"
                 v-model="registerPassword"
                 type="password"
                 :placeholder="t('auth.passwordPlaceholder')"
                 autocomplete="new-password"
-                :class="{ 'has-error': registerPasswordError }"
+                :invalid="Boolean(registerPasswordError)"
             />
             <div v-if="registerPasswordError" class="error-message">
                 {{ registerPasswordError }}
@@ -296,13 +297,13 @@ async function handlePhoneComplete(): Promise<void> {
         </div>
         <div class="form-group">
             <label for="register-phone-password-confirm">{{ t('auth.confirmPassword') }}</label>
-            <input
+            <UiInput
                 id="register-phone-password-confirm"
                 v-model="registerPasswordConfirm"
                 type="password"
                 :placeholder="t('auth.confirmNewPassword')"
                 autocomplete="new-password"
-                :class="{ 'has-error': registerPasswordConfirmError }"
+                :invalid="Boolean(registerPasswordConfirmError)"
             />
             <div v-if="registerPasswordConfirmError" class="error-message">
                 {{ registerPasswordConfirmError }}
@@ -311,7 +312,6 @@ async function handlePhoneComplete(): Promise<void> {
         <div class="form-group terms-agreement" :class="{ 'has-error': showAgreementError }">
             <label class="checkbox-container">
                 <input type="checkbox" v-model="agreeToManifesto" />
-                <span class="checkmark"></span>
                 {{ t('auth.termsAgreeText') }}
             </label>
             <p class="error-message" v-if="showAgreementError">

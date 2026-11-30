@@ -31,6 +31,7 @@ import { useCompleteSignIn } from '@/composables/useCompleteSignIn'
 import { passkeyAutofillSupported, passkeysSupported, usePasskey } from '@/composables/usePasskeys'
 import SocialAuthButtons from '../SocialAuthButtons.vue'
 import MfaChallengeForm from './MfaChallengeForm.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 import { useRoute } from 'vue-router'
 
 // The sign-in step of the login modal. The typed identifier and password belong to the modal (the
@@ -265,7 +266,7 @@ async function handleLogin(): Promise<void> {
             <label for="login-identifier">
                 {{ phoneAuthEnabled ? t('auth.identifier') : t('auth.email') }}
             </label>
-            <input
+            <UiInput
                 id="login-identifier"
                 v-model="loginIdentifier"
                 type="text"
@@ -275,7 +276,7 @@ async function handleLogin(): Promise<void> {
                 autocomplete="username webauthn"
                 @pointerdown="startAutofill"
                 @keydown="startAutofill"
-                :class="{ 'has-error': loginIdentifierError }"
+                :invalid="Boolean(loginIdentifierError)"
             />
             <div v-if="loginIdentifierError" class="error-message">
                 {{ loginIdentifierError }}
@@ -283,13 +284,13 @@ async function handleLogin(): Promise<void> {
         </div>
         <div class="form-group">
             <label for="login-password">{{ t('auth.password') }}</label>
-            <input
+            <UiInput
                 id="login-password"
                 v-model="loginPassword"
                 type="password"
                 :placeholder="t('auth.passwordPlaceholder')"
                 autocomplete="current-password"
-                :class="{ 'has-error': loginPasswordError }"
+                :invalid="Boolean(loginPasswordError)"
             />
             <div v-if="loginPasswordError" class="error-message">
                 {{ loginPasswordError }}
@@ -299,7 +300,6 @@ async function handleLogin(): Promise<void> {
         <div class="form-options">
             <label class="checkbox-container">
                 <input type="checkbox" checked />
-                <span class="checkmark"></span>
                 {{ t('auth.rememberMe') }}
             </label>
             <a href="#" class="forgot-password" @click.prevent="emit('forgot')">
