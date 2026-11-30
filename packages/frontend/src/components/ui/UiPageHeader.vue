@@ -26,8 +26,8 @@ withDefaults(defineProps<{ title: string; subtitle?: string }>(), { subtitle: un
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 24px;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
 }
 
 .ui-page-header__leading {
@@ -42,30 +42,30 @@ withDefaults(defineProps<{ title: string; subtitle?: string }>(), { subtitle: un
 .ui-page-header__title {
     margin: 0;
     color: var(--text-primary);
-    font-size: 1.75rem;
+    font-size: var(--font-size-2xl);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: var(--line-height-tight);
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
 }
 
 .ui-page-header__subtitle {
-    margin: 4px 0 0;
+    margin: var(--space-1) 0 0;
     color: var(--text-secondary);
-    font-size: 1rem;
-    line-height: 1.5;
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-base);
     overflow-wrap: anywhere;
 }
 
 .ui-page-header__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 @media (max-width: 767.98px) {
     .ui-page-header__title {
-        font-size: 1.5rem;
+        font-size: var(--font-size-xl);
     }
 }
 </style>

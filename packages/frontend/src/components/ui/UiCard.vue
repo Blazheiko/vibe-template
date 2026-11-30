@@ -38,21 +38,21 @@ withDefaults(
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
     min-width: 0;
-    padding: 20px;
+    padding: var(--space-5);
     background-color: var(--surface-1);
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-card);
     box-shadow: var(--shadow-xs);
     color: var(--text-primary);
 }
 
 .ui-card--interactive {
     transition:
-        border-color 0.15s ease,
-        box-shadow 0.15s ease,
-        transform 0.15s ease;
+        border-color var(--duration-fast) var(--ease-standard),
+        box-shadow var(--duration-fast) var(--ease-standard),
+        transform var(--duration-fast) var(--ease-standard);
 }
 
 .ui-card--interactive:hover {
@@ -69,7 +69,7 @@ withDefaults(
 .ui-card__head {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
     min-width: 0;
 }
 
@@ -78,9 +78,9 @@ withDefaults(
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-md);
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-control);
     background-color: var(--accent-light);
     color: var(--accent-text);
 }
@@ -89,9 +89,9 @@ withDefaults(
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    line-height: 1.3;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-snug);
     color: var(--text-primary);
 }
 
@@ -111,8 +111,8 @@ withDefaults(
 
 .ui-card__body {
     color: var(--text-secondary);
-    font-size: 0.9375rem;
-    line-height: 1.5;
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-base);
 }
 
 .ui-card__footer {

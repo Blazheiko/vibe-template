@@ -129,20 +129,20 @@ const emailToConfirm = computed(() =>
     max-width: 1200px;
     min-height: 100%;
     margin: 0 auto;
-    padding: 32px 24px 48px;
+    padding: var(--space-8) var(--space-6) var(--space-12);
 }
 
 .dashboard__avatar {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 56px;
-    height: 56px;
+    width: 3.5rem;
+    height: 3.5rem;
     overflow: hidden;
     border-radius: 50%;
     background-color: var(--accent-color);
     color: var(--on-accent);
-    font-size: 1.5rem;
+    font-size: var(--font-size-xl);
     font-weight: 600;
 }
 
@@ -155,25 +155,25 @@ const emailToConfirm = computed(() =>
 .dashboard__reminder {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
-    margin-bottom: 24px;
-    padding: 14px 16px;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--border-subtle);
     border-left: 4px solid var(--warning-color);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background-color: var(--surface-1);
     color: var(--text-primary);
 }
 
 .dashboard__reminder p {
     margin: 0;
-    line-height: 1.5;
+    line-height: var(--line-height-base);
     overflow-wrap: anywhere;
 }
 
 .dashboard__reminder a {
     color: var(--accent-text);
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 .dashboard__reminder a:focus-visible {
@@ -191,7 +191,7 @@ const emailToConfirm = computed(() =>
 .dashboard__grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--space-4);
 }
 
 @media (min-width: 768px) {
@@ -213,12 +213,12 @@ const emailToConfirm = computed(() =>
 
 .dashboard__count {
     flex-shrink: 0;
-    padding: 2px 10px;
+    padding: 0.125rem var(--space-3);
     border-radius: var(--radius-full);
     background-color: var(--accent-color);
     color: var(--on-accent);
-    font-size: 0.8125rem;
-    font-weight: 600;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
     white-space: nowrap;
 }
 
@@ -232,11 +232,11 @@ const emailToConfirm = computed(() =>
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    min-height: 40px;
-    padding: 0 8px;
-    margin: 0 -8px;
-    border-radius: var(--radius-sm);
+    gap: var(--space-2);
+    min-height: 2.5rem;
+    padding: 0 var(--space-2);
+    margin: 0 calc(-1 * var(--space-2));
+    border-radius: var(--radius-badge);
     color: var(--text-primary);
     text-decoration: none;
 }
@@ -252,7 +252,7 @@ const emailToConfirm = computed(() =>
 
 @media (max-width: 767.98px) {
     .dashboard {
-        padding: 20px 16px 32px;
+        padding: var(--space-5) var(--space-4) var(--space-8);
     }
 }
 </style>
