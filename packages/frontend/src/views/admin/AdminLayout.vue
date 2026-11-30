@@ -207,7 +207,7 @@ useAdminChannel(() => {
 }
 
 .admin-header__back:hover {
-    color: var(--accent-color);
+    color: var(--accent-text);
     border-color: var(--accent-color);
 }
 
@@ -245,8 +245,8 @@ useAdminChannel(() => {
 }
 
 .admin-sidebar__item:hover {
-    background-color: var(--accent-hover);
-    color: var(--accent-color);
+    background-color: var(--accent-light);
+    color: var(--accent-text);
 }
 
 .admin-sidebar__item--active {

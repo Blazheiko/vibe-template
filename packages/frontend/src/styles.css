@@ -67,6 +67,13 @@
     --text-secondary: #5e6977;
     --border-color: #d8dde6;
 
+    /* feat-305 (Р15): text on an accent background (primary buttons, badges, active items) and
+       accent-coloured text (links, outline buttons). Both reach 4.5:1 in every palette and mode,
+       checked by src/__tests__/contrast.spec.ts. Hover keeps --accent-text and shows itself by
+       an underline or a background. */
+    --on-accent: #ffffff;
+    --accent-text: var(--accent-hover);
+
     /* Semantic colors — deep enough for text contrast */
     --success-color: #2e7d52;
     --success-bg: rgba(46, 125, 82, 0.1);
@@ -170,6 +177,9 @@
     --text-primary: #dce3ec;
     --text-secondary: #8a96a6;
     --border-color: #2c3444;
+    /* Dark accents are light, so text on them is dark (as the landing's --color-on-primary). */
+    --on-accent: #0d1620;
+    --accent-text: var(--accent-color);
     --card-border: rgba(255, 255, 255, 0.07);
     --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.32);
@@ -384,7 +394,7 @@ body {
     width: 100%;
     padding: 12px;
     background-color: var(--accent-color);
-    color: white;
+    color: var(--on-accent);
     border: none;
     border-radius: var(--radius-sm);
     cursor: pointer;
