@@ -23,6 +23,7 @@ interface Pair {
 }
 
 const BACKGROUNDS = ['--bg-primary', '--bg-secondary'] as const
+const SURFACES = ['--surface-0', '--surface-1', '--surface-2'] as const
 
 const PAIRS: readonly Pair[] = [
     { fg: '--on-accent', bg: '--accent-color', min: 4.5, role: 'primary button' },
@@ -35,9 +36,12 @@ const PAIRS: readonly Pair[] = [
         { fg: '--text-secondary', bg, min: 4.5, role: 'secondary text' },
         // The outline-button border and the focused-field border.
         { fg: '--accent-color', bg, min: 3, role: 'outline border / focused field' },
-        // --focus-ring arrives with feat-295; until then the focus colour of fields.
-        { fg: '--accent-color', bg, min: 3, role: 'focus ring' },
     ]),
+    // feat-295 (Р9): the keyboard focus on every surface, and the text of a hovered control on
+    // the neutral fill (--surface-2, the header's Back button).
+    ...SURFACES.map((bg): Pair => ({ fg: '--focus-ring', bg, min: 3, role: 'focus ring' })),
+    { fg: '--text-primary', bg: '--surface-2', min: 4.5, role: 'hovered control' },
+    { fg: '--text-secondary', bg: '--surface-2', min: 4.5, role: 'hovered control, secondary' },
 ]
 
 const cases = (['light', 'dark'] as const).flatMap((mode) =>
@@ -58,6 +62,18 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
         for (const theme of COLOR_THEMES) {
             expect(resolveToken(palettes.light[theme], '--on-accent')).toBe('#ffffff')
             expect(resolveToken(palettes.dark[theme], '--on-accent')).toBe('#0d1620')
+        }
+    })
+
+    it('feat-295 (Р9): the old background names are aliases of the surfaces', () => {
+        for (const mode of ['light', 'dark'] as const) {
+            for (const theme of COLOR_THEMES) {
+                const tokens = palettes[mode][theme]
+                const surface = (name: string) => resolveToken(tokens, name)
+                expect(surface('--bg-primary')).toBe(surface('--surface-0'))
+                expect(surface('--bg-secondary')).toBe(surface('--surface-1'))
+                expect(surface('--surface-color')).toBe(surface('--surface-1'))
+            }
         }
     })
 
