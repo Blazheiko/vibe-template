@@ -6,7 +6,7 @@
 // page that got shorter costs nothing while it waits); a newer navigation or the user scrolling
 // stops the wait, and the same holds for the wait for a fragment.
 
-import { isNavigationFailure, NavigationFailureType, type NavigationFailure } from 'vue-router'
+import { isNavigationFailure, NavigationFailureType } from 'vue-router'
 import type { ScrollToHashOptions } from './scroll-to-hash'
 
 export const MAIN_SCROLL_RESTORE_WAIT_MS = 3000
@@ -100,10 +100,7 @@ export function createMainScroll(options: MainScrollOptions): MainScroll {
 export function backForwardTracker(
     history: { listen: (callback: (to: string) => void) => unknown },
     resolve: (to: string) => { fullPath: string },
-): (
-    to: { fullPath: string; redirectedFrom?: unknown },
-    failure?: NavigationFailure | void,
-) => boolean {
+): (to: { fullPath: string; redirectedFrom?: unknown }, failure?: unknown) => boolean {
     let popped: string | null = null
     history.listen((to) => {
         popped = resolve(to).fullPath

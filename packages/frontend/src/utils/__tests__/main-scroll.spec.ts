@@ -218,7 +218,7 @@ describe('main scroll', () => {
         expect(vi.getTimerCount()).toBe(0)
     })
 
-    it('a position reached stops watching the content', async () => {
+    it('a position reached stops watching the content', () => {
         const scroll = make()
         scroll.arrive({ restore: false, hash: '' })
         box.scrollTop = 1800
