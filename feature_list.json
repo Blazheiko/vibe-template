@@ -2921,8 +2921,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. Page content scrolls in .app-main under a fixed header; meta.ownScroll on /support and /admin, meta.scrollable removed; /notifications re-read keeps the loaded tail; Back/Forward scroll restore in utils/main-scroll.ts (cancelled by user scroll); auth-modal button gap and outlined secondary. e2e/mock/page-scroll.spec.ts at 1280x800 and 375x667, font 16 and 20. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-294",
@@ -2931,8 +2931,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. DEFAULT_COLOR_THEME ocean; accents only in [data-theme], four light accents darkened; index.html and manifest from styles.css (vite.palette.ts); swatches from CSS; Mode/Palette labels in en/uk/pl; make pwa-images generator, palette-consistency and PNG pixel tests; test:e2e:csp and make test-e2e-landing green. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-304",
@@ -2941,8 +2941,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": ["feat-294"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. theme-boot.js (587 B gzip, classic script injected by vite.theme-boot.ts, precached, cache-first) sets data-theme, dark-theme and font size before the app JS; shared readSavedPreferences in utils/preference-keys.ts; its weight counted in the /login cold-start budget. e2e/mock/first-frame.spec.ts holds the main JS. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-305",
@@ -2951,8 +2951,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": ["feat-294"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. --on-accent and --accent-text (plus --danger-text for dark mode); buttons and links moved over; hover no longer sets failing accent text. src/__tests__/contrast.spec.ts: 6 palettes x 2 modes incl. hover, borders, focus ring; e2e/mock/auth-contrast.spec.ts. PWA PNGs 1.40 -> 0.52 MB. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-295",
@@ -2961,8 +2961,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": ["feat-293", "feat-305"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. One async AppHeader (app/public/admin, recovery without bell/status), --header-height token, minimal surface/focus tokens with aliases, UiIcon, Back via resolveBackTarget, connection status only after a drop; AdminLayout header removed. /login cold start 143,586 -> 132,174 B. e2e/mock/app-header.spec.ts. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-296",
@@ -2971,8 +2971,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": ["feat-295"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. /dashboard v1 (greeting, cards with unread count, admin card for staff, email reminder); UiPageHeader, UiCard; resolveSignedInTarget + SIGNED_IN_HOME in utils/navigation-target.ts; recovery guard; menu Dashboard first; account-link whitelist test. e2e/mock/dashboard.spec.ts, e2e-live 45+3+3 passed locally. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-297",
@@ -2981,8 +2981,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": ["feat-295"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. Spacing/type tokens in rem, role radii, motion with prefers-reduced-motion; App.vue global styles deduplicated into styles.css; UiButton sm/md/lg + ghost, SignInSecurity on UiButton. design-tokens.spec.ts, e2e/mock/font-scale.spec.ts. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-298",
@@ -2991,8 +2991,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": ["feat-296", "feat-297"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. /account two columns with section nav from 1024px, one column on phones; UiInput, UiSelect, UiBadge; profile head with email status badge and resend. e2e/mock/account-layout.spec.ts; e2e-live account-profile 5/5 locally. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-299",
@@ -3001,8 +3001,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": ["feat-298"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. / and /login on tokens, matching the landing; auth modals main -> outlined -> social, fields on UiInput, no title divider; AuthModalShell stays off UiModal. e2e/mock/auth-look.spec.ts; /login cold start 129.7 KB. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-300",
@@ -3011,8 +3011,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": ["feat-296", "feat-297"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. /support and /notifications with UiPageHeader, cards, empty states and skeletons (UiSkeleton, UiEmptyState); scroll contract of feat-293 unchanged. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-301",
@@ -3021,8 +3021,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": ["feat-296", "feat-298"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. UiReadingPage (720px column) for legal, service and 404 pages; admin tables with uniform density, sticky headers, role/status UiBadge, UiPageHeader; admin sidebar as tabs on phones. e2e/mock/admin-tables.spec.ts, reading-pages.spec.ts. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-302",
@@ -3031,8 +3031,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. Inter latin/latin-ext/cyrillic woff2 from @fontsource-variable/inter@5.3.0 in public/fonts (OFL), @font-face with unicode-range, precached and cache-first; Google Fonts removed from CSP and docs. Also fixed the SW deleting its own precache (BUILD_TIMESTAMP as string). test:e2e:csp checks Inter online and offline. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         },
         {
             "id": "feat-303",
@@ -3041,8 +3041,8 @@
             "owner": "Blazheiko",
             "branch": "feat/ui-polish",
             "dependencies": ["feat-296", "feat-298"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #961 (merge b912d93f; integration branch feat/ui-polish, merge commit per ticket), start #960. CI on 17103916 green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46463628994). Code review of the whole branch: 11 findings fixed with tests before merge. Dashboard security card: session count (GET /account/sessions) and MFA/passkeys (GET /account/mfa), per-half skeleton/error with retry/empty state, hidden in recovery, no WebSocket. Unit states + e2e dashboard -> card -> /account#sessions. Local: make check green; test:e2e green except 4 Firefox specs that cannot launch on the dev machine (macOS sandbox), green in CI."
         }
     ]
 }
