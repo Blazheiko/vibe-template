@@ -88,4 +88,7 @@ give an empty `#header` and use the `titleId` the default slot receives:
 
 Not on `UiModal` yet: `AuthModalShell` (the sign-in and register modals stay mounted and are shown
 by a class, with a look of their own, and the auth e2e specs find them by that structure: a move
-is a feature of its own). The decision is in the `feat-285` evidence of `feature_list.json`.
+is a feature of its own). The decision is in the `feat-285` evidence of `feature_list.json`;
+feat-299 kept it. It does share the look: a `--surface-1` panel without a divider under the
+title, `UiInput` fields, and one button hierarchy in `assets/auth-forms.css` (filled
+`.auth-button`, outlined `.auth-button.secondary`, neutral social buttons).
