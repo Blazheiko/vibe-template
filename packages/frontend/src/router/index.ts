@@ -6,6 +6,7 @@ import { scrollToHash } from '@/utils/scroll-to-hash'
 import type { RouteRecordRaw } from 'vue-router'
 import Login from '@/views/Login.vue'
 import { adminRedirect } from '@/views/admin/admin-pages'
+import { recoveryGuardTarget } from '@/utils/navigation-target'
 import { useUserStore, waitForApp } from '@/stores/user'
 
 // feat-278: every page except Login is a lazy chunk, so a cold /login loads only the sign-in
@@ -58,6 +59,13 @@ const routes: RouteRecordRaw[] = [
             requiresAuth: true,
             ownScroll: true,
         },
+    },
+    // feat-296 (Р13): where a sign-in ends, the logo and the menu lead.
+    {
+        path: '/dashboard',
+        name: 'Dashboard',
+        component: () => import('@/views/DashboardView.vue'),
+        meta: { requiresAuth: true },
     },
     {
         path: '/account',
@@ -216,6 +224,14 @@ router.beforeEach(async (to) => {
         const redirect = to.fullPath !== '/' ? to.fullPath : undefined
         return redirect !== undefined ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login'
     }
+    // feat-296 (Р13): a recovery session opens only the recovery wizard of the account page.
+    const recovery = recoveryGuardTarget({
+        path: to.path,
+        requiresAuth,
+        // Not only null: a partial answer (a test double) can leave it undefined.
+        recovery: Boolean(userStore.recovery),
+    })
+    if (recovery !== null) return recovery
     if (requiresStaff) {
         // feat-240 (Р10): a page the role may not see goes to the first one it may; feat-247: a
         // session refused for the staff MFA rule goes to the account's security section.

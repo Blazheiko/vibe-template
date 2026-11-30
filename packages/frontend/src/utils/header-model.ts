@@ -15,6 +15,8 @@ export interface HeaderModel {
     readonly bell: boolean
     readonly connection: boolean
     readonly menu: boolean
+    /** feat-296 (Р13): the menu's Dashboard item, not for a recovery session. */
+    readonly dashboardItem: boolean
 }
 
 export interface HeaderInput {
@@ -22,6 +24,8 @@ export interface HeaderInput {
     readonly hideHeader: boolean
     /** The route is in the admin area. */
     readonly admin: boolean
+    /** feat-296 (Р6): the route is `/dashboard`, where the logo replaces Back. */
+    readonly dashboard: boolean
     readonly signedIn: boolean
     readonly recovery: boolean
 }
@@ -29,6 +33,7 @@ export interface HeaderInput {
 export function headerModel({
     hideHeader,
     admin,
+    dashboard,
     signedIn,
     recovery,
 }: HeaderInput): HeaderModel | null {
@@ -41,16 +46,18 @@ export function headerModel({
             bell: false,
             connection: false,
             menu: false,
+            dashboardItem: false,
         }
     }
     const live = !recovery
     return {
         variant: admin ? 'admin' : 'app',
-        back: !admin,
+        back: !admin && !dashboard,
         nav: live,
         bell: live,
         connection: live,
         menu: true,
+        dashboardItem: live,
     }
 }
 

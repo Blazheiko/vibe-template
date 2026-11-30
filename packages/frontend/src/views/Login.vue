@@ -3,6 +3,7 @@ import { ref, onMounted, defineComponent, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AuthModals from '../components/AuthModals.vue'
 import { useStateStore } from '@/stores/state'
+import { useUserStore } from '@/stores/user'
 import { useRouter, useRoute } from 'vue-router'
 import { useEventBus } from '@/utils/event-bus'
 import { PRODUCT } from 'shared/product'
@@ -13,6 +14,7 @@ defineComponent({
 
 const { t } = useI18n({ useScope: 'global' })
 const stateStore = useStateStore()
+const userStore = useUserStore()
 const router = useRouter()
 const route = useRoute()
 const eventBus = useEventBus()
@@ -93,11 +95,14 @@ onMounted(() => {
     const queryError = route.query.error
 
     if (queryOauth === 'success') {
-        // Clear the query params
+        // feat-296 (Р13): where an OAuth return ends is decided by the app alone
+        // (initializeApp: `?redirect=`, the kept target, the dashboard). It read the session
+        // before this page was shown and is already on its way there; a navigation here would
+        // cancel it and lose the kept target.
+        if (userStore.hasUser()) return
+        // Not signed in yet: clear the query and have the app read the session.
         void router.replace({ query: {} })
-        // Trigger app initialization (fetches user via mainApi.init)
         eventBus.emit('init_app')
-        void router.push({ name: 'UserAccount' })
         return
     }
 

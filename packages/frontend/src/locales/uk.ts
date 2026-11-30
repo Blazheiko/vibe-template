@@ -55,7 +55,7 @@ const uk: typeof en = {
         emailChanged: 'Пошта акаунта змінилася після початку входу. Увійдіть знову.',
         alreadyLinked: 'Цей спосіб входу вже прив’язано до акаунта.',
         failed: 'Не вдалося підтвердити вхід. Спробуйте ще раз.',
-        openAccount: 'Відкрити акаунт',
+        continue: 'Продовжити',
         goToLogin: 'Перейти до входу',
     },
 
@@ -199,7 +199,7 @@ const uk: typeof en = {
         close: 'Закрити меню',
         navigation: 'Навігація',
         support: 'Підтримка',
-        account: 'Акаунт',
+        dashboard: 'Огляд',
         about: 'Про проєкт',
         accountGroup: 'Акаунт',
         myAccount: 'Мій акаунт',
@@ -213,6 +213,23 @@ const uk: typeof en = {
         logout: 'Вийти',
         loggingOut: 'Вихід...',
         installApp: 'Встановити застосунок',
+    },
+
+    // feat-296 (Р13): Огляд, стартова сторінка після входу.
+    dashboard: {
+        title: 'Огляд',
+        greeting: 'Вітаємо, {name}',
+        emailReminder:
+            'Підтвердьте email {email}, щоб отримувати сповіщення й мати змогу відновити доступ.',
+        emailReminderAction: 'Відкрити акаунт',
+        account: { title: 'Акаунт', text: 'Профіль, способи входу, сесії й налаштування.' },
+        notifications: {
+            title: 'Сповіщення',
+            text: 'Попередження безпеки й повідомлення про ваш акаунт.',
+            unread: 'Непрочитаних: {count}',
+        },
+        support: { title: 'Підтримка', text: 'Поставте запитання або напишіть асистенту.' },
+        admin: { title: 'Адмін-панель' },
     },
 
     pwaInstall: {

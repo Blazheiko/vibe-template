@@ -1,6 +1,13 @@
 import type { Browser, Page } from '@playwright/test'
 
-import { createVerifiedAccount, expect, newBrowser, test, withAuthenticator } from './support'
+import {
+    createVerifiedAccount,
+    expect,
+    newBrowser,
+    openAccountFromDashboard,
+    test,
+    withAuthenticator,
+} from './support'
 import type { Account } from './support'
 
 // feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р8, Р15; tasks P5) against the real backend, with
@@ -57,7 +64,7 @@ test('a passkey added on the account page signs in alone, from the autofill and 
         await first.context.clearCookies()
         await first.page.goto('/login')
         await first.page.locator('#login-identifier').click()
-        await expect(first.page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(first.page)
         await expect(first.page.getByText(account.email)).toBeVisible()
 
         // The button: the autofill request waits (no user), the button replaces it.
@@ -87,7 +94,7 @@ test('a passkey added on the account page signs in alone, from the autofill and 
         await expect(first.page).toHaveURL(/\/login/)
         await authenticator.present(true)
         await first.page.getByTestId('passkey-sign-in').click()
-        await expect(first.page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(first.page)
         await expect(first.page.getByText(account.email)).toBeVisible()
     } finally {
         await first.context.close()
@@ -106,7 +113,7 @@ test('after the password the passkey is the second step', async ({ browser, sink
         await expect(form.getByTestId('mfa-code')).toHaveCount(0)
         await authenticator.present(true)
         await form.getByTestId('mfa-submit').click()
-        await expect(first.page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(first.page)
         await expect(first.page.getByText(account.email)).toBeVisible()
     } finally {
         await first.context.close()
@@ -150,7 +157,7 @@ test('recovery: the lost passkey replaced, removed, new codes, sign in again', a
         await expect(page.getByTestId('mfa-challenge')).toBeVisible()
         await authenticator.present(true)
         await page.getByTestId('mfa-submit').click()
-        await expect(page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(page)
         await expect(page.getByTestId('mfa-recovery')).toHaveCount(0)
     } finally {
         await context.close()

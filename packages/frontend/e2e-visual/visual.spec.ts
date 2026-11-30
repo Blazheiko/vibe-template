@@ -31,6 +31,7 @@ async function prepare(page: Page, api: Api, signedIn: boolean): Promise<void> {
 const SCREENS: { name: string; path: string; signedIn: boolean; menu?: boolean }[] = [
     { name: 'login', path: '/login', signedIn: false },
     { name: 'home', path: '/', signedIn: false },
+    { name: 'dashboard', path: '/dashboard', signedIn: true },
     { name: 'account', path: '/account', signedIn: true },
     { name: 'support', path: '/support', signedIn: true },
     { name: 'admin-users', path: '/admin/users', signedIn: true },

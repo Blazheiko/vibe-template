@@ -33,6 +33,7 @@ const json = (route: Route, body: unknown) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
 
 const PAGES = [
+    { path: '/dashboard', who: 'user', session: USER, variant: 'app' },
     { path: '/account', who: 'user', session: USER, variant: 'app' },
     { path: '/support', who: 'user', session: USER, variant: 'app' },
     { path: '/notifications', who: 'user', session: USER, variant: 'app' },
@@ -80,7 +81,7 @@ test.describe('the header height is the token', () => {
 test.describe('header variants', () => {
     test.use({ locale: 'en-GB' })
 
-    test('admin: the title and the way out to the account, no admin header of its own', async ({
+    test('admin: the title and the way out to the dashboard, no admin header of its own', async ({
         page,
         api,
     }) => {
@@ -92,7 +93,7 @@ test.describe('header variants', () => {
         await expect(page.getByTestId('header-back')).toHaveCount(0)
 
         await page.getByTestId('admin-exit').click()
-        await page.waitForURL((url) => url.pathname === '/account')
+        await page.waitForURL((url) => url.pathname === '/dashboard')
         await expect(header(page)).toHaveClass(/app-header--app/)
     })
 
@@ -163,23 +164,25 @@ test.describe('Back (Р6)', () => {
         api.setSession(USER)
     })
 
-    test('opened straight from outside, /support goes to /account by replace', async ({ page }) => {
+    test('opened straight from outside, /support goes to /dashboard by replace', async ({
+        page,
+    }) => {
         await page.goto('/support')
         const length = await page.evaluate('history.length')
         await page.getByTestId('header-back').click()
-        await page.waitForURL((url) => url.pathname === '/account')
+        await page.waitForURL((url) => url.pathname === '/dashboard')
         // Replaced, not pushed: the tab has as many entries as before.
         expect(await page.evaluate('history.length')).toBe(length)
     })
 
     test('the previous /login is skipped for whoever is signed in', async ({ page }) => {
-        await page.goto('/login')
-        // The sign-in page of a signed-in user goes on to the account (App.vue).
-        await page.waitForURL((url) => url.pathname === '/account')
+        await page.goto('/login?redirect=%2Fsupport')
+        // The sign-in page of a signed-in user goes on to its ?redirect= (App.vue).
+        await page.waitForURL((url) => url.pathname === '/support')
         await expect(header(page)).toBeVisible()
 
         await page.getByTestId('header-back').click()
-        await expect(page).toHaveURL(/\/account$/)
+        await page.waitForURL((url) => url.pathname === '/dashboard')
         await expect(header(page)).toBeVisible()
     })
 
@@ -191,7 +194,7 @@ test.describe('Back (Р6)', () => {
         await expect(page).toHaveURL(/\/account$/)
     })
 
-    test('/notifications → a notification → /account#sessions: Back restores the position', async ({
+    test('/dashboard → /notifications → a notification → Back restores the position', async ({
         page,
         api,
     }) => {
@@ -216,7 +219,9 @@ test.describe('Back (Р6)', () => {
             unreadCount: 2,
         })
 
-        await page.goto('/notifications')
+        await page.goto('/dashboard')
+        await page.getByTestId('dashboard-card-notifications').click()
+        await page.waitForURL((url) => url.pathname === '/notifications')
         const target = page.getByTestId('notification-90')
         await target.evaluate((element) => {
             element.scrollIntoView({ block: 'center' })

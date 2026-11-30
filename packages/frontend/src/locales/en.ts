@@ -50,7 +50,7 @@ export default {
         emailChanged: 'The email of the account changed after this sign-in started. Sign in again.',
         alreadyLinked: 'This sign-in method is already linked to an account.',
         failed: 'Could not confirm the sign-in. Please try again.',
-        openAccount: 'Open account',
+        continue: 'Continue',
         goToLogin: 'Go to sign in',
     },
 
@@ -197,7 +197,7 @@ export default {
         close: 'Close menu',
         navigation: 'Navigation',
         support: 'Support',
-        account: 'Account',
+        dashboard: 'Dashboard',
         about: 'About',
         accountGroup: 'Account',
         myAccount: 'My Account',
@@ -211,6 +211,22 @@ export default {
         logout: 'Logout',
         loggingOut: 'Logging out...',
         installApp: 'Install App',
+    },
+
+    // feat-296 (Р13): the dashboard, the start page after a sign-in.
+    dashboard: {
+        title: 'Dashboard',
+        greeting: 'Hello, {name}',
+        emailReminder: 'Confirm your email {email} to receive notifications and restore access.',
+        emailReminderAction: 'Open the account',
+        account: { title: 'Account', text: 'Profile, sign-in methods, sessions and settings.' },
+        notifications: {
+            title: 'Notifications',
+            text: 'Security alerts and messages about your account.',
+            unread: '{count} unread',
+        },
+        support: { title: 'Support', text: 'Ask a question or chat with the assistant.' },
+        admin: { title: 'Admin Panel' },
     },
 
     // feat-292: the install dialog for Safari. Safari's menu items as the localised Safari names them.

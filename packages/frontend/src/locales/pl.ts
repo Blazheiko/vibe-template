@@ -55,7 +55,7 @@ const pl: typeof en = {
             'Adres e-mail konta zmienił się po rozpoczęciu logowania. Zaloguj się ponownie.',
         alreadyLinked: 'Ta metoda logowania jest już powiązana z kontem.',
         failed: 'Nie udało się potwierdzić logowania. Spróbuj ponownie.',
-        openAccount: 'Otwórz konto',
+        continue: 'Kontynuuj',
         goToLogin: 'Przejdź do logowania',
     },
 
@@ -206,7 +206,7 @@ const pl: typeof en = {
         close: 'Zamknij menu',
         navigation: 'Nawigacja',
         support: 'Pomoc',
-        account: 'Konto',
+        dashboard: 'Przegląd',
         about: 'O projekcie',
         accountGroup: 'Konto',
         myAccount: 'Moje konto',
@@ -220,6 +220,23 @@ const pl: typeof en = {
         logout: 'Wyloguj',
         loggingOut: 'Wylogowywanie...',
         installApp: 'Zainstaluj aplikację',
+    },
+
+    // feat-296 (Р13): Przegląd, strona startowa po zalogowaniu.
+    dashboard: {
+        title: 'Przegląd',
+        greeting: 'Witaj, {name}',
+        emailReminder:
+            'Potwierdź adres e-mail {email}, aby otrzymywać powiadomienia i móc odzyskać dostęp.',
+        emailReminderAction: 'Otwórz konto',
+        account: { title: 'Konto', text: 'Profil, metody logowania, sesje i ustawienia.' },
+        notifications: {
+            title: 'Powiadomienia',
+            text: 'Alerty bezpieczeństwa i wiadomości o Twoim koncie.',
+            unread: 'Nieprzeczytane: {count}',
+        },
+        support: { title: 'Wsparcie', text: 'Zadaj pytanie lub napisz do asystenta.' },
+        admin: { title: 'Panel administracyjny' },
     },
 
     pwaInstall: {

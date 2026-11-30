@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test'
 
-import { createVerifiedAccount, expect, newBrowser, test, totpAt } from './support'
+import {
+    createVerifiedAccount,
+    expect,
+    newBrowser,
+    openAccountFromDashboard,
+    test,
+    totpAt,
+} from './support'
 import type { Account } from './support'
 
 // feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, Р8, Р15, tasks M13) against the real backend: an
@@ -69,7 +76,7 @@ test('an authenticator app: set up, then sign-in in two steps', async ({ browser
             await expect(other.page.getByRole('alert')).toContainText('incorrect')
             await other.page.getByTestId('mfa-code').fill(totp(secret, 1))
             await other.page.getByTestId('mfa-submit').click()
-            await expect(other.page).toHaveURL(/\/account/)
+            await openAccountFromDashboard(other.page)
             await expect(other.page.getByText(account.email)).toBeVisible()
         } finally {
             await other.context.close()
@@ -101,7 +108,7 @@ test('after the two-step sign-in a password change needs no other proof', async 
         await signInPassword(page, account)
         await page.getByTestId('mfa-code').fill(totp(secret, 1))
         await page.getByTestId('mfa-submit').click()
-        await expect(page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(page)
         const newPassword = 'live-e2e-pass-new-1'
         await page.locator('input[name="new-password"]').fill(newPassword)
         await page.locator('input[name="confirm-password"]').fill(newPassword)
@@ -153,7 +160,7 @@ test('recovery: the only app lost, the last code, a new app, new codes, sign in 
         await signInPassword(page, account)
         await page.getByTestId('mfa-code').fill(totp(secret, 1))
         await page.getByTestId('mfa-submit').click()
-        await expect(page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(page)
         await expect(page.getByTestId('mfa-recovery')).toHaveCount(0)
         await expect(page.getByTestId('active-sessions')).toBeVisible()
     } finally {

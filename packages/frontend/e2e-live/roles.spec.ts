@@ -121,7 +121,8 @@ test('lowering the role of an open admin tab takes it to the account page withou
 
     expect((await setRole(admin.context.request, editor.userId, 'user')).status()).toBe(200)
 
-    await expect(editor.page).toHaveURL(/\/account$/, { timeout: 10_000 })
+    // feat-296 (Р13): a role without admin permissions leaves for the dashboard.
+    await expect(editor.page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
     expect(
         await editor.page.evaluate(
             () => (window as unknown as { stillThere?: boolean }).stillThere,

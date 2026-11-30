@@ -21,7 +21,7 @@ vi.mock('@/composables/useWebSocketConnection', () => ({
     useWebSocketConnection: () => socket,
 }))
 
-const page = { hideHeader: false, admin: false, signedIn: true, recovery: false }
+const page = { hideHeader: false, admin: false, dashboard: false, signedIn: true, recovery: false }
 const model = (over: Partial<typeof page> = {}): HeaderModel => headerModel({ ...page, ...over })!
 
 const mountHeader = (props: HeaderModel) =>
@@ -61,7 +61,7 @@ describe('AppHeader Back (Р6)', () => {
         const back = wrapper.get('[data-testid="header-back"]')
         expect(back.attributes('aria-label')).toBe('Back')
         await back.trigger('click')
-        expect(router.replace).toHaveBeenCalledWith('/account')
+        expect(router.replace).toHaveBeenCalledWith('/dashboard')
         expect(router.back).not.toHaveBeenCalled()
     })
 
@@ -83,7 +83,34 @@ describe('AppHeader admin variant (Р4)', () => {
         expect(wrapper.text()).toContain('Admin Panel')
         expect(wrapper.find('[data-testid="header-back"]').exists()).toBe(false)
         await wrapper.get('[data-testid="admin-exit"]').trigger('click')
-        expect(router.push).toHaveBeenCalledWith('/account')
+        expect(router.push).toHaveBeenCalledWith('/dashboard')
+    })
+})
+
+// feat-296 (Р6, Р13): the dashboard is the signed-in home.
+describe('AppHeader and the dashboard', () => {
+    it('the logo leads to the dashboard for whoever is signed in, home for an anonymous visitor', () => {
+        expect(mountHeader(model()).get('.brand').attributes('href')).toBe('/dashboard')
+        expect(
+            mountHeader(model({ signedIn: false }))
+                .get('.brand')
+                .attributes('href'),
+        ).toBe('/')
+    })
+
+    it('no Back on the dashboard', () => {
+        expect(
+            mountHeader(model({ dashboard: true }))
+                .find('[data-testid="header-back"]')
+                .exists(),
+        ).toBe(false)
+    })
+
+    it('the menu gets its Dashboard item outside a recovery session only', () => {
+        const menu = (over: Partial<typeof page>) =>
+            mountHeader(model(over)).get('menu-button-stub').attributes('dashboard')
+        expect(menu({})).toBe('true')
+        expect(menu({ recovery: true })).toBe('false')
     })
 })
 

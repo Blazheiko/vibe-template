@@ -7,6 +7,8 @@ import { clearUrlToken, readUrlToken } from '@/utils/one-time-url-token'
 import { getErrorReason } from '@/utils/response-normalizer'
 import { useUserStore } from '@/stores/user'
 import { useEventBus } from '@/utils/event-bus'
+import { resolveSignedInTarget } from '@/utils/navigation-target'
+import { takePostSignInTarget } from '@/utils/post-sign-in-target'
 
 defineOptions({
     name: 'OAuthLinkConfirmView',
@@ -42,12 +44,21 @@ const ERROR_MESSAGES: Record<string, () => string> = {
     oauth_already_linked: () => t('oauthLink.alreadyLinked'),
 }
 
-function openAccount(): void {
+function openSignedInTarget(): void {
     // The session now belongs to the linked account: the app reads it again (user, CSRF
-    // token, WebSocket) and the account page waits for that before its auth check.
+    // token, WebSocket) and the next page waits for that before its auth check.
     userStore.resetReady()
     eventBus.emit('init_app')
-    void router.replace({ name: 'UserAccount' })
+    // feat-296 (Р13): confirming finishes the OAuth sign-in, so it ends like one: the page kept
+    // for it, or the dashboard. A recovery session is sent on to its account page by the guard.
+    void router.replace(
+        resolveSignedInTarget({
+            redirectQuery: undefined,
+            storedOAuthTarget: takePostSignInTarget(),
+            recovery: false,
+            kind: 'link',
+        }),
+    )
 }
 
 async function confirmLink(): Promise<void> {
@@ -80,7 +91,7 @@ async function confirmLink(): Promise<void> {
     clearUrlToken(route.path)
     status.value = 'success'
     message.value = t('oauthLink.success')
-    openAccount()
+    openSignedInTarget()
 }
 
 function goToLogin(): void {
@@ -103,8 +114,8 @@ onMounted(() => {
                 <h1>{{ t('oauthLink.successTitle') }}</h1>
                 <p class="oauth-link-message" role="status">{{ message }}</p>
                 <div class="oauth-link-actions">
-                    <button class="oauth-link-primary" @click="openAccount">
-                        {{ t('oauthLink.openAccount') }}
+                    <button class="oauth-link-primary" @click="openSignedInTarget">
+                        {{ t('oauthLink.continue') }}
                     </button>
                 </div>
             </template>

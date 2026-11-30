@@ -3,7 +3,7 @@
 import { onMounted, ref, computed, onBeforeUnmount, watch, defineAsyncComponent } from 'vue'
 import { takePostSignInTarget } from '@/utils/post-sign-in-target'
 import { isPublicAddress } from '@/utils/route-path'
-import { safeRedirectTarget } from '@/utils/safe-redirect'
+import { resolveSignedInTarget } from '@/utils/navigation-target'
 import { useI18n } from 'vue-i18n'
 import { usePushStore } from '@/stores/push'
 import { useStateStore } from '@/stores/state'
@@ -85,6 +85,7 @@ const header = computed(() =>
     headerModel({
         hideHeader: route.meta.hideHeader === true,
         admin: route.matched.some((record) => record.meta.requiresStaff === true),
+        dashboard: route.name === 'Dashboard',
         signedIn: userStore.user !== null,
         // Not only null: a partial answer (a test double) can leave it undefined.
         recovery: Boolean(userStore.recovery),
@@ -162,7 +163,14 @@ const initializeApp = async () => {
             // feat-245 (Р8): a recovery session has no WebSocket and only the recovery wizard.
             userStore.setRecovery(data.recovery ?? null)
             if (data.recovery !== undefined) {
-                if (routePath !== '/account') void router.push({ name: 'UserAccount' })
+                // Р13: whatever the address says, the recovery wizard of the account page.
+                const target = resolveSignedInTarget({
+                    redirectQuery: undefined,
+                    storedOAuthTarget: null,
+                    recovery: true,
+                    kind: 'start',
+                })
+                if (routePath !== target) void router.push(target)
                 return null
             }
             if (!data.wsUrl || !data.wsToken) return null
@@ -177,14 +185,18 @@ const initializeApp = async () => {
             // console.log(`Data in initialization: route - ${String(routeName)}, path - ${routePath}`)
 
             if (routePath === '/' || routePath === '/login' || routePath === '/register') {
-                // Only a path inside the application: the link that carries it is not trusted.
-                // From the link, or kept in the tab across an OAuth round trip (feat-154).
-                const intended = safeRedirectTarget(route.query.redirect) ?? takePostSignInTarget()
-                if (intended !== null) {
-                    void router.push(intended)
-                } else {
-                    void router.push({ name: 'UserAccount' })
-                }
+                // Р13: a start with a valid session on a sign-in page, the return of an OAuth
+                // sign-in (`/?oauth=success`) included: a safe `?redirect=`, then the target kept
+                // in the tab across the OAuth round trip (feat-154), then the dashboard. This is
+                // the one navigation of an OAuth return; Login.vue only clears its query.
+                void router.push(
+                    resolveSignedInTarget({
+                        redirectQuery: route.query.redirect,
+                        storedOAuthTarget: takePostSignInTarget(),
+                        recovery: false,
+                        kind: route.query.oauth === 'success' ? 'oauth' : 'start',
+                    }),
+                )
             }
 
             websocketOpen(data.wsUrl, data.wsToken)

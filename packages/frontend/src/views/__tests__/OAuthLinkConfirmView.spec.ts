@@ -43,9 +43,10 @@ describe('OAuthLinkConfirmView', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         routeQuery.value = { token: 'tok' }
+        sessionStorage.clear()
     })
 
-    it('confirms the link, re-reads the session and opens the account', async () => {
+    it('confirms the link, re-reads the session and opens the dashboard (Р13)', async () => {
         confirmMock.mockResolvedValueOnce({ data: { status: 'success' }, error: null })
         const wrapper = await mountView()
 
@@ -53,7 +54,16 @@ describe('OAuthLinkConfirmView', () => {
         expect(wrapper.find('h1').text()).toBe(en.oauthLink.successTitle)
         expect(resetReadyMock).toHaveBeenCalledOnce()
         expect(emitMock).toHaveBeenCalledWith('init_app')
-        expect(replaceMock).toHaveBeenCalledWith({ name: 'UserAccount' })
+        expect(replaceMock).toHaveBeenCalledWith('/dashboard')
+    })
+
+    it('confirming finishes the OAuth sign-in: the page kept for it opens (Р13)', async () => {
+        const { rememberPostSignInTarget } = await import('@/utils/post-sign-in-target')
+        rememberPostSignInTarget('/support')
+        confirmMock.mockResolvedValueOnce({ data: { status: 'success' }, error: null })
+        await mountView()
+
+        expect(replaceMock).toHaveBeenCalledExactlyOnceWith('/support')
     })
 
     it('sends nothing without a token', async () => {
