@@ -194,7 +194,7 @@ const initializeApp = async () => {
                         redirectQuery: route.query.redirect,
                         storedOAuthTarget: takePostSignInTarget(),
                         recovery: false,
-                        kind: route.query.oauth === 'success' ? 'oauth' : 'start',
+                        kind: 'start',
                     }),
                 )
             }
