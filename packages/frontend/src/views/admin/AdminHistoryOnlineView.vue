@@ -3,6 +3,9 @@ import { useDateFormat } from '@/composables/useDateFormat'
 import { onMounted, ref } from 'vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { useAdminUserDetailModal } from '@/composables/useAdminUserDetailModal'
 import { adminOnlineHistoryApi } from '@/utils/api'
 import type { AdminOnlineHistoryListItem } from 'shared/responses'
@@ -120,16 +123,15 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="admin-history">
-        <div class="admin-history__header">
-            <div>
-                <h1 class="admin-history__title">History Online</h1>
-                <p class="admin-history__subtitle">
-                    Socket connection history with newest records first
-                </p>
-            </div>
-            <div class="admin-history__meta">Loaded: {{ records.length }} / {{ total }}</div>
-        </div>
+    <div class="admin-page admin-history">
+        <UiPageHeader
+            title="History Online"
+            subtitle="Socket connection history with newest records first"
+        >
+            <template #actions>
+                <span class="admin-page__meta">Loaded: {{ records.length }} / {{ total }}</span>
+            </template>
+        </UiPageHeader>
 
         <AdminFilterBar
             v-model="filters"
@@ -141,13 +143,13 @@ onMounted(() => {
             @reset="resetFilters"
         />
 
-        <div v-if="loading" class="admin-history__loading">Loading history...</div>
-        <div v-else-if="error !== null && records.length === 0" class="admin-history__error">
+        <div v-if="loading" class="admin-page__state">Loading history...</div>
+        <div v-else-if="error !== null && records.length === 0" class="admin-page__state">
             {{ error }}
         </div>
 
         <div v-else class="table-wrap">
-            <table class="history-table">
+            <table class="admin-table">
                 <thead>
                     <tr>
                         <th>User ID</th>
@@ -166,44 +168,31 @@ onMounted(() => {
                     <tr
                         v-for="record in records"
                         :key="record.id"
-                        class="history-table__row"
+                        class="admin-table__row"
                         @click="openUserModal(record.userId)"
                     >
                         <td class="cell-id">{{ record.userId }}</td>
                         <td>{{ record.name }}</td>
                         <td class="cell-email">{{ record.email }}</td>
-                        <td>{{ formatAppType(record.appType) }}</td>
-                        <td>{{ formatDate(record.connectedAt) }}</td>
-                        <td>{{ formatDate(record.disconnectedAt) }}</td>
                         <td>
+                            <UiBadge>{{ formatAppType(record.appType) }}</UiBadge>
+                        </td>
+                        <td class="cell-nowrap">{{ formatDate(record.connectedAt) }}</td>
+                        <td class="cell-nowrap">{{ formatDate(record.disconnectedAt) }}</td>
+                        <td class="cell-nowrap">
                             {{ formatDuration(record.connectionDurationMs, record.disconnectedAt) }}
                         </td>
                         <td>{{ record.closeCode ?? '—' }}</td>
                         <td>
-                            <span
-                                :class="[
-                                    'flag-badge',
-                                    record.isFirstConnection ? 'flag-badge--yes' : 'flag-badge--no',
-                                ]"
-                            >
+                            <UiBadge :tone="record.isFirstConnection ? 'success' : 'neutral'">
                                 {{ record.isFirstConnection ? 'Yes' : 'No' }}
-                            </span>
+                            </UiBadge>
                         </td>
                         <td>
-                            <span
-                                v-if="record.isLastConnection === null"
-                                class="flag-badge flag-badge--pending"
-                                >—</span
-                            >
-                            <span
-                                v-else
-                                :class="[
-                                    'flag-badge',
-                                    record.isLastConnection ? 'flag-badge--yes' : 'flag-badge--no',
-                                ]"
-                            >
+                            <UiBadge v-if="record.isLastConnection === null">—</UiBadge>
+                            <UiBadge v-else :tone="record.isLastConnection ? 'success' : 'neutral'">
                                 {{ record.isLastConnection ? 'Yes' : 'No' }}
-                            </span>
+                            </UiBadge>
                         </td>
                     </tr>
                     <tr v-if="records.length === 0">
@@ -214,20 +203,15 @@ onMounted(() => {
 
             <div
                 v-if="error !== null && records.length > 0"
-                class="admin-history__error admin-history__error--inline"
+                class="admin-page__state admin-history__inline"
             >
                 {{ error }}
             </div>
 
             <div v-if="hasMore" class="load-more-wrap">
-                <button
-                    class="btn btn--primary"
-                    type="button"
-                    :disabled="loadingMore"
-                    @click="loadHistory(false)"
-                >
+                <UiButton variant="primary" :loading="loadingMore" @click="loadHistory(false)">
                     {{ loadingMore ? 'Loading...' : 'Load more' }}
-                </button>
+                </UiButton>
             </div>
         </div>
 
@@ -242,142 +226,12 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.admin-history {
-    padding: 24px;
-    color: var(--text-primary);
+/* feat-301 (story 62): the page column, the table card and the cells are in assets/admin.css. */
+.cell-nowrap {
+    white-space: nowrap;
 }
 
-.admin-history__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 20px;
-}
-
-.admin-history__title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    margin: 0;
-}
-
-.admin-history__subtitle {
-    margin: 6px 0 0;
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-}
-
-.admin-history__meta,
-.admin-history__loading,
-.admin-history__error {
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-}
-
-.btn {
-    appearance: none;
-    border: 1px solid var(--border-color);
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition:
-        background-color 0.15s ease,
-        border-color 0.15s ease,
-        color 0.15s ease,
-        opacity 0.15s ease;
-}
-
-.btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--accent-color) 6%, var(--bg-primary));
-    border-color: color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
-}
-
-.btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.btn--primary {
-    background: var(--accent-color);
-    border-color: var(--accent-color);
-    color: white;
-}
-
-.btn--primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--accent-color) 88%, black);
-    border-color: color-mix(in srgb, var(--accent-color) 88%, black);
-}
-
-.history-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-}
-
-.history-table th,
-.history-table td {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--border-color);
-    text-align: left;
-    vertical-align: middle;
-}
-
-.history-table th {
-    font-weight: 600;
-    color: var(--text-secondary);
-    font-size: 0.8125rem;
-}
-
-.history-table__row {
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.history-table__row:hover {
-    background: color-mix(in srgb, var(--accent-color) 6%, transparent);
-}
-
-.flag-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 8px;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.flag-badge--yes {
-    background: color-mix(in srgb, var(--success, #2e7d52) 12%, transparent);
-    color: var(--success, #2e7d52);
-}
-
-.flag-badge--no,
-.flag-badge--pending {
-    background: color-mix(in srgb, var(--text-secondary) 15%, transparent);
-    color: var(--text-secondary);
-}
-
-.admin-history__error--inline {
-    margin-top: 16px;
-}
-
-.load-more-wrap {
-    display: flex;
-    justify-content: center;
-    margin-top: 20px;
-}
-
-@media (max-width: 900px) {
-    .admin-history {
-        padding: 16px;
-    }
-
-    .admin-history__header {
-        flex-direction: column;
-    }
+.admin-history__inline {
+    padding: var(--space-3) var(--space-4) 0;
 }
 </style>

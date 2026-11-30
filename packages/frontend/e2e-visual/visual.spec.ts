@@ -7,6 +7,38 @@ import { expect, test, type Api } from '../e2e/mock/support.js'
 
 const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'admin' }
 
+const ADMIN_USERS = (['admin', 'kb_editor', 'user', 'support_operator'] as const).map(
+    (role, index) => ({
+        id: String(index + 1),
+        name: `User ${String(index + 1)}`,
+        email: `user-${String(index + 1)}@example.com`,
+        registeredAt: '2026-11-10T10:00:00.000Z',
+        role,
+        emailVerified: true,
+    }),
+)
+
+const AUDIT_EVENT = {
+    id: '1',
+    occurredAt: '2026-11-20T10:00:00.000000Z',
+    action: 'kb.article.updated',
+    group: 'kb',
+    actor: {
+        kind: 'user',
+        userId: '1',
+        name: 'Jane',
+        deleted: false,
+        role: 'admin',
+        proof: null,
+        source: null,
+    },
+    target: { type: 'kb_article', id: '9' },
+    targetUser: null,
+    requestId: '0f8fad5b-d9cb-469f-a165-708677289501',
+    changes: { title: { from: 'Before', to: 'After' } },
+    metadata: null,
+}
+
 const VIEWPORTS = {
     desktop: { width: 1280, height: 800 },
     phone: { width: 390, height: 844 },
@@ -30,6 +62,19 @@ async function prepare(page: Page, api: Api, signedIn: boolean): Promise<void> {
     await api.answer('auth/oauth/providers', 200, {
         status: 'success',
         providers: ['google', 'github'],
+    })
+    // feat-301: a few users, so the admin list shows its rows and role badges.
+    await api.answer('admin/users?*', 200, {
+        status: 'success',
+        items: ADMIN_USERS,
+        total: ADMIN_USERS.length,
+        nextCursor: null,
+        hasMore: false,
+    })
+    await api.answer('admin/audit-events*', 200, {
+        status: 'success',
+        items: [AUDIT_EVENT],
+        nextCursor: null,
     })
 }
 
@@ -83,6 +128,8 @@ const SCREENS: {
     { name: 'notifications', path: '/notifications', signedIn: true },
     { name: 'admin-users', path: '/admin/users', signedIn: true },
     { name: 'admin-audit', path: '/admin/audit-log', signedIn: true },
+    { name: 'terms', path: '/terms', signedIn: false },
+    { name: 'verify-email', path: '/verify-email', signedIn: false },
     { name: 'menu', path: '/notifications', signedIn: true, menu: true },
 ]
 

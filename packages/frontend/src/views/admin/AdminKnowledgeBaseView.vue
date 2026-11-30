@@ -2,6 +2,9 @@
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { adminKnowledgeBaseApi } from '@/utils/api'
 import type { KnowledgeBaseArticle } from '@/utils/api'
 import KnowledgeBaseArticleForm from '@/components/admin/KnowledgeBaseArticleForm.vue'
@@ -34,6 +37,16 @@ const reindexResult = ref<string | null>(null)
 // feat-287: the initialisation and its progress are useKnowledgeBaseInit's.
 const { initStatus, initError, isInitStarting, isInitRunning, showInitProgress, startInit } =
     useKnowledgeBaseInit(loadArticles)
+// feat-301: the state of the initialisation as a badge.
+const INIT_STATE_TONES = {
+    idle: 'neutral',
+    running: 'accent',
+    completed: 'success',
+    failed: 'danger',
+} as const
+const initStateTone = computed(() =>
+    initStatus.value === null ? 'neutral' : INIT_STATE_TONES[initStatus.value.state],
+)
 // A list that failed to load is not an empty knowledge base: no offer to initialise it.
 const showInitButton = computed(
     () => !isLoading.value && error.value === null && total.value === 0 && !isInitRunning.value,
@@ -130,31 +143,30 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="kb-view">
-        <div class="kb-header">
-            <h2 class="kb-heading">Knowledge Base</h2>
-            <div class="kb-header-actions">
-                <button
+    <div class="admin-page kb-view">
+        <UiPageHeader title="Knowledge Base">
+            <template v-if="canManage || canWrite" #actions>
+                <UiButton
                     v-if="canManage"
-                    class="btn btn-secondary"
+                    size="sm"
                     :disabled="isReindexingAll"
                     @click="reindexAll"
                 >
                     {{ isReindexingAll ? 'Reindexing...' : 'Reindex All' }}
-                </button>
-                <button
+                </UiButton>
+                <UiButton
                     v-if="showInitButton && canManage"
-                    class="btn btn-secondary"
+                    size="sm"
                     :disabled="isInitStarting"
                     @click="startInit"
                 >
                     {{ isInitStarting ? 'Starting...' : 'Init' }}
-                </button>
-                <button v-if="canWrite" class="btn btn-primary" @click="openCreate">
+                </UiButton>
+                <UiButton v-if="canWrite" size="sm" variant="primary" @click="openCreate">
                     + New Article
-                </button>
-            </div>
-        </div>
+                </UiButton>
+            </template>
+        </UiPageHeader>
 
         <p v-if="reindexResult" class="kb-reindex-result">{{ reindexResult }}</p>
         <p v-if="initError" class="kb-error">{{ initError }}</p>
@@ -171,7 +183,9 @@ onMounted(() => {
                         }}
                     </p>
                 </div>
-                <span class="kb-init-state">{{ initStatus?.state }}</span>
+                <UiBadge :tone="initStateTone" class="kb-init-state">
+                    {{ initStatus?.state }}
+                </UiBadge>
             </div>
 
             <div class="kb-progress-bar">
@@ -198,11 +212,11 @@ onMounted(() => {
             </p>
         </div>
 
-        <div v-if="isLoading" class="kb-loading">Loading...</div>
+        <div v-if="isLoading" class="admin-page__state">Loading...</div>
         <p v-else-if="error" class="kb-error" role="alert">{{ error }}</p>
 
-        <div v-else class="kb-table-wrap">
-            <table class="kb-table">
+        <div v-else class="table-wrap">
+            <table class="admin-table">
                 <thead>
                     <tr>
                         <th>Title</th>
@@ -217,53 +231,65 @@ onMounted(() => {
                     <tr v-for="article in articles" :key="article.id">
                         <td class="kb-title-cell">{{ article.title }}</td>
                         <td>{{ article.category ?? '—' }}</td>
-                        <td>{{ article.isActive ? 'Yes' : 'No' }}</td>
-                        <td>{{ article.embeddingIndexed ? 'Yes' : 'No' }}</td>
-                        <td>{{ article.hasScreenshot ? 'Yes' : 'No' }}</td>
-                        <td class="kb-actions-cell">
-                            <button
-                                v-if="canWrite"
-                                class="btn-xs btn-secondary"
-                                @click="openEdit(article)"
-                            >
-                                Edit
-                            </button>
-                            <button
-                                v-if="canWrite"
-                                class="btn-xs btn-secondary"
-                                @click="reindexArticle(article)"
-                            >
-                                Reindex
-                            </button>
-                            <button
-                                v-if="canWrite && article.hasScreenshot"
-                                class="btn-xs btn-danger"
-                                @click="deleteScreenshot(article)"
-                            >
-                                Del Screenshot
-                            </button>
-                            <button
-                                v-if="canWrite"
-                                class="btn-xs btn-danger"
-                                @click="deleteArticle(article)"
-                            >
-                                Delete
-                            </button>
-                            <!-- feat-235: the change history of this article in the audit log. -->
-                            <router-link
-                                v-if="canReadAudit"
-                                class="btn-xs btn-secondary"
-                                :to="{
-                                    path: '/admin/audit-log',
-                                    query: { targetType: 'kb_article', targetId: article.id },
-                                }"
-                            >
-                                History
-                            </router-link>
+                        <td>
+                            <UiBadge :tone="article.isActive ? 'success' : 'neutral'">
+                                {{ article.isActive ? 'Yes' : 'No' }}
+                            </UiBadge>
+                        </td>
+                        <td>
+                            <UiBadge :tone="article.embeddingIndexed ? 'success' : 'warning'">
+                                {{ article.embeddingIndexed ? 'Yes' : 'No' }}
+                            </UiBadge>
+                        </td>
+                        <td>
+                            <UiBadge>{{ article.hasScreenshot ? 'Yes' : 'No' }}</UiBadge>
+                        </td>
+                        <td>
+                            <div class="kb-actions-cell">
+                                <button
+                                    v-if="canWrite"
+                                    class="btn-xs btn-secondary"
+                                    @click="openEdit(article)"
+                                >
+                                    Edit
+                                </button>
+                                <button
+                                    v-if="canWrite"
+                                    class="btn-xs btn-secondary"
+                                    @click="reindexArticle(article)"
+                                >
+                                    Reindex
+                                </button>
+                                <button
+                                    v-if="canWrite && article.hasScreenshot"
+                                    class="btn-xs btn-danger"
+                                    @click="deleteScreenshot(article)"
+                                >
+                                    Del Screenshot
+                                </button>
+                                <button
+                                    v-if="canWrite"
+                                    class="btn-xs btn-danger"
+                                    @click="deleteArticle(article)"
+                                >
+                                    Delete
+                                </button>
+                                <!-- feat-235: the change history of this article in the audit log. -->
+                                <router-link
+                                    v-if="canReadAudit"
+                                    class="btn-xs btn-secondary"
+                                    :to="{
+                                        path: '/admin/audit-log',
+                                        query: { targetType: 'kb_article', targetId: article.id },
+                                    }"
+                                >
+                                    History
+                                </router-link>
+                            </div>
                         </td>
                     </tr>
                     <tr v-if="articles.length === 0">
-                        <td colspan="6" class="kb-empty">No articles yet</td>
+                        <td colspan="6" class="empty-row">No articles yet</td>
                     </tr>
                 </tbody>
             </table>
@@ -292,147 +318,89 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.kb-view {
-    padding: 24px;
-    max-width: 1100px;
-}
-
-.kb-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-}
-
-.kb-heading {
-    font-size: 20px;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin: 0;
-}
-
-.kb-header-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
+/* feat-301 (story 62): the page column, the table card and the cells are in assets/admin.css. */
 .kb-reindex-result {
-    font-size: 13px;
-    color: var(--color-success, #2e7d52);
-    margin-bottom: 12px;
+    margin: 0 0 var(--space-3);
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+}
+
+.kb-error {
+    margin: 0 0 var(--space-3);
+    color: var(--danger-text);
 }
 
 .kb-init-card {
-    margin-bottom: 16px;
-    padding: 16px;
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
-    background: var(--bg-secondary);
+    margin-bottom: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    background-color: var(--surface-1);
 }
 
 .kb-init-card.is-running {
-    border-color: var(--accent-color, #a05a72);
+    border-color: var(--accent-color);
 }
 
 .kb-init-card.is-completed {
-    border-color: var(--color-success, #2e7d52);
+    border-color: var(--success-color);
 }
 
 .kb-init-card.is-failed {
-    border-color: var(--color-danger, #b83232);
+    border-color: var(--danger-color);
 }
 
 .kb-init-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 12px;
+    gap: var(--space-4);
+    margin-bottom: var(--space-3);
 }
 
 .kb-init-title {
-    margin: 0 0 4px;
-    font-size: 16px;
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-size-md);
     color: var(--text-primary);
 }
 
 .kb-init-subtitle {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     color: var(--text-secondary);
 }
 
 .kb-init-state {
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--bg-primary);
-    border: 1px solid var(--border-color);
-    font-size: 12px;
     text-transform: capitalize;
-    color: var(--text-primary);
 }
 
 .kb-progress-bar {
     width: 100%;
     height: 10px;
     overflow: hidden;
-    border-radius: 999px;
-    background: var(--bg-primary);
-    border: 1px solid var(--border-color);
+    border-radius: var(--radius-full);
+    background-color: var(--surface-2);
 }
 
 .kb-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--accent-color, #a05a72), var(--accent-hover, #8b4f64));
-    transition: width 0.2s ease;
+    background-color: var(--accent-color);
+    transition: width var(--duration-base) var(--ease-standard);
 }
 
 .kb-init-stats {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 10px;
-    font-size: 12px;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+    font-size: var(--font-size-xs);
     color: var(--text-secondary);
 }
 
 .kb-init-current {
-    margin: 10px 0 0;
-    font-size: 12px;
+    margin: var(--space-2) 0 0;
+    font-size: var(--font-size-xs);
     color: var(--text-primary);
-}
-
-.kb-loading {
-    color: var(--text-secondary);
-    padding: 24px 0;
-}
-
-.kb-error {
-    color: var(--color-danger);
-}
-
-.kb-table-wrap {
-    overflow-x: auto;
-}
-
-.kb-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-}
-
-.kb-table th,
-.kb-table td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.kb-table th {
-    color: var(--text-secondary);
-    font-weight: 500;
-    background-color: var(--bg-secondary);
 }
 
 .kb-title-cell {
@@ -444,81 +412,43 @@ onMounted(() => {
 
 .kb-actions-cell {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
     flex-wrap: wrap;
 }
 
-.kb-empty {
-    color: var(--text-secondary);
-    text-align: center;
-    padding: 24px;
-}
-
 .kb-count {
-    font-size: 12px;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--font-size-xs);
     color: var(--text-secondary);
-    margin-top: 8px;
-}
-
-.btn {
-    padding: 8px 16px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    font-size: 13px;
-    cursor: pointer;
-    font-weight: 500;
-    transition:
-        background-color 0.15s,
-        border-color 0.15s,
-        color 0.15s,
-        opacity 0.15s;
-}
-
-.btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.btn-primary {
-    background-color: var(--accent-color, #a05a72);
-    border-color: var(--accent-color, #a05a72);
-    color: #fff;
-}
-
-.btn-primary:hover:not(:disabled) {
-    background-color: var(--accent-hover, #8b4f64);
-    border-color: var(--accent-hover, #8b4f64);
-}
-
-.btn-secondary {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-}
-
-.btn-secondary:hover:not(:disabled) {
-    border-color: var(--accent-color, #a05a72);
-    color: var(--accent-text);
 }
 
 .btn-xs {
-    padding: 4px 10px;
-    border: none;
-    border-radius: 6px;
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
     cursor: pointer;
-    font-weight: 500;
 }
 
-.btn-xs.btn-secondary {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
+.btn-xs:hover {
+    background-color: var(--surface-2);
+}
+
+.btn-xs:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 .btn-xs.btn-danger {
-    background-color: transparent;
-    color: var(--color-danger, #b83232);
-    border: 1px solid var(--color-danger, #b83232);
+    border-color: var(--danger-color);
+    color: var(--danger-text);
 }
 </style>

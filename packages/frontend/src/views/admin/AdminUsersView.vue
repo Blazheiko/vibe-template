@@ -5,7 +5,10 @@ import { ROLES, type Role } from 'shared/access'
 import RoleChangeDialog from '@/components/admin/RoleChangeDialog.vue'
 import MfaResetDialog from '@/components/admin/MfaResetDialog.vue'
 import { useUserStore } from '@/stores/user'
-import { ROLE_LABELS, canChangeRoleOf } from '@/views/admin/role-options'
+import { ROLE_LABELS, ROLE_TONES, canChangeRoleOf } from '@/views/admin/role-options'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
 import { useAdminUserDetailModal } from '@/composables/useAdminUserDetailModal'
@@ -155,14 +158,12 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="admin-users">
-        <div class="admin-users__header">
-            <div>
-                <h1 class="admin-users__title">Users</h1>
-                <p class="admin-users__subtitle">Latest registrations</p>
-            </div>
-            <div class="admin-users__meta">Loaded: {{ users.length }} / {{ total }}</div>
-        </div>
+    <div class="admin-page admin-users">
+        <UiPageHeader title="Users" subtitle="Latest registrations">
+            <template #actions>
+                <span class="admin-page__meta">Loaded: {{ users.length }} / {{ total }}</span>
+            </template>
+        </UiPageHeader>
 
         <AdminFilterBar
             v-model="filters"
@@ -183,13 +184,13 @@ onMounted(() => {
             </select>
         </label>
 
-        <div v-if="loading" class="admin-users__loading">Loading users...</div>
-        <div v-else-if="error !== null && users.length === 0" class="admin-users__error">
+        <div v-if="loading" class="admin-page__state">Loading users...</div>
+        <div v-else-if="error !== null && users.length === 0" class="admin-page__state">
             {{ error }}
         </div>
 
         <div v-else class="table-wrap">
-            <table class="users-table">
+            <table class="admin-table">
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -197,49 +198,58 @@ onMounted(() => {
                         <th>Email</th>
                         <th>Registered At</th>
                         <th>Role</th>
-                        <th></th>
+                        <th><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr
                         v-for="user in users"
                         :key="user.id"
-                        class="users-table__row"
-                        :class="{ 'users-table__row--static': !canOpenDetail }"
+                        class="admin-table__row"
+                        :class="{ 'admin-table__row--static': !canOpenDetail }"
                         @click="openDetail(user.id)"
                     >
                         <td class="cell-id">{{ user.id }}</td>
                         <td>{{ user.name }}</td>
                         <td class="cell-email">{{ user.email }}</td>
-                        <td>{{ formatDate(user.registeredAt) }}</td>
-                        <td class="cell-role">{{ ROLE_LABELS[user.role] }}</td>
-                        <td class="cell-actions">
-                            <button
-                                v-if="mayChangeRole(user)"
-                                type="button"
-                                class="role-btn"
-                                @click.stop="roleTarget = user"
-                            >
-                                Change role
-                            </button>
-                            <button
-                                v-if="mayResetMfa(user)"
-                                type="button"
-                                class="role-btn"
-                                data-testid="mfa-reset"
-                                @click.stop="mfaTarget = user"
-                            >
-                                Reset 2FA
-                            </button>
-                            <!-- feat-235: what was done to this account, in the audit log. -->
-                            <router-link
-                                v-if="canReadLog"
-                                class="audit-link"
-                                :to="{ path: '/admin/audit-log', query: { targetUserId: user.id } }"
-                                @click.stop
-                            >
-                                Log
-                            </router-link>
+                        <td class="cell-nowrap">{{ formatDate(user.registeredAt) }}</td>
+                        <td class="cell-role">
+                            <UiBadge :tone="ROLE_TONES[user.role]">
+                                {{ ROLE_LABELS[user.role] }}
+                            </UiBadge>
+                        </td>
+                        <td>
+                            <div class="cell-actions">
+                                <UiButton
+                                    v-if="mayChangeRole(user)"
+                                    size="sm"
+                                    class="role-btn"
+                                    @click.stop="roleTarget = user"
+                                >
+                                    Change role
+                                </UiButton>
+                                <UiButton
+                                    v-if="mayResetMfa(user)"
+                                    size="sm"
+                                    class="role-btn"
+                                    data-testid="mfa-reset"
+                                    @click.stop="mfaTarget = user"
+                                >
+                                    Reset 2FA
+                                </UiButton>
+                                <!-- feat-235: what was done to this account, in the audit log. -->
+                                <router-link
+                                    v-if="canReadLog"
+                                    class="audit-link"
+                                    :to="{
+                                        path: '/admin/audit-log',
+                                        query: { targetUserId: user.id },
+                                    }"
+                                    @click.stop
+                                >
+                                    Log
+                                </router-link>
+                            </div>
                         </td>
                     </tr>
                     <tr v-if="users.length === 0">
@@ -248,10 +258,12 @@ onMounted(() => {
                 </tbody>
             </table>
 
-            <div v-if="error !== null" class="admin-users__error">{{ error }}</div>
+            <div v-if="error !== null" class="admin-page__state admin-users__inline">
+                {{ error }}
+            </div>
             <div
                 v-if="notice !== null"
-                class="admin-users__notice"
+                class="admin-users__notice admin-users__inline"
                 role="status"
                 data-testid="mfa-reset-notice"
             >
@@ -259,14 +271,14 @@ onMounted(() => {
             </div>
 
             <div v-if="hasMore" class="load-more-wrap">
-                <button
+                <UiButton
+                    variant="primary"
                     class="load-more-btn"
-                    type="button"
-                    :disabled="loadingMore"
+                    :loading="loadingMore"
                     @click="loadUsers(false)"
                 >
                     {{ loadingMore ? 'Loading...' : 'Load more' }}
-                </button>
+                </UiButton>
             </div>
         </div>
 
@@ -295,155 +307,50 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* feat-301 (story 62): the page column, the table card and the cells are in assets/admin.css. */
 .admin-users__role-filter {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    margin: 0 0 16px;
-    font-size: 0.875rem;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    font-size: var(--font-size-base);
 }
 
-.users-table__row--static {
-    cursor: default;
+.admin-users__role-filter select {
+    min-height: 2.25rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-0);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.admin-users__role-filter select:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.cell-nowrap {
+    white-space: nowrap;
 }
 
 .cell-actions {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: center;
 }
 
-.role-btn {
-    padding: 4px 10px;
-    border-radius: 6px;
-    border: 1px solid var(--border-color);
-    background: transparent;
-    color: inherit;
-    font-size: 0.8125rem;
-    cursor: pointer;
-}
-
-.admin-users {
-    padding: 24px;
-    color: var(--text-primary);
-}
-
-.admin-users__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 20px;
-}
-
-.admin-users__title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    margin: 0;
-}
-
-.admin-users__subtitle {
-    margin: 6px 0 0;
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-}
-
-.admin-users__meta {
-    color: var(--text-secondary);
-    font-size: 0.8125rem;
-    white-space: nowrap;
-}
-
-.admin-users__loading,
-.admin-users__error {
-    color: var(--text-secondary);
-    font-size: 0.875rem;
+.admin-users__inline {
+    padding: var(--space-3) var(--space-4) 0;
 }
 
 .admin-users__notice {
-    margin: 8px 0;
-    font-size: 0.875rem;
+    font-size: var(--font-size-base);
 }
 
-.users-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-}
-
-.users-table th,
-.users-table td {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--border-color);
-    text-align: left;
-    vertical-align: middle;
-}
-
-.users-table th {
-    font-weight: 600;
-    color: var(--text-secondary);
-    font-size: 0.8125rem;
-}
-
-.users-table__row {
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.users-table__row:hover {
-    background: color-mix(in srgb, var(--accent-color) 6%, transparent);
-}
-
-@media (max-width: 900px) {
-    .admin-users {
-        padding: 16px;
-    }
-
-    .admin-users__header {
-        flex-direction: column;
-    }
-
-    .admin-users__meta {
-        white-space: normal;
-    }
-
-    .filters-actions {
-        justify-content: stretch;
-    }
-
-    .filters-actions .btn {
-        flex: 1;
-    }
-}
 .audit-link {
-    color: var(--accent-color);
-    font-size: 0.8125rem;
-}
-
-.load-more-wrap {
-    display: flex;
-    justify-content: center;
-    margin-top: 20px;
-}
-
-.load-more-btn {
-    appearance: none;
-    border: 1px solid var(--accent-color);
-    background: var(--accent-color);
-    color: white;
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-}
-
-.load-more-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--accent-color) 88%, black);
-}
-
-.load-more-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+    color: var(--accent-text);
+    font-size: var(--font-size-sm);
 }
 </style>
