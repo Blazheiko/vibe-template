@@ -177,6 +177,17 @@ const mainScroll = createMainScroll({
         return typeof position === 'number' ? position : null
     },
     scrollToHash,
+    // feat-306: the page inside `.app-main` growing (its data has loaded) is what the wait for a
+    // position waits for.
+    watchContent: (callback) => {
+        const main = document.querySelector('.app-main')
+        if (main === null || typeof ResizeObserver === 'undefined') return () => undefined
+        const observer = new ResizeObserver(callback)
+        for (const child of main.children) observer.observe(child)
+        return () => {
+            observer.disconnect()
+        }
+    },
 })
 
 const history = createWebHistory(import.meta.env.BASE_URL)

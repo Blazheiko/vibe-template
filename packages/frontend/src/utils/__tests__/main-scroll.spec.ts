@@ -14,16 +14,37 @@ import { scrollToHash as realScrollToHash } from '../scroll-to-hash'
 // the position. A new page starts at the top; Back and Forward bring the position of that history
 // entry back, once the page has grown tall enough for it.
 
-/** A scroll container: scrollTop is clamped to what the content allows, as a browser does. */
+/** Who watches the content of the container for a change of its size (a ResizeObserver). */
+const watchers = new Set<() => void>()
+const watchContent = (callback: () => void): (() => void) => {
+    watchers.add(callback)
+    return () => {
+        watchers.delete(callback)
+    }
+}
+
+/**
+ * A scroll container: scrollTop is clamped to what the content allows, as a browser does; a new
+ * content height is reported to the watchers. `writes` counts the writes of scrollTop.
+ */
 const container = (contentHeight: number, viewport = 500) => {
     let top = 0
+    let height = contentHeight
     const box = {
-        contentHeight,
+        writes: 0,
+        get contentHeight() {
+            return height
+        },
+        set contentHeight(value: number) {
+            height = value
+            for (const watcher of [...watchers]) watcher()
+        },
         get scrollTop() {
             return top
         },
         set scrollTop(value: number) {
-            top = Math.max(0, Math.min(value, box.contentHeight - viewport))
+            box.writes += 1
+            top = Math.max(0, Math.min(value, height - viewport))
         },
     }
     return box
@@ -32,7 +53,8 @@ const container = (contentHeight: number, viewport = 500) => {
 let key: number | null = 1
 let box = container(3000)
 const scrollToHash = vi.fn(() => Promise.resolve(true))
-const make = () => createMainScroll({ container: () => box, key: () => key, scrollToHash })
+const make = () =>
+    createMainScroll({ container: () => box, key: () => key, scrollToHash, watchContent })
 
 beforeEach(() => {
     vi.useFakeTimers()
@@ -42,6 +64,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.useRealTimers()
     vi.clearAllMocks()
+    watchers.clear()
 })
 
 describe('main scroll', () => {
@@ -143,7 +166,12 @@ describe('main scroll', () => {
     })
 
     it('no container yet (the app is still loading): nothing breaks', () => {
-        const scroll = createMainScroll({ container: () => null, key: () => 1, scrollToHash })
+        const scroll = createMainScroll({
+            container: () => null,
+            key: () => 1,
+            scrollToHash,
+            watchContent,
+        })
         scroll.leave()
         scroll.arrive({ restore: false, hash: '#sessions' })
         expect(scrollToHash).toHaveBeenCalledWith('#sessions', expect.anything())
@@ -170,6 +198,45 @@ describe('main scroll', () => {
         expect(box.scrollTop).toBe(20)
     })
 
+    // feat-306: a page that got shorter than the position is not polled for the whole wait: the
+    // position is tried again only when the content changes size, and the watch ends with the wait.
+    it('waits for the content to grow without polling, and stops watching at the limit', async () => {
+        const scroll = make()
+        scroll.arrive({ restore: false, hash: '' })
+        box.scrollTop = 1800
+        scroll.leave()
+        key = 2
+        scroll.arrive({ restore: false, hash: '' })
+        scroll.leave()
+
+        key = 1
+        box = container(600)
+        scroll.arrive({ restore: true, hash: '' })
+        await vi.advanceTimersByTimeAsync(MAIN_SCROLL_RESTORE_WAIT_MS + 100)
+        expect(box.writes).toBe(1)
+        expect(watchers.size).toBe(0)
+        expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('a position reached stops watching the content', async () => {
+        const scroll = make()
+        scroll.arrive({ restore: false, hash: '' })
+        box.scrollTop = 1800
+        scroll.leave()
+        key = 2
+        scroll.arrive({ restore: false, hash: '' })
+        scroll.leave()
+
+        key = 1
+        box = container(600)
+        scroll.arrive({ restore: true, hash: '' })
+        expect(watchers.size).toBe(1)
+        box.contentHeight = 3000
+        expect(box.scrollTop).toBe(1800)
+        expect(watchers.size).toBe(0)
+        expect(vi.getTimerCount()).toBe(0)
+    })
+
     // Review fix: the wait for a fragment is cancelled like the wait for a position.
     it('a newer navigation or the user scrolling cancels the wait for a fragment', async () => {
         const scrollIntoView = vi.fn()
@@ -179,6 +246,7 @@ describe('main scroll', () => {
             container: () => box,
             key: () => key,
             scrollToHash: (hash, options) => realScrollToHash(hash, { ...options, root }),
+            watchContent,
         })
 
         scroll.arrive({ restore: false, hash: '#sessions' })
@@ -224,6 +292,19 @@ describe('listenUserScroll', () => {
         stop()
         at('inside').dispatchEvent(new Event('wheel', { bubbles: true }))
         expect(onUser).toHaveBeenCalledTimes(2)
+    })
+
+    // feat-306: dragging the scrollbar starts with a pointerdown on the container itself.
+    it('a pointerdown on the scrollbar is the user scrolling, one on the content is not', () => {
+        const { onUser, stop } = setup()
+        const main = document.querySelector('.app-main')
+        main?.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+        expect(onUser).toHaveBeenCalledTimes(1)
+        at('inside').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+        expect(onUser).toHaveBeenCalledTimes(1)
+        stop()
+        main?.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+        expect(onUser).toHaveBeenCalledTimes(1)
     })
 
     it('a scroll key is the user scrolling, other keys and keys in a field are not', () => {
