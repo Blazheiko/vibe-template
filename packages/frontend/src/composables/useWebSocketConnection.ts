@@ -60,6 +60,12 @@ const isInitialized = ref(false)
  * admin channel subscription) is gone with it, so a confirmation is kept per generation.
  */
 const socketGeneration = ref(0)
+/**
+ * Whether a socket of this session has been open (feat-306, Р10): the header shows "Offline" and
+ * "Reconnecting…" only then. Unlike socketGeneration it goes back to false on a sign-out, so the
+ * first connect after signing in again is not a reconnect.
+ */
+const hasOpenedInSession = ref(false)
 // Mutable array passed to vueuse by reference — mutate before reconnecting so
 // the next WebSocket is constructed with the updated Sec-WebSocket-Protocol value.
 const wsProtocols: string[] = ['', 'app-web']
@@ -172,7 +178,7 @@ const unauthorized = async () => {
         console.error('Error updating WebSocket token:', error)
         if (isUnauthorizedError(data, error.transportCode)) {
             eventBus.emit('unauthorized')
-            websocketClose()
+            stopSocket()
         } else {
             // Retry after 5 seconds
             reconnectTimeout = window.setTimeout(() => {
@@ -239,7 +245,7 @@ const handleWebSocketClose = (socket: WebSocket, event: CloseEvent): void => {
     // Codes 4000-4099: Cannot reconnect
     if (action.kind === 'stop') {
         console.error(`WebSocket closed with code ${event.code}. Reconnection is not allowed.`)
-        websocketClose()
+        stopSocket()
         return
     }
 
@@ -332,6 +338,7 @@ const { status, send, close, open, ws } = useWebSocket(wsUrl, {
     onConnected() {
         console.log('WebSocket connected')
         socketGeneration.value += 1
+        hasOpenedInSession.value = true
         connectionOpened = true
         handshakeFailuresInARow = 0
         isInitialized.value = true
@@ -428,7 +435,11 @@ const retireCurrentSocket = (): void => {
     resetApiResolve()
 }
 
-const websocketClose = () => {
+/**
+ * Stops the socket without ending the session: the header keeps showing "Offline" (a close code
+ * that forbids reconnecting, a lost session the app is about to handle).
+ */
+const stopSocket = (): void => {
     console.log('websocketClose')
 
     // Clear any pending reconnect attempts
@@ -443,6 +454,12 @@ const websocketClose = () => {
 
     // Clear all pending API requests
     resetApiResolve()
+}
+
+/** Closes the socket at the end of the session (a sign-out). */
+const websocketClose = (): void => {
+    stopSocket()
+    hasOpenedInSession.value = false
 }
 
 const resetApiResolve = () => {
@@ -530,6 +547,7 @@ export const useWebSocketConnection = () => {
         isDisconnected,
         isInitialized,
         socketGeneration,
+        hasOpenedInSession,
 
         // Methods
         sendMessage,

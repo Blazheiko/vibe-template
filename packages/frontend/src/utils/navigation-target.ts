@@ -1,3 +1,4 @@
+import { normalizeRoutePath } from '@/utils/route-path'
 import { safeRedirectTarget } from '@/utils/safe-redirect'
 
 /**
@@ -59,11 +60,18 @@ export interface GuardInput {
  */
 export function recoveryGuardTarget({ path, requiresAuth, recovery }: GuardInput): string | null {
     if (!requiresAuth || !recovery) return null
-    return path.replace(/\/+$/, '') === ACCOUNT_PAGE ? null : ACCOUNT_PAGE
+    return normalizeRoutePath(path) === ACCOUNT_PAGE ? null : ACCOUNT_PAGE
 }
 
 /** The pages a signed-in user never goes back to: they only lead on to the application. */
 const SIGN_IN_PAGES: readonly string[] = ['/', '/login', '/register']
+
+/**
+ * Whether a path is a sign-in page, in every spelling the router opens it for (feat-306:
+ * `/Login`, `/login/`): a start with a valid session there goes on, Back never returns there.
+ */
+export const isSignInPage = (path: string): boolean =>
+    SIGN_IN_PAGES.includes(normalizeRoutePath(path))
 
 export type BackTarget =
     { readonly kind: 'back' } | { readonly kind: 'replace'; readonly to: string }
@@ -82,7 +90,7 @@ const pathOf = (address: string): string => address.replace(/[?#].*$/, '')
  */
 export function resolveBackTarget({ back, signedIn }: BackInput): BackTarget {
     const previous = safeRedirectTarget(back)
-    const usable = previous !== null && !(signedIn && SIGN_IN_PAGES.includes(pathOf(previous)))
+    const usable = previous !== null && !(signedIn && isSignInPage(pathOf(previous)))
     if (usable) return { kind: 'back' }
     return { kind: 'replace', to: signedIn ? SIGNED_IN_HOME : '/' }
 }

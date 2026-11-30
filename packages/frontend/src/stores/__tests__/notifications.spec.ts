@@ -516,6 +516,37 @@ describe('notifications store', () => {
         expect(store.next).toBe('27')
     })
 
+    // feat-306: in "unread only" the read ones leave the top, so the first page read again reaches
+    // below the old cursor; the cursor follows it, or "show more" asks for ids already loaded.
+    it('a first page read again that reaches below the cursor moves the cursor down', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        await tick()
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('30'), item('29'), item('28')], next: '28', unreadCount: 6 }),
+        )
+        store.setUnreadOnly(true)
+        await flush()
+        expect(store.next).toBe('28')
+
+        // 30 and 29 were read elsewhere: the first page now goes down to 26.
+        api.list.mockResolvedValue(
+            ok({ items: [item('28'), item('27'), item('26')], next: '26', unreadCount: 4 }),
+        )
+        useEventBus().emit('notifications_changed', {})
+        await tick()
+
+        expect(store.items.map((n) => n.id)).toEqual(['28', '27', '26'])
+        expect(store.next).toBe('26')
+
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('25'), item('24')], next: null, unreadCount: 4 }),
+        )
+        await store.loadMore()
+        expect(api.list).toHaveBeenLastCalledWith({ unread: true, before: '26', limit: 20 })
+        expect(store.items.map((n) => n.id)).toEqual(['28', '27', '26', '25', '24'])
+    })
+
     it('a first page read again that is the whole list replaces it and its cursor', async () => {
         const store = useNotificationsStore()
         store.openList('page')

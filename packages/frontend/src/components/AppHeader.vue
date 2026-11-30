@@ -18,7 +18,6 @@ const route = useRoute()
 const { t } = useI18n()
 
 const signedIn = computed(() => props.model.variant !== 'public')
-const home = computed(() => (signedIn.value ? SIGNED_IN_HOME : '/'))
 
 // vue-router keeps the previous entry of the tab in history.state: read again on every route.
 const previousEntry = ref<unknown>(null)
@@ -47,10 +46,10 @@ const exitAdmin = () => {
     void router.push(SIGNED_IN_HOME)
 }
 
-const { statusWebSocket, socketGeneration } = useWebSocketConnection()
+const { statusWebSocket, hasOpenedInSession } = useWebSocketConnection()
 const indicator = computed(() =>
     props.model.connection
-        ? connectionIndicator(statusWebSocket.value, socketGeneration.value > 0)
+        ? connectionIndicator(statusWebSocket.value, hasOpenedInSession.value)
         : null,
 )
 const indicatorText = computed(() =>
@@ -91,7 +90,7 @@ const indicatorText = computed(() =>
                     <UiIcon name="chevron-left" :size="20" />
                     <span class="header-button__text">{{ t('header.exitAdmin') }}</span>
                 </button>
-                <RouterLink :to="home" class="brand" :aria-label="t('header.home')">
+                <RouterLink :to="model.home" class="brand" :aria-label="t('header.home')">
                     <img src="/favicon.svg" alt="" width="28" height="28" />
                 </RouterLink>
                 <span v-if="model.variant === 'admin'" class="header-title">

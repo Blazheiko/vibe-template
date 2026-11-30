@@ -10,7 +10,11 @@ import AppHeader from '../AppHeader.vue'
 
 const router = { push: vi.fn(), back: vi.fn(), replace: vi.fn() }
 const route = reactive({ fullPath: '/support', path: '/support' })
-const socket = { statusWebSocket: ref('OPEN'), socketGeneration: ref(0) }
+const socket = {
+    statusWebSocket: ref('OPEN'),
+    socketGeneration: ref(0),
+    hasOpenedInSession: ref(false),
+}
 
 vi.mock('vue-router', () => ({
     useRouter: () => router,
@@ -41,6 +45,7 @@ beforeEach(() => {
     vi.clearAllMocks()
     socket.statusWebSocket.value = 'OPEN'
     socket.socketGeneration.value = 0
+    socket.hasOpenedInSession.value = false
 })
 afterEach(() => {
     window.history.replaceState(null, '')
@@ -114,6 +119,19 @@ describe('AppHeader and the dashboard', () => {
     })
 })
 
+// feat-306 (US 25): a recovery session can open only the account page.
+describe('AppHeader in a recovery session', () => {
+    it('the logo leads to the account page and there is no Back', () => {
+        const wrapper = mountHeader(model({ recovery: true }))
+        expect(wrapper.find('.brand').attributes('href')).toBe('/account')
+        expect(wrapper.find('[data-testid="header-back"]').exists()).toBe(false)
+    })
+
+    it('outside it the logo leads to the dashboard', () => {
+        expect(mountHeader(model()).find('.brand').attributes('href')).toBe('/dashboard')
+    })
+})
+
 describe('AppHeader connection status (Р10)', () => {
     const pill = (wrapper: ReturnType<typeof mountHeader>) =>
         wrapper.find('[data-testid="connection-status"]')
@@ -122,14 +140,14 @@ describe('AppHeader connection status (Р10)', () => {
         socket.statusWebSocket.value = 'CLOSED'
         const wrapper = mountHeader(model())
         expect(pill(wrapper).exists()).toBe(false)
-        socket.socketGeneration.value = 1
+        socket.hasOpenedInSession.value = true
         socket.statusWebSocket.value = 'OPEN'
         await wrapper.vm.$nextTick()
         expect(pill(wrapper).exists()).toBe(false)
     })
 
     it('after the first open: Offline, then Reconnecting…', async () => {
-        socket.socketGeneration.value = 1
+        socket.hasOpenedInSession.value = true
         socket.statusWebSocket.value = 'CLOSED'
         const wrapper = mountHeader(model())
         expect(pill(wrapper).text()).toBe('Offline')
@@ -139,8 +157,16 @@ describe('AppHeader connection status (Р10)', () => {
     })
 
     it('never in a recovery session', () => {
-        socket.socketGeneration.value = 1
+        socket.hasOpenedInSession.value = true
         socket.statusWebSocket.value = 'CLOSED'
         expect(pill(mountHeader(model({ recovery: true }))).exists()).toBe(false)
+    })
+    // feat-306: socketGeneration counts sockets since the page loaded; after a sign-out and a
+    // sign-in the first connect of the new session is not a reconnect.
+    it('nothing while the first socket of a new session connects', () => {
+        socket.socketGeneration.value = 3
+        socket.hasOpenedInSession.value = false
+        socket.statusWebSocket.value = 'CONNECTING'
+        expect(pill(mountHeader(model())).exists()).toBe(false)
     })
 })

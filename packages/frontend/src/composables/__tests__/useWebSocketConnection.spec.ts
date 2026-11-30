@@ -467,3 +467,35 @@ describe('useWebSocketConnection: ready signal', () => {
         useEventBus().off('ws_ready', ready)
     })
 })
+
+// feat-306 (Р10): the header shows "Offline"/"Reconnecting…" only for a session whose socket has
+// been open. socketGeneration never goes back (useAdminChannel relies on it), so the header reads
+// hasOpenedInSession: a sign-out ends the session, a stop for a 4000-4099 code does not.
+describe('useWebSocketConnection: hasOpenedInSession', () => {
+    it('is false until the socket opens, and false again after a sign-out', async () => {
+        const { websocketOpen, websocketClose, hasOpenedInSession, socketGeneration } = await load()
+        expect(hasOpenedInSession.value).toBe(false)
+        await websocketOpen(URL, 'token-1')
+        expect(hasOpenedInSession.value).toBe(false)
+        connect(currentSocket())
+        expect(hasOpenedInSession.value).toBe(true)
+
+        websocketClose()
+        expect(hasOpenedInSession.value).toBe(false)
+        expect(socketGeneration.value).toBe(1)
+
+        // Signed in again: connecting is not a reconnect.
+        await websocketOpen(URL, 'token-2')
+        expect(hasOpenedInSession.value).toBe(false)
+    })
+
+    it('stays true after a close with a code that forbids reconnecting', async () => {
+        const { websocketOpen, hasOpenedInSession } = await load()
+        await websocketOpen(URL, 'token-1')
+        const socket = currentSocket()
+        connect(socket)
+
+        options().onDisconnected(socket, closeEvent(4000))
+        expect(hasOpenedInSession.value).toBe(true)
+    })
+})

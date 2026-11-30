@@ -216,3 +216,25 @@ describe('SupportView: the page', () => {
         expect(empty.get('button').text()).toBe('Start support chat')
     })
 })
+
+// feat-306: a message typed while the history loads would be replaced by the history's answer.
+describe('SupportView: while the history loads', () => {
+    it('the input and the send button wait for the history', async () => {
+        let answer!: (value: unknown) => void
+        supportApi.getChatHistory.mockReturnValue(
+            new Promise((resolve) => {
+                answer = resolve
+            }),
+        )
+        const wrapper = mountView()
+        await flushPromises()
+        expect(wrapper.find('[data-testid="support-loading"]').exists()).toBe(true)
+        expect(textarea(wrapper).attributes('disabled')).toBeDefined()
+        await textarea(wrapper).setValue('Hello')
+        expect(wrapper.get('button.support-send-btn').attributes('disabled')).toBeDefined()
+
+        answer({ messages: [GREETING], hasMore: false })
+        await flushPromises()
+        expect(textarea(wrapper).attributes('disabled')).toBeUndefined()
+    })
+})

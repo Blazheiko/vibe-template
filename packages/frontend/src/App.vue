@@ -2,8 +2,8 @@
 // Главный компонент приложения
 import { onMounted, ref, computed, onBeforeUnmount, watch, defineAsyncComponent } from 'vue'
 import { takePostSignInTarget } from '@/utils/post-sign-in-target'
-import { isPublicAddress } from '@/utils/route-path'
-import { resolveSignedInTarget } from '@/utils/navigation-target'
+import { isPublicAddress, normalizeRoutePath } from '@/utils/route-path'
+import { isSignInPage, resolveSignedInTarget } from '@/utils/navigation-target'
 import { useI18n } from 'vue-i18n'
 import { usePushStore } from '@/stores/push'
 import { useStateStore } from '@/stores/state'
@@ -170,7 +170,7 @@ const initializeApp = async () => {
                     recovery: true,
                     kind: 'start',
                 })
-                if (routePath !== target) void router.push(target)
+                if (normalizeRoutePath(routePath) !== target) void router.push(target)
                 return null
             }
             if (!data.wsUrl || !data.wsToken) return null
@@ -184,7 +184,7 @@ const initializeApp = async () => {
 
             // console.log(`Data in initialization: route - ${String(routeName)}, path - ${routePath}`)
 
-            if (routePath === '/' || routePath === '/login' || routePath === '/register') {
+            if (isSignInPage(routePath)) {
                 // Р13: a start with a valid session on a sign-in page, the return of an OAuth
                 // sign-in (`/?oauth=success`) included: a safe `?redirect=`, then the target kept
                 // in the tab across the OAuth round trip (feat-154), then the dashboard. This is

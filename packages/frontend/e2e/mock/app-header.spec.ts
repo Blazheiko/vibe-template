@@ -152,6 +152,9 @@ test.describe('header variants', () => {
         await expect(page.getByTestId('notification-bell')).toHaveCount(0)
         await expect(header(page).locator('.main-nav')).toHaveCount(0)
         await expect(page.getByTestId('connection-status')).toHaveCount(0)
+        // feat-306: the account page is the only one it may open: no Back, the logo leads there.
+        await expect(page.getByTestId('header-back')).toHaveCount(0)
+        await expect(header(page).locator('.brand')).toHaveAttribute('href', '/account')
     })
 })
 

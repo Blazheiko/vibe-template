@@ -10,7 +10,7 @@ import { useStateStore } from '@/stores/state'
 import MenuButton from '../MenuButton.vue'
 
 const router = { push: vi.fn() }
-const route = reactive({ path: '/support' })
+const route = reactive<{ path: string; name?: string }>({ path: '/support', name: 'Support' })
 vi.mock('vue-router', () => ({ useRouter: () => router, useRoute: () => route }))
 vi.mock('@/composables/useSessionLifecycle', () => ({
     useSessionLifecycle: () => ({ logout: vi.fn() }),
@@ -69,6 +69,7 @@ describe('MenuButton navigation', () => {
     beforeEach(() => {
         router.push.mockClear()
         route.path = '/support'
+        route.name = 'Support'
     })
 
     const open = async (dashboard: boolean, locale: 'en' | 'uk' | 'pl' = 'en') => {
@@ -126,7 +127,9 @@ describe('MenuButton navigation', () => {
         const elsewhere = await open(true)
         expect(navigationItems(elsewhere)[0]?.attributes('aria-current')).toBeUndefined()
 
-        route.path = '/dashboard'
+        // feat-306: by the route, not the spelling of the address (/Dashboard/ is the same page).
+        route.path = '/Dashboard/'
+        route.name = 'Dashboard'
         const onDashboard = await open(true)
         expect(navigationItems(onDashboard)[0]?.attributes('aria-current')).toBe('page')
     })

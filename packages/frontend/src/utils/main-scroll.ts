@@ -1,14 +1,15 @@
 // feat-293 (Р1): the page scrolls in `.app-main`, not in the window, so the router's own
 // scrollBehavior cannot keep the position. A new page starts at the top (or at its fragment);
 // Back and Forward bring back the position of that history entry. A page that loads its data
-// after it mounts is not tall enough at first: the position is tried again until it fits, for at
-// most MAIN_SCROLL_RESTORE_WAIT_MS; a newer navigation or the user scrolling stops the wait, and
-// the same holds for the wait for a fragment.
+// after it mounts is not tall enough at first: the position is tried again each time the content
+// changes size until it fits, for at most MAIN_SCROLL_RESTORE_WAIT_MS (feat-306: no polling, so a
+// page that got shorter costs nothing while it waits); a newer navigation or the user scrolling
+// stops the wait, and the same holds for the wait for a fragment.
 
+import { isNavigationFailure, NavigationFailureType } from 'vue-router'
 import type { ScrollToHashOptions } from './scroll-to-hash'
 
 export const MAIN_SCROLL_RESTORE_WAIT_MS = 3000
-const POLL_MS = 50
 
 interface ScrollBox {
     scrollTop: number
@@ -20,6 +21,8 @@ export interface MainScrollOptions {
     /** The key of the current history entry (vue-router's `history.state.position`). */
     key: () => number | null
     scrollToHash: (hash: string, options: Pick<ScrollToHashOptions, 'cancelled'>) => unknown
+    /** Calls back when the content of the container changes size; returns the stop function. */
+    watchContent: (callback: () => void) => () => void
 }
 
 export interface MainScroll {
@@ -36,17 +39,27 @@ export function createMainScroll(options: MainScrollOptions): MainScroll {
     // The entry shown now. On Back, history.state is the target's already when guards run.
     let current: number | null = null
     let generation = 0
+    // The wait for a position: stops watching the content and the time limit.
+    let stopWaiting: (() => void) | null = null
+    const endWait = (): void => {
+        stopWaiting?.()
+        stopWaiting = null
+    }
 
-    const restore = (box: ScrollBox, top: number, mine: number): void => {
-        const started = Date.now()
-        const attempt = (): void => {
-            if (mine !== generation) return
+    const restore = (box: ScrollBox, top: number): void => {
+        const attempt = (): boolean => {
             box.scrollTop = top
-            if (Math.abs(box.scrollTop - top) <= 1) return
-            if (Date.now() - started >= MAIN_SCROLL_RESTORE_WAIT_MS) return
-            setTimeout(attempt, POLL_MS)
+            return Math.abs(box.scrollTop - top) <= 1
         }
-        attempt()
+        if (attempt()) return
+        const unwatch = options.watchContent(() => {
+            if (attempt()) endWait()
+        })
+        const timer = setTimeout(endWait, MAIN_SCROLL_RESTORE_WAIT_MS)
+        stopWaiting = () => {
+            unwatch()
+            clearTimeout(timer)
+        }
     }
 
     return {
@@ -56,11 +69,12 @@ export function createMainScroll(options: MainScrollOptions): MainScroll {
         },
         arrive({ restore: back, hash }) {
             generation += 1
+            endWait()
             current = options.key()
             const box = options.container()
             const saved = back && current !== null ? positions.get(current) : undefined
             if (saved !== undefined && box !== null) {
-                restore(box, saved, generation)
+                restore(box, saved)
                 return
             }
             if (box !== null) box.scrollTop = 0
@@ -71,6 +85,7 @@ export function createMainScroll(options: MainScrollOptions): MainScroll {
         },
         interrupt() {
             generation += 1
+            endWait()
         },
     }
 }
@@ -80,17 +95,20 @@ export function createMainScroll(options: MainScrollOptions): MainScroll {
  * The returned function, called in `afterEach` for every navigation, tells whether the one that
  * completed is that Back/Forward itself. A guard that redirects it starts another navigation
  * (`redirectedFrom` set, another address): that page opens at the top. Either way the popstate is
- * forgotten.
+ * forgotten, except by a navigation it cancelled.
  */
 export function backForwardTracker(
     history: { listen: (callback: (to: string) => void) => unknown },
     resolve: (to: string) => { fullPath: string },
-): (to: { fullPath: string; redirectedFrom?: unknown }) => boolean {
+): (to: { fullPath: string; redirectedFrom?: unknown }, failure?: unknown) => boolean {
     let popped: string | null = null
     history.listen((to) => {
         popped = resolve(to).fullPath
     })
-    return (to) => {
+    return (to, failure) => {
+        // feat-306: a Back while a push is still in its guards cancels that push, and the router
+        // reports the cancelled push to afterEach after the popstate: the Back is still pending.
+        if (isNavigationFailure(failure, NavigationFailureType.cancelled)) return false
         const hit = popped !== null && to.redirectedFrom === undefined && to.fullPath === popped
         popped = null
         return hit
@@ -105,8 +123,9 @@ const isEditable = (target: EventTarget | null): boolean =>
     (target.isContentEditable || target.closest('input, textarea, select') !== null)
 
 /**
- * Calls `onUser` when the user starts scrolling the container: a wheel or a touch inside it, or a
- * scroll key outside a text field. Returns the function that stops listening.
+ * Calls `onUser` when the user starts scrolling the container: a wheel or a touch inside it, a
+ * pointerdown on the container itself (its scrollbar: feat-306), or a scroll key outside a text
+ * field. Returns the function that stops listening.
  */
 export function listenUserScroll(
     target: Pick<Document, 'addEventListener' | 'removeEventListener'>,
@@ -117,16 +136,23 @@ export function listenUserScroll(
         const box = container()
         if (box !== null && event.target instanceof Node && box.contains(event.target)) onUser()
     }
+    // A press on the content is a click; on the container itself it grabs the scrollbar.
+    const scrollbar = (event: Event): void => {
+        const box = container()
+        if (box !== null && event.target === box) onUser()
+    }
     const key = (event: KeyboardEvent): void => {
         if (SCROLL_KEYS.has(event.key) && !isEditable(event.target)) onUser()
     }
     const passive = { capture: true, passive: true }
     target.addEventListener('wheel', pointer, passive)
     target.addEventListener('touchstart', pointer, passive)
+    target.addEventListener('pointerdown', scrollbar, passive)
     target.addEventListener('keydown', key, { capture: true })
     return () => {
         target.removeEventListener('wheel', pointer, passive)
         target.removeEventListener('touchstart', pointer, passive)
+        target.removeEventListener('pointerdown', scrollbar, passive)
         target.removeEventListener('keydown', key, { capture: true })
     }
 }
