@@ -1,0 +1,50 @@
+/* feat-298 (Р9, story 58): the look of a form control — UiInput and the <select> of UiSelect.
+   A neutral surface and a thin border; the focus is drawn in the accent (border + ring). */
+.ui-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-0);
+    color: var(--text-primary);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-base);
+    transition:
+        border-color var(--duration-fast) var(--ease-standard),
+        box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.ui-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+}
+
+.ui-input:hover:not(:disabled, :focus) {
+    border-color: var(--text-secondary);
+}
+
+.ui-input:focus {
+    outline: none;
+    border-color: var(--focus-ring);
+    box-shadow:
+        0 0 0 1px var(--focus-ring),
+        0 0 0 4px var(--accent-light);
+}
+
+.ui-input[aria-invalid='true'] {
+    border-color: var(--danger-color);
+}
+
+.ui-input[aria-invalid='true']:focus {
+    box-shadow:
+        0 0 0 1px var(--danger-color),
+        0 0 0 4px var(--danger-bg);
+}
+
+.ui-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
