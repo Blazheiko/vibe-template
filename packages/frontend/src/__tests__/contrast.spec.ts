@@ -42,6 +42,8 @@ const PAIRS: readonly Pair[] = [
     ...SURFACES.map((bg): Pair => ({ fg: '--focus-ring', bg, min: 3, role: 'focus ring' })),
     { fg: '--text-primary', bg: '--surface-2', min: 4.5, role: 'hovered control' },
     { fg: '--text-secondary', bg: '--surface-2', min: 4.5, role: 'hovered control, secondary' },
+    // Review fix (feat-299): error text (field errors, form errors) on every surface.
+    ...SURFACES.map((bg): Pair => ({ fg: '--danger-text', bg, min: 4.5, role: 'error text' })),
 ]
 
 const cases = (['light', 'dark'] as const).flatMap((mode) =>
@@ -134,6 +136,20 @@ describe('hover keeps the contrast (Р15)', () => {
                 .filter(({ selector }) =>
                     selector.split(',').some((part) => !part.includes('.dark-theme')),
                 )
+                .map(({ selector }) => `${path.slice(SRC.length)}: ${selector}`),
+        )
+        expect(offenders).toEqual([])
+    })
+})
+
+describe('error text uses --danger-text (Р15)', () => {
+    // Review fix (feat-299): dark mode had literal reds instead of a dark --danger-text.
+    it('no dark-mode rule sets an error colour of its own', () => {
+        const offenders = styleFiles(SRC).flatMap((path) =>
+            rules(cssOf(path))
+                .filter(({ selector }) => selector.includes('.dark-theme'))
+                .filter(({ selector }) => /error|has-error/.test(selector))
+                .filter(({ body }) => /(^|[\s;])color\s*:\s*#/.test(body))
                 .map(({ selector }) => `${path.slice(SRC.length)}: ${selector}`),
         )
         expect(offenders).toEqual([])

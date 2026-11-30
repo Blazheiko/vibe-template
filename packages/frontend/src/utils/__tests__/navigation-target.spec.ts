@@ -43,32 +43,38 @@ describe('resolveSignedInTarget', () => {
         ).toBe('/dashboard')
     })
 
-    it.each(['start', 'oauth'] as const)(
-        '%s: ?redirect=, then the stored OAuth target, then the dashboard',
-        (kind) => {
-            expect(
-                resolveSignedInTarget({
-                    ...none,
-                    redirectQuery: '/support',
-                    storedOAuthTarget: '/notifications',
-                    kind,
-                }),
-            ).toBe('/support')
-            expect(
-                resolveSignedInTarget({
-                    ...none,
-                    redirectQuery: '//evil.example',
-                    storedOAuthTarget: '/notifications',
-                    kind,
-                }),
-            ).toBe('/notifications')
-            expect(resolveSignedInTarget({ ...none, kind })).toBe('/dashboard')
-        },
-    )
+    // Review fix: a start with a session on a sign-in page and an OAuth return are one kind.
+    it('a start (an OAuth return too): ?redirect=, the stored OAuth target, the dashboard', () => {
+        const kind = 'start'
+        expect(
+            resolveSignedInTarget({
+                ...none,
+                redirectQuery: '/support',
+                storedOAuthTarget: '/notifications',
+                kind,
+            }),
+        ).toBe('/support')
+        expect(
+            resolveSignedInTarget({
+                ...none,
+                redirectQuery: '//evil.example',
+                storedOAuthTarget: '/notifications',
+                kind,
+            }),
+        ).toBe('/notifications')
+        expect(resolveSignedInTarget({ ...none, kind })).toBe('/dashboard')
+        expect(() =>
+            resolveSignedInTarget({
+                ...none,
+                // @ts-expect-error -- 'oauth' is no kind of its own any more
+                kind: 'oauth',
+            }),
+        ).not.toThrow()
+    })
 
     it('the stored target is checked again: an unsafe one is not followed', () => {
         expect(
-            resolveSignedInTarget({ ...none, storedOAuthTarget: '//evil.example', kind: 'oauth' }),
+            resolveSignedInTarget({ ...none, storedOAuthTarget: '//evil.example', kind: 'start' }),
         ).toBe('/dashboard')
     })
 
@@ -79,7 +85,7 @@ describe('resolveSignedInTarget', () => {
         expect(resolveSignedInTarget({ ...none, kind: 'link' })).toBe('/dashboard')
     })
 
-    it.each(['form', 'start', 'oauth', 'link'] as const)(
+    it.each(['form', 'start', 'link'] as const)(
         'a recovery session (%s) ends on the account page whatever ?redirect= says',
         (kind) => {
             expect(

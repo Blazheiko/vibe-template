@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 // The source, not the `shared/product` package: a Vite config is loaded before Vite applies the
 // `shared-source` condition, so the package name would resolve to shared/dist and keep the values
@@ -6,7 +7,7 @@ import type { Plugin } from 'vite'
 // without rebuilding `shared` (feat-193). ESLint forbids `shared/*` in Vite configs.
 import { PRODUCT, type ProductInfo } from '../shared/src/product/index'
 import { DEFAULT_COLOR_THEME } from '../shared/src/enums/preferences'
-import { readPalettes } from './vite.palette'
+import { readPalettes, STYLES_CSS_URL } from './vite.palette'
 import { THEME_BOOT_FILE } from './vite.theme-boot'
 
 /**
@@ -30,14 +31,20 @@ export interface DefaultTheme {
     readonly background: string
 }
 
+// Read once: the dev server renders index.html for every page load. Its watcher drops it when
+// styles.css changes (productBranding).
+let cachedTheme: DefaultTheme | null = null
+
 export function defaultTheme(): DefaultTheme {
+    if (cachedTheme !== null) return cachedTheme
     const palette = readPalettes().light[DEFAULT_COLOR_THEME]
-    return {
+    cachedTheme = {
         name: DEFAULT_COLOR_THEME,
         accent: palette['--accent-color'],
         accentDeep: palette['--accent-hover'],
         background: palette['--bg-primary'],
     }
+    return cachedTheme
 }
 
 const escapeHtml = (value: string): string =>
@@ -165,6 +172,11 @@ export const productBranding = (): Plugin => ({
         handler: (html) => renderProductHtml(html),
     },
     configureServer(server) {
+        // Here, not at the top: under jsdom (tests that import this file) the URL is no file URL.
+        const styles = fileURLToPath(STYLES_CSS_URL)
+        server.watcher.on('change', (file) => {
+            if (file === styles) cachedTheme = null
+        })
         server.middlewares.use((req, res, next) => {
             const path = new URL(req.url ?? '/', 'http://localhost').pathname
             const file = GENERATED.get(path.slice(1))

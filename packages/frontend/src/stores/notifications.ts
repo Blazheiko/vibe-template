@@ -40,21 +40,30 @@ const maxId = (items: readonly NotificationItem[]): string | null => {
 
 /**
  * feat-293 (Р1): the first page read again over a list already loaded. The new ones go on top,
- * the known ones take their new state, and the loaded tail with its cursor stays, so a page
- * returned to keeps its position. A first page that shares nothing with the list (a gap, or the
- * list is empty) cannot be joined: null, the caller replaces the list.
+ * the known ones take their new state, and the loaded tail below the range the first page covers
+ * stays with its cursor, so a page returned to keeps its position. Within that range the first
+ * page is the truth: a loaded item it no longer has (deleted, or read while only the unread are
+ * listed) is dropped; so is a read one of the tail when only the unread are listed. A first page
+ * that is the whole list (no `next`), or that shares nothing with the list (a gap, or the list is
+ * empty), cannot be joined: null, the caller replaces the list.
  */
 const mergeHead = (
     loadedItems: readonly NotificationItem[],
-    firstPage: readonly NotificationItem[],
+    firstPage: { items: readonly NotificationItem[]; next: EntityId | null },
+    unreadOnly: boolean,
 ): NotificationItem[] | null => {
+    if (firstPage.next === null) return null
     const known = new Set(loadedItems.map((item) => item.id))
-    if (!firstPage.some((item) => known.has(item.id))) return null
-    const fresh = new Map(firstPage.map((item) => [item.id, item]))
-    return [
-        ...firstPage.filter((item) => !known.has(item.id)),
-        ...loadedItems.map((item) => fresh.get(item.id) ?? item),
-    ]
+    if (!firstPage.items.some((item) => known.has(item.id))) return null
+    // Ids grow with time and a page is newest first, so the range is everything from its oldest.
+    // Not empty: it shares an id with the list.
+    const floor = firstPage.items
+        .map((item) => BigInt(item.id))
+        .reduce((low, id) => (id < low ? id : low))
+    const tail = loadedItems.filter(
+        (item) => BigInt(item.id) < floor && !(unreadOnly && item.readAt !== null),
+    )
+    return [...firstPage.items, ...tail]
 }
 
 export const useNotificationsStore = defineStore('notifications', () => {
@@ -114,7 +123,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
         applyCount(mine, data.unreadCount)
         if (mine.seq <= pageSeq) return
         pageSeq = mine.seq
-        const merged = loaded.value ? mergeHead(items.value, data.items) : null
+        const merged = loaded.value ? mergeHead(items.value, data, unreadOnly.value) : null
         if (merged === null) {
             items.value = data.items
             next.value = data.next

@@ -15,10 +15,10 @@ const ACCOUNT_PAGE = '/account'
 
 /**
  * How the session came to be: a form sign-in (`form`), a start with a valid session on a sign-in
- * page (`start`), the return of an OAuth sign-in (`oauth`) or the confirmation of an OAuth link
- * (`link`).
+ * page, the return of an OAuth sign-in (`/?oauth=success`) included (`start`), or the
+ * confirmation of an OAuth link (`link`).
  */
-export type SignInKind = 'form' | 'start' | 'oauth' | 'link'
+export type SignInKind = 'form' | 'start' | 'link'
 
 export interface SignedInInput {
     /** `route.query.redirect`: whoever builds the link controls it. */
@@ -31,9 +31,9 @@ export interface SignedInInput {
 
 /**
  * Р13: where a sign-in ends. A recovery session opens its account page. A form sign-in goes to a
- * safe `?redirect=` (the OAuth target of an unfinished sign-in is not its own); a start or an
- * OAuth return to a safe `?redirect=`, then the kept OAuth target; an OAuth link confirmation to
- * the kept target. Otherwise the dashboard.
+ * safe `?redirect=` (the OAuth target of an unfinished sign-in is not its own); a start (an
+ * OAuth return included) to a safe `?redirect=`, then the kept OAuth target; an OAuth link
+ * confirmation to the kept target. Otherwise the dashboard.
  */
 export function resolveSignedInTarget({
     redirectQuery,
