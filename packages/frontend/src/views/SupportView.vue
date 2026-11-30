@@ -1,15 +1,27 @@
 <script setup lang="ts">
 // feat-287: the logic of the conversation is useSupportChat; this is its markup.
+// feat-300 (story 61): the page header, the conversation in a card, skeleton messages while the
+// history loads and an empty state. The route has `meta.ownScroll` (Р1): the page fills
+// `.app-main` and only the messages scroll, so the input stays in the window.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { supportContracts } from 'shared/contracts'
 import { contractUrl } from '@/utils/api-client'
 import { SUPPORT_MESSAGE_MAX_LENGTH } from 'shared/limits'
 import { useSupportChat } from '@/composables/useSupportChat'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiEmptyState from '@/components/ui/UiEmptyState.vue'
+import UiIcon from '@/components/ui/UiIcon.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 
-const props = defineProps<{
-    embedded?: boolean
-}>()
+/** The shapes of the skeleton conversation: who speaks, how wide and how tall the bubble is. */
+const SKELETON_MESSAGES = [
+    { role: 'assistant', width: '55%', height: '3.5rem' },
+    { role: 'user', width: '38%', height: '2.5rem' },
+    { role: 'assistant', width: '68%', height: '5rem' },
+    { role: 'user', width: '30%', height: '2.5rem' },
+] as const
 
 const { t } = useI18n()
 const chatContainer = ref<HTMLElement | null>(null)
@@ -39,272 +51,184 @@ function hideOnError(e: Event): void {
 </script>
 
 <template>
-    <div class="support-view" :class="{ 'is-embedded': props.embedded }">
-        <div class="tool-header">
-            <div class="tool-header-copy">
-                <span class="tool-header-title">{{ t('support.title') }}</span>
-                <span class="tool-header-subtitle">{{ t('support.subtitle') }}</span>
-            </div>
-            <div class="tool-header-actions">
-                <button
-                    class="toolbar-btn toolbar-btn--danger"
+    <div class="support-view">
+        <UiPageHeader
+            class="support-header"
+            :title="t('support.title')"
+            :subtitle="t('support.subtitle')"
+        >
+            <template #actions>
+                <UiButton
+                    size="sm"
+                    class="support-clear"
                     :title="t('support.clearHistory')"
                     @click="clearHistory"
                 >
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                        <path
-                            d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                    <UiIcon name="trash" :size="16" />
+                    <span>{{ t('support.clearHistory') }}</span>
+                </UiButton>
+            </template>
+        </UiPageHeader>
+
+        <section class="support-panel">
+            <div ref="chatContainer" class="support-messages">
+                <div
+                    v-if="store.isLoadingHistory"
+                    class="support-skeleton"
+                    role="status"
+                    aria-busy="true"
+                    data-testid="support-loading"
+                >
+                    <span class="visually-hidden">{{ t('support.loadingHistory') }}</span>
+                    <div
+                        v-for="(bubble, index) in SKELETON_MESSAGES"
+                        :key="index"
+                        class="skeleton-message"
+                        :class="bubble.role"
+                    >
+                        <UiSkeleton
+                            shape="block"
+                            class="skeleton-bubble"
+                            :width="bubble.width"
+                            :height="bubble.height"
                         />
-                    </svg>
-                </button>
-            </div>
-        </div>
-
-        <div class="support-body">
-            <section class="support-panel">
-                <div ref="chatContainer" class="support-messages">
-                    <div v-if="store.isLoadingHistory" class="support-state">
-                        <p>{{ t('support.loadingHistory') }}</p>
                     </div>
+                </div>
 
-                    <div v-else-if="isEmptyState" class="support-state support-state--empty">
-                        <div class="support-empty-card">
-                            <div class="support-empty-icon">
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    width="28"
-                                    height="28"
-                                    fill="currentColor"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="M12 2C6.48 2 2 5.58 2 10c0 2.38 1.27 4.54 3.3 6.02L4 21l4.45-2.09c1.12.35 2.31.54 3.55.54 5.52 0 10-3.58 10-8S17.52 2 12 2zm1 12h-2v-2h2v2zm0-4h-2V6h2v4z"
-                                    />
-                                </svg>
-                            </div>
-                            <h3>{{ t('support.emptyTitle') }}</h3>
-                            <p>{{ t('support.emptyDescription') }}</p>
-                            <button
-                                class="support-start-btn support-start-btn--large"
+                <div v-else-if="isEmptyState" class="support-state">
+                    <UiEmptyState
+                        :title="t('support.emptyTitle')"
+                        :description="t('support.emptyDescription')"
+                        data-testid="support-empty"
+                    >
+                        <template #icon><UiIcon name="message-circle" :size="28" /></template>
+                        <template #actions>
+                            <UiButton
+                                variant="primary"
+                                size="lg"
+                                class="support-start-btn"
                                 :disabled="isOpeningChat"
                                 @click="openChat"
                             >
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    width="18"
-                                    height="18"
-                                    fill="currentColor"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3z"
-                                    />
-                                    <path
-                                        d="M19 11h-2a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"
-                                    />
-                                </svg>
+                                <UiIcon name="message-circle" :size="18" />
                                 <span>{{
                                     isOpeningChat ? t('support.opening') : t('support.start')
                                 }}</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <template v-else>
-                        <div v-if="store.hasMoreHistory" class="support-earlier">
-                            <button
-                                type="button"
-                                class="support-earlier-button"
-                                :disabled="store.isLoadingEarlier"
-                                @click="showEarlier"
-                            >
-                                {{
-                                    store.isLoadingEarlier
-                                        ? t('support.loadingEarlier')
-                                        : t('support.loadEarlier')
-                                }}
-                            </button>
-                        </div>
-                        <div
-                            v-for="msg in displayMessages"
-                            :key="msg.id"
-                            class="support-message"
-                            :class="msg.role"
-                        >
-                            <div class="message-bubble">
-                                <p class="message-text">{{ messageText(msg.content) }}</p>
-                                <div
-                                    v-if="msg.screenshots && msg.screenshots.length > 0"
-                                    class="message-screenshots"
-                                >
-                                    <img
-                                        v-for="articleId in msg.screenshots"
-                                        :key="articleId"
-                                        :src="
-                                            contractUrl(supportContracts.screenshot, {
-                                                params: { articleId },
-                                            })
-                                        "
-                                        class="message-screenshot"
-                                        alt="Screenshot"
-                                        @error="hideOnError"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        <div v-if="isStreaming" class="support-message assistant">
-                            <div class="message-bubble">
-                                <p class="message-text">
-                                    {{ streamingText }}<span class="cursor">|</span>
-                                </p>
-                            </div>
-                        </div>
-
-                        <div v-if="isSending && !isStreaming" class="support-message assistant">
-                            <div class="message-bubble typing-indicator">
-                                <span /><span /><span />
-                            </div>
-                        </div>
-                    </template>
+                            </UiButton>
+                        </template>
+                    </UiEmptyState>
                 </div>
 
-                <div v-if="store.error" class="support-error">{{ store.error }}</div>
-
-                <div v-if="!isEmptyState" class="support-input-shell">
-                    <div class="support-input-area">
-                        <textarea
-                            v-model="textInput"
-                            class="support-input"
-                            :placeholder="t('support.inputPlaceholder')"
-                            rows="1"
-                            :maxlength="SUPPORT_MESSAGE_MAX_LENGTH"
-                            :disabled="isSending"
-                            @keydown="handleKeydown"
-                        />
-                        <button
-                            class="support-send-btn"
-                            type="button"
-                            :aria-label="t('support.send')"
-                            :disabled="isSending || !textInput.trim()"
-                            @click="sendMessage()"
+                <template v-else>
+                    <div v-if="store.hasMoreHistory" class="support-earlier">
+                        <UiButton
+                            variant="ghost"
+                            size="sm"
+                            :disabled="store.isLoadingEarlier"
+                            @click="showEarlier"
                         >
-                            <svg
-                                viewBox="0 0 24 24"
-                                width="18"
-                                height="18"
-                                fill="currentColor"
-                                aria-hidden="true"
-                            >
-                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
-                            </svg>
-                        </button>
+                            {{
+                                store.isLoadingEarlier
+                                    ? t('support.loadingEarlier')
+                                    : t('support.loadEarlier')
+                            }}
+                        </UiButton>
                     </div>
                     <div
-                        v-if="textInput.length >= SUPPORT_MESSAGE_MAX_LENGTH * 0.8"
-                        class="support-counter"
-                        :class="{ full: textInput.length >= SUPPORT_MESSAGE_MAX_LENGTH }"
+                        v-for="msg in displayMessages"
+                        :key="msg.id"
+                        class="support-message"
+                        :class="msg.role"
                     >
-                        {{ textInput.length }} / {{ SUPPORT_MESSAGE_MAX_LENGTH }}
+                        <div class="message-bubble">
+                            <p class="message-text">{{ messageText(msg.content) }}</p>
+                            <div
+                                v-if="msg.screenshots && msg.screenshots.length > 0"
+                                class="message-screenshots"
+                            >
+                                <img
+                                    v-for="articleId in msg.screenshots"
+                                    :key="articleId"
+                                    :src="
+                                        contractUrl(supportContracts.screenshot, {
+                                            params: { articleId },
+                                        })
+                                    "
+                                    class="message-screenshot"
+                                    alt="Screenshot"
+                                    @error="hideOnError"
+                                />
+                            </div>
+                        </div>
                     </div>
+
+                    <div v-if="isStreaming" class="support-message assistant">
+                        <div class="message-bubble">
+                            <p class="message-text">
+                                {{ streamingText }}<span class="cursor">|</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div v-if="isSending && !isStreaming" class="support-message assistant">
+                        <div class="message-bubble typing-indicator"><span /><span /><span /></div>
+                    </div>
+                </template>
+            </div>
+
+            <div v-if="store.error" class="support-error" role="alert">{{ store.error }}</div>
+
+            <div v-if="!isEmptyState" class="support-input-shell">
+                <div class="support-input-area">
+                    <textarea
+                        v-model="textInput"
+                        class="support-input"
+                        :placeholder="t('support.inputPlaceholder')"
+                        :aria-label="t('support.inputPlaceholder')"
+                        rows="1"
+                        :maxlength="SUPPORT_MESSAGE_MAX_LENGTH"
+                        :disabled="isSending"
+                        @keydown="handleKeydown"
+                    />
+                    <UiButton
+                        variant="primary"
+                        class="support-send-btn"
+                        :aria-label="t('support.send')"
+                        :disabled="isSending || !textInput.trim()"
+                        @click="sendMessage()"
+                    >
+                        <UiIcon name="send" :size="20" />
+                    </UiButton>
                 </div>
-            </section>
-        </div>
+                <div
+                    v-if="textInput.length >= SUPPORT_MESSAGE_MAX_LENGTH * 0.8"
+                    class="support-counter"
+                    :class="{ full: textInput.length >= SUPPORT_MESSAGE_MAX_LENGTH }"
+                >
+                    {{ textInput.length }} / {{ SUPPORT_MESSAGE_MAX_LENGTH }}
+                </div>
+            </div>
+        </section>
     </div>
 </template>
 
 <style scoped>
 .support-view {
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    height: 100dvh;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    min-height: 0;
-}
-
-.support-view.is-embedded {
+    width: 100%;
+    max-width: 60rem;
     height: 100%;
-}
-
-.tool-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 14px 20px;
-    background: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
-    flex-shrink: 0;
-}
-
-.tool-header-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-}
-
-.tool-header-title {
-    font-size: 18px;
-    font-weight: 600;
-}
-
-.tool-header-subtitle {
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
-.tool-header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.toolbar-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    background: var(--bg-primary);
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition:
-        background-color 0.15s ease,
-        color 0.15s ease,
-        border-color 0.15s ease;
-}
-
-.toolbar-btn:hover {
-    color: var(--text-primary);
-    border-color: var(--accent-color);
-}
-
-.toolbar-btn.active {
-    color: var(--accent-color);
-    border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
-}
-
-.toolbar-btn--danger {
-    color: var(--danger-color);
-    border-color: color-mix(in srgb, var(--danger-color) 30%, var(--border-color));
-}
-
-.toolbar-btn--danger:hover {
-    color: var(--danger-color);
-    background: color-mix(in srgb, var(--danger-color) 8%, var(--bg-primary));
-    border-color: var(--danger-color);
-}
-
-.support-body {
-    flex: 1;
     min-height: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-6) var(--space-5);
+    color: var(--text-primary);
+}
+
+.support-header {
+    flex-shrink: 0;
+    margin-bottom: var(--space-4);
 }
 
 .support-panel {
@@ -312,47 +236,27 @@ function hideOnError(e: Event): void {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--bg-primary) 92%, white) 0%,
-        var(--bg-primary) 100%
-    );
+    overflow: hidden;
+    background-color: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-xs);
 }
 
 .support-messages {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 24px;
+    padding: var(--space-5);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-3);
 }
 
 .support-earlier {
     display: flex;
     justify-content: center;
-    padding: 4px 0 12px;
-}
-
-.support-earlier-button {
-    background: none;
-    border: 1px solid var(--border-color, rgba(128, 128, 128, 0.35));
-    border-radius: 16px;
-    padding: 6px 14px;
-    font-size: 13px;
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-
-.support-earlier-button:hover:not(:disabled) {
-    color: var(--accent-color);
-    border-color: var(--accent-color);
-}
-
-.support-earlier-button:disabled {
-    opacity: 0.6;
-    cursor: default;
+    padding-bottom: var(--space-2);
 }
 
 .support-state {
@@ -360,100 +264,66 @@ function hideOnError(e: Event): void {
     display: flex;
     align-items: center;
     justify-content: center;
-    text-align: center;
-    color: var(--text-secondary);
 }
 
-.support-state--empty {
-    padding: 24px 0;
-}
-
-.support-empty-card {
-    max-width: 420px;
+.support-skeleton {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 14px;
-    text-align: center;
-    padding: 28px;
-    border-radius: 24px;
-    border: 1px solid var(--border-color);
-    background: color-mix(in srgb, var(--bg-secondary) 85%, white);
-    box-shadow: 0 22px 50px rgba(69, 33, 51, 0.08);
+    gap: var(--space-3);
 }
 
-.support-empty-icon {
-    width: 64px;
-    height: 64px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--accent-color) 16%, white);
-    color: var(--accent-color);
-}
-
-.support-empty-card h3,
-.support-empty-card p {
-    margin: 0;
-}
-
-.support-empty-card p {
-    color: var(--text-secondary);
-    line-height: 1.5;
-}
-
-.support-message {
+.support-message,
+.skeleton-message {
     display: flex;
 }
 
-.support-message.user {
+.support-message.user,
+.skeleton-message.user {
     justify-content: flex-end;
 }
 
-.support-message.assistant {
-    justify-content: flex-start;
+.skeleton-bubble {
+    border-radius: var(--radius-card);
 }
 
 .message-bubble {
-    max-width: min(760px, 82%);
-    padding: 14px 16px;
-    border-radius: 18px;
-    box-shadow: 0 10px 26px rgba(69, 33, 51, 0.06);
+    max-width: min(46rem, 82%);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-card);
 }
 
 .support-message.user .message-bubble {
-    background: color-mix(in srgb, var(--accent-color) 82%, white);
-    color: #fff;
-    border-bottom-right-radius: 6px;
+    background-color: var(--accent-color);
+    color: var(--on-accent);
+    border-bottom-right-radius: var(--space-1);
 }
 
 .support-message.assistant .message-bubble {
-    background: var(--bg-secondary);
+    background-color: var(--surface-2);
     color: var(--text-primary);
-    border: 1px solid var(--border-color);
-    border-bottom-left-radius: 6px;
+    border-bottom-left-radius: var(--space-1);
 }
 
 .message-text {
     margin: 0;
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-base);
     white-space: pre-wrap;
     word-break: break-word;
-    line-height: 1.55;
 }
 
 .message-screenshots {
-    margin-top: 12px;
+    margin-top: var(--space-3);
     display: grid;
-    gap: 10px;
+    gap: var(--space-2);
 }
 
 .message-screenshot {
+    display: block;
     width: 100%;
     max-width: 420px;
-    border-radius: 14px;
-    border: 1px solid var(--border-color);
-    display: block;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-subtle);
 }
 
 .typing-indicator {
@@ -483,103 +353,71 @@ function hideOnError(e: Event): void {
 }
 
 .support-error {
-    margin: 0 24px 16px;
-    padding: 12px 14px;
-    border-radius: 14px;
-    border: 1px solid rgba(214, 70, 90, 0.25);
-    background: rgba(214, 70, 90, 0.08);
-    color: #a53245;
-    font-size: 14px;
+    flex-shrink: 0;
+    margin: 0 var(--space-5) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-control);
+    border: 1px solid color-mix(in srgb, var(--danger-color) 30%, transparent);
+    background-color: var(--danger-bg);
+    color: var(--danger-text);
+    font-size: var(--font-size-base);
 }
 
 .support-input-shell {
-    border-top: 1px solid var(--border-color);
-    background: color-mix(in srgb, var(--bg-secondary) 86%, white);
     flex-shrink: 0;
+    border-top: 1px solid var(--border-subtle);
 }
 
 .support-input-area {
     display: flex;
-    gap: 12px;
-    padding: 16px 24px 12px;
-    background: transparent;
-    flex-shrink: 0;
+    align-items: flex-end;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
 }
 
 .support-input {
     flex: 1;
-    min-height: 52px;
-    max-height: 160px;
+    min-height: 3rem;
+    max-height: 10rem;
     resize: none;
-    padding: 14px 16px;
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--border-color);
-    border-radius: 18px;
-    background: var(--bg-primary);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-0);
     color: var(--text-primary);
     font: inherit;
-    line-height: 1.4;
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-snug);
     outline: none;
+    transition:
+        border-color var(--duration-fast) var(--ease-standard),
+        box-shadow var(--duration-fast) var(--ease-standard);
 }
 
 .support-input:focus {
     border-color: var(--accent-color);
-}
-
-.support-counter {
-    padding: 0 24px 10px;
-    text-align: right;
-    font-size: 12px;
-    color: var(--text-secondary);
-}
-
-.support-counter.full {
-    color: var(--accent-color);
+    box-shadow: 0 0 0 3px var(--accent-light);
 }
 
 .support-input:disabled {
     opacity: 0.7;
 }
 
-.support-send-btn,
-.support-start-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border: none;
-    cursor: pointer;
-    color: #fff;
-    background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--accent-color) 88%, white),
-        var(--accent-color)
-    );
-}
-
 .support-send-btn {
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
-    flex-shrink: 0;
+    width: 3rem;
+    min-height: 3rem;
+    padding: 0;
 }
 
-.support-start-btn {
-    min-height: 48px;
-    padding: 0 18px;
-    border-radius: 16px;
-    font-weight: 600;
-    align-self: flex-start;
+.support-counter {
+    padding: 0 var(--space-5) var(--space-3);
+    text-align: right;
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
 }
 
-.support-start-btn--large {
-    min-height: 54px;
-    padding: 0 22px;
-}
-
-.support-send-btn:disabled,
-.support-start-btn:disabled {
-    cursor: default;
-    opacity: 0.6;
+.support-counter.full {
+    color: var(--danger-text);
 }
 
 @keyframes supportTyping {
@@ -602,27 +440,32 @@ function hideOnError(e: Event): void {
     }
 }
 
-@media (max-width: 1024px) {
-    .support-messages {
-        padding: 20px;
-    }
-
-    .support-input-area {
-        padding: 16px 20px 12px;
+@media (prefers-reduced-motion: reduce) {
+    .typing-indicator span,
+    .cursor {
+        animation: none;
     }
 }
 
-@media (max-width: 768px) {
-    .tool-header {
-        padding: 12px 16px;
+@media (max-width: 767.98px) {
+    .support-view {
+        padding: var(--space-4) var(--space-3) var(--space-3);
     }
 
-    .tool-header-subtitle {
+    .support-header {
+        margin-bottom: var(--space-3);
+    }
+
+    .support-header :deep(.ui-page-header__subtitle) {
+        display: none;
+    }
+
+    .support-clear span {
         display: none;
     }
 
     .support-messages {
-        padding: 16px;
+        padding: var(--space-4);
     }
 
     .message-bubble {
@@ -630,18 +473,8 @@ function hideOnError(e: Event): void {
     }
 
     .support-input-area {
-        gap: 10px;
-        padding: 14px 16px 10px;
-    }
-
-    .support-input {
-        min-height: 48px;
-    }
-
-    .support-send-btn {
-        width: 48px;
-        height: 48px;
-        border-radius: 14px;
+        gap: var(--space-2);
+        padding: var(--space-3) var(--space-4);
     }
 }
 </style>

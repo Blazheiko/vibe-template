@@ -8,6 +8,10 @@ import { getResponseMessage, hasErrorCode, hasResponseError } from '@/utils/resp
 import { ErrorCode } from 'shared/errors'
 import { oauthProviderLabel } from '@/utils/oauth-provider-label'
 import { PASSWORD_PROBLEM_MESSAGE_KEY, passwordLengthProblem } from '@/utils/validate-password'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiReadingPage from '@/components/ui/UiReadingPage.vue'
 
 defineOptions({
     name: 'ResetPasswordView',
@@ -127,232 +131,113 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="reset-password-page">
-        <div class="reset-password-card">
-            <p v-if="status === 'loading'" class="reset-password-state">
-                {{ t('common.loading') }}
-            </p>
+    <UiReadingPage v-if="status === 'loading'">
+        <p class="reset-password-state" role="status">{{ t('common.loading') }}</p>
+    </UiReadingPage>
 
-            <template v-else-if="status === 'success'">
-                <h1>{{ t('auth.resetPasswordSuccessTitle') }}</h1>
-                <p class="reset-password-message">{{ message }}</p>
-                <p
-                    v-if="linkedMethods.length > 0"
-                    class="reset-password-message"
-                    data-testid="reset-linked-methods"
-                >
-                    {{
-                        t('auth.resetPasswordLinkedMethods', {
-                            methods: linkedMethods.join(', '),
-                        })
-                    }}
-                </p>
-                <div class="reset-password-actions">
-                    <button class="reset-password-primary" @click="goToLogin">
-                        {{ t('emailVerification.goToLogin') }}
-                    </button>
-                </div>
-            </template>
+    <UiReadingPage v-else-if="status === 'success'" :title="t('auth.resetPasswordSuccessTitle')">
+        <p>{{ message }}</p>
+        <p v-if="linkedMethods.length > 0" data-testid="reset-linked-methods">
+            {{
+                t('auth.resetPasswordLinkedMethods', {
+                    methods: linkedMethods.join(', '),
+                })
+            }}
+        </p>
+        <template #actions>
+            <UiButton variant="primary" class="reset-password-primary" @click="goToLogin">
+                {{ t('emailVerification.goToLogin') }}
+            </UiButton>
+        </template>
+    </UiReadingPage>
 
-            <template v-else-if="status === 'error'">
-                <h1>{{ t('auth.resetPasswordTitle') }}</h1>
-                <p class="reset-password-message">{{ message }}</p>
-                <div class="reset-password-actions">
-                    <button class="reset-password-primary" @click="goToLogin">
-                        {{ t('emailVerification.goToLogin') }}
-                    </button>
-                </div>
-            </template>
+    <UiReadingPage v-else-if="status === 'error'" :title="t('auth.resetPasswordTitle')">
+        <p>{{ message }}</p>
+        <template #actions>
+            <UiButton variant="primary" class="reset-password-primary" @click="goToLogin">
+                {{ t('emailVerification.goToLogin') }}
+            </UiButton>
+        </template>
+    </UiReadingPage>
 
-            <template v-else>
-                <h1>{{ t('auth.resetPasswordTitle') }}</h1>
-                <p class="reset-password-message">{{ t('auth.resetPasswordHelp') }}</p>
+    <UiReadingPage v-else :title="t('auth.resetPasswordTitle')">
+        <p>{{ t('auth.resetPasswordHelp') }}</p>
 
-                <div v-if="message" class="reset-password-error">{{ message }}</div>
+        <p v-if="message" class="reset-password-error" role="alert">{{ message }}</p>
 
-                <div class="reset-password-form">
-                    <label for="reset-password">{{ t('auth.newPassword') }}</label>
-                    <input
+        <div class="reset-password-form">
+            <UiField
+                :label="t('auth.newPassword')"
+                :error="passwordError"
+                control-id="reset-password"
+            >
+                <template #default="{ describedBy, invalid }">
+                    <UiInput
                         id="reset-password"
                         v-model="password"
                         type="password"
                         autocomplete="new-password"
                         :placeholder="t('auth.passwordPlaceholder')"
                         :disabled="status === 'submitting'"
+                        :invalid="invalid"
+                        :aria-describedby="describedBy"
                     />
-                    <div v-if="passwordError" class="reset-password-field-error">
-                        {{ passwordError }}
-                    </div>
-
-                    <label for="reset-password-confirm">{{ t('auth.confirmNewPassword') }}</label>
-                    <input
+                </template>
+            </UiField>
+            <UiField
+                :label="t('auth.confirmNewPassword')"
+                :error="passwordConfirmError"
+                control-id="reset-password-confirm"
+            >
+                <template #default="{ describedBy, invalid }">
+                    <UiInput
                         id="reset-password-confirm"
                         v-model="passwordConfirm"
                         type="password"
                         autocomplete="new-password"
                         :placeholder="t('auth.confirmNewPassword')"
                         :disabled="status === 'submitting'"
+                        :invalid="invalid"
+                        :aria-describedby="describedBy"
                     />
-                    <div v-if="passwordConfirmError" class="reset-password-field-error">
-                        {{ passwordConfirmError }}
-                    </div>
-                </div>
-
-                <div class="reset-password-actions">
-                    <button
-                        class="reset-password-primary"
-                        @click="submitResetPassword"
-                        :disabled="status === 'submitting'"
-                    >
-                        {{
-                            status === 'submitting'
-                                ? t('auth.settingNewPassword')
-                                : t('auth.setNewPassword')
-                        }}
-                    </button>
-                    <button class="reset-password-secondary" @click="goToLogin">
-                        {{ t('auth.backToLogin') }}
-                    </button>
-                </div>
-            </template>
+                </template>
+            </UiField>
         </div>
-    </div>
+
+        <template #actions>
+            <UiButton
+                variant="primary"
+                class="reset-password-primary"
+                :loading="status === 'submitting'"
+                @click="submitResetPassword"
+            >
+                {{
+                    status === 'submitting'
+                        ? t('auth.settingNewPassword')
+                        : t('auth.setNewPassword')
+                }}
+            </UiButton>
+            <UiButton class="reset-password-secondary" @click="goToLogin">
+                {{ t('auth.backToLogin') }}
+            </UiButton>
+        </template>
+    </UiReadingPage>
 </template>
 
 <style scoped>
-.reset-password-page {
-    min-height: 100dvh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background:
-        radial-gradient(
-            circle at top,
-            color-mix(in srgb, var(--accent-color) 12%, transparent),
-            transparent 42%
-        ),
-        linear-gradient(180deg, var(--bg-primary), var(--surface-color));
-}
-
-.reset-password-card {
-    width: min(100%, 520px);
-    padding: 32px;
-    border-radius: 20px;
-    background: var(--surface-color);
-    box-shadow: var(--shadow-md);
-}
-
-.reset-password-card h1 {
-    margin: 0 0 12px;
-    color: var(--text-primary);
-    font-size: 2rem;
-    text-align: center;
-}
-
-.reset-password-state,
-.reset-password-message {
-    margin: 0;
+/* feat-301 (story 63): a service page in the reading column (UiReadingPage). */
+.reset-password-state {
     color: var(--text-secondary);
-    line-height: 1.6;
-    text-align: center;
+}
+
+.reset-password-error {
+    color: var(--danger-text);
 }
 
 .reset-password-form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 24px;
-}
-
-.reset-password-form label {
-    color: var(--text-primary);
-    font-weight: 600;
-}
-
-.reset-password-form input {
-    width: 100%;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 12px 14px;
-    font: inherit;
-    color: var(--text-primary);
-    background: var(--surface-color);
-}
-
-.reset-password-form input:focus {
-    outline: none;
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
-}
-
-.reset-password-form input:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
-}
-
-.reset-password-error,
-.reset-password-field-error {
-    color: var(--danger-color, #b83232);
-    font-size: 0.95rem;
-}
-
-.reset-password-error {
-    margin-top: 20px;
-    text-align: center;
-}
-
-.reset-password-actions {
-    margin-top: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.reset-password-primary,
-.reset-password-secondary {
-    border-radius: 12px;
-    padding: 12px 18px;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-        background-color 0.2s ease,
-        transform 0.2s ease;
-}
-
-.reset-password-primary {
-    border: none;
-    background: var(--primary-color);
-    color: #fff;
-}
-
-.reset-password-primary:hover:not(:disabled) {
-    background: var(--primary-hover, var(--accent-color));
-    transform: translateY(-1px);
-}
-
-.reset-password-primary:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-}
-
-.reset-password-secondary {
-    border: 1px solid var(--border-color);
-    background: transparent;
-    color: var(--text-primary);
-}
-
-.reset-password-secondary:hover {
-    background: color-mix(in srgb, var(--surface-color) 88%, var(--primary-color));
-}
-
-@media (max-width: 640px) {
-    .reset-password-card {
-        padding: 24px;
-    }
-
-    .reset-password-card h1 {
-        font-size: 1.7rem;
-    }
+    gap: var(--space-4);
+    max-width: 26rem;
 }
 </style>

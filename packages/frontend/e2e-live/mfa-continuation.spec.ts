@@ -8,6 +8,7 @@ import {
     expect,
     newBrowser,
     nextTotp,
+    openAccountFromDashboard,
     session,
     test,
 } from './support'
@@ -104,7 +105,7 @@ test('an anonymous session kept in Redis (an OAuth start): a lost answer is fini
         // "Try again": csrf_guard refuses the deleted session's token, the client reads a new
         // anonymous session, and the same request finishes the sign-in by the ticket's binding.
         await page.getByTestId('mfa-submit').click()
-        await expect(page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(page)
         await expect(page.getByText(account.email)).toBeVisible()
     } finally {
         await context.close()
@@ -152,7 +153,7 @@ test('a signed-in session of another account: the reloaded OAuth return page fin
         // `account_changed`): the page-load answer of POST /auth/mfa/state says the ticket is
         // finishing, and the form continues it.
         await page.goto('/login?mfa=required&methods=totp,recovery_code')
-        await expect(page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(page)
         await expect(page.getByText(account.email)).toBeVisible()
         expect(await tab.whoAmI()).toBe(account.email)
     } finally {
@@ -190,7 +191,7 @@ test('another tab signs another account in during the second step: the reload sp
         await page.getByTestId('mfa-submit').click()
         // account_changed: the page reloads and shows the account the browser is signed in to.
         await reloaded
-        await expect(page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(page)
         await expect(page.getByText(other.email)).toBeVisible()
         expect(await tab.whoAmI()).toBe(other.email)
 

@@ -19,8 +19,9 @@ export interface RequestDescription {
     apiPrefix: string
 }
 
-const STATIC_PREFIXES = ['/assets/', '/icons/', '/screenshots/', '/splash/']
-const STATIC_FILES = new Set(['/manifest.json', '/favicon.svg'])
+const STATIC_PREFIXES = ['/assets/', '/fonts/', '/icons/', '/screenshots/', '/splash/']
+// /theme-boot.js (feat-304): the first frame, precached so an offline start keeps the palette.
+const STATIC_FILES = new Set(['/manifest.json', '/favicon.svg', '/theme-boot.js'])
 const NETWORK_ONLY_DESTINATIONS = new Set(['script', 'style', 'worker', 'sharedworker'])
 
 export const isApiPath = (pathname: string, apiPrefix: string): boolean => {

@@ -50,7 +50,7 @@ export default {
         emailChanged: 'The email of the account changed after this sign-in started. Sign in again.',
         alreadyLinked: 'This sign-in method is already linked to an account.',
         failed: 'Could not confirm the sign-in. Please try again.',
-        openAccount: 'Open account',
+        continue: 'Continue',
         goToLogin: 'Go to sign in',
     },
 
@@ -197,12 +197,12 @@ export default {
         close: 'Close menu',
         navigation: 'Navigation',
         support: 'Support',
-        account: 'Account',
+        dashboard: 'Dashboard',
         about: 'About',
         accountGroup: 'Account',
         myAccount: 'My Account',
-        lightTheme: 'Light Theme',
-        darkTheme: 'Dark Theme',
+        lightTheme: 'Light mode',
+        darkTheme: 'Dark mode',
         legal: 'Legal & Support',
         aiPolicy: 'AI Policy',
         privacyPolicy: 'Privacy Policy',
@@ -211,6 +211,39 @@ export default {
         logout: 'Logout',
         loggingOut: 'Logging out...',
         installApp: 'Install App',
+    },
+
+    // feat-296 (Р13): the dashboard, the start page after a sign-in.
+    dashboard: {
+        title: 'Dashboard',
+        greeting: 'Hello, {name}',
+        emailReminder: 'Confirm your email {email} to receive notifications and restore access.',
+        emailReminderAction: 'Open the account',
+        account: { title: 'Account', text: 'Profile, sign-in methods, sessions and settings.' },
+        notifications: {
+            title: 'Notifications',
+            text: 'Security alerts and messages about your account.',
+            unread: '{count} unread',
+        },
+        support: { title: 'Support', text: 'Ask a question or chat with the assistant.' },
+        admin: { title: 'Admin Panel' },
+        security: {
+            title: 'Security',
+            loading: 'Loading the security status…',
+            sessions: 'Active sessions',
+            totp: 'Authenticator app',
+            passkeys: 'Passkeys',
+            on: 'On',
+            off: 'Off',
+            none: 'None',
+            emptyTitle: 'No second factor yet',
+            emptyText:
+                'Add a passkey or an authenticator app so a password alone is not enough to sign in.',
+            emptyAction: 'Set up sign-in protection',
+            sessionsError: 'Could not load the sessions.',
+            mfaError: 'Could not load the sign-in protection.',
+            retry: 'Retry',
+        },
     },
 
     // feat-292: the install dialog for Safari. Safari's menu items as the localised Safari names them.
@@ -243,12 +276,16 @@ export default {
     header: {
         back: 'Back',
         support: 'Support',
-        websocketStatus: 'WebSocket Status: {status}',
-        websocket: {
-            open: 'Connected',
-            connecting: 'Connecting...',
-            closed: 'Disconnected',
-            unknown: 'Unknown',
+        // feat-295 (Р4, Р6): the logo, and the Back button of an anonymous visitor with no
+        // page to go back to; the admin variant.
+        home: 'Home',
+        adminTitle: 'Admin Panel',
+        exitAdmin: 'Back to app',
+        // Р10: the connection status shows only a problem.
+        connection: {
+            status: 'Connection: {status}',
+            reconnecting: 'Reconnecting…',
+            offline: 'Offline',
         },
     },
 
@@ -383,6 +420,16 @@ export default {
             errorTooMany: 'Too many attempts. Try again later.',
             errorGeneric: 'Could not confirm. Try again.',
         },
+        // feat-298: the section navigation and the intro of each section.
+        nav: { label: 'Account sections' },
+        sections: {
+            profile: 'Your name, the language of the app and your time zone.',
+            password: 'Change the password you sign in with.',
+            security: 'Two-step sign-in, passkeys and recovery codes.',
+            contacts: 'Link a phone number or an email to the account.',
+            appearance: 'Mode, font size and palette of the app.',
+            push: 'Notifications on this device, even when the app is closed.',
+        },
         profile: {
             title: 'Profile',
             name: 'Name',
@@ -409,6 +456,7 @@ export default {
             success: 'Verification email sent',
             pending: 'Email awaits confirmation. Open the link we sent to it.',
             resendPending: 'Send the confirmation link again',
+            verified: 'Verified',
             pendingSent: 'Confirmation link sent',
             noPendingEmail: 'There is no email to confirm. Link one below.',
             pendingConflict: 'This email is already linked to another account.',
@@ -487,6 +535,7 @@ export default {
         contactMethods: {
             title: 'Contact methods',
             phone: 'Phone',
+            country: 'Country code',
             email: 'Email',
             code: 'Code',
             linkPhone: 'Link phone',
@@ -502,13 +551,23 @@ export default {
         },
         settings: {
             title: 'Settings',
-            theme: 'Theme',
+            theme: 'Mode',
             themeSystem: 'Same as the system',
             themeLight: 'Light',
             themeDark: 'Dark',
             default: 'Default',
             errorSave: 'Could not save the setting',
             darkMode: 'Dark mode',
+            palette: 'Palette',
+            // feat-294: palette names are proper names, the same in every language.
+            paletteNames: {
+                ocean: 'Ocean',
+                mint: 'Mint',
+                lavender: 'Lavender',
+                rose: 'Rose',
+                sunset: 'Sunset',
+                monochrome: 'Mono',
+            },
             fontSize: 'Font size',
             pushNotifications: 'Push notifications',
             enablePushNotifications: 'Enable push notifications',
@@ -639,6 +698,9 @@ export default {
         showMore: 'Show more',
         empty: 'No notifications yet',
         emptyUnread: 'No unread notifications',
+        emptyHint: 'Security alerts and support replies will appear here.',
+        emptyUnreadHint: 'You have read them all.',
+        loading: 'Loading notifications…',
         errorLoad: 'Could not load notifications',
         retry: 'Try again',
         opening: 'Opening…',

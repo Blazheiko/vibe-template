@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PRODUCT, type ProductInfo } from 'shared/product'
+import { DEFAULT_COLOR_THEME } from 'shared/enums'
 
+import { readPalettes } from '../../vite.palette'
 import { productManifest, productRobots, renderProductHtml } from '../../vite.product'
 
 // feat-191: index.html, manifest.json and robots.txt take the product name from shared/product.
@@ -68,5 +70,42 @@ describe('generated public files', () => {
 
     it('the short name fits under a home-screen icon', () => {
         expect(PRODUCT.shortName.length).toBeLessThanOrEqual(12)
+    })
+})
+
+// feat-294 (Р3): the colours a browser reads before any CSS come from the default palette of
+// styles.css. The expected values are read from styles.css, not written here.
+describe('the default palette in index.html and manifest.json', () => {
+    const palette = readPalettes().light[DEFAULT_COLOR_THEME]
+    const html = renderProductHtml(indexHtml)
+    const meta = (name: string): string[] =>
+        [...html.matchAll(new RegExp(`<meta name="${name}" content="([^"]+)"([^>]*)>`, 'g'))].map(
+            (match) => `${match[1].toLowerCase()}${match[2].includes('dark') ? ' dark' : ''}`,
+        )
+
+    it('the default is ocean', () => {
+        expect(DEFAULT_COLOR_THEME).toBe('ocean')
+    })
+
+    it('<html> carries data-theme of the default palette', () => {
+        expect(html).toMatch(/<html lang="en" data-theme="ocean">/)
+    })
+
+    it('theme-color and TileColor are its --accent-color; the dark theme-color its --accent-hover', () => {
+        expect(meta('theme-color')).toEqual([
+            palette['--accent-color'],
+            `${palette['--accent-hover']} dark`,
+        ])
+        expect(meta('msapplication-TileColor')).toEqual([palette['--accent-color']])
+    })
+
+    it('manifest.json: theme_color is its --accent-color, background_color its --bg-primary', () => {
+        const manifest = JSON.parse(productManifest()) as Record<string, string>
+        expect(manifest.theme_color.toLowerCase()).toBe(palette['--accent-color'])
+        expect(manifest.background_color.toLowerCase()).toBe(palette['--bg-primary'])
+    })
+
+    it('index.html itself writes no colour of a palette', () => {
+        expect(indexHtml).not.toMatch(/#[0-9a-f]{6}/i)
     })
 })

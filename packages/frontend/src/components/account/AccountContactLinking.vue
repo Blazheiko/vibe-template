@@ -2,6 +2,9 @@
 // feat-286: linking a phone or an email to the account.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiField from '@/components/ui/UiField.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useSignInAgain } from '@/composables/useSignInAgain'
@@ -131,30 +134,35 @@ async function startEmailLink(): Promise<void> {
 </script>
 
 <template>
-    <section class="panel">
-        <h2>{{ t('account.contactMethods.title') }}</h2>
+    <AccountSection
+        id="contacts"
+        :title="t('account.contactMethods.title')"
+        :description="t('account.sections.contacts')"
+    >
         <div class="form-grid">
-            <input
-                v-model="linkPhone"
-                type="tel"
-                name="phone"
-                autocomplete="tel"
-                :placeholder="t('account.contactMethods.phone')"
-            />
-            <input
-                v-model="linkPhoneCountry"
-                name="phone-country"
-                autocomplete="country"
-                placeholder="US"
-            />
-            <input
+            <UiField class="field" :label="t('account.contactMethods.phone')">
+                <UiInput v-model="linkPhone" type="tel" name="phone" autocomplete="tel" />
+            </UiField>
+            <UiField class="field" :label="t('account.contactMethods.country')">
+                <UiInput
+                    v-model="linkPhoneCountry"
+                    name="phone-country"
+                    autocomplete="country"
+                    placeholder="US"
+                />
+            </UiField>
+            <UiField
                 v-if="linkPhoneStep === 'confirm'"
-                v-model="linkPhoneCode"
-                name="phone-code"
-                autocomplete="one-time-code"
-                inputmode="numeric"
-                :placeholder="t('account.contactMethods.code')"
-            />
+                class="field"
+                :label="t('account.contactMethods.code')"
+            >
+                <UiInput
+                    v-model="linkPhoneCode"
+                    name="phone-code"
+                    autocomplete="one-time-code"
+                    inputmode="numeric"
+                />
+            </UiField>
         </div>
         <UiButton
             variant="primary"
@@ -170,19 +178,15 @@ async function startEmailLink(): Promise<void> {
         <p v-if="linkPhoneMessage" class="form-message">{{ linkPhoneMessage }}</p>
 
         <div class="form-grid form-grid--spaced">
-            <input
-                v-model="linkEmail"
-                type="email"
-                name="email"
-                autocomplete="email"
-                :placeholder="t('account.contactMethods.email')"
-            />
+            <UiField class="field" :label="t('account.contactMethods.email')">
+                <UiInput v-model="linkEmail" type="email" name="email" autocomplete="email" />
+            </UiField>
         </div>
         <UiButton variant="secondary" :disabled="isLinkingEmail" @click="startEmailLink">
             {{ t('account.contactMethods.linkEmail') }}
         </UiButton>
         <p v-if="linkEmailMessage" class="form-message">{{ linkEmailMessage }}</p>
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped src="./account-sections.css"></style>

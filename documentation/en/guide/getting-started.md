@@ -271,11 +271,11 @@ Open `http://localhost:5173`, click **Sign In** and enter `SEED_ADMIN_EMAIL` and
 
 ![Login form](/screenshots/login.jpg)
 
-**Expected result:** the account page opens, and the header on the right shows a green **Connected** status. This means the WebSocket connection has been opened.
+**Expected result:** the Dashboard opens (`/dashboard`): a greeting, the Account, Security (active sessions, the authenticator app and passkeys), Notifications (with the unread count) and Support cards, and for an administrator an admin card with its pages. The connection status shows in the header only while the WebSocket connection is reconnecting or lost.
 
-![Account page after login](/screenshots/account.jpg)
+![Dashboard after login](/screenshots/dashboard.jpg)
 
-The account page already supports changing the password, linking a phone and email, the theme and the font size. The avatar uploads if S3 is configured (see the table above).
+The Account card or "My Account" in the menu opens the account page. It already supports changing the password, linking a phone and email, the theme and the font size. The avatar uploads if S3 is configured (see the table above).
 
 ### Look at the requests in DevTools
 

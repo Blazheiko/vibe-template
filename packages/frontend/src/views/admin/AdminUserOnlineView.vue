@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { useAdminUserDetailModal } from '@/composables/useAdminUserDetailModal'
 import { adminOnlineUsersApi } from '@/utils/api'
 import { useEventBus } from '@/utils/event-bus'
@@ -103,22 +105,21 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="admin-online">
-        <div class="admin-online__header">
-            <div>
-                <h1 class="admin-online__title">User Online</h1>
-                <p class="admin-online__subtitle">
-                    Realtime list of users currently connected to the app
-                </p>
-            </div>
-            <div class="admin-online__meta">Online now: {{ users.length }}</div>
-        </div>
+    <div class="admin-page admin-online">
+        <UiPageHeader
+            title="User Online"
+            subtitle="Realtime list of users currently connected to the app"
+        >
+            <template #actions>
+                <span class="admin-page__meta">Online now: {{ users.length }}</span>
+            </template>
+        </UiPageHeader>
 
-        <div v-if="loading" class="admin-online__loading">Loading online users...</div>
-        <div v-else-if="error !== null" class="admin-online__error">{{ error }}</div>
+        <div v-if="loading" class="admin-page__state">Loading online users...</div>
+        <div v-else-if="error !== null" class="admin-page__state">{{ error }}</div>
 
         <div v-else class="table-wrap">
-            <table class="online-table">
+            <table class="admin-table">
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -131,14 +132,16 @@ onUnmounted(() => {
                     <tr
                         v-for="user in users"
                         :key="user.id"
-                        class="online-table__row"
-                        :class="{ 'online-table__row--static': !canOpenDetail }"
+                        class="admin-table__row"
+                        :class="{ 'admin-table__row--static': !canOpenDetail }"
                         @click="openDetail(user.id)"
                     >
                         <td class="cell-id">{{ user.id }}</td>
                         <td>{{ user.name }}</td>
                         <td class="cell-email">{{ user.email }}</td>
-                        <td>{{ formatAppType(user.appType) }}</td>
+                        <td>
+                            <UiBadge>{{ formatAppType(user.appType) }}</UiBadge>
+                        </td>
                     </tr>
                     <tr v-if="users.length === 0">
                         <td colspan="4" class="empty-row">No users online</td>
@@ -155,79 +158,3 @@ onUnmounted(() => {
         />
     </div>
 </template>
-
-<style scoped>
-.admin-online {
-    padding: 24px;
-    color: var(--text-primary);
-}
-
-.admin-online__header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 20px;
-}
-
-.admin-online__title {
-    margin: 0;
-    font-size: 1.125rem;
-    font-weight: 600;
-}
-
-.admin-online__subtitle {
-    margin: 6px 0 0;
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-}
-
-.admin-online__meta,
-.admin-online__loading,
-.admin-online__error {
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-}
-
-.online-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.875rem;
-}
-
-.online-table th,
-.online-table td {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--border-color);
-    text-align: left;
-}
-
-.online-table th {
-    font-weight: 600;
-    color: var(--text-secondary);
-    font-size: 0.8125rem;
-}
-
-.online-table__row {
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.online-table__row:hover {
-    background: color-mix(in srgb, var(--accent-color) 6%, transparent);
-}
-
-.online-table__row--static {
-    cursor: default;
-}
-
-@media (max-width: 900px) {
-    .admin-online {
-        padding: 16px;
-    }
-
-    .admin-online__header {
-        flex-direction: column;
-    }
-}
-</style>

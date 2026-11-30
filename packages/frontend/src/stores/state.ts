@@ -3,11 +3,7 @@ import { defineStore } from 'pinia'
 import {
     DEFAULT_COLOR_THEME,
     DEFAULT_FONT_SIZE,
-    FONT_SIZE_MAX,
-    FONT_SIZE_MIN,
-    isColorTheme,
     isShippedLocale,
-    isTheme,
     type ColorTheme,
     type ShippedLocaleCode,
     type Theme,
@@ -15,6 +11,18 @@ import {
 import { isAllowedTimeZone } from 'shared/utils'
 import { isPwaMode } from '@/utils/app-type'
 import type { StorageConfig } from '@/utils/storage-url'
+import {
+    ACCOUNT_POINTER_KEY,
+    DEVICE_KEYS,
+    accountCacheKey,
+    colorThemeOrNull,
+    fontSizeOrNull,
+    readDeviceValues,
+    readSavedPreferences,
+    readStoredRecord,
+    themeOrNull,
+    type DevicePreference,
+} from '@/utils/preference-keys'
 
 export type { StorageConfig }
 
@@ -31,25 +39,9 @@ export interface DisplayedPreferences {
     fontSize: number | null
 }
 
-export type DevicePreference = 'theme' | 'colorTheme' | 'fontSize'
+export type { DevicePreference }
+export { ACCOUNT_POINTER_KEY, accountCacheKey }
 
-/** Browser-wide keys: the look of the anonymous pages (login, registration). */
-const DEVICE_KEYS: Record<DevicePreference, string> = {
-    theme: 'theme',
-    colorTheme: 'colorTheme',
-    fontSize: 'fontSize',
-}
-/** The account whose cached preferences the next start shows in its first frame (Р10). */
-export const ACCOUNT_POINTER_KEY = 'prefs:current'
-export const accountCacheKey = (userId: string): string => `prefs:${userId}`
-
-const readStorage = (key: string): string | null => {
-    try {
-        return localStorage.getItem(key)
-    } catch {
-        return null
-    }
-}
 const writeStorage = (key: string, value: string | null): void => {
     try {
         if (value === null) localStorage.removeItem(key)
@@ -58,14 +50,6 @@ const writeStorage = (key: string, value: string | null): void => {
         // Storage blocked or full: the preferences still apply for this page.
     }
 }
-
-const fontSizeOrNull = (value: unknown): number | null =>
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= FONT_SIZE_MIN &&
-    value <= FONT_SIZE_MAX
-        ? value
-        : null
 
 /** Anything that does not parse as a preference is `null`: a cache never breaks the page. */
 export function sanitizePreferences(value: unknown): DisplayedPreferences {
@@ -76,33 +60,19 @@ export function sanitizePreferences(value: unknown): DisplayedPreferences {
     return {
         locale: typeof locale === 'string' && isShippedLocale(locale) ? locale : null,
         timeZone: isAllowedTimeZone(timeZone) ? timeZone : null,
-        theme: isTheme(record.theme) ? record.theme : null,
-        colorTheme: isColorTheme(record.colorTheme) ? record.colorTheme : null,
+        theme: themeOrNull(record.theme),
+        colorTheme: colorThemeOrNull(record.colorTheme),
         fontSize: fontSizeOrNull(record.fontSize),
     }
 }
 
 export function readDevicePreferences(): DisplayedPreferences {
-    const theme = readStorage(DEVICE_KEYS.theme)
-    const colorTheme = readStorage(DEVICE_KEYS.colorTheme)
-    const fontSize = readStorage(DEVICE_KEYS.fontSize)
-    return {
-        locale: null,
-        timeZone: null,
-        theme: isTheme(theme) ? theme : null,
-        colorTheme: isColorTheme(colorTheme) ? colorTheme : null,
-        fontSize: fontSize === null ? null : fontSizeOrNull(Number(fontSize)),
-    }
+    return sanitizePreferences(readDeviceValues())
 }
 
 export function readAccountCache(userId: string): DisplayedPreferences | null {
-    const raw = readStorage(accountCacheKey(userId))
-    if (raw === null) return null
-    try {
-        return sanitizePreferences(JSON.parse(raw))
-    } catch {
-        return null
-    }
+    const record = readStoredRecord(accountCacheKey(userId))
+    return record === null ? null : sanitizePreferences(record)
 }
 
 const prefersDarkQuery = (): MediaQueryList | null =>
@@ -113,11 +83,11 @@ const prefersDarkQuery = (): MediaQueryList | null =>
 export const useStateStore = defineStore('state', () => {
     // The first frame: the cached preferences of the account signed in last (no theme flash after
     // the first sign-in on this device), else the device's own. GET /main/init replaces them.
-    const pointer = readStorage(ACCOUNT_POINTER_KEY)
-    const cached = pointer === null ? null : readAccountCache(pointer)
+    // The same choice as /theme-boot.js makes (readSavedPreferences).
+    const saved = readSavedPreferences()
     /** The account whose preferences are shown; `null` while the device's own are. */
-    const owner = ref<string | null>(cached === null ? null : pointer)
-    const shown = reactive<DisplayedPreferences>(cached ?? readDevicePreferences())
+    const owner = ref<string | null>(saved.owner)
+    const shown = reactive<DisplayedPreferences>(sanitizePreferences(saved.values))
     const systemDark = ref(prefersDarkQuery()?.matches === true)
 
     // Р13: the system theme decides only while no theme is chosen.

@@ -59,6 +59,18 @@ test.afterAll(async () => {
 
 const violations = (page: Page) => page.evaluate(() => window.__cspViolations)
 
+// `document.fonts.check` is true when no face matches at all, so it cannot tell Inter from the
+// fallback. Load the Latin and Cyrillic faces and return the subsets that really loaded.
+const loadedInterSubsets = (page: Page) =>
+    page.evaluate(async () => {
+        await document.fonts.load('16px Inter', 'Aa')
+        await document.fonts.load('16px Inter', 'Жж')
+        return [...document.fonts]
+            .filter((face) => face.family.replace(/["']/g, '') === 'Inter')
+            .filter((face) => face.status === 'loaded')
+            .map((face) => face.unicodeRange.split(',')[0]?.trim())
+    })
+
 const isReportOnly = () => test.info().project.name === 'report-only'
 const expectedHeader = () => (isReportOnly() ? CSP_REPORT_ONLY : CSP)
 const otherHeader = () => (isReportOnly() ? CSP : CSP_REPORT_ONLY)
@@ -101,7 +113,8 @@ test('registration, WebSocket and fonts work without violations', async ({ page 
     })
     expect(pong.payload).toBe('pong')
     expect(ws.isClosed()).toBe(false)
-    await expect.poll(() => page.evaluate(() => document.fonts.check('16px Inter'))).toBe(true)
+    // feat-302: Inter comes from the own origin (font-src 'self'), not from Google Fonts.
+    expect(await loadedInterSubsets(page)).toEqual(expect.arrayContaining(['U+301', 'U+0-FF']))
 
     expect(await violations(page)).toEqual([])
 })
@@ -120,6 +133,8 @@ test('the service worker registers and serves the shell offline', async ({ page,
     await context.setOffline(true)
     await page.reload()
     await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible()
+    // feat-302: the font files are precached, so Inter still applies offline.
+    expect(await loadedInterSubsets(page)).toEqual(expect.arrayContaining(['U+301', 'U+0-FF']))
     await context.setOffline(false)
 
     expect(await violations(page)).toEqual([])

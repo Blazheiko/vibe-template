@@ -55,7 +55,7 @@ const uk: typeof en = {
         emailChanged: 'Пошта акаунта змінилася після початку входу. Увійдіть знову.',
         alreadyLinked: 'Цей спосіб входу вже прив’язано до акаунта.',
         failed: 'Не вдалося підтвердити вхід. Спробуйте ще раз.',
-        openAccount: 'Відкрити акаунт',
+        continue: 'Продовжити',
         goToLogin: 'Перейти до входу',
     },
 
@@ -199,12 +199,12 @@ const uk: typeof en = {
         close: 'Закрити меню',
         navigation: 'Навігація',
         support: 'Підтримка',
-        account: 'Акаунт',
+        dashboard: 'Огляд',
         about: 'Про проєкт',
         accountGroup: 'Акаунт',
         myAccount: 'Мій акаунт',
-        lightTheme: 'Світла тема',
-        darkTheme: 'Темна тема',
+        lightTheme: 'Світлий режим',
+        darkTheme: 'Темний режим',
         legal: 'Правила й підтримка',
         aiPolicy: 'Політика щодо ШІ',
         privacyPolicy: 'Політика конфіденційності',
@@ -213,6 +213,40 @@ const uk: typeof en = {
         logout: 'Вийти',
         loggingOut: 'Вихід...',
         installApp: 'Встановити застосунок',
+    },
+
+    // feat-296 (Р13): Огляд, стартова сторінка після входу.
+    dashboard: {
+        title: 'Огляд',
+        greeting: 'Вітаємо, {name}',
+        emailReminder:
+            'Підтвердьте email {email}, щоб отримувати сповіщення й мати змогу відновити доступ.',
+        emailReminderAction: 'Відкрити акаунт',
+        account: { title: 'Акаунт', text: 'Профіль, способи входу, сесії й налаштування.' },
+        notifications: {
+            title: 'Сповіщення',
+            text: 'Попередження безпеки й повідомлення про ваш акаунт.',
+            unread: 'Непрочитаних: {count}',
+        },
+        support: { title: 'Підтримка', text: 'Поставте запитання або напишіть асистенту.' },
+        admin: { title: 'Адмін-панель' },
+        security: {
+            title: 'Безпека',
+            loading: 'Завантажуємо стан безпеки…',
+            sessions: 'Активні сесії',
+            totp: 'Застосунок автентифікації',
+            passkeys: 'Ключі доступу',
+            on: 'Увімкнено',
+            off: 'Вимкнено',
+            none: 'Немає',
+            emptyTitle: 'Другого фактора ще немає',
+            emptyText:
+                'Додайте ключ доступу або застосунок автентифікації, щоб для входу не вистачало самого пароля.',
+            emptyAction: 'Налаштувати захист входу',
+            sessionsError: 'Не вдалося завантажити сесії.',
+            mfaError: 'Не вдалося завантажити захист входу.',
+            retry: 'Повторити',
+        },
     },
 
     pwaInstall: {
@@ -244,12 +278,16 @@ const uk: typeof en = {
     header: {
         back: 'Назад',
         support: 'Підтримка',
-        websocketStatus: 'Стан WebSocket: {status}',
-        websocket: {
-            open: 'Підключено',
-            connecting: 'Підключення...',
-            closed: 'Відключено',
-            unknown: 'Невідомо',
+        // feat-295 (Р4, Р6): the logo, and the Back button of an anonymous visitor with no
+        // page to go back to; the admin variant.
+        home: 'На головну',
+        adminTitle: 'Адмін-панель',
+        exitAdmin: 'До застосунку',
+        // Р10: the connection status shows only a problem.
+        connection: {
+            status: "З'єднання: {status}",
+            reconnecting: 'Перепідключення…',
+            offline: 'Офлайн',
         },
     },
 
@@ -389,6 +427,16 @@ const uk: typeof en = {
             errorTooMany: 'Забагато спроб. Спробуйте пізніше.',
             errorGeneric: 'Не вдалося підтвердити. Спробуйте ще раз.',
         },
+        // feat-298: the section navigation and the intro of each section.
+        nav: { label: 'Розділи акаунта' },
+        sections: {
+            profile: "Ваше ім'я, мова застосунку й часовий пояс.",
+            password: 'Змініть пароль, яким ви входите.',
+            security: 'Двоетапний вхід, ключі доступу й коди відновлення.',
+            contacts: 'Привʼяжіть до акаунта номер телефону або email.',
+            appearance: 'Режим, розмір шрифту й палітра застосунку.',
+            push: 'Сповіщення на цьому пристрої, навіть коли застосунок закритий.',
+        },
         profile: {
             title: 'Профіль',
             name: "Ім'я",
@@ -415,6 +463,7 @@ const uk: typeof en = {
             success: 'Лист підтвердження надіслано',
             pending: 'Пошта очікує підтвердження. Відкрийте посилання, яке ми на неї надіслали.',
             resendPending: 'Надіслати посилання ще раз',
+            verified: 'Підтверджено',
             pendingSent: 'Посилання для підтвердження надіслано',
             noPendingEmail: 'Немає пошти для підтвердження. Прив’яжіть її нижче.',
             pendingConflict: 'Ця пошта вже прив’язана до іншого акаунта.',
@@ -493,6 +542,7 @@ const uk: typeof en = {
         contactMethods: {
             title: 'Способи зв’язку',
             phone: 'Телефон',
+            country: 'Код країни',
             email: 'Пошта',
             code: 'Код',
             linkPhone: 'Прив’язати телефон',
@@ -508,13 +558,23 @@ const uk: typeof en = {
         },
         settings: {
             title: 'Налаштування',
-            theme: 'Тема',
+            theme: 'Режим',
             themeSystem: 'Як у системі',
-            themeLight: 'Світла',
-            themeDark: 'Темна',
+            themeLight: 'Світлий',
+            themeDark: 'Темний',
             default: 'За замовчуванням',
             errorSave: 'Не вдалося зберегти налаштування',
-            darkMode: 'Темна тема',
+            darkMode: 'Темний режим',
+            palette: 'Палітра',
+            // feat-294: palette names are proper names, the same in every language.
+            paletteNames: {
+                ocean: 'Ocean',
+                mint: 'Mint',
+                lavender: 'Lavender',
+                rose: 'Rose',
+                sunset: 'Sunset',
+                monochrome: 'Mono',
+            },
             fontSize: 'Розмір шрифту',
             pushNotifications: 'Push-сповіщення',
             enablePushNotifications: 'Увімкнути push-сповіщення',
@@ -642,6 +702,9 @@ const uk: typeof en = {
         showMore: 'Показати ще',
         empty: 'Сповіщень поки немає',
         emptyUnread: 'Непрочитаних сповіщень немає',
+        emptyHint: 'Тут з’являтимуться сповіщення безпеки й відповіді підтримки.',
+        emptyUnreadHint: 'Ви все прочитали.',
+        loading: 'Завантаження сповіщень…',
         errorLoad: 'Не вдалося завантажити сповіщення',
         retry: 'Спробувати ще',
         opening: 'Відкриваємо…',

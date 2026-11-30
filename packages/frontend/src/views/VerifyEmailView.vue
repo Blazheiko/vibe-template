@@ -7,6 +7,10 @@ import { authApi, mainApi } from '@/utils/api'
 import { clearUrlToken, readUrlToken } from '@/utils/one-time-url-token'
 import { getErrorReason } from '@/utils/response-normalizer'
 import { useUserStore } from '@/stores/user'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiReadingPage from '@/components/ui/UiReadingPage.vue'
 
 defineOptions({
     name: 'VerifyEmailView',
@@ -134,168 +138,87 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="verify-email-page">
-        <div class="verify-email-card">
-            <p v-if="status === 'loading'" class="verify-email-state">
-                {{ t('emailVerification.loading') }}
-            </p>
+    <UiReadingPage v-if="status === 'loading'">
+        <p class="verify-email-state" role="status">{{ t('emailVerification.loading') }}</p>
+    </UiReadingPage>
 
-            <form
-                v-else-if="status === 'password'"
-                class="verify-email-form"
-                novalidate
-                @submit.prevent="submitPassword"
+    <UiReadingPage v-else-if="status === 'password'" :title="t('emailVerification.confirm')">
+        <form class="verify-email-form" novalidate @submit.prevent="submitPassword">
+            <p>{{ t('emailVerification.passwordPrompt') }}</p>
+            <UiField
+                :label="t('emailVerification.passwordLabel')"
+                :error="passwordError"
+                error-id="verify-email-password-error"
+                control-id="verify-email-password"
             >
-                <h1>{{ t('emailVerification.confirm') }}</h1>
-                <p class="verify-email-message">{{ t('emailVerification.passwordPrompt') }}</p>
-                <label class="verify-email-label" for="verify-email-password">
-                    {{ t('emailVerification.passwordLabel') }}
-                </label>
-                <input
-                    id="verify-email-password"
-                    v-model="password"
-                    class="verify-email-input"
-                    type="password"
-                    name="password"
-                    autocomplete="current-password"
-                    :maxlength="PASSWORD_MAX_LENGTH"
-                    :aria-invalid="passwordError !== ''"
-                    :aria-describedby="passwordError ? 'verify-email-password-error' : undefined"
-                />
-                <p
-                    v-if="passwordError"
-                    id="verify-email-password-error"
-                    class="verify-email-error"
-                    role="alert"
+                <template #default="{ describedBy, invalid }">
+                    <UiInput
+                        id="verify-email-password"
+                        v-model="password"
+                        type="password"
+                        name="password"
+                        autocomplete="current-password"
+                        :maxlength="PASSWORD_MAX_LENGTH"
+                        :invalid="invalid"
+                        :aria-describedby="describedBy"
+                    />
+                </template>
+            </UiField>
+            <div class="verify-email-actions">
+                <UiButton
+                    type="submit"
+                    variant="primary"
+                    class="verify-email-primary"
+                    :loading="isSubmitting"
                 >
-                    {{ passwordError }}
-                </p>
-                <div class="verify-email-actions">
-                    <button type="submit" class="verify-email-primary" :disabled="isSubmitting">
-                        {{ t('emailVerification.confirm') }}
-                    </button>
-                </div>
-            </form>
+                    {{ t('emailVerification.confirm') }}
+                </UiButton>
+            </div>
+        </form>
+    </UiReadingPage>
 
-            <template v-else-if="status === 'success'">
-                <h1>{{ t('emailVerification.successTitle') }}</h1>
-                <p class="verify-email-message">{{ message }}</p>
-                <div class="verify-email-actions">
-                    <button class="verify-email-primary" @click="handleSuccessAction">
-                        {{
-                            userStore.user
-                                ? t('emailVerification.openAccount')
-                                : t('emailVerification.goToLogin')
-                        }}
-                    </button>
-                </div>
-            </template>
+    <UiReadingPage v-else-if="status === 'success'" :title="t('emailVerification.successTitle')">
+        <p>{{ message }}</p>
+        <template #actions>
+            <UiButton variant="primary" class="verify-email-primary" @click="handleSuccessAction">
+                {{
+                    userStore.user
+                        ? t('emailVerification.openAccount')
+                        : t('emailVerification.goToLogin')
+                }}
+            </UiButton>
+        </template>
+    </UiReadingPage>
 
-            <template v-else>
-                <h1>{{ t('emailVerification.errorTitle') }}</h1>
-                <p class="verify-email-message">{{ message }}</p>
-                <div class="verify-email-actions">
-                    <button class="verify-email-primary" @click="goToLogin">
-                        {{ t('emailVerification.goToLogin') }}
-                    </button>
-                </div>
-            </template>
-        </div>
-    </div>
+    <UiReadingPage v-else :title="t('emailVerification.errorTitle')">
+        <p>{{ message }}</p>
+        <template #actions>
+            <UiButton variant="primary" class="verify-email-primary" @click="goToLogin">
+                {{ t('emailVerification.goToLogin') }}
+            </UiButton>
+        </template>
+    </UiReadingPage>
 </template>
 
 <style scoped>
-.verify-email-page {
-    min-height: 100dvh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background:
-        radial-gradient(
-            circle at top,
-            color-mix(in srgb, var(--accent-color) 12%, transparent),
-            transparent 42%
-        ),
-        linear-gradient(180deg, var(--bg-primary), var(--surface-color));
-}
-
-.verify-email-card {
-    width: min(100%, 520px);
-    padding: 32px;
-    border-radius: 20px;
-    background: var(--surface-color);
-    box-shadow: var(--shadow-md);
-    text-align: center;
-}
-
-.verify-email-card h1 {
-    margin: 0 0 12px;
-    color: var(--text-primary);
-    font-size: 2rem;
-}
-
-.verify-email-state,
-.verify-email-message {
-    margin: 0;
+/* feat-301 (story 63): a service page in the reading column (UiReadingPage). */
+.verify-email-state {
     color: var(--text-secondary);
-    line-height: 1.6;
-}
-
-.verify-email-actions {
-    margin-top: 24px;
-    display: flex;
-    justify-content: center;
-}
-
-.verify-email-primary {
-    border: none;
-    border-radius: 12px;
-    background: var(--primary-color);
-    color: #fff;
-    padding: 12px 18px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.verify-email-primary:hover {
-    background: var(--primary-hover);
-}
-
-.verify-email-primary:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
 }
 
 .verify-email-form {
     display: flex;
     flex-direction: column;
-    text-align: left;
+    gap: var(--space-4);
+    max-width: 26rem;
 }
 
-.verify-email-form h1,
-.verify-email-form .verify-email-message {
-    text-align: center;
+.verify-email-form p {
+    margin: 0;
 }
 
-.verify-email-label {
-    margin-top: 20px;
-    margin-bottom: 6px;
-    color: var(--text-primary);
-    font-weight: 600;
-}
-
-.verify-email-input {
-    padding: 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    font-size: 1rem;
-}
-
-.verify-email-error {
-    margin: 8px 0 0;
-    color: #dc3545;
+.verify-email-actions {
+    display: flex;
+    margin-top: var(--space-2);
 }
 </style>

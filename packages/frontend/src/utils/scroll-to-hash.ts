@@ -14,17 +14,25 @@ const find = (root: Pick<Document, 'querySelector'>, hash: string): Element | nu
     }
 }
 
+export interface ScrollToHashOptions {
+    waitMs?: number
+    root?: Pick<Document, 'querySelector'>
+    /** True once the wait is no longer wanted (a newer navigation, the user scrolling). */
+    cancelled?: () => boolean
+}
+
 /** Scrolls to the element of `hash` once it exists; resolves whether it did. */
-export function scrollToHash(
-    hash: string,
-    options: { waitMs?: number; root?: Pick<Document, 'querySelector'> } = {},
-): Promise<boolean> {
+export function scrollToHash(hash: string, options: ScrollToHashOptions = {}): Promise<boolean> {
     if (hash === '' || hash === '#') return Promise.resolve(false)
     const root = options.root ?? document
     const waitMs = options.waitMs ?? SCROLL_TO_HASH_WAIT_MS
     return new Promise((resolve) => {
         const started = Date.now()
         const poll = (): void => {
+            if (options.cancelled?.() === true) {
+                resolve(false)
+                return
+            }
             const element = find(root, hash)
             if (element !== null) {
                 element.scrollIntoView({ block: 'start' })

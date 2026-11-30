@@ -1,3 +1,40 @@
+/* ═══════════════════════════════════════
+   Font: self-hosted Inter (feat-302, Р12). Source, version and licence: public/fonts/README.md.
+   Static names so the service worker can precache them (src/utils/sw-precache.ts).
+   ═══════════════════════════════════════ */
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('/fonts/inter-var-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('/fonts/inter-var-latin-ext.woff2') format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+        U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('/fonts/inter-var-latin.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+        U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -14,20 +51,39 @@
     --z-modal-top: 2100;
 }
 
+/*
+ * feat-294: the palette (--accent-*, --surface-0) lives only in the [data-theme] rules below.
+ * index.html carries data-theme of DEFAULT_COLOR_THEME, and vite.product.ts writes theme-color,
+ * TileColor and manifest.json from that palette; the derived files (landing, browserconfig.xml,
+ * SVG and PNG icons) are checked by src/__tests__/palette-consistency.spec.ts.
+ */
 :root {
-    --primary-color: var(--accent-color, #4e7fa8);
-    --accent-color: #4e7fa8;
-    --accent-hover: #3d6e97;
-    --accent-light: rgba(78, 127, 168, 0.1);
-    --accent-medium: rgba(78, 127, 168, 0.22);
-    --background-color: var(--bg-primary, #edf1f7);
-    --bg-primary: #edf1f7;
-    --surface-color: var(--bg-secondary, #ffffff);
-    --bg-secondary: #ffffff;
+    /* feat-295 (Р9): the surfaces. --surface-0 is the page (its tint is the palette's, in the
+       [data-theme] rules below), --surface-1 the header, cards and panels, --surface-2 the
+       neutral fill of a hovered control. The old names stay as aliases. */
+    --surface-1: #ffffff;
+    --surface-2: #eceff4;
+    --border-subtle: #e2e6ec;
+    /* The keyboard focus: at least 3:1 on every surface (src/__tests__/contrast.spec.ts). */
+    --focus-ring: var(--accent-text);
+    --header-height: 56px;
+    --bg-primary: var(--surface-0);
+    --bg-secondary: var(--surface-1);
+    --surface-color: var(--surface-1);
+
+    --primary-color: var(--accent-color);
+    --background-color: var(--bg-primary);
     --text-color: var(--text-primary, #2c3440);
     --text-primary: #2c3440;
     --text-secondary: #5e6977;
     --border-color: #d8dde6;
+
+    /* feat-305 (Р15): text on an accent background (primary buttons, badges, active items) and
+       accent-coloured text (links, outline buttons). Both reach 4.5:1 in every palette and mode,
+       checked by src/__tests__/contrast.spec.ts. Hover keeps --accent-text and shows itself by
+       an underline or a background. */
+    --on-accent: #ffffff;
+    --accent-text: var(--accent-hover);
 
     /* Semantic colors — deep enough for text contrast */
     --success-color: #2e7d52;
@@ -46,44 +102,109 @@
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.13);
 
-    /* Radii */
+    /* Radii. feat-297 (Р9): by role — a card 16, a field and a button 10, a badge 8. */
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 16px;
     --radius-xl: 20px;
     --radius-full: 9999px;
+    --radius-card: 16px;
+    --radius-control: 10px;
+    --radius-badge: 8px;
 
     /* Card tokens */
     --card-bg: var(--bg-secondary);
     --card-border: rgba(0, 0, 0, 0.06);
-    --card-radius: var(--radius-lg);
+    --card-radius: var(--radius-card);
 
     /* Badge tokens */
-    --badge-radius: var(--radius-sm);
+    --badge-radius: var(--radius-badge);
     --badge-padding: 4px 10px;
-    --badge-font-size: calc(12px * var(--app-font-scale, 1));
+    --badge-font-size: var(--font-size-xs);
+
+    /* feat-297 (Р9): spacing 4/8/12/16/20/24/32/48 and type 12/13/14/16/18/22/28 px at the
+       default 16 px root, in rem: the user's font size (the root font size, 14–20 px, set by
+       stores/state.ts and theme-boot.ts) scales the whole scale. Checked by
+       src/__tests__/design-tokens.spec.ts and e2e/mock/font-scale.spec.ts. */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.8125rem;
+    --font-size-base: 0.875rem;
+    --font-size-md: 1rem;
+    --font-size-lg: 1.125rem;
+    --font-size-xl: 1.375rem;
+    --font-size-2xl: 1.75rem;
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --line-height-tight: 1.25;
+    --line-height-snug: 1.4;
+    --line-height-base: 1.5;
+
+    /* Motion: zero under prefers-reduced-motion (below). */
+    --duration-fast: 120ms;
+    --duration-base: 180ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+    /* Moved from App.vue (feat-297). --app-font-size and --app-font-scale are the user's font
+       size, rewritten at run time by stores/state.ts; new styles use rem instead of the scale. */
+    --app-font-size: 16px;
+    --app-font-scale: 1;
+    --glass-bg: rgba(255, 255, 255, 0.8);
+    --glass-border: rgba(255, 255, 255, 0.3);
+}
+
+/* feat-295 (Р4): one header height; a phone gets a little less. */
+@media (max-width: 768px) {
+    :root {
+        --header-height: 52px;
+    }
+}
+
+/* feat-297 (Р9): no transitions when the system asks for less motion. Animations that say
+   "busy" (the spinners) keep turning: they carry meaning. */
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --duration-fast: 0ms;
+        --duration-base: 0ms;
+    }
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 /* ═══════════════════════════════════════
    Color Themes — Light
    ═══════════════════════════════════════ */
 
-/* Ocean Breeze — глубокий стальной синий */
+/* Ocean Breeze — глубокий стальной синий (DEFAULT_COLOR_THEME, feat-294) */
 [data-theme='ocean'] {
-    --accent-color: #4e7fa8;
+    --accent-color: #4a79a0;
     --accent-hover: #3d6e97;
-    --accent-light: rgba(78, 127, 168, 0.1);
-    --accent-medium: rgba(78, 127, 168, 0.22);
-    --bg-primary: #edf1f7;
+    --accent-light: rgba(74, 121, 160, 0.1);
+    --accent-medium: rgba(74, 121, 160, 0.22);
+    --surface-0: #edf1f7;
 }
 
 /* Mint Tea — тёмно-зелёный шалфей */
 [data-theme='mint'] {
-    --accent-color: #3d8a62;
+    --accent-color: #3a825c;
     --accent-hover: #2e7452;
-    --accent-light: rgba(61, 138, 98, 0.1);
-    --accent-medium: rgba(61, 138, 98, 0.22);
-    --bg-primary: #eef6f2;
+    --accent-light: rgba(58, 130, 92, 0.1);
+    --accent-medium: rgba(58, 130, 92, 0.22);
+    --surface-0: #eef6f2;
 }
 
 /* Lavender Dream — тёмная лаванда / сливовый */
@@ -92,25 +213,25 @@
     --accent-hover: #5e4a92;
     --accent-light: rgba(112, 89, 166, 0.1);
     --accent-medium: rgba(112, 89, 166, 0.22);
-    --bg-primary: #f0edf8;
+    --surface-0: #f0edf8;
 }
 
 /* Rose Petal — пыльная роза / мэйв */
 [data-theme='rose'] {
-    --accent-color: #a8627a;
+    --accent-color: #a75f78;
     --accent-hover: #96516a;
-    --accent-light: rgba(168, 98, 122, 0.1);
-    --accent-medium: rgba(168, 98, 122, 0.22);
-    --bg-primary: #faf0f3;
+    --accent-light: rgba(167, 95, 120, 0.1);
+    --accent-medium: rgba(167, 95, 120, 0.22);
+    --surface-0: #faf0f3;
 }
 
 /* Sunset Glow — терракота / жжёная умбра */
 [data-theme='sunset'] {
-    --accent-color: #b8693c;
+    --accent-color: #ac6238;
     --accent-hover: #a55a2e;
-    --accent-light: rgba(184, 105, 60, 0.1);
-    --accent-medium: rgba(184, 105, 60, 0.22);
-    --bg-primary: #faf1eb;
+    --accent-light: rgba(172, 98, 56, 0.1);
+    --accent-medium: rgba(172, 98, 56, 0.22);
+    --surface-0: #faf1eb;
 }
 
 /* Soft Monochrome — глубокий сланцево-серый */
@@ -119,7 +240,7 @@
     --accent-hover: #4e5a66;
     --accent-light: rgba(94, 107, 120, 0.1);
     --accent-medium: rgba(94, 107, 120, 0.22);
-    --bg-primary: #f0f2f4;
+    --surface-0: #f0f2f4;
 }
 
 /* ═══════════════════════════════════════
@@ -127,49 +248,65 @@
    ═══════════════════════════════════════ */
 
 .dark-theme {
-    --bg-primary: #141820;
-    --bg-secondary: #1c2130;
+    --surface-0: #141820;
+    --surface-1: #1c2130;
+    --surface-2: #242b39;
+    --border-subtle: #272e3c;
     --text-primary: #dce3ec;
     --text-secondary: #8a96a6;
     --border-color: #2c3444;
+    /* Dark accents are light, so text on them is dark (as the landing's --color-on-primary). */
+    --on-accent: #0d1620;
+    --accent-text: var(--accent-color);
+    /* Error text: the light #b83232 is unreadable on the dark surfaces. */
+    --danger-text: #ff8a8a;
     --card-border: rgba(255, 255, 255, 0.07);
+    --glass-bg: rgba(30, 41, 59, 0.8);
+    --glass-border: rgba(255, 255, 255, 0.1);
     --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.32);
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
-/* Dark тема — более светлые/яркие акценты для читаемости на тёмном фоне */
-.dark-theme[data-theme='ocean'] {
+/* Dark тема — более светлые/яркие акценты для читаемости на тёмном фоне.
+   feat-294: the descendant selector lets a swatch (data-theme on a span) show the dark accent. */
+.dark-theme[data-theme='ocean'],
+.dark-theme [data-theme='ocean'] {
     --accent-color: #6a9dc4;
     --accent-hover: #7aade0;
     --accent-light: rgba(106, 157, 196, 0.15);
     --accent-medium: rgba(106, 157, 196, 0.28);
 }
-.dark-theme[data-theme='mint'] {
+.dark-theme[data-theme='mint'],
+.dark-theme [data-theme='mint'] {
     --accent-color: #52a87a;
     --accent-hover: #62ba8c;
     --accent-light: rgba(82, 168, 122, 0.15);
     --accent-medium: rgba(82, 168, 122, 0.28);
 }
-.dark-theme[data-theme='lavender'] {
+.dark-theme[data-theme='lavender'],
+.dark-theme [data-theme='lavender'] {
     --accent-color: #9480c8;
     --accent-hover: #a890dc;
     --accent-light: rgba(148, 128, 200, 0.15);
     --accent-medium: rgba(148, 128, 200, 0.28);
 }
-.dark-theme[data-theme='rose'] {
+.dark-theme[data-theme='rose'],
+.dark-theme [data-theme='rose'] {
     --accent-color: #c87e96;
     --accent-hover: #dc90a8;
     --accent-light: rgba(200, 126, 150, 0.15);
     --accent-medium: rgba(200, 126, 150, 0.28);
 }
-.dark-theme[data-theme='sunset'] {
+.dark-theme[data-theme='sunset'],
+.dark-theme [data-theme='sunset'] {
     --accent-color: #d4845a;
     --accent-hover: #e8966c;
     --accent-light: rgba(212, 132, 90, 0.15);
     --accent-medium: rgba(212, 132, 90, 0.28);
 }
-.dark-theme[data-theme='monochrome'] {
+.dark-theme[data-theme='monochrome'],
+.dark-theme [data-theme='monochrome'] {
     --accent-color: #8494a6;
     --accent-hover: #96a6b8;
     --accent-light: rgba(132, 148, 166, 0.15);
@@ -193,18 +330,94 @@ body,
    Base Layout
    ═══════════════════════════════════════ */
 
+/* feat-297: one definition of the page and element defaults (App.vue had a second one). The
+   page itself never scrolls: .app-main (App.vue) does (feat-293, Р1). */
+html,
 body {
-    font-family: 'Inter', Arial, sans-serif;
+    width: 100%;
     height: 100dvh;
-    overflow-y: auto;
+    overflow: hidden;
+    overscroll-behavior: none;
+    position: fixed;
+    inset: 0;
+}
+
+html {
+    font-size: var(--app-font-size);
+}
+
+body {
+    font-family:
+        'Inter',
+        -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif,
+        'Apple Color Emoji',
+        'Segoe UI Emoji',
+        'Segoe UI Symbol';
     color: var(--text-color);
     background-color: var(--background-color);
-    /* feat-282: moved from the create-vue boilerplate (assets/base.css), still in effect. */
-    line-height: 1.6;
-    font-size: calc(15px * var(--app-font-scale, 1));
+    font-size: 1rem;
+    line-height: var(--line-height-base);
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.3;
+}
+
+img,
+svg {
+    max-width: 100%;
+    height: auto;
+}
+
+button,
+textarea,
+input {
+    font-family: inherit;
+}
+
+textarea,
+input {
+    font-size: inherit;
+}
+
+@media (max-width: 768px) {
+    body {
+        font-size: 0.9375rem;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+    }
+
+    h2 {
+        font-size: 1.25rem;
+    }
+
+    h3 {
+        font-size: var(--font-size-lg);
+    }
 }
 
 /* ═══════════════════════════════════════
@@ -339,11 +552,11 @@ body {
     width: 100%;
     padding: 12px;
     background-color: var(--accent-color);
-    color: white;
+    color: var(--on-accent);
     border: none;
     border-radius: var(--radius-sm);
     cursor: pointer;
-    font-size: calc(16px * var(--app-font-scale, 1));
+    font-size: var(--font-size-md);
 }
 
 .auth-button:hover {
@@ -357,7 +570,7 @@ body {
 .typing-indicator {
     padding: 10px 20px;
     color: var(--text-secondary);
-    font-size: calc(14px * var(--app-font-scale, 1));
+    font-size: var(--font-size-base);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -368,15 +581,17 @@ body {
    Loader (single definition)
    ═══════════════════════════════════════ */
 
+/* The start-up spinner (App.vue). feat-297: the look App.vue's second copy gave it. */
 .loader {
     width: 48px;
     height: 48px;
-    border: 4px solid var(--border-color);
-    border-bottom-color: var(--accent-color);
+    border: 5px solid var(--primary-color);
+    border-bottom-color: transparent;
     border-radius: 50%;
     display: inline-block;
     box-sizing: border-box;
     animation: rotation 1s linear infinite;
+    margin-bottom: var(--space-4);
 }
 
 @keyframes rotation {
@@ -390,6 +605,16 @@ body {
 
 body.loading {
     overflow: hidden;
+}
+
+/* feat-300: text for assistive technology only, e.g. the "loading" of a skeleton region. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 /* ═══════════════════════════════════════

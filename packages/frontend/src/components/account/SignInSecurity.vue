@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useSessionLifecycle } from '@/composables/useSessionLifecycle'
 import { useUserStore } from '@/stores/user'
@@ -8,6 +10,7 @@ import { mfaApi } from '@/utils/api'
 import { useEventBus } from '@/utils/event-bus'
 import { getErrorReason } from '@/utils/response-normalizer'
 import type { StaffMfaReason } from '@/utils/staff-mfa'
+import UiButton from '@/components/ui/UiButton.vue'
 import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 import PasskeyList from './PasskeyList.vue'
 
@@ -256,9 +259,12 @@ onMounted(() => {
 </script>
 
 <template>
-    <section class="panel" data-testid="mfa-settings">
-        <h2>{{ t('account.mfa.title') }}</h2>
-
+    <AccountSection
+        id="security"
+        :title="t('account.mfa.title')"
+        :description="t('account.sections.security')"
+        data-testid="mfa-settings"
+    >
         <div v-if="inRecovery" class="mfa-recovery" role="status" data-testid="mfa-recovery">
             <p>{{ t('account.mfa.recoveryIntro') }}</p>
             <ol>
@@ -275,15 +281,14 @@ onMounted(() => {
             data-testid="staff-mfa-notice"
         >
             <p>{{ t(STAFF_NOTICE_TEXT[staffNotice]) }}</p>
-            <button
+            <UiButton
                 v-if="staffNotice === 'signIn' || staffNotice === 'signInPasskey'"
-                class="primary-button"
-                type="button"
+                variant="primary"
                 data-testid="staff-mfa-sign-in"
                 @click="signInForAdmin"
             >
                 {{ t('account.mfa.staffSignIn') }}
-            </button>
+            </UiButton>
         </div>
 
         <p v-if="status === null" class="form-message">{{ t('account.mfa.loading') }}</p>
@@ -306,7 +311,7 @@ onMounted(() => {
                     {{ t('account.mfa.manual') }}
                     <code data-testid="mfa-secret">{{ setup.secret }}</code>
                 </p>
-                <input
+                <UiInput
                     v-model="setupCode"
                     inputmode="numeric"
                     autocomplete="one-time-code"
@@ -314,46 +319,42 @@ onMounted(() => {
                     :placeholder="t('account.mfa.codePlaceholder')"
                     data-testid="mfa-setup-code"
                 />
-                <button
-                    class="primary-button"
-                    type="button"
+                <UiButton
+                    variant="primary"
                     :disabled="busy"
                     data-testid="mfa-setup-confirm"
                     @click="confirmSetup"
                 >
                     {{ t('account.mfa.confirm') }}
-                </button>
+                </UiButton>
             </div>
             <div v-else class="mfa-actions">
-                <button
-                    class="secondary-button"
-                    type="button"
+                <UiButton
+                    variant="secondary"
                     :disabled="busy || (!status.totp.enabled && !status.recoveryContact)"
                     data-testid="mfa-setup-start"
                     @click="startSetup"
                 >
                     {{ status.totp.enabled ? t('account.mfa.replace') : t('account.mfa.turnOn') }}
-                </button>
-                <button
+                </UiButton>
+                <UiButton
                     v-if="mfaEnabled && (!inRecovery || status.recovery?.replaced)"
-                    class="secondary-button"
-                    type="button"
+                    variant="secondary"
                     :disabled="busy"
                     data-testid="mfa-regenerate"
                     @click="regenerate"
                 >
                     {{ t('account.mfa.newCodes') }}
-                </button>
-                <button
+                </UiButton>
+                <UiButton
                     v-if="status.totp.enabled && !inRecovery"
-                    class="danger-button"
-                    type="button"
+                    variant="danger"
                     :disabled="busy"
                     data-testid="mfa-disable"
                     @click="confirmingDisable = true"
                 >
                     {{ t('account.mfa.turnOff') }}
-                </button>
+                </UiButton>
             </div>
 
             <PasskeyList
@@ -378,24 +379,23 @@ onMounted(() => {
                         <code>{{ code }}</code>
                     </li>
                 </ul>
-                <button class="secondary-button" type="button" @click="copyCodes">
+                <UiButton variant="secondary" @click="copyCodes">
                     {{ t('account.mfa.copy') }}
-                </button>
-                <a class="secondary-button" :href="codesFile" download="recovery-codes.txt">
+                </UiButton>
+                <a class="mfa-download" :href="codesFile" download="recovery-codes.txt">
                     {{ t('account.mfa.download') }}
                 </a>
             </div>
 
-            <button
+            <UiButton
                 v-if="inRecovery"
-                class="primary-button"
-                type="button"
+                variant="primary"
                 :disabled="busy"
                 data-testid="mfa-recovery-finish"
                 @click="finishRecovery"
             >
                 {{ t('account.mfa.finish') }}
-            </button>
+            </UiButton>
         </template>
 
         <p v-if="message" class="form-message" role="status" data-testid="mfa-message">
@@ -411,7 +411,7 @@ onMounted(() => {
             @confirm="disable"
             @cancel="confirmingDisable = false"
         />
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped>
@@ -429,6 +429,29 @@ onMounted(() => {
 .mfa-codes {
     flex-direction: column;
     align-items: flex-start;
+}
+
+/* feat-297: a download is a link, drawn as UiButton's secondary md button. */
+.mfa-download {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-control);
+    background: var(--surface-0);
+    color: var(--text-primary);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+}
+
+.mfa-download:hover {
+    background: var(--surface-2);
+}
+
+.mfa-download:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 .mfa-codes ul {

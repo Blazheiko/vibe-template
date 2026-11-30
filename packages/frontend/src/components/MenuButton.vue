@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { nextTick, ref, onMounted, onUnmounted, useId } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, ref, onMounted, onUnmounted, useId } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useStateStore } from '@/stores/state'
 import PwaInstallButton from '@/components/PwaInstallButton.vue'
@@ -8,10 +8,17 @@ import AppleInstallDialog from '@/components/AppleInstallDialog.vue'
 import { usePwaInstallButton } from '@/composables/usePwaInstallButton'
 import { useSessionLifecycle } from '@/composables/useSessionLifecycle'
 import { usePreferences } from '@/composables/usePreferences'
+import UiIcon from '@/components/ui/UiIcon.vue'
+import { SIGNED_IN_HOME } from '@/utils/navigation-target'
+
+// feat-296 (Р13): the Dashboard item, for whoever is signed in outside a recovery session (the
+// header model decides).
+const props = withDefaults(defineProps<{ dashboard?: boolean }>(), { dashboard: false })
 
 const router = useRouter()
+const route = useRoute()
 const { t } = useI18n()
-//const route = useRoute()
+const onDashboard = computed(() => route.path === SIGNED_IN_HOME)
 const stateStore = useStateStore()
 const { logout: logoutSession } = useSessionLifecycle()
 const preferences = usePreferences()
@@ -143,17 +150,7 @@ const logout = async () => {
             aria-haspopup="true"
             @click.stop="toggleMenu"
         >
-            <svg
-                class="menu-icon"
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                width="14"
-                height="14"
-                fill="white"
-            >
-                <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
-            </svg>
+            <UiIcon class="menu-icon" name="menu" :size="20" />
         </button>
 
         <div :id="menuId" ref="dropdown" class="dropdown-menu" :class="{ show: isMenuOpen }">
@@ -205,6 +202,16 @@ const logout = async () => {
                 :inert="openGroup !== 'navigation'"
             >
                 <div class="group-items-inner">
+                    <button
+                        v-if="props.dashboard"
+                        type="button"
+                        class="menu-item"
+                        :aria-current="onDashboard ? 'page' : undefined"
+                        @click="goTo(SIGNED_IN_HOME)"
+                    >
+                        <UiIcon name="layout-grid" :size="20" />
+                        {{ t('menu.dashboard') }}
+                    </button>
                     <button type="button" class="menu-item" @click="goTo('/support')">
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -218,20 +225,6 @@ const logout = async () => {
                             />
                         </svg>
                         {{ t('menu.support') }}
-                    </button>
-                    <button type="button" class="menu-item" @click="goTo('/account')">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            width="20"
-                            height="20"
-                            fill="currentColor"
-                        >
-                            <path
-                                d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4Zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4Z"
-                            />
-                        </svg>
-                        {{ t('menu.account') }}
                     </button>
                     <button type="button" class="menu-item" @click="goTo('/about')">
                         <svg
@@ -493,30 +486,28 @@ const logout = async () => {
 }
 
 .menu-button {
-    background: rgba(255, 255, 255, 0.1);
+    /* feat-295 (Р8): a neutral control of the header, as its Back button. */
+    background: transparent;
     border: none;
-    color: white;
-    padding: 3px 6px;
-    height: 22px;
-    width: 22px;
-    border-radius: 4px;
+    color: var(--text-primary);
+    height: 36px;
+    width: 36px;
+    border-radius: 10px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.15s ease;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: calc(11px * var(--app-font-scale, 1));
-    font-weight: 500;
 }
 
-.menu-button:hover {
-    background-color: rgba(255, 255, 255, 0.2);
-    transform: translateY(-1px);
+.menu-button:hover,
+.menu-button[aria-expanded='true'] {
+    background-color: var(--surface-2);
 }
 
-.menu-button:active {
-    background-color: rgba(255, 255, 255, 0.25);
-    transform: translateY(0);
+.menu-button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 /* Стили для выпадающего меню */
@@ -672,6 +663,13 @@ const logout = async () => {
     box-shadow: var(--shadow-sm);
 }
 
+/* feat-296 (Р13): the current page (the Dashboard item on /dashboard). */
+.menu-item[aria-current='page'] {
+    background-color: var(--accent-light);
+    color: var(--accent-text);
+    font-weight: 600;
+}
+
 .menu-item:active {
     transform: translateY(1px) scale(0.98);
     transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
@@ -714,20 +712,10 @@ const logout = async () => {
 }
 
 @media (max-width: 768px) {
-    .menu-container {
-        margin-left: 4px;
-    }
-
+    /* A 44px touch target on a phone (Р6). */
     .menu-button {
-        padding: 6px;
-        width: 32px;
-        height: 32px;
-        border-radius: 6px;
-    }
-
-    .menu-icon {
-        width: 18px;
-        height: 18px;
+        width: 44px;
+        height: 44px;
     }
 }
 </style>

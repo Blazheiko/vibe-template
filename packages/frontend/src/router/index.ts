@@ -1,9 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { nextTick } from 'vue'
 import { redirectWithoutUrlToken } from '@/utils/one-time-url-token'
+import { backForwardTracker, createMainScroll, listenUserScroll } from '@/utils/main-scroll'
 import { scrollToHash } from '@/utils/scroll-to-hash'
 import type { RouteRecordRaw } from 'vue-router'
 import Login from '@/views/Login.vue'
 import { adminRedirect } from '@/views/admin/admin-pages'
+import { recoveryGuardTarget } from '@/utils/navigation-target'
 import { useUserStore, waitForApp } from '@/stores/user'
 
 // feat-278: every page except Login is a lazy chunk, so a cold /login loads only the sign-in
@@ -15,38 +18,38 @@ const routes: RouteRecordRaw[] = [
         path: '/',
         name: 'Home',
         component: Login,
-        meta: { public: true },
+        meta: { public: true, hideHeader: true },
     },
     {
         path: '/login',
         name: 'Login',
         component: Login,
-        meta: { public: true, authModal: 'login' },
+        meta: { public: true, hideHeader: true, authModal: 'login' },
     },
     {
         path: '/register',
         name: 'Register',
         component: Login,
-        meta: { public: true, authModal: 'register' },
+        meta: { public: true, hideHeader: true, authModal: 'register' },
     },
     {
         path: '/verify-email',
         name: 'VerifyEmail',
         component: () => import('@/views/VerifyEmailView.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         // feat-097: the mailed link that confirms an OAuth sign-in into an existing account.
         path: '/oauth/link/confirm',
         name: 'OAuthLinkConfirm',
         component: () => import('@/views/OAuthLinkConfirmView.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/reset-password',
         name: 'ResetPassword',
         component: () => import('@/views/ResetPasswordView.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/support',
@@ -54,8 +57,15 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/SupportView.vue'),
         meta: {
             requiresAuth: true,
-            showBack: true,
+            ownScroll: true,
         },
+    },
+    // feat-296 (Р13): where a sign-in ends, the logo and the menu lead.
+    {
+        path: '/dashboard',
+        name: 'Dashboard',
+        component: () => import('@/views/DashboardView.vue'),
+        meta: { requiresAuth: true },
     },
     {
         path: '/account',
@@ -63,7 +73,6 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/UserAccount.vue'),
         meta: {
             requiresAuth: true,
-            showBack: true,
         },
     },
     // feat-236 (Р7, Р11): the notification center.
@@ -71,7 +80,7 @@ const routes: RouteRecordRaw[] = [
         path: '/notifications',
         name: 'Notifications',
         component: () => import('@/views/NotificationsView.vue'),
-        meta: { requiresAuth: true, showBack: true },
+        meta: { requiresAuth: true },
     },
     {
         path: '/notifications/:id/open',
@@ -89,31 +98,31 @@ const routes: RouteRecordRaw[] = [
         path: '/privacy-policy',
         name: 'PrivacyPolicy',
         component: () => import('@/views/PrivacyPolicy.vue'),
-        meta: { public: true, scrollable: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/terms',
         name: 'TermsAndConditions',
         component: () => import('@/views/TermsAndConditions.vue'),
-        meta: { public: true, scrollable: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/cookies',
         name: 'CookiesPolicy',
         component: () => import('@/views/CookiesPolicy.vue'),
-        meta: { public: true, scrollable: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/ai-policy',
         name: 'AiPolicy',
         component: () => import('@/views/AiPolicy.vue'),
-        meta: { public: true, scrollable: true, hideHeader: true },
+        meta: { public: true },
     },
     {
         path: '/admin',
         component: () => import('@/views/admin/AdminLayout.vue'),
         // feat-240: `/admin` itself goes to the first page the role may see (the guard below).
-        meta: { requiresAuth: true, requiresStaff: true, hideHeader: true },
+        meta: { requiresAuth: true, requiresStaff: true, ownScroll: true },
         children: [
             {
                 path: 'knowledge-base',
@@ -153,18 +162,46 @@ const routes: RouteRecordRaw[] = [
         path: '/:pathMatch(.*)*',
         name: 'NotFound',
         component: () => import('@/views/NotFoundView.vue'),
-        meta: { public: true, hideHeader: true },
+        meta: { public: true },
     },
 ]
 
-const router = createRouter({
-    history: createWebHistory(import.meta.env.BASE_URL),
-    routes,
+// feat-293 (Р1): the page scrolls in `.app-main` (App.vue), not in the window. A new page starts at
+// the top, or at its fragment: feat-236 (Р7), `/account#sessions` from a notification opens the
+// page at that section. Back and Forward bring the position of that history entry back. The
+// router's scrollBehavior scrolls the window (and is deprecated), so it is not used.
+const mainScroll = createMainScroll({
+    container: () => document.querySelector<HTMLElement>('.app-main'),
+    key: () => {
+        const position: unknown = (window.history.state as { position?: unknown } | null)?.position
+        return typeof position === 'number' ? position : null
+    },
+    scrollToHash,
 })
 
-// feat-236 (Р7): `/account#sessions` from a notification opens the page at that section.
-router.afterEach((to) => {
-    if (to.hash !== '') void scrollToHash(to.hash)
+const history = createWebHistory(import.meta.env.BASE_URL)
+const router = createRouter({ history, routes })
+// Back/Forward restores, unless a guard redirects it: the page it lands on opens at the top.
+const isBackOrForward = backForwardTracker(history, (to) => router.resolve(to))
+// The user scrolling while a position or a fragment is still waited for takes over.
+listenUserScroll(
+    document,
+    () => document.querySelector('.app-main'),
+    () => {
+        mainScroll.interrupt()
+    },
+)
+
+router.beforeEach(() => {
+    mainScroll.leave()
+})
+router.afterEach((to, _from, failure) => {
+    const restore = isBackOrForward(to)
+    if (failure !== undefined) return
+    // After the new page has rendered, as the router's own scrolling does.
+    void nextTick(() => {
+        mainScroll.arrive({ restore, hash: to.hash })
+    })
 })
 
 // feat-205: the one-time token of a mailed link does not stay in the address. main.ts takes it
@@ -190,6 +227,14 @@ router.beforeEach(async (to) => {
         const redirect = to.fullPath !== '/' ? to.fullPath : undefined
         return redirect !== undefined ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login'
     }
+    // feat-296 (Р13): a recovery session opens only the recovery wizard of the account page.
+    const recovery = recoveryGuardTarget({
+        path: to.path,
+        requiresAuth,
+        // Not only null: a partial answer (a test double) can leave it undefined.
+        recovery: Boolean(userStore.recovery),
+    })
+    if (recovery !== null) return recovery
     if (requiresStaff) {
         // feat-240 (Р10): a page the role may not see goes to the first one it may; feat-247: a
         // session refused for the staff MFA rule goes to the account's security section.

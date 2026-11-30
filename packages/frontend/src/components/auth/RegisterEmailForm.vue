@@ -6,6 +6,7 @@ import { isEmail } from '@/utils/auth-identifiers'
 import { passwordFieldMessage } from '@/utils/validate-password'
 import { useAuthRequest } from '@/composables/useAuthRequest'
 import { useCompleteSignIn } from '@/composables/useCompleteSignIn'
+import UiInput from '@/components/ui/UiInput.vue'
 import SocialAuthButtons from '../SocialAuthButtons.vue'
 
 // Registration by e-mail: name, address, password, the terms. With strict registration the answer
@@ -117,13 +118,13 @@ function handleSocialAuth(url: string): void {
     </div>
     <div class="form-group">
         <label for="register-name">{{ t('auth.name') }}</label>
-        <input
+        <UiInput
             id="register-name"
             v-model="registerName"
             type="text"
             :placeholder="t('auth.namePlaceholder')"
             autocomplete="name"
-            :class="{ 'has-error': registerNameError }"
+            :invalid="Boolean(registerNameError)"
         />
         <div v-if="registerNameError" class="error-message">
             {{ registerNameError }}
@@ -131,13 +132,13 @@ function handleSocialAuth(url: string): void {
     </div>
     <div class="form-group">
         <label for="register-email">{{ t('auth.email') }}</label>
-        <input
+        <UiInput
             id="register-email"
             v-model="registerEmail"
             type="email"
             :placeholder="t('auth.emailPlaceholder')"
             autocomplete="email"
-            :class="{ 'has-error': registerEmailError }"
+            :invalid="Boolean(registerEmailError)"
         />
         <div v-if="registerEmailError" class="error-message">
             {{ registerEmailError }}
@@ -145,13 +146,13 @@ function handleSocialAuth(url: string): void {
     </div>
     <div class="form-group">
         <label for="register-password">{{ t('auth.password') }}</label>
-        <input
+        <UiInput
             id="register-password"
             v-model="registerPassword"
             type="password"
             :placeholder="t('auth.passwordPlaceholder')"
             autocomplete="new-password"
-            :class="{ 'has-error': registerPasswordError }"
+            :invalid="Boolean(registerPasswordError)"
         />
         <div v-if="registerPasswordError" class="error-message">
             {{ registerPasswordError }}
@@ -159,13 +160,13 @@ function handleSocialAuth(url: string): void {
     </div>
     <div class="form-group">
         <label for="register-password-confirm">{{ t('auth.confirmPassword') }}</label>
-        <input
+        <UiInput
             id="register-password-confirm"
             v-model="registerPasswordConfirm"
             type="password"
             :placeholder="t('auth.confirmNewPassword')"
             autocomplete="new-password"
-            :class="{ 'has-error': registerPasswordConfirmError }"
+            :invalid="Boolean(registerPasswordConfirmError)"
         />
         <div v-if="registerPasswordConfirmError" class="error-message">
             {{ registerPasswordConfirmError }}
@@ -174,7 +175,6 @@ function handleSocialAuth(url: string): void {
     <div class="form-group terms-agreement" :class="{ 'has-error': showAgreementError }">
         <label class="checkbox-container">
             <input type="checkbox" v-model="agreeToManifesto" />
-            <span class="checkmark"></span>
             {{ t('auth.termsAgreeText') }}
         </label>
         <p class="error-message" v-if="showAgreementError">

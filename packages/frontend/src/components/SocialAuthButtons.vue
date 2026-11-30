@@ -110,11 +110,13 @@ function onClick(event: MouseEvent, url: string): void {
 </template>
 
 <style scoped>
+/* feat-299 (story 60): the social sign-ins are the third level of the auth modal: neutral, on the
+   card's surface with a thin border, lower than the main and the outlined button. */
 .social-divider {
     display: flex;
     align-items: center;
-    margin: 14px 0;
-    gap: 12px;
+    margin: var(--space-4) 0 var(--space-3);
+    gap: var(--space-3);
 }
 
 .social-divider::before,
@@ -122,69 +124,52 @@ function onClick(event: MouseEvent, url: string): void {
     content: '';
     flex: 1;
     height: 1px;
-    background-color: var(--border-color, #e0e0e0);
-}
-
-.dark-theme .social-divider::before,
-.dark-theme .social-divider::after {
-    background-color: #444;
+    background-color: var(--border-subtle);
 }
 
 .social-divider span {
-    font-size: calc(13px * var(--app-font-scale, 1));
-    color: var(--text-secondary, #6c757d);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
     white-space: nowrap;
-}
-
-.dark-theme .social-divider span {
-    color: #adb5bd;
 }
 
 .social-buttons {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: var(--space-2);
 }
 
 .social-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border: 1px solid var(--border-color, #e0e0e0);
-    border-radius: 8px;
-    background-color: #fff;
-    color: var(--text-color, #333);
-    font-size: calc(13px * var(--app-font-scale, 1));
-    font-weight: 500;
+    gap: var(--space-2);
+    min-height: 2.5rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-1);
+    color: var(--text-primary);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
     text-decoration: none;
-    transition: all 0.2s ease;
     cursor: pointer;
-}
-
-.dark-theme .social-btn {
-    background-color: #2a2a2a;
-    border-color: #444;
-    color: #e0e0e0;
+    transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .social-btn:hover {
-    background-color: #f8f9fa;
-    border-color: #ccc;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    background-color: var(--surface-2);
 }
 
-.dark-theme .social-btn:hover {
-    background-color: #333;
-    border-color: #555;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+.social-btn:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 .social-btn svg {
     flex-shrink: 0;
 }
+
 @media (max-width: 640px) {
     .social-buttons {
         grid-template-columns: 1fr;

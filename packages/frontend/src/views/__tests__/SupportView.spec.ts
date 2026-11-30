@@ -177,3 +177,42 @@ describe('SupportView: an answer that completes', () => {
         ])
     })
 })
+
+// feat-300 (story 61): the page header, skeletons while the history loads, an empty state.
+describe('SupportView: the page', () => {
+    it('has the page header as its one h1, with "clear history" as its action', async () => {
+        const wrapper = mountView()
+        await flushPromises()
+        const h1 = wrapper.findAll('h1')
+        expect(h1).toHaveLength(1)
+        expect(h1[0].text()).toBe('Support')
+        expect(wrapper.find('.ui-page-header button[title="Clear history"]').exists()).toBe(true)
+    })
+
+    it('shows skeleton messages while the history loads, then the conversation', async () => {
+        let answer: (value: unknown) => void = () => undefined
+        supportApi.getChatHistory.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+        const wrapper = mountView()
+        await flushPromises()
+
+        const loading = wrapper.get('[data-testid="support-loading"]')
+        expect(loading.attributes('role')).toBe('status')
+        expect(loading.attributes('aria-busy')).toBe('true')
+        expect(loading.text()).toBe('Loading history...')
+        expect(loading.findAll('.ui-skeleton').length).toBeGreaterThan(0)
+
+        answer({ messages: [GREETING], hasMore: false })
+        await flushPromises()
+        expect(wrapper.find('[data-testid="support-loading"]').exists()).toBe(false)
+        expect(wrapper.text()).toContain('Hello, how can we help?')
+    })
+
+    it('an empty history is an empty state with a level-2 heading and the start action', async () => {
+        supportApi.getChatHistory.mockResolvedValue({ messages: [], hasMore: false })
+        const wrapper = mountView()
+        await flushPromises()
+        const empty = wrapper.get('[data-testid="support-empty"]')
+        expect(empty.get('h2').text()).toBe('How can we help?')
+        expect(empty.get('button').text()).toBe('Start support chat')
+    })
+})

@@ -1,5 +1,6 @@
 import { isStaffRole, roleHasPermission, type Permission, type Role } from 'shared/access'
 
+import { SIGNED_IN_HOME } from '@/utils/navigation-target'
 import { staffMfaTarget, type StaffMfaReason } from '@/utils/staff-mfa'
 
 // feat-240 (Р10): the pages of the admin area and the permission each one needs; the router and
@@ -40,7 +41,7 @@ export const adminPagesFor = (role: Role | null | undefined): AdminPage[] =>
 
 /**
  * Where a navigation into the admin area must go instead, or null when it may stay:
- * a role with no admin permission goes to the account page; a session the admin area refused for
+ * a role with no admin permission goes to the dashboard (feat-296, Р13); a session the admin area refused for
  * the staff MFA rule (feat-247) goes to the account's security section, which explains it;
  * `/admin` itself and a page the role may not see go to the first page it may see.
  */
@@ -50,9 +51,9 @@ export function adminRedirect(
     role: Role | null | undefined,
     mfaRefusal: StaffMfaReason | null = null,
 ): string | null {
-    if (!isStaffRole(role)) return '/account'
+    if (!isStaffRole(role)) return SIGNED_IN_HOME
     if (mfaRefusal !== null) return staffMfaTarget(mfaRefusal)
-    const first = adminPagesFor(role)[0]?.path ?? '/account'
+    const first = adminPagesFor(role)[0]?.path ?? SIGNED_IN_HOME
     const normalized = path.replace(/\/+$/, '')
     if (normalized === '/admin') return first
     if (permission !== undefined && !roleHasPermission(role, permission)) return first

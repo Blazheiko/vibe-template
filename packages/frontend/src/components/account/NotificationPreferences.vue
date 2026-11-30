@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
 import type { NotificationPreference } from 'shared/notifications'
 import { notificationsApi } from '@/utils/api'
 import { useEventBus } from '@/utils/event-bus'
@@ -80,9 +81,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <section class="panel" data-testid="notification-preferences">
-        <h2>{{ t('notifications.preferences.title') }}</h2>
-        <p class="hint">{{ t('notifications.preferences.hint') }}</p>
+    <AccountSection
+        id="notifications"
+        :title="t('notifications.preferences.title')"
+        :description="t('notifications.preferences.hint')"
+        data-testid="notification-preferences"
+    >
         <p v-if="error === 'load'" class="form-message status-warning" role="alert">
             {{ t('notifications.preferences.errorLoad') }}
         </p>
@@ -113,7 +117,7 @@ onBeforeUnmount(() => {
                 </label>
             </li>
         </ul>
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped>

@@ -1,28 +1,18 @@
 <script setup lang="ts">
-// feat-286: the look of the app: theme, font size and colour theme (feat-232).
+// feat-286: the look of the app: mode, font size and palette (feat-232, feat-294).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AccountSection from './AccountSection.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useStateStore } from '@/stores/state'
 import { useProfileSave } from '@/composables/useProfileSave'
 import { usePreferences } from '@/composables/usePreferences'
-import { COLOR_THEMES, FONT_SIZE_MAX, FONT_SIZE_MIN, type ColorTheme } from 'shared/enums'
+import { COLOR_THEMES, FONT_SIZE_MAX, FONT_SIZE_MIN } from 'shared/enums'
 
 const { t } = useI18n()
 const stateStore = useStateStore()
 const profileSave = useProfileSave()
 const preferences = usePreferences()
-
-// The swatch of each color theme; the list itself is shared/enums COLOR_THEMES (feat-232).
-const COLOR_THEME_LOOK: Record<ColorTheme, { label: string; accent: string }> = {
-    ocean: { label: 'Ocean', accent: '#4E7FA8' },
-    mint: { label: 'Mint', accent: '#3D8A62' },
-    lavender: { label: 'Lavender', accent: '#7059A6' },
-    rose: { label: 'Rose', accent: '#A8627A' },
-    sunset: { label: 'Sunset', accent: '#B8693C' },
-    monochrome: { label: 'Mono', accent: '#5E6B78' },
-}
-const colorThemes = COLOR_THEMES.map((value) => ({ value, ...COLOR_THEME_LOOK[value] }))
 
 // The shown preferences: the confirmed profile with the unsaved changes on top (Р11).
 const shownPreferences = computed(() => profileSave.shown.value?.preferences ?? null)
@@ -44,8 +34,12 @@ const settingsMessage = computed(() => {
 </script>
 
 <template>
-    <section class="panel" data-testid="preferences">
-        <h2>{{ t('account.settings.title') }}</h2>
+    <AccountSection
+        id="appearance"
+        :title="t('account.settings.title')"
+        :description="t('account.sections.appearance')"
+        data-testid="preferences"
+    >
         <fieldset class="setting-group">
             <legend>{{ t('account.settings.theme') }}</legend>
             <label class="setting-choice">
@@ -80,7 +74,9 @@ const settingsMessage = computed(() => {
             </label>
         </fieldset>
         <div class="setting-row">
-            <label for="font-size-range">{{ t('account.settings.fontSize') }}</label>
+            <label class="setting-label" for="font-size-range">{{
+                t('account.settings.fontSize')
+            }}</label>
             <input
                 id="font-size-range"
                 :value="fontSize"
@@ -100,31 +96,36 @@ const settingsMessage = computed(() => {
                 {{ t('account.settings.default') }}
             </UiButton>
         </div>
-        <div class="theme-grid">
-            <button
-                v-for="theme in colorThemes"
-                :key="theme.value"
-                type="button"
-                class="theme-button"
-                :data-color-theme="theme.value"
-                :aria-pressed="colorThemeChoice === theme.value"
-                :style="{ '--theme-color': theme.accent }"
-                @click="preferences.setColorTheme(theme.value)"
-            >
-                {{ theme.label }}
-            </button>
-            <button
-                type="button"
-                class="theme-button"
-                data-testid="color-theme-default"
-                :aria-pressed="colorThemeChoice === null"
-                @click="preferences.setColorTheme(null)"
-            >
-                {{ t('account.settings.default') }}
-            </button>
-        </div>
+        <fieldset class="setting-group">
+            <legend>{{ t('account.settings.palette') }}</legend>
+            <div class="theme-grid">
+                <!-- feat-294 (Р3): the colour comes from the palette rules of styles.css through
+                     data-theme on the swatch only, so the button keeps the surface of the page. -->
+                <button
+                    v-for="theme in COLOR_THEMES"
+                    :key="theme"
+                    type="button"
+                    class="theme-button"
+                    :data-color-theme="theme"
+                    :aria-pressed="colorThemeChoice === theme"
+                    @click="preferences.setColorTheme(theme)"
+                >
+                    <span class="theme-swatch" :data-theme="theme" aria-hidden="true"></span>
+                    {{ t(`account.settings.paletteNames.${theme}`) }}
+                </button>
+                <button
+                    type="button"
+                    class="theme-button"
+                    data-testid="color-theme-default"
+                    :aria-pressed="colorThemeChoice === null"
+                    @click="preferences.setColorTheme(null)"
+                >
+                    {{ t('account.settings.default') }}
+                </button>
+            </div>
+        </fieldset>
         <p v-if="settingsMessage" class="form-message" role="status">{{ settingsMessage }}</p>
-    </section>
+    </AccountSection>
 </template>
 
 <style scoped src="./account-sections.css"></style>

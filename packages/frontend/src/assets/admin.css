@@ -1,11 +1,77 @@
-/* What the admin lists share and do not scope: the table wrapper and its cells. Under
-   `.admin-content` (the layout's main area) so nothing outside the admin panel is touched. */
+/* What the admin lists share and do not scope: the page column, the table card and its cells.
+   Under `.admin-content` (the layout's main area) so nothing outside the admin panel is touched.
+
+   feat-301 (story 62): one density for every admin table, and the column headers stay on screen.
+   The page (`.admin-page`) fills `.admin-content`; its table card (`.table-wrap`) takes the
+   height left under the page header and filters and scrolls the rows itself, so the `thead` can
+   stick to its top. A short window still scrolls `.admin-content`, with the card at its minimum. */
+.admin-content .admin-page {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-width: 0;
+    color: var(--text-primary);
+}
+
 .admin-content .table-wrap {
-    overflow-x: auto;
+    flex: 1 1 0;
+    min-height: 16rem;
+    overflow: auto;
+    background-color: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+}
+
+.admin-content .admin-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-snug);
+}
+
+.admin-content .admin-table > thead > tr > th,
+.admin-content .admin-table > tbody > tr > td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.admin-content .admin-table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--surface-1);
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+}
+
+.admin-content .admin-table > tbody > tr:last-child > td {
+    border-bottom: none;
+}
+
+.admin-content .admin-table__row {
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.admin-content .admin-table__row:hover {
+    background-color: var(--surface-2);
+}
+
+.admin-content .admin-table__row--static {
+    cursor: default;
+}
+
+.admin-content .cell-id,
+.admin-content .cell-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .admin-content .cell-id {
-    font-family: monospace;
     color: var(--text-secondary);
 }
 
@@ -21,4 +87,21 @@
     text-align: center;
     color: var(--text-secondary);
     padding: 28px;
+}
+
+.admin-content .admin-page__meta {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+}
+
+.admin-content .admin-page__state {
+    color: var(--text-secondary);
+    font-size: var(--font-size-base);
+}
+
+.admin-content .load-more-wrap {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-4);
 }

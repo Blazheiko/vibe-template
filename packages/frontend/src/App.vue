@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Главный компонент приложения
-import { onMounted, ref, computed, onBeforeUnmount, watch } from 'vue'
+import { onMounted, ref, computed, onBeforeUnmount, watch, defineAsyncComponent } from 'vue'
 import { takePostSignInTarget } from '@/utils/post-sign-in-target'
 import { isPublicAddress } from '@/utils/route-path'
-import { safeRedirectTarget } from '@/utils/safe-redirect'
+import { resolveSignedInTarget } from '@/utils/navigation-target'
 import { useI18n } from 'vue-i18n'
 import { usePushStore } from '@/stores/push'
 import { useStateStore } from '@/stores/state'
@@ -12,7 +12,6 @@ import { useRouter, useRoute } from 'vue-router'
 import { mainApi } from '@/utils/api'
 import { setCurrentUserIdProvider } from '@/utils/base-api'
 import { useEventBus } from '@/utils/event-bus'
-import AppHeader from '@/components/AppHeader.vue'
 import ReauthDialog from '@/components/account/ReauthDialog.vue'
 import UpdateNotification from '@/components/UpdateNotification.vue'
 import ChunkLoadNotice from '@/components/ChunkLoadNotice.vue'
@@ -23,6 +22,10 @@ import { useProfileSync } from '@/composables/useProfileSave'
 import { useAccessSync } from '@/composables/useAccessSync'
 import { applyLocalePreference } from '@/composables/useLocale'
 import { hasResponseError, isUnauthorizedError } from '@/utils/response-normalizer'
+import { headerModel } from '@/utils/header-model'
+
+// feat-295 (Р4): the header is its own chunk; /login has none, so its cold start does not load it.
+const AppHeader = defineAsyncComponent(() => import('@/components/AppHeader.vue'))
 
 const { t } = useI18n()
 const router = useRouter()
@@ -76,11 +79,22 @@ const onReauthorize = async () => {
     await redirectToLogin()
 }
 
-// Пропсы для глобального хедера из meta маршрута
-const headerShowBack = computed(() => Boolean(route.meta.showBack))
+// feat-295 (Р4): one header for every page but the sign-in page; its variant follows the route
+// and the session.
+const header = computed(() =>
+    headerModel({
+        hideHeader: route.meta.hideHeader === true,
+        admin: route.matched.some((record) => record.meta.requiresStaff === true),
+        dashboard: route.name === 'Dashboard',
+        signedIn: userStore.user !== null,
+        // Not only null: a partial answer (a test double) can leave it undefined.
+        recovery: Boolean(userStore.recovery),
+    }),
+)
 
-// feat-284: by the route's meta, not a list of paths kept next to the router.
-const isScrollablePage = computed(() => route.meta.scrollable === true)
+// feat-293 (Р1): every page scrolls in `.app-main` under the header, except a page with its own
+// scroll container (route meta `ownScroll`).
+const hasOwnScroll = computed(() => route.meta.ownScroll === true)
 
 const systemDark =
     typeof window.matchMedia === 'function'
@@ -149,7 +163,14 @@ const initializeApp = async () => {
             // feat-245 (Р8): a recovery session has no WebSocket and only the recovery wizard.
             userStore.setRecovery(data.recovery ?? null)
             if (data.recovery !== undefined) {
-                if (routePath !== '/account') void router.push({ name: 'UserAccount' })
+                // Р13: whatever the address says, the recovery wizard of the account page.
+                const target = resolveSignedInTarget({
+                    redirectQuery: undefined,
+                    storedOAuthTarget: null,
+                    recovery: true,
+                    kind: 'start',
+                })
+                if (routePath !== target) void router.push(target)
                 return null
             }
             if (!data.wsUrl || !data.wsToken) return null
@@ -164,14 +185,18 @@ const initializeApp = async () => {
             // console.log(`Data in initialization: route - ${String(routeName)}, path - ${routePath}`)
 
             if (routePath === '/' || routePath === '/login' || routePath === '/register') {
-                // Only a path inside the application: the link that carries it is not trusted.
-                // From the link, or kept in the tab across an OAuth round trip (feat-154).
-                const intended = safeRedirectTarget(route.query.redirect) ?? takePostSignInTarget()
-                if (intended !== null) {
-                    void router.push(intended)
-                } else {
-                    void router.push({ name: 'UserAccount' })
-                }
+                // Р13: a start with a valid session on a sign-in page, the return of an OAuth
+                // sign-in (`/?oauth=success`) included: a safe `?redirect=`, then the target kept
+                // in the tab across the OAuth round trip (feat-154), then the dashboard. This is
+                // the one navigation of an OAuth return; Login.vue only clears its query.
+                void router.push(
+                    resolveSignedInTarget({
+                        redirectQuery: route.query.redirect,
+                        storedOAuthTarget: takePostSignInTarget(),
+                        recovery: false,
+                        kind: 'start',
+                    }),
+                )
             }
 
             websocketOpen(data.wsUrl, data.wsToken)
@@ -188,17 +213,19 @@ const initializeApp = async () => {
 </script>
 
 <template>
-    <div :class="['app-container', { 'app-container--scrollable': isScrollablePage }]">
+    <div class="app-container">
         <div v-if="isLoading" class="loader-container">
             <div class="loader"></div>
             <p>{{ t('app.loading') }}</p>
         </div>
         <template v-else>
-            <AppHeader
-                v-if="userStore.user && !route.meta.hideHeader"
-                :show-back="headerShowBack"
-            />
-            <router-view />
+            <AppHeader v-if="header !== null" :model="header" />
+            <div
+                :class="['app-main', { 'app-main--own-scroll': hasOwnScroll }]"
+                data-testid="app-main"
+            >
+                <router-view />
+            </div>
             <!-- feat-245 (Р15): the one step-up dialog of every sensitive action. -->
             <ReauthDialog />
         </template>
@@ -212,72 +239,7 @@ const initializeApp = async () => {
 </template>
 
 <style>
-:root {
-    --box-shadow: var(--shadow-sm);
-    --border-radius: 12px;
-    --content-max-width: 800px;
-    --header-height: 56px;
-    --app-font-size: 16px;
-    --app-font-scale: 1;
-    /* Indicator colors */
-    --glass-bg: rgba(255, 255, 255, 0.8);
-    --glass-border: rgba(255, 255, 255, 0.3);
-    --app-header-bg: var(--accent-hover);
-}
-
-:root.dark-theme {
-    --glass-bg: rgba(30, 41, 59, 0.8);
-    --glass-border: rgba(255, 255, 255, 0.1);
-}
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-html,
-body {
-    width: 100%;
-    height: 100dvh;
-    overflow: hidden;
-    margin: 0;
-    padding: 0;
-    overscroll-behavior: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-}
-
-html {
-    font-size: var(--app-font-size);
-}
-
-body {
-    font-family:
-        'Inter',
-        -apple-system,
-        BlinkMacSystemFont,
-        'Segoe UI',
-        Roboto,
-        Helvetica,
-        Arial,
-        sans-serif,
-        'Apple Color Emoji',
-        'Segoe UI Emoji',
-        'Segoe UI Symbol';
-    background-color: var(--background-color);
-    color: var(--text-color);
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-    font-size: 1rem;
-}
-
+/* feat-297: the page and element defaults live in styles.css; here only the app shell. */
 #app {
     height: 100dvh;
     width: 100%;
@@ -295,75 +257,26 @@ body {
     overflow: hidden;
 }
 
-.app-container--scrollable {
-    overflow-y: auto;
+/* feat-293 (Р1): the one scroll container of a page; the header above it stays in place. */
+.app-main {
+    flex: 1;
+    min-height: 0;
     overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
-button {
-    font-family: inherit;
+/* The page scrolls itself (meta.ownScroll) and takes the height of the area under the header. */
+.app-main--own-scroll {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
-a {
-    color: var(--primary-color);
-    text-decoration: none;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-    font-weight: 600;
-    line-height: 1.3;
-}
-
-img,
-svg {
-    max-width: 100%;
-    height: auto;
-}
-
-textarea,
-input {
-    font-family: inherit;
-    font-size: inherit;
-}
-
-/* Глобальные утилитарные классы */
-.container {
-    width: 100%;
-    max-width: var(--content-max-width);
-    margin: 0 auto;
-    padding: 0 20px;
-}
-
-@media (max-width: 768px) {
-    :root {
-        --content-max-width: 100%;
-        --header-height: 48px;
-    }
-
-    body {
-        font-size: 0.9375rem;
-    }
-
-    .container {
-        padding: 0 16px;
-    }
-
-    h1 {
-        font-size: calc(24px * var(--app-font-scale, 1));
-    }
-
-    h2 {
-        font-size: calc(20px * var(--app-font-scale, 1));
-    }
-
-    h3 {
-        font-size: calc(18px * var(--app-font-scale, 1));
-    }
+/* An anchor (`/account#sessions`) is not pressed against the top edge of the area. */
+.app-main [id] {
+    scroll-margin-top: var(--space-4);
 }
 
 .loader-container {
@@ -380,30 +293,9 @@ input {
     z-index: 9999;
 }
 
-.loader {
-    width: 48px;
-    height: 48px;
-    border: 5px solid var(--primary-color);
-    border-bottom-color: transparent;
-    border-radius: 50%;
-    display: inline-block;
-    box-sizing: border-box;
-    animation: rotation 1s linear infinite;
-    margin-bottom: 16px;
-}
-
 .loader-container p {
     color: var(--text-color);
-    font-size: calc(18px * var(--app-font-scale, 1));
-    font-weight: 500;
-}
-
-@keyframes rotation {
-    0% {
-        transform: rotate(0deg);
-    }
-    100% {
-        transform: rotate(360deg);
-    }
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-medium);
 }
 </style>

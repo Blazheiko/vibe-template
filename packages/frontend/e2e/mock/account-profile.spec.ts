@@ -48,7 +48,7 @@ test.describe('account profile form', () => {
         await form.getByRole('button', { name: 'Save profile' }).click()
 
         await expect(page.getByRole('heading', { name: 'Профіль' })).toBeVisible()
-        await expect(page.locator('.profile-copy h1')).toHaveText('Ann')
+        await expect(page.locator('[data-testid="account-profile"] h1')).toHaveText('Ann')
         await expect(page.locator('html')).toHaveAttribute('lang', 'uk')
         const patches = api.callsTo('account/profile')
         expect(patches).toHaveLength(1)
@@ -74,7 +74,7 @@ test.describe('account profile form', () => {
         await expect(form.getByTestId('profile-name-error')).toHaveText(
             'name must be at most 100 characters',
         )
-        await expect(page.locator('.profile-copy h1')).toHaveText('Jane')
+        await expect(page.locator('[data-testid="account-profile"] h1')).toHaveText('Jane')
     })
 
     test('a theme choice is saved through the profile and "Same as the system" sends null', async ({

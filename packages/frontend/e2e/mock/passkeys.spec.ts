@@ -178,7 +178,7 @@ test.describe('passkeys in the browser', () => {
         await expect(form.getByTestId('mfa-code')).toHaveCount(0)
         await form.getByTestId('mfa-submit').click()
 
-        await expect(page).toHaveURL(/\/account$/)
+        await expect(page).toHaveURL(/\/dashboard$/)
         expect(verified).toHaveLength(1)
         expect(verified[0]).toMatchObject({
             method: 'webauthn',

@@ -63,9 +63,9 @@ describe('shown preferences', () => {
         state.showAccountPreferences('7', prefs())
 
         expect(state.darkMode).toBe(true)
-        expect(state.colorTheme).toBe('rose')
+        expect(state.colorTheme).toBe('ocean')
         expect(state.fontSize).toBe(16)
-        expect(document.documentElement.getAttribute('data-theme')).toBe('rose')
+        expect(document.documentElement.getAttribute('data-theme')).toBe('ocean')
     })
 
     it('a null from the server replaces what the cache held', () => {
@@ -80,7 +80,7 @@ describe('shown preferences', () => {
         state.showAccountPreferences('7', prefs({ theme: 'light' }))
 
         expect(state.theme).toBe('light')
-        expect(state.colorTheme).toBe('rose')
+        expect(state.colorTheme).toBe('ocean')
         expect(state.fontSize).toBe(16)
         expect(JSON.parse(localStorage.getItem(accountCacheKey('7')) ?? '{}')).toMatchObject({
             colorTheme: null,
@@ -90,14 +90,17 @@ describe('shown preferences', () => {
 
     it('the first frame takes prefs:<userId> of the account signed in last', () => {
         localStorage.setItem(ACCOUNT_POINTER_KEY, '7')
-        localStorage.setItem(accountCacheKey('7'), JSON.stringify(prefs({ colorTheme: 'ocean' })))
+        localStorage.setItem(
+            accountCacheKey('7'),
+            JSON.stringify(prefs({ colorTheme: 'lavender' })),
+        )
         localStorage.setItem('colorTheme', 'sunset')
 
         const state = freshStore()
 
         expect(state.owner).toBe('7')
-        expect(state.colorTheme).toBe('ocean')
-        expect(document.documentElement.getAttribute('data-theme')).toBe('ocean')
+        expect(state.colorTheme).toBe('lavender')
+        expect(document.documentElement.getAttribute('data-theme')).toBe('lavender')
     })
 
     it('a broken cache is ignored: the device preferences show', () => {
@@ -132,19 +135,22 @@ describe('shown preferences', () => {
         state.showAccountFromCache('8')
 
         expect(state.owner).toBe('8')
-        expect(state.colorTheme).toBe('rose')
+        expect(state.colorTheme).toBe('ocean')
         expect(state.theme).toBeNull()
         expect(state.fontSize).toBe(16)
     })
 
     it('signing in as another user shows their cache, not the previous user', () => {
-        localStorage.setItem(accountCacheKey('8'), JSON.stringify(prefs({ colorTheme: 'ocean' })))
+        localStorage.setItem(
+            accountCacheKey('8'),
+            JSON.stringify(prefs({ colorTheme: 'lavender' })),
+        )
         const state = freshStore()
         state.showAccountPreferences('7', prefs({ colorTheme: 'mint', fontSize: 20 }))
 
         state.showAccountFromCache('8')
 
-        expect(state.colorTheme).toBe('ocean')
+        expect(state.colorTheme).toBe('lavender')
         expect(state.fontSize).toBe(16)
     })
 
@@ -154,10 +160,10 @@ describe('shown preferences', () => {
         expect(localStorage.getItem('colorTheme')).toBe('mint')
 
         state.showAccountPreferences('7', prefs())
-        state.setDevicePreference('colorTheme', 'ocean')
+        state.setDevicePreference('colorTheme', 'lavender')
 
         expect(localStorage.getItem('colorTheme')).toBe('mint')
-        expect(state.colorTheme).toBe('rose')
+        expect(state.colorTheme).toBe('ocean')
     })
 })
 
@@ -272,12 +278,12 @@ describe('the start, with the real stores and useProfileSync', () => {
             emailVerified: true,
             createdAt: asIsoDateTime('2026-01-01T00:00:00.000Z'),
             updatedAt: asIsoDateTime('2026-01-01T00:00:00.000Z'),
-            preferences: prefs({ colorTheme: 'ocean' }),
+            preferences: prefs({ colorTheme: 'lavender' }),
             revision: '2',
         })
         await nextTick()
 
-        expect(state.colorTheme).toBe('ocean')
+        expect(state.colorTheme).toBe('lavender')
         scope.stop()
     })
 

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 // feat-286: the head of the account page — the avatar (choose, crop, delete), who the account
-// is, and the email that still waits for a confirmation.
+// is, and the email that still waits for a confirmation. feat-298 (story 59): a 72px avatar, the
+// name as the page's h1 and the email's state as a badge next to its action.
 import { computed, defineAsyncComponent, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { useUserStore } from '@/stores/user'
 import { avatarApi, authApi } from '@/utils/api'
 import { buildAvatarUrl } from '@/utils/avatar-url'
@@ -138,16 +141,41 @@ async function resendPendingEmailLink(): Promise<void> {
 </script>
 
 <template>
-    <section class="panel profile-panel">
-        <button
-            class="avatar-button"
-            type="button"
-            :aria-describedby="avatarError ? avatarErrorId : undefined"
-            @click="openFileInput"
-        >
-            <img v-if="avatarUrl" :src="avatarUrl" alt="Avatar" class="avatar-image" />
-            <span v-else class="avatar-fallback">{{ user?.name?.charAt(0) || 'U' }}</span>
-        </button>
+    <section class="account-profile" data-testid="account-profile">
+        <UiPageHeader class="account-profile__header" :title="user?.name || 'Account'">
+            <template #leading>
+                <button
+                    class="avatar-button"
+                    type="button"
+                    :aria-describedby="avatarError ? avatarErrorId : undefined"
+                    @click="openFileInput"
+                >
+                    <img v-if="avatarUrl" :src="avatarUrl" alt="Avatar" class="avatar-image" />
+                    <span v-else class="avatar-fallback">{{ user?.name?.charAt(0) || 'U' }}</span>
+                </button>
+            </template>
+            <template #subtitle>
+                <span class="account-profile__contact">{{ user?.email || user?.phone }}</span>
+                <span v-if="user?.email" class="account-profile__status" data-testid="email-status">
+                    <UiBadge v-if="user.emailVerified" tone="success">
+                        {{ t('account.emailVerification.verified') }}
+                    </UiBadge>
+                    <template v-else>
+                        <UiBadge tone="warning">
+                            {{ t('account.emailVerification.notVerified') }}
+                        </UiBadge>
+                        <UiButton variant="ghost" size="sm" @click="resendVerificationEmail">
+                            {{ t('account.emailVerification.resend') }}
+                        </UiButton>
+                    </template>
+                </span>
+            </template>
+            <template v-if="avatarUrl" #actions>
+                <UiButton variant="secondary" @click="deleteAvatar">
+                    {{ t('account.avatar.delete') }}
+                </UiButton>
+            </template>
+        </UiPageHeader>
         <input
             ref="fileInput"
             type="file"
@@ -158,41 +186,30 @@ async function resendPendingEmailLink(): Promise<void> {
         <p
             v-if="avatarError"
             :id="avatarErrorId"
-            class="field-error avatar-error"
+            class="field-error"
             role="alert"
             data-testid="avatar-error"
         >
             {{ avatarError }}
         </p>
-        <div class="profile-copy">
-            <h1>{{ user?.name || 'Account' }}</h1>
-            <p>{{ user?.email || user?.phone }}</p>
-            <p v-if="user?.email && !user.emailVerified" class="status-warning">
-                {{ t('account.emailVerification.notVerified') }}
-                <button type="button" @click="resendVerificationEmail">
-                    {{ t('account.emailVerification.resend') }}
-                </button>
-            </p>
-            <p v-if="verificationMessage" class="form-message" role="status">
-                {{ verificationMessage }}
-            </p>
-            <p v-if="awaitsEmailConfirmation" class="status-warning pending-email">
-                {{ t('account.emailVerification.pending') }}
-                <button
-                    type="button"
-                    :disabled="isResendingPendingEmail"
-                    @click="resendPendingEmailLink"
-                >
-                    {{ t('account.emailVerification.resendPending') }}
-                </button>
-            </p>
-            <p v-if="pendingEmailMessage" class="form-message" role="status">
-                {{ pendingEmailMessage }}
-            </p>
+        <p v-if="verificationMessage" class="form-message" role="status">
+            {{ verificationMessage }}
+        </p>
+        <div v-if="awaitsEmailConfirmation" class="pending-email">
+            <UiBadge tone="warning">{{ t('account.emailVerification.notVerified') }}</UiBadge>
+            <span>{{ t('account.emailVerification.pending') }}</span>
+            <UiButton
+                variant="ghost"
+                size="sm"
+                :disabled="isResendingPendingEmail"
+                @click="resendPendingEmailLink"
+            >
+                {{ t('account.emailVerification.resendPending') }}
+            </UiButton>
         </div>
-        <UiButton variant="secondary" v-if="avatarUrl" @click="deleteAvatar">
-            {{ t('account.avatar.delete') }}
-        </UiButton>
+        <p v-if="pendingEmailMessage" class="form-message" role="status">
+            {{ pendingEmailMessage }}
+        </p>
 
         <AvatarEditorModal
             v-if="showAvatarEditor && selectedFile"
@@ -203,4 +220,86 @@ async function resendPendingEmailLink(): Promise<void> {
     </section>
 </template>
 
-<style scoped src="./account-sections.css"></style>
+<style scoped>
+.account-profile {
+    display: grid;
+    gap: var(--space-2);
+    margin-bottom: var(--space-8);
+}
+
+.account-profile__header {
+    margin-bottom: 0;
+}
+
+.avatar-button {
+    display: block;
+    width: 72px;
+    height: 72px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent-color);
+    color: var(--on-accent);
+    cursor: pointer;
+}
+
+.avatar-button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.avatar-image,
+.avatar-fallback {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    object-fit: cover;
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-semibold);
+}
+
+.account-profile__contact {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+/* The email's state on a line of its own: the badge, then its action. */
+.account-profile__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin-top: var(--space-1);
+}
+
+.account-profile__status :deep(.ui-button--ghost) {
+    margin-left: calc(-1 * var(--space-1));
+}
+
+.pending-email {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+}
+
+.form-message {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.field-error {
+    margin: 0;
+    color: var(--danger-text);
+    font-size: var(--font-size-sm);
+}
+
+.file-input-hidden {
+    display: none;
+}
+</style>

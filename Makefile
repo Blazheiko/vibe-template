@@ -26,7 +26,7 @@ ENV_FILE := packages/backend/.env
 	db-create db-migrate db-generate db-seed db-studio user-role user-mfa-reset mfa-keys \
 	app-build app-up app-down app-seed app-logs \
 	docs-dev docs-build docs-preview docs-verify \
-	build build-landing preview-landing clean
+	build build-landing preview-landing pwa-images clean
 
 ##@ Start
 
@@ -212,6 +212,9 @@ build-landing: ## Build the landing into packages/landing/dist
 
 preview-landing: ## Serve the built landing (http://localhost:4174)
 	$(PNPM) preview:landing
+
+pwa-images: ## Render the frontend PWA icons and splash PNGs from their SVG sources
+	$(PNPM) --filter frontend generate:pwa-images
 
 clean: ## Remove build output and node_modules
 	$(PNPM) clean

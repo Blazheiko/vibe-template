@@ -1,22 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useAdminChannel } from '@/composables/useAdminChannel'
 import { useUserStore } from '@/stores/user'
 import { useEventBus } from '@/utils/event-bus'
 import { adminPagesFor } from '@/views/admin/admin-pages'
 
-const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
 const eventBus = useEventBus()
 
-// feat-240 (Р10): only the pages the role may see.
+// feat-240 (Р10): only the pages the role may see. feat-295 (Р4): the title and the way out of
+// the admin area are in the app header (its `admin` variant).
 const navItems = computed(() => adminPagesFor(userStore.user?.role))
-
-function goBack() {
-    void router.push('/account')
-}
 
 // feat-240 (Р8): the online updates follow users.read and the socket; after a paused channel is
 // joined again the online list is read again.
@@ -27,22 +23,6 @@ useAdminChannel(() => {
 
 <template>
     <div class="admin-shell">
-        <header class="admin-header">
-            <span class="admin-header__title">Admin Panel</span>
-            <button class="admin-header__back" @click="goBack">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path
-                        d="M10 3L5 8l5 5"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    />
-                </svg>
-                Back to App
-            </button>
-        </header>
-
         <div class="admin-body">
             <nav class="admin-sidebar">
                 <router-link
@@ -164,50 +144,12 @@ useAdminChannel(() => {
 .admin-shell {
     display: flex;
     flex-direction: column;
-    height: 100dvh;
+    flex: 1;
+    min-height: 0;
     width: 100%;
     background-color: var(--bg-primary);
     color: var(--text-primary);
     overflow: hidden;
-}
-
-.admin-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 24px;
-    height: 52px;
-    min-height: 52px;
-    background-color: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
-    flex-shrink: 0;
-}
-
-.admin-header__title {
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.admin-header__back {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    background: none;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    color: var(--text-secondary);
-    font-size: 0.8125rem;
-    cursor: pointer;
-    transition:
-        color 0.15s,
-        border-color 0.15s;
-}
-
-.admin-header__back:hover {
-    color: var(--accent-color);
-    border-color: var(--accent-color);
 }
 
 .admin-body {
@@ -244,21 +186,53 @@ useAdminChannel(() => {
 }
 
 .admin-sidebar__item:hover {
-    background-color: var(--accent-hover);
-    color: var(--accent-color);
+    background-color: var(--accent-light);
+    color: var(--accent-text);
 }
 
 .admin-sidebar__item--active {
     background-color: var(--accent-color);
-    color: #fff;
+    color: var(--on-accent);
     font-weight: 500;
 }
 
 .admin-content {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     min-width: 0;
     overflow-y: auto;
-    padding: 24px;
+    padding: var(--space-6);
+}
+
+@media (max-width: 900px) {
+    .admin-content {
+        padding: var(--space-4);
+    }
+}
+
+/* feat-301: on a phone the sidebar is a strip of tabs above the page, which keeps its width. */
+@media (max-width: 767.98px) {
+    .admin-body {
+        flex-direction: column;
+    }
+
+    .admin-sidebar {
+        flex-direction: row;
+        flex-shrink: 0;
+        width: auto;
+        min-width: 0;
+        padding: var(--space-2) var(--space-3);
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .admin-sidebar__item {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
 }
 </style>
 

@@ -70,7 +70,7 @@ test.describe('second sign-in step', () => {
 
         await form.getByTestId('mfa-code').fill('222222')
         await form.getByTestId('mfa-submit').click()
-        await expect(page).toHaveURL(/\/account$/)
+        await expect(page).toHaveURL(/\/dashboard$/)
         expect(attempts).toBe(2)
     })
 
@@ -119,11 +119,11 @@ test.describe('second sign-in step', () => {
         )
         await form.getByTestId('mfa-submit').click()
 
-        await expect(page).toHaveURL(/\/account$/)
+        await expect(page).toHaveURL(/\/dashboard$/)
         await failedInit
         expect(initsAfter).toBeGreaterThanOrEqual(1)
-        // The failed main/init did not sign the user out: the account page stays.
-        await expect(page).toHaveURL(/\/account$/)
+        // The failed main/init did not sign the user out: the dashboard stays.
+        await expect(page).toHaveURL(/\/dashboard$/)
         await expect(page.locator('#login-identifier')).toHaveCount(0)
     })
 
@@ -156,7 +156,7 @@ test.describe('second sign-in step', () => {
         await page.getByTestId('mfa-code').fill('123456')
         await page.getByTestId('mfa-submit').click()
 
-        await expect(page).toHaveURL(/\/account$/)
+        await expect(page).toHaveURL(/\/dashboard$/)
         // The same request twice: the repeat finishes the sign-in the server confirmed. feat-256:
         // one logical attempt, so the same attemptId.
         const attempt = { method: 'totp', code: '123456', attemptId: expect.any(String) }
@@ -205,7 +205,7 @@ test.describe('second sign-in step', () => {
         await page.getByTestId('mfa-code').fill('123456')
         await page.getByTestId('mfa-submit').click()
 
-        await expect(page).toHaveURL(/\/account$/)
+        await expect(page).toHaveURL(/\/dashboard$/)
         expect(bodies).toEqual([{ method: 'totp', code: '123456', attemptId: expect.any(String) }])
         // The password was sent once: the reload did not start a new sign-in.
         expect(api.callsTo('auth/login')).toHaveLength(1)

@@ -47,8 +47,17 @@ describe('classifyRequest', () => {
         ['/manifest.json'],
         ['/favicon.svg'],
         ['/styles/theme.css'],
+        ['/fonts/inter-var-latin.woff2'],
     ])('serves %s cache-first', (path) => {
         expect(classifyRequest(describeRequest(path))).toBe('cache-first')
+    })
+
+    // feat-304 (Р14): the first-frame script is precached, so an offline start shows the saved
+    // palette too. A classic script outside /assets/, the only one served from the cache.
+    it('serves the first-frame script cache-first', () => {
+        expect(classifyRequest(describeRequest('/theme-boot.js', { destination: 'script' }))).toBe(
+            'cache-first',
+        )
     })
 
     it('serves navigations network-first', () => {

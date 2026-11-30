@@ -1,355 +1,289 @@
 <script setup lang="ts">
-import { useRouter, useRoute } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import MenuButton from '@/components/MenuButton.vue'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
-import { useUserStore } from '@/stores/user'
-import { computed } from 'vue'
+import UiIcon from '@/components/ui/UiIcon.vue'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
+import { connectionIndicator, type HeaderModel } from '@/utils/header-model'
+import { resolveBackTarget, SIGNED_IN_HOME } from '@/utils/navigation-target'
 
-// Props
-defineProps({
-    showBack: {
-        type: Boolean,
-        default: false,
-    },
-})
+// feat-295 (Р4, Р6, Р8, Р10): the one header of the application. App.vue picks the variant
+// (header-model.ts) and loads this component only where a header is shown.
+const props = defineProps<{ model: HeaderModel }>()
 
 const router = useRouter()
-const { t } = useI18n()
 const route = useRoute()
+const { t } = useI18n()
 
-const activeNav = computed(() => route.path)
-const userStore = useUserStore()
-const signedIn = computed(() => userStore.user !== null)
+const signedIn = computed(() => props.model.variant !== 'public')
+const home = computed(() => (signedIn.value ? SIGNED_IN_HOME : '/'))
 
-// WebSocket connection status
-const { statusWebSocket } = useWebSocketConnection()
+// vue-router keeps the previous entry of the tab in history.state: read again on every route.
+const previousEntry = ref<unknown>(null)
+watch(
+    () => route.fullPath,
+    () => {
+        const state = window.history.state as { back?: unknown } | null
+        previousEntry.value = state?.back ?? null
+    },
+    { immediate: true },
+)
+const backTarget = computed(() =>
+    resolveBackTarget({ back: previousEntry.value, signedIn: signedIn.value }),
+)
+// An anonymous visitor with no page of the application to go back to goes home.
+const backIsHome = computed(() => !signedIn.value && backTarget.value.kind === 'replace')
+const backLabel = computed(() => (backIsHome.value ? t('header.home') : t('header.back')))
 
-// Computed properties for WebSocket status
-const websocketStatusText = computed(() => {
-    switch (statusWebSocket.value) {
-        case 'OPEN':
-            return t('header.websocket.open')
-        case 'CONNECTING':
-            return t('header.websocket.connecting')
-        case 'CLOSED':
-            return t('header.websocket.closed')
-        default:
-            return t('header.websocket.unknown')
-    }
-})
-
-const websocketStatusClass = computed(() => {
-    switch (statusWebSocket.value) {
-        case 'OPEN':
-            return 'status-connected'
-        case 'CONNECTING':
-            return 'status-connecting'
-        case 'CLOSED':
-            return 'status-disconnected'
-        default:
-            return 'status-unknown'
-    }
-})
-
-// Вернуться назад
 const goBack = () => {
-    router.back()
+    const target = backTarget.value
+    if (target.kind === 'back') router.back()
+    else void router.replace(target.to)
 }
+
+const exitAdmin = () => {
+    void router.push(SIGNED_IN_HOME)
+}
+
+const { statusWebSocket, socketGeneration } = useWebSocketConnection()
+const indicator = computed(() =>
+    props.model.connection
+        ? connectionIndicator(statusWebSocket.value, socketGeneration.value > 0)
+        : null,
+)
+const indicatorText = computed(() =>
+    indicator.value === null ? '' : t(`header.connection.${indicator.value}`),
+)
 </script>
 
 <template>
-    <header class="app-header">
+    <!-- data-socket: the socket's state for tests that wait for it (the pill shows only problems). -->
+    <header
+        class="app-header"
+        :class="`app-header--${model.variant}`"
+        data-testid="app-header"
+        :data-socket="model.connection ? statusWebSocket.toLowerCase() : undefined"
+    >
         <div class="header-content">
             <div class="left-side">
-                <!-- feat-279: the span is hidden on narrow screens, the aria-label keeps the name. -->
+                <!-- feat-279: the text is hidden on narrow screens, the aria-label keeps the name. -->
                 <button
-                    v-if="showBack"
+                    v-if="model.back"
                     type="button"
-                    class="back-button"
-                    :aria-label="t('header.back')"
+                    class="header-button back-button"
+                    data-testid="header-back"
+                    :aria-label="backLabel"
                     @click="goBack"
                 >
-                    <svg
-                        aria-hidden="true"
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        width="24"
-                        height="24"
-                        fill="currentColor"
-                    >
-                        <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
-                    </svg>
-                    <span>{{ t('header.back') }}</span>
+                    <UiIcon :name="backIsHome ? 'home' : 'chevron-left'" :size="20" />
+                    <span class="header-button__text">{{ backLabel }}</span>
                 </button>
+                <button
+                    v-if="model.variant === 'admin'"
+                    type="button"
+                    class="header-button back-button"
+                    data-testid="admin-exit"
+                    :aria-label="t('header.exitAdmin')"
+                    @click="exitAdmin"
+                >
+                    <UiIcon name="chevron-left" :size="20" />
+                    <span class="header-button__text">{{ t('header.exitAdmin') }}</span>
+                </button>
+                <RouterLink :to="home" class="brand" :aria-label="t('header.home')">
+                    <img src="/favicon.svg" alt="" width="28" height="28" />
+                </RouterLink>
+                <span v-if="model.variant === 'admin'" class="header-title">
+                    {{ t('header.adminTitle') }}
+                </span>
             </div>
 
             <div class="right-side">
-                <nav class="main-nav">
-                    <button
-                        class="nav-item"
-                        :class="{ active: activeNav === '/support' }"
-                        @click="router.push('/support')"
-                        type="button"
-                        :title="t('header.support')"
-                    >
-                        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-                            <path
-                                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"
-                                fill="currentColor"
-                            />
-                        </svg>
-                        <span>{{ t('header.support') }}</span>
-                    </button>
-                </nav>
-
-                <NotificationBell v-if="signedIn" />
-
-                <!-- WebSocket Status Indicator -->
                 <div
-                    class="websocket-status"
-                    :class="websocketStatusClass"
-                    :title="t('header.websocketStatus', { status: websocketStatusText })"
+                    v-if="indicator !== null"
+                    class="connection-status"
+                    :class="`connection-status--${indicator}`"
+                    role="status"
+                    data-testid="connection-status"
+                    :title="t('header.connection.status', { status: indicatorText })"
                 >
-                    <div class="status-dot"></div>
-                    <span class="status-text">{{ websocketStatusText }}</span>
+                    <span class="connection-status__dot" aria-hidden="true"></span>
+                    <span class="connection-status__text">{{ indicatorText }}</span>
                 </div>
 
-                <MenuButton />
+                <nav v-if="model.nav" class="main-nav">
+                    <RouterLink
+                        to="/support"
+                        class="header-button nav-item"
+                        active-class="nav-item--active"
+                        :title="t('header.support')"
+                    >
+                        <UiIcon name="help-circle" :size="18" />
+                        <span>{{ t('header.support') }}</span>
+                    </RouterLink>
+                </nav>
+
+                <NotificationBell v-if="model.bell" />
+
+                <MenuButton v-if="model.menu" :dashboard="model.dashboardItem" />
             </div>
         </div>
     </header>
 </template>
 
 <style scoped>
+/* Р8: a neutral surface; the palette's accent only on the active item and the focus. */
 .app-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: var(--app-header-bg, #2146bfff);
-    color: white;
-    box-shadow: var(--box-shadow);
-    width: 100%;
-    padding: 0;
-    height: var(--header-height);
-    z-index: 300;
+    flex-shrink: 0;
     position: relative;
-}
-
-.dark-theme .app-header {
-    background-color: var(--app-header-dark-bg, rgba(15, 23, 42, 0.85));
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--glass-border);
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    z-index: 300;
+    width: 100%;
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    background-color: color-mix(in srgb, var(--surface-1) 88%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-primary);
 }
 
 .header-content {
     width: 100%;
     max-width: 1400px;
+    height: 100%;
     margin: 0 auto;
     padding: 0 12px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
 }
 
 .left-side,
 .right-side {
-    flex: 1;
     display: flex;
     align-items: center;
-}
-
-.left-side {
-    justify-content: flex-start;
+    gap: 8px;
+    min-width: 0;
 }
 
 .right-side {
     justify-content: flex-end;
 }
 
-.main-nav {
-    display: flex;
-    gap: 2px;
-    margin-right: 12px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 6px;
-    padding: 2px;
-}
-
-.nav-item {
-    background: transparent;
-    border: none;
-    color: rgba(255, 255, 255, 0.8);
-    padding: 3px 8px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: calc(11px * var(--app-font-scale, 1));
-    font-weight: 500;
-    line-height: 1.2;
-    height: 20px;
-    min-width: 52px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-}
-
-.nav-item svg {
-    flex-shrink: 0;
-    opacity: 0.85;
-}
-
-.nav-item:hover {
-    background-color: rgba(255, 255, 255, 0.15);
-    color: white;
-}
-
-.nav-item.active {
-    background: white;
-    color: var(--primary-color);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-.nav-item.active svg {
-    opacity: 1;
-}
-
-.dark-theme .nav-item.active {
-    background: rgba(255, 255, 255, 0.25);
-    color: #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-}
-
-.back-button {
-    padding: 8px 14px 8px 12px;
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08)),
-        rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.38);
-    color: white;
-    border-radius: 12px;
-    cursor: pointer;
-    transition:
-        transform 0.18s ease,
-        box-shadow 0.18s ease,
-        border-color 0.18s ease,
-        background-color 0.18s ease;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: calc(14px * var(--app-font-scale, 1));
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.22),
-        0 4px 12px rgba(11, 25, 51, 0.18);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-}
-
-.back-button:hover {
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, 0.33), rgba(255, 255, 255, 0.12)),
-        rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.72);
-    transform: translateY(-1px) scale(1.01);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.3),
-        0 8px 18px rgba(11, 25, 51, 0.24);
-}
-
-.back-button:active {
-    transform: translateY(0);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.2),
-        0 4px 10px rgba(11, 25, 51, 0.2);
-}
-
-.back-button:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.92);
-    outline-offset: 2px;
-}
-
-.back-button svg {
-    width: 18px;
-    height: 18px;
-    opacity: 0.96;
-    transition: transform 0.18s ease;
-}
-
-.back-button:hover svg {
-    transform: translateX(-1px);
-}
-
-.dark-theme .back-button {
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(148, 163, 184, 0.06)),
-        rgba(15, 23, 42, 0.16);
-    border-color: rgba(226, 232, 240, 0.42);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        0 6px 14px rgba(2, 6, 23, 0.36);
-}
-
-.dark-theme .back-button:hover {
-    border-color: rgba(248, 250, 252, 0.72);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.2),
-        0 8px 20px rgba(2, 6, 23, 0.42);
-}
-
-/* WebSocket Status Indicator */
-.websocket-status {
+/* Р6: 36px high, no fill at rest, a neutral fill on hover, the focus ring of the palette. */
+.header-button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 8px;
-    border-radius: 12px;
-    font-size: calc(11px * var(--app-font-scale, 1));
+    height: 36px;
+    min-width: 36px;
+    padding: 0 10px 0 6px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.875rem;
     font-weight: 500;
-    margin-right: 8px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    transition: all 0.2s ease;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
 }
 
-.status-dot {
+.header-button:hover {
+    background-color: var(--surface-2);
+}
+
+.header-button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.header-button .ui-icon {
+    transition: transform 0.15s ease;
+}
+
+.back-button:hover .ui-icon,
+.back-button:focus-visible .ui-icon {
+    transform: translateX(-2px);
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 8px;
+}
+
+.brand:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.brand img {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+}
+
+.header-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.main-nav {
+    display: flex;
+}
+
+.nav-item {
+    color: var(--text-secondary);
+    padding: 0 10px;
+}
+
+.nav-item:hover {
+    color: var(--text-primary);
+}
+
+.nav-item--active {
+    background-color: var(--accent-light);
+    color: var(--accent-text);
+}
+
+/* Р10: shown only while the connection is lost. */
+.connection-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--radius-full);
+    background-color: var(--surface-2);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.connection-status__dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    transition: all 0.2s ease;
+    background-color: var(--danger-color);
 }
 
-.status-text {
-    color: white;
-    font-size: calc(10px * var(--app-font-scale, 1));
-    line-height: 1;
-}
-
-/* Status Colors */
-.status-connected .status-dot {
-    background-color: #4ade80; /* green-400 */
-    box-shadow: 0 0 6px rgba(74, 222, 128, 0.6);
-}
-
-.status-connecting .status-dot {
-    background-color: #fbbf24; /* amber-400 */
-    box-shadow: 0 0 6px rgba(251, 191, 36, 0.6);
+.connection-status--reconnecting .connection-status__dot {
+    background-color: var(--warning-color);
     animation: pulse 2s infinite;
-}
-
-.status-disconnected .status-dot {
-    background-color: #f87171; /* red-400 */
-    box-shadow: 0 0 6px rgba(248, 113, 113, 0.6);
-}
-
-.status-unknown .status-dot {
-    background-color: #9ca3af; /* gray-400 */
 }
 
 @keyframes pulse {
@@ -358,54 +292,38 @@ const goBack = () => {
         opacity: 1;
     }
     50% {
-        opacity: 0.5;
+        opacity: 0.4;
     }
 }
 
-@media (max-width: 768px) {
-    .app-header {
-        padding: 0;
+@media (prefers-reduced-motion: reduce) {
+    .connection-status--reconnecting .connection-status__dot {
+        animation: none;
     }
 
+    .header-button .ui-icon {
+        transition: none;
+    }
+}
+
+/* The text of Back shows from 768px; below it the button is a 44px touch target. */
+@media (max-width: 767.98px) {
     .header-content {
-        padding: 0 12px;
+        padding: 0 8px;
     }
 
-    .right-side {
-        gap: 8px;
-        padding-right: 4px;
-    }
-
-    /* На мобильных основную навигацию не показываем */
-    .main-nav {
+    .header-button__text {
         display: none;
-    }
-
-    /* WebSocket status на мобильных - показываем только точку */
-    .websocket-status {
-        padding: 4px;
-        margin-right: 8px;
-    }
-
-    .websocket-status .status-text {
-        display: none;
-    }
-
-    .websocket-status .status-dot {
-        width: 10px;
-        height: 10px;
     }
 
     .back-button {
-        padding: 10px 12px;
-        font-size: calc(14px * var(--app-font-scale, 1));
-        min-height: 44px;
-        min-width: 44px;
         justify-content: center;
-        border-radius: 12px;
+        width: 44px;
+        height: 44px;
+        padding: 0;
     }
 
-    .back-button span {
+    .main-nav {
         display: none;
     }
 }

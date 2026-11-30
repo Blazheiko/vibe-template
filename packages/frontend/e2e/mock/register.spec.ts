@@ -51,7 +51,7 @@ async function openEmailForm(page: Page): Promise<Locator> {
     return modal
 }
 
-// The checkbox itself is hidden behind a styled mark; a user clicks the label.
+// A user clicks the label, as most do (feat-299: the checkbox is native, no styled mark).
 async function acceptTerms(modal: Locator): Promise<void> {
     await modal
         .locator('.checkbox-container', { hasText: 'I agree to the terms of service' })
@@ -97,7 +97,7 @@ test.describe('register by e-mail', () => {
         ])
     })
 
-    test('non-strict answer (a user): signed in, the modal closes, the account page opens', async ({
+    test('non-strict answer (a user): signed in, the modal closes, the dashboard opens', async ({
         page,
         api,
     }) => {
@@ -111,7 +111,7 @@ test.describe('register by e-mail', () => {
         await fillEmailForm(modal)
         await submit(modal).click()
 
-        await expect(page).toHaveURL(/\/account$/)
+        await expect(page).toHaveURL(/\/dashboard$/)
         await expect(page.getByRole('dialog')).toHaveCount(0)
     })
 
@@ -375,7 +375,7 @@ test.describe('register by phone', () => {
         await acceptTerms(modal)
         await modal.getByRole('button', { name: 'Create Account', exact: true }).click()
 
-        await expect(page).toHaveURL(/\/account$/)
+        await expect(page).toHaveURL(/\/dashboard$/)
         expect(api.callsTo(CONFIRM)[0]?.body).toEqual({ challengeId: 'ch-1', code: '123456' })
         expect(api.callsTo(COMPLETE)[0]?.body).toEqual({
             challengeId: 'ch-1',

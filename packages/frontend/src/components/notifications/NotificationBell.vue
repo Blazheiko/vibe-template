@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import NotificationItem from '@/components/notifications/NotificationItem.vue'
+import UiIcon from '@/components/ui/UiIcon.vue'
 import { useNotificationsStore } from '@/stores/notifications'
 
 // feat-236 (Р11): the bell of the header with the unread count, and a panel with the latest
@@ -63,12 +64,7 @@ defineExpose({ show, close })
             data-testid="notification-bell"
             @click="toggle"
         >
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path
-                    fill="currentColor"
-                    d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm6-6V11a6 6 0 0 0-4.5-5.81V4.5a1.5 1.5 0 0 0-3 0v.69A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2z"
-                />
-            </svg>
+            <UiIcon name="bell" :size="20" />
             <span
                 v-if="store.unreadCount > 0"
                 class="badge"
@@ -119,17 +115,23 @@ defineExpose({ show, close })
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     border: none;
-    border-radius: 50%;
+    border-radius: 10px;
     background: transparent;
     color: inherit;
     cursor: pointer;
+    transition: background-color 0.15s ease;
 }
+/* feat-295 (Р8): the neutral header's hover and focus. */
 .bell-button:hover,
+.bell-button[aria-expanded='true'] {
+    background: var(--surface-2);
+}
 .bell-button:focus-visible {
-    background: rgba(255, 255, 255, 0.15);
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 .badge {
     position: absolute;

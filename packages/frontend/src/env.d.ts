@@ -12,15 +12,19 @@ declare module 'vue-router' {
         requiresAuth?: boolean
         /** feat-284: open without a session; App.vue sends nobody from it to /login. */
         public?: boolean
-        /** feat-284: the page scrolls itself (html and body are fixed). */
-        scrollable?: boolean
+        /**
+         * feat-293 (Р1): the page has its own scroll container (the support chat, the admin area);
+         * `.app-main` then does not scroll and hands the page its height. Every other page
+         * scrolls in `.app-main`.
+         */
+        ownScroll?: boolean
+        /** feat-295 (Р4): no header — only the sign-in page (`/`, `/login`, `/register`). */
         hideHeader?: boolean
         authModal?: 'login' | 'register'
         /** feat-240: the admin area, for a role with at least one admin permission. */
         requiresStaff?: boolean
         /** feat-240: the permission an admin page needs (views/admin/admin-pages.ts). */
         permission?: import('shared/access').Permission
-        showBack?: boolean
     }
 }
 

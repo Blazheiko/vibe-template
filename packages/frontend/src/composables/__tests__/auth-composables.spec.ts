@@ -94,12 +94,12 @@ describe('useCompleteSignIn', () => {
         emit.mockImplementation(() => calls.push('init_app'))
     })
 
-    it('remembers the user, tells the caller, opens the account page, then has the app read the session — in that order', async () => {
+    it('remembers the user, tells the caller, opens the dashboard, then has the app read the session — in that order', async () => {
         await signIn()
 
         expect(calls).toEqual(['setUser', 'onSignedIn', 'push', 'init_app'])
         expect(setUser).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }))
-        expect(push).toHaveBeenCalledWith({ name: 'UserAccount' })
+        expect(push).toHaveBeenCalledWith('/dashboard')
         expect(emit).toHaveBeenCalledWith('init_app')
     })
 
@@ -120,7 +120,7 @@ describe('useCompleteSignIn', () => {
         userState.recovery = { expiresAt: '2026-11-22T12:15:00.000Z', replaced: false }
         await signIn()
 
-        expect(push).toHaveBeenCalledWith({ name: 'UserAccount' })
+        expect(push).toHaveBeenCalledWith('/account')
         expect(push).not.toHaveBeenCalledWith('/admin/users')
     })
 
@@ -130,7 +130,7 @@ describe('useCompleteSignIn', () => {
             route.query = { redirect }
             await signIn()
 
-            expect(push).toHaveBeenCalledWith({ name: 'UserAccount' })
+            expect(push).toHaveBeenCalledWith('/dashboard')
         },
     )
 

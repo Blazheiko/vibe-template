@@ -11,7 +11,7 @@ import {
 // feat-069 (G2): the login modal on faked API answers. See support.ts.
 
 test.describe('login modal', () => {
-    test('a right password signs in: one request, the modal closes, the account page opens', async ({
+    test('a right password signs in: one request, the modal closes, the dashboard opens', async ({
         page,
         api,
     }) => {
@@ -28,7 +28,7 @@ test.describe('login modal', () => {
         await modal.locator('#login-password').fill('correct-horse')
         await modal.getByRole('button', { name: 'Sign In' }).click()
 
-        await expect(page).toHaveURL(/\/account$/)
+        await expect(page).toHaveURL(/\/dashboard$/)
         await expect(page.getByRole('dialog')).toHaveCount(0)
         // The identifier is trimmed.
         expect(api.callsTo('auth/login')).toEqual([

@@ -7,6 +7,8 @@
         "vite.build-meta.ts",
         "vite.shared-source.ts",
         "vite.product.ts",
+        "vite.theme-boot.ts",
+        "vite.palette.ts",
         "vite.backend.ts",
         "vitest.config.*",
         "cypress.config.*",

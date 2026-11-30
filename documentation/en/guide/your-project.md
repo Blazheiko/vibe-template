@@ -17,7 +17,7 @@ Before deleting or rewriting anything, look at what you get right away. All scre
 
 ![Sign-in form](/screenshots/login.jpg)
 
-**Account.** Password change, phone and email linking, theme, font size, color schemes. The avatar is uploaded to S3.
+**Account.** Password change, phone and email linking, mode, font size, palettes. The avatar is uploaded to S3.
 
 ![Account page](/screenshots/account.jpg)
 
@@ -57,12 +57,12 @@ The product name and the texts about it live in one file: [`packages/shared/src/
 
 What is left to replace by hand is what is not text, and the technical identifiers:
 
-| What                         | Where                                                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Icons, splash, favicon, logo | `packages/frontend/public/icons/`, `public/splash/`, `public/favicon.svg`, `src/assets/logo.svg`      |
-| PWA colors                   | `packages/frontend/vite.product.ts` (`theme_color`, `background_color`), `index.html` (`theme-color`) |
-| Workspace name               | `package.json` (`"name": "vibe-template"`)                                                            |
-| Default DB name              | `packages/backend/src/config/database.ts` (`vibe_template`) and `PGSQL_DB_NAME` below                 |
+| What                         | Where                                                                                                                                                                                                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Icons, splash, favicon, logo | SVG sources in `packages/frontend/public/icons/`, `public/splash/`, `public/favicon.svg`, `src/assets/logo.svg`; then `make pwa-images` renders the PNGs                                                                                                                             |
+| PWA colors                   | the palette `DEFAULT_COLOR_THEME` in `packages/frontend/src/styles.css`: `vite.product.ts` writes `index.html` and `manifest.json` from it; `palette-consistency.spec.ts` names the files that repeat it; `contrast.spec.ts` checks the WCAG contrast of every palette in both modes |
+| Workspace name               | `package.json` (`"name": "vibe-template"`)                                                                                                                                                                                                                                           |
+| Default DB name              | `packages/backend/src/config/database.ts` (`vibe_template`) and `PGSQL_DB_NAME` below                                                                                                                                                                                                |
 
 In `.env`, change:
 

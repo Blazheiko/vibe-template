@@ -55,7 +55,7 @@ const pl: typeof en = {
             'Adres e-mail konta zmienił się po rozpoczęciu logowania. Zaloguj się ponownie.',
         alreadyLinked: 'Ta metoda logowania jest już powiązana z kontem.',
         failed: 'Nie udało się potwierdzić logowania. Spróbuj ponownie.',
-        openAccount: 'Otwórz konto',
+        continue: 'Kontynuuj',
         goToLogin: 'Przejdź do logowania',
     },
 
@@ -206,12 +206,12 @@ const pl: typeof en = {
         close: 'Zamknij menu',
         navigation: 'Nawigacja',
         support: 'Pomoc',
-        account: 'Konto',
+        dashboard: 'Przegląd',
         about: 'O projekcie',
         accountGroup: 'Konto',
         myAccount: 'Moje konto',
-        lightTheme: 'Jasny motyw',
-        darkTheme: 'Ciemny motyw',
+        lightTheme: 'Tryb jasny',
+        darkTheme: 'Tryb ciemny',
         legal: 'Informacje prawne i pomoc',
         aiPolicy: 'Zasady dotyczące AI',
         privacyPolicy: 'Polityka prywatności',
@@ -220,6 +220,40 @@ const pl: typeof en = {
         logout: 'Wyloguj',
         loggingOut: 'Wylogowywanie...',
         installApp: 'Zainstaluj aplikację',
+    },
+
+    // feat-296 (Р13): Przegląd, strona startowa po zalogowaniu.
+    dashboard: {
+        title: 'Przegląd',
+        greeting: 'Witaj, {name}',
+        emailReminder:
+            'Potwierdź adres e-mail {email}, aby otrzymywać powiadomienia i móc odzyskać dostęp.',
+        emailReminderAction: 'Otwórz konto',
+        account: { title: 'Konto', text: 'Profil, metody logowania, sesje i ustawienia.' },
+        notifications: {
+            title: 'Powiadomienia',
+            text: 'Alerty bezpieczeństwa i wiadomości o Twoim koncie.',
+            unread: 'Nieprzeczytane: {count}',
+        },
+        support: { title: 'Wsparcie', text: 'Zadaj pytanie lub napisz do asystenta.' },
+        admin: { title: 'Panel administracyjny' },
+        security: {
+            title: 'Bezpieczeństwo',
+            loading: 'Wczytywanie stanu bezpieczeństwa…',
+            sessions: 'Aktywne sesje',
+            totp: 'Aplikacja uwierzytelniająca',
+            passkeys: 'Klucze dostępu',
+            on: 'Włączona',
+            off: 'Wyłączona',
+            none: 'Brak',
+            emptyTitle: 'Brak drugiego składnika',
+            emptyText:
+                'Dodaj klucz dostępu lub aplikację uwierzytelniającą, aby samo hasło nie wystarczało do logowania.',
+            emptyAction: 'Skonfiguruj ochronę logowania',
+            sessionsError: 'Nie udało się wczytać sesji.',
+            mfaError: 'Nie udało się wczytać ochrony logowania.',
+            retry: 'Ponów',
+        },
     },
 
     pwaInstall: {
@@ -251,12 +285,16 @@ const pl: typeof en = {
     header: {
         back: 'Wstecz',
         support: 'Pomoc',
-        websocketStatus: 'Stan WebSocket: {status}',
-        websocket: {
-            open: 'Połączono',
-            connecting: 'Łączenie...',
-            closed: 'Rozłączono',
-            unknown: 'Nieznany',
+        // feat-295 (Р4, Р6): the logo, and the Back button of an anonymous visitor with no
+        // page to go back to; the admin variant.
+        home: 'Strona główna',
+        adminTitle: 'Panel administracyjny',
+        exitAdmin: 'Wróć do aplikacji',
+        // Р10: the connection status shows only a problem.
+        connection: {
+            status: 'Połączenie: {status}',
+            reconnecting: 'Ponowne łączenie…',
+            offline: 'Brak połączenia',
         },
     },
 
@@ -397,6 +435,16 @@ const pl: typeof en = {
             errorTooMany: 'Zbyt wiele prób. Spróbuj później.',
             errorGeneric: 'Nie udało się potwierdzić. Spróbuj ponownie.',
         },
+        // feat-298: the section navigation and the intro of each section.
+        nav: { label: 'Sekcje konta' },
+        sections: {
+            profile: 'Twoje imię, język aplikacji i strefa czasowa.',
+            password: 'Zmień hasło, którym się logujesz.',
+            security: 'Logowanie dwuetapowe, klucze dostępu i kody odzyskiwania.',
+            contacts: 'Połącz z kontem numer telefonu lub adres email.',
+            appearance: 'Tryb, rozmiar czcionki i paleta aplikacji.',
+            push: 'Powiadomienia na tym urządzeniu, także gdy aplikacja jest zamknięta.',
+        },
         profile: {
             title: 'Profil',
             name: 'Imię',
@@ -423,6 +471,7 @@ const pl: typeof en = {
             success: 'Wiadomość weryfikacyjna została wysłana',
             pending: 'Adres e-mail czeka na potwierdzenie. Otwórz link, który na niego wysłaliśmy.',
             resendPending: 'Wyślij link potwierdzający ponownie',
+            verified: 'Zweryfikowany',
             pendingSent: 'Link potwierdzający został wysłany',
             noPendingEmail: 'Brak adresu e-mail do potwierdzenia. Powiąż go poniżej.',
             pendingConflict: 'Ten adres e-mail jest już powiązany z innym kontem.',
@@ -501,6 +550,7 @@ const pl: typeof en = {
         contactMethods: {
             title: 'Metody kontaktu',
             phone: 'Telefon',
+            country: 'Kod kraju',
             email: 'E-mail',
             code: 'Kod',
             linkPhone: 'Powiąż telefon',
@@ -516,13 +566,23 @@ const pl: typeof en = {
         },
         settings: {
             title: 'Ustawienia',
-            theme: 'Motyw',
+            theme: 'Tryb',
             themeSystem: 'Jak w systemie',
             themeLight: 'Jasny',
             themeDark: 'Ciemny',
             default: 'Domyślnie',
             errorSave: 'Nie udało się zapisać ustawienia',
             darkMode: 'Tryb ciemny',
+            palette: 'Paleta',
+            // feat-294: palette names are proper names, the same in every language.
+            paletteNames: {
+                ocean: 'Ocean',
+                mint: 'Mint',
+                lavender: 'Lavender',
+                rose: 'Rose',
+                sunset: 'Sunset',
+                monochrome: 'Mono',
+            },
             fontSize: 'Rozmiar czcionki',
             pushNotifications: 'Powiadomienia push',
             enablePushNotifications: 'Włącz powiadomienia push',
@@ -650,6 +710,9 @@ const pl: typeof en = {
         showMore: 'Pokaż więcej',
         empty: 'Nie ma jeszcze powiadomień',
         emptyUnread: 'Brak nieprzeczytanych powiadomień',
+        emptyHint: 'Tu pojawią się alerty bezpieczeństwa i odpowiedzi wsparcia.',
+        emptyUnreadHint: 'Wszystko przeczytane.',
+        loading: 'Ładowanie powiadomień…',
         errorLoad: 'Nie udało się wczytać powiadomień',
         retry: 'Spróbuj ponownie',
         opening: 'Otwieranie…',

@@ -1,90 +1,35 @@
-.account-page {
-    width: min(920px, calc(100% - 32px));
-    margin: 24px auto;
-    display: grid;
-    gap: 16px;
-}
+/* The shared look of the account sections' content. feat-298: the frame (title, description,
+   card) is AccountSection; text fields and selects are UiInput/UiSelect, buttons UiButton. */
 
-.panel {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 20px;
-}
-
-.profile-panel {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 16px;
-}
-
-/* feat-283: under the avatar row, across the panel. */
-.avatar-error {
-    order: 10;
-    flex-basis: 100%;
-    margin: 0;
-}
-
-.avatar-button {
-    width: 88px;
-    height: 88px;
-    border: 0;
-    border-radius: 50%;
-    overflow: hidden;
-    padding: 0;
-    background: var(--accent-color);
-    color: #fff;
-    cursor: pointer;
-}
-
-.avatar-image,
-.avatar-fallback {
-    width: 100%;
-    height: 100%;
-    display: grid;
-    place-items: center;
-    object-fit: cover;
-    font-size: 2rem;
-    font-weight: 700;
-}
-
-.profile-copy {
-    flex: 1;
-}
-
-.profile-copy h1,
-.panel h2 {
-    margin: 0 0 8px;
-}
-
-.profile-copy p,
 .form-message {
     margin: 0;
     color: var(--text-secondary);
+    font-size: var(--font-size-sm);
 }
 
 .status-warning {
-    color: var(--warning-color, #a16207);
-}
-
-.file-input-hidden {
-    display: none;
+    color: var(--warning-color);
 }
 
 .sign-in-methods {
     list-style: none;
-    margin: 12px 0;
+    margin: 0;
     padding: 0;
     display: grid;
-    gap: 8px;
 }
 
 .sign-in-method {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 16px;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.sign-in-method:first-child {
+    border-top: 0;
+    padding-top: 0;
 }
 
 .sign-in-method-name {
@@ -95,119 +40,141 @@
 
 .sign-in-method-date {
     color: var(--text-secondary);
+    font-size: var(--font-size-sm);
 }
 
 .form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 12px;
-    margin-bottom: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
 }
 
 .form-grid--spaced {
-    margin-top: 20px;
-}
-
-input {
-    min-height: 40px;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 0 12px;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-}
-
-.theme-button,
-.status-warning button {
-    min-height: 36px;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 0 12px;
-    cursor: pointer;
-}
-
-.theme-button,
-.status-warning button {
-    background: var(--bg-primary);
-    color: var(--text-primary);
-}
-
-.setting-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 44px;
+    margin-top: var(--space-6);
 }
 
 .profile-form {
     display: grid;
-    gap: 12px;
-    max-width: 480px;
+    gap: var(--space-4);
+    max-width: 30rem;
+    justify-items: start;
+}
+
+.profile-form > .field {
+    justify-self: stretch;
 }
 
 .field {
     display: grid;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
-.field select {
-    min-height: 40px;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 0 10px;
-    background: var(--bg-primary);
+.field :deep(.ui-field-label),
+.setting-group legend,
+.setting-label {
     color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
 }
 
 .field-error {
-    color: var(--danger-color, #c0392b);
+    color: var(--danger-text);
+    font-size: var(--font-size-sm);
+}
+
+.setting-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 2.75rem;
+    margin-bottom: var(--space-5);
+}
+
+.setting-row:last-child,
+.setting-group:last-child {
+    margin-bottom: 0;
+}
+
+.setting-row input[type='range'] {
+    flex: 1 1 10rem;
+    accent-color: var(--accent-color);
+}
+
+.setting-row input[type='checkbox'],
+.setting-choice input {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--accent-color);
 }
 
 .setting-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: var(--space-3) var(--space-5);
     border: 0;
     padding: 0;
-    margin: 0 0 12px;
+    margin: 0 0 var(--space-5);
+}
+
+.setting-group legend {
+    padding: 0;
+    margin-bottom: var(--space-3);
 }
 
 .setting-choice {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-}
-
-.setting-choice input {
-    width: auto;
-    min-height: 0;
-}
-
-.theme-button[aria-pressed='true'] {
-    outline: 2px solid var(--theme-color, var(--accent-color));
-    outline-offset: 2px;
+    gap: var(--space-2);
 }
 
 .theme-grid {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
-.theme-button::before {
-    content: '';
+.theme-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-control);
+    background: var(--surface-0);
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard);
+}
+
+.theme-button:hover {
+    background: var(--surface-2);
+}
+
+.theme-button[aria-pressed='true'] {
+    border-color: var(--accent-color);
+    background: var(--accent-light);
+    box-shadow: inset 0 0 0 1px var(--accent-color);
+}
+
+.theme-button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* feat-294: the swatch carries data-theme and reads only --accent-color of that palette. */
+.theme-swatch {
     display: inline-block;
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    margin-right: 6px;
-    background: var(--theme-color);
-}
-
-@media (max-width: 640px) {
-    .profile-panel {
-        align-items: flex-start;
-        flex-direction: column;
-    }
+    margin-right: var(--space-2);
+    background-color: var(--accent-color);
 }

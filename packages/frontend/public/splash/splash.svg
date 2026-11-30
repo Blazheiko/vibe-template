@@ -18,7 +18,7 @@
   <rect x="425" y="1080" width="440" height="440" rx="96" fill="#ffffff"/>
 
   <!-- vb mark -->
-  <g fill="none" stroke="#4E7FA8" stroke-width="52" stroke-linecap="round" stroke-linejoin="round" transform="translate(425 1080) scale(0.859375) translate(0 4)"><path d="M112 220 L176 372 L240 220"/><path d="M296 132 V372"/><circle cx="350" cy="312" r="60"/></g>
+  <g fill="none" stroke="#4A79A0" stroke-width="52" stroke-linecap="round" stroke-linejoin="round" transform="translate(425 1080) scale(0.859375) translate(0 4)"><path d="M112 220 L176 372 L240 220"/><path d="M296 132 V372"/><circle cx="350" cy="312" r="60"/></g>
 
   <!-- App name -->
   <text x="645" y="1700" text-anchor="middle"

@@ -434,6 +434,141 @@ describe('notifications store', () => {
         expect(store.unreadCount).toBe(0)
     })
 
+    // feat-293 (Р1): coming back to the history reads it again; the pages loaded stay, so the
+    // position below the first page can be restored.
+    it('a read again keeps the loaded tail and its cursor, adds new ones on top', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 4 }),
+        )
+        await tick()
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('28'), item('27')], next: '27', unreadCount: 4 }),
+        )
+        await store.loadMore()
+        store.closeList('page')
+
+        // Meanwhile 31 arrived and 29 was read elsewhere.
+        api.list.mockResolvedValue(
+            ok({
+                items: [item('31'), item('30'), item('29', '2026-11-21T10:00:00.000Z')],
+                next: '29',
+                unreadCount: 4,
+            }),
+        )
+        store.openList('page')
+        await tick()
+
+        expect(store.items.map((n) => n.id)).toEqual(['31', '30', '29', '28', '27'])
+        expect(store.items.find((n) => n.id === '29')?.readAt).toBe('2026-11-21T10:00:00.000Z')
+        expect(store.next).toBe('27')
+    })
+
+    // Review fix: what the server no longer returns within the range the first page covers is
+    // gone from the list; the tail below that range stays.
+    it('a read again drops loaded items the first page no longer returns in its range', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 4 }),
+        )
+        await tick()
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('28'), item('27')], next: '27', unreadCount: 4 }),
+        )
+        await store.loadMore()
+
+        // 29 was deleted on the server, 31 arrived.
+        api.list.mockResolvedValue(
+            ok({ items: [item('31'), item('30'), item('28')], next: '28', unreadCount: 3 }),
+        )
+        useEventBus().emit('notifications_changed', {})
+        await tick()
+
+        expect(store.items.map((n) => n.id)).toEqual(['31', '30', '28', '27'])
+        expect(store.next).toBe('27')
+    })
+
+    it('in "unread only" a notification read here or elsewhere leaves the list', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        await tick()
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 4 }),
+        )
+        store.setUnreadOnly(true)
+        await flush()
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('28'), item('27')], next: '27', unreadCount: 4 }),
+        )
+        await store.loadMore()
+
+        // 30 is read here, 29 elsewhere; 27 (in the tail) is read here too.
+        api.markRead.mockResolvedValue(ok({ link: null, unreadCount: 2 }))
+        api.list.mockResolvedValue(ok({ items: [item('28')], next: '28', unreadCount: 2 }))
+        await store.markRead('30')
+        await store.markRead('27')
+        await tick()
+
+        expect(api.list).toHaveBeenLastCalledWith({ unread: true, limit: 20 })
+        expect(store.items.map((n) => n.id)).toEqual(['28'])
+        expect(store.next).toBe('27')
+    })
+
+    it('a first page read again that is the whole list replaces it and its cursor', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 2 }),
+        )
+        await tick()
+        api.list.mockResolvedValueOnce(ok({ items: [item('28')], next: null, unreadCount: 2 }))
+        await store.loadMore()
+
+        api.list.mockResolvedValue(
+            ok({ items: [item('30'), item('28')], next: null, unreadCount: 2 }),
+        )
+        useEventBus().emit('notifications_changed', {})
+        await tick()
+
+        expect(store.items.map((n) => n.id)).toEqual(['30', '28'])
+        expect(store.next).toBeNull()
+    })
+
+    it('a first page read again that shares nothing with the list replaces it', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        await tick()
+        expect(store.items).toEqual([])
+
+        api.list.mockResolvedValue(
+            ok({ items: [item('31'), item('30')], next: '30', unreadCount: 2 }),
+        )
+        useEventBus().emit('notifications_changed', {})
+        await tick()
+
+        expect(store.items.map((n) => n.id)).toEqual(['31', '30'])
+        expect(store.next).toBe('30')
+    })
+
+    it('switching to "unread only" still replaces the list and its cursor', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 1 }),
+        )
+        await tick()
+
+        api.list.mockResolvedValueOnce(ok({ items: [item('29')], next: null, unreadCount: 1 }))
+        store.setUnreadOnly(true)
+        await flush()
+
+        expect(api.list).toHaveBeenLastCalledWith({ unread: true, limit: 20 })
+        expect(store.items.map((n) => n.id)).toEqual(['29'])
+        expect(store.next).toBeNull()
+    })
+
     it('caps the badge at 99+', async () => {
         const store = useNotificationsStore()
         api.unreadCount.mockResolvedValue(ok({ unreadCount: 100 }))
