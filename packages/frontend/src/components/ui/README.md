@@ -17,6 +17,7 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 | `UiBadge`         | A status label (feat-298): `tone` `neutral`/`accent`/`success`/`warning`/`danger`; text `--text-primary`, the tone a tinted background and a dot.                                                                                     |
 | `UiSkeleton`      | A loading placeholder (feat-300): `shape` `line`/`block`/`circle`, `width`, `height`; decorative, the region holding it has `role="status"`, `aria-busy` and a `.visually-hidden` text; no shimmer under reduced motion.              |
 | `UiEmptyState`    | An empty list or page (feat-300): `title` (an `h2`, or `h3` with `headingLevel`), `description`, slots `icon` (a round tile on `--accent-light`) and `actions`.                                                                       |
+| `UiReadingPage`   | The frame of a legal or service page (feat-301): `<main>`, one centred column of at most 720px, `UiPageHeader` from `title`/`subtitle`, the text (default slot) set for long reading, slot `actions` under it; `min-height: 100%`.    |
 
 ## Rules
 
@@ -37,7 +38,8 @@ The building blocks the screens share (feat-285; the rules come from the fronten
    `UiButton` and `UiField` came with the split of `UserAccount.vue` (feat-286), `UiIcon` with the
    header (feat-295), `UiPageHeader` and `UiCard` with the dashboard (feat-296), `UiInput`,
    `UiSelect` and `UiBadge` with the account page (feat-298), `UiSkeleton` and `UiEmptyState`
-   with support and notifications (feat-300).
+   with support and notifications (feat-300), `UiReadingPage` with the legal and service pages
+   (feat-301).
 
 ## Using `UiInput` and `UiSelect`
 
