@@ -1,8 +1,14 @@
-import { createVerifiedAccount, expect, newBrowser, test } from './support'
+import {
+    createVerifiedAccount,
+    expect,
+    newBrowser,
+    openAccountFromDashboard,
+    test,
+} from './support'
 
 // feat-154 (review 2026-11-10, M10): the router guard sends an anonymous visitor of a protected
 // page to /login?redirect=<that page>. After the sign-in the visitor used to land on /account
-// whatever the redirect said (AC-AUTH-001).
+// whatever the redirect said (AC-AUTH-001). feat-296 (Р13): without one, on the dashboard.
 
 async function signInThroughTheForm(
     page: Awaited<ReturnType<typeof newBrowser>>['page'],
@@ -48,23 +54,22 @@ test('a redirect that points outside the application is ignored', async ({ brows
     await page.goto(`/login?redirect=${encodeURIComponent('//evil.example/steal')}`)
     await signInThroughTheForm(page, account)
 
-    await page.waitForURL((url) => url.pathname === '/account')
+    await page.waitForURL((url) => url.pathname === '/dashboard')
+    await openAccountFromDashboard(page)
     await expect(page.getByText(account.email)).toBeVisible()
 
     await context.close()
 })
 
-test('without a redirect the sign-in ends on the account page, as before', async ({
-    browser,
-    sink,
-}) => {
+test('without a redirect the sign-in ends on the dashboard', async ({ browser, sink }) => {
     const account = await createVerifiedAccount(browser, sink)
     const { context, page } = await newBrowser(browser)
 
     await page.goto('/login')
     await signInThroughTheForm(page, account)
 
-    await page.waitForURL((url) => url.pathname === '/account')
+    await page.waitForURL((url) => url.pathname === '/dashboard')
+    await openAccountFromDashboard(page)
     await expect(page.getByText(account.email)).toBeVisible()
 
     await context.close()

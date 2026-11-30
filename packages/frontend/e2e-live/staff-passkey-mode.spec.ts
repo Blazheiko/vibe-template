@@ -1,7 +1,15 @@
 import type { Page } from '@playwright/test'
 
 import { ORIGIN, USER_2 } from './fixtures'
-import { expect, newBrowser, nextTotp, session, test, withAuthenticator } from './support'
+import {
+    expect,
+    newBrowser,
+    nextTotp,
+    openAccountFromDashboard,
+    session,
+    test,
+    withAuthenticator,
+} from './support'
 
 // feat-248 (docs/plan/passkeys-mfa-plan.md, Р10, Д11; tasks X2) against the real backend started
 // with MFA_STAFF_FACTOR=passkey (playwright.live-passkey.config.ts, a database of its own), with
@@ -98,7 +106,7 @@ test('passkey mode: the admin area opens for a passkey sign-in, not for a TOTP o
         await expect(page.getByTestId('mfa-code')).toHaveCount(0)
         await authenticator.present(true)
         await page.getByTestId('mfa-submit').click()
-        await expect(page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(page)
 
         await page.goto('/admin/users')
         await expect(page).toHaveURL(/\/admin\/users$/)

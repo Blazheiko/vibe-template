@@ -126,7 +126,7 @@ export function linkIn(text: string, path: string): string {
 /**
  * Signs in through the modal, then opens the account page. The modal sends the user there itself,
  * but now and then the page is left on the home page instead (the modal's `close` replaces the
- * route while the sign-in pushes /account; recorded in progress.md for the split of
+ * route while the sign-in pushes its target; recorded in progress.md for the split of
  * AuthModals.vue). What these specs check is the session, not that navigation, so they do not
  * depend on it.
  */
@@ -150,6 +150,16 @@ export async function loginInUi(page: Page, account: Account): Promise<void> {
     }
     await page.goto('/account')
     await expect(page.getByText(account.email)).toBeVisible()
+}
+
+/**
+ * feat-296 (Р13): a sign-in ends on the dashboard; its account card opens the account page, where
+ * the specs check who is signed in.
+ */
+export async function openAccountFromDashboard(page: Page): Promise<void> {
+    await expect(page).toHaveURL(/\/dashboard$/)
+    await page.getByTestId('dashboard-card-account').getByRole('link').click()
+    await expect(page).toHaveURL(/\/account$/)
 }
 
 /** The second step of the sign-in with the app's code (a spent step is tried once more). */

@@ -8,6 +8,7 @@ import {
     loginInUi,
     newBrowser,
     nextTotp,
+    openAccountFromDashboard,
     session,
     test,
     withAuthenticator,
@@ -130,7 +131,7 @@ test('a stale proof: the password change asks for the passkey, then goes through
         await expect(page.getByTestId('mfa-challenge')).toBeVisible()
         await authenticator.present(true)
         await page.getByTestId('mfa-submit').click()
-        await expect(page).toHaveURL(/\/account/)
+        await openAccountFromDashboard(page)
         await expect(page.getByText(account.email)).toBeVisible()
         await ageOutProof()
 
