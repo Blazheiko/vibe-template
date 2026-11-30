@@ -82,7 +82,7 @@
 .auth-modal input[type='text']:focus,
 .auth-modal input[type='tel']:focus {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 2px rgba(78, 127, 168, 0.2);
+    box-shadow: 0 0 0 2px var(--accent-medium);
 }
 
 .dark-theme .auth-modal input[type='email'],
@@ -274,12 +274,26 @@
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+/* feat-293: two buttons in a row do not touch; in the choice grid its gap spaces them. */
+.auth-modal .auth-button + .auth-button {
+    margin-top: 10px;
+}
+
+.auth-modal .auth-choice-grid > .auth-button + .auth-button {
+    margin-top: 0;
+}
+
+/* feat-293: the second action is outlined in the palette, not grey. */
 .auth-modal .auth-button.secondary {
-    background-color: var(--secondary-color, #6b7280);
+    background-color: transparent;
+    border: 1px solid var(--accent-color);
+    color: var(--accent-hover);
+    box-shadow: none;
 }
 
 .auth-modal .auth-button.secondary:hover {
-    background-color: var(--secondary-hover-color, #4b5563);
+    background-color: var(--accent-light);
+    box-shadow: none;
 }
 
 .auth-modal .auth-switch {
@@ -311,7 +325,7 @@
 }
 
 .auth-modal .callout--info {
-    background: rgba(78, 127, 168, 0.1);
+    background: var(--accent-light);
     color: var(--text-color);
 }
 

@@ -217,14 +217,10 @@ function hideOnError(e: Event): void {
 .support-view {
     display: flex;
     flex-direction: column;
-    height: 100dvh;
+    height: 100%;
     background: var(--bg-primary);
     color: var(--text-primary);
     min-height: 0;
-}
-
-.support-view.is-embedded {
-    height: 100%;
 }
 
 .tool-header {

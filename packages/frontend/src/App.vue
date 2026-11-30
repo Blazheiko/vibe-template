@@ -79,8 +79,9 @@ const onReauthorize = async () => {
 // Пропсы для глобального хедера из meta маршрута
 const headerShowBack = computed(() => Boolean(route.meta.showBack))
 
-// feat-284: by the route's meta, not a list of paths kept next to the router.
-const isScrollablePage = computed(() => route.meta.scrollable === true)
+// feat-293 (Р1): every page scrolls in `.app-main` under the header, except a page with its own
+// scroll container (route meta `ownScroll`).
+const hasOwnScroll = computed(() => route.meta.ownScroll === true)
 
 const systemDark =
     typeof window.matchMedia === 'function'
@@ -188,7 +189,7 @@ const initializeApp = async () => {
 </script>
 
 <template>
-    <div :class="['app-container', { 'app-container--scrollable': isScrollablePage }]">
+    <div class="app-container">
         <div v-if="isLoading" class="loader-container">
             <div class="loader"></div>
             <p>{{ t('app.loading') }}</p>
@@ -198,7 +199,12 @@ const initializeApp = async () => {
                 v-if="userStore.user && !route.meta.hideHeader"
                 :show-back="headerShowBack"
             />
-            <router-view />
+            <div
+                :class="['app-main', { 'app-main--own-scroll': hasOwnScroll }]"
+                data-testid="app-main"
+            >
+                <router-view />
+            </div>
             <!-- feat-245 (Р15): the one step-up dialog of every sensitive action. -->
             <ReauthDialog />
         </template>
@@ -295,9 +301,30 @@ body {
     overflow: hidden;
 }
 
-.app-container--scrollable {
-    overflow-y: auto;
+.app-container > .app-header {
+    flex-shrink: 0;
+}
+
+/* feat-293 (Р1): the one scroll container of a page; the header above it stays in place. */
+.app-main {
+    flex: 1;
+    min-height: 0;
     overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* The page scrolls itself (meta.ownScroll) and takes the height of the area under the header. */
+.app-main--own-scroll {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* An anchor (`/account#sessions`) is not pressed against the top edge of the area. */
+.app-main [id] {
+    scroll-margin-top: 16px;
 }
 
 button {

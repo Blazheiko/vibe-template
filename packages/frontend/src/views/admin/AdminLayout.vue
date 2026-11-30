@@ -164,7 +164,8 @@ useAdminChannel(() => {
 .admin-shell {
     display: flex;
     flex-direction: column;
-    height: 100dvh;
+    flex: 1;
+    min-height: 0;
     width: 100%;
     background-color: var(--bg-primary);
     color: var(--text-primary);

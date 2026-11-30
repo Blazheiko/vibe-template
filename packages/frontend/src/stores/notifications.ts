@@ -38,6 +38,25 @@ const maxId = (items: readonly NotificationItem[]): string | null => {
     return best === null ? null : String(best)
 }
 
+/**
+ * feat-293 (Р1): the first page read again over a list already loaded. The new ones go on top,
+ * the known ones take their new state, and the loaded tail with its cursor stays, so a page
+ * returned to keeps its position. A first page that shares nothing with the list (a gap, or the
+ * list is empty) cannot be joined: null, the caller replaces the list.
+ */
+const mergeHead = (
+    loadedItems: readonly NotificationItem[],
+    firstPage: readonly NotificationItem[],
+): NotificationItem[] | null => {
+    const known = new Set(loadedItems.map((item) => item.id))
+    if (!firstPage.some((item) => known.has(item.id))) return null
+    const fresh = new Map(firstPage.map((item) => [item.id, item]))
+    return [
+        ...firstPage.filter((item) => !known.has(item.id)),
+        ...loadedItems.map((item) => fresh.get(item.id) ?? item),
+    ]
+}
+
 export const useNotificationsStore = defineStore('notifications', () => {
     const eventBus = useEventBus()
     const userStore = useUserStore()
@@ -95,8 +114,13 @@ export const useNotificationsStore = defineStore('notifications', () => {
         applyCount(mine, data.unreadCount)
         if (mine.seq <= pageSeq) return
         pageSeq = mine.seq
-        items.value = data.items
-        next.value = data.next
+        const merged = loaded.value ? mergeHead(items.value, data.items) : null
+        if (merged === null) {
+            items.value = data.items
+            next.value = data.next
+        } else {
+            items.value = merged
+        }
         loaded.value = true
         loadFailed.value = false
     }
