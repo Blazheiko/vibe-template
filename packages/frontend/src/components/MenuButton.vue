@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<{ dashboard?: boolean }>(), { dashboard: 
 const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
-const onDashboard = computed(() => route.path === SIGNED_IN_HOME)
+const onDashboard = computed(() => route.name === 'Dashboard')
 const stateStore = useStateStore()
 const { logout: logoutSession } = useSessionLifecycle()
 const preferences = usePreferences()

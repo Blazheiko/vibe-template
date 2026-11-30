@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+    isSignInPage,
     recoveryGuardTarget,
     resolveBackTarget,
     resolveSignedInTarget,
@@ -121,6 +122,13 @@ describe('recoveryGuardTarget', () => {
             recoveryGuardTarget({ path: '/dashboard', requiresAuth: true, recovery: false }),
         ).toBe(null)
     })
+
+    // feat-306: the router matches /Account and /account/ as the account page.
+    it('takes any spelling of the account page for it', () => {
+        for (const path of ['/account/', '/Account', '/ACCOUNT//']) {
+            expect(recoveryGuardTarget({ path, requiresAuth: true, recovery: true })).toBe(null)
+        }
+    })
 })
 
 describe('resolveBackTarget', () => {
@@ -160,6 +168,25 @@ describe('resolveBackTarget', () => {
                 kind: 'replace',
                 to: '/dashboard',
             })
+        }
+    })
+
+    // feat-306: the router opens a sign-in page for any spelling of it (normalizeRoutePath).
+    it('skips any spelling of the sign-in pages', () => {
+        for (const back of ['/login/', '/Login', '/REGISTER/?x=1', '/%6Cogin']) {
+            expect(resolveBackTarget({ back, signedIn: true })).toEqual({
+                kind: 'replace',
+                to: '/dashboard',
+            })
+        }
+    })
+
+    it('isSignInPage: the sign-in pages in any spelling, nothing else', () => {
+        for (const path of ['/', '/login', '/Login/', '/register', '/Register//']) {
+            expect(isSignInPage(path)).toBe(true)
+        }
+        for (const path of ['/dashboard', '/login-help', '/account']) {
+            expect(isSignInPage(path)).toBe(false)
         }
     })
 

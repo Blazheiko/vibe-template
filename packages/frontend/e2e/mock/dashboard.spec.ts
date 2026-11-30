@@ -120,6 +120,16 @@ test.describe('the dashboard', () => {
         await expect(page).toHaveURL(/\/dashboard$/)
     })
 
+    // feat-306: the router opens the sign-in page for any spelling of it; so does this rule.
+    for (const spelling of ['/login/', '/Login', '/REGISTER/']) {
+        test(`a valid session on ${spelling} goes on to the dashboard`, async ({ page, api }) => {
+            api.ignoreOtherRequests()
+            api.setSession(USER)
+            await page.goto(spelling)
+            await expect(page).toHaveURL(/\/dashboard$/)
+        })
+    }
+
     test('the return of an OAuth sign-in opens the kept page in one navigation', async ({
         page,
         api,
