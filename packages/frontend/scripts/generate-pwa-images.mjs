@@ -9,6 +9,7 @@
 //   node scripts/generate-pwa-images.mjs --list    print the targets, write nothing
 import { readFileSync, writeFileSync } from 'node:fs'
 import { crc32, deflateSync } from 'node:zlib'
+import { pathToFileURL } from 'node:url'
 import { Resvg } from '@resvg/resvg-js'
 
 const PUBLIC = new URL('../public/', import.meta.url)
@@ -140,7 +141,7 @@ export function renderPng(svg, width, height) {
     return encodePng(image.pixels, width, height)
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const listOnly = process.argv.includes('--list')
     for (const image of PWA_IMAGES) {
         console.log(`${image.file} (${image.width}x${image.height}) <- ${image.source}`)

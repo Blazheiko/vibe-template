@@ -1,15 +1,16 @@
 /* Шрифти: Inter — як у фронтенді, JetBrains Mono — для коду */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-/* Палітра Ocean Breeze з packages/frontend/src/styles.css */
+/* Палітра Ocean Breeze з packages/frontend/src/styles.css. Кожен колір має роль, яку перевіряє
+   packages/frontend/src/__tests__/palette-consistency.spec.ts: змінили палітру — змініть і тут. */
 :root {
     --vp-font-family-base: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --vp-font-family-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
 
     --vp-c-brand-1: #3d6e97;
-    --vp-c-brand-2: #4e7fa8;
+    --vp-c-brand-2: #4a79a0;
     --vp-c-brand-3: #6a9dc4;
-    --vp-c-brand-soft: rgba(78, 127, 168, 0.14);
+    --vp-c-brand-soft: rgba(74, 121, 160, 0.14);
 
     --vp-c-bg-alt: #edf1f7;
     --vp-home-hero-name-color: transparent;
@@ -19,7 +20,7 @@
 .dark {
     --vp-c-brand-1: #7aade0;
     --vp-c-brand-2: #6a9dc4;
-    --vp-c-brand-3: #4e7fa8;
+    --vp-c-brand-3: #4a79a0;
     --vp-c-brand-soft: rgba(106, 157, 196, 0.16);
 
     --vp-c-bg-alt: #161b22;

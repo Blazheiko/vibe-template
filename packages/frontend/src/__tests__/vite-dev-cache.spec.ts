@@ -135,5 +135,10 @@ describe('index.html colours in dev', () => {
         dev.watcher.emit('change', STYLES)
         expect(render()).toBe('<html data-theme="ocean">')
         expect(palette.reads).toBe(2)
+
+        // feat-306: an editor that saves by replacing the file reports unlink + add, not change.
+        dev.watcher.emit('unlink', STYLES)
+        render()
+        expect(palette.reads).toBe(3)
     })
 })
