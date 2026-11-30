@@ -7,6 +7,7 @@ import type { Plugin } from 'vite'
 import { PRODUCT, type ProductInfo } from '../shared/src/product/index'
 import { DEFAULT_COLOR_THEME } from '../shared/src/enums/preferences'
 import { readPalettes } from './vite.palette'
+import { THEME_BOOT_FILE } from './vite.theme-boot'
 
 /**
  * Puts the product name and texts from `shared/product` into the files a browser reads before any
@@ -154,8 +155,8 @@ const GENERATED = new Map([
     ['robots.txt', { type: 'text/plain; charset=utf-8', body: () => productRobots() }],
 ])
 
-/** Files the plugin writes next to index.html instead of a copy from public/. */
-export const GENERATED_PUBLIC_FILES: readonly string[] = [...GENERATED.keys()]
+/** Files the plugins write next to index.html instead of a copy from public/. */
+export const GENERATED_PUBLIC_FILES: readonly string[] = [...GENERATED.keys(), THEME_BOOT_FILE]
 
 export const productBranding = (): Plugin => ({
     name: 'product-branding',
