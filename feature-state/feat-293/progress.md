@@ -49,8 +49,12 @@ Plan: `docs/plan/ui-polish-plan.md`, `### feat-293`, decision Р1. Branch `ui-po
   141 564 B ≈ 138.2 KB.
 - `pnpm docs:build && pnpm docs:verify`: `verify-dist: all checks passed`.
 - `playwright --project=mock page-scroll notifications support forgot-password`: 44 passed.
-- `pnpm --filter frontend test:e2e` (full, CI=1): see below.
-- `test:visual`: not run (see report).
+- `pnpm --filter frontend test:e2e` (full, CI=1, under the lock): 176 passed, 4 failed. All 4
+  are Firefox projects (`mobile-layout` ×2, `vue.spec`, `mock/install-app-firefox`) failing at
+  `browserType.launch: Failed to launch the browser process` ("Could not find profile folder"),
+  i.e. the local Firefox install after the reboot, not this change. Chromium, WebKit,
+  Mobile Safari and all other mock specs pass, including the same `mobile-layout` specs.
+- `test:visual`: not run.
 
 ## Manual golden path
 
