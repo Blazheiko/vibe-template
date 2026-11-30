@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { nextTick } from 'vue'
 import { redirectWithoutUrlToken } from '@/utils/one-time-url-token'
 import { createMainScroll } from '@/utils/main-scroll'
 import { scrollToHash } from '@/utils/scroll-to-hash'
@@ -161,7 +162,8 @@ const routes: RouteRecordRaw[] = [
 
 // feat-293 (Р1): the page scrolls in `.app-main` (App.vue), not in the window. A new page starts at
 // the top, or at its fragment: feat-236 (Р7), `/account#sessions` from a notification opens the
-// page at that section. Back and Forward (a saved position) bring the position of the entry back.
+// page at that section. Back and Forward bring the position of that history entry back. The
+// router's scrollBehavior scrolls the window (and is deprecated), so it is not used.
 const mainScroll = createMainScroll({
     container: () => document.querySelector<HTMLElement>('.app-main'),
     key: () => {
@@ -171,18 +173,26 @@ const mainScroll = createMainScroll({
     scrollToHash,
 })
 
-const router = createRouter({
-    history: createWebHistory(import.meta.env.BASE_URL),
-    routes,
-    scrollBehavior(to, _from, savedPosition) {
-        mainScroll.arrive({ restore: savedPosition !== null, hash: to.hash })
-        // The window itself does not scroll.
-        return false
-    },
+const history = createWebHistory(import.meta.env.BASE_URL)
+// The history calls its listeners on popstate only: Back and Forward, not push or replace.
+let backOrForward = false
+history.listen(() => {
+    backOrForward = true
 })
+
+const router = createRouter({ history, routes })
 
 router.beforeEach(() => {
     mainScroll.leave()
+})
+router.afterEach((to, _from, failure) => {
+    const restore = backOrForward
+    backOrForward = false
+    if (failure !== undefined) return
+    // After the new page has rendered, as the router's own scrolling does.
+    void nextTick(() => {
+        mainScroll.arrive({ restore, hash: to.hash })
+    })
 })
 
 // feat-205: the one-time token of a mailed link does not stay in the address. main.ts takes it

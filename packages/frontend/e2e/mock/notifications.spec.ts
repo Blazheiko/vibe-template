@@ -152,7 +152,7 @@ test.describe('notification center', () => {
         ).toMatchObject({ body: { category: 'support', channel: 'push', enabled: false } })
     })
 
-    // feat-237 (review of #732, 1): the history scrolls in its own container under the header.
+    // feat-237 (review of #732, 1); feat-293 (Р1): the history scrolls with the page area.
     test.describe('on a phone', () => {
         test.use({ viewport: { width: 390, height: 700 }, isMobile: true, hasTouch: true })
 
@@ -168,7 +168,8 @@ test.describe('notification center', () => {
             await page.goto('/notifications')
             const more = page.getByTestId('notifications-more')
             await expect(more).toBeAttached()
-            const scroller = page.getByTestId('notifications-scroll')
+            // feat-293 (Р1): the page area scrolls, the history has no container of its own.
+            const scroller = page.getByTestId('app-main')
             expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
 
             await page.getByTestId('notifications-list').hover()
