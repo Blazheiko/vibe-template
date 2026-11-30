@@ -24,8 +24,8 @@ export interface Palettes {
 const parseDeclarations = (body: string): Record<string, string> => {
     const tokens: Record<string, string> = {}
     for (const match of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-        const value = match[2]!.trim()
-        tokens[match[1]!] = /^#[0-9a-f]+$/i.test(value) ? value.toLowerCase() : value
+        const value = match[2].trim()
+        tokens[match[1]] = /^#[0-9a-f]+$/i.test(value) ? value.toLowerCase() : value
     }
     return tokens
 }
@@ -34,8 +34,8 @@ const parseDeclarations = (body: string): Record<string, string> => {
 const rulesOf = (css: string, selector: string): Record<string, string> => {
     let tokens: Record<string, string> = {}
     for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        const selectors = match[1]!.split(',').map((part) => part.trim())
-        if (selectors.includes(selector)) tokens = { ...tokens, ...parseDeclarations(match[2]!) }
+        const selectors = match[1].split(',').map((part) => part.trim())
+        if (selectors.includes(selector)) tokens = { ...tokens, ...parseDeclarations(match[2]) }
     }
     return tokens
 }
@@ -64,7 +64,7 @@ export function readPalettes(css: string = readFileSync(STYLES_CSS_URL, 'utf8'))
 export function hexToRgb(hex: string): [number, number, number] {
     const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
     if (!match) throw new Error(`not a #rrggbb colour: ${hex}`)
-    return [parseInt(match[1]!, 16), parseInt(match[2]!, 16), parseInt(match[3]!, 16)]
+    return [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)]
 }
 
 const channel = (value: number): number => {
@@ -80,5 +80,5 @@ const luminance = (hex: string): number => {
 /** The WCAG 2 contrast ratio of two `#rrggbb` colours (1…21); feat-305 builds on it. */
 export function contrastRatio(a: string, b: string): number {
     const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-    return (high! + 0.05) / (low! + 0.05)
+    return (high + 0.05) / (low + 0.05)
 }

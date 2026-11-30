@@ -33,9 +33,9 @@ export function defaultTheme(): DefaultTheme {
     const palette = readPalettes().light[DEFAULT_COLOR_THEME]
     return {
         name: DEFAULT_COLOR_THEME,
-        accent: palette['--accent-color']!,
-        accentDeep: palette['--accent-hover']!,
-        background: palette['--bg-primary']!,
+        accent: palette['--accent-color'],
+        accentDeep: palette['--accent-hover'],
+        background: palette['--bg-primary'],
     }
 }
 

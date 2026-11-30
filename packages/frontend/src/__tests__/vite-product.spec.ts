@@ -80,7 +80,7 @@ describe('the default palette in index.html and manifest.json', () => {
     const html = renderProductHtml(indexHtml)
     const meta = (name: string): string[] =>
         [...html.matchAll(new RegExp(`<meta name="${name}" content="([^"]+)"([^>]*)>`, 'g'))].map(
-            (match) => `${match[1]!.toLowerCase()}${match[2]!.includes('dark') ? ' dark' : ''}`,
+            (match) => `${match[1].toLowerCase()}${match[2].includes('dark') ? ' dark' : ''}`,
         )
 
     it('the default is ocean', () => {
@@ -101,8 +101,8 @@ describe('the default palette in index.html and manifest.json', () => {
 
     it('manifest.json: theme_color is its --accent-color, background_color its --bg-primary', () => {
         const manifest = JSON.parse(productManifest()) as Record<string, string>
-        expect(manifest.theme_color?.toLowerCase()).toBe(palette['--accent-color'])
-        expect(manifest.background_color?.toLowerCase()).toBe(palette['--bg-primary'])
+        expect(manifest.theme_color.toLowerCase()).toBe(palette['--accent-color'])
+        expect(manifest.background_color.toLowerCase()).toBe(palette['--bg-primary'])
     })
 
     it('index.html itself writes no colour of a palette', () => {
