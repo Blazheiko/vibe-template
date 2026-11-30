@@ -66,11 +66,11 @@ for (const { role, first, refused } of REFUSED) {
     })
 }
 
-test('a user without admin permissions goes to the account page', async ({ page, api }) => {
+test('a user without admin permissions goes to the dashboard', async ({ page, api }) => {
     api.setSession(session('user'))
     api.ignoreOtherRequests()
 
     await page.goto('/admin/knowledge-base')
 
-    await expect(page).toHaveURL(/\/account$/)
+    await expect(page).toHaveURL(/\/dashboard$/)
 })

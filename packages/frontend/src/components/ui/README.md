@@ -9,6 +9,9 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 | `UiConfirmDialog` | A confirmation on `UiModal` (`alertdialog`, the focus on the safe action, `variant`, `busy`).                                                                                                                                         |
 | `UiButton`        | A form button: `primary`/`secondary`/`danger`, `type="button"` unless `submit`, `loading` (disabled, `aria-busy`), a visible keyboard focus; attributes and listeners pass through.                                                   |
 | `UiField`         | A labelled field: the control in the slot gets `describedBy` and `invalid`; the error is an alert with a generated or given id.                                                                                                       |
+| `UiIcon`          | The one icon set (feat-295, Р7): inline stroke SVGs on a 24px grid, `currentColor`; `name`, `size`, `label` (a meaningful icon's name, decorative without it).                                                                        |
+| `UiPageHeader`    | The head of a page (feat-296, Р5): its one `h1` (`title`), `subtitle` (or slot), slots `leading` (an avatar) and `actions`.                                                                                                           |
+| `UiCard`          | A card (feat-296): `--surface-1`, a thin border, slots `icon`, `title`, `aside`, default, `footer`; `interactive` with a `.ui-card__link` in the title makes the whole card that link.                                                |
 
 ## Rules
 
@@ -23,7 +26,8 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 4. **Mounted while shown.** A modal is rendered with `v-if`; it closes by emitting `close`, and the
    parent removes it. `dismissible: false` or `busy` keeps Escape and the backdrop from closing it.
 5. **Grown by need.** A primitive is added when a screen needs it, not ahead of its first user.
-   `UiButton` and `UiField` came with the split of `UserAccount.vue` (feat-286); the plan's
+   `UiButton` and `UiField` came with the split of `UserAccount.vue` (feat-286), `UiIcon` with the
+   header (feat-295), `UiPageHeader` and `UiCard` with the dashboard (feat-296); the plan's
    `UiInput` and `UiBadge` wait for a screen that needs them.
 
 ## Using `UiModal`
