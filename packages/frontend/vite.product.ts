@@ -34,7 +34,6 @@ export interface DefaultTheme {
 // Read once: the dev server renders index.html for every page load. Its watcher drops it when
 // styles.css changes (productBranding).
 let cachedTheme: DefaultTheme | null = null
-const STYLES_CSS_PATH = fileURLToPath(STYLES_CSS_URL)
 
 export function defaultTheme(): DefaultTheme {
     if (cachedTheme !== null) return cachedTheme
@@ -173,8 +172,10 @@ export const productBranding = (): Plugin => ({
         handler: (html) => renderProductHtml(html),
     },
     configureServer(server) {
+        // Here, not at the top: under jsdom (tests that import this file) the URL is no file URL.
+        const styles = fileURLToPath(STYLES_CSS_URL)
         server.watcher.on('change', (file) => {
-            if (file === STYLES_CSS_PATH) cachedTheme = null
+            if (file === styles) cachedTheme = null
         })
         server.middlewares.use((req, res, next) => {
             const path = new URL(req.url ?? '/', 'http://localhost').pathname
