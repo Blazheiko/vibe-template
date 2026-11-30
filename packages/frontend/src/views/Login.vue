@@ -123,6 +123,15 @@ onMounted(() => {
         void router.replace({ query: {} })
     }
 
+    // Проверяем PWA и маршрут сразу, не дожидаясь анимации
+    checkAndShowModal()
+
+    // feat-306: with less motion asked for, the logo is written at once.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        typingComplete.value = true
+        return
+    }
+
     const text = PRODUCT.logoText
     let i = 0
     logoText.value = ' '
@@ -136,9 +145,6 @@ onMounted(() => {
             typingComplete.value = true
         }
     }
-
-    // Проверяем PWA и маршрут сразу, не дожидаясь анимации
-    checkAndShowModal()
 
     // Запускаем анимацию печати с небольшой задержкой
     setTimeout(typeWriter, 1000)
@@ -340,6 +346,14 @@ onMounted(() => {
     }
     50% {
         opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cursor,
+    .typing-complete .cursor {
+        animation: none;
+        opacity: 0;
     }
 }
 

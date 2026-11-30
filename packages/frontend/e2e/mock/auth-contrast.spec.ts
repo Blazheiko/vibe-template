@@ -32,9 +32,9 @@ for (const mode of ['light', 'dark'] as const) {
             const onAccent = await htmlToken(page, '--on-accent')
             const accentText = await htmlToken(page, '--accent-text')
             expect(onAccent).toBe(mode === 'dark' ? '#0d1620' : '#ffffff')
-            expect(accentText).toBe(
-                await htmlToken(page, mode === 'dark' ? '--accent-color' : '--accent-hover'),
-            )
+            // feat-306: the lighter --accent-hover in dark mode; in light mode the default
+            // palette (ocean) has a darker --accent-text of its own (src/__tests__/contrast.spec.ts).
+            if (mode === 'dark') expect(accentText).toBe(await htmlToken(page, '--accent-hover'))
 
             const primary = modal.getByRole('button', { name: 'Continue with email' })
             const secondary = modal.getByRole('button', { name: 'Continue with phone' })

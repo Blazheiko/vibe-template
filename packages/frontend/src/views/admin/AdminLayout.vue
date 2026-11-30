@@ -190,10 +190,21 @@ useAdminChannel(() => {
     color: var(--accent-text);
 }
 
-.admin-sidebar__item--active {
+/* feat-306: the current item keeps its fill on hover (the hover rule above outranked it). */
+.admin-sidebar__item--active,
+.admin-sidebar__item--active:hover {
     background-color: var(--accent-color);
     color: var(--on-accent);
     font-weight: 500;
+}
+
+.admin-sidebar__item--active:hover {
+    background-color: var(--accent-hover);
+}
+
+.admin-sidebar__item:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
 }
 
 .admin-content {

@@ -43,7 +43,7 @@ withDefaults(defineProps<{ title: string; subtitle?: string }>(), { subtitle: un
     margin: 0;
     color: var(--text-primary);
     font-size: var(--font-size-2xl);
-    font-weight: 700;
+    font-weight: var(--font-weight-semibold);
     line-height: var(--line-height-tight);
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
