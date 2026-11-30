@@ -15,7 +15,12 @@ import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
 import { SHIPPED_LOCALE_CODES } from 'shared/enums'
 
-import { coldStartFiles, forbiddenModules, heaviest } from './cold-start-budget.mjs'
+import {
+    classicScripts,
+    coldStartFiles,
+    forbiddenModules,
+    heaviest,
+} from './cold-start-budget.mjs'
 
 // The budget, gzip bytes. Set from the measurement of the build it guards plus about 2 %
 // headroom; lower it whenever a change shrinks the cold start (see the history in
@@ -26,6 +31,8 @@ import { coldStartFiles, forbiddenModules, heaviest } from './cold-start-budget.
 // feat-282, CSS cleanup (CSS 11.3 -> 8.6 KB): en 173 265, uk 182 798, pl 181 798 (max uk).
 // feat-292, no @khmyznikov/pwa-install and Lit, own Safari dialog (2 993 B of it): en 131 591,
 // uk 141 564, pl 140 507 (max uk).
+// feat-304, /theme-boot.js counted (588 B): before en 132 553, uk 142 607, pl 141 536; after
+// en 133 141, uk 143 195, pl 142 124 (max uk).
 const BUDGET_BYTES = 144_500
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -34,6 +41,8 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const chunkList = []
 /** @type {Map<string, number>} */
 const gzipBytes = new Map()
+/** The built index.html: its classic scripts are part of the cold start. */
+let indexHtml = ''
 
 await build({
     root,
@@ -55,7 +64,9 @@ await build({
                             moduleIds: output.moduleIds,
                         })
                         gzipBytes.set(output.fileName, gzipSync(output.code).length)
-                    } else if (output.fileName.endsWith('.css')) {
+                    } else if (output.fileName === 'index.html') {
+                        indexHtml = String(output.source)
+                    } else if (/\.(css|js)$/.test(output.fileName)) {
                         gzipBytes.set(output.fileName, gzipSync(output.source).length)
                     }
                 }
@@ -69,18 +80,29 @@ if (chunkList.length === 0) {
     process.exit(1)
 }
 
-const files = coldStartFiles(chunkList, [...SHIPPED_LOCALE_CODES])
+// feat-304 (Р14): /theme-boot.js runs before everything else on every page. A script the HTML
+// names but the build lacks would count as 0 B and hide a 404: that fails the check.
+const scripts = classicScripts(indexHtml)
+const missingScripts = scripts.filter((name) => !gzipBytes.has(name))
+if (indexHtml === '' || !scripts.includes('theme-boot.js') || missingScripts.length > 0) {
+    console.error(
+        `check-cold-start-budget: index.html must load /theme-boot.js from the build; classic scripts ${JSON.stringify(scripts)}, missing from the build ${JSON.stringify(missingScripts)}.`,
+    )
+    process.exit(1)
+}
+
+const files = coldStartFiles(chunkList, [...SHIPPED_LOCALE_CODES], scripts)
 const sizeOf = (fileName) => gzipBytes.get(fileName) ?? 0
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`
 
 /** @type {Map<string, number>} */
 const totals = new Map()
-for (const [locale, { js, css }] of files) {
-    const jsBytes = js.reduce((sum, name) => sum + sizeOf(name), 0)
+for (const [locale, { js, css, scripts: classic }] of files) {
+    const jsBytes = [...classic, ...js].reduce((sum, name) => sum + sizeOf(name), 0)
     const cssBytes = css.reduce((sum, name) => sum + sizeOf(name), 0)
     totals.set(locale, jsBytes + cssBytes)
     console.log(
-        `  ${locale}: JS ${kb(jsBytes)} (${String(js.length)} files) + CSS ${kb(cssBytes)} = ${kb(jsBytes + cssBytes)} (${String(jsBytes + cssBytes)} B)`,
+        `  ${locale}: JS ${kb(jsBytes)} (${String(classic.length + js.length)} files) + CSS ${kb(cssBytes)} = ${kb(jsBytes + cssBytes)} (${String(jsBytes + cssBytes)} B)`,
     )
 }
 
@@ -99,7 +121,8 @@ if (max.bytes > BUDGET_BYTES) {
         `check-cold-start-budget: /login (${max.locale}) needs ${String(max.bytes)} B gzip, over the budget of ${String(BUDGET_BYTES)} B.`,
     )
     console.error('Load the new code lazily (a dynamic import), or raise the budget on purpose.')
-    for (const name of files.get(max.locale)?.js ?? [])
+    const heaviestFiles = files.get(max.locale)
+    for (const name of [...(heaviestFiles?.scripts ?? []), ...(heaviestFiles?.js ?? [])])
         console.error(`    ${name}  ${kb(sizeOf(name))}`)
     failed = true
 }

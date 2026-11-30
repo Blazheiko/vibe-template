@@ -4,7 +4,9 @@
 // The cold start is the entry chunk of index.html with everything it imports statically (the
 // browser preloads those) and their CSS, plus the chunk of the interface locale: `en` is a
 // static import of plugins/i18n.ts, `uk` and `pl` are loaded by useLocale before the app mounts.
-// A dynamic import (a lazy route, a modal opened later) is not part of it.
+// A dynamic import (a lazy route, a modal opened later) is not part of it. The classic scripts
+// of index.html (`/theme-boot.js`, feat-304) are assets, not chunks, yet every page loads them
+// first: they are counted too.
 
 /**
  * @typedef {object} BuildChunk
@@ -41,13 +43,32 @@ export function staticClosure(chunks, start) {
 const LOCALE_MODULE = /[\\/]src[\\/]locales[\\/]([a-z]{2})\.ts$/
 
 /**
+ * The classic (non-module) scripts with a `src` that a built index.html loads, as file names of
+ * the build (no leading slash). A module script, a data block and an inline script are not.
+ *
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function classicScripts(html) {
+    const scripts = []
+    const markup = html.replace(/<!--[\s\S]*?-->/g, '')
+    for (const [, attributes] of markup.matchAll(/<script\b([^>]*)>/gi)) {
+        const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(attributes)?.[1]
+        if (src === undefined || /\btype\s*=/i.test(attributes)) continue
+        scripts.push(src.replace(/^\//, ''))
+    }
+    return scripts
+}
+
+/**
  * The files of the cold start for each locale.
  *
  * @param {BuildChunk[]} chunkList every JS chunk of the build
  * @param {string[]} locales the shipped locale codes
- * @returns {Map<string, { js: string[]; css: string[]; moduleIds: string[] }>}
+ * @param {string[]} scripts the classic scripts of index.html (see `classicScripts`)
+ * @returns {Map<string, { js: string[]; css: string[]; scripts: string[]; moduleIds: string[] }>}
  */
-export function coldStartFiles(chunkList, locales) {
+export function coldStartFiles(chunkList, locales, scripts = []) {
     const chunks = new Map(chunkList.map((chunk) => [chunk.fileName, chunk]))
     const entries = chunkList.filter((chunk) => chunk.isEntry)
     if (entries.length !== 1) {
@@ -76,6 +97,7 @@ export function coldStartFiles(chunkList, locales) {
         result.set(locale, {
             js: files.map((chunk) => chunk.fileName),
             css: [...new Set(files.flatMap((chunk) => chunk.importedCss))],
+            scripts: [...scripts],
             moduleIds: files.flatMap((chunk) => chunk.moduleIds),
         })
     }

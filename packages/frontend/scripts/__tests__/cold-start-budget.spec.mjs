@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
     FORBIDDEN_IN_COLD_START,
+    classicScripts,
     coldStartFiles,
     forbiddenModules,
     heaviest,
@@ -58,6 +59,26 @@ describe('cold-start budget', () => {
     it('adds the chunk of a lazily loaded locale without counting a shared chunk twice', () => {
         const uk = coldStartFiles(build, ['uk']).get('uk')
         expect(uk?.js).toEqual(['index.js', 'vendor.js', 'uk.js'])
+    })
+
+    // feat-304 (Р14): /theme-boot.js is an asset, not a chunk, yet every page loads it first.
+    it('finds the classic scripts index.html loads, not the module or the data blocks', () => {
+        const html = `<!doctype html><html><head>
+            <!-- a comment about <script src="/commented.js"> -->
+            <script src="/theme-boot.js"></script>
+            <script type="application/ld+json">{"a": 1}</script>
+            <script type="module" crossorigin src="/assets/index-abc.js"></script>
+            <script>inline()</script>
+            <script defer src='/other.js'></script>
+        </head></html>`
+        expect(classicScripts(html)).toEqual(['theme-boot.js', 'other.js'])
+    })
+
+    it('counts the classic scripts of index.html for every locale', () => {
+        const files = coldStartFiles(build, ['en', 'uk'], ['theme-boot.js'])
+        expect(files.get('en')?.scripts).toEqual(['theme-boot.js'])
+        expect(files.get('uk')?.scripts).toEqual(['theme-boot.js'])
+        expect(coldStartFiles(build, ['en']).get('en')?.scripts).toEqual([])
     })
 
     it('fails when a locale is neither in the entry graph nor a chunk', () => {

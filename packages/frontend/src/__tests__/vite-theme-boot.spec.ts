@@ -1,0 +1,54 @@
+// @vitest-environment node
+import { runInNewContext } from 'node:vm'
+import { gzipSync } from 'node:zlib'
+import { describe, expect, it } from 'vitest'
+
+import { buildThemeBoot } from '../../vite.theme-boot'
+
+// feat-304 (Р14): /theme-boot.js is a classic script (no module syntax), so it runs in <head>
+// before the stylesheet; built from src/theme-boot.ts, it stays a few hundred bytes.
+
+/** A page with this localStorage, as far as the script can see it. */
+function page(storage: Record<string, string>) {
+    const classes = new Set<string>()
+    const attributes = new Map([['data-theme', 'ocean']])
+    const style: Record<string, string> = {}
+    const documentElement = {
+        classList: { add: (name: string) => classes.add(name) },
+        setAttribute: (name: string, value: string) => attributes.set(name, value),
+        style,
+    }
+    const context = {
+        document: { documentElement },
+        window: {},
+        localStorage: { getItem: (key: string) => storage[key] ?? null },
+    }
+    return {
+        context,
+        frame: () => ({
+            theme: attributes.get('data-theme'),
+            dark: classes.has('dark-theme'),
+            fontSize: style.fontSize,
+        }),
+    }
+}
+
+describe('buildThemeBoot', () => {
+    it('builds a small classic script that applies the saved preferences', async () => {
+        const code = await buildThemeBoot()
+
+        expect(code).not.toMatch(/^\s*(import|export)\b/m)
+        expect(gzipSync(code).length).toBeLessThan(700)
+
+        const saved = page({
+            'prefs:current': '7',
+            'prefs:7': JSON.stringify({ theme: 'dark', colorTheme: 'rose', fontSize: 18 }),
+        })
+        runInNewContext(code, saved.context)
+        expect(saved.frame()).toEqual({ theme: 'rose', dark: true, fontSize: '18px' })
+
+        const empty = page({})
+        runInNewContext(code, empty.context)
+        expect(empty.frame()).toEqual({ theme: 'ocean', dark: false, fontSize: undefined })
+    })
+})
