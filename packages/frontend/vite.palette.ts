@@ -89,13 +89,13 @@ export function contrastRatio(a: string, b: string): number {
  */
 export function resolveToken(tokens: Tokens, name: string, seen: readonly string[] = []): string {
     if (seen.includes(name)) throw new Error(`styles.css: cyclic ${[...seen, name].join(' -> ')}`)
-    if (!Object.hasOwn(tokens, name)) throw new Error(`styles.css: no token ${name}`)
+    if (!(name in tokens)) throw new Error(`styles.css: no token ${name}`)
     const value = tokens[name]
     const ref = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(value)
     if (!ref) return /^#[0-9a-f]+$/i.test(value) ? value.toLowerCase() : value
     const target = ref[1]
     const fallback: string | undefined = ref[2]
-    if (!Object.hasOwn(tokens, target) && fallback) {
+    if (!(target in tokens) && fallback) {
         return resolveToken({ ...tokens, [name]: fallback.trim() }, name, seen)
     }
     return resolveToken(tokens, target, [...seen, name])
