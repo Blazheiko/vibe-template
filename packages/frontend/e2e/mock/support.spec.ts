@@ -30,6 +30,21 @@ test.describe('support page', () => {
         await expect(page.getByRole('button', { name: 'Start support chat' })).toBeVisible()
     })
 
+    // feat-300 (story 61): skeleton messages while the history loads, never a blank page.
+    test('skeleton messages stand in while the history loads', async ({ page, api }) => {
+        await api.answer(
+            'support/chat/history**',
+            200,
+            { status: 'ok', data: [message('11', 'assistant', 'Welcome back.')], hasMore: false },
+            { delayMs: 1500 },
+        )
+        await page.goto('/support')
+        await expect(page.getByRole('heading', { level: 1, name: 'Support' })).toBeVisible()
+        await expect(page.getByTestId('support-loading')).toBeVisible()
+        await expect(page.getByText('Welcome back.')).toBeVisible()
+        await expect(page.getByTestId('support-loading')).toHaveCount(0)
+    })
+
     test('the history is shown, and earlier messages come in front of it', async ({
         page,
         api,

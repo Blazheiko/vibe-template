@@ -12,6 +12,8 @@ The building blocks the screens share (feat-285; the rules come from the fronten
 | `UiIcon`          | The one icon set (feat-295, Р7): inline stroke SVGs on a 24px grid, `currentColor`; `name`, `size`, `label` (a meaningful icon's name, decorative without it).                                                                        |
 | `UiPageHeader`    | The head of a page (feat-296, Р5): its one `h1` (`title`), `subtitle` (or slot), slots `leading` (an avatar) and `actions`.                                                                                                           |
 | `UiCard`          | A card (feat-296): `--surface-1`, a thin border, slots `icon`, `title`, `aside`, default, `footer`; `interactive` with a `.ui-card__link` in the title makes the whole card that link.                                                |
+| `UiSkeleton`      | A loading placeholder (feat-300): `shape` `line`/`block`/`circle`, `width`, `height`; decorative, the region holding it has `role="status"`, `aria-busy` and a `.visually-hidden` text; no shimmer under reduced motion.              |
+| `UiEmptyState`    | An empty list or page (feat-300): `title` (an `h2`, or `h3` with `headingLevel`), `description`, slots `icon` (a round tile on `--accent-light`) and `actions`.                                                                       |
 
 ## Rules
 
@@ -30,7 +32,8 @@ The building blocks the screens share (feat-285; the rules come from the fronten
    parent removes it. `dismissible: false` or `busy` keeps Escape and the backdrop from closing it.
 5. **Grown by need.** A primitive is added when a screen needs it, not ahead of its first user.
    `UiButton` and `UiField` came with the split of `UserAccount.vue` (feat-286), `UiIcon` with the
-   header (feat-295), `UiPageHeader` and `UiCard` with the dashboard (feat-296); the plan's
+   header (feat-295), `UiPageHeader` and `UiCard` with the dashboard (feat-296), `UiSkeleton` and
+   `UiEmptyState` with support and notifications (feat-300); the plan's
    `UiInput` and `UiBadge` wait for a screen that needs them.
 
 ## Using `UiModal`
