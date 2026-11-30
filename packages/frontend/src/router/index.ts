@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { nextTick } from 'vue'
 import { redirectWithoutUrlToken } from '@/utils/one-time-url-token'
-import { createMainScroll } from '@/utils/main-scroll'
+import { backForwardTracker, createMainScroll, listenUserScroll } from '@/utils/main-scroll'
 import { scrollToHash } from '@/utils/scroll-to-hash'
 import type { RouteRecordRaw } from 'vue-router'
 import Login from '@/views/Login.vue'
@@ -180,20 +180,23 @@ const mainScroll = createMainScroll({
 })
 
 const history = createWebHistory(import.meta.env.BASE_URL)
-// The history calls its listeners on popstate only: Back and Forward, not push or replace.
-let backOrForward = false
-history.listen(() => {
-    backOrForward = true
-})
-
 const router = createRouter({ history, routes })
+// Back/Forward restores, unless a guard redirects it: the page it lands on opens at the top.
+const isBackOrForward = backForwardTracker(history, (to) => router.resolve(to))
+// The user scrolling while a position or a fragment is still waited for takes over.
+listenUserScroll(
+    document,
+    () => document.querySelector('.app-main'),
+    () => {
+        mainScroll.interrupt()
+    },
+)
 
 router.beforeEach(() => {
     mainScroll.leave()
 })
 router.afterEach((to, _from, failure) => {
-    const restore = backOrForward
-    backOrForward = false
+    const restore = isBackOrForward(to)
     if (failure !== undefined) return
     // After the new page has rendered, as the router's own scrolling does.
     void nextTick(() => {
