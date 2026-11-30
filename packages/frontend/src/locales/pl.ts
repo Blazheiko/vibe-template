@@ -241,7 +241,6 @@ const pl: typeof en = {
             title: 'Bezpieczeństwo',
             loading: 'Wczytywanie stanu bezpieczeństwa…',
             sessions: 'Aktywne sesje',
-            atLeast: '{count}+',
             totp: 'Aplikacja uwierzytelniająca',
             passkeys: 'Klucze dostępu',
             on: 'Włączona',

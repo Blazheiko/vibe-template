@@ -271,7 +271,7 @@ Open `http://localhost:5173`, click **Sign In** and enter `SEED_ADMIN_EMAIL` and
 
 ![Login form](/screenshots/login.jpg)
 
-**Expected result:** the Dashboard opens (`/dashboard`): a greeting, the Account, Notifications (with the unread count) and Support cards, and for an administrator an admin card with its pages. The connection status shows in the header only while the WebSocket connection is reconnecting or lost.
+**Expected result:** the Dashboard opens (`/dashboard`): a greeting, the Account, Security (active sessions, the authenticator app and passkeys), Notifications (with the unread count) and Support cards, and for an administrator an admin card with its pages. The connection status shows in the header only while the WebSocket connection is reconnecting or lost.
 
 ![Dashboard after login](/screenshots/dashboard.jpg)
 

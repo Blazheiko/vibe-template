@@ -100,11 +100,8 @@ onMounted(() => {
             >
                 <span>{{ t('dashboard.security.sessions') }}</span>
                 <span class="security-card__value">
-                    {{
-                        sessions.value.more
-                            ? t('dashboard.security.atLeast', { count: sessions.value.count })
-                            : sessions.value.count
-                    }}
+                    <!-- "N+": the list goes on past the first page. -->
+                    {{ sessions.value.count }}{{ sessions.value.more ? '+' : '' }}
                     <UiIcon name="chevron-right" :size="16" class="security-card__chevron" />
                 </span>
             </RouterLink>

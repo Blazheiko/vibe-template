@@ -231,7 +231,6 @@ export default {
             title: 'Security',
             loading: 'Loading the security status…',
             sessions: 'Active sessions',
-            atLeast: '{count}+',
             totp: 'Authenticator app',
             passkeys: 'Passkeys',
             on: 'On',

@@ -234,7 +234,6 @@ const uk: typeof en = {
             title: 'Безпека',
             loading: 'Завантажуємо стан безпеки…',
             sessions: 'Активні сесії',
-            atLeast: '{count}+',
             totp: 'Застосунок автентифікації',
             passkeys: 'Ключі доступу',
             on: 'Увімкнено',
