@@ -7,9 +7,13 @@ import { readPalettes } from '../../vite.palette'
 // inside an at-rule (@media, @supports) applies only under its condition, so it is not the value
 // index.html, the manifest or the contrast test should read.
 
-const palettes = COLOR_THEMES.map(
-    (theme) => `[data-theme='${theme}'] { --accent-color: #112233; --surface-0: #fafafa; }`,
-).join('\n')
+const lightPalette = (theme: string): string =>
+    `[data-theme='${theme}'] { --accent-color: #112233; --surface-0: #fafafa; }`
+const darkPalette = (theme: string): string =>
+    `.dark-theme[data-theme='${theme}'] { --accent-color: #aabbcc; }`
+const palettes = COLOR_THEMES.flatMap((theme) => [lightPalette(theme), darkPalette(theme)]).join(
+    '\n',
+)
 
 describe('readPalettes', () => {
     it('reads :root, .dark-theme and the palettes of the top level', () => {
@@ -38,5 +42,23 @@ describe('readPalettes', () => {
         expect(light.ocean['--accent-color']).toBe('#112233')
         expect(light.ocean['--surface-0']).toBe('#fafafa')
         expect(dark.ocean['--text-primary']).toBe('#eeeeee')
+    })
+
+    it('reads the dark palette rule of each palette', () => {
+        expect(readPalettes(palettes).dark.ocean['--accent-color']).toBe('#aabbcc')
+    })
+
+    // feat-306: a palette without its dark rule would silently get the light accent in dark mode.
+    it.each([
+        ['light', 'mint'],
+        ['dark', 'mint'],
+    ] as const)('fails when the %s rule of a palette is missing', (mode, missing) => {
+        const css = COLOR_THEMES.flatMap((theme) => [
+            mode === 'light' && theme === missing ? '' : lightPalette(theme),
+            mode === 'dark' && theme === missing ? '' : darkPalette(theme),
+        ]).join('\n')
+        expect(() => readPalettes(css)).toThrow(
+            mode === 'dark' ? `no dark palette for "${missing}"` : `no palette for "${missing}"`,
+        )
     })
 })

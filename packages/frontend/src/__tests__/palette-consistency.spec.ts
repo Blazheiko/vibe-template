@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_COLOR_THEME } from 'shared/enums'
 
-import { contrastRatio, readPalettes } from '../../vite.palette'
+import { contrastRatio, hexToRgb, readPalettes } from '../../vite.palette'
 
 /**
  * feat-294 (Р3): files that cannot import shared or styles.css repeat colours of the default
@@ -19,6 +19,7 @@ const darkPalette = dark[DEFAULT_COLOR_THEME]
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8')
 const FRONTEND = '../../'
 const LANDING = '../../../landing/'
+const DOCS = '../../../../documentation/'
 
 const hex = (value: string | undefined): string => (value ?? '(missing)').toLowerCase()
 
@@ -26,13 +27,27 @@ const hex = (value: string | undefined): string => (value ?? '(missing)').toLowe
 const gradientStops = (svg: string): string[] =>
     [...svg.matchAll(/<stop[^>]*stop-color="([^"]+)"/g)].map((match) => hex(match[1]))
 
-/** The custom properties of the first rule whose selector is `:root` inside `css`. */
-const rootTokens = (css: string): Record<string, string> => {
-    const body = /:root\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+/** The custom properties of the first rule whose selector is `selector` inside `css`. */
+const ruleTokens = (css: string, selector: string): Record<string, string> => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const body = new RegExp(`(?:^|[}\\s])${escaped}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
     return Object.fromEntries(
         [...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], hex(m[2].trim())]),
     )
 }
+
+const rootTokens = (css: string): Record<string, string> => ruleTokens(css, ':root')
+
+/** The `r, g, b` of an `rgba(…)` value, as `#rrggbb`'s numbers. */
+const rgbOf = (value: string | undefined): number[] =>
+    (/rgba?\(([^)]*)\)/.exec(value ?? '')?.[1] ?? '')
+        .split(',')
+        .slice(0, 3)
+        .map((part) => Number(part.trim()))
+
+/** The `#rrggbb` colours of a value (a gradient), in order. */
+const hexes = (value: string | undefined): string[] =>
+    [...(value ?? '').matchAll(/#[0-9a-f]{6}/gi)].map((match) => hex(match[0]))
 
 describe('light accents (Р15)', () => {
     // The full 6 palettes x 2 modes contrast test is contrast.spec.ts (feat-305).
@@ -83,6 +98,35 @@ describe('files that repeat colours of the default palette', () => {
         `${LANDING}public/favicon.svg`,
     ])('%s: the gradient runs from the dark --accent-color to --accent-hover', (path) => {
         expect(gradientStops(read(path))).toEqual([darkAccent, accentHover])
+    })
+
+    // feat-306: the documentation site uses the default palette as its brand colours.
+    it('documentation custom.css: the VitePress brand colours are the default palette', () => {
+        const css = read(`${DOCS}.vitepress/theme/custom.css`)
+        const lightDocs = ruleTokens(css, ':root')
+        const darkDocs = ruleTokens(css, '.dark')
+        const darkHover = darkPalette['--accent-hover']
+        expect({
+            light: [lightDocs['--vp-c-brand-1'], lightDocs['--vp-c-brand-2']],
+            lightBrand3: lightDocs['--vp-c-brand-3'],
+            lightSoft: rgbOf(lightDocs['--vp-c-brand-soft']),
+            lightBackground: lightDocs['--vp-c-bg-alt'],
+            lightHero: hexes(lightDocs['--vp-home-hero-name-background']),
+            dark: [darkDocs['--vp-c-brand-1'], darkDocs['--vp-c-brand-2']],
+            darkBrand3: darkDocs['--vp-c-brand-3'],
+            darkSoft: rgbOf(darkDocs['--vp-c-brand-soft']),
+            darkHeroStart: hexes(darkDocs['--vp-home-hero-name-background'])[0],
+        }).toEqual({
+            light: [accentHover, accent],
+            lightBrand3: darkAccent,
+            lightSoft: hexToRgb(accent),
+            lightBackground: lightPalette['--surface-0'],
+            lightHero: [accentHover, darkAccent],
+            dark: [darkHover, darkAccent],
+            darkBrand3: accent,
+            darkSoft: hexToRgb(darkAccent),
+            darkHeroStart: darkAccent,
+        })
     })
 
     it('splash.svg: the mark on the white tile is --accent-color', () => {
