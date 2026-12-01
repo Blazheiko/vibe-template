@@ -3087,6 +3087,16 @@
             "dependencies": ["feat-308"],
             "status": "done",
             "evidence": "PRs #977 (dddc3c71) and #978 (23601b7b, review fixes); start #976, registry #967. One browser target list (vite.targets.ts) for the app, SW and theme-boot builds; one millisecond BUILD_TIMESTAMP per build written by the app build into build-meta.json and read by the SW build (build, build-only + build-sw and direct vite build share it; dev/vitest only warn); e2e-csp in typecheck; Playwright ESLint rules on every e2e-* folder; new workflow e2e-extra.yml (matrix: security, csp enforce + report-only, stale-build; relevant PRs, nightly, dispatch; not required) with the rotted security and stale-build suites repaired and the lost-session CSRF test made deterministic; shared-components.css and --app-font-scale removed (UiButton, rem tokens, legacy-styles guard); /login cold start -503 B gzip per locale, budget 144 500 -> 137 000; update toast buttons full-width on phones. CI on 3d06378d green: CI (https://github.com/Blazheiko/vibe-template/actions/runs/46627058485), E2E extra (https://github.com/Blazheiko/vibe-template/actions/runs/46627058457), Docs. Local: make check green (frontend 1807); test:e2e 267 passed except 4 Firefox specs that cannot launch on the dev machine; test:e2e:security 11, test:e2e:csp 7+7, test:e2e:stale-build 1; docs build/verify, actionlint and format clean."
+        },
+        {
+            "id": "feat-309",
+            "name": "Frontend: UI polish review fixes, second round",
+            "description": "Fixes from the second implementation review of feat-293…feat-305 (after #965): clearing the support chat invalidates the queued local sends so none is handed over after the history is deleted; a notifications re-read that does not reach the loaded list (gap beyond NOTIFICATIONS_GAP_PAGES) keeps the loaded tail and its cursor with a gap marker and a \"show missed\" fill instead of replacing the list; an invalid UiInput/UiSelect keeps the 3:1 focus ring (not --danger-color) and the contrast test covers it; the Dashboard security card reads the passkeys separately (GET /account/passkeys) with its own state and retry, so an MFA failure does not hide them.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-309-ui-polish-review-2",
+            "dependencies": ["feat-306"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
