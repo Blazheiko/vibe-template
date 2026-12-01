@@ -913,26 +913,35 @@ export class RequestSession {
         }
     }
 
+    /**
+     * Holds back the cookie when `isStale` says the session is gone or replaced: then (feat-308)
+     * the answer also loses that session's CSRF token. A check that cannot answer (Redis) says
+     * nothing about the session: only the cookie is held back, the token stays.
+     */
     private async holdBackCookieIf(
         isStale: () => Promise<boolean>,
         failureMessage: string,
     ): Promise<void> {
+        let stale: boolean
         try {
-            if (!(await isStale())) return
+            stale = await isStale()
         } catch (err) {
             logger.warn({ err }, failureMessage)
+            this.context.responseData.cookies.delete(sessionConfig.cookieName)
+            return
         }
-        this.holdBackCookie()
+        if (stale) this.holdBackDeadSession()
     }
 
     /**
-     * Drops the session cookie from the response, and with it (feat-308) the CSRF token of this
-     * session from the answer: the browser keeps no session that token belongs to, and a client
-     * that recorded it would sign its next change with it.
+     * feat-308: the cookie of a session that is gone or replaced is held back, and with it that
+     * session's CSRF token: the browser keeps no session it belongs to. Before sending is the
+     * earliest this is known; `attachCsrfToken` has run by then, so the token is taken out of the
+     * answer here. Tokens travel only at the top level of an answer (`csrfToken`), and only this
+     * session's is removed.
      */
-    private holdBackCookie(): void {
+    private holdBackDeadSession(): void {
         this.context.responseData.cookies.delete(sessionConfig.cookieName)
-        this.cookieWithheld = true
         const payload = this.context.responseData.payload
         if (
             payload !== null &&
