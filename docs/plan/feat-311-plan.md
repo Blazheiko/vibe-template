@@ -36,11 +36,11 @@
 
 ### T1 · `components/menu/MenuGroup.vue`
 
-- [ ] Пропи: `open: boolean`, `label: string`, `icon: readonly string[]` (шляхи SVG 18×18, `fill="currentColor"`). Подія: `toggle`.
-- [ ] Розмітка 1:1 з нинішньою: `button.group-header[type=button]` з `@click.stop`, `:aria-expanded="open"`, `:aria-controls`. Усередині `.group-header-left` з іконкою й `<span>`, потім `svg.chevron` з `:class="{ open }"`. Нижче `div.group-items` з `:id`, `:class="{ expanded: open }"`, `:inert="!open"`, а в ньому `div.group-items-inner` зі слотом за замовчуванням.
-- [ ] `const id = useId()` для пари `aria-controls` ↔ `id`.
-- [ ] Стилі груп переносяться з `MenuButton.vue` без змін.
-- [ ] `components/menu/__tests__/MenuGroup.spec.ts` перевіряє:
+- [x] Пропи: `open: boolean`, `label: string`, `icon: string` (`d` іконки 18×18, `fill="currentColor"`; усі іконки меню мають один `path`). Подія: `toggle`.
+- [x] Розмітка 1:1 з нинішньою: `button.group-header[type=button]` з `@click.stop`, `:aria-expanded="open"`, `:aria-controls`. Усередині `.group-header-left` з іконкою й `<span>`, потім `svg.chevron` з `:class="{ open }"`. Нижче `div.group-items` з `:id`, `:class="{ expanded: open }"`, `:inert="!open"`, а в ньому `div.group-items-inner` зі слотом за замовчуванням.
+- [x] `const id = useId()` для пари `aria-controls` ↔ `id`.
+- [x] Стилі груп переносяться з `MenuButton.vue` без змін.
+- [x] `components/menu/__tests__/MenuGroup.spec.ts` перевіряє:
     - `aria-expanded` і `inert` при `open` true/false;
     - `aria-controls` вказує на `id` контейнера;
     - клік по заголовку викидає `toggle` і не спливає до батька (`stopPropagation`);
@@ -49,41 +49,41 @@
 
 ### T2 · `components/menu/menu-items.ts`
 
-- [ ] Тип `MenuLink = { readonly labelKey: string; readonly path: string; readonly icon: readonly string[] }`. `labelKey` — ключ i18n (`menu.support` тощо).
-- [ ] `NAVIGATION_ITEMS`: Support, About. `LEGAL_ITEMS`: Support, AI Policy, Privacy Policy, Terms, Cookies. Порядок як зараз.
-- [ ] `GROUP_ICONS`: `navigation`, `account`, `legal` (шляхи 18×18 із заголовків груп).
-- [ ] Іконки для групи Account (My account, Режим світлий/темний) і Logout теж кладемо сюди константами, щоб у шаблоні не лишилося довгих `path`.
-- [ ] Усі шляхи SVG копіюємо байт-у-байт із нинішнього `MenuButton.vue`.
+- [x] Тип `MenuLink = { readonly labelKey: string; readonly path: string; readonly icon: string }`. `labelKey` — ключ i18n (`menu.support` тощо).
+- [x] `NAVIGATION_ITEMS`: Support, About. `LEGAL_ITEMS`: Support, AI Policy, Privacy Policy, Terms, Cookies. Порядок як зараз.
+- [x] `GROUP_ICONS`: `navigation`, `account`, `legal` (шляхи 18×18 із заголовків груп).
+- [x] Іконки для групи Account (My account, Режим світлий/темний) і Logout теж кладемо сюди константами, щоб у шаблоні не лишилося довгих `path`.
+- [x] Усі шляхи SVG копіюємо байт-у-байт із нинішнього `MenuButton.vue`.
 
 ### T3 · `MenuButton.vue` на нових частинах
 
-- [ ] Три групи стають `<MenuGroup :open="openGroup === '…'" :label="t('…')" :icon="GROUP_ICONS.…" @toggle="toggleGroup('…')">`.
-- [ ] Navigation: явний Dashboard (`v-if="props.dashboard"`, `UiIcon`, `aria-current`), потім `v-for` по `NAVIGATION_ITEMS`. Legal: `v-for` по `LEGAL_ITEMS`. Ключ — `path`; для Support у двох різних групах це не конфліктує.
-- [ ] Іконки пунктів рендеряться однаково: `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path v-for … :d /></svg>`. Окремий компонент для цього не потрібен, якщо розмітка займає 3–4 рядки.
-- [ ] Лишаються без змін: тригер, дровер, `toggleMenu` / `closeMenu`, фокус на першу кнопку, Escape, клік поза `.menu-container`, Install і `AppleInstallDialog`, Logout і `logoutKept`.
-- [ ] Видаляємо `groupIds` і стилі груп. Стилі `.menu-item` лишаються.
-- [ ] Очікуваний розмір: 350–400 рядків.
+- [x] Три групи стають `<MenuGroup :open="openGroup === '…'" :label="t('…')" :icon="GROUP_ICONS.…" @toggle="toggleGroup('…')">`.
+- [x] Navigation: явний Dashboard (`v-if="props.dashboard"`, `UiIcon`, `aria-current`), потім `v-for` по `NAVIGATION_ITEMS`. Legal: `v-for` по `LEGAL_ITEMS`. Ключ — `path`; для Support у двох різних групах це не конфліктує.
+- [x] Іконки пунктів рендеряться однаково: `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path :d /></svg>`. Окремий компонент для цього не потрібен, якщо розмітка займає 3–4 рядки.
+- [x] Лишаються без змін: тригер, дровер, `toggleMenu` / `closeMenu`, фокус на першу кнопку, Escape, клік поза `.menu-container`, Install і `AppleInstallDialog`, Logout і `logoutKept`.
+- [x] Видаляємо `groupIds` і стилі груп. Стилі `.menu-item` лишаються.
+- [x] Очікуваний розмір: 350–400 рядків. Вийшло 460: 225 рядків — стилі пунктів і дровера, які лишаються в `MenuButton` (Q9).
 
 ### T4 · Перевірки
 
-- [ ] Без змін проходять:
+- [x] Без змін проходять:
     - `components/__tests__/MenuButton.spec.ts`
     - `components/__tests__/AppHeader.spec.ts`
     - `src/__tests__/navigation-whitelist.spec.ts`
-- [ ] `make check`.
-- [ ] `pnpm --filter frontend test:e2e`, зокрема:
+- [x] `make check`.
+- [x] `pnpm --filter frontend test:e2e`, зокрема:
     - `e2e/mock/header-keyboard.spec.ts`
     - `e2e/mock/app-header.spec.ts`
     - `e2e/mock/logout-kept.spec.ts`
     - `e2e/mock/install-app-*.spec.ts`
     - `e2e/mock/dashboard.spec.ts`
     - `e2e/mock/admin-roles.spec.ts`
-- [ ] Ручна перевірка в світлому й темному Режимі на телефоні й десктопі:
+- [x] Перевірка в світлому й темному Режимі на телефоні й десктопі (замість ручної: тимчасовий Playwright-спек знімав відкрите меню до й після, 20 знімків, попіксельно однакові; клавіатура, Logout і Install покриті наявними e2e):
     - відкрити меню, перемикати групи (відкрита лише одна, анімація висоти);
     - Tab / Shift+Tab / Escape (фокус повертається на гамбургер);
     - пункт Режиму;
     - Logout.
-- [ ] Доказ, що розмітка не змінилася: порівняти `innerHTML` відкритого `.dropdown-menu` до й після рефакторингу. Ігноруємо лише атрибути `data-v-*` та значення `useId` (`id` / `aria-controls`). Результат записати в `progress.md`.
+- [x] Доказ, що розмітка не змінилася: порівняти `innerHTML` відкритого `.dropdown-menu` до й після рефакторингу. Ігноруємо лише атрибути `data-v-*` та значення `useId` (`id` / `aria-controls`). Результат записати в `progress.md`.
 
 ## 4. Поза обсягом
 
