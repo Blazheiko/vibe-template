@@ -1,7 +1,8 @@
 # feat-307: frontend build, lint and CI hygiene
 
 Branch: `feat/fe-build-ci-hygiene` (from main 8306f1e2) · Plan:
-`docs/plan/frontend-build-ci-hygiene-plan.md` · Status: implemented, ready for review (not pushed)
+`docs/plan/frontend-build-ci-hygiene-plan.md` · Status: PR #977 merged into main; review fixes
+on this branch (committed, not pushed; the coordinator opens the follow-up PR)
 
 Owner decision applied: the extra e2e suites run in a separate workflow,
 `.github/workflows/e2e-extra.yml` (PRs on relevant paths, nightly, dispatch; not a required check).
@@ -14,7 +15,8 @@ Owner decision applied: the extra e2e suites run in a separate workflow,
    (the Vite 6 floor); `vite.config.ts`, `vite.sw.config.ts` and `vite.theme-boot.ts` import it.
    Test `src/__tests__/vite-targets.spec.ts`: the list itself, the app and SW configs use it, and
    the theme-boot build passes it to `vite.build` (vite mocked, options captured).
-2. **One `BUILD_TIMESTAMP` per release.** `vite.build-timestamp.ts`: `buildTimestamp()` takes
+2. **One `BUILD_TIMESTAMP` per release.** (Superseded by review fix 1/3/5 below; first version:)
+   `vite.build-timestamp.ts`: `buildTimestamp()` takes
    `BUILD_TIMESTAMP` from the environment (digits only, empty = unset, otherwise a clear error)
    or `Date.now()`, as the JSON string `define` needs. Both configs use it; the `build` script
    exports `BUILD_TIMESTAMP=${BUILD_TIMESTAMP:-$(node -p 'Date.now()')}` once, before
@@ -153,3 +155,60 @@ Golden path checked by eye: the after-screenshots of the knowledge base list and
   (a parallel save only warns), and the CSP job's environment for the registration scenario.
 - `UiModal` content has no inner padding on the knowledge base form (seen in the before and
   after screenshots, not changed here).
+
+## Review fixes (PR #977 review, after its merge)
+
+1. **Millisecond epoch only.** `BUILD_TIMESTAMP` must be 13 digits; a 10-digit value gets
+   "looks like seconds: it must be milliseconds…", anything else "must be a millisecond epoch".
+2. **The mark no longer depends on the `build` script.** The app build (plugin
+   `buildTimestamp()` in `vite.config.ts`) takes the env value or the build time;
+   `vite.build-meta.ts` writes it to `build-meta.json` (`buildTimestamp`); `vite.sw.config.ts`
+   (plugin `workerBuildTimestamp()`) reads it from `dist/build-meta.json` and stops with "build
+   the app first" when there is none. The `build` script is back to
+   `run-p type-check "build-only {@}" -- && pnpm run build-sw`. Chosen over building the worker
+   from the app's `closeBundle`: every other `vite build` of `vite.config.ts` (the e2e mock,
+   visual and Sentry builds, the in-memory cold-start and bundle-graph checks) would then get a
+   service worker it never had, and a registered worker would bypass the mocked `page.route`.
+   Docs: `reference/scripts.md` (`build`, `build-sw`), `frontend/index.md`, `backend/deployment.md`
+   (`build-meta.json` field), both locales.
+3. `stale-build-check.sh` unsets `BUILD_TIMESTAMP`, so builds A and B have their own marks.
+4. **Validated only by a build.** Outside a build (dev server, vitest) a stray value is reported
+   with `console.warn` and the time is used (`BUILD_TIMESTAMP=abc vitest` → warning, tests pass).
+   Tests: `src/__tests__/build-timestamp.spec.ts` (13, red first): env value, build time, the
+   three refusals, the serve-mode warning, `build-meta.json` carrying the mark, the worker reading
+   it / failing without an app build / refusing seconds / needing nothing outside a build.
+5. **csrf "session lost" clicks logout again and asserts one request.** Made deterministic with
+   `holdNewsOfTheSession(page)`: until the page's own first mutation after `cut()` is answered,
+   the server's WebSocket messages and close are held back (`routeWebSocket`, own `onClose`) and
+   GET `/api/…` reads wait (the menu loads counts as it opens; their 401 used to send the page to
+   the login before the click); then the held reads go on. `pendingApiRequests(page)` waits for
+   the account page's requests before the session ends (a still-loading `/account/passkeys`
+   answered 401). 4/4 with `--repeat-each 4`.
+6. **`e2e-extra.yml` is one matrix job** (`suite`: security, csp, stale-build; per-suite
+   timeout, `VITE_AUTH_PHONE_ENABLED`/`AUTH_PHONE_ENABLED`/`AUTH_STRICT_REGISTRATION`, artifact
+   paths; `fail-fast: false`; job names stay `security`/`csp`/`stale-build`). actionlint clean.
+7. The Database step no longer builds `shared` (`db:create` + `db:migrate` ran fine with
+   `shared/dist` moved away; the suite's `prod-local.sh` builds it once).
+8. `src/__tests__/source-files.ts` (`SRC`, `sourceFiles`, `filesMatching`) is shared by
+   `design-tokens.spec.ts` and `legacy-styles.spec.ts`; the `--app-font-scale` check is only in
+   `legacy-styles.spec.ts`.
+9. **Update toast on a phone:** below 768px its buttons stack, take the full width and are at
+   least 2.75rem tall (`font-size-md`). New `e2e/mock/update-notification.spec.ts` fakes a
+   controlling service worker that announces a newer release and measures the buttons (phone:
+   width = actions width, height ≥ 44; desktop: small); the phone test was red first.
+10. `vite-targets.spec.ts` keeps only the identity checks.
+
+### Evidence (review fixes, after merging origin/main)
+
+- `make check`: green (frontend 129 files / 1807 tests, backend 273 files, landing 103,
+  api-playground 115; lint 0 errors, the 3 old `e2e/` warnings; cold start uk 131.4 KB with a
+  local `.env`, budget 133.8 KB).
+- `test:e2e:security` 11 passed; `test:e2e:csp` enforce 7 + report-only 7 passed (own DB
+  `itvibe_template_307`); `test:e2e:stale-build` 1 passed; `test:e2e` 267 passed, 4 failed (the
+  known Firefox launch failures).
+- `pnpm --filter frontend build`: `"1796120875156"` in `index-*.js`, `service-worker.js` and
+  `build-meta.json`; `build-only` + `build-sw` likewise (`"1796119747694"`);
+  `BUILD_TIMESTAMP=1764585600 vite build` stops with the seconds message.
+- `pnpm docs:build && pnpm docs:verify`: passed. actionlint 1.7.7: clean.
+- Local leftover: database `itvibe_template_307_nodist` (made to check the Database step without
+  `shared/dist`), safe to drop.

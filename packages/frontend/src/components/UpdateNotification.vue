@@ -60,6 +60,20 @@ const emit = defineEmits<(e: 'refresh' | 'dismiss') => void>()
     justify-content: flex-end;
 }
 
+/* A phone: full-width buttons with a finger-sized target (UiButton is the root of each, so the
+   scoped rule reaches it). */
+@media (max-width: 767.98px) {
+    .actions {
+        flex-direction: column;
+    }
+
+    .actions > button {
+        width: 100%;
+        min-height: 2.75rem;
+        font-size: var(--font-size-md);
+    }
+}
+
 @keyframes slideIn {
     from {
         transform: translateX(120%);

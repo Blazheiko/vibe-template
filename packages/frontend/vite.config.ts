@@ -21,7 +21,16 @@ pinApiPrefix(backend.prefix)
 
 // https://vite.dev/config/
 export default defineConfig({
-    plugins: [vue(), vueDevTools(), buildMeta(), productBranding(), themeBoot(), sharedSource()],
+    plugins: [
+        vue(),
+        vueDevTools(),
+        // Before buildMeta, which writes the mark it defines to build-meta.json.
+        buildTimestamp(),
+        buildMeta(),
+        productBranding(),
+        themeBoot(),
+        sharedSource(),
+    ],
     esbuild: stripConsoleLogs,
     build: {
         target: BROWSER_TARGETS,
@@ -44,8 +53,6 @@ export default defineConfig({
         },
     },
     define: {
-        // The same release mark as the service worker (vite.build-timestamp.ts).
-        BUILD_TIMESTAMP: buildTimestamp(),
         __INTLIFY_JIT_COMPILATION__: true,
         __INTLIFY_DROP_MESSAGE_COMPILER__: false,
     },

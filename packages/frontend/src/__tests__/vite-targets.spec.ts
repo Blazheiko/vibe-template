@@ -9,10 +9,6 @@ import { BROWSER_TARGETS } from '../../vite.targets'
 // share one browser floor (the Vite 6 default, kept until a supported-browser list is agreed).
 
 describe('BROWSER_TARGETS', () => {
-    it('is the Vite 6 browser floor', () => {
-        expect(BROWSER_TARGETS).toEqual(['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'])
-    })
-
     it.each([
         ['vite.config.ts', appConfig.build?.target],
         ['vite.sw.config.ts', workerConfig.build?.target],

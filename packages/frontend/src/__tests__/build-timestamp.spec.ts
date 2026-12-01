@@ -1,52 +1,123 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { ConfigEnv, Plugin, UserConfig } from 'vite'
+import { describe, expect, it, vi } from 'vitest'
 
 import appConfig from '../../vite.config'
 import workerConfig from '../../vite.sw.config'
+import { buildMeta } from '../../vite.build-meta'
+import { buildTimestamp, workerBuildTimestamp } from '../../vite.build-timestamp'
 
 // feat-306: env.d.ts declares BUILD_TIMESTAMP a string. The page sends its value to the service
 // worker and compares it with the worker's own (sw-manager.ts), and the worker names its cache
 // with it, so both bundles must define the same type: a number in one of them never equals the
 // string of the other.
+// feat-307: one release mark for both. The app build takes BUILD_TIMESTAMP (a millisecond epoch)
+// or the time of the build and writes it to build-meta.json; the worker build reads it there.
 
-const defined = (define: Record<string, unknown> | undefined): unknown =>
-    JSON.parse(String(define?.BUILD_TIMESTAMP))
+const BUILD: ConfigEnv = { command: 'build', mode: 'production' }
+const SERVE: ConfigEnv = { command: 'serve', mode: 'development' }
 
-describe('BUILD_TIMESTAMP', () => {
-    it.each([
-        ['vite.config.ts', appConfig.define],
-        ['vite.sw.config.ts', workerConfig.define],
-    ])('%s defines it as a string of digits', (_file, define) => {
-        const value = defined(define)
-        expect(typeof value).toBe('string')
-        expect(value).toMatch(/^\d+$/)
+/** What the plugin's `config` hook defines, parsed. */
+const defined = (plugin: Plugin, env: ConfigEnv): unknown => {
+    const hook = plugin.config
+    if (typeof hook !== 'function') throw new Error(`${plugin.name}: no config hook`)
+    const config = hook.call({} as never, {}, env) as UserConfig
+    return JSON.parse(String(config.define?.BUILD_TIMESTAMP))
+}
+
+const pluginNamed = (plugins: unknown, name: string): Plugin => {
+    const found = [plugins]
+        .flat(3)
+        .find((plugin): plugin is Plugin => (plugin as Plugin | null)?.name === name)
+    if (found === undefined) throw new Error(`no plugin ${name}`)
+    return found
+}
+
+/** A dist/ with the build-meta.json of an app build. */
+const distWith = (meta: unknown): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'build-meta-'))
+    writeFileSync(join(dir, 'build-meta.json'), JSON.stringify(meta))
+    return dir
+}
+
+describe('BUILD_TIMESTAMP of the app', () => {
+    it('vite.config.ts defines it through the build-timestamp plugin', () => {
+        expect(defined(pluginNamed(appConfig.plugins, 'build-timestamp'), BUILD)).toMatch(
+            /^\d{13}$/,
+        )
     })
 
-    // feat-307: the app and the service worker are two `vite build` runs. The `build` script
-    // sets BUILD_TIMESTAMP once, so both carry the same release mark.
-    describe('from the environment', () => {
-        afterEach(() => {
-            vi.unstubAllEnvs()
-            vi.resetModules()
-        })
+    it('a build takes the millisecond epoch of the environment', () => {
+        const plugin = buildTimestamp({ env: { BUILD_TIMESTAMP: '1764585600000' } })
+        expect(defined(plugin, BUILD)).toBe('1764585600000')
+    })
 
-        const load = async () => {
-            vi.resetModules()
-            const [app, worker] = await Promise.all([
-                import('../../vite.config'),
-                import('../../vite.sw.config'),
-            ])
-            return [defined(app.default.define), defined(worker.default.define)]
+    it('a build without one takes the time of the build', () => {
+        vi.useFakeTimers({ now: 1764585600123 })
+        try {
+            expect(defined(buildTimestamp({ env: {} }), BUILD)).toBe('1764585600123')
+            expect(defined(buildTimestamp({ env: { BUILD_TIMESTAMP: '' } }), BUILD)).toBe(
+                '1764585600123',
+            )
+        } finally {
+            vi.useRealTimers()
         }
+    })
 
-        it('both builds take the value of the environment', async () => {
-            vi.stubEnv('BUILD_TIMESTAMP', '1764585600000')
-            expect(await load()).toEqual(['1764585600000', '1764585600000'])
-        })
+    it.each([
+        ['seconds', '1764585600', /seconds.*milliseconds/],
+        ['not a number', 'yesterday', /millisecond epoch/],
+        ['too long', '17645856000000', /millisecond epoch/],
+    ])('a build refuses %s', (_case, value, message) => {
+        const plugin = buildTimestamp({ env: { BUILD_TIMESTAMP: value } })
+        expect(() => defined(plugin, BUILD)).toThrow(message)
+    })
 
-        it('refuses a value that is not a string of digits', async () => {
-            vi.stubEnv('BUILD_TIMESTAMP', 'yesterday')
-            await expect(load()).rejects.toThrow(/BUILD_TIMESTAMP/)
-        })
+    it('the dev server and vitest only warn about a stray value and use the time', () => {
+        const warn = vi.fn()
+        const plugin = buildTimestamp({ env: { BUILD_TIMESTAMP: '1764585600' }, warn })
+        expect(defined(plugin, SERVE)).toMatch(/^\d{13}$/)
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/BUILD_TIMESTAMP/))
+    })
+
+    it('build-meta.json carries the mark of the build', () => {
+        const emitFile = vi.fn()
+        const plugin = buildMeta()
+        const configResolved = plugin.configResolved as (config: unknown) => void
+        configResolved({ env: {}, define: { BUILD_TIMESTAMP: '"1764585600000"' } })
+        ;(plugin.generateBundle as (this: unknown) => void).call({ emitFile })
+        const source = (emitFile.mock.calls[0]?.[0] as { source: string }).source
+        expect(JSON.parse(source)).toMatchObject({ buildTimestamp: '1764585600000' })
+    })
+})
+
+describe('BUILD_TIMESTAMP of the service worker', () => {
+    it('vite.sw.config.ts defines it through the worker plugin', () => {
+        expect(pluginNamed(workerConfig.plugins, 'worker-build-timestamp')).toBeDefined()
+    })
+
+    it('a build takes the mark of the app build in build-meta.json', () => {
+        const outDir = distWith({ apiPathPrefix: 'api', buildTimestamp: '1764585600000' })
+        expect(defined(workerBuildTimestamp({ outDir }), BUILD)).toBe('1764585600000')
+    })
+
+    it('a build without an app build before it stops with a clear message', () => {
+        const outDir = mkdtempSync(join(tmpdir(), 'build-meta-'))
+        expect(() => defined(workerBuildTimestamp({ outDir }), BUILD)).toThrow(
+            /build the app first/,
+        )
+    })
+
+    it('a build refuses a mark that is no millisecond epoch', () => {
+        const outDir = distWith({ buildTimestamp: '1764585600' })
+        expect(() => defined(workerBuildTimestamp({ outDir }), BUILD)).toThrow(/milliseconds/)
+    })
+
+    it('outside a build it needs no app build', () => {
+        const outDir = mkdtempSync(join(tmpdir(), 'build-meta-'))
+        expect(defined(workerBuildTimestamp({ outDir }), SERVE)).toMatch(/^\d{13}$/)
     })
 })
