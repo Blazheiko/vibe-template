@@ -3075,8 +3075,8 @@
             "owner": "Blazheiko",
             "branch": "fix/password-change-cookie-race",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PRs #968 (ad13bdcd), #969 (b934fff2), #970 (b1a8533a), #971 (89adef8a), #973 (c0ac8644), #974 (b028f1fd); registry #967; #972 closed unmerged by the owner's decision (simplify). Branches: fix/password-change-cookie-race (#968–#970), fix/feat-308-signout-during-renewal (#971), fix/feat-308-simplify (#973), fix/feat-308-review-polish (#974). Root cause: RequestSession.restore turned a request with a dead stored cookie into an anonymous session and sent its cookie, so a stale request's 401 overwrote the fresh cookie from change-password. Fix: a dead stored cookie gets an anonymous cookie only from main/init (sessionBootstrap), a request storing anonymous state, or a sign-in/out; a withheld session gets no CSRF token; a failed pre-send check (Redis) holds back only the cookie. #971: a sign-out sent during a password change is re-sent from the renewed session (never reported as left while a signed-in cookie remains). The client-side main/init ordering added in #969/#970 was removed in #973 (it kept adding hangs). Known limit (auth.md): a main/init in flight exactly while the session is replaced (same page with diverged state, or another tab) can still set an anonymous cookie; a server-side replaced-session marker checked before a sessionBootstrap cookie would close it. CI on 6ce1547b green: quality, e2e, e2e-live, test-pg, test-redis, build, docs (https://github.com/Blazheiko/vibe-template/actions/runs/46612002709). Local (#973): make check green; make test-pg 731/0 skipped; make test-redis 231/0 skipped; deterministic password-change race e2e-live 40/40; session/MFA/sign-in/passkey e2e-live 20/20; test:e2e 265 passed except 4 Firefox specs that cannot launch on the dev machine."
         },
         {
             "id": "feat-307",
