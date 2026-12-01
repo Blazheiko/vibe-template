@@ -139,37 +139,49 @@ const onAccountChanged = (): void => {
 // renewal fails (sessionRenewed: false, a network error, its own 401) no token is replaced, and the
 // waiting 401s sign the user out as usual.
 
-let renewalsInFlight = 0
-let renewalSettled: Promise<void> = Promise.resolve()
-let settleRenewal: (() => void) | null = null
-/** CSRF tokens of sessions a renewal replaced in this page. */
-const renewedFrom = new Set<string>()
-
-const beginRenewal = (): (() => void) => {
-    if (renewalsInFlight === 0) {
-        renewalSettled = new Promise((resolve) => {
-            settleRenewal = resolve
-        })
-    }
-    renewalsInFlight += 1
-    let ended = false
-    return () => {
-        if (ended) return
-        ended = true
-        renewalsInFlight -= 1
-        if (renewalsInFlight === 0) {
-            settleRenewal?.()
-            settleRenewal = null
-        }
+/**
+ * Requests of one kind in flight. `idle()` is one promise per busy period, shared by every waiter
+ * and settled when the last request ends: waiting adds no timer or listener of its own.
+ */
+const createInFlightTracker = () => {
+    let count = 0
+    let idle: Promise<void> = Promise.resolve()
+    let settle: (() => void) | null = null
+    return {
+        count: (): number => count,
+        idle: (): Promise<void> => idle,
+        /** Marks one request in flight; the returned function ends it (once). */
+        begin: (): (() => void) => {
+            if (count === 0) {
+                idle = new Promise((resolve) => {
+                    settle = resolve
+                })
+            }
+            count += 1
+            let ended = false
+            return () => {
+                if (ended) return
+                ended = true
+                count -= 1
+                if (count === 0) {
+                    settle?.()
+                    settle = null
+                }
+            }
+        },
     }
 }
+
+const renewals = createInFlightTracker()
+/** CSRF tokens of sessions a renewal replaced in this page. */
+const renewedFrom = new Set<string>()
 
 // A renewal's own 401 never waits for itself, nor does a 401 that cannot be stale.
 const isStaleUnauthorized = async (
     sentToken: string | null,
     options: HttpOptions,
 ): Promise<boolean> => {
-    if (options.renewsSession !== true && renewalsInFlight > 0) await renewalSettled
+    if (options.renewsSession !== true && renewals.count() > 0) await renewals.idle()
     return sentToken !== null && renewedFrom.has(sentToken)
 }
 
@@ -178,80 +190,64 @@ const isStaleUnauthorized = async (
 // main/init answers a session cookie that no longer opens with a new anonymous cookie (the session
 // bootstrap). Read while a request of this page replaces the session (a renewal, a sign-out, a
 // sign-in), that cookie could land over the one the replacement issues. So main/init does not go
-// out while a replacement is being sent, and a replacement first waits for the main/init requests
-// already out. Both waits are bounded by refreshTimeoutMs and honour the caller's abort signal:
-// a hanging request on one side never stalls the other for good. Two tabs of one browser are not
-// ordered.
+// out while a replacement is in flight, and a replacement first waits for the main/init requests
+// already out. Both kinds always settle: a replacement has its own fetch timeout
+// (replacementTimeoutMs), main/init its own (refreshTimeoutMs). So each side waits for the other
+// fully, honouring only the caller's abort signal. Two tabs of one browser are not ordered.
 
 const replacesSession = (options: HttpOptions): boolean =>
     options.renewsSession === true ||
     options.sessionAfter === 'anonymous' ||
     options.signsIn === true
 
-let replacementsInFlight = 0
-let replacementSettled: Promise<void> = Promise.resolve()
-let settleReplacement: (() => void) | null = null
-
-const beginReplacement = (): (() => void) => {
-    if (replacementsInFlight === 0) {
-        replacementSettled = new Promise((resolve) => {
-            settleReplacement = resolve
-        })
-    }
-    replacementsInFlight += 1
-    let ended = false
-    return () => {
-        if (ended) return
-        ended = true
-        replacementsInFlight -= 1
-        if (replacementsInFlight === 0) {
-            settleReplacement?.()
-            settleReplacement = null
-        }
-    }
-}
+const replacements = createInFlightTracker()
 
 /** main/init requests of this page in flight (the session refresh and the app's own init). */
 const initsInFlight = new Set<Promise<unknown>>()
 
-/** Resolves when `promise` settles, after `ms`, or on abort, whichever comes first. */
-const settledWithin = (
-    promise: Promise<unknown>,
-    ms: number,
-    signal: AbortSignal | undefined,
-): Promise<void> =>
-    new Promise((resolve) => {
-        const done = (): void => {
-            clearTimeout(timer)
-            signal?.removeEventListener('abort', done)
-            resolve()
-        }
-        const timer = setTimeout(done, Math.max(ms, 0))
-        signal?.addEventListener('abort', done, { once: true })
-        promise.then(done, done)
-    })
+// A replacement that hangs must not keep main/init out for good: past this its fetch is aborted.
+let replacementTimeoutMs = 30_000
+export const setReplacementTimeout = (ms: number): void => {
+    replacementTimeoutMs = ms
+}
 
 /**
- * Sends main/init (`start`) once no replacement is in flight, or after waiting refreshTimeoutMs
- * for one. The check and the registration in `initsInFlight` are one synchronous step: a
- * replacement that begins afterwards always sees this request. Null when the caller aborted, or
- * (`onLimit: 'fail'`) when the wait ran out.
+ * `signal` with a time limit: aborted on the caller's abort or after `ms`. `done` releases the
+ * timer and the listener once the request has answered.
+ */
+const withTimeout = (
+    signal: AbortSignal | null | undefined,
+    ms: number,
+): { signal: AbortSignal; done: () => void } => {
+    const controller = new AbortController()
+    const abort = (): void => {
+        controller.abort()
+    }
+    const timer = setTimeout(abort, ms)
+    if (signal?.aborted === true) abort()
+    else signal?.addEventListener('abort', abort, { once: true })
+    return {
+        signal: controller.signal,
+        done: () => {
+            clearTimeout(timer)
+            signal?.removeEventListener('abort', abort)
+        },
+    }
+}
+
+/**
+ * Sends main/init (`start`) once no replacement is in flight. After the last wait the check and
+ * the registration in `initsInFlight` are one synchronous step: a replacement that begins
+ * afterwards always sees this request. Null when the caller aborted.
  */
 const startInit = async (
     start: () => Promise<Response>,
     signal: AbortSignal | undefined,
-    onLimit: 'send' | 'fail',
 ): Promise<Response | null> => {
-    const deadline = Date.now() + refreshTimeoutMs
-    while (replacementsInFlight > 0) {
-        const left = deadline - Date.now()
-        if (left <= 0) {
-            if (onLimit === 'fail') return null
-            break
-        }
-        await settledWithin(replacementSettled, left, signal)
-        if (signal?.aborted === true) return null
+    while (replacements.count() > 0) {
+        if ((await waitUnlessAborted(replacements.idle(), signal)) === ABORTED) return null
     }
+    if (signal?.aborted === true) return null
     const request = start()
     initsInFlight.add(request)
     const forget = (): void => {
@@ -265,28 +261,29 @@ type SendResult<T> =
     | { response: ApiResponse<T>; tokenMismatch: false; staleUnauthorized?: boolean }
     | { response: { data: T | null; error: HttpApiError }; tokenMismatch: true }
 
+const abortedResult = <T>(): SendResult<T> => ({
+    response: { data: null, error: abortedError() },
+    tokenMismatch: false,
+})
+
 /**
  * Sends a request that replaces the session: main/init waits from now until it has answered. It
- * first waits (bounded, abortable) for the main/init requests already out. A renewal counts as in
- * flight for the stale-401 logic only while it is actually sent.
+ * first waits for the main/init requests already out (each ends within its own timeout), unless
+ * the caller aborts. A renewal counts as in flight for the stale-401 logic only while it is sent.
  */
 const sendReplacing = async <T>(
     sendIt: () => Promise<SendResult<T>>,
     options: HttpOptions,
 ): Promise<SendResult<T>> => {
-    const endReplacement = beginReplacement()
+    const signal = options.signal ?? undefined
+    const endReplacement = replacements.begin()
     try {
-        if (initsInFlight.size > 0) {
-            await settledWithin(
-                Promise.allSettled([...initsInFlight]),
-                refreshTimeoutMs,
-                options.signal ?? undefined,
-            )
+        while (initsInFlight.size > 0) {
+            const waited = await waitUnlessAborted(Promise.allSettled([...initsInFlight]), signal)
+            if (waited === ABORTED) return abortedResult()
         }
-        if (options.signal?.aborted === true) {
-            return { response: { data: null, error: abortedError() }, tokenMismatch: false }
-        }
-        const endRenewal = options.renewsSession === true ? beginRenewal() : null
+        if (signal?.aborted === true) return abortedResult()
+        const endRenewal = options.renewsSession === true ? renewals.begin() : null
         try {
             return await sendIt()
         } finally {
@@ -318,6 +315,8 @@ const refreshSession = (): Promise<RefreshResult> => {
     setSessionState('reconciling')
     refreshInFlight = (async (): Promise<RefreshResult> => {
         try {
+            // Waits for a replacement in flight (it ends within its own timeout); then the limit
+            // applies to main/init itself.
             const response = await startInit(
                 () =>
                     fetch(`${BASE_URL}${INIT_ROUTE}`, {
@@ -327,9 +326,7 @@ const refreshSession = (): Promise<RefreshResult> => {
                         signal: AbortSignal.timeout(refreshTimeoutMs),
                     }),
                 undefined,
-                'fail',
             )
-            // A replacement still in flight past the limit: the refresh counts as failed.
             if (response === null) return { ok: false }
             const payload = await parseResponseJson(response)
             const token = normalizeCsrfToken(isRecord(payload) ? payload.csrfToken : undefined)
@@ -422,7 +419,11 @@ const gate = async (
 
 const ABORTED = Symbol('aborted')
 
-/** The caller may stop waiting for the shared refresh; the refresh itself goes on. */
+/**
+ * Waits for `promise` unless the caller aborts (checked up front too); what is waited for goes on.
+ * The one wait helper of this module: everything waited for here settles by itself (a timeout of
+ * its own at the latest).
+ */
 const waitUnlessAborted = <T>(
     promise: Promise<T>,
     signal: AbortSignal | undefined,
@@ -471,14 +472,27 @@ const send = async <T>(
 
     try {
         const isInit = route === INIT_ROUTE && method.toUpperCase() === INIT_METHOD
-        const start = (): Promise<Response> => fetch(`${BASE_URL}${route}`, buildInit(headers))
-        // The app's own main/init: sent after the limit even if a replacement still hangs.
-        const response = isInit
-            ? await startInit(start, options.signal ?? undefined, 'send')
-            : await start()
-        if (response === null) {
-            return { response: { data: null, error: abortedError() }, tokenMismatch: false }
+        // feat-308: main/init and a replacement of the session each end within a time limit of
+        // their own, so the other side can wait for them fully.
+        const limitMs = isInit
+            ? refreshTimeoutMs
+            : replacesSession(options)
+              ? replacementTimeoutMs
+              : undefined
+        const start = async (): Promise<Response> => {
+            const init = buildInit(headers)
+            if (limitMs === undefined) return fetch(`${BASE_URL}${route}`, init)
+            const limited = withTimeout(init.signal, limitMs)
+            try {
+                return await fetch(`${BASE_URL}${route}`, { ...init, signal: limited.signal })
+            } finally {
+                limited.done()
+            }
         }
+        const response = isInit
+            ? await startInit(start, options.signal ?? undefined)
+            : await start()
+        if (response === null) return abortedResult()
         const responseData = await parseResponseJson(response)
         const failed = !response.ok || hasResponseError(responseData)
         const csrfToken = isRecord(responseData) ? responseData.csrfToken : undefined
@@ -637,8 +651,8 @@ const request = async <T>(
     // the old record is gone. main/init read now would see the anonymous session in between and
     // sign the user out; after the renewal it sees the renewed one (or, when the renewal failed,
     // no session, and the user is signed out as before). A renewal never waits for itself.
-    if (options.renewsSession !== true && renewalsInFlight > 0) {
-        if ((await waitUnlessAborted(renewalSettled, options.signal)) === ABORTED) {
+    if (options.renewsSession !== true && renewals.count() > 0) {
+        if ((await waitUnlessAborted(renewals.idle(), options.signal)) === ABORTED) {
             return { data: null, error: abortedError() }
         }
     }

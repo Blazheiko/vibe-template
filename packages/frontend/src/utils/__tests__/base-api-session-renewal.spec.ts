@@ -42,11 +42,22 @@ const createServer = (routes: Record<string, (Response | Deferred)[]>) => {
     const queues: Partial<Record<string, (Response | Deferred)[]>> = Object.fromEntries(
         Object.entries(routes).map(([path, list]) => [path, [...list]]),
     )
-    const fetchMock = vi.fn((url: string): Promise<Response> => {
+    const fetchMock = vi.fn((url: string, init?: RequestInit): Promise<Response> => {
         const path = Object.keys(queues).find((key) => url.endsWith(key))
         const reply = path === undefined ? undefined : queues[path]?.shift()
         if (reply === undefined) return Promise.resolve(json({ status: 'success' }))
-        return reply instanceof Response ? Promise.resolve(reply) : reply.promise
+        if (reply instanceof Response) return Promise.resolve(reply)
+        // Like fetch: an aborted signal (a timeout included) rejects the request.
+        const signal = init?.signal
+        if (signal === undefined || signal === null) return reply.promise
+        return new Promise<Response>((resolve, reject) => {
+            const onAbort = (): void => {
+                reject(new DOMException('aborted', 'AbortError'))
+            }
+            if (signal.aborted) onAbort()
+            signal.addEventListener('abort', onAbort, { once: true })
+            void reply.promise.then(resolve)
+        })
     })
     globalThis.fetch = fetchMock as unknown as typeof fetch
     return fetchMock
@@ -59,7 +70,7 @@ const loadApi = async () => {
     module.setRefreshTimeout(50)
     module.setReloadHandler(vi.fn())
     module.setCurrentUserIdProvider(() => '1')
-    return { api: module.default, csrf }
+    return { api: module.default, csrf, module }
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -447,23 +458,87 @@ describe('main/init and a session replacement of this page (feat-308)', () => {
         await second
     })
 
-    it('a refresh does not wait past its time limit for a hanging replacement', async () => {
+    // Review of PR #970: a replacement always settles (its own timeout), so main/init waits for
+    // it fully: never sent while it is still out, past the refresh limit or not.
+    it('a refresh waits for a slow replacement past the refresh limit, then goes out', async () => {
+        const renewal = deferred()
         const fetchMock = createServer({
-            '/api/auth/change-password': [deferred()],
-            '/api/account/profile': [json({ status: 'success' })],
+            '/api/auth/change-password': [renewal],
+            [INIT]: [json({ status: 'success', csrfToken: NEW, user: { id: '1' } })],
         })
-        const { api, csrf } = await loadApi()
+        const { api, csrf, module } = await loadApi()
+        module.setReplacementTimeout(5000)
 
-        void api.http('POST', '/api/auth/change-password', {}, { renewsSession: true })
+        const changing = api.http('POST', '/api/auth/change-password', {}, { renewsSession: true })
         await flush()
         csrf.setSessionState('diverged')
-        const change = await api.http('PATCH', '/api/account/profile', { name: 'x' })
-
-        expect(change.error?.clientCode).toBe('session_unverified')
+        const change = api.http('PATCH', '/api/account/profile', { name: 'x' })
+        await new Promise((resolve) => setTimeout(resolve, 150))
         expect(callsTo(fetchMock, INIT)).toBe(0)
+
+        renewal.resolve(renewed())
+        await changing
+        expect((await change).error).toBeNull()
+        expect(callsTo(fetchMock, INIT)).toBe(1)
     })
 
-    it('a sign-out does not wait past the time limit for a hanging main/init', async () => {
+    it('a hanging replacement times out by itself, and main/init goes out after it', async () => {
+        const fetchMock = createServer({
+            '/api/auth/change-password': [deferred()],
+            [INIT]: [json({ status: 'success', csrfToken: OLD, user: { id: '1' } })],
+        })
+        const { api, csrf, module } = await loadApi()
+        module.setReplacementTimeout(50)
+
+        const changing = api.http('POST', '/api/auth/change-password', {}, { renewsSession: true })
+        await flush()
+        csrf.setSessionState('diverged')
+        const change = api.http('PATCH', '/api/account/profile', { name: 'x' })
+
+        expect((await changing).error).not.toBeNull()
+        expect((await change).error).toBeNull()
+        expect(callsTo(fetchMock, INIT)).toBe(1)
+    })
+
+    it('main/init with an already aborted signal is not sent during a replacement', async () => {
+        const renewal = deferred()
+        const fetchMock = createServer({ '/api/auth/change-password': [renewal] })
+        const { api } = await loadApi()
+        const controller = new AbortController()
+        controller.abort()
+
+        const changing = api.http('POST', '/api/auth/change-password', {}, { renewsSession: true })
+        await flush()
+        const result = await api.http('GET', INIT, {}, { signal: controller.signal })
+
+        expect(result.error?.message).toBe('Request aborted')
+        expect(callsTo(fetchMock, INIT)).toBe(0)
+        renewal.resolve(renewed())
+        await changing
+    })
+
+    it('a sign-out with an already aborted signal is never sent', async () => {
+        const init = deferred()
+        const fetchMock = createServer({ [INIT]: [init] })
+        const { api } = await loadApi()
+        const controller = new AbortController()
+        controller.abort()
+
+        void api.http('GET', INIT)
+        await flush()
+        const result = await api.http(
+            'POST',
+            LOGOUT,
+            {},
+            { sessionAfter: 'anonymous', signal: controller.signal },
+        )
+
+        expect(result.error?.message).toBe('Request aborted')
+        expect(callsTo(fetchMock, LOGOUT)).toBe(0)
+        init.resolve(signedInInit())
+    })
+
+    it('a sign-out waits for a hanging main/init only until the init times out', async () => {
         const fetchMock = createServer({ [INIT]: [deferred()], [LOGOUT]: [anonymousAfterLogout()] })
         const { api } = await loadApi()
 
