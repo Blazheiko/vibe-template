@@ -125,7 +125,21 @@ onBeforeUnmount(() => {
                 <template #icon><UiIcon name="bell" :size="28" /></template>
             </UiEmptyState>
             <div v-else class="list" data-testid="notifications-list">
-                <NotificationItem v-for="item in store.items" :key="item.id" :item="item" />
+                <NotificationItem v-for="item in store.itemsAboveGap" :key="item.id" :item="item" />
+                <!-- feat-309: new ones arrived beyond what a read again fetches; the loaded tail
+                     below stays, and the notifications between are read on demand. -->
+                <div v-if="store.gap !== null" class="gap" data-testid="notifications-gap">
+                    <UiButton
+                        size="sm"
+                        variant="ghost"
+                        :disabled="store.loadingGap"
+                        data-testid="notifications-gap-fill"
+                        @click="store.fillGap()"
+                    >
+                        {{ t('notifications.showMissed') }}
+                    </UiButton>
+                </div>
+                <NotificationItem v-for="item in store.itemsBelowGap" :key="item.id" :item="item" />
             </div>
         </section>
 
@@ -142,6 +156,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.gap {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
 .notifications-page {
     box-sizing: border-box;
     width: 100%;

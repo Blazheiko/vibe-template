@@ -26,6 +26,19 @@ const store = reactive({
         },
     ],
     next: '3',
+    gap: null as { next: string; floor: string } | null,
+    loadingGap: false,
+    // As the store splits them: above the gap everything newer than its floor.
+    get itemsAboveGap(): { id: string }[] {
+        const gap = this.gap
+        return gap === null
+            ? this.items
+            : this.items.filter((i) => Number(i.id) > Number(gap.floor))
+    },
+    get itemsBelowGap(): { id: string }[] {
+        const gap = this.gap
+        return gap === null ? [] : this.items.filter((i) => Number(i.id) <= Number(gap.floor))
+    },
     loaded: true,
     loadFailed: false,
     loadingMore: false,
@@ -34,6 +47,7 @@ const store = reactive({
     closeList: vi.fn(),
     setUnreadOnly: vi.fn(),
     loadMore: vi.fn(),
+    fillGap: vi.fn(),
     markAllRead: vi.fn(),
     readNow: vi.fn(),
 })
@@ -55,6 +69,7 @@ afterEach(() => {
     store.loaded = true
     store.loadFailed = false
     store.unreadOnly = false
+    store.gap = null
 })
 
 describe('NotificationsView', () => {
@@ -85,6 +100,26 @@ describe('NotificationsView', () => {
         expect(wrapper.get('[data-testid="notifications-notice"]').text()).toBe(
             en.notifications.notice[notice as 'gone' | 'error'],
         )
+    })
+
+    // feat-309: the loaded tail stays below a gap the read again did not close.
+    it('shows the gap between the head and the tail, and fills it through the store', async () => {
+        const at = (id: string) => ({ ...ITEMS[0], id })
+        store.items = [at('100'), at('99'), at('3')]
+        const wrapper = render()
+        expect(wrapper.find('[data-testid="notifications-gap"]').exists()).toBe(false)
+
+        store.gap = { next: '99', floor: '3' }
+        await flushPromises()
+        const list = wrapper.get('[data-testid="notifications-list"]').element
+        const gap = wrapper.get('[data-testid="notifications-gap"]').element
+        const children = [...list.children]
+        expect(children.indexOf(gap)).toBe(2)
+        expect(children).toHaveLength(4)
+
+        await wrapper.get('[data-testid="notifications-gap-fill"]').trigger('click')
+        expect(store.fillGap).toHaveBeenCalledOnce()
+        expect(wrapper.text()).toContain('Show missed notifications')
     })
 
     it('the page header is the one h1, with "mark all as read" as its action', () => {
