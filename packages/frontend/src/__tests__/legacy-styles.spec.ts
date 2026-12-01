@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+
+import { filesMatching, SRC } from './source-files'
 
 /**
  * feat-307: the styles from before the design tokens (feat-297) are gone. A button is UiButton,
@@ -11,19 +12,7 @@ import { describe, expect, it } from 'vitest'
  * e2e/mock/font-scale.spec.ts.
  */
 
-const SRC = fileURLToPath(new URL('../', import.meta.url))
-
-const sourceFiles = (dir: string): string[] =>
-    readdirSync(dir).flatMap((name) => {
-        const path = join(dir, name)
-        if (statSync(path).isDirectory()) return name === '__tests__' ? [] : sourceFiles(path)
-        return /\.(css|vue|ts)$/.test(name) ? [path] : []
-    })
-
-const offenders = (pattern: RegExp): string[] =>
-    sourceFiles(SRC)
-        .filter((path) => pattern.test(readFileSync(path, 'utf8')))
-        .map((path) => path.slice(SRC.length))
+const offenders = (pattern: RegExp): string[] => filesMatching(pattern, /\.(css|vue|ts)$/)
 
 describe('legacy styles (feat-307)', () => {
     it('shared-components.css is gone', () => {
