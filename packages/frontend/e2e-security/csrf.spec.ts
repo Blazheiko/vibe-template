@@ -1,4 +1,11 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import {
+    expect,
+    test,
+    type APIRequestContext,
+    type Page,
+    type Request,
+    type Route,
+} from '@playwright/test'
 
 import { stepNow, totpAt } from '../e2e-live/totp'
 import { ORIGIN, USER_1, USER_2 } from './fixtures'
@@ -76,6 +83,63 @@ const otherTab = (request: APIRequestContext) => ({
     },
 })
 
+/**
+ * From `cut()` on, the page hears of its session first through the answer to a mutation of its
+ * own: until that answer, nothing the server says over the WebSocket reaches it (its close
+ * included, so the socket looks open), and its reads (GET /api/…, e.g. the counts the menu loads
+ * as it opens) wait; they go on once the mutation has its answer.
+ */
+const holdNewsOfTheSession = async (page: Page): Promise<{ cut: () => void }> => {
+    let held = false
+    const waiting: Route[] = []
+    await page.route('**/api/**', async (route) => {
+        if (held && route.request().method() === 'GET') {
+            waiting.push(route)
+            return
+        }
+        if (!held) {
+            await route.continue()
+            return
+        }
+        // The first mutation after the cut: its answer reaches the page before anything else.
+        const response = await route.fetch()
+        await route.fulfill({ response })
+        held = false
+        await Promise.all(waiting.splice(0).map((read) => read.continue()))
+    })
+    await page.routeWebSocket(/\/websocket/, (ws) => {
+        const server = ws.connectToServer()
+        server.onMessage((message) => {
+            if (!held) ws.send(message)
+        })
+        // A handler of its own: the server's close is no longer passed on to the page.
+        server.onClose(() => undefined)
+        ws.onMessage((message) => {
+            if (!held) server.send(message)
+        })
+    })
+    return {
+        cut: () => {
+            held = true
+        },
+    }
+}
+
+/** How many API requests of the page are on their way, from now on. */
+const pendingApiRequests = (page: Page): (() => number) => {
+    let pending = 0
+    const isApi = (request: Request) => new URL(request.url()).pathname.startsWith('/api/')
+    page.on('request', (request) => {
+        if (isApi(request)) pending += 1
+    })
+    const done = (request: Request) => {
+        if (isApi(request)) pending -= 1
+    }
+    page.on('requestfinished', done)
+    page.on('requestfailed', done)
+    return () => pending
+}
+
 /** Unsafe requests the page itself sent to `path`. */
 const recordMutations = (page: Page, path: string): string[] => {
     const sent: string[] = []
@@ -126,15 +190,24 @@ test('stale token on a live session: one retry, the action runs once', async ({ 
 })
 
 test('session lost in another tab: no retry, back to login', async ({ page }) => {
+    // The page would find out before the click below: the server closes the WebSocket of an
+    // ended session (feat-195, feat-209), and opening the menu reads counts that answer 401.
+    // With that held back it learns only from the answer to its own logout: the case where the
+    // mutation beats every other signal.
+    // The account page loads several things at once; one still on its way when the session
+    // ends would answer 401 and send the page to the login before the click, too.
+    const news = await holdNewsOfTheSession(page)
+    const pending = pendingApiRequests(page)
     await loginInUi(page, USER_1)
-    const logouts = recordMutations(page, '/api/auth/logout')
+    await expect.poll(pending).toBe(0)
+    news.cut()
     await otherTab(page.request).logout()
+    const logouts = recordMutations(page, '/api/auth/logout')
 
-    // The server closes the WebSocket of the ended session (feat-195, feat-209), so the page
-    // finds out by itself and goes to the login: it sends no logout of its own, let alone a
-    // retry. (A click on its logout raced that redirect.)
+    await logoutInUi(page)
+
     await expect(page).toHaveURL(/\/login/)
-    expect(logouts).toEqual([])
+    expect(logouts).toHaveLength(1)
 })
 
 test('account switched in another tab: no retry, reload as the new user, no data of the old one', async ({
