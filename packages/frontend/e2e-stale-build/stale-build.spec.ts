@@ -53,6 +53,7 @@ async function stopServer(server: ChildProcess): Promise<void> {
 
 const cacheNames = (page: Page) => page.evaluate(() => caches.keys())
 
+// eslint-disable-next-line playwright/no-skipped-test -- runs only under the script that builds A and B
 test.skip(ROOT === '' || A_DIR === '' || B_DIR === '', 'run scripts/stale-build-check.sh')
 
 test('a tab of build A opens a lazy page after a deploy of build B', async ({ page }) => {
@@ -84,6 +85,7 @@ test('a tab of build A opens a lazy page after a deploy of build B', async ({ pa
         await expect
             .poll(async () => (await cacheNames(page)).some((name) => cachesOfA.includes(name)))
             .toBe(false)
+        // eslint-disable-next-line playwright/no-wait-for-timeout -- no second reload follows
         await page.waitForTimeout(2000)
         expect(loads).toBe(1)
         await expect(page.getByRole('alert')).toHaveCount(0)

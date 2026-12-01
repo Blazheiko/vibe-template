@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import appConfig from '../../vite.config'
 import workerConfig from '../../vite.sw.config'
@@ -20,5 +20,33 @@ describe('BUILD_TIMESTAMP', () => {
         const value = defined(define)
         expect(typeof value).toBe('string')
         expect(value).toMatch(/^\d+$/)
+    })
+
+    // feat-307: the app and the service worker are two `vite build` runs. The `build` script
+    // sets BUILD_TIMESTAMP once, so both carry the same release mark.
+    describe('from the environment', () => {
+        afterEach(() => {
+            vi.unstubAllEnvs()
+            vi.resetModules()
+        })
+
+        const load = async () => {
+            vi.resetModules()
+            const [app, worker] = await Promise.all([
+                import('../../vite.config'),
+                import('../../vite.sw.config'),
+            ])
+            return [defined(app.default.define), defined(worker.default.define)]
+        }
+
+        it('both builds take the value of the environment', async () => {
+            vi.stubEnv('BUILD_TIMESTAMP', '1764585600000')
+            expect(await load()).toEqual(['1764585600000', '1764585600000'])
+        })
+
+        it('refuses a value that is not a string of digits', async () => {
+            vi.stubEnv('BUILD_TIMESTAMP', 'yesterday')
+            await expect(load()).rejects.toThrow(/BUILD_TIMESTAMP/)
+        })
     })
 })

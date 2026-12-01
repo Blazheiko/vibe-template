@@ -560,7 +560,7 @@ const logout = async () => {
     border: none;
     cursor: pointer;
     color: var(--text-primary);
-    font-size: calc(12px * var(--app-font-scale, 1));
+    font-size: var(--font-size-xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -630,7 +630,7 @@ const logout = async () => {
     border-radius: 6px;
     margin: 1px 6px;
     font-weight: 400;
-    font-size: calc(13px * var(--app-font-scale, 1));
+    font-size: var(--font-size-sm);
     position: relative;
     overflow: hidden;
     transform: translateY(0) scale(1);
@@ -639,7 +639,7 @@ const logout = async () => {
 .menu-item.install-app {
     color: var(--accent-text);
     font-weight: 600;
-    font-size: calc(14px * var(--app-font-scale, 1));
+    font-size: var(--font-size-base);
 }
 
 .logout-status {
@@ -648,12 +648,12 @@ const logout = async () => {
     border-radius: 6px;
     background: var(--danger-bg, rgba(185, 28, 28, 0.08));
     color: var(--danger-text);
-    font-size: calc(12px * var(--app-font-scale, 1));
+    font-size: var(--font-size-xs);
 }
 
 .menu-item.logout-item {
     color: var(--danger-text);
-    font-size: calc(14px * var(--app-font-scale, 1));
+    font-size: var(--font-size-base);
     font-weight: 500;
 }
 

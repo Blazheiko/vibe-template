@@ -246,38 +246,36 @@ onMounted(() => {
                         </td>
                         <td>
                             <div class="kb-actions-cell">
-                                <button
-                                    v-if="canWrite"
-                                    class="btn-xs btn-secondary"
-                                    @click="openEdit(article)"
-                                >
+                                <UiButton v-if="canWrite" size="sm" @click="openEdit(article)">
                                     Edit
-                                </button>
-                                <button
+                                </UiButton>
+                                <UiButton
                                     v-if="canWrite"
-                                    class="btn-xs btn-secondary"
+                                    size="sm"
                                     @click="reindexArticle(article)"
                                 >
                                     Reindex
-                                </button>
-                                <button
+                                </UiButton>
+                                <UiButton
                                     v-if="canWrite && article.hasScreenshot"
-                                    class="btn-xs btn-danger"
+                                    variant="danger"
+                                    size="sm"
                                     @click="deleteScreenshot(article)"
                                 >
                                     Del Screenshot
-                                </button>
-                                <button
+                                </UiButton>
+                                <UiButton
                                     v-if="canWrite"
-                                    class="btn-xs btn-danger"
+                                    variant="danger"
+                                    size="sm"
                                     @click="deleteArticle(article)"
                                 >
                                     Delete
-                                </button>
+                                </UiButton>
                                 <!-- feat-235: the change history of this article in the audit log. -->
                                 <router-link
                                     v-if="canReadAudit"
-                                    class="btn-xs btn-secondary"
+                                    class="kb-link-action"
                                     :to="{
                                         path: '/admin/audit-log',
                                         query: { targetType: 'kb_article', targetId: article.id },
@@ -423,32 +421,28 @@ onMounted(() => {
     color: var(--text-secondary);
 }
 
-.btn-xs {
+/* The audit history is a link, not a button: it looks like the small secondary UiButton. */
+.kb-link-action {
     display: inline-flex;
     align-items: center;
-    padding: var(--space-1) var(--space-2);
+    min-height: 2rem;
+    padding: 0 var(--space-3);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-control);
-    background-color: transparent;
+    background: var(--surface-0);
     color: var(--text-primary);
-    font: inherit;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-tight);
     text-decoration: none;
-    cursor: pointer;
 }
 
-.btn-xs:hover {
-    background-color: var(--surface-2);
+.kb-link-action:hover {
+    background: var(--surface-2);
 }
 
-.btn-xs:focus-visible {
+.kb-link-action:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
-}
-
-.btn-xs.btn-danger {
-    border-color: var(--danger-color);
-    color: var(--danger-text);
 }
 </style>

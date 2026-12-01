@@ -185,7 +185,7 @@ test('a name with markup is text in the account header and in the admin list and
     await signInClean(user.page, USER_1, NAME_1)
     await saveProfileForm(user.page, { name: markup })
     await expect(user.page.locator('[data-testid="account-profile"] h1')).toHaveText(markup)
-    expect(await user.page.locator('[data-testid="account-profile"] h1 img').count()).toBe(0)
+    await expect(user.page.locator('[data-testid="account-profile"] h1 img')).toHaveCount(0)
 
     const admin = await newBrowser(browser)
     admin.page.on('dialog', (dialog) => {
@@ -196,13 +196,13 @@ test('a name with markup is text in the account header and in the admin list and
     await admin.page.goto('/admin/users')
     const row = admin.page.locator('tr', { hasText: USER_1.email })
     await expect(row).toContainText(markup)
-    expect(await admin.page.locator('img[src="x"]').count()).toBe(0)
+    await expect(admin.page.locator('img[src="x"]')).toHaveCount(0)
 
     await row.click()
     // feat-285: the card is a UiModal now; found by its role and name, not its markup.
     const card = admin.page.getByRole('dialog', { name: 'User Details' })
     await expect(card).toContainText(markup)
-    expect(await admin.page.locator('img[src="x"]').count()).toBe(0)
+    await expect(admin.page.locator('img[src="x"]')).toHaveCount(0)
     expect(dialogs).toEqual([])
 
     // Leave the seeded account as the other specs expect it.

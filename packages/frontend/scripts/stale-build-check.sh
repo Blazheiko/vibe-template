@@ -5,8 +5,9 @@
 # backend restarts on B (it indexes its static files at start, so swapping files under a
 # running process is not a deploy), and the tab opens the lazy About page.
 #
-# Not part of CI (two production builds and a backend restart). Requires PostgreSQL and Redis
-# from packages/backend/.env, like the other prod-local runs.
+# Not part of the required CI: .github/workflows/e2e-extra.yml runs it on frontend PRs, nightly
+# and on dispatch (feat-307). Requires PostgreSQL and Redis from packages/backend/.env (or the
+# environment), like the other prod-local runs.
 #
 # Usage: packages/frontend/scripts/stale-build-check.sh   (from anywhere)
 set -euo pipefail
@@ -32,7 +33,8 @@ cp -r "$PUBLIC" "$WORK/A"
 
 echo "== build B (About page with a marker)"
 cp "$VIEW" "$WORK/view.bak"
-perl -0pi -e 's|<main class="static-view">|<main class="static-view" data-stale-build="B">|' "$VIEW"
+# UiReadingPage passes the attribute on to its <main>.
+perl -0pi -e 's|<UiReadingPage class="static-view"|<UiReadingPage class="static-view" data-stale-build="B"|' "$VIEW"
 grep -q 'data-stale-build="B"' "$VIEW"
 # Only the frontend changed: the backend and shared builds of A are reused.
 VITE_BASE_URL="http://localhost:${PORT}" VITE_SENTRY_ENABLED=false VITE_SENTRY_DSN= \

@@ -1,3 +1,4 @@
+import process from 'node:process'
 import { defineConfig, devices } from '@playwright/test'
 
 /**
@@ -9,7 +10,11 @@ export default defineConfig({
     testDir: './e2e-stale-build',
     timeout: 120 * 1000,
     workers: 1,
-    reporter: 'list',
+    forbidOnly: !!process.env.CI,
+    // CI keeps an HTML report for the artifact of a failed run (.github/workflows/e2e-extra.yml).
+    reporter: process.env.CI
+        ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/stale-build' }]]
+        : 'list',
     outputDir: 'test-results/stale-build',
     use: {
         ...devices['Desktop Chrome'],

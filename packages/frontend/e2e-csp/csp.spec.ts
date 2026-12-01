@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 
 import { expect, test, type Page } from '@playwright/test'
 
-import { CDN_URL } from '../playwright.csp.config'
+import { CDN_URL } from '../playwright.csp.config.js'
 
 /**
  * Runs twice (playwright.csp.config.ts): project `enforce` against a backend with

@@ -2,7 +2,6 @@
 // the address (feat-205).
 import '@/utils/strip-url-token'
 import './styles.css'
-import './shared-components.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'

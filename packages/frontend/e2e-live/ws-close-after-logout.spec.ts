@@ -32,6 +32,7 @@ test('a sign-out does not reconnect the WebSocket or pull the user back to /logi
     await page.waitForURL('**/register')
 
     // The reconnect used to fire five seconds after the close.
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- proves that no reconnect fires
     await page.waitForTimeout(6500)
 
     expect(new URL(page.url()).pathname).toBe('/register')

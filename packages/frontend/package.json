@@ -5,7 +5,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "run-p type-check \"build-only {@}\" -- && pnpm run build-sw",
+        "build": "export BUILD_TIMESTAMP=${BUILD_TIMESTAMP:-$(node -p 'Date.now()')} && run-p type-check \"build-only {@}\" -- && pnpm run build-sw",
         "preview": "vite preview",
         "test:unit": "vitest",
         "check:bundle-graph": "node scripts/check-bundle-graph.mjs",
@@ -22,7 +22,7 @@
         "type-check": "vue-tsc --build",
         "lint": "eslint . --fix",
         "format": "prettier --write src/",
-        "typecheck": "vue-tsc --build --force && tsc --noEmit -p e2e/tsconfig.json && tsc --noEmit -p e2e-security/tsconfig.json && tsc --noEmit -p e2e-live/tsconfig.json && tsc --noEmit -p e2e-stale-build/tsconfig.json && tsc --noEmit -p e2e-visual/tsconfig.json",
+        "typecheck": "vue-tsc --build --force && tsc --noEmit -p e2e/tsconfig.json && tsc --noEmit -p e2e-csp/tsconfig.json && tsc --noEmit -p e2e-security/tsconfig.json && tsc --noEmit -p e2e-live/tsconfig.json && tsc --noEmit -p e2e-stale-build/tsconfig.json && tsc --noEmit -p e2e-visual/tsconfig.json",
         "test": "vitest run",
         "test:coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=html",
         "lint:check": "eslint ."

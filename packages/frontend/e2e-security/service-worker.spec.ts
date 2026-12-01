@@ -39,6 +39,9 @@ test('API responses never reach Cache Storage', async ({ page }) => {
     await page
         .locator('button.auth-button', { has: page.locator('span', { hasText: 'Sign In' }) })
         .click()
+    // feat-296: the dashboard greets by name; the account page shows the email.
+    await expect(page).toHaveURL(/\/dashboard$/)
+    await page.goto('/account')
     await expect(page.getByText(USER_1.email)).toBeVisible()
     await page.reload()
     await expect(page.getByText(USER_1.email)).toBeVisible()

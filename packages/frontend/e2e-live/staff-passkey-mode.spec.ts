@@ -80,8 +80,7 @@ test('passkey mode: the admin area opens for a passkey sign-in, not for a TOTP o
         const newest = [...listed.passkeys].sort((a, b) =>
             b.createdAt.localeCompare(a.createdAt),
         )[0]
-        for (const key of listed.passkeys) {
-            if (key.id === newest.id) continue
+        for (const key of listed.passkeys.filter((passkey) => passkey.id !== newest.id)) {
             const removed = await context.request.delete(`/api/account/passkeys/${key.id}`, {
                 headers: { origin: ORIGIN, 'x-csrf-token': await tab.token() },
             })

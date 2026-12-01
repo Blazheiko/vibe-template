@@ -158,7 +158,6 @@ export const useStateStore = defineStore('state', () => {
         const size = fontSize.value
         document.documentElement.style.setProperty('--app-font-size', `${String(size)}px`)
         document.documentElement.style.fontSize = `${String(size)}px`
-        document.documentElement.style.setProperty('--app-font-scale', String(size / 16))
 
         // document.body is null while the <head> is still being parsed.
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition

@@ -2,6 +2,7 @@
 // feat-287: the form of a knowledge base article, new or edited, with its optional screenshot.
 // Mounted while shown; it saves through the admin API and tells the page how it went.
 import { ref } from 'vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { adminKnowledgeBaseApi } from '@/utils/api'
 import type { KnowledgeBaseArticle } from '@/utils/api'
@@ -124,17 +125,10 @@ async function saveForm(): Promise<void> {
         <template #footer>
             <!-- feat-290: no Cancel while saving (as Escape and the backdrop): the form would go and
                  the page would miss the article saved after all. -->
-            <button
-                type="button"
-                class="btn btn-secondary"
-                :disabled="isSaving"
-                @click="emit('cancel')"
-            >
-                Cancel
-            </button>
-            <button type="button" class="btn btn-primary" :disabled="isSaving" @click="saveForm">
+            <UiButton :disabled="isSaving" @click="emit('cancel')">Cancel</UiButton>
+            <UiButton variant="primary" :loading="isSaving" @click="saveForm">
                 {{ isSaving ? 'Saving...' : 'Save' }}
-            </button>
+            </UiButton>
         </template>
     </UiModal>
 </template>
@@ -193,31 +187,5 @@ async function saveForm(): Promise<void> {
     color: var(--color-danger);
     font-size: 13px;
     margin: 0;
-}
-
-.btn {
-    padding: 8px 16px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    font-size: 13px;
-    cursor: pointer;
-    font-weight: 500;
-}
-
-.btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.btn-primary {
-    background-color: var(--accent-color);
-    border-color: var(--accent-color);
-    color: var(--on-accent);
-}
-
-.btn-secondary {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
 }
 </style>

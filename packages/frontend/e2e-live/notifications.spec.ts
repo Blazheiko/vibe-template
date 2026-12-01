@@ -91,8 +91,9 @@ test('opening a notification link without a session: sign in, then it opens on t
     const account = await createVerifiedAccount(browser, sink)
     const a = await newBrowser(browser)
     await loginInUi(a.page, account)
-    const latest = (await listOf(a.context.request)).items.at(0)
-    if (latest === undefined) throw new Error('no notification after a sign-in')
+    const { items } = await listOf(a.context.request)
+    expect(items.length, 'a notification after the sign-in').toBeGreaterThan(0)
+    const latest = items[0]
     expect(latest.readAt).toBeNull()
 
     // As a push opens it in a browser that has no session.

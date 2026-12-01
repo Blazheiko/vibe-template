@@ -44,7 +44,7 @@ Lifecycle: checks and evidence → set `review` → review → merge the impleme
 
 `docs/` is internal (plans, requirements, ADRs, security reviews, presentations) and is not published or copied into the Docker image. `documentation/` is the public VitePress site.
 
-The VitePress site in `documentation/` is published to GitHub Pages (https://blazheiko.github.io/vibe-template/) from `main` by `.github/workflows/docs.yml`. Other workflows in `.github/workflows/`: `ci.yml` (quality, e2e, build), `pg-tests.yml`, `redis-tests.yml`, `audit.yml`.
+The VitePress site in `documentation/` is published to GitHub Pages (https://blazheiko.github.io/vibe-template/) from `main` by `.github/workflows/docs.yml`. Other workflows in `.github/workflows/`: `ci.yml` (quality, e2e, build), `e2e-extra.yml` (the security, CSP and stale-build Playwright suites on frontend PRs, nightly and on dispatch; not a required check), `pg-tests.yml`, `redis-tests.yml`, `audit.yml`.
 
 - A change to public backend behaviour (a route, an env variable, a middleware, a migration or the DB schema) must update the matching page in `documentation/backend/` in the same PR.
 - The site is bilingual: Ukrainian is the root locale (`documentation/<path>.md`), English lives in `documentation/en/<path>.md` with the same file layout. Change both in the same PR; internal links in `en/` pages carry the `/en` prefix. `docs:verify` fails when a page has no twin.

@@ -74,7 +74,7 @@ const dismiss = () => {
 }
 
 .banner-text {
-    font-size: calc(13px * var(--app-font-scale, 1));
+    font-size: var(--font-size-sm);
     line-height: 1.5;
     color: var(--text-secondary);
     margin: 0;
@@ -99,7 +99,7 @@ const dismiss = () => {
     color: var(--on-accent);
     border: none;
     border-radius: 6px;
-    font-size: calc(13px * var(--app-font-scale, 1));
+    font-size: var(--font-size-sm);
     font-weight: 500;
     cursor: pointer;
     transition: background-color var(--duration-fast) var(--ease-standard);
