@@ -42,12 +42,6 @@ export interface HttpOptions {
      * lost session: see `isStaleUnauthorized`.
      */
     renewsSession?: boolean
-    /**
-     * feat-308: the request may sign in, replacing the session it was sent from with a new one
-     * (password, registration, the second step, a passkey, a confirmed OAuth link). Like a renewal
-     * and a sign-out it is ordered against main/init: see `replacesSession`.
-     */
-    signsIn?: boolean
 }
 
 interface ApiMethods {
@@ -164,137 +158,13 @@ const beginRenewal = (): (() => void) => {
     }
 }
 
-// A renewal's own 401 never waits for itself, nor does a 401 that cannot be stale.
 const isStaleUnauthorized = async (
     sentToken: string | null,
     options: HttpOptions,
 ): Promise<boolean> => {
+    // A renewal's own 401 never waits for itself.
     if (options.renewsSession !== true && renewalsInFlight > 0) await renewalSettled
     return sentToken !== null && renewedFrom.has(sentToken)
-}
-
-// --- session replacements and main/init (feat-308) ------------------------------------------
-//
-// main/init answers a session cookie that no longer opens with a new anonymous cookie (the session
-// bootstrap). Read while a request of this page replaces the session (a renewal, a sign-out, a
-// sign-in), that cookie could land over the one the replacement issues. So main/init does not go
-// out while a replacement is being sent, and a replacement first waits for the main/init requests
-// already out. Both waits are bounded by refreshTimeoutMs and honour the caller's abort signal:
-// a hanging request on one side never stalls the other for good. Two tabs of one browser are not
-// ordered.
-
-const replacesSession = (options: HttpOptions): boolean =>
-    options.renewsSession === true ||
-    options.sessionAfter === 'anonymous' ||
-    options.signsIn === true
-
-let replacementsInFlight = 0
-let replacementSettled: Promise<void> = Promise.resolve()
-let settleReplacement: (() => void) | null = null
-
-const beginReplacement = (): (() => void) => {
-    if (replacementsInFlight === 0) {
-        replacementSettled = new Promise((resolve) => {
-            settleReplacement = resolve
-        })
-    }
-    replacementsInFlight += 1
-    let ended = false
-    return () => {
-        if (ended) return
-        ended = true
-        replacementsInFlight -= 1
-        if (replacementsInFlight === 0) {
-            settleReplacement?.()
-            settleReplacement = null
-        }
-    }
-}
-
-/** main/init requests of this page in flight (the session refresh and the app's own init). */
-const initsInFlight = new Set<Promise<unknown>>()
-
-/** Resolves when `promise` settles, after `ms`, or on abort, whichever comes first. */
-const settledWithin = (
-    promise: Promise<unknown>,
-    ms: number,
-    signal: AbortSignal | undefined,
-): Promise<void> =>
-    new Promise((resolve) => {
-        const done = (): void => {
-            clearTimeout(timer)
-            signal?.removeEventListener('abort', done)
-            resolve()
-        }
-        const timer = setTimeout(done, Math.max(ms, 0))
-        signal?.addEventListener('abort', done, { once: true })
-        promise.then(done, done)
-    })
-
-/**
- * Sends main/init (`start`) once no replacement is in flight, or after waiting refreshTimeoutMs
- * for one. The check and the registration in `initsInFlight` are one synchronous step: a
- * replacement that begins afterwards always sees this request. Null when the caller aborted, or
- * (`onLimit: 'fail'`) when the wait ran out.
- */
-const startInit = async (
-    start: () => Promise<Response>,
-    signal: AbortSignal | undefined,
-    onLimit: 'send' | 'fail',
-): Promise<Response | null> => {
-    const deadline = Date.now() + refreshTimeoutMs
-    while (replacementsInFlight > 0) {
-        const left = deadline - Date.now()
-        if (left <= 0) {
-            if (onLimit === 'fail') return null
-            break
-        }
-        await settledWithin(replacementSettled, left, signal)
-        if (signal?.aborted === true) return null
-    }
-    const request = start()
-    initsInFlight.add(request)
-    const forget = (): void => {
-        initsInFlight.delete(request)
-    }
-    request.then(forget, forget)
-    return request
-}
-
-type SendResult<T> =
-    | { response: ApiResponse<T>; tokenMismatch: false; staleUnauthorized?: boolean }
-    | { response: { data: T | null; error: HttpApiError }; tokenMismatch: true }
-
-/**
- * Sends a request that replaces the session: main/init waits from now until it has answered. It
- * first waits (bounded, abortable) for the main/init requests already out. A renewal counts as in
- * flight for the stale-401 logic only while it is actually sent.
- */
-const sendReplacing = async <T>(
-    sendIt: () => Promise<SendResult<T>>,
-    options: HttpOptions,
-): Promise<SendResult<T>> => {
-    const endReplacement = beginReplacement()
-    try {
-        if (initsInFlight.size > 0) {
-            await settledWithin(
-                Promise.allSettled([...initsInFlight]),
-                refreshTimeoutMs,
-                options.signal ?? undefined,
-            )
-        }
-        if (options.signal?.aborted === true) {
-            return { response: { data: null, error: abortedError() }, tokenMismatch: false }
-        }
-        const endRenewal = options.renewsSession === true ? beginRenewal() : null
-        try {
-            return await sendIt()
-        } finally {
-            endRenewal?.()
-        }
-    } finally {
-        endReplacement()
-    }
 }
 
 type RefreshResult = { ok: true; token: string; userId: string | null } | { ok: false }
@@ -318,19 +188,12 @@ const refreshSession = (): Promise<RefreshResult> => {
     setSessionState('reconciling')
     refreshInFlight = (async (): Promise<RefreshResult> => {
         try {
-            const response = await startInit(
-                () =>
-                    fetch(`${BASE_URL}${INIT_ROUTE}`, {
-                        method: INIT_METHOD,
-                        headers: { 'Content-Type': 'application/json' },
-                        credentials: 'include',
-                        signal: AbortSignal.timeout(refreshTimeoutMs),
-                    }),
-                undefined,
-                'fail',
-            )
-            // A replacement still in flight past the limit: the refresh counts as failed.
-            if (response === null) return { ok: false }
+            const response = await fetch(`${BASE_URL}${INIT_ROUTE}`, {
+                method: INIT_METHOD,
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                signal: AbortSignal.timeout(refreshTimeoutMs),
+            })
             const payload = await parseResponseJson(response)
             const token = normalizeCsrfToken(isRecord(payload) ? payload.csrfToken : undefined)
             if (token === null) return { ok: false }
@@ -452,6 +315,10 @@ const localError = (clientCode: CsrfClientCode): HttpApiError => ({
             : 'Could not verify the session. Please try again.',
 })
 
+type SendResult<T> =
+    | { response: ApiResponse<T>; tokenMismatch: false; staleUnauthorized?: boolean }
+    | { response: { data: T | null; error: HttpApiError }; tokenMismatch: true }
+
 const send = async <T>(
     method: HttpMethod,
     route: string,
@@ -470,20 +337,12 @@ const send = async <T>(
     const sentToken = getCsrfToken()
 
     try {
-        const isInit = route === INIT_ROUTE && method.toUpperCase() === INIT_METHOD
-        const start = (): Promise<Response> => fetch(`${BASE_URL}${route}`, buildInit(headers))
-        // The app's own main/init: sent after the limit even if a replacement still hangs.
-        const response = isInit
-            ? await startInit(start, options.signal ?? undefined, 'send')
-            : await start()
-        if (response === null) {
-            return { response: { data: null, error: abortedError() }, tokenMismatch: false }
-        }
+        const response = await fetch(`${BASE_URL}${route}`, buildInit(headers))
         const responseData = await parseResponseJson(response)
         const failed = !response.ok || hasResponseError(responseData)
         const csrfToken = isRecord(responseData) ? responseData.csrfToken : undefined
 
-        if (isInit) {
+        if (route === INIT_ROUTE && method.toUpperCase() === INIT_METHOD) {
             // init says whose session it is: 401 → anonymous, 200 → its user.
             if (response.status === 401) {
                 confirmCsrfToken(csrfToken, null)
@@ -582,13 +441,27 @@ const send = async <T>(
 }
 
 /**
- * Sends a request. A read goes out as it is (once more when its 401 is stale, feat-233). A change
- * passes the session gate first and, on a 403 token_mismatch, is repeated at most once with the
- * token of a refreshed session that still belongs to the same user; origin_mismatch and
- * fetch_site_* are never repeated: a fresh token cannot fix them. A change that replaces the
- * session is ordered against main/init (`sendReplacing`).
+ * Sends a request; an unsafe one passes the session gate first and, on a 403
+ * token_mismatch, is repeated at most once with the token of a refreshed session
+ * that still belongs to the same user. origin_mismatch and fetch_site_* are never
+ * repeated: a fresh token cannot fix them.
  */
 const request = async <T>(
+    method: HttpMethod,
+    route: string,
+    buildInit: (headers: Record<string, string>) => RequestInit,
+    options: HttpOptions,
+    networkMessage: string,
+): Promise<ApiResponse<T>> => {
+    const endRenewal = options.renewsSession === true ? beginRenewal() : null
+    try {
+        return await requestOnce<T>(method, route, buildInit, options, networkMessage)
+    } finally {
+        endRenewal?.()
+    }
+}
+
+const requestOnce = async <T>(
     method: HttpMethod,
     route: string,
     buildInit: (headers: Record<string, string>) => RequestInit,
@@ -619,11 +492,7 @@ const request = async <T>(
         }
     }
 
-    const sendWith = (token: string | null): Promise<SendResult<T>> => {
-        const sendIt = () => send<T>(method, route, buildInit, token, options, networkMessage)
-        return replacesSession(options) ? sendReplacing(sendIt, options) : sendIt()
-    }
-    const first = await sendWith(admission.token)
+    const first = await send<T>(method, route, buildInit, admission.token, options, networkMessage)
     if (!first.tokenMismatch) return first.response
 
     // The page is already reloading for another account: no new refresh.
@@ -656,7 +525,8 @@ const request = async <T>(
         return first.response
     }
 
-    return (await sendWith(decision.token)).response
+    return (await send<T>(method, route, buildInit, decision.token, options, networkMessage))
+        .response
 }
 
 const api: ApiMethods = {

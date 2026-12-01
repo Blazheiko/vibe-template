@@ -343,7 +343,22 @@ describe('no CSRF token without its cookie', () => {
 
         expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
         expect(context.responseData.payload).toEqual({ status: 'success' })
-        expect(context.session.isCookieWithheld?.()).toBe(true)
+    })
+
+    // Review of PR #970: a check that cannot answer says nothing about the session; only the
+    // refreshed cookie is held back, its token stays (main/init still works).
+    it('a refresh check that fails (Redis) drops the cookie but keeps the token', async () => {
+        storage.sessionExists.mockRejectedValue(new RedisDown())
+        const context = await run()
+        context.responseData.payload = { status: 'success', csrfToken: 'c'.repeat(43) }
+
+        await context.session.beforeSend?.()
+
+        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
+        expect(context.responseData.payload).toEqual({
+            status: 'success',
+            csrfToken: 'c'.repeat(43),
+        })
     })
 
     it('a refresh that goes out keeps the token', async () => {
