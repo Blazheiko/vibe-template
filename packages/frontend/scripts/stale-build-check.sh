@@ -33,7 +33,8 @@ cp -r "$PUBLIC" "$WORK/A"
 
 echo "== build B (About page with a marker)"
 cp "$VIEW" "$WORK/view.bak"
-perl -0pi -e 's|<main class="static-view">|<main class="static-view" data-stale-build="B">|' "$VIEW"
+# UiReadingPage passes the attribute on to its <main>.
+perl -0pi -e 's|<UiReadingPage class="static-view"|<UiReadingPage class="static-view" data-stale-build="B"|' "$VIEW"
 grep -q 'data-stale-build="B"' "$VIEW"
 # Only the frontend changed: the backend and shared builds of A are reused.
 VITE_BASE_URL="http://localhost:${PORT}" VITE_SENTRY_ENABLED=false VITE_SENTRY_DSN= \
