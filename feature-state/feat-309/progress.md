@@ -43,6 +43,11 @@ All four findings fixed with regression tests; each new test fails without its f
 - `pnpm --filter frontend test:e2e`: 266 passed, 5 failed: 4 Firefox specs that cannot launch on
   the dev machine (sandbox `Operation not permitted`, known) and `mock/install-app-webkit.spec.ts:12`
   (menu button timeout under full-suite load; `--repeat-each=3` of that file: 18 passed).
+- `pnpm --filter frontend test:e2e:security`: 11 passed. The first CI run of E2E extra failed
+  `csrf.spec.ts` "session lost in another tab" (pending 2): the dashboard's access re-read on
+  `ws_ready` (GET account/profile, account/access) was cancelled by the move to /account, and a
+  routed request cancelled that way reports no finish/fail event. `pendingApiRequests` now drops
+  the requests of the previous document when the main frame loads a new one.
 - Golden path (manual, via tests): support clear with a message queued → nothing sent; notifications
   re-read above a 120+ gap → tail kept, «Показати пропущені» fills it; invalid field focus → blue
   ring; dashboard with `/account/mfa` 503 → passkeys row still shown.

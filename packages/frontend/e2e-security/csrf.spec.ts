@@ -125,19 +125,26 @@ const holdNewsOfTheSession = async (page: Page): Promise<{ cut: () => void }> =>
     }
 }
 
-/** How many API requests of the page are on their way, from now on. */
+/**
+ * How many API requests of the current document are on their way, from now on. A navigation
+ * cancels the requests of the previous document, and a routed request cancelled that way reports
+ * neither `requestfinished` nor `requestfailed`: they are dropped when the main frame loads a new document
+ * (feat-309: the dashboard's access re-read on `ws_ready` was cut by the move to /account).
+ */
 const pendingApiRequests = (page: Page): (() => number) => {
-    let pending = 0
+    const pending = new Set<Request>()
     const isApi = (request: Request) => new URL(request.url()).pathname.startsWith('/api/')
     page.on('request', (request) => {
-        if (isApi(request)) pending += 1
+        // A new document (not a router push): the old one's requests are cancelled.
+        if (request.isNavigationRequest() && request.frame() === page.mainFrame()) pending.clear()
+        else if (isApi(request)) pending.add(request)
     })
     const done = (request: Request) => {
-        if (isApi(request)) pending -= 1
+        pending.delete(request)
     }
     page.on('requestfinished', done)
     page.on('requestfailed', done)
-    return () => pending
+    return () => pending.size
 }
 
 /** Unsafe requests the page itself sent to `path`. */
