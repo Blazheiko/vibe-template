@@ -29,7 +29,7 @@ concurrency:
     cancel-in-progress: true
 
 # Every suite runs the SPA served by the backend (scripts/prod-local.sh) against PostgreSQL
-# (pgvector) and Redis, as the e2e-live job of ci.yml does. Each job makes its own database.
+# (pgvector) and Redis, as the e2e-live job of ci.yml does. Each suite (one job of the matrix) makes its own database.
 env:
     PGSQL_HOST: 127.0.0.1
     PGSQL_PORT: 5432
@@ -41,10 +41,45 @@ env:
     APP_KEY: ci-extra-e2e-app-key-0123456789abcdef
 
 jobs:
-    security:
+    suite:
+        name: ${{ matrix.suite }}
         runs-on: ubuntu-24.04
-        # 20 + room for retried browser dependencies (feat-179).
-        timeout-minutes: 35
+        # Room for retried browser dependencies (feat-179); stale-build makes two production builds.
+        timeout-minutes: ${{ matrix.timeout }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    # CSRF and the service worker: the global setup seeds two accounts, then
+                    # Playwright starts the backend with CSRF enforced.
+                    - suite: security
+                      timeout: 35
+                      phone-auth: 'false'
+                      strict-registration: 'true'
+                      artifacts: |
+                          packages/frontend/playwright-report/security/
+                          packages/frontend/test-results/security/
+                    # One build, then the suite twice: CSP_E2E_MODE=enforce, then report-only.
+                    # Its registration scenario starts from the method chooser (email or phone)
+                    # and registers without an invitation.
+                    - suite: csp
+                      timeout: 35
+                      phone-auth: 'true'
+                      strict-registration: 'false'
+                      artifacts: |
+                          packages/frontend/playwright-report/csp-enforce/
+                          packages/frontend/playwright-report/csp-report-only/
+                          packages/frontend/test-results/csp-enforce/
+                          packages/frontend/test-results/csp-report-only/
+                    # Builds A and B, serves A, opens a tab, restarts the backend on B
+                    # (packages/frontend/scripts/stale-build-check.sh).
+                    - suite: stale-build
+                      timeout: 40
+                      phone-auth: 'false'
+                      strict-registration: 'true'
+                      artifacts: |
+                          packages/frontend/playwright-report/stale-build/
+                          packages/frontend/test-results/stale-build/
         services:
             postgres:
                 image: pgvector/pgvector:pg16
@@ -66,6 +101,10 @@ jobs:
                     --health-interval 5s
                     --health-timeout 3s
                     --health-retries 10
+        env:
+            VITE_AUTH_PHONE_ENABLED: ${{ matrix.phone-auth }}
+            AUTH_PHONE_ENABLED: ${{ matrix.phone-auth }}
+            AUTH_STRICT_REGISTRATION: ${{ matrix.strict-registration }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -121,219 +160,18 @@ jobs:
                   path: ~/apt-cache/*.deb
                   key: ${{ steps.apt-cache.outputs.cache-primary-key }}
 
+            # db:create and db:migrate need no build of `shared`; the suite's own script builds it
+            # (scripts/prod-local.sh --build-only).
             - name: Database
               run: |
-                  pnpm --filter shared build
                   pnpm --filter backend db:create
                   pnpm --filter backend db:migrate
 
-            # Builds shared, the SPA (API on http://localhost:3000) and the backend; the global
-            # setup seeds two accounts, then Playwright starts the backend with CSRF enforced.
-            - run: pnpm --filter frontend test:e2e:security
+            - run: pnpm --filter frontend test:e2e:${{ matrix.suite }}
 
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: failure()
               with:
-                  name: playwright-security-report
-                  path: |
-                      packages/frontend/playwright-report/security/
-                      packages/frontend/test-results/security/
-                  retention-days: 14
-
-    csp:
-        runs-on: ubuntu-24.04
-        timeout-minutes: 35
-        services:
-            postgres:
-                image: pgvector/pgvector:pg16
-                env:
-                    POSTGRES_PASSWORD: postgres
-                ports:
-                    - 5432:5432
-                options: >-
-                    --health-cmd "pg_isready -U postgres"
-                    --health-interval 5s
-                    --health-timeout 3s
-                    --health-retries 10
-            redis:
-                image: redis:7-alpine
-                ports:
-                    - 6379:6379
-                options: >-
-                    --health-cmd "redis-cli ping"
-                    --health-interval 5s
-                    --health-timeout 3s
-                    --health-retries 10
-        env:
-            # The registration scenario starts from the method chooser (email or phone) and
-            # registers without an invitation.
-            VITE_AUTH_PHONE_ENABLED: 'true'
-            AUTH_PHONE_ENABLED: 'true'
-            AUTH_STRICT_REGISTRATION: 'false'
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: pnpm
-
-            - run: pnpm install --frozen-lockfile
-
-            - name: Playwright version
-              id: playwright
-              run: echo "version=$(pnpm --filter frontend exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-
-            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              id: playwright-cache
-              with:
-                  path: ~/.cache/ms-playwright
-                  key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-            - run: scripts/apt-timeouts.sh
-
-            - name: Runner image
-              id: runner-image
-              run: echo "id=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
-
-            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              id: apt-cache
-              with:
-                  path: ~/apt-cache/*.deb
-                  key: apt-e2e-chromium-${{ runner.os }}-${{ steps.runner-image.outputs.id }}-pw-${{ steps.playwright.outputs.version }}
-                  restore-keys: |
-                      apt-e2e-chromium-${{ runner.os }}-
-
-            - run: scripts/apt-archives.sh ~/apt-cache
-
-            - if: steps.playwright-cache.outputs.cache-hit != 'true'
-              env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps chromium
-
-            - if: steps.playwright-cache.outputs.cache-hit == 'true'
-              env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps chromium
-
-            - if: steps.apt-cache.outputs.cache-hit != 'true'
-              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: ~/apt-cache/*.deb
-                  key: ${{ steps.apt-cache.outputs.cache-primary-key }}
-
-            - name: Database
-              run: |
-                  pnpm --filter shared build
-                  pnpm --filter backend db:create
-                  pnpm --filter backend db:migrate
-
-            # One build, then the suite twice: CSP_E2E_MODE=enforce, then report-only.
-            - run: pnpm --filter frontend test:e2e:csp
-
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              if: failure()
-              with:
-                  name: playwright-csp-report
-                  path: |
-                      packages/frontend/playwright-report/csp-enforce/
-                      packages/frontend/playwright-report/csp-report-only/
-                      packages/frontend/test-results/csp-enforce/
-                      packages/frontend/test-results/csp-report-only/
-                  retention-days: 14
-
-    stale-build:
-        runs-on: ubuntu-24.04
-        # Two production builds and a backend restart.
-        timeout-minutes: 40
-        services:
-            postgres:
-                image: pgvector/pgvector:pg16
-                env:
-                    POSTGRES_PASSWORD: postgres
-                ports:
-                    - 5432:5432
-                options: >-
-                    --health-cmd "pg_isready -U postgres"
-                    --health-interval 5s
-                    --health-timeout 3s
-                    --health-retries 10
-            redis:
-                image: redis:7-alpine
-                ports:
-                    - 6379:6379
-                options: >-
-                    --health-cmd "redis-cli ping"
-                    --health-interval 5s
-                    --health-timeout 3s
-                    --health-retries 10
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: pnpm
-
-            - run: pnpm install --frozen-lockfile
-
-            - name: Playwright version
-              id: playwright
-              run: echo "version=$(pnpm --filter frontend exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-
-            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              id: playwright-cache
-              with:
-                  path: ~/.cache/ms-playwright
-                  key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-            - run: scripts/apt-timeouts.sh
-
-            - name: Runner image
-              id: runner-image
-              run: echo "id=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
-
-            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              id: apt-cache
-              with:
-                  path: ~/apt-cache/*.deb
-                  key: apt-e2e-chromium-${{ runner.os }}-${{ steps.runner-image.outputs.id }}-pw-${{ steps.playwright.outputs.version }}
-                  restore-keys: |
-                      apt-e2e-chromium-${{ runner.os }}-
-
-            - run: scripts/apt-archives.sh ~/apt-cache
-
-            - if: steps.playwright-cache.outputs.cache-hit != 'true'
-              env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps chromium
-
-            - if: steps.playwright-cache.outputs.cache-hit == 'true'
-              env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps chromium
-
-            - if: steps.apt-cache.outputs.cache-hit != 'true'
-              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: ~/apt-cache/*.deb
-                  key: ${{ steps.apt-cache.outputs.cache-primary-key }}
-
-            - name: Database
-              run: |
-                  pnpm --filter shared build
-                  pnpm --filter backend db:create
-                  pnpm --filter backend db:migrate
-
-            # Builds A and B, serves A, opens a tab, restarts the backend on B
-            # (packages/frontend/scripts/stale-build-check.sh).
-            - run: pnpm --filter frontend test:e2e:stale-build
-
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              if: failure()
-              with:
-                  name: playwright-stale-build-report
-                  path: |
-                      packages/frontend/playwright-report/stale-build/
-                      packages/frontend/test-results/stale-build/
+                  name: playwright-${{ matrix.suite }}-report
+                  path: ${{ matrix.artifacts }}
                   retention-days: 14
