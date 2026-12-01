@@ -132,16 +132,27 @@ async function securityCard(api: Api): Promise<void> {
     })
 }
 
+const openMenu = (page: Page): Promise<void> =>
+    page.getByRole('button', { name: 'Open menu' }).click()
+
+/** The user's font size (14–20 px; 16 by default), saved before the app starts. */
+const atFontSize =
+    (size: number) =>
+    async (page: Page): Promise<void> => {
+        await page.addInitScript((value) => {
+            localStorage.setItem('fontSize', value)
+        }, String(size))
+    }
+
 const SCREENS: {
     name: string
     path: string
     signedIn: boolean
-    menu?: boolean
     setup?: (api: Api) => Promise<void>
+    /** Runs before the page loads. */
+    before?: (page: Page) => Promise<void>
     /** What to open on the page before the screenshot. */
     open?: (page: Page) => Promise<void>
-    /** The user's font size (14–20 px; 16 by default). */
-    fontSize?: number
 }[] = [
     { name: 'login', path: '/login', signedIn: false },
     { name: 'register', path: '/register', signedIn: false },
@@ -154,7 +165,7 @@ const SCREENS: {
     { name: 'admin-audit', path: '/admin/audit-log', signedIn: true },
     { name: 'terms', path: '/terms', signedIn: false },
     { name: 'verify-email', path: '/verify-email', signedIn: false },
-    { name: 'menu', path: '/notifications', signedIn: true, menu: true },
+    { name: 'menu', path: '/notifications', signedIn: true, open: openMenu },
     { name: 'admin-kb', path: '/admin/knowledge-base', signedIn: true, setup: knowledgeBase },
     {
         name: 'admin-kb-form',
@@ -164,8 +175,14 @@ const SCREENS: {
         open: (page) => page.getByRole('button', { name: 'Edit', exact: true }).click(),
     },
     // feat-307: the font size scales the components that used --app-font-scale (now rem).
-    { name: 'menu-font-20', path: '/notifications', signedIn: true, menu: true, fontSize: 20 },
-    { name: 'support-font-20', path: '/support', signedIn: true, fontSize: 20 },
+    {
+        name: 'menu-font-20',
+        path: '/notifications',
+        signedIn: true,
+        before: atFontSize(20),
+        open: openMenu,
+    },
+    { name: 'support-font-20', path: '/support', signedIn: true, before: atFontSize(20) },
 ]
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -177,16 +194,10 @@ for (const scheme of ['light', 'dark'] as const) {
                 test(screen.name, async ({ page, api }) => {
                     await prepare(page, api, screen.signedIn)
                     await screen.setup?.(api)
-                    if (screen.fontSize !== undefined) {
-                        await page.addInitScript((size) => {
-                            localStorage.setItem('fontSize', size)
-                        }, String(screen.fontSize))
-                    }
+                    await screen.before?.(page)
                     await page.goto(screen.path)
+                    // eslint-disable-next-line playwright/no-networkidle -- the mock fixture answers every request at once, so idle means the screen has its data
                     await page.waitForLoadState('networkidle')
-                    if (screen.menu === true) {
-                        await page.getByRole('button', { name: 'Open menu' }).click()
-                    }
                     await screen.open?.(page)
                     await expect(page).toHaveScreenshot(`${screen.name}-${scheme}-${device}.png`, {
                         fullPage: true,

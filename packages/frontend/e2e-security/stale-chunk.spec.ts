@@ -52,6 +52,7 @@ test('a missing chunk reloads once, straight to the target page', async ({ page 
     await expect(page).toHaveURL(/\/about$/)
     // The new page may render before its `load` event.
     await expect.poll(loads).toBe(1)
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- no second reload follows
     await page.waitForTimeout(500)
     expect(loads()).toBe(1)
 })
@@ -67,6 +68,7 @@ test('a transient network failure while online recovers with one reload', async 
     await expect(page).toHaveURL(/\/about$/)
     // The new page may render before its `load` event.
     await expect.poll(loads).toBe(1)
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- no second reload follows
     await page.waitForTimeout(500)
     expect(loads()).toBe(1)
 })
@@ -84,6 +86,7 @@ test('a chunk that keeps failing gives up with a notice instead of a reload loop
     await expect(page.getByRole('button', { name: 'Reload page' })).toBeVisible()
     // The one reload happened and the second failure stopped there.
     await expect(page).toHaveURL(/\/about$/)
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- no reload loop follows
     await page.waitForTimeout(1000)
     expect(loads()).toBe(1)
 })
@@ -106,6 +109,7 @@ test('offline: a notice, no reload; back online: the target page opens', async (
     await expect(page).toHaveURL(/\/about$/)
     // The new page may render before its `load` event.
     await expect.poll(loads).toBe(1)
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- no second reload follows
     await page.waitForTimeout(500)
     expect(loads()).toBe(1)
 })

@@ -41,6 +41,7 @@ test('after a sign-in the visitor is on the page they were going to', async ({ b
     await page.waitForURL((url) => url.pathname === '/support')
     // Still there once the app has read the session and opened the WebSocket.
     await expect(page.getByText('How can we help?')).toBeVisible()
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- no later redirect moves the page
     await page.waitForTimeout(1500)
     expect(new URL(page.url()).pathname).toBe('/support')
 
