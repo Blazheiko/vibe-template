@@ -174,10 +174,13 @@ describe('session beforeSend', () => {
         })
         await sessionHandler(context, aged, undefined)
         expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
+        responseData.payload = { status: 'success', csrfToken: 'a'.repeat(43) }
 
         await expect(context.session.beforeSend?.()).resolves.toBeUndefined()
 
         expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
+        // feat-308: a check that cannot answer says nothing about the session: its token stays.
+        expect(responseData.payload).toEqual({ status: 'success', csrfToken: 'a'.repeat(43) })
         expect(logger.warn).toHaveBeenCalledWith(
             expect.anything(),
             'Anonymous cookie refresh skipped: session check failed',
@@ -194,10 +197,14 @@ describe('session beforeSend', () => {
         await sessionHandler(context, undefined, undefined)
         await context.session.updateSessionData({ oauthState: 's' })
         expect(storage.saveSession).toHaveBeenCalledOnce()
+        const token = context.session.sessionInfo?.data.csrfToken
+        responseData.payload = { status: 'success', csrfToken: token }
 
         await expect(context.session.beforeSend?.()).resolves.toBeUndefined()
 
         expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
+        // feat-308: a check that cannot answer says nothing about the session: its token stays.
+        expect(responseData.payload).toEqual({ status: 'success', csrfToken: token })
         expect(logger.warn).toHaveBeenCalledWith(
             expect.anything(),
             'Stored anonymous cookie held back: session check failed',
