@@ -1,7 +1,7 @@
 # feat-308: a stale request's 401 overwrites the fresh session cookie after a password change
 
 Branch: `fix/password-change-cookie-race` · Plan: `docs/plan/password-change-cookie-race-plan.md`
-(registry PR #967) · Status: ready for review
+(registry PR #967) · Status: review fixes (follow-up to merged PR #968)
 
 ## Root cause
 
@@ -16,54 +16,83 @@ changed the password was signed out. Nothing checked whether the presented sessi
 replaced _for this same browser_: the pre-send checks (`beforeSend`) only covered cookie
 refreshes of sessions that still existed and anonymous cookie-held sessions.
 
-## Fix (backend) and why
+## Fix and why (after the review of PR #968)
 
-- A request that replaces the session it presented with a new one for the same browser leaves a
-  `session_replaced:<sessionId>` marker (15 min) before deleting it: `destroyReplaced` (sign-in,
-  MFA activation, the renewal after a password change and after "end the other sessions"),
-  `logout`, `logoutAll`. Best effort: a failed write is logged, the replacement goes on.
-- A request that presented a stored session which no longer opens schedules a `beforeSend`
-  check; when the marker exists the response's anonymous cookie is dropped (the 401 stands). A
-  failed check drops the cookie too, as the other pre-send checks do. A request that itself signed
-  in or out keeps its cookie.
-- Exception: routes marked `sessionBootstrap: true` (only `GET main/init`) always get the
-  anonymous cookie. A browser that lost the replacing answer still holds the replaced cookie and
-  must get a working session to sign in with; the client reads `main/init` before it signs a
-  request (the feat-257 MFA continuation tests exercise exactly this). A first version held the
-  cookie back by a 30 s time window instead; it broke those lost-answer tests, so it was dropped.
-- Security property kept: the replaced session is still revoked (401). Another browser's revoked
-  session is never marked, so it gets its anonymous cookie and CSRF token as before and can sign
-  in again; real anonymous visitors are unaffected (no stored cookie presented).
-- Why backend, not a client request queue: the cookie jar is overwritten by the HTTP layer, so a
-  client can only avoid it by never having a request in flight during any rotation in any tab.
-  The client already treats such a 401 as stale (feat-233 Р9, `renewedFrom`); only the cookie was
-  wrong. `session_web` / `csrf_guard` stay per route group; nothing is wired globally.
-- Residual risk (documented): a `main/init` itself in flight during the replacement.
+PR #968 (merged) held the cookie back with a `session_replaced:<id>` marker. The review found it
+could swallow the cookie of an OAuth/passkey start after a lost answer, mark a session whose
+deletion was deferred, hand out the phantom session's CSRF token, duplicate the anonymous
+superseded marker and add Redis round trips. The follow-up replaces it with a simpler rule
+(review finding 7):
+
+- **Backend rule.** A request whose stored session cookie no longer opens (revoked, deleted,
+  past its age) goes on as a new anonymous session, but that session's cookie is sent only by the
+  session bootstrap (`GET main/init`, route option `sessionBootstrap: true`) or when the request
+  stores anonymous state (`storeAnonymous` sets the cookie of its record: OAuth and passkey
+  starts). Any cookie the request sets itself (sign-in, sign-out) also clears the hold. No marker,
+  no TTL, no Redis read or write; nothing is decided by a check that can fail.
+- **No phantom token.** `session.isCookieWithheld()`; `session_web`'s `attachCsrfToken` hands out
+  no CSRF token for such a session (the browser never gets it), so `base-api` records none.
+- **Why it holds for the client flows.** Another browser after a password change or logout-all,
+  and a browser that lost the replacing answer: its 401 has no cookie or token; App.vue
+  `onUnauthorized` goes to /login; the sign-in POST passes the session gate, and its stale token
+  meets `csrf_guard` (403 `token_mismatch`), so base-api reads `main/init` (anonymous cookie +
+  token) and sends again; a page load reads `main/init` first. The MFA lost-answer continuation
+  (feat-257) and OAuth start after a lost answer are PG-tested.
+- **Client closes the main/init race (finding 4).** `base-api` treats a request with
+  `renewsSession` or `sessionAfter: 'anonymous'` (change-password, revoke-others, logout,
+  logout-all, recovery finish) as a session replacement: while it is being sent, no `main/init`
+  goes out (the refresh and the app's own init wait), and it first waits for any `main/init`
+  already in flight. Residual (documented): two tabs of one browser, a `main/init` of one in flight
+  while the other replaces the session.
+- **Security property kept.** The old session is still revoked (401); other browsers get a working
+  anonymous session from `main/init` and can sign in; first visits and valid anonymous cookies are
+  unchanged. `session_web` / `csrf_guard` stay per route group.
+
+Review findings: 1 fixed (stored anonymous state keeps its cookie; records are only written with
+their cookie, so none are orphaned); 2, 5, 6, 8 moot (no marker); 3 fixed (no token for a
+withheld session); 4 fixed in the client for one page, residual between tabs documented; 7 adopted.
 
 ## Other rotations checked
 
-| Rotation                                                  | Replaces this browser's session?                                    | Covered                                                                      |
-| --------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Password change (`auth/change-password`)                  | yes, renewal via `auth.login` inherit                               | marker in `destroyReplaced` (PG test + e2e-live)                             |
-| End the other sessions (`account/sessions/revoke-others`) | yes, renewal                                                        | marker in `destroyReplaced` (PG test)                                        |
-| Logout-all                                                | yes, to anonymous                                                   | marker in `logoutAll` (PG test: the caller's new anonymous CSRF still works) |
-| Logout                                                    | yes, to anonymous                                                   | marker in `logout` (unit test)                                               |
-| Sign-in (password, OAuth, passkey, MFA activation)        | yes, from anonymous/other                                           | marker in `destroyReplaced`                                                  |
-| Step-up (`auth/reauth`)                                   | no: updates the auth state in place, same cookie                    | n/a                                                                          |
-| Email verification                                        | no session change, no token rotation                                | n/a                                                                          |
-| Password reset by mail                                    | rotates the token but signs nothing in: every browser is signed out | no marker, browsers get anonymous cookies (intended)                         |
-| Admin MFA reset, account claim                            | rotate another user's token / sign-in via `auth.login`              | not this browser / covered by sign-in                                        |
+| Rotation                                           | Replaces this browser's session?                | Covered                                                      |
+| -------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
+| Password change, end the other sessions            | yes, renewal                                    | backend rule + client serialization (PG tests, e2e-live)     |
+| Logout, logout-all, recovery finish                | yes, to anonymous                               | backend rule + client serialization (PG test, base-api spec) |
+| Sign-in (password, OAuth, passkey, MFA activation) | yes, from anonymous/other                       | backend rule                                                 |
+| Step-up (`auth/reauth`)                            | no: auth state updated in place, same cookie    | n/a                                                          |
+| Email verification                                 | no session change, no token rotation            | n/a                                                          |
+| Password reset by mail                             | signs every browser out                         | they recover through `main/init`                             |
+| Admin MFA reset, account claim                     | another user's token / sign-in via `auth.login` | not this browser / sign-in                                   |
 
 ## Files
 
-- packages/backend/src/vendor/utils/session/request-session.ts: marker writes, `beforeSend` hold-back
-- packages/backend/src/vendor/utils/session/redis-session-storage.ts: `markSessionReplaced`, `sessionReplaced`
-- packages/backend/src/vendor/types/types.d.ts, vendor/start/router.ts, vendor/start/server.ts: route option `sessionBootstrap` → `httpData.sessionBootstrap`
-- packages/backend/src/app/routes/http-routes.ts: `main/init` marked `sessionBootstrap: true`
-- Tests: app/services/auth/session-revocation-http.pg.test.ts (4 new), vendor/utils/session/session-before-send.spec.ts (6 new), session-revocation.spec.ts (mocks), app/middlewares/csrf-bootstrap.redis.test.ts (key count + marker), packages/frontend/e2e-live/session-revocation.spec.ts (deterministic race)
+- packages/backend/src/vendor/utils/session/request-session.ts: the withheld cookie and `isCookieWithheld`
+- packages/backend/src/vendor/utils/middlewares/ws/session-web.ts: no CSRF token for a withheld session
+- packages/backend/src/vendor/types/types.d.ts, vendor/start/router.ts, vendor/start/server.ts, app/routes/http-routes.ts: route option `sessionBootstrap` on `main/init`
+- packages/frontend/src/utils/base-api.ts: `replacesSession`, `sendReplacing`, `afterReplacements`, `trackInit`
+- Tests: session-revocation-http.pg.test.ts (6 feat-308 tests), session-before-send.spec.ts, session-revocation.spec.ts, session-store.redis.test.ts, base-api-session-renewal.spec.ts (3 new), e2e-live/session-revocation.spec.ts
 - documentation/backend/auth.md, documentation/en/backend/auth.md
 
 ## Evidence of Completion
+
+### Follow-up (review of PR #968), 2026-12-01
+
+- RED first: "a late 401 to the replaced cookie carries no CSRF token" failed on the marker
+  version (the phantom token in the body); the 3 new base-api tests failed (main/init sent during
+  a logout, a logout sent during a main/init, a refresh during a password change). The OAuth-start
+  test was written first too, but its first run failed on `fetch` following the 302 (fixed with
+  `redirect: 'manual'`), so it was not seen red for the cookie itself.
+- `make check`: exit 0. backend 3997 tests, frontend 1790, shared 162, api-playground 115,
+  landing 103, documentation 26, root 30.
+- `make test-pg`: 72 files, **731 passed, 0 skipped**. `make test-redis`: 22 files,
+  **231 passed, 0 skipped**.
+- e2e-live password-change tests, 4 runs × `--repeat-each=5`: **40/40 passed**; then
+  session-revocation, mfa-continuation, sign-in-redirect, ws-close-after-logout and
+  active-sessions specs: 16/16 passed.
+- `pnpm --filter frontend test:e2e`: 265 passed, 4 failed (the known Firefox specs that cannot launch here).
+- `pnpm docs:build && pnpm docs:verify`: passed. `pnpm format:check`: clean after the final commit.
+
+### First round (PR #968)
 
 Local, 2026-12-01, macOS, own databases (PG tests: throwaway `vibe_test_*` from `PG_TEST_URL`;
 Redis tests: own key prefix).

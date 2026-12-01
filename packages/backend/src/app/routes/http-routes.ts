@@ -279,7 +279,7 @@ export default [
                 description: 'Initialize app state',
                 middlewares: ['auth_guard'],
                 allowInRecovery: true,
-                // feat-308: answers with a working session even to a replaced cookie.
+                // feat-308: answers with a working session even to a dead session cookie.
                 sessionBootstrap: true,
             }),
             defineRoute({

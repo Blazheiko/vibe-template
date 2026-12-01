@@ -182,6 +182,8 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
             const response = await fetch(`http://127.0.0.1:${String(PORT)}/api${path}`, {
                 method,
                 headers,
+                // An OAuth start answers 302: the reply itself is what a test reads.
+                redirect: 'manual',
                 ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
             })
             const text = await response.text()
@@ -385,6 +387,49 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
                 }),
             )
             expect(again.status).toBe(200)
+        })
+
+        // feat-308 review: a browser that lost the change's answer starts an OAuth sign-in
+        // straight away. The redirect stores the OAuth state in an anonymous session: its cookie
+        // must reach the browser, or the callback finds no state.
+        it('an OAuth start with the replaced cookie keeps the cookie of its stored state', async () => {
+            const { oauthService } = await import('#app/services/auth/oauth-service.js')
+            const { Result: R } = await import('better-result')
+            vi.spyOn(oauthService, 'getAuthorizationUrl').mockReturnValue(
+                R.ok({ url: 'https://provider.test/authorize', state: 'st', codeVerifier: 'cv' }),
+            )
+            const user = await insertUser('http-change-lost-oauth')
+            const a = await signedIn(user.email ?? '')
+            const oldCookie = a.cookie
+            await a.reauth()
+            await a.request('POST', '/auth/change-password', {
+                body: { newPassword: 'new-secret-456' },
+            })
+
+            const lost = new Browser()
+            lost.cookie = oldCookie
+            const started = await lost.request('GET', '/auth/oauth/google/redirect')
+            expect(started.status).toBe(302)
+            expect(started.setCookie).toBeDefined()
+        })
+
+        // feat-308 review: a late answer that sets no cookie hands out no CSRF token either: the
+        // client must not adopt the token of a session the browser never gets.
+        it('a late 401 to the replaced cookie carries no CSRF token', async () => {
+            const user = await insertUser('http-change-late-token')
+            const a = await signedIn(user.email ?? '')
+            const oldCookie = a.cookie
+            await a.reauth()
+            await a.request('POST', '/auth/change-password', {
+                body: { newPassword: 'new-secret-456' },
+            })
+
+            const inFlight = new Browser()
+            inFlight.cookie = oldCookie
+            const late = await inFlight.request('GET', '/notifications/unread-count')
+            expect(late.status).toBe(401)
+            expect(late.setCookie).toBeUndefined()
+            expect(late.body['csrfToken']).toBeUndefined()
         })
 
         it('keeps the sessions revoked when the Redis cleanup fails', async () => {

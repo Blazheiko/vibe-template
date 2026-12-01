@@ -492,9 +492,8 @@ describe.skipIf(!hasRedis)('anonymous session in a signed cookie (feat-057)', ()
         await out.context.auth.logout()
 
         // Only the user session went away: its record, and (feat-233) the index and meta keys of
-        // its user token, which held only this session. feat-308: one key is added, the marker
-        // that the session was replaced for this browser.
-        expect((await ownKeys()).length).toBe(before.length - 3 + 1)
+        // its user token, which held only this session.
+        expect((await ownKeys()).length).toBe(before.length - 3)
         const anonToken = String(out.context.session.sessionInfo?.data.csrfToken)
         const anon = out.context.responseData.cookies.get(sessionConfig.cookieName)?.value
         const next = await mutate(anon, anonToken)

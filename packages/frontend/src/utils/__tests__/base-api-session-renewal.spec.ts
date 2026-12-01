@@ -323,3 +323,78 @@ describe('a 403 token_mismatch during a session renewal (feat-234)', () => {
         expect(emitMock).toHaveBeenCalledWith('unauthorized')
     })
 })
+
+// feat-308: main/init answers a dead session cookie with a new anonymous cookie (the session
+// bootstrap). Read while a sign-out or a renewal replaces the session, that cookie could land
+// over the new one; the page keeps the two apart.
+describe('main/init and a session replacement of this page (feat-308)', () => {
+    const LOGOUT = '/api/auth/logout'
+    const INIT = '/api/main/init'
+    const signedInInit = (): Response =>
+        json({ status: 'success', csrfToken: OLD, user: { id: '1' } })
+    const anonymousAfterLogout = (): Response => json({ status: 'success', csrfToken: NEW })
+
+    beforeEach(() => {
+        vi.resetModules()
+        vi.clearAllMocks()
+        vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    })
+
+    const callsTo = (fetchMock: ReturnType<typeof createServer>, path: string): number =>
+        fetchMock.mock.calls.filter(([url]) => url.endsWith(path)).length
+
+    it('main/init asked during a sign-out waits for its answer', async () => {
+        const logout = deferred()
+        const fetchMock = createServer({ [LOGOUT]: [logout], [INIT]: [unauthorized()] })
+        const { api } = await loadApi()
+
+        const signingOut = api.http('POST', LOGOUT, {}, { sessionAfter: 'anonymous' })
+        await flush()
+        const init = api.http('GET', INIT)
+        await flush()
+        expect(callsTo(fetchMock, INIT)).toBe(0)
+
+        logout.resolve(anonymousAfterLogout())
+        await signingOut
+        await init
+        expect(callsTo(fetchMock, INIT)).toBe(1)
+    })
+
+    it('a sign-out waits for a main/init already in flight', async () => {
+        const init = deferred()
+        const fetchMock = createServer({ [INIT]: [init], [LOGOUT]: [anonymousAfterLogout()] })
+        const { api } = await loadApi()
+
+        const reading = api.http('GET', INIT)
+        await flush()
+        const signingOut = api.http('POST', LOGOUT, {}, { sessionAfter: 'anonymous' })
+        await flush()
+        expect(callsTo(fetchMock, LOGOUT)).toBe(0)
+
+        init.resolve(signedInInit())
+        await reading
+        await signingOut
+        expect(callsTo(fetchMock, LOGOUT)).toBe(1)
+    })
+
+    it('a session refresh asked during a password change waits for its answer', async () => {
+        const renewal = deferred()
+        const fetchMock = createServer({
+            '/api/auth/change-password': [renewal],
+            [INIT]: [json({ status: 'success', csrfToken: NEW, user: { id: '1' } })],
+        })
+        const { api, csrf } = await loadApi()
+
+        const changing = api.http('POST', '/api/auth/change-password', {}, { renewsSession: true })
+        await flush()
+        csrf.setSessionState('diverged')
+        const change = api.http('PATCH', '/api/account/profile', { name: 'x' })
+        await flush()
+        expect(callsTo(fetchMock, INIT)).toBe(0)
+
+        renewal.resolve(renewed())
+        await changing
+        await change
+        expect(callsTo(fetchMock, INIT)).toBe(1)
+    })
+})

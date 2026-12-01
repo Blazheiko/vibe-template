@@ -20,8 +20,6 @@ const storage = vi.hoisted(() => ({
     markAnonSessionSuperseded: vi.fn(),
     anonSessionSuperseded: vi.fn(),
     anonSessionSignedIn: vi.fn(),
-    markSessionReplaced: vi.fn(),
-    sessionReplaced: vi.fn((): Promise<boolean> => Promise.resolve(false)),
 }))
 const logger = vi.hoisted(() => {
     const value: Record<string, unknown> = {
@@ -256,84 +254,70 @@ describe('session beforeSend after the request replaced its own session', () => 
     })
 })
 
-// feat-308: a request that presented a session another request of the same browser replaced
-// (a password change, logout-all) answers after that one. Its anonymous cookie would replace
-// the new session's cookie in the browser.
-describe('a late answer to a replaced session', () => {
-    const stale = async (httpData: Record<string, unknown> = {}) => {
-        storage.getSession.mockResolvedValue(null)
+// feat-308: a stored cookie that no longer opens may be one the browser has already replaced (a
+// password change, a sign-in, a sign-out answered meanwhile). An anonymous cookie in the answer to
+// it would land over the new session's, so it gets one only from the session bootstrap or when the
+// request stores anonymous state.
+describe('a dead stored cookie', () => {
+    const dead = async (httpData: Record<string, unknown> = {}) => {
         const responseData = createResponseData()
         const context = createContext(
             { method: 'get', headers: new Map(), cookies: new Map(), ...httpData } as never,
             responseData,
         )
         await sessionHandler(context, createSignedToken(`${USER_TOKEN}.s1`), undefined)
-        expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
-        await expect(context.session.beforeSend?.() ?? Promise.resolve()).resolves.toBeUndefined()
         return context
     }
 
     beforeEach(() => {
         vi.clearAllMocks()
-        storage.sessionReplaced.mockResolvedValue(false)
-    })
-
-    it('sets no cookie when the session was replaced for its browser', async () => {
-        storage.sessionReplaced.mockResolvedValue(true)
-        const context = await stale()
-
-        expect(storage.sessionReplaced).toHaveBeenCalledWith('s1')
-        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
-    })
-
-    it('a session revoked without a replacement (another browser) gets its cookie', async () => {
-        const context = await stale()
-
-        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
-    })
-
-    it('the session bootstrap route (main/init) always gets its cookie', async () => {
-        storage.sessionReplaced.mockResolvedValue(true)
-        const context = await stale({ sessionBootstrap: true })
-
-        expect(storage.sessionReplaced).not.toHaveBeenCalled()
-        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
-    })
-
-    it('a failed check holds the cookie back', async () => {
-        storage.sessionReplaced.mockRejectedValue(new RedisDown())
-        const context = await stale()
-
-        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
-        expect(logger.warn).toHaveBeenCalledWith(
-            expect.anything(),
-            'Cookie of a replaced session held back: session check failed',
-        )
-    })
-
-    it('keeps the cookie of a sign-in made by the late request itself', async () => {
-        storage.sessionReplaced.mockResolvedValue(true)
         storage.getSession.mockResolvedValue(null)
-        const context = await run()
+    })
+
+    it('gets no cookie and its token is withheld', async () => {
+        const context = await dead()
+
+        expect(context.auth.check()).toBe(false)
+        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
+        expect(context.session.isCookieWithheld?.()).toBe(true)
+    })
+
+    it('the session bootstrap route (main/init) gets an anonymous cookie', async () => {
+        const context = await dead({ sessionBootstrap: true })
+
+        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
+        expect(context.session.isCookieWithheld?.()).toBe(false)
+    })
+
+    it('a request that stores anonymous state (an OAuth start) gets the cookie of its record', async () => {
+        const context = await dead()
+
+        await context.session.updateSessionData({ oauthState: 's' })
+
+        expect(storage.saveSession).toHaveBeenCalledOnce()
+        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
+        expect(context.session.isCookieWithheld?.()).toBe(false)
+    })
+
+    it('a sign-in made by the request itself sets its cookie', async () => {
+        const context = await dead()
 
         await context.auth.login('7', USER_TOKEN, { method: 'password' })
-        const loginCookie = context.responseData.cookies.get(sessionConfig.cookieName)
-        await context.session.beforeSend?.()
 
-        expect(context.responseData.cookies.get(sessionConfig.cookieName)).toBe(loginCookie)
+        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
+        expect(context.session.isCookieWithheld?.()).toBe(false)
     })
 
-    it('a sign-out marks the session it replaces', async () => {
-        storage.getSession.mockResolvedValue({
-            id: 's1',
-            data: { userId: '7', userToken: USER_TOKEN, csrfToken: 'c'.repeat(43) },
-            createdAt: new Date().toISOString(),
-        })
-        const context = await run()
+    it('a cookie without one (a first visit) still gets an anonymous cookie', async () => {
+        const responseData = createResponseData()
+        const context = createContext(
+            { method: 'get', headers: new Map(), cookies: new Map() } as never,
+            responseData,
+        )
+        await sessionHandler(context, undefined, undefined)
 
-        await context.auth.logout()
-
-        expect(storage.markSessionReplaced).toHaveBeenCalledWith('s1', 900)
+        expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
+        expect(context.session.isCookieWithheld?.()).toBe(false)
     })
 })
 

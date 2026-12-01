@@ -33,11 +33,9 @@ import {
     getSession,
     markAnonSessionSuperseded,
     markCookieIssued,
-    markSessionReplaced,
     releaseCookieRefresh,
     saveSession,
     sessionExists,
-    sessionReplaced,
     touchSession,
     updateSessionData,
     updateSessionAuth,
@@ -73,13 +71,6 @@ const COOKIE_REFRESH_SECONDS = seconds(60 * 60)
 
 /** A cookie-held anonymous session is re-issued once it is older than this (sliding TTL). */
 const ANON_COOKIE_REFRESH_SECONDS = seconds(15 * 60)
-
-/**
- * feat-308: how long the marker of a replaced session is kept. It has to outlive the slowest
- * request that presented the session before it was replaced: the check runs when that request
- * answers.
- */
-const REPLACED_MARKER_SECONDS = seconds(15 * 60)
 
 const nowSeconds = (): UnixSeconds => unixSecondsOf(nowUnixMs())
 
@@ -251,11 +242,12 @@ export class RequestSession {
     private swapped = false
     private preSendCheck: PreSendCheck | null = null
     /**
-     * feat-308: the request presented a stored session that no longer opens (revoked, deleted)
-     * and goes on as a new anonymous one. Its cookie is held back when a request of the same
-     * browser replaced that session: the browser has the new session's cookie, or is getting it.
+     * feat-308: the request presented a stored session that no longer opens and goes on as a new
+     * anonymous one whose cookie is not sent (see `restore`). Its CSRF token must not be handed
+     * out either: the browser never gets the session it belongs to. Cleared by any cookie this
+     * request sets (a sign-in, a sign-out, a move to Redis).
      */
-    private replacedPresentedId: string | null = null
+    private cookieWithheld = false
     /** Whether the warning about a stored user id that is not a row id was written. */
     private invalidUserIdLogged = false
     /**
@@ -385,13 +377,16 @@ export class RequestSession {
         })
 
         if (startsNew) {
-            session.issueAnonymousCookie()
-            // feat-308: main/init (sessionBootstrap) always answers with a working session: it is
-            // how a browser that lost the replacing answer, and still holds the replaced cookie,
-            // gets one it can sign in with.
-            if (incoming.kind === 'stored' && context.httpData.sessionBootstrap !== true) {
-                session.replacedPresentedId = incoming.sessionId
-                session.armBeforeSend()
+            // feat-308: a stored cookie that no longer opens (revoked, deleted) may be one the
+            // browser has already replaced: a request sent with it before a password change, a
+            // sign-in or a sign-out of this browser answered. An anonymous cookie in its answer
+            // would land over the new session's. So it gets one only from the session bootstrap
+            // (main/init), which the client reads before it signs a request, or when the request
+            // stores anonymous state (storeAnonymous sets its own cookie).
+            if (incoming.kind !== 'stored' || context.httpData.sessionBootstrap === true) {
+                session.issueAnonymousCookie()
+            } else {
+                session.cookieWithheld = true
             }
         } else if (anonymousRefreshDue) {
             session.issueAnonymousCookie()
@@ -433,6 +428,7 @@ export class RequestSession {
         session.consumeSessionData = this.consumeData.bind(this)
         session.updateSessionAuth = this.updateAuth.bind(this)
         session.isStored = this.isStored.bind(this)
+        session.isCookieWithheld = (): boolean => this.cookieWithheld
         session.destroySession = this.destroy.bind(this)
         auth.getUserId = this.userId.bind(this)
         auth.getPresentedUserToken = this.getPresentedUserToken.bind(this)
@@ -706,7 +702,6 @@ export class RequestSession {
     private async destroyReplaced(): Promise<void> {
         const previousId = this.info.id
         const storageToken = this.storageToken
-        await this.markReplaced(previousId)
         if (this.cookieHeld || storageToken === ANON_TOKEN) {
             await markAnonSessionSuperseded(previousId, ANON_COOKIE_REFRESH_SECONDS)
             await destroySession(previousId, storageToken)
@@ -753,7 +748,6 @@ export class RequestSession {
         if (userToken !== undefined) {
             const { id } = this.info
             const publicId = this.info.data.device?.publicId
-            await this.markReplaced(id)
             await deleteUnderLock(this.userId() ?? undefined, () =>
                 destroySession(id, userToken, publicId),
             )
@@ -780,7 +774,6 @@ export class RequestSession {
         if (userToken === undefined) return { deleted: 0, complete: true }
 
         try {
-            await this.markReplaced(this.info.id)
             const result = await destroyAllSessions(userToken)
             logger.info(
                 { userId: this.info.data.userId, ...result },
@@ -795,19 +788,6 @@ export class RequestSession {
     private signedInUserToken(): string | undefined {
         const userToken = this.info.data.userToken
         return typeof userToken === 'string' ? userToken : undefined
-    }
-
-    /**
-     * feat-308: marks the session this request replaces for the same browser. Best effort: the
-     * replacement goes on without it, and only a late answer to the replaced cookie may then set
-     * one over the new session.
-     */
-    private async markReplaced(sessionId: string): Promise<void> {
-        try {
-            await markSessionReplaced(sessionId, REPLACED_MARKER_SECONDS)
-        } catch (err) {
-            logger.warn({ err, sessionId }, 'Replaced session not marked')
-        }
     }
 
     private becomeAnonymous(): void {
@@ -826,6 +806,7 @@ export class RequestSession {
     // --- cookies -----------------------------------------------------------------------
 
     private setCookie(value: string, maxAge: Seconds): void {
+        this.cookieWithheld = false
         this.context.responseData.setCookie(sessionConfig.cookieName, value, {
             path: sessionConfig.cookie.path,
             httpOnly: sessionConfig.cookie.httpOnly,
@@ -891,10 +872,6 @@ export class RequestSession {
 
     private schedule(check: PreSendCheck): void {
         this.preSendCheck = check
-        this.armBeforeSend()
-    }
-
-    private armBeforeSend(): void {
         this.context.session.beforeSend = this.discardStaleCookie.bind(this)
     }
 
@@ -905,19 +882,6 @@ export class RequestSession {
      * cookie. Runs its check once; a failed check holds the cookie back.
      */
     private async discardStaleCookie(): Promise<void> {
-        const replacedId = this.replacedPresentedId
-        this.replacedPresentedId = null
-        if (replacedId !== null && !this.swapped) {
-            const heldBack = await this.holdBackCookieIf(
-                (): Promise<boolean> => sessionReplaced(replacedId),
-                'Cookie of a replaced session held back: session check failed',
-            )
-            if (heldBack) {
-                this.preSendCheck = null
-                return
-            }
-        }
-
         const check = this.preSendCheck
         if (check === null) return
         this.preSendCheck = null
@@ -949,17 +913,15 @@ export class RequestSession {
         }
     }
 
-    /** Drops the session cookie of the response when it is stale; true when it was dropped. */
     private async holdBackCookieIf(
         isStale: () => Promise<boolean>,
         failureMessage: string,
-    ): Promise<boolean> {
+    ): Promise<void> {
         try {
-            if (!(await isStale())) return false
+            if (await isStale()) this.context.responseData.cookies.delete(sessionConfig.cookieName)
         } catch (err) {
             logger.warn({ err }, failureMessage)
+            this.context.responseData.cookies.delete(sessionConfig.cookieName)
         }
-        this.context.responseData.cookies.delete(sessionConfig.cookieName)
-        return true
     }
 }

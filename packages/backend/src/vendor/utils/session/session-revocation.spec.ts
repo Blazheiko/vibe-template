@@ -17,8 +17,6 @@ const storage = vi.hoisted(() => ({
     markAnonSessionSuperseded: vi.fn(),
     anonSessionSuperseded: vi.fn(),
     anonSessionSignedIn: vi.fn(),
-    markSessionReplaced: vi.fn(),
-    sessionReplaced: vi.fn((): Promise<boolean> => Promise.resolve(false)),
 }))
 const logger = vi.hoisted(() => {
     const value: Record<string, unknown> = {
@@ -59,10 +57,10 @@ const signedInSession = () => ({
     createdAt: new Date().toISOString(),
 })
 
-const request = async (cookie: string) => {
+const request = async (cookie: string, httpData: Record<string, unknown> = {}) => {
     const responseData = createResponseData()
     const context = createContext(
-        { method: 'get', headers: new Map(), cookies: new Map() } as never,
+        { method: 'get', headers: new Map(), cookies: new Map(), ...httpData } as never,
         responseData,
     )
     await sessionHandler(context, cookie, undefined)
@@ -94,11 +92,22 @@ describe('session revocation by sessionToken', () => {
 
         expect(context.auth.check()).toBe(false)
         expect(context.auth.getUserId()).toBeNull()
-        // A fresh anonymous session and CSRF token, so the client can sign in again.
         expect(context.session.sessionInfo?.id).not.toBe('s1')
         expect(context.session.sessionInfo?.data.userId).toBeUndefined()
-        expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
+        // feat-308: no cookie outside the session bootstrap; it could be one the browser replaced.
+        expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
         expect(storage.destroySession).toHaveBeenCalledWith('s1', USER_TOKEN)
+    })
+
+    it('main/init with a revoked session hands out a fresh anonymous cookie to sign in with', async () => {
+        checker.mockResolvedValue('mismatch')
+
+        const { context, responseData } = await request(signedInCookie(), {
+            sessionBootstrap: true,
+        })
+
+        expect(context.auth.check()).toBe(false)
+        expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
     })
 
     it('does not fail the request when deleting the revoked record fails', async () => {

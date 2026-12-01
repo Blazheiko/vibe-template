@@ -17,6 +17,8 @@ import { getSessionCsrfToken } from '#vendor/utils/session/csrf-token.js'
  * the token explicitly where the contract promises it.
  */
 const attachCsrfToken = (context: HttpContext): void => {
+    // feat-308: the browser does not get this session's cookie, so its token would sign nothing.
+    if (context.session.isCookieWithheld?.() === true) return
     const token = getSessionCsrfToken(context.session.sessionInfo)
     if (token === undefined) return
 
