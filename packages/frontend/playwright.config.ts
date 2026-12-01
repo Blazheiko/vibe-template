@@ -57,8 +57,8 @@ export default defineConfig({
         /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
         trace: 'on-first-retry',
 
-        /* Only on CI systems run the tests headless */
-        headless: !!process.env.CI,
+        /* Headless everywhere, so local runs open no windows; watch a run with `--headed` or `--ui`. */
+        headless: true,
     },
 
     /* Configure projects for major browsers */
