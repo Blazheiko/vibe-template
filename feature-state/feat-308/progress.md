@@ -1,7 +1,7 @@
 # feat-308: a stale request's 401 overwrites the fresh session cookie after a password change
 
 Branch: `fix/password-change-cookie-race` · Plan: `docs/plan/password-change-cookie-race-plan.md`
-(registry PR #967) · Status: review fixes (follow-up to merged PR #968)
+(registry PR #967) · Status: third-round review fixes (follow-ups to merged PRs #968, #969)
 
 ## Root cause
 
@@ -52,6 +52,22 @@ Review findings: 1 fixed (stored anonymous state keeps its cookie; records are o
 their cookie, so none are orphaned); 2, 5, 6, 8 moot (no marker); 3 fixed (no token for a
 withheld session); 4 fixed in the client for one page, residual between tabs documented; 7 adopted.
 
+## Third round (review of PR #969)
+
+| #    | Finding                                                     | Outcome                                                                                                                                                                 |
+| ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | gap between the replacement check and registering main/init | fixed: `startInit` checks `replacementsInFlight` and registers the request in one synchronous step, re-checking after every wait                                        |
+| 2    | unbounded refresh wait                                      | fixed: bounded by `refreshTimeoutMs`; a refresh still waiting counts as failed (`session_unverified`)                                                                   |
+| 3    | unbounded replacement wait, no abort, renewal counter held  | fixed: the wait for main/init is bounded and honours `signal` (an aborted sign-out is never sent); the renewal counter is held only while the renewal is sent           |
+| 4    | sign-in not ordered                                         | fixed: new `signsIn` option on login, both registrations, the second step, passkey sign-in and OAuth link confirm                                                       |
+| 5    | held-back cookie keeps its token                            | fixed: every hold-back in `beforeSend` (`holdBackCookie`) also drops the session's CSRF token from the answer and marks the cookie withheld                             |
+| 6, 7 | sign-outs changed the renewal semantics                     | fixed: a separate replacements counter; the stale-401 and token_mismatch waits are renewal-only again (a sign-out sent during a password change gets `session_renewed`) |
+| 8    | repeated init condition                                     | fixed: `isInit` reused                                                                                                                                                  |
+| 9    | dead `request` layer                                        | fixed: folded into one `request` with an updated comment                                                                                                                |
+
+Not reproduced by a test: the microtask gap of finding 1 (a regression test with a sign-out started
+from the previous one's settlement passes on both versions); the fix is structural.
+
 ## Other rotations checked
 
 | Rotation                                           | Replaces this browser's session?                | Covered                                                      |
@@ -74,6 +90,22 @@ withheld session); 4 fixed in the client for one page, residual between tabs doc
 - documentation/backend/auth.md, documentation/en/backend/auth.md
 
 ## Evidence of Completion
+
+### Third round (review of PR #969), 2026-12-01
+
+- RED first: 6 new base-api tests failed (refresh past its limit, sign-out past its limit, aborted
+  sign-out, a 401 held up by a waiting password change, main/init during a sign-in, a sign-out's
+  401 during a password change) and 2 new backend unit tests (token kept with a held-back cookie);
+  the api-path test failed until the sign-in calls were marked.
+- `make check`: exit 0. backend 4000 tests, frontend 1799, shared 162, api-playground 115,
+  landing 103, documentation 26, root 30.
+- `make test-pg`: 72 files, **731 passed, 0 skipped** (a first run during the machine stall timed out in 3 files; rerun green). `make test-redis`: 22 files, **231 passed, 0 skipped**.
+- e2e-live password-change tests, 4 runs × `--repeat-each=5`: 40/40 passed. (A first fourth run
+  failed 3 tests with 10-17 min durations against a 60 s test timeout, at the same time as a PG test
+  hung for 591 s: the machine stalled; rerun green.) session-revocation, mfa-continuation,
+  sign-in-redirect, passkeys, ws-close-after-logout, active-sessions: 19/19 passed.
+- `pnpm --filter frontend test:e2e`: 265 passed, 4 failed (the known Firefox specs).
+- `pnpm docs:build && pnpm docs:verify`: passed. `pnpm format:check`: clean after the final commit.
 
 ### Follow-up (review of PR #968), 2026-12-01
 
