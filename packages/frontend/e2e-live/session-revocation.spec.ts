@@ -168,6 +168,54 @@ test('a request still in flight during the password change does not sign this br
     await expect(a.page.getByText(account.email).first()).toBeVisible()
 })
 
+// feat-308 (review of PR #970): a sign-out sent with the old cookie while the password change is
+// in flight, answered after it, meets the revoked session. The renewed session must not stay
+// signed in behind a page that shows /login: the sign-out goes again from it.
+test('a sign-out sent during the password change ends the renewed session too', async ({
+    browser,
+    sink,
+}) => {
+    const account = await createVerifiedAccount(browser, sink)
+    const a = await newBrowser(browser)
+    await loginInUi(a.page, account)
+    await a.page.goto('/account')
+
+    const LOGOUT_PATH = '/api/auth/logout'
+    let releaseFirst: () => void = () => undefined
+    let logouts = 0
+    await a.page.route(`**${LOGOUT_PATH}`, async (route) => {
+        logouts += 1
+        if (logouts > 1) {
+            await route.continue()
+            return
+        }
+        // The first sign-out as the browser sent it: from the session the change replaces.
+        const headers = await route.request().allHeaders()
+        await new Promise<void>((release) => {
+            releaseFirst = release
+        })
+        await route.fulfill({ response: await route.fetch({ headers }) })
+    })
+    await a.page.route('**/api/auth/change-password', async (route) => {
+        const held = a.page.waitForRequest(`**${LOGOUT_PATH}`)
+        await a.page.locator('button.menu-button').click()
+        await a.page.locator('button.logout-item').click()
+        await held
+        await route.continue()
+    })
+    const changed = a.page.waitForResponse('**/api/auth/change-password')
+
+    await a.page.locator('input[name="new-password"]').fill(NEW_PASSWORD)
+    await a.page.locator('input[name="confirm-password"]').fill(NEW_PASSWORD)
+    await a.page.getByRole('button', { name: 'Update password' }).click()
+    expect((await changed).status()).toBe(200)
+    releaseFirst()
+
+    await a.page.waitForURL('**/login')
+    // No signed-in session is left behind in this browser.
+    expect(await session(a.context.request).whoAmI()).toBeNull()
+})
+
 test('"log out everywhere" ends every session, this one included', async ({ browser, sink }) => {
     const account = await createVerifiedAccount(browser, sink)
     const { a, b } = await twoBrowsersSignedIn(browser, account)
