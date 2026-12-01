@@ -5,8 +5,9 @@
 # backend restarts on B (it indexes its static files at start, so swapping files under a
 # running process is not a deploy), and the tab opens the lazy About page.
 #
-# Not part of CI (two production builds and a backend restart). Requires PostgreSQL and Redis
-# from packages/backend/.env, like the other prod-local runs.
+# Not part of the required CI: .github/workflows/e2e-extra.yml runs it on frontend PRs, nightly
+# and on dispatch (feat-307). Requires PostgreSQL and Redis from packages/backend/.env (or the
+# environment), like the other prod-local runs.
 #
 # Usage: packages/frontend/scripts/stale-build-check.sh   (from anywhere)
 set -euo pipefail

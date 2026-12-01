@@ -17,7 +17,10 @@ export default defineConfig({
     timeout: 30 * 1000,
     forbidOnly: !!process.env.CI,
     workers: 1,
-    reporter: 'list',
+    // CI keeps an HTML report for the artifact of a failed run (.github/workflows/e2e-extra.yml).
+    reporter: process.env.CI
+        ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/security' }]]
+        : 'list',
     outputDir: 'test-results/security',
     globalSetup: './e2e-security/global-setup.ts',
     use: {

@@ -20,7 +20,10 @@ export default defineConfig({
     timeout: 30 * 1000,
     forbidOnly: !!process.env.CI,
     workers: 1,
-    reporter: 'list',
+    // CI keeps an HTML report per mode for the artifact of a failed run (e2e-extra.yml).
+    reporter: process.env.CI
+        ? [['list'], ['html', { open: 'never', outputFolder: `playwright-report/csp-${MODE}` }]]
+        : 'list',
     outputDir: `test-results/csp-${MODE}`,
     use: {
         ...devices['Desktop Chrome'],
