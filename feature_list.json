@@ -3117,6 +3117,16 @@
             "dependencies": [],
             "status": "done",
             "evidence": "PR #987 (merge 64303719), registry #986. CI on 80ffcdd5 green: CI (https://github.com/Blazheiko/vibe-template/actions/runs/46660621095: quality, e2e, e2e-live), E2E extra (https://github.com/Blazheiko/vibe-template/actions/runs/46660621159: security, csp, stale-build). MenuButton.vue 721 -> 460 lines: the accordion section is components/menu/MenuGroup.vue (controlled: open/label/icon, toggle, own useId, inert, height animation, slot; 6 unit tests, the click.stop test fails without it), the Navigation (except Dashboard) and Legal items and the menu's filled icons are data in components/menu/menu-items.ts. No visible change: the open menu's markup dumped before and after (en/uk x Dashboard on/off x light/dark, every group toggled, the sign-out-kept state) is identical without data-v-*, useId values and developer comments (6672 lines); 20 screenshots on the mock build (light/dark x 1280/390 px x each group, none, header focus) are byte-identical. Existing MenuButton/AppHeader/navigation-whitelist unit tests and the menu e2e unchanged and green. Local: make check green (frontend 1831 tests); test:e2e 268 passed except 4 Firefox specs that cannot launch on the dev machine. Kept out of scope: Support is in both Navigation and Legal."
+        },
+        {
+            "id": "feat-312",
+            "name": "Frontend: MenuButton decomposition review fixes",
+            "description": "Fixes from the code review of feat-311 (after #987): the four identical 20x20 filled-icon <svg> blocks of MenuButton become one small component (components/menu/MenuItemIcon.vue) with the same markup; ITEM_ICONS.darkMode/lightMode renamed after what they draw (moon/sun); MenuLink.labelKey typed as a key of the menu messages and a unit test that every menu path resolves to a real route (not NotFound); the remaining Russian CSS comments of MenuButton translated; docs/plan/feat-311-plan.md reworded where the ticks overstated (the manual check was replaced by screenshots, the 350-400 line target was missed) and the before/after comparison method recorded so it can be re-run. No visible change, verified by the same markup and screenshot comparison.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-312-menu-review",
+            "dependencies": ["feat-311"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
