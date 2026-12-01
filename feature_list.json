@@ -3105,8 +3105,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-310-ui-polish-review-3",
             "dependencies": ["feat-309"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #984 (merge bd881396), registry #983. CI on 029e4422 green: CI (https://github.com/Blazheiko/vibe-template/actions/runs/46650170960: quality, e2e, e2e-live), E2E extra (https://github.com/Blazheiko/vibe-template/actions/runs/46650170311: security, csp, stale-build). Third implementation review of feat-293…305 (after #981): a successful support chat deletion aborts the history read in flight, so its late answer does not bring the deleted messages back; the notifications history renders one ordered list of rows (items and gap markers, stable keys <id> / gap-<floor>), so a row keeps its DOM node and scroll anchoring holds the position on Back after a large gap (new mock e2e: 130 new, Back below the first page, within 10 px; the old view failed with 15 679 px); gaps is a list, each with its own cursor (fillGap(gap)), so a second unclosed gap keeps every loaded segment. Local: make check green (frontend 1825 tests); test:e2e 268 passed except 4 Firefox specs that cannot launch on the dev machine."
         }
     ]
 }
