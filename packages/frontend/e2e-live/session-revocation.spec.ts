@@ -107,6 +107,67 @@ test('changing the password on the account page keeps this browser in and signs 
     expect(await canLogIn(browser, account.email, NEW_PASSWORD)).toBe(true)
 })
 
+// feat-308: a request this browser sent with its old cookie while the change was in flight
+// (the notification counter, a card of the page) is answered after the change. Its 401 used to
+// set an anonymous cookie over the renewed one, and the browser was signed out. Here that request
+// is held until the change has answered, so the race happens every run.
+test('a request still in flight during the password change does not sign this browser out', async ({
+    browser,
+    sink,
+}) => {
+    const account = await createVerifiedAccount(browser, sink)
+    const a = await newBrowser(browser)
+    await loginInUi(a.page, account)
+    await a.page.goto('/account')
+
+    const STALE_PATH = '/api/notifications/unread-count'
+    let releaseStale: () => void = () => undefined
+    let staleCookie: string | undefined
+    const staleAnswered = new Promise<number>((resolve) => {
+        void a.page.route(`**${STALE_PATH}`, async (route) => {
+            // Its headers as the browser sent them: with the cookie of the session being replaced.
+            const headers = await route.request().allHeaders()
+            staleCookie = headers.cookie
+            await new Promise<void>((release) => {
+                releaseStale = release
+            })
+            await a.page.unroute(`**${STALE_PATH}`)
+            const response = await route.fetch({ headers })
+            resolve(response.status())
+            await route.fulfill({ response })
+        })
+    })
+    await a.page.route('**/api/auth/change-password', async (route) => {
+        // The other request leaves while the old cookie is still the browser's.
+        const held = a.page.waitForRequest(`**${STALE_PATH}`)
+        await a.page.evaluate((path) => {
+            void fetch(path, { credentials: 'same-origin' })
+        }, STALE_PATH)
+        await held
+        await route.continue()
+    })
+    const changed = a.page.waitForResponse('**/api/auth/change-password')
+
+    await a.page.locator('input[name="new-password"]').fill(NEW_PASSWORD)
+    await a.page.locator('input[name="confirm-password"]').fill(NEW_PASSWORD)
+    await a.page.getByRole('button', { name: 'Update password' }).click()
+    expect((await changed).status()).toBe(200)
+    await expect(a.page.getByText('Password updated')).toBeVisible()
+
+    // The held request carries the session cookie the change replaced, not the renewed one.
+    const renewed = (await a.context.cookies()).find((c) => c.name.endsWith('uapi'))
+    expect(renewed).toBeDefined()
+    expect(staleCookie).toContain(`${renewed?.name ?? ''}=`)
+    expect(staleCookie).not.toContain(renewed?.value ?? '')
+    releaseStale()
+    // The old session is revoked: the late request is refused ...
+    expect(await staleAnswered).toBe(401)
+    // ... and the browser is still signed in with the renewed session.
+    expect(await session(a.context.request).whoAmI()).toBe(account.email)
+    await a.page.reload()
+    await expect(a.page.getByText(account.email).first()).toBeVisible()
+})
+
 test('"log out everywhere" ends every session, this one included', async ({ browser, sink }) => {
     const account = await createVerifiedAccount(browser, sink)
     const { a, b } = await twoBrowsersSignedIn(browser, account)

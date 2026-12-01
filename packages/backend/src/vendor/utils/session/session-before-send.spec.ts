@@ -20,6 +20,8 @@ const storage = vi.hoisted(() => ({
     markAnonSessionSuperseded: vi.fn(),
     anonSessionSuperseded: vi.fn(),
     anonSessionSignedIn: vi.fn(),
+    markSessionReplaced: vi.fn(),
+    sessionReplaced: vi.fn((): Promise<boolean> => Promise.resolve(false)),
 }))
 const logger = vi.hoisted(() => {
     const value: Record<string, unknown> = {
@@ -251,6 +253,87 @@ describe('session beforeSend after the request replaced its own session', () => 
 
         expect(responseData.cookies.get(sessionConfig.cookieName)).toBe(loginCookie)
         expect(storage.anonSessionSignedIn).not.toHaveBeenCalled()
+    })
+})
+
+// feat-308: a request that presented a session another request of the same browser replaced
+// (a password change, logout-all) answers after that one. Its anonymous cookie would replace
+// the new session's cookie in the browser.
+describe('a late answer to a replaced session', () => {
+    const stale = async (httpData: Record<string, unknown> = {}) => {
+        storage.getSession.mockResolvedValue(null)
+        const responseData = createResponseData()
+        const context = createContext(
+            { method: 'get', headers: new Map(), cookies: new Map(), ...httpData } as never,
+            responseData,
+        )
+        await sessionHandler(context, createSignedToken(`${USER_TOKEN}.s1`), undefined)
+        expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
+        await expect(context.session.beforeSend?.() ?? Promise.resolve()).resolves.toBeUndefined()
+        return context
+    }
+
+    beforeEach(() => {
+        vi.clearAllMocks()
+        storage.sessionReplaced.mockResolvedValue(false)
+    })
+
+    it('sets no cookie when the session was replaced for its browser', async () => {
+        storage.sessionReplaced.mockResolvedValue(true)
+        const context = await stale()
+
+        expect(storage.sessionReplaced).toHaveBeenCalledWith('s1')
+        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
+    })
+
+    it('a session revoked without a replacement (another browser) gets its cookie', async () => {
+        const context = await stale()
+
+        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
+    })
+
+    it('the session bootstrap route (main/init) always gets its cookie', async () => {
+        storage.sessionReplaced.mockResolvedValue(true)
+        const context = await stale({ sessionBootstrap: true })
+
+        expect(storage.sessionReplaced).not.toHaveBeenCalled()
+        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
+    })
+
+    it('a failed check holds the cookie back', async () => {
+        storage.sessionReplaced.mockRejectedValue(new RedisDown())
+        const context = await stale()
+
+        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
+        expect(logger.warn).toHaveBeenCalledWith(
+            expect.anything(),
+            'Cookie of a replaced session held back: session check failed',
+        )
+    })
+
+    it('keeps the cookie of a sign-in made by the late request itself', async () => {
+        storage.sessionReplaced.mockResolvedValue(true)
+        storage.getSession.mockResolvedValue(null)
+        const context = await run()
+
+        await context.auth.login('7', USER_TOKEN, { method: 'password' })
+        const loginCookie = context.responseData.cookies.get(sessionConfig.cookieName)
+        await context.session.beforeSend?.()
+
+        expect(context.responseData.cookies.get(sessionConfig.cookieName)).toBe(loginCookie)
+    })
+
+    it('a sign-out marks the session it replaces', async () => {
+        storage.getSession.mockResolvedValue({
+            id: 's1',
+            data: { userId: '7', userToken: USER_TOKEN, csrfToken: 'c'.repeat(43) },
+            createdAt: new Date().toISOString(),
+        })
+        const context = await run()
+
+        await context.auth.logout()
+
+        expect(storage.markSessionReplaced).toHaveBeenCalledWith('s1', 900)
     })
 })
 

@@ -546,6 +546,7 @@ const setHttpHandler = async (
         const httpData: HttpData = {
             method: route.method,
             allowInRecovery: route.allowInRecovery === true,
+            sessionBootstrap: route.sessionBootstrap === true,
             ip: meta.ip,
             params: meta.params,
             payload,

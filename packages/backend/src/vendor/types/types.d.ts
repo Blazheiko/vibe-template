@@ -335,6 +335,8 @@ export interface HttpData<TPayload = unknown, TQuery = null, TParams = Params> {
     method: Method
     /** feat-245 (Р8): the route lets a recovery session in (RouteConfig.allowInRecovery). */
     allowInRecovery?: boolean
+    /** feat-308: the route hands the browser its session (RouteConfig.sessionBootstrap). */
+    sessionBootstrap?: boolean
     ip: string | null | undefined
     params: TParams
     payload: TPayload | null
@@ -491,6 +493,12 @@ export interface RouteConfig<
      * `session_web` answers 403 `recovery_session` to such a session.
      */
     allowInRecovery?: boolean | undefined
+    /**
+     * feat-308: the route is how the client learns its session and CSRF token (main/init). A
+     * request that presents a session replaced for its browser otherwise gets no anonymous cookie
+     * (it would overwrite the new session's); this route always gets one.
+     */
+    sessionBootstrap?: boolean | undefined
 }
 
 // RouteItem with handler - uses function overload pattern for type erasure
