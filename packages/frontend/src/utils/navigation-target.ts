@@ -1,3 +1,4 @@
+import { normalizeRoutePath } from '@/utils/route-path'
 import { safeRedirectTarget } from '@/utils/safe-redirect'
 
 /**
@@ -12,6 +13,14 @@ export const SIGNED_IN_HOME = '/dashboard'
  * emails. Anything else starts at `SIGNED_IN_HOME`; `navigation-whitelist.spec.ts` keeps it so.
  */
 const ACCOUNT_PAGE = '/account'
+
+/**
+ * feat-306: the home of a session, where the header's logo leads and where a recovery session
+ * starts whatever the address: the account page for a recovery session (the only page it may
+ * open), `SIGNED_IN_HOME` otherwise.
+ */
+export const signedInHome = (recovery: boolean): string =>
+    recovery ? ACCOUNT_PAGE : SIGNED_IN_HOME
 
 /**
  * How the session came to be: a form sign-in (`form`), a start with a valid session on a sign-in
@@ -41,7 +50,7 @@ export function resolveSignedInTarget({
     recovery,
     kind,
 }: SignedInInput): string {
-    if (recovery) return ACCOUNT_PAGE
+    if (recovery) return signedInHome(true)
     const redirect = kind === 'link' ? null : safeRedirectTarget(redirectQuery)
     const stored = kind === 'form' ? null : safeRedirectTarget(storedOAuthTarget)
     return redirect ?? stored ?? SIGNED_IN_HOME
@@ -59,11 +68,18 @@ export interface GuardInput {
  */
 export function recoveryGuardTarget({ path, requiresAuth, recovery }: GuardInput): string | null {
     if (!requiresAuth || !recovery) return null
-    return path.replace(/\/+$/, '') === ACCOUNT_PAGE ? null : ACCOUNT_PAGE
+    return normalizeRoutePath(path) === ACCOUNT_PAGE ? null : ACCOUNT_PAGE
 }
 
 /** The pages a signed-in user never goes back to: they only lead on to the application. */
 const SIGN_IN_PAGES: readonly string[] = ['/', '/login', '/register']
+
+/**
+ * Whether a path is a sign-in page, in every spelling the router opens it for (feat-306:
+ * `/Login`, `/login/`): a start with a valid session there goes on, Back never returns there.
+ */
+export const isSignInPage = (path: string): boolean =>
+    SIGN_IN_PAGES.includes(normalizeRoutePath(path))
 
 export type BackTarget =
     { readonly kind: 'back' } | { readonly kind: 'replace'; readonly to: string }
@@ -82,7 +98,7 @@ const pathOf = (address: string): string => address.replace(/[?#].*$/, '')
  */
 export function resolveBackTarget({ back, signedIn }: BackInput): BackTarget {
     const previous = safeRedirectTarget(back)
-    const usable = previous !== null && !(signedIn && SIGN_IN_PAGES.includes(pathOf(previous)))
+    const usable = previous !== null && !(signedIn && isSignInPage(pathOf(previous)))
     if (usable) return { kind: 'back' }
     return { kind: 'replace', to: signedIn ? SIGNED_IN_HOME : '/' }
 }

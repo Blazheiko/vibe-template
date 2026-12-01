@@ -131,11 +131,11 @@ defineEmits<{ submit: []; reset: [] }>()
 .btn--primary {
     background: var(--accent-color);
     border-color: var(--accent-color);
-    color: white;
+    color: var(--on-accent);
 }
 
 .btn--primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--accent-color) 88%, black);
-    border-color: color-mix(in srgb, var(--accent-color) 88%, black);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
 }
 </style>

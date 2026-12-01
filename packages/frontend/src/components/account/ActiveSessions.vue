@@ -247,7 +247,7 @@ const all = computed(() =>
 }
 
 .status-warning {
-    color: var(--warning-color);
+    color: var(--warning-text);
 }
 
 .session-list {
@@ -309,14 +309,5 @@ const all = computed(() =>
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-}
-
-.visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
 }
 </style>

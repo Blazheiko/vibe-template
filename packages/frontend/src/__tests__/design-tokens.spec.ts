@@ -1,5 +1,7 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { STYLES_CSS_URL } from '../../vite.palette'
@@ -90,7 +92,45 @@ describe('design tokens (Р9)', () => {
         expect(reduced['--duration-base']).toBe('0ms')
     })
 
+    it('squeezes a pressed button only when the system does not ask for less motion', () => {
+        // feat-306: a `transform: none` under `reduce` loses to a later top-level
+        // `button:active` of the same specificity, so the squeeze itself must sit under
+        // `no-preference` and nowhere else.
+        const transformsOf = (source: string): string[] =>
+            [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+                .filter((rule) => rule[1].split(',').some((part) => /:active\b/.test(part)))
+                .filter(
+                    (rule) => rule[1].includes('button') && /(^|[;\s])transform\s*:/.test(rule[2]),
+                )
+                .map((rule) => rule[1].trim())
+
+        expect(transformsOf(css.replace(MEDIA, ''))).toEqual([])
+        expect(transformsOf(mediaBody('prefers-reduced-motion: no-preference'))).toEqual([
+            'button:active',
+        ])
+    })
+
     it('keeps no px font size scaled by hand in the global styles', () => {
         expect(css).not.toMatch(/calc\(\d+px \* var\(--app-font-scale/)
+    })
+})
+
+const SRC = fileURLToPath(new URL('../', import.meta.url))
+
+const sourceFiles = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name)
+        if (statSync(path).isDirectory()) return name === '__tests__' ? [] : sourceFiles(path)
+        return /\.(css|vue)$/.test(name) ? [path] : []
+    })
+
+describe('one phone breakpoint (feat-306)', () => {
+    // A phone is below 768px: `max-width: 767.98px`, and `min-width: 768px` for the wider
+    // layouts (stores/state.ts isMobile agrees). `max-width: 768px` overlapped the two at 768.
+    it('no media query uses max-width: 768px', () => {
+        const offenders = sourceFiles(SRC).filter((path) =>
+            /max-width:\s*768px/.test(readFileSync(path, 'utf8')),
+        )
+        expect(offenders.map((path) => path.slice(SRC.length))).toEqual([])
     })
 })

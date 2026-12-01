@@ -15,11 +15,11 @@ withDefaults(
 
 <template>
     <section class="ui-card" :class="{ 'ui-card--interactive': interactive }">
-        <div v-if="$slots.icon || title || $slots.title" class="ui-card__head">
+        <div v-if="$slots.icon || title || $slots.title || $slots.aside" class="ui-card__head">
             <span v-if="$slots.icon" class="ui-card__icon" aria-hidden="true">
                 <slot name="icon" />
             </span>
-            <component :is="`h${headingLevel}`" class="ui-card__title">
+            <component :is="`h${headingLevel}`" v-if="title || $slots.title" class="ui-card__title">
                 <slot name="title">{{ title }}</slot>
             </component>
             <slot name="aside" />

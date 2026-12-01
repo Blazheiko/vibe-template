@@ -114,13 +114,12 @@ export function readPalettes(css: string = readFileSync(STYLES_CSS_URL, 'utf8'))
     for (const theme of COLOR_THEMES) {
         const own = rulesOf(source, `[data-theme='${theme}']`)
         if (!own['--accent-color']) throw new Error(`styles.css: no palette for "${theme}"`)
+        // feat-306: without its own dark rule a palette would keep the light accent in dark mode.
+        const ownDark = rulesOf(source, `.dark-theme[data-theme='${theme}']`)
+        if (!ownDark['--accent-color'])
+            throw new Error(`styles.css: no dark palette for "${theme}"`)
         light[theme] = resolveAliases({ ...root, ...own })
-        darkPalettes[theme] = resolveAliases({
-            ...root,
-            ...own,
-            ...dark,
-            ...rulesOf(source, `.dark-theme[data-theme='${theme}']`),
-        })
+        darkPalettes[theme] = resolveAliases({ ...root, ...own, ...dark, ...ownDark })
     }
     return { light, dark: darkPalettes }
 }

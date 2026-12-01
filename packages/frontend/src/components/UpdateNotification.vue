@@ -68,7 +68,7 @@ const emit = defineEmits<(e: 'refresh' | 'dismiss') => void>()
 
 .btn-primary {
     background: var(--primary-color);
-    color: white;
+    color: var(--on-accent);
     border: none;
 }
 

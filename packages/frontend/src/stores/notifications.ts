@@ -20,6 +20,11 @@ import { useUserStore } from '@/stores/user'
 export const NOTIFICATIONS_REFRESH_COALESCE_MS = 300
 /** The first page of the history page. */
 export const NOTIFICATIONS_FIRST_PAGE = 20
+/**
+ * How many pages after the first a read again fetches to close a gap above the loaded list (new
+ * ones arrived while the history was left); beyond that the list is replaced.
+ */
+export const NOTIFICATIONS_GAP_PAGES = 5
 /** The latest notifications the bell panel shows. */
 export const NOTIFICATIONS_PANEL_SIZE = 10
 
@@ -38,25 +43,40 @@ const maxId = (items: readonly NotificationItem[]): string | null => {
     return best === null ? null : String(best)
 }
 
+interface Head {
+    items: readonly NotificationItem[]
+    next: EntityId | null
+}
+
+/**
+ * Whether the pages read from the top reach the loaded list: their oldest is at or below its
+ * newest, so nothing lies between them. An empty list is never reached.
+ */
+const reaches = (loadedItems: readonly NotificationItem[], head: Head): boolean => {
+    const top = maxId(loadedItems)
+    if (top === null) return false
+    return head.items.some((item) => BigInt(item.id) <= BigInt(top))
+}
+
 /**
  * feat-293 (Р1): the first page read again over a list already loaded. The new ones go on top,
  * the known ones take their new state, and the loaded tail below the range the first page covers
  * stays with its cursor, so a page returned to keeps its position. Within that range the first
  * page is the truth: a loaded item it no longer has (deleted, or read while only the unread are
  * listed) is dropped; so is a read one of the tail when only the unread are listed. A first page
- * that is the whole list (no `next`), or that shares nothing with the list (a gap, or the list is
- * empty), cannot be joined: null, the caller replaces the list.
+ * that is the whole list (no `next`), or that does not reach the list (a gap, or the list is
+ * empty), cannot be joined: null, the caller replaces the list. The head may be several pages: the
+ * first one and those read after it to close a gap (second review of feat-306).
  */
 const mergeHead = (
     loadedItems: readonly NotificationItem[],
-    firstPage: { items: readonly NotificationItem[]; next: EntityId | null },
+    firstPage: Head,
     unreadOnly: boolean,
 ): NotificationItem[] | null => {
     if (firstPage.next === null) return null
-    const known = new Set(loadedItems.map((item) => item.id))
-    if (!firstPage.items.some((item) => known.has(item.id))) return null
+    if (!reaches(loadedItems, firstPage)) return null
     // Ids grow with time and a page is newest first, so the range is everything from its oldest.
-    // Not empty: it shares an id with the list.
+    // Not empty: it reaches the list.
     const floor = firstPage.items
         .map((item) => BigInt(item.id))
         .reduce((low, id) => (id < low ? id : low))
@@ -109,6 +129,38 @@ export const useNotificationsStore = defineStore('notifications', () => {
         if (fresh(mine)) unreadCount.value = value
     }
 
+    /**
+     * The first page does not reach the loaded list: a full page of new ones (or more) arrived
+     * while the history was left. The pages after it are read until one reaches the list, there
+     * are no more, or NOTIFICATIONS_GAP_PAGES were read (spec US 6: the tail and the position in
+     * it stay). Null when the read is dropped meanwhile (another account, a newer list) or fails.
+     */
+    const closeGap = async (
+        mine: { generation: number; seq: number },
+        firstPage: Head,
+    ): Promise<Head | null> => {
+        let head: Head = firstPage
+        for (let page = 0; page < NOTIFICATIONS_GAP_PAGES; page++) {
+            if (head.next === null || reaches(items.value, head)) break
+            const { data, error } = await notificationsApi.list({
+                unread: unreadOnly.value,
+                before: head.next,
+                limit: NOTIFICATIONS_FIRST_PAGE,
+            })
+            if (mine.generation !== generation || mine.seq <= pageSeq) return null
+            if (error !== null || data?.status !== 'success') {
+                loadFailed.value = true
+                return null
+            }
+            const seen = new Set(head.items.map((item) => item.id))
+            head = {
+                items: [...head.items, ...data.items.filter((item) => !seen.has(item.id))],
+                next: data.next,
+            }
+        }
+        return head
+    }
+
     const readPage = async (): Promise<void> => {
         const mine = ticket()
         const { data, error } = await notificationsApi.list({
@@ -122,13 +174,24 @@ export const useNotificationsStore = defineStore('notifications', () => {
         }
         applyCount(mine, data.unreadCount)
         if (mine.seq <= pageSeq) return
+        const head = loaded.value ? await closeGap(mine, data) : data
+        if (head === null) return
         pageSeq = mine.seq
-        const merged = loaded.value ? mergeHead(items.value, data, unreadOnly.value) : null
+        const merged = loaded.value ? mergeHead(items.value, head, unreadOnly.value) : null
         if (merged === null) {
-            items.value = data.items
-            next.value = data.next
+            items.value = [...head.items]
+            next.value = head.next
         } else {
             items.value = merged
+            // feat-306: the first page may reach below the old cursor (in "unread only" the read
+            // ones left the top); then nothing of the tail is kept and the cursor follows it.
+            if (
+                next.value !== null &&
+                head.next !== null &&
+                BigInt(next.value) > BigInt(head.next)
+            ) {
+                next.value = head.next
+            }
         }
         loaded.value = true
         loadFailed.value = false

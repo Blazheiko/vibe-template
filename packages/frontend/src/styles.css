@@ -90,9 +90,13 @@
     --success-bg: rgba(46, 125, 82, 0.1);
     --warning-color: #b06a10;
     --warning-bg: rgba(176, 106, 16, 0.1);
+    /* feat-306: a warning as text; --warning-color is 4.27:1 on white. */
+    --warning-text: #945a0c;
     --danger-color: #b83232;
+    --danger-hover: #9a2828;
     --danger-bg: rgba(184, 50, 50, 0.1);
-    --danger-text: #b83232;
+    /* Error text: also on its --danger-bg box over a tinted page (src/__tests__/contrast.spec.ts). */
+    --danger-text: #ab2d2d;
     --info-color: #2a6a9e;
     --info-bg: rgba(42, 106, 158, 0.1);
 
@@ -162,8 +166,9 @@
     --glass-border: rgba(255, 255, 255, 0.3);
 }
 
-/* feat-295 (Р4): one header height; a phone gets a little less. */
-@media (max-width: 768px) {
+/* feat-295 (Р4): one header height; a phone gets a little less. feat-306: a phone is below
+   768px everywhere (max-width: 767.98px; min-width: 768px for the wider layouts). */
+@media (max-width: 767.98px) {
     :root {
         --header-height: 52px;
     }
@@ -196,6 +201,9 @@
     --accent-light: rgba(74, 121, 160, 0.1);
     --accent-medium: rgba(74, 121, 160, 0.22);
     --surface-0: #edf1f7;
+    /* feat-306: --accent-hover is 4.26:1 on its --accent-light hover over the page; this one
+       reaches 4.5. --accent-hover itself stays: the icons, the splash and the landing use it. */
+    --accent-text: #39678e;
 }
 
 /* Mint Tea — тёмно-зелёный шалфей */
@@ -228,7 +236,8 @@
 /* Sunset Glow — терракота / жжёная умбра */
 [data-theme='sunset'] {
     --accent-color: #ac6238;
-    --accent-hover: #a55a2e;
+    /* feat-306: darker, so it reaches 4.5:1 as --accent-text on the --accent-light hover. */
+    --accent-hover: #98532a;
     --accent-light: rgba(172, 98, 56, 0.1);
     --accent-medium: rgba(172, 98, 56, 0.22);
     --surface-0: #faf1eb;
@@ -257,9 +266,12 @@
     --border-color: #2c3444;
     /* Dark accents are light, so text on them is dark (as the landing's --color-on-primary). */
     --on-accent: #0d1620;
-    --accent-text: var(--accent-color);
+    /* feat-306: the lighter --accent-hover, so accent text stays 4.5:1 on the --accent-light
+       hover and current-item fill (--accent-color there was 3.8–4.4:1). */
+    --accent-text: var(--accent-hover);
     /* Error text: the light #b83232 is unreadable on the dark surfaces. */
     --danger-text: #ff8a8a;
+    --warning-text: #e0a24a;
     --card-border: rgba(255, 255, 255, 0.07);
     --glass-bg: rgba(30, 41, 59, 0.8);
     --glass-border: rgba(255, 255, 255, 0.1);
@@ -318,8 +330,7 @@
    ═══════════════════════════════════════ */
 
 body,
-.messages,
-.modal {
+.messages {
     transition:
         background-color 0.25s ease,
         color 0.25s ease,
@@ -371,7 +382,7 @@ body {
 }
 
 a {
-    color: var(--primary-color);
+    color: var(--accent-text);
     text-decoration: none;
 }
 
@@ -393,16 +404,18 @@ svg {
 
 button,
 textarea,
-input {
+input,
+select {
     font-family: inherit;
 }
 
 textarea,
-input {
+input,
+select {
     font-size: inherit;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
     body {
         font-size: 0.9375rem;
     }
@@ -450,131 +463,9 @@ input {
 
 .message.sent {
     background-color: var(--primary-color);
-    color: white;
+    color: var(--on-accent);
     align-self: flex-end;
     border-bottom-right-radius: 4px;
-}
-
-/* ═══════════════════════════════════════
-   Modal
-   ═══════════════════════════════════════ */
-
-.modal-overlay {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.3);
-    z-index: 100;
-    justify-content: center;
-    align-items: center;
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
-    transition:
-        backdrop-filter 0.3s ease,
-        background-color 0.3s ease;
-}
-
-.modal-overlay.show {
-    display: flex;
-    animation: modalFadeIn 0.3s ease;
-}
-
-@keyframes modalFadeIn {
-    from {
-        opacity: 0;
-        backdrop-filter: blur(0px);
-        -webkit-backdrop-filter: blur(0px);
-    }
-    to {
-        opacity: 1;
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
-    }
-}
-
-.modal {
-    transform: scale(0.95);
-    opacity: 0;
-    transition:
-        transform 0.3s ease,
-        opacity 0.3s ease;
-    background-color: var(--surface-color);
-    padding: 30px;
-    border-radius: var(--radius-md);
-    width: 100%;
-    max-width: 400px;
-    position: relative;
-}
-
-.modal h2 {
-    margin-bottom: 20px;
-    color: var(--accent-color);
-}
-
-.modal-overlay.show .modal {
-    transform: scale(1);
-    opacity: 1;
-}
-
-/* ═══════════════════════════════════════
-   Forms
-   ═══════════════════════════════════════ */
-
-.form-group {
-    margin-bottom: 15px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 5px;
-    color: var(--text-color);
-}
-
-.form-group input {
-    width: 100%;
-    padding: 10px;
-    border: 2px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    outline: none;
-    background-color: var(--surface-color);
-    color: var(--text-color);
-}
-
-.form-group input:focus {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 3px var(--accent-light);
-}
-
-.auth-button {
-    width: 100%;
-    padding: 12px;
-    background-color: var(--accent-color);
-    color: var(--on-accent);
-    border: none;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    font-size: var(--font-size-md);
-}
-
-.auth-button:hover {
-    background-color: var(--accent-hover);
-}
-
-/* ═══════════════════════════════════════
-   Typing Indicator
-   ═══════════════════════════════════════ */
-
-.typing-indicator {
-    padding: 10px 20px;
-    color: var(--text-secondary);
-    font-size: var(--font-size-base);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    border-top: 1px solid var(--border-color);
 }
 
 /* ═══════════════════════════════════════
@@ -629,13 +520,16 @@ button {
 }
 
 button:active {
-    transform: scale(0.97);
     opacity: 0.9;
 }
 
-.auth-button:active {
-    background-color: var(--accent-hover);
-    transform: scale(0.98);
+/* feat-306: the press "squeeze" is motion, so it only exists when the system does not ask for
+   less (a `transform: none` under `reduce` would lose to this later rule of the same
+   specificity). */
+@media (prefers-reduced-motion: no-preference) {
+    button:active {
+        transform: scale(0.97);
+    }
 }
 
 /* ═══════════════════════════════════════

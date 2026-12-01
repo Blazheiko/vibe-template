@@ -1,11 +1,20 @@
 import { defineStore } from 'pinia'
 import { toIsoDateTime } from 'shared/brand'
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
 import { supportApi } from '@/utils/api'
 import type { SupportChatMessage } from '@/utils/api'
 import { createResource, isAbortError } from '@/utils/resource-state'
 
 export type { SupportChatMessage }
+
+/** Where the send of a message added here is (feat-306, second review). */
+export type LocalDeliveryState = 'queued' | 'sending' | 'accepted' | 'unconfirmed'
+
+interface LocalSend {
+    /** Settles when the send handed over is answered; null while none is on its way. */
+    settled: Promise<void> | null
+    settle: () => void
+}
 
 export const useSupportStore = defineStore('support', () => {
     const messages = ref<SupportChatMessage[]>([])
@@ -22,6 +31,17 @@ export const useSupportStore = defineStore('support', () => {
     // is not one (two messages within a millisecond), and the id is what takes one back.
     let localMessageCounter = 0
     const nextLocalId = (): string => `local-${String(++localMessageCounter)}`
+    // feat-306: the user's messages added here and not yet seen in a history read, by local id.
+    // A message is `queued` until it is handed to the WebSocket, `sending` until that send is
+    // answered, then `accepted` (the server answered `ok` and stores it in the background) or
+    // `unconfirmed` when no answer came (it may be stored, or stored a moment later). A history read replaces the list: it waits for the `sending` ones only (the server
+    // has them then, or never will), and keeps the others after the server list until the history
+    // has their `clientMessageId`. A send waits for the read in flight before it is handed over,
+    // and a read never waits for a message not handed over: no cycle (second review).
+    const delivery = reactive(new Map<string, LocalDeliveryState>())
+    const localSends = new Map<string, LocalSend>()
+    // The history read in flight, if any.
+    let historyLoad: Promise<void> | null = null
 
     function markHistoryLoaded(): void {
         historyResource.state.isLoaded = true
@@ -30,9 +50,25 @@ export const useSupportStore = defineStore('support', () => {
     }
 
     async function runHistoryLoad(force: boolean): Promise<void> {
+        const load = readHistory(force)
+        historyLoad = load
+        try {
+            await load
+        } finally {
+            if (historyLoad === load) historyLoad = null
+        }
+    }
+
+    async function readHistory(force: boolean): Promise<void> {
         try {
             isLoadingHistory.value = true
             error.value = null
+            // Only the sends on their way: a queued one waits for this read, not the reverse.
+            await Promise.all(
+                [...localSends.values()].flatMap((send) =>
+                    send.settled === null ? [] : [send.settled],
+                ),
+            )
             await historyResource.ensureLoaded(
                 async ({ signal, isAborted }) => {
                     const history = await supportApi.getChatHistory({ signal })
@@ -41,7 +77,7 @@ export const useSupportStore = defineStore('support', () => {
                     }
                     // A failed read is not an empty conversation: keep what is shown.
                     if (history === null) throw new Error('Failed to load history')
-                    messages.value = history.messages
+                    messages.value = [...history.messages, ...keptLocal(history.messages)]
                     hasMoreHistory.value = history.hasMore
                 },
                 { force },
@@ -57,6 +93,46 @@ export const useSupportStore = defineStore('support', () => {
         } finally {
             isLoadingHistory.value = false
         }
+    }
+
+    /**
+     * The local messages a history read keeps: those it does not have under their client id.
+     * One it has is stored: it is shown as the server's, and no longer tracked here.
+     */
+    function keptLocal(history: readonly SupportChatMessage[]): SupportChatMessage[] {
+        const stored = new Set(
+            history.map((m) => m.clientMessageId).filter((id) => id !== undefined),
+        )
+        return messages.value.filter((m) => {
+            if (!localSends.has(m.id)) return false
+            if (m.clientMessageId === undefined || !stored.has(m.clientMessageId)) return true
+            forget(m.id)
+            return false
+        })
+    }
+
+    /** Resolves when no history read is in flight (at once when none is). */
+    async function whenHistoryLoaded(): Promise<void> {
+        while (historyLoad !== null) await historyLoad
+    }
+
+    /**
+     * Hands a local message to the transport: after the read in flight (it might or might not
+     * have the message otherwise), and in the same turn as the check, so no read starts between.
+     * From here on a history read waits until `settleMessage` or `markUnconfirmed`. False when the
+     * message is no longer tracked (discarded, or the conversation was cleared meanwhile).
+     */
+    async function handOver(id: string): Promise<boolean> {
+        await whenHistoryLoaded()
+        const send = localSends.get(id)
+        if (send === undefined) return false
+        let settle!: () => void
+        send.settled = new Promise<void>((resolve) => {
+            settle = resolve
+        })
+        send.settle = settle
+        delivery.set(id, 'sending')
+        return true
     }
 
     async function loadHistory(): Promise<void> {
@@ -146,27 +222,79 @@ export const useSupportStore = defineStore('support', () => {
         historyResource.markStale()
     }
 
-    /** Adds the message optimistically; the returned id takes it back (`removeMessage`). */
-    function addUserMessage(text: string): string {
+    /**
+     * Adds the message optimistically (`queued`); the returned id hands it over (`handOver`),
+     * takes it back (`removeMessage`), or tells how its send ended (`settleMessage`,
+     * `markUnconfirmed`). Until the history has it under `clientMessageId`, a read keeps it.
+     */
+    function addUserMessage(text: string, clientMessageId?: string): string {
         const id = nextLocalId()
+        localSends.set(id, { settled: null, settle: () => undefined })
+        delivery.set(id, 'queued')
         messages.value.push({
             id,
             role: 'user',
             content: text,
             screenshots: null,
             createdAt: toIsoDateTime(new Date()),
+            ...(clientMessageId === undefined ? {} : { clientMessageId }),
         })
         return id
     }
 
+    /** Stops tracking a local message; a read waiting for its send goes on. */
+    function forget(id: string): void {
+        const send = localSends.get(id)
+        if (send === undefined) return
+        send.settle()
+        localSends.delete(id)
+        delivery.delete(id)
+    }
+
     /**
-     * Takes back the message added optimistically when the server refused it, so the
-     * conversation does not show a message that was never accepted. By id, not by position:
-     * the greeting may have completed after it and before the refusal arrived.
+     * Takes back a message added here: the server refused it, or the user discarded one whose
+     * delivery was not confirmed. By id, not by position: the greeting may have completed after
+     * it and before the refusal arrived.
      */
     function removeMessage(id: string): void {
+        forget(id)
         const index = messages.value.findIndex((m) => m.id === id)
         if (index !== -1) messages.value.splice(index, 1)
+    }
+
+    /** Ends the send of a message handed over; a read keeps it until it has its client id. */
+    function endSend(id: string, state: 'accepted' | 'unconfirmed'): void {
+        const send = localSends.get(id)
+        if (send === undefined) return
+        send.settle()
+        send.settled = null
+        delivery.set(id, state)
+    }
+
+    /**
+     * The server accepted the message (`ok`). It stores it in the background after answering,
+     * so a read in that window may not have it yet: the message stays until a read has it.
+     */
+    function settleMessage(id: string): void {
+        endSend(id, 'accepted')
+    }
+
+    /**
+     * The send got no answer (a timeout, a dropped connection): the message may be stored, or
+     * be stored a moment later. A read no longer waits for it, and keeps it until it has it.
+     */
+    function markUnconfirmed(id: string): void {
+        endSend(id, 'unconfirmed')
+    }
+
+    /** Whether the message was added here and has not been seen in the history yet. */
+    function isUnsent(id: string): boolean {
+        return localSends.has(id)
+    }
+
+    /** Where the send of a message added here is; undefined for a stored message. */
+    function deliveryOf(id: string): LocalDeliveryState | undefined {
+        return delivery.get(id)
     }
 
     function setLoading(val: boolean): void {
@@ -186,6 +314,7 @@ export const useSupportStore = defineStore('support', () => {
         streamingContent.value = ''
         isStreaming.value = false
         error.value = null
+        for (const id of [...localSends.keys()]) forget(id)
         historyResource.reset()
     }
 
@@ -200,6 +329,7 @@ export const useSupportStore = defineStore('support', () => {
         error,
         historyResource: historyResource.state,
         loadHistory,
+        whenHistoryLoaded,
         ensureSupportHistoryLoaded,
         loadEarlier,
         clearHistory,
@@ -207,7 +337,12 @@ export const useSupportStore = defineStore('support', () => {
         completeStreaming,
         abandonStreaming,
         addUserMessage,
+        handOver,
         removeMessage,
+        settleMessage,
+        markUnconfirmed,
+        isUnsent,
+        deliveryOf,
         setLoading,
         setError,
         reset,

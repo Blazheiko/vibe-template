@@ -393,7 +393,7 @@ async function handleSave(): Promise<void> {
     cursor: not-allowed;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
     .avatar-editor-modal {
         width: 95%;
         max-height: 95vh;

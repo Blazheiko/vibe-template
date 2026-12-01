@@ -21,6 +21,7 @@ describe('headerModel (Р4)', () => {
     it('app: whoever is signed in, on any page outside the admin area, public pages included', () => {
         expect(headerModel(page)).toEqual({
             variant: 'app',
+            home: '/dashboard',
             back: true,
             nav: true,
             bell: true,
@@ -33,6 +34,7 @@ describe('headerModel (Р4)', () => {
     it('admin: /admin/* for whoever is signed in; it leaves the admin area instead of Back', () => {
         expect(headerModel({ ...page, admin: true })).toEqual({
             variant: 'admin',
+            home: '/dashboard',
             back: false,
             nav: true,
             bell: true,
@@ -45,6 +47,7 @@ describe('headerModel (Р4)', () => {
     it('public: an anonymous visitor gets Back or Home only', () => {
         expect(headerModel({ ...page, signedIn: false })).toEqual({
             variant: 'public',
+            home: '/',
             back: true,
             nav: false,
             bell: false,
@@ -55,10 +58,13 @@ describe('headerModel (Р4)', () => {
         expect(headerModel({ ...page, signedIn: false, admin: true })?.variant).toBe('public')
     })
 
+    // feat-306 (US 25): every protected page sends a recovery session to the account page, so the
+    // logo leads there and there is no Back (to the dashboard it would come back where it was).
     it('a recovery session: app without the navigation, the bell and the connection status', () => {
         expect(headerModel({ ...page, recovery: true })).toEqual({
             variant: 'app',
-            back: true,
+            home: '/account',
+            back: false,
             nav: false,
             bell: false,
             connection: false,

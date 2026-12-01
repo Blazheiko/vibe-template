@@ -190,7 +190,9 @@ async function handleForgotPhoneReset(): Promise<void> {
 <template>
     <template v-if="step === 'email'">
         <p class="auth-description">{{ t('auth.resetPasswordDescription') }}</p>
-        <div v-if="forgotError" class="error-message form-error">{{ forgotError }}</div>
+        <div v-if="forgotError" class="error-message form-error" role="alert">
+            {{ forgotError }}
+        </div>
         <div class="form-group">
             <label for="forgot-identifier">
                 {{ phoneAuthEnabled ? t('auth.identifier') : t('auth.email') }}
@@ -204,8 +206,9 @@ async function handleForgotPhoneReset(): Promise<void> {
                 "
                 autocomplete="username"
                 :invalid="Boolean(forgotIdentifierError)"
+                :aria-describedby="forgotIdentifierError ? 'forgot-identifier-error' : undefined"
             />
-            <div v-if="forgotIdentifierError" class="error-message">
+            <div v-if="forgotIdentifierError" id="forgot-identifier-error" class="error-message">
                 {{ forgotIdentifierError }}
             </div>
         </div>
@@ -224,7 +227,9 @@ async function handleForgotPhoneReset(): Promise<void> {
         <p class="auth-description">
             {{ t('auth.phoneRecoveryDescription') }}
         </p>
-        <div v-if="forgotError" class="error-message form-error">{{ forgotError }}</div>
+        <div v-if="forgotError" class="error-message form-error" role="alert">
+            {{ forgotError }}
+        </div>
         <div class="form-group">
             <label for="forgot-phone-code">{{ t('auth.verificationCode') }}</label>
             <UiInput
@@ -233,8 +238,9 @@ async function handleForgotPhoneReset(): Promise<void> {
                 type="text"
                 :placeholder="t('auth.verificationCodePlaceholder')"
                 :invalid="Boolean(forgotPhoneCodeError)"
+                :aria-describedby="forgotPhoneCodeError ? 'forgot-phone-code-error' : undefined"
             />
-            <div v-if="forgotPhoneCodeError" class="error-message">
+            <div v-if="forgotPhoneCodeError" id="forgot-phone-code-error" class="error-message">
                 {{ forgotPhoneCodeError }}
             </div>
         </div>
@@ -247,8 +253,15 @@ async function handleForgotPhoneReset(): Promise<void> {
                 :placeholder="t('auth.passwordPlaceholder')"
                 autocomplete="new-password"
                 :invalid="Boolean(forgotPhonePasswordError)"
+                :aria-describedby="
+                    forgotPhonePasswordError ? 'forgot-phone-password-error' : undefined
+                "
             />
-            <div v-if="forgotPhonePasswordError" class="error-message">
+            <div
+                v-if="forgotPhonePasswordError"
+                id="forgot-phone-password-error"
+                class="error-message"
+            >
                 {{ forgotPhonePasswordError }}
             </div>
         </div>
@@ -261,8 +274,17 @@ async function handleForgotPhoneReset(): Promise<void> {
                 :placeholder="t('auth.passwordPlaceholder')"
                 autocomplete="new-password"
                 :invalid="Boolean(forgotPhonePasswordConfirmError)"
+                :aria-describedby="
+                    forgotPhonePasswordConfirmError
+                        ? 'forgot-phone-password-confirm-error'
+                        : undefined
+                "
             />
-            <div v-if="forgotPhonePasswordConfirmError" class="error-message">
+            <div
+                v-if="forgotPhonePasswordConfirmError"
+                id="forgot-phone-password-confirm-error"
+                class="error-message"
+            >
                 {{ forgotPhonePasswordConfirmError }}
             </div>
         </div>

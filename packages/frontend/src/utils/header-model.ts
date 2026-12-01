@@ -3,12 +3,17 @@
  * - `admin`: `/admin/*` — the "Admin Panel" title and the way out of the admin area;
  * - `app`: whoever is signed in, on every other page, public ones included;
  * - `public`: an anonymous visitor — the logo and Back (or Home), nothing else.
- * A recovery session gets `app` without the navigation, the bell and the connection status.
+ * A recovery session gets `app` without the navigation, the bell and the connection status; its
+ * logo leads to the account page, the only one it may open, and it has no Back (feat-306).
  */
+import { signedInHome } from '@/utils/navigation-target'
+
 export type HeaderVariant = 'admin' | 'app' | 'public'
 
 export interface HeaderModel {
     readonly variant: HeaderVariant
+    /** Where the logo leads. */
+    readonly home: string
     readonly back: boolean
     /** The Support link: a recovery session may open only its account page. */
     readonly nav: boolean
@@ -41,6 +46,7 @@ export function headerModel({
     if (!signedIn) {
         return {
             variant: 'public',
+            home: '/',
             back: true,
             nav: false,
             bell: false,
@@ -52,7 +58,8 @@ export function headerModel({
     const live = !recovery
     return {
         variant: admin ? 'admin' : 'app',
-        back: !admin && !dashboard,
+        home: signedInHome(recovery),
+        back: live && !admin && !dashboard,
         nav: live,
         bell: live,
         connection: live,

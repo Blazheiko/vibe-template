@@ -8,7 +8,9 @@ import { withReauth } from '@/composables/useReauth'
 import { passkeyApi } from '@/utils/api'
 import { useEventBus } from '@/utils/event-bus'
 import { getErrorReason } from '@/utils/response-normalizer'
+import UiButton from '@/components/ui/UiButton.vue'
 import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 
 // feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р12, Р15): the passkeys of the account in the
 // sign-in security section. Adding and removing go through the step-up dialog; a first passkey
@@ -183,22 +185,22 @@ defineExpose({ load })
         <ul v-if="passkeys.length > 0" class="passkey-list">
             <li v-for="key in passkeys" :key="key.id" data-testid="passkey-item">
                 <template v-if="renaming?.id === key.id">
-                    <input
+                    <UiInput
                         v-model="renaming.name"
+                        class="passkey-name-input"
                         maxlength="64"
                         :aria-label="t('account.passkeys.name')"
                         data-testid="passkey-name-input"
                         @keydown.enter.prevent="saveName"
                     />
-                    <button
-                        class="secondary-button"
-                        type="button"
+                    <UiButton
+                        size="sm"
                         :disabled="busy"
                         data-testid="passkey-save"
                         @click="saveName"
                     >
                         {{ t('account.passkeys.save') }}
-                    </button>
+                    </UiButton>
                 </template>
                 <template v-else>
                     <span class="passkey-name" data-testid="passkey-name">{{ key.name }}</span>
@@ -213,52 +215,47 @@ defineExpose({ load })
                             >· {{ t('account.passkeys.synced') }}</template
                         >
                     </span>
-                    <button
+                    <UiButton
                         v-if="!props.inRecovery"
-                        class="secondary-button"
-                        type="button"
+                        size="sm"
                         :disabled="busy"
                         data-testid="passkey-rename"
                         @click="renaming = { id: key.id, name: key.name }"
                     >
                         {{ t('account.passkeys.rename') }}
-                    </button>
-                    <button
+                    </UiButton>
+                    <UiButton
                         v-if="!props.inRecovery || props.recoveryReplaced"
-                        class="danger-button"
-                        type="button"
+                        variant="danger"
+                        size="sm"
                         :disabled="busy"
                         data-testid="passkey-remove"
                         @click="removing = key"
                     >
                         {{ t('account.passkeys.remove') }}
-                    </button>
+                    </UiButton>
                 </template>
             </li>
         </ul>
         <p v-else class="form-message" data-testid="passkeys-empty">
             {{ t('account.passkeys.empty') }}
         </p>
-        <button
+        <UiButton
             v-if="supported && pendingRegistration !== null"
-            class="secondary-button"
-            type="button"
             :disabled="busy"
             data-testid="passkey-retry"
             @click="retryRegistration"
         >
             {{ t('account.passkeys.retry') }}
-        </button>
-        <button
+        </UiButton>
+        <UiButton
             v-else-if="supported"
-            class="secondary-button"
-            type="button"
             :disabled="busy || (!props.canAdd && passkeys.length === 0)"
             data-testid="passkey-add"
             @click="add"
         >
             {{ t('account.passkeys.add') }}
-        </button>
+        </UiButton>
         <p v-if="!supported" class="form-message" data-testid="passkeys-unsupported">
             {{ t('account.passkeys.unsupported') }}
         </p>
@@ -278,32 +275,43 @@ defineExpose({ load })
     </div>
 </template>
 
+<style scoped src="./account-sections.css"></style>
 <style scoped>
 .passkeys {
-    margin: 16px 0;
+    margin: var(--space-4) 0;
+}
+
+.passkeys h3 {
+    margin-bottom: var(--space-2);
+    font-size: var(--font-size-md);
 }
 
 .passkey-list {
     list-style: none;
+    margin: var(--space-3) 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .passkey-list li {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
 }
 
 .passkey-name {
-    font-weight: 600;
+    font-weight: var(--font-weight-semibold);
 }
 
 .passkey-meta {
     color: var(--text-secondary);
-    font-size: 0.9em;
+    font-size: var(--font-size-sm);
+}
+
+.passkey-name-input {
+    flex: 1 1 12rem;
 }
 </style>

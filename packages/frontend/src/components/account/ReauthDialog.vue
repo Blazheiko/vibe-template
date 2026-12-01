@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { usePasskey } from '@/composables/usePasskeys'
 import { reauthState, type ReauthProof } from '@/composables/useReauth'
@@ -106,22 +108,23 @@ async function submit(): Promise<void> {
             <p>{{ t('account.reauth.text') }}</p>
 
             <div v-if="usable.length > 1" class="reauth-switch" role="tablist">
-                <button
+                <UiButton
                     v-for="option in usable"
                     :key="option"
-                    type="button"
+                    size="sm"
+                    :variant="proof === option ? 'primary' : 'secondary'"
                     role="tab"
                     :aria-selected="proof === option"
                     :data-testid="`reauth-proof-${option}`"
                     @click="proof = option"
                 >
                     {{ t(`account.reauth.proof.${option}`) }}
-                </button>
+                </UiButton>
             </div>
 
             <label v-if="proof === 'password'" class="reauth-field">
                 <span>{{ t('account.reauth.password') }}</span>
-                <input
+                <UiInput
                     v-model="password"
                     type="password"
                     autocomplete="current-password"
@@ -132,7 +135,7 @@ async function submit(): Promise<void> {
             </label>
             <label v-else-if="proof === 'totp'" class="reauth-field">
                 <span>{{ t('account.reauth.code') }}</span>
-                <input
+                <UiInput
                     v-model="code"
                     inputmode="numeric"
                     autocomplete="one-time-code"
@@ -151,17 +154,17 @@ async function submit(): Promise<void> {
                 {{ error }}
             </p>
             <div class="reauth-actions">
-                <button class="secondary-button" type="button" @click="cancel">
+                <UiButton @click="cancel">
                     {{ t('account.reauth.cancel') }}
-                </button>
-                <button
-                    class="primary-button"
+                </UiButton>
+                <UiButton
+                    variant="primary"
                     type="submit"
                     :disabled="busy || proof === null"
                     data-testid="reauth-submit"
                 >
                     {{ t('account.reauth.submit') }}
-                </button>
+                </UiButton>
             </div>
         </form>
     </UiModal>
@@ -179,15 +182,16 @@ async function submit(): Promise<void> {
     gap: 8px;
 }
 
-.reauth-switch button[aria-selected='true'] {
-    font-weight: 600;
-    text-decoration: underline;
-}
-
 .reauth-field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-2);
+}
+
+.reauth-field > span {
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
 }
 
 .reauth-hint {
@@ -196,7 +200,7 @@ async function submit(): Promise<void> {
 }
 
 .reauth-error {
-    color: var(--danger-color, #d33);
+    color: var(--danger-text);
     margin: 0;
 }
 

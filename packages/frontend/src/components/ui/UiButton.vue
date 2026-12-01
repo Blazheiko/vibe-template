@@ -88,6 +88,12 @@ withDefaults(
     border-color: var(--danger-color);
 }
 
+/* feat-306: the danger button answers the pointer as the primary one does. */
+.ui-button--danger:hover:not(:disabled) {
+    background: var(--danger-hover);
+    border-color: var(--danger-hover);
+}
+
 .ui-button--ghost {
     background: transparent;
     color: var(--accent-text);

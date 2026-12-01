@@ -289,14 +289,14 @@ test.describe('forgot password by phone', () => {
                 getComputedStyle: (node: unknown) => { color: string; backgroundColor: string }
             }
             const probe = browser.document.createElement('span')
-            probe.style.color = 'var(--accent-hover)'
+            probe.style.color = 'var(--accent-text)'
             browser.document.body.append(probe)
-            const accentHover = browser.getComputedStyle(probe).color
+            const accentText = browser.getComputedStyle(probe).color
             probe.remove()
             const style = browser.getComputedStyle(button)
-            return { color: style.color, background: style.backgroundColor, accentHover }
+            return { color: style.color, background: style.backgroundColor, accentText }
         })
-        expect(look.color).toBe(look.accentHover)
+        expect(look.color).toBe(look.accentText)
         expect(look.background).toBe('rgba(0, 0, 0, 0)')
     })
 })

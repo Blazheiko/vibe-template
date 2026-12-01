@@ -48,6 +48,8 @@ export interface SupportChatHistoryItem {
     content: string
     screenshots: string[] | null
     createdAt: IsoDateTime
+    /** The id the client gave the message (feat-306): how it knows its pending one is stored. */
+    clientMessageId?: string
 }
 
 // The UI locale the client sent, mapped to an app locale; otherwise the configured
@@ -292,6 +294,9 @@ export const supportService = {
                 content: m.content,
                 screenshots: (m.screenshots as string[] | null) ?? null,
                 createdAt: toIsoDateTime(m.createdAt),
+                ...(typeof m.clientMessageId === 'string'
+                    ? { clientMessageId: m.clientMessageId }
+                    : {}),
             })),
         })
     },

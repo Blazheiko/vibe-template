@@ -188,7 +188,7 @@ async function handlePhoneComplete(): Promise<void> {
 <template>
     <template v-if="step === 'start'">
         <p class="auth-description">{{ t('auth.phoneRegisterStartDescription') }}</p>
-        <div v-if="registerError" class="error-message form-error">
+        <div v-if="registerError" class="error-message form-error" role="alert">
             {{ registerError }}
         </div>
         <div class="form-group">
@@ -200,8 +200,9 @@ async function handlePhoneComplete(): Promise<void> {
                 :placeholder="t('auth.phonePlaceholder')"
                 autocomplete="tel"
                 :invalid="Boolean(registerPhoneError)"
+                :aria-describedby="registerPhoneError ? 'register-phone-error' : undefined"
             />
-            <div v-if="registerPhoneError" class="error-message">
+            <div v-if="registerPhoneError" id="register-phone-error" class="error-message">
                 {{ registerPhoneError }}
             </div>
         </div>
@@ -227,7 +228,7 @@ async function handlePhoneComplete(): Promise<void> {
 
     <template v-else-if="step === 'confirm'">
         <p class="auth-description">{{ t('auth.phoneRegisterConfirmDescription') }}</p>
-        <div v-if="registerError" class="error-message form-error">
+        <div v-if="registerError" class="error-message form-error" role="alert">
             {{ registerError }}
         </div>
         <div class="callout callout--info">
@@ -245,8 +246,9 @@ async function handlePhoneComplete(): Promise<void> {
                 inputmode="numeric"
                 :placeholder="t('auth.verificationCodePlaceholder')"
                 :invalid="Boolean(registerCodeError)"
+                :aria-describedby="registerCodeError ? 'register-phone-code-error' : undefined"
             />
-            <div v-if="registerCodeError" class="error-message">
+            <div v-if="registerCodeError" id="register-phone-code-error" class="error-message">
                 {{ registerCodeError }}
             </div>
         </div>
@@ -264,7 +266,7 @@ async function handlePhoneComplete(): Promise<void> {
 
     <template v-else>
         <p class="auth-description">{{ t('auth.phoneRegisterCompleteDescription') }}</p>
-        <div v-if="registerError" class="error-message form-error">
+        <div v-if="registerError" class="error-message form-error" role="alert">
             {{ registerError }}
         </div>
         <div class="form-group">
@@ -276,8 +278,9 @@ async function handlePhoneComplete(): Promise<void> {
                 :placeholder="t('auth.namePlaceholder')"
                 autocomplete="name"
                 :invalid="Boolean(registerNameError)"
+                :aria-describedby="registerNameError ? 'register-phone-name-error' : undefined"
             />
-            <div v-if="registerNameError" class="error-message">
+            <div v-if="registerNameError" id="register-phone-name-error" class="error-message">
                 {{ registerNameError }}
             </div>
         </div>
@@ -290,8 +293,15 @@ async function handlePhoneComplete(): Promise<void> {
                 :placeholder="t('auth.passwordPlaceholder')"
                 autocomplete="new-password"
                 :invalid="Boolean(registerPasswordError)"
+                :aria-describedby="
+                    registerPasswordError ? 'register-phone-password-error' : undefined
+                "
             />
-            <div v-if="registerPasswordError" class="error-message">
+            <div
+                v-if="registerPasswordError"
+                id="register-phone-password-error"
+                class="error-message"
+            >
                 {{ registerPasswordError }}
             </div>
         </div>
@@ -304,8 +314,17 @@ async function handlePhoneComplete(): Promise<void> {
                 :placeholder="t('auth.confirmNewPassword')"
                 autocomplete="new-password"
                 :invalid="Boolean(registerPasswordConfirmError)"
+                :aria-describedby="
+                    registerPasswordConfirmError
+                        ? 'register-phone-password-confirm-error'
+                        : undefined
+                "
             />
-            <div v-if="registerPasswordConfirmError" class="error-message">
+            <div
+                v-if="registerPasswordConfirmError"
+                id="register-phone-password-confirm-error"
+                class="error-message"
+            >
                 {{ registerPasswordConfirmError }}
             </div>
         </div>

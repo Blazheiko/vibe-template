@@ -21,9 +21,23 @@ const ROSE_DARK = {
     }),
 }
 
+/** feat-306: the same with a saved font size. */
+const ROSE_DARK_LARGE = {
+    ...ROSE_DARK,
+    'prefs:7': JSON.stringify({
+        locale: null,
+        timeZone: null,
+        theme: 'dark',
+        colorTheme: 'rose',
+        fontSize: 20,
+    }),
+}
+
 interface Frame {
     theme: string | null
     dark: boolean
+    /** The inline font size of <html>; '' leaves the stylesheet's. */
+    fontSize: string
     appMounted: boolean
 }
 
@@ -33,6 +47,7 @@ const frame = async (page: Page): Promise<Frame> =>
         await page.evaluate<string>(`JSON.stringify({
             theme: document.documentElement.getAttribute('data-theme'),
             dark: document.documentElement.classList.contains('dark-theme'),
+            fontSize: document.documentElement.style.fontSize,
             appMounted: (document.getElementById('app')?.childElementCount ?? 0) > 0,
         })`),
     ) as Frame
@@ -83,17 +98,43 @@ test.describe('the first frame', () => {
     test('shows the saved palette and dark mode before the app runs', async ({ page }) => {
         await saved(page, ROSE_DARK)
 
-        expect(await firstFrame(page)).toEqual({ theme: 'rose', dark: true, appMounted: false })
+        expect(await firstFrame(page)).toEqual({
+            theme: 'rose',
+            dark: true,
+            fontSize: '',
+            appMounted: false,
+        })
+    })
+
+    test('shows the saved font size before the app runs', async ({ page }) => {
+        await saved(page, ROSE_DARK_LARGE)
+
+        expect(await firstFrame(page)).toEqual({
+            theme: 'rose',
+            dark: true,
+            fontSize: '20px',
+            appMounted: false,
+        })
     })
 
     test('shows ocean without saved preferences', async ({ page }) => {
-        expect(await firstFrame(page)).toEqual({ theme: 'ocean', dark: false, appMounted: false })
+        expect(await firstFrame(page)).toEqual({
+            theme: 'ocean',
+            dark: false,
+            fontSize: '',
+            appMounted: false,
+        })
     })
 
     test('keeps the HTML defaults for values it does not know', async ({ page }) => {
         await saved(page, { 'prefs:current': '7', 'prefs:7': '{"colorTheme":"neon"}' })
 
-        expect(await firstFrame(page)).toEqual({ theme: 'ocean', dark: false, appMounted: false })
+        expect(await firstFrame(page)).toEqual({
+            theme: 'ocean',
+            dark: false,
+            fontSize: '',
+            appMounted: false,
+        })
     })
 
     // The check depends on the script: while /theme-boot.js is held, <html> is still what
@@ -105,7 +146,12 @@ test.describe('the first frame', () => {
             await page.goto('/', { waitUntil: 'commit' })
             await script.requested
 
-            expect(await frame(page)).toEqual({ theme: 'ocean', dark: false, appMounted: false })
+            expect(await frame(page)).toEqual({
+                theme: 'ocean',
+                dark: false,
+                fontSize: '',
+                appMounted: false,
+            })
         } finally {
             script.release()
         }

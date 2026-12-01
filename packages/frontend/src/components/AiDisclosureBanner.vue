@@ -68,7 +68,7 @@ const dismiss = () => {
 }
 
 .banner-icon {
-    color: var(--accent-color);
+    color: var(--accent-text);
     flex-shrink: 0;
     margin-top: 1px;
 }
@@ -81,15 +81,14 @@ const dismiss = () => {
 }
 
 .banner-link {
-    color: var(--accent-color);
+    color: var(--accent-text);
     text-decoration: none;
     white-space: nowrap;
     margin-left: 4px;
-    transition: opacity 0.15s ease;
 }
 
+/* feat-306: the hover is the underline; an opacity would lower the contrast (3.2:1). */
 .banner-link:hover {
-    opacity: 0.8;
     text-decoration: underline;
 }
 
@@ -97,17 +96,17 @@ const dismiss = () => {
     flex-shrink: 0;
     padding: 6px 14px;
     background-color: var(--accent-color);
-    color: #fff;
+    color: var(--on-accent);
     border: none;
     border-radius: 6px;
     font-size: calc(13px * var(--app-font-scale, 1));
     font-weight: 500;
     cursor: pointer;
-    transition: opacity 0.15s ease;
+    transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .banner-dismiss:hover {
-    opacity: 0.85;
+    background-color: var(--accent-hover);
 }
 
 /* Slide-up enter/leave */

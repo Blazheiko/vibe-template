@@ -1,7 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { nextTick } from 'vue'
 import { redirectWithoutUrlToken } from '@/utils/one-time-url-token'
-import { backForwardTracker, createMainScroll, listenUserScroll } from '@/utils/main-scroll'
+import {
+    backForwardTracker,
+    createMainScroll,
+    listenUserScroll,
+    watchContentOf,
+} from '@/utils/main-scroll'
 import { scrollToHash } from '@/utils/scroll-to-hash'
 import type { RouteRecordRaw } from 'vue-router'
 import Login from '@/views/Login.vue'
@@ -177,6 +182,12 @@ const mainScroll = createMainScroll({
         return typeof position === 'number' ? position : null
     },
     scrollToHash,
+    // feat-306: the page inside `.app-main` growing (its data has loaded) is what the wait for a
+    // position waits for.
+    watchContent: (callback) => {
+        const main = document.querySelector<HTMLElement>('.app-main')
+        return main === null ? () => undefined : watchContentOf(main, callback)
+    },
 })
 
 const history = createWebHistory(import.meta.env.BASE_URL)
@@ -196,7 +207,7 @@ router.beforeEach(() => {
     mainScroll.leave()
 })
 router.afterEach((to, _from, failure) => {
-    const restore = isBackOrForward(to)
+    const restore = isBackOrForward(to, failure)
     if (failure !== undefined) return
     // After the new page has rendered, as the router's own scrolling does.
     void nextTick(() => {

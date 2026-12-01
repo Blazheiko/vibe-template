@@ -206,3 +206,80 @@ describe('support store: the history in pages', () => {
         expect(store.messages).toEqual([])
     })
 })
+
+// Second review of feat-306: a read waits only for the sends on their way; a message not handed
+// over yet, or one whose send got no answer, is kept until the history has its client id.
+describe('support store: the messages added here and a history read', () => {
+    it('does not wait for a message not handed over yet, and keeps it', async () => {
+        const store = await freshStore()
+        getChatHistory.mockResolvedValue(page([1], false))
+        const id = store.addUserMessage('queued', 'c-1')
+
+        await store.loadHistory()
+
+        expect(store.messages.map((m) => m.id)).toEqual(['1', id])
+        expect(store.deliveryOf(id)).toBe('queued')
+    })
+
+    it('waits for a message handed over until its send is answered', async () => {
+        const store = await freshStore()
+        getChatHistory.mockResolvedValue(page([1], false))
+        const id = store.addUserMessage('on its way', 'c-1')
+        expect(await store.handOver(id)).toBe(true)
+
+        const read = store.loadHistory()
+        await Promise.resolve()
+        expect(getChatHistory).not.toHaveBeenCalled()
+
+        store.markUnconfirmed(id)
+        await read
+        expect(getChatHistory).toHaveBeenCalledOnce()
+        expect(store.messages.map((m) => m.id)).toEqual(['1', id])
+        expect(store.deliveryOf(id)).toBe('unconfirmed')
+    })
+
+    it('replaces an unconfirmed message by the stored one with its client id', async () => {
+        const store = await freshStore()
+        const id = store.addUserMessage('lost answer', 'c-1')
+        await store.handOver(id)
+        store.markUnconfirmed(id)
+        getChatHistory.mockResolvedValue({
+            messages: [{ ...msg(1, 'lost answer'), clientMessageId: 'c-1' }],
+            hasMore: false,
+        })
+
+        await store.loadHistory()
+
+        expect(store.messages.map((m) => m.id)).toEqual(['1'])
+        expect(store.isUnsent(id)).toBe(false)
+        expect(store.deliveryOf(id)).toBeUndefined()
+    })
+
+    it('keeps an accepted message until the history has it (it is stored after `ok`)', async () => {
+        const store = await freshStore()
+        const id = store.addUserMessage('accepted', 'c-1')
+        await store.handOver(id)
+        store.settleMessage(id)
+        getChatHistory.mockResolvedValueOnce(page([1], false))
+
+        await store.loadHistory()
+        expect(store.messages.map((m) => m.id)).toEqual(['1', id])
+        expect(store.deliveryOf(id)).toBe('accepted')
+
+        getChatHistory.mockResolvedValueOnce({
+            messages: [msg(1), { ...msg(3, 'accepted'), clientMessageId: 'c-1' }],
+            hasMore: false,
+        })
+        await store.loadHistory()
+        expect(store.messages.map((m) => m.id)).toEqual(['1', '3'])
+        expect(store.isUnsent(id)).toBe(false)
+    })
+
+    it('hands over nothing once the message is discarded', async () => {
+        const store = await freshStore()
+        const id = store.addUserMessage('discarded', 'c-1')
+        store.removeMessage(id)
+
+        expect(await store.handOver(id)).toBe(false)
+    })
+})
