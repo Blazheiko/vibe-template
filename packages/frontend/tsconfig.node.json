@@ -10,6 +10,8 @@
         "vite.theme-boot.ts",
         "vite.palette.ts",
         "vite.backend.ts",
+        "vite.targets.ts",
+        "vite.build-timestamp.ts",
         "scripts/generate-pwa-images.d.mts",
         "vitest.config.*",
         "cypress.config.*",

@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 
+import { BROWSER_TARGETS } from './vite.targets'
+
 /**
  * `/theme-boot.js`, the first frame without a palette or mode flash (feat-304, Р14).
  *
@@ -55,8 +57,7 @@ export async function buildThemeBootModule({ sharedSource = false } = {}): Promi
         ],
         build: {
             write: false,
-            // The browser floor of the app (vite.config.ts).
-            target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+            target: BROWSER_TARGETS,
             minify: true,
             modulePreload: false,
             rollupOptions: {

@@ -5,7 +5,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "run-p type-check \"build-only {@}\" -- && pnpm run build-sw",
+        "build": "export BUILD_TIMESTAMP=${BUILD_TIMESTAMP:-$(node -p 'Date.now()')} && run-p type-check \"build-only {@}\" -- && pnpm run build-sw",
         "preview": "vite preview",
         "test:unit": "vitest",
         "check:bundle-graph": "node scripts/check-bundle-graph.mjs",
