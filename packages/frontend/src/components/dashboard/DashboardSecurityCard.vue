@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // feat-303 (Р13): the security card of the dashboard — how many sessions are active, whether the
-// authenticator app is on and how many passkeys there are. Two requests of the existing account
-// API (GET /account/sessions, GET /account/mfa; the MFA status carries the passkey count), each
-// with its own skeleton, error and retry: a failure stays inside its part of the card and never
-// breaks the page. The card reads, it does not listen to the socket or open one. The dashboard
+// authenticator app is on and how many passkeys there are. Three requests of the existing account
+// API (GET /account/sessions, GET /account/mfa, GET /account/passkeys), each with its own
+// skeleton, error and retry: a failure stays inside its part of the card and never breaks the page
+// (feat-309: the passkeys no longer ride on the MFA status, so its failure does not hide them). The card reads, it does not listen to the socket or open one. The dashboard
 // hides it in a recovery session (the guard sends such a session to the account page anyway).
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -14,7 +14,7 @@ import UiCard from '@/components/ui/UiCard.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import UiSkeleton from '@/components/ui/UiSkeleton.vue'
-import { accountApi, mfaApi } from '@/utils/api'
+import { accountApi, mfaApi, passkeyApi } from '@/utils/api'
 
 defineOptions({ name: 'DashboardSecurityCard' })
 
@@ -27,10 +27,21 @@ const { t } = useI18n()
 
 /** The sessions of the first page; `more` when the list goes on past it. */
 const sessions = ref<Part<{ count: number; more: boolean }>>({ state: 'loading' })
-const factors = ref<Part<{ totp: boolean; passkeys: number }>>({ state: 'loading' })
+/** Whether the authenticator app is on. */
+const totp = ref<Part<boolean>>({ state: 'loading' })
+/** How many passkeys the account has. */
+const passkeys = ref<Part<number>>({ state: 'loading' })
 /** feat-306: one status for the card; one per part read the same text twice. */
-const loading = computed(
-    () => sessions.value.state === 'loading' || factors.value.state === 'loading',
+const loading = computed(() =>
+    [sessions.value, totp.value, passkeys.value].some((part) => part.state === 'loading'),
+)
+/** No second factor at all: known only when both parts are read. */
+const noFactor = computed(
+    () =>
+        totp.value.state === 'ready' &&
+        !totp.value.value &&
+        passkeys.value.state === 'ready' &&
+        passkeys.value.value === 0,
 )
 
 async function loadSessions(): Promise<void> {
@@ -48,26 +59,38 @@ async function loadSessions(): Promise<void> {
     }
 }
 
-async function loadFactors(): Promise<void> {
-    factors.value = { state: 'loading' }
+async function loadTotp(): Promise<void> {
+    totp.value = { state: 'loading' }
     try {
         const { data, error } = await mfaApi.status()
         if (error !== null || data?.status !== 'success') {
-            factors.value = { state: 'error' }
+            totp.value = { state: 'error' }
             return
         }
-        factors.value = {
-            state: 'ready',
-            value: { totp: data.totp.enabled, passkeys: data.passkeys },
-        }
+        totp.value = { state: 'ready', value: data.totp.enabled }
     } catch {
-        factors.value = { state: 'error' }
+        totp.value = { state: 'error' }
+    }
+}
+
+async function loadPasskeys(): Promise<void> {
+    passkeys.value = { state: 'loading' }
+    try {
+        const { data, error } = await passkeyApi.list()
+        if (error !== null || data?.status !== 'success') {
+            passkeys.value = { state: 'error' }
+            return
+        }
+        passkeys.value = { state: 'ready', value: data.passkeys.length }
+    } catch {
+        passkeys.value = { state: 'error' }
     }
 }
 
 onMounted(() => {
     void loadSessions()
-    void loadFactors()
+    void loadTotp()
+    void loadPasskeys()
 })
 </script>
 
@@ -113,23 +136,8 @@ onMounted(() => {
                 </span>
             </RouterLink>
 
-            <div v-if="factors.state === 'loading'" class="security-card__loading" aria-busy="true">
-                <UiSkeleton width="70%" />
-                <UiSkeleton width="50%" />
-            </div>
-            <div
-                v-else-if="factors.state === 'error'"
-                class="security-card__error"
-                role="alert"
-                data-testid="dashboard-security-mfa-error"
-            >
-                <p>{{ t('dashboard.security.mfaError') }}</p>
-                <UiButton size="sm" variant="ghost" @click="loadFactors">
-                    {{ t('dashboard.security.retry') }}
-                </UiButton>
-            </div>
             <UiEmptyState
-                v-else-if="!factors.value.totp && factors.value.passkeys === 0"
+                v-if="noFactor"
                 class="security-card__empty"
                 :heading-level="3"
                 :title="t('dashboard.security.emptyTitle')"
@@ -143,16 +151,35 @@ onMounted(() => {
                 </template>
             </UiEmptyState>
             <template v-else>
+                <div
+                    v-if="totp.state === 'loading'"
+                    class="security-card__loading"
+                    aria-busy="true"
+                >
+                    <UiSkeleton width="70%" />
+                </div>
+                <div
+                    v-else-if="totp.state === 'error'"
+                    class="security-card__error"
+                    role="alert"
+                    data-testid="dashboard-security-mfa-error"
+                >
+                    <p>{{ t('dashboard.security.mfaError') }}</p>
+                    <UiButton size="sm" variant="ghost" @click="loadTotp">
+                        {{ t('dashboard.security.retry') }}
+                    </UiButton>
+                </div>
                 <RouterLink
+                    v-else
                     :to="SECURITY_LINK"
                     class="security-card__row"
                     data-testid="dashboard-security-totp"
                 >
                     <span>{{ t('dashboard.security.totp') }}</span>
                     <span class="security-card__value">
-                        <UiBadge :tone="factors.value.totp ? 'success' : 'neutral'">
+                        <UiBadge :tone="totp.value ? 'success' : 'neutral'">
                             {{
-                                factors.value.totp
+                                totp.value
                                     ? t('dashboard.security.on')
                                     : t('dashboard.security.off')
                             }}
@@ -160,16 +187,34 @@ onMounted(() => {
                         <UiIcon name="chevron-right" :size="16" class="security-card__chevron" />
                     </span>
                 </RouterLink>
+
+                <div
+                    v-if="passkeys.state === 'loading'"
+                    class="security-card__loading"
+                    aria-busy="true"
+                >
+                    <UiSkeleton width="50%" />
+                </div>
+                <div
+                    v-else-if="passkeys.state === 'error'"
+                    class="security-card__error"
+                    role="alert"
+                    data-testid="dashboard-security-passkeys-error"
+                >
+                    <p>{{ t('dashboard.security.passkeysError') }}</p>
+                    <UiButton size="sm" variant="ghost" @click="loadPasskeys">
+                        {{ t('dashboard.security.retry') }}
+                    </UiButton>
+                </div>
                 <RouterLink
+                    v-else
                     :to="SECURITY_LINK"
                     class="security-card__row"
                     data-testid="dashboard-security-passkeys"
                 >
                     <span>{{ t('dashboard.security.passkeys') }}</span>
                     <span class="security-card__value">
-                        <template v-if="factors.value.passkeys > 0">
-                            {{ factors.value.passkeys }}
-                        </template>
+                        <template v-if="passkeys.value > 0">{{ passkeys.value }}</template>
                         <UiBadge v-else>{{ t('dashboard.security.none') }}</UiBadge>
                         <UiIcon name="chevron-right" :size="16" class="security-card__chevron" />
                     </span>

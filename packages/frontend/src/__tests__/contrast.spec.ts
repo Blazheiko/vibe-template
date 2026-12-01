@@ -257,3 +257,26 @@ describe('error text uses --danger-text (Р15)', () => {
         ).toEqual([])
     })
 })
+
+describe('the focus ring keeps 3:1 (Р15)', () => {
+    const focusRules = (test: (body: string) => boolean): string[] =>
+        offendersOf(({ selector, body }) => selector.includes(':focus') && test(body))
+
+    // feat-309 (second review, item 3): an invalid field drew its focus ring in --danger-color,
+    // 2.7:1 on the account card in dark mode. The ring is --focus-ring (the pairs above).
+    it('no focus rule draws its ring (box-shadow or outline) in --danger-color', () => {
+        expect(
+            focusRules((body) =>
+                /(^|[\s;])(box-shadow|outline(-color)?)\s*:[^;]*var\(--danger-color[,)]/.test(body),
+            ),
+        ).toEqual([])
+    })
+
+    it('the focused invalid field draws its ring in --focus-ring', () => {
+        const css = cssOf(join(SRC, 'components/ui/ui-control.css'))
+        const invalidFocus = rules(css).find(
+            ({ selector }) => selector === ".ui-input[aria-invalid='true']:focus",
+        )
+        expect(invalidFocus?.body).toMatch(/box-shadow\s*:[^;]*var\(--focus-ring\)/)
+    })
+})

@@ -2,9 +2,10 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getChatHistory = vi.fn()
+const deleteChatHistory = vi.fn()
 
 vi.mock('@/utils/api', () => ({
-    supportApi: { getChatHistory, deleteChatHistory: vi.fn() },
+    supportApi: { getChatHistory, deleteChatHistory },
 }))
 
 const msg = (id: number, content = `m${String(id)}`) => ({
@@ -273,6 +274,57 @@ describe('support store: the messages added here and a history read', () => {
         await store.loadHistory()
         expect(store.messages.map((m) => m.id)).toEqual(['1', '3'])
         expect(store.isUnsent(id)).toBe(false)
+    })
+
+    // feat-309 (second review, item 1): a message queued behind a history read must not be sent
+    // after the conversation was cleared.
+    it('hands over nothing queued before the conversation was cleared', async () => {
+        const store = await freshStore()
+        let finishRead!: (value: unknown) => void
+        getChatHistory.mockReturnValueOnce(new Promise((resolve) => (finishRead = resolve)))
+        const read = store.loadHistory()
+        const id = store.addUserMessage('queued behind the read', 'c-1')
+        const handed = store.handOver(id)
+        deleteChatHistory.mockResolvedValueOnce(true)
+
+        await store.clearHistory()
+        finishRead(page([], false))
+        await read
+
+        expect(await handed).toBe(false)
+        expect(store.isUnsent(id)).toBe(false)
+        expect(store.messages).toEqual([])
+    })
+
+    it('sends a message added while the deletion runs, after it', async () => {
+        const store = await freshStore()
+        const old = store.addUserMessage('before the clear', 'c-1')
+        let finishDelete!: (ok: boolean) => void
+        deleteChatHistory.mockReturnValueOnce(new Promise((resolve) => (finishDelete = resolve)))
+        const clear = store.clearHistory()
+        const id = store.addUserMessage('during the clear', 'c-2')
+        const handed = store.handOver(id)
+        await Promise.resolve()
+        expect(store.deliveryOf(id)).toBe('queued')
+
+        finishDelete(true)
+        await clear
+
+        expect(await handed).toBe(true)
+        expect(store.isUnsent(old)).toBe(false)
+        expect(store.messages.map((m) => m.id)).toEqual([id])
+        expect(store.deliveryOf(id)).toBe('sending')
+    })
+
+    it('keeps the queued messages when the deletion fails', async () => {
+        const store = await freshStore()
+        const id = store.addUserMessage('kept', 'c-1')
+        deleteChatHistory.mockResolvedValueOnce(false)
+
+        await store.clearHistory()
+
+        expect(await store.handOver(id)).toBe(true)
+        expect(store.messages.map((m) => m.id)).toEqual([id])
     })
 
     it('hands over nothing once the message is discarded', async () => {

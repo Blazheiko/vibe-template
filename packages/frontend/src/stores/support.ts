@@ -42,6 +42,9 @@ export const useSupportStore = defineStore('support', () => {
     const localSends = new Map<string, LocalSend>()
     // The history read in flight, if any.
     let historyLoad: Promise<void> | null = null
+    // feat-309: the deletion of the history in flight, if any. A send waits for it too: a message
+    // added before the deletion goes with the history, one added while it runs is sent after it.
+    let clearing: Promise<void> | null = null
 
     function markHistoryLoaded(): void {
         historyResource.state.isLoaded = true
@@ -111,9 +114,11 @@ export const useSupportStore = defineStore('support', () => {
         })
     }
 
-    /** Resolves when no history read is in flight (at once when none is). */
+    /** Resolves when no history read and no deletion is in flight (at once when none is). */
     async function whenHistoryLoaded(): Promise<void> {
-        while (historyLoad !== null) await historyLoad
+        while (historyLoad !== null || clearing !== null) {
+            await (historyLoad ?? clearing)
+        }
     }
 
     /**
@@ -143,14 +148,28 @@ export const useSupportStore = defineStore('support', () => {
         await runHistoryLoad(force)
     }
 
+    /**
+     * Deletes the conversation. The local messages added before it go with it (feat-309, second
+     * review): a queued one is no longer handed over, so nothing is sent after the history is gone.
+     * One added while the deletion runs stays and is sent after it.
+     */
     async function clearHistory(): Promise<void> {
-        const ok = await supportApi.deleteChatHistory()
-        if (ok) {
-            messages.value = []
+        const before = new Set(localSends.keys())
+        const run = (async () => {
+            const ok = await supportApi.deleteChatHistory()
+            if (!ok) return
+            for (const id of before) forget(id)
+            messages.value = messages.value.filter((m) => localSends.has(m.id))
             hasMoreHistory.value = false
             streamingContent.value = ''
             isStreaming.value = false
             markHistoryLoaded()
+        })()
+        clearing = run
+        try {
+            await run
+        } finally {
+            if (clearing === run) clearing = null
         }
     }
 

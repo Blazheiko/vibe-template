@@ -9,7 +9,8 @@ import en from '@/locales/en'
 
 const account = vi.hoisted(() => ({ listSessions: vi.fn() }))
 const mfa = vi.hoisted(() => ({ status: vi.fn() }))
-vi.mock('@/utils/api', () => ({ accountApi: account, mfaApi: mfa }))
+const passkey = vi.hoisted(() => ({ list: vi.fn() }))
+vi.mock('@/utils/api', () => ({ accountApi: account, mfaApi: mfa, passkeyApi: passkey }))
 
 const { default: DashboardSecurityCard } = await import('../DashboardSecurityCard.vue')
 
@@ -42,6 +43,17 @@ const mfaStatus = (over: Record<string, unknown> = {}) => ({
     error: null,
 })
 
+const passkeyList = (count: number) => ({
+    data: {
+        status: 'success',
+        passkeys: Array.from({ length: count }, (_, i) => ({
+            id: String(i + 1),
+            name: `Key ${i}`,
+        })),
+    },
+    error: null,
+})
+
 const failure = (transportCode = 500) => ({
     data: null,
     error: { transportCode, clientCode: null, message: 'x' },
@@ -61,19 +73,19 @@ const byId = (wrapper: ReturnType<typeof mountCard>, id: string) =>
 beforeEach(() => {
     vi.clearAllMocks()
     account.listSessions.mockResolvedValue(sessions(3))
-    mfa.status.mockResolvedValue(
-        mfaStatus({ totp: { enabled: true, createdAt: 'x' }, passkeys: 2 }),
-    )
+    mfa.status.mockResolvedValue(mfaStatus({ totp: { enabled: true, createdAt: 'x' } }))
+    passkey.list.mockResolvedValue(passkeyList(2))
 })
 
 describe('DashboardSecurityCard', () => {
-    it('shows skeletons in a busy region while the two requests are on the way', () => {
+    it('shows skeletons in a busy region while the three requests are on the way', () => {
         account.listSessions.mockReturnValue(new Promise(() => {}))
         mfa.status.mockReturnValue(new Promise(() => {}))
+        passkey.list.mockReturnValue(new Promise(() => {}))
         const wrapper = mountCard()
 
         const loading = wrapper.findAll('[aria-busy="true"]')
-        expect(loading).toHaveLength(2)
+        expect(loading).toHaveLength(3)
         for (const region of loading) expect(region.find('.ui-skeleton').exists()).toBe(true)
         // feat-306: one status says the card is loading; two said the same text twice.
         const status = wrapper.findAll('[role="status"]')
@@ -117,7 +129,7 @@ describe('DashboardSecurityCard', () => {
     })
 
     it('an app without passkeys: the app is on, the passkeys read "None"', async () => {
-        mfa.status.mockResolvedValue(mfaStatus({ totp: { enabled: true, createdAt: 'x' } }))
+        passkey.list.mockResolvedValue(passkeyList(0))
         const wrapper = mountCard()
         await flushPromises()
         expect(byId(wrapper, 'totp').find('.ui-badge--success').text()).toBe('On')
@@ -126,6 +138,7 @@ describe('DashboardSecurityCard', () => {
 
     it('without a second factor: the empty state invites to set one up', async () => {
         mfa.status.mockResolvedValue(mfaStatus())
+        passkey.list.mockResolvedValue(passkeyList(0))
         const wrapper = mountCard()
         await flushPromises()
 
@@ -170,13 +183,58 @@ describe('DashboardSecurityCard', () => {
         expect(byId(wrapper, 'totp').exists()).toBe(true)
     })
 
+    // feat-309 (second review, item 4): the passkeys are a request of their own.
+    it('a failed MFA request leaves the passkeys shown, and its retry reads only the MFA', async () => {
+        mfa.status.mockResolvedValueOnce(failure(503))
+        const wrapper = mountCard()
+        await flushPromises()
+
+        expect(byId(wrapper, 'mfa-error').exists()).toBe(true)
+        expect(byId(wrapper, 'passkeys').text()).toContain('2')
+        expect(byId(wrapper, 'empty').exists()).toBe(false)
+
+        await byId(wrapper, 'mfa-error').get('button').trigger('click')
+        await flushPromises()
+        expect(passkey.list).toHaveBeenCalledOnce()
+    })
+
+    it('a failed passkeys request shows its own error and retry; the app still shows', async () => {
+        passkey.list.mockResolvedValueOnce(failure())
+        const wrapper = mountCard()
+        await flushPromises()
+
+        const error = byId(wrapper, 'passkeys-error')
+        expect(error.text()).toContain('Could not load the passkeys.')
+        expect(byId(wrapper, 'totp').find('.ui-badge--success').text()).toBe('On')
+        expect(byId(wrapper, 'mfa-error').exists()).toBe(false)
+
+        await error.get('button').trigger('click')
+        await flushPromises()
+        expect(passkey.list).toHaveBeenCalledTimes(2)
+        expect(mfa.status).toHaveBeenCalledOnce()
+        expect(byId(wrapper, 'passkeys').text()).toContain('2')
+    })
+
+    it('no empty state while one factor is unknown: the app off and the passkeys failed', async () => {
+        mfa.status.mockResolvedValue(mfaStatus())
+        passkey.list.mockResolvedValueOnce(failure())
+        const wrapper = mountCard()
+        await flushPromises()
+
+        expect(byId(wrapper, 'empty').exists()).toBe(false)
+        expect(byId(wrapper, 'totp').find('.ui-badge--neutral').text()).toBe('Off')
+        expect(byId(wrapper, 'passkeys-error').exists()).toBe(true)
+    })
+
     it('a request that throws is an error too, not an unhandled rejection', async () => {
         account.listSessions.mockRejectedValueOnce(new Error('network'))
         mfa.status.mockRejectedValueOnce(new Error('network'))
+        passkey.list.mockRejectedValueOnce(new Error('network'))
         const wrapper = mountCard()
         await flushPromises()
         expect(byId(wrapper, 'sessions-error').exists()).toBe(true)
         expect(byId(wrapper, 'mfa-error').exists()).toBe(true)
+        expect(byId(wrapper, 'passkeys-error').exists()).toBe(true)
     })
 
     // feat-306 review: a live region added together with its text is often not announced; the

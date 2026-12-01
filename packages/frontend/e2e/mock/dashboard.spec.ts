@@ -303,6 +303,21 @@ const MFA_STATUS = {
     staffFactor: null,
 }
 
+// feat-309: the card reads the passkeys from their own list, not from the MFA status.
+const PASSKEYS = {
+    status: 'success',
+    passkeys: [
+        {
+            id: '1',
+            name: 'Laptop',
+            deviceType: 'multiDevice',
+            createdAt: '2026-11-01T10:00:00.000Z',
+            lastUsedAt: null,
+            backedUp: true,
+        },
+    ],
+}
+
 test.describe('the security card of the dashboard', () => {
     test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 } })
 
@@ -316,6 +331,7 @@ test.describe('the security card of the dashboard', () => {
     }) => {
         await api.answer('account/sessions', 200, SESSIONS, { delayMs: 500 })
         await api.answer('account/mfa', 200, MFA_STATUS)
+        await api.answer('account/passkeys', 200, PASSKEYS)
         api.ignoreOtherRequests()
         api.setSession(USER)
         await page.goto('/dashboard')
@@ -357,6 +373,7 @@ test.describe('the security card of the dashboard', () => {
             totp: { enabled: false, createdAt: null },
             passkeys: 0,
         })
+        await api.answer('account/passkeys', 200, { status: 'success', passkeys: [] })
         api.ignoreOtherRequests()
         api.setSession(USER)
         await page.goto('/dashboard')
