@@ -45,6 +45,7 @@ const createRoute = (
         signedInBeforeBody: route.signedInBeforeBody,
         // feat-245 (Р8): read by the server into httpData for the recovery gate of session_web.
         allowInRecovery: route.allowInRecovery,
+        sessionBootstrap: route.sessionBootstrap,
         ...(responseSchema !== undefined ? { ResponseSchema: responseSchema } : {}),
         // Built once here; null only for a route without a ResponseSchema.
         responseCheck: createResponseCheck(responseSchema, responseValidationConfig),

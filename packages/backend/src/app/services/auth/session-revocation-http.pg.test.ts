@@ -325,6 +325,68 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
             expect(row?.sessionToken).not.toBe(user.sessionToken)
         })
 
+        // feat-308: a request the browser sent with its old cookie while the change was in flight
+        // is answered after the renewal. Its anonymous cookie would land over the renewed one and
+        // sign this browser out; another browser's stale cookie still gets one (it is signed out).
+        it('a late answer to the replaced cookie sets no cookie over the renewed one', async () => {
+            const user = await insertUser('http-change-race')
+            const a = await signedIn(user.email ?? '')
+            const b = await signedIn(user.email ?? '')
+            const oldCookie = a.cookie
+            await a.reauth()
+
+            const reply = a.keep(
+                await a.request('POST', '/auth/change-password', {
+                    body: { newPassword: 'new-secret-456' },
+                }),
+            )
+            expect(reply.body).toMatchObject({ sessionRenewed: true })
+
+            const inFlight = new Browser()
+            inFlight.cookie = oldCookie
+            const late = await inFlight.request('GET', '/notifications/unread-count')
+            expect(late.status).toBe(401)
+            expect(late.setCookie).toBeUndefined()
+            a.keep(late)
+            expect((await a.request('GET', '/main/init')).status).toBe(200)
+
+            // The other browser is signed out and gets a working anonymous session.
+            const other = b.keep(await b.request('GET', '/main/init'))
+            expect(other.status).toBe(401)
+            expect(other.setCookie).toBeDefined()
+            const again = b.keep(
+                await b.request('POST', '/auth/login', {
+                    body: { identifier: user.email ?? '', password: 'new-secret-456' },
+                }),
+            )
+            expect(again.status).toBe(200)
+        })
+
+        // feat-308: a browser that lost the change's answer still holds the replaced cookie. Its
+        // main/init (the session bootstrap) gives it a working anonymous session to sign in with.
+        it('main/init with the replaced cookie still hands out an anonymous session', async () => {
+            const user = await insertUser('http-change-lost')
+            const a = await signedIn(user.email ?? '')
+            const oldCookie = a.cookie
+            await a.reauth()
+            const reply = await a.request('POST', '/auth/change-password', {
+                body: { newPassword: 'new-secret-456' },
+            })
+            expect(reply.body).toMatchObject({ sessionRenewed: true })
+
+            const lost = new Browser()
+            lost.cookie = oldCookie
+            const init = lost.keep(await lost.request('GET', '/main/init'))
+            expect(init.status).toBe(401)
+            expect(init.setCookie).toBeDefined()
+            const again = lost.keep(
+                await lost.request('POST', '/auth/login', {
+                    body: { identifier: user.email ?? '', password: 'new-secret-456' },
+                }),
+            )
+            expect(again.status).toBe(200)
+        })
+
         it('keeps the sessions revoked when the Redis cleanup fails', async () => {
             const user = await insertUser('http-change-down')
             const a = await signedIn(user.email ?? '')
@@ -378,6 +440,34 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
         })
     })
 
+    describe('POST /account/sessions/revoke-others', () => {
+        // feat-308: as after a password change, the renewed caller is not signed out by a late
+        // answer to its replaced cookie.
+        it('a late answer to the replaced cookie sets no cookie over the renewed one', async () => {
+            const user = await insertUser('http-revoke-others-race')
+            const a = await signedIn(user.email ?? '')
+            const b = await signedIn(user.email ?? '')
+            const oldCookie = a.cookie
+            await a.reauth()
+
+            const reply = a.keep(
+                await a.request('POST', '/account/sessions/revoke-others', { body: {} }),
+            )
+            expect(reply.status).toBe(200)
+            expect(reply.body).toMatchObject({ sessionRenewed: true })
+
+            const inFlight = new Browser()
+            inFlight.cookie = oldCookie
+            const late = await inFlight.request('GET', '/notifications/unread-count')
+            expect(late.status).toBe(401)
+            expect(late.setCookie).toBeUndefined()
+            expect((await a.request('GET', '/main/init')).status).toBe(200)
+            const other = await b.request('GET', '/main/init')
+            expect(other.status).toBe(401)
+            expect(other.setCookie).toBeDefined()
+        })
+    })
+
     describe('POST /auth/logout-all', () => {
         it('revokes every session, the caller included', async () => {
             const user = await insertUser('http-logout-all')
@@ -396,6 +486,28 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
             // The caller now holds an anonymous session.
             expect((await a.request('GET', '/main/init')).status).toBe(401)
             expect((await rowOf(user.id))?.sessionToken).not.toBe(user.sessionToken)
+        })
+
+        // feat-308: the caller's new anonymous session (its CSRF token came in the answer) is not
+        // replaced by another one from a late answer to the cookie it presented.
+        it('a late answer to the replaced cookie keeps the new anonymous session', async () => {
+            const user = await insertUser('http-logout-all-race')
+            const a = await signedIn(user.email ?? '')
+            const oldCookie = a.cookie
+
+            a.keep(await a.request('POST', '/auth/logout-all', { body: {} }))
+
+            const inFlight = new Browser()
+            inFlight.cookie = oldCookie
+            const late = await inFlight.request('GET', '/notifications/unread-count')
+            expect(late.status).toBe(401)
+            expect(late.setCookie).toBeUndefined()
+            const again = a.keep(
+                await a.request('POST', '/auth/login', {
+                    body: { identifier: user.email ?? '', password: OLD_PASSWORD },
+                }),
+            )
+            expect(again.status).toBe(200)
         })
 
         // feat-101: once the token is rotated, a failed cleanup does not fail the request.

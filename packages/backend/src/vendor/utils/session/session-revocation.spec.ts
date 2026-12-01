@@ -17,6 +17,8 @@ const storage = vi.hoisted(() => ({
     markAnonSessionSuperseded: vi.fn(),
     anonSessionSuperseded: vi.fn(),
     anonSessionSignedIn: vi.fn(),
+    markSessionReplaced: vi.fn(),
+    sessionReplaced: vi.fn((): Promise<boolean> => Promise.resolve(false)),
 }))
 const logger = vi.hoisted(() => {
     const value: Record<string, unknown> = {
