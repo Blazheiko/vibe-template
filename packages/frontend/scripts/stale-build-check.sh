@@ -18,6 +18,8 @@ WORK=$(mktemp -d)
 VIEW="$ROOT/packages/frontend/src/views/ManifestoSocial.vue"
 PUBLIC="$ROOT/packages/backend/public"
 export PORT="${PORT:-3300}"
+# A and B are two releases: each build takes its own mark (feat-307), never one from the shell.
+unset BUILD_TIMESTAMP
 
 restore() {
     if [ -f "$WORK/view.bak" ]; then cp "$WORK/view.bak" "$VIEW"; fi
