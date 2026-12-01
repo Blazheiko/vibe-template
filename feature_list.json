@@ -3085,8 +3085,8 @@
             "owner": "Blazheiko",
             "branch": "feat/fe-build-ci-hygiene",
             "dependencies": ["feat-308"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PRs #977 (dddc3c71) and #978 (23601b7b, review fixes); start #976, registry #967. One browser target list (vite.targets.ts) for the app, SW and theme-boot builds; one millisecond BUILD_TIMESTAMP per build written by the app build into build-meta.json and read by the SW build (build, build-only + build-sw and direct vite build share it; dev/vitest only warn); e2e-csp in typecheck; Playwright ESLint rules on every e2e-* folder; new workflow e2e-extra.yml (matrix: security, csp enforce + report-only, stale-build; relevant PRs, nightly, dispatch; not required) with the rotted security and stale-build suites repaired and the lost-session CSRF test made deterministic; shared-components.css and --app-font-scale removed (UiButton, rem tokens, legacy-styles guard); /login cold start -503 B gzip per locale, budget 144 500 -> 137 000; update toast buttons full-width on phones. CI on 3d06378d green: CI (https://github.com/Blazheiko/vibe-template/actions/runs/46627058485), E2E extra (https://github.com/Blazheiko/vibe-template/actions/runs/46627058457), Docs. Local: make check green (frontend 1807); test:e2e 267 passed except 4 Firefox specs that cannot launch on the dev machine; test:e2e:security 11, test:e2e:csp 7+7, test:e2e:stale-build 1; docs build/verify, actionlint and format clean."
         }
     ]
 }
