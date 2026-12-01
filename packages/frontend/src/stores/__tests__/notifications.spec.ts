@@ -596,11 +596,31 @@ describe('notifications store', () => {
     })
 
     // feat-309 (second review, item 2): a gap the capped pages do not close no longer replaces the
-    // list. The loaded tail stays below a gap marker with its cursor; the gap is read on demand.
+    // list. The loaded list stays below a gap marker with its cursor; the gap is read on demand.
+    // feat-310 (third review, item 3): a second such gap keeps every loaded segment too.
     describe('a gap the capped pages do not close', () => {
         const ids = (from: number, to: number) =>
             Array.from({ length: from - to + 1 }, (_, i) => item(String(from - i)))
         const idsOf = (list: readonly { id: string }[]) => list.map((n) => n.id)
+        type Store = ReturnType<typeof useNotificationsStore>
+        /** The rows as ids, a gap as `gap:<floor>`. */
+        const rowsOf = (store: Store) =>
+            store.rows.map((row) => (row.kind === 'item' ? row.item.id : `gap:${row.gap.floor}`))
+
+        /** Every read from the top starts at `top` and goes down in pages of two, never ending. */
+        const readAgainFrom = async (top: number) => {
+            api.list.mockImplementation((query: { before?: string }) => {
+                const from = query.before === undefined ? top : Number(query.before) - 1
+                return Promise.resolve(
+                    ok({ items: ids(from, from - 1), next: String(from - 1), unreadCount: 2 }),
+                )
+            })
+            useEventBus().emit('notifications_changed', {})
+            await tick()
+        }
+        /** The ids a read again from `top` brings: the first page and the capped pages after it. */
+        const headFrom = (top: number) =>
+            idsOf(ids(top, top - 2 * (1 + NOTIFICATIONS_GAP_PAGES) + 1))
 
         /** A loaded list of 40..21 (cursor 21), then a read again that starts far above it. */
         const loadAndReadAgainAbove = async () => {
@@ -610,65 +630,66 @@ describe('notifications store', () => {
             await tick()
             api.list.mockResolvedValueOnce(ok({ items: ids(30, 21), next: '21', unreadCount: 2 }))
             await store.loadMore()
-
-            // Pages of two from 1000 down, always one more: they never reach 40.
-            api.list.mockImplementation((query: { before?: string }) => {
-                const top = query.before === undefined ? 1000 : Number(query.before) - 1
-                return Promise.resolve(
-                    ok({ items: ids(top, top - 1), next: String(top - 1), unreadCount: 2 }),
-                )
-            })
-            useEventBus().emit('notifications_changed', {})
-            await tick()
+            await readAgainFrom(1000)
             return store
         }
 
-        it('keeps the loaded tail and its cursor below a gap marker', async () => {
+        it('keeps the loaded list and its cursor below a gap marker', async () => {
             const store = await loadAndReadAgainAbove()
 
             expect(api.list.mock.calls.length).toBe(2 + 1 + NOTIFICATIONS_GAP_PAGES)
-            const headIds = idsOf(ids(1000, 1000 - 2 * (1 + NOTIFICATIONS_GAP_PAGES) + 1))
-            expect(idsOf(store.itemsAboveGap)).toEqual(headIds)
-            expect(idsOf(store.itemsBelowGap)).toEqual(idsOf(ids(40, 21)))
-            expect(store.gap).toEqual({ next: headIds[headIds.length - 1], floor: '40' })
+            const head = headFrom(1000)
+            expect(rowsOf(store)).toEqual([...head, 'gap:40', ...idsOf(ids(40, 21))])
+            expect(store.gaps).toEqual([{ next: head[head.length - 1], floor: '40' }])
             expect(store.next).toBe('21')
         })
 
-        it('"show missed" reads into the gap from above and closes it on reaching the tail', async () => {
+        it('every row has its own key; a row keeps its key when a gap appears above it', async () => {
+            const store = useNotificationsStore()
+            store.openList('page')
+            api.list.mockResolvedValueOnce(ok({ items: ids(40, 31), next: '31', unreadCount: 2 }))
+            await tick()
+            const before = store.rows.find((row) => row.kind === 'item' && row.item.id === '35')
+
+            await readAgainFrom(1000)
+
+            const keys = store.rows.map((row) => row.key)
+            expect(new Set(keys).size).toBe(keys.length)
+            const after = store.rows.find((row) => row.kind === 'item' && row.item.id === '35')
+            expect(after?.key).toBe(before?.key)
+        })
+
+        it('"show missed" reads into the gap from above and closes it on reaching the list', async () => {
             const store = await loadAndReadAgainAbove()
-            const above = store.itemsAboveGap.length
-            const cursor = store.gap?.next
+            const [gap] = store.gaps
+            const cursor = gap.next
 
             api.list.mockResolvedValueOnce(
                 ok({ items: ids(Number(cursor) - 1, 50), next: '50', unreadCount: 2 }),
             )
-            await store.fillGap()
+            await store.fillGap(gap)
             expect(api.list).toHaveBeenLastCalledWith({ unread: false, before: cursor, limit: 20 })
-            expect(store.gap).toEqual({ next: '50', floor: '40' })
-            expect(store.itemsBelowGap.map((n) => n.id)[0]).toBe('40')
+            expect(store.gaps).toEqual([{ next: '50', floor: '40' }])
 
             api.list.mockResolvedValueOnce(ok({ items: ids(49, 39), next: '39', unreadCount: 2 }))
-            await store.fillGap()
-            expect(store.gap).toBeNull()
-            const all = idsOf(store.items)
-            expect(new Set(all).size).toBe(all.length)
-            expect(all.slice(above)).toEqual(idsOf(ids(Number(cursor) - 1, 21)))
+            await store.fillGap(store.gaps[0])
+            expect(store.gaps).toEqual([])
+            expect(rowsOf(store)).toEqual(idsOf(ids(1000, 21)))
             expect(store.next).toBe('21')
         })
 
-        it('"show more" still goes on below the tail', async () => {
+        it('"show more" still goes on below the list', async () => {
             const store = await loadAndReadAgainAbove()
             api.list.mockResolvedValueOnce(ok({ items: ids(20, 11), next: null, unreadCount: 2 }))
             await store.loadMore()
             expect(api.list).toHaveBeenLastCalledWith({ unread: false, before: '21', limit: 20 })
-            expect(idsOf(store.itemsBelowGap)).toEqual(idsOf(ids(40, 11)))
-            expect(store.gap).not.toBeNull()
+            expect(rowsOf(store).slice(-31)).toEqual(['gap:40', ...idsOf(ids(40, 11))])
         })
 
         it('a read again that reaches the list keeps the gap', async () => {
             const store = await loadAndReadAgainAbove()
-            const gap = store.gap
-            const head = idsOf(store.itemsAboveGap)
+            const gaps = store.gaps
+            const head = headFrom(1000)
             api.list.mockImplementation(() =>
                 Promise.resolve(
                     ok({
@@ -681,34 +702,46 @@ describe('notifications store', () => {
             useEventBus().emit('notifications_changed', {})
             await tick()
 
-            expect(store.gap).toEqual(gap)
-            expect(idsOf(store.itemsAboveGap)).toEqual(['1001', ...head])
-            expect(idsOf(store.itemsBelowGap)).toEqual(idsOf(ids(40, 21)))
+            expect(store.gaps).toEqual(gaps)
+            expect(rowsOf(store)).toEqual(['1001', ...head, 'gap:40', ...idsOf(ids(40, 21))])
         })
 
-        it('a second gap keeps the part above the first one as the tail', async () => {
+        it('a second gap keeps every loaded segment, each gap with its own cursor', async () => {
             const store = await loadAndReadAgainAbove()
-            const head = idsOf(store.itemsAboveGap)
-            const firstGap = store.gap
-            api.list.mockImplementation((query: { before?: string }) => {
-                const top = query.before === undefined ? 5000 : Number(query.before) - 1
-                return Promise.resolve(
-                    ok({ items: ids(top, top - 1), next: String(top - 1), unreadCount: 2 }),
-                )
-            })
-            useEventBus().emit('notifications_changed', {})
-            await tick()
+            const firstHead = headFrom(1000)
+            const firstGap = store.gaps[0]
 
-            expect(idsOf(store.itemsBelowGap)).toEqual(head)
-            expect(store.gap?.floor).toBe(head[0])
-            expect(store.next).toBe(firstGap?.next)
+            await readAgainFrom(5000)
+
+            const secondHead = headFrom(5000)
+            expect(rowsOf(store)).toEqual([
+                ...secondHead,
+                'gap:1000',
+                ...firstHead,
+                'gap:40',
+                ...idsOf(ids(40, 21)),
+            ])
+            expect(store.gaps).toEqual([
+                { next: secondHead[secondHead.length - 1], floor: '1000' },
+                firstGap,
+            ])
+            expect(store.next).toBe('21')
+
+            // Filling the lower gap leaves the upper one.
+            api.list.mockResolvedValueOnce(
+                ok({ items: ids(Number(firstGap.next) - 1, 39), next: '39', unreadCount: 2 }),
+            )
+            await store.fillGap(store.gaps[1])
+            expect(store.gaps).toHaveLength(1)
+            expect(store.gaps[0].floor).toBe('1000')
+            expect(rowsOf(store).slice(secondHead.length + 1)).toEqual(idsOf(ids(1000, 21)))
         })
 
         it('a fill answered after a read again is dropped', async () => {
             const store = await loadAndReadAgainAbove()
             const late = deferred<unknown>()
             api.list.mockReturnValueOnce(late.promise)
-            const fill = store.fillGap()
+            const fill = store.fillGap(store.gaps[0])
             useEventBus().emit('notifications_changed', {})
             await tick()
             const before = idsOf(store.items)
@@ -718,14 +751,14 @@ describe('notifications store', () => {
             expect(idsOf(store.items)).toEqual(before)
         })
 
-        it('switching to "unread only" drops the gap', async () => {
+        it('switching to "unread only" drops the gaps', async () => {
             const store = await loadAndReadAgainAbove()
             api.list.mockReset()
             api.list.mockResolvedValue(ok({ items: [item('29')], next: null, unreadCount: 1 }))
             store.setUnreadOnly(true)
             await flush()
-            expect(store.gap).toBeNull()
-            expect(idsOf(store.items)).toEqual(['29'])
+            expect(store.gaps).toEqual([])
+            expect(rowsOf(store)).toEqual(['29'])
         })
     })
 

@@ -26,18 +26,20 @@ const store = reactive({
         },
     ],
     next: '3',
-    gap: null as { next: string; floor: string } | null,
+    gaps: [] as { next: string; floor: string }[],
     loadingGap: false,
-    // As the store splits them: above the gap everything newer than its floor.
-    get itemsAboveGap(): { id: string }[] {
-        const gap = this.gap
-        return gap === null
-            ? this.items
-            : this.items.filter((i) => Number(i.id) > Number(gap.floor))
-    },
-    get itemsBelowGap(): { id: string }[] {
-        const gap = this.gap
-        return gap === null ? [] : this.items.filter((i) => Number(i.id) <= Number(gap.floor))
+    // As the store builds them: each gap right above the first item at or below its floor.
+    get rows() {
+        const rows: Record<string, unknown>[] = []
+        let g = 0
+        for (const item of this.items) {
+            while (g < this.gaps.length && Number(item.id) <= Number(this.gaps[g].floor)) {
+                const gap = this.gaps[g++]
+                rows.push({ kind: 'gap', key: `gap-${gap.floor}`, gap })
+            }
+            rows.push({ kind: 'item', key: item.id, item })
+        }
+        return rows
     },
     loaded: true,
     loadFailed: false,
@@ -69,7 +71,7 @@ afterEach(() => {
     store.loaded = true
     store.loadFailed = false
     store.unreadOnly = false
-    store.gap = null
+    store.gaps = []
 })
 
 describe('NotificationsView', () => {
@@ -102,23 +104,25 @@ describe('NotificationsView', () => {
         )
     })
 
-    // feat-309: the loaded tail stays below a gap the read again did not close.
-    it('shows the gap between the head and the tail, and fills it through the store', async () => {
+    // feat-309: the loaded list stays below a gap the read again did not close. feat-310: one list
+    // of rows, so the rows below keep their DOM nodes when the gap appears.
+    it('shows the gap between the segments and fills that gap through the store', async () => {
         const at = (id: string) => ({ ...ITEMS[0], id })
         store.items = [at('100'), at('99'), at('3')]
         const wrapper = render()
         expect(wrapper.find('[data-testid="notifications-gap"]').exists()).toBe(false)
+        const kept = wrapper.findAll('.notification-item')[2].element
 
-        store.gap = { next: '99', floor: '3' }
+        const gap = { next: '99', floor: '3' }
+        store.gaps = [gap]
         await flushPromises()
-        const list = wrapper.get('[data-testid="notifications-list"]').element
-        const gap = wrapper.get('[data-testid="notifications-gap"]').element
-        const children = [...list.children]
-        expect(children.indexOf(gap)).toBe(2)
+        const children = [...wrapper.get('[data-testid="notifications-list"]').element.children]
         expect(children).toHaveLength(4)
+        expect(children[2]).toBe(wrapper.get('[data-testid="notifications-gap"]').element)
+        expect(children[3]).toBe(kept)
 
         await wrapper.get('[data-testid="notifications-gap-fill"]').trigger('click')
-        expect(store.fillGap).toHaveBeenCalledOnce()
+        expect(store.fillGap).toHaveBeenCalledExactlyOnceWith(gap)
         expect(wrapper.text()).toContain('Show missed notifications')
     })
 

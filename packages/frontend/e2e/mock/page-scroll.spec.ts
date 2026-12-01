@@ -325,6 +325,58 @@ test.describe('the notification history scrolls with the page', () => {
         await expect.poll(async () => Math.abs((await offset()) - before)).toBeLessThanOrEqual(10)
     })
 
+    // feat-310 (third review, item 2): more new ones than a read again fetches (130 > 6 pages of
+    // 20). The loaded rows stay below a gap marker in the same list, keep their DOM nodes, and
+    // the browser's scroll anchoring holds the position; "show missed" fills the gap.
+    test('Back below the first page after 130 new ones: a gap, and the position stays', async ({
+        page,
+    }) => {
+        const state = { all: range(100, 41) }
+        await page.route('**/api/notifications?**', async (route) => {
+            const url = new URL(route.request().url())
+            const before = url.searchParams.get('before')
+            const limit = Number(url.searchParams.get('limit') ?? '20')
+            const below =
+                before === null
+                    ? state.all
+                    : state.all.filter((item) => BigInt(item.id) < BigInt(before))
+            const items = below.slice(0, limit)
+            const next = below.length > limit ? (items.at(-1)?.id ?? null) : null
+            await json(route, { status: 'success', items, next, unreadCount: 3 })
+        })
+        await page.goto('/notifications')
+        await page.getByTestId('notifications-more').click()
+        const target = page.getByTestId('notification-68')
+        await target.scrollIntoViewIfNeeded()
+        const offset = async () => {
+            const [box, area] = await Promise.all([target.boundingBox(), main(page).boundingBox()])
+            return box!.y - area!.y
+        }
+        const before = await offset()
+
+        // 230..101 arrive; a read again fetches 230..111 and leaves 110..101 as a gap.
+        state.all = range(230, 41)
+        await target.click()
+        await page.waitForURL((url) => url.pathname === '/account')
+        await page.goBack()
+        await page.waitForURL((url) => url.pathname === '/notifications')
+
+        await expect(page.getByTestId('notification-230')).toBeAttached()
+        const gap = page.getByTestId('notifications-gap')
+        await expect(gap).toBeAttached()
+        await expect(page.getByTestId('notification-61')).toBeAttached()
+        await expect(page.getByTestId('notification-110')).toHaveCount(0)
+        await expect.poll(async () => Math.abs((await offset()) - before)).toBeLessThanOrEqual(10)
+
+        await page.getByTestId('notifications-gap-fill').click()
+        await expect(page.getByTestId('notification-101')).toBeAttached()
+        await expect(gap).toHaveCount(0)
+        const list = page
+            .getByTestId('notifications-list')
+            .locator('[data-testid^="notification-"]')
+        await expect(list).toHaveCount(170)
+    })
+
     test('"Unread only" still replaces the whole list', async ({ page }) => {
         await serve(page, { head: range(100, 81) })
         await page.goto('/notifications')

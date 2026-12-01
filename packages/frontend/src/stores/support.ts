@@ -158,6 +158,9 @@ export const useSupportStore = defineStore('support', () => {
         const run = (async () => {
             const ok = await supportApi.deleteChatHistory()
             if (!ok) return
+            // feat-310: a read in flight may have been answered before the deletion; its late
+            // answer would bring the deleted messages back. It is dropped (it ends as aborted).
+            historyResource.state.abortController?.abort()
             for (const id of before) forget(id)
             messages.value = messages.value.filter((m) => localSends.has(m.id))
             hasMoreHistory.value = false
