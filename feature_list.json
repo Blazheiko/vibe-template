@@ -3115,8 +3115,8 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-311-menu-button",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #987 (merge 64303719), registry #986. CI on 80ffcdd5 green: CI (https://github.com/Blazheiko/vibe-template/actions/runs/46660621095: quality, e2e, e2e-live), E2E extra (https://github.com/Blazheiko/vibe-template/actions/runs/46660621159: security, csp, stale-build). MenuButton.vue 721 -> 460 lines: the accordion section is components/menu/MenuGroup.vue (controlled: open/label/icon, toggle, own useId, inert, height animation, slot; 6 unit tests, the click.stop test fails without it), the Navigation (except Dashboard) and Legal items and the menu's filled icons are data in components/menu/menu-items.ts. No visible change: the open menu's markup dumped before and after (en/uk x Dashboard on/off x light/dark, every group toggled, the sign-out-kept state) is identical without data-v-*, useId values and developer comments (6672 lines); 20 screenshots on the mock build (light/dark x 1280/390 px x each group, none, header focus) are byte-identical. Existing MenuButton/AppHeader/navigation-whitelist unit tests and the menu e2e unchanged and green. Local: make check green (frontend 1831 tests); test:e2e 268 passed except 4 Firefox specs that cannot launch on the dev machine. Kept out of scope: Support is in both Navigation and Legal."
         }
     ]
 }
