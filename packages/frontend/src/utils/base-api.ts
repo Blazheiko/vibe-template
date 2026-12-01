@@ -158,12 +158,52 @@ const beginRenewal = (): (() => void) => {
     }
 }
 
+/**
+ * feat-308: the request replaces the session it was sent from: a renewal, or a sign-out to an
+ * anonymous session. While it is in flight main/init is not asked, and it waits for a main/init
+ * already asked: main/init answers a dead session cookie with a new anonymous cookie, which could
+ * otherwise land over the one the replacement issues.
+ */
+const replacesSession = (options: HttpOptions): boolean =>
+    options.renewsSession === true || options.sessionAfter === 'anonymous'
+
+/** main/init requests of this page in flight (the session refresh and the app's own init). */
+const initsInFlight = new Set<Promise<unknown>>()
+
+const trackInit = <T>(request: Promise<T>): Promise<T> => {
+    initsInFlight.add(request)
+    const forget = (): void => {
+        initsInFlight.delete(request)
+    }
+    request.then(forget, forget)
+    return request
+}
+
+/** main/init goes out only once no replacement of the session is in flight. */
+const afterReplacements = async (): Promise<void> => {
+    while (renewalsInFlight > 0) await renewalSettled
+}
+
+/**
+ * Sends a request that replaces the session: marked in flight (so main/init waits) for exactly
+ * the time it is sent, after every main/init already asked has answered.
+ */
+const sendReplacing = async <T>(sendIt: () => Promise<SendResult<T>>): Promise<SendResult<T>> => {
+    const endRenewal = beginRenewal()
+    try {
+        await Promise.allSettled([...initsInFlight])
+        return await sendIt()
+    } finally {
+        endRenewal()
+    }
+}
+
 const isStaleUnauthorized = async (
     sentToken: string | null,
     options: HttpOptions,
 ): Promise<boolean> => {
-    // A renewal's own 401 never waits for itself.
-    if (options.renewsSession !== true && renewalsInFlight > 0) await renewalSettled
+    // A replacement's own 401 never waits for itself.
+    if (!replacesSession(options) && renewalsInFlight > 0) await renewalSettled
     return sentToken !== null && renewedFrom.has(sentToken)
 }
 
@@ -188,12 +228,15 @@ const refreshSession = (): Promise<RefreshResult> => {
     setSessionState('reconciling')
     refreshInFlight = (async (): Promise<RefreshResult> => {
         try {
-            const response = await fetch(`${BASE_URL}${INIT_ROUTE}`, {
-                method: INIT_METHOD,
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                signal: AbortSignal.timeout(refreshTimeoutMs),
-            })
+            await afterReplacements()
+            const response = await trackInit(
+                fetch(`${BASE_URL}${INIT_ROUTE}`, {
+                    method: INIT_METHOD,
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    signal: AbortSignal.timeout(refreshTimeoutMs),
+                }),
+            )
             const payload = await parseResponseJson(response)
             const token = normalizeCsrfToken(isRecord(payload) ? payload.csrfToken : undefined)
             if (token === null) return { ok: false }
@@ -337,7 +380,10 @@ const send = async <T>(
     const sentToken = getCsrfToken()
 
     try {
-        const response = await fetch(`${BASE_URL}${route}`, buildInit(headers))
+        const isInit = route === INIT_ROUTE && method.toUpperCase() === INIT_METHOD
+        if (isInit) await afterReplacements()
+        const fetching = fetch(`${BASE_URL}${route}`, buildInit(headers))
+        const response = await (isInit ? trackInit(fetching) : fetching)
         const responseData = await parseResponseJson(response)
         const failed = !response.ok || hasResponseError(responseData)
         const csrfToken = isRecord(responseData) ? responseData.csrfToken : undefined
@@ -453,12 +499,7 @@ const request = async <T>(
     options: HttpOptions,
     networkMessage: string,
 ): Promise<ApiResponse<T>> => {
-    const endRenewal = options.renewsSession === true ? beginRenewal() : null
-    try {
-        return await requestOnce<T>(method, route, buildInit, options, networkMessage)
-    } finally {
-        endRenewal?.()
-    }
+    return requestOnce<T>(method, route, buildInit, options, networkMessage)
 }
 
 const requestOnce = async <T>(
@@ -492,7 +533,11 @@ const requestOnce = async <T>(
         }
     }
 
-    const first = await send<T>(method, route, buildInit, admission.token, options, networkMessage)
+    const sendWith = (token: string | null): Promise<SendResult<T>> => {
+        const sendIt = () => send<T>(method, route, buildInit, token, options, networkMessage)
+        return replacesSession(options) ? sendReplacing(sendIt) : sendIt()
+    }
+    const first = await sendWith(admission.token)
     if (!first.tokenMismatch) return first.response
 
     // The page is already reloading for another account: no new refresh.
@@ -506,7 +551,7 @@ const requestOnce = async <T>(
     // the old record is gone. main/init read now would see the anonymous session in between and
     // sign the user out; after the renewal it sees the renewed one (or, when the renewal failed,
     // no session, and the user is signed out as before). A renewal never waits for itself.
-    if (options.renewsSession !== true && renewalsInFlight > 0) {
+    if (!replacesSession(options) && renewalsInFlight > 0) {
         if ((await waitUnlessAborted(renewalSettled, options.signal)) === ABORTED) {
             return { data: null, error: abortedError() }
         }
@@ -525,8 +570,7 @@ const requestOnce = async <T>(
         return first.response
     }
 
-    return (await send<T>(method, route, buildInit, decision.token, options, networkMessage))
-        .response
+    return (await sendWith(decision.token)).response
 }
 
 const api: ApiMethods = {

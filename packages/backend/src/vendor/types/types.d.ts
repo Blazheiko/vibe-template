@@ -269,6 +269,11 @@ export interface Session {
     ) => Promise<SessionInfo | null>
     /** Deletes the current session's record; it does not issue a new session. */
     destroySession: () => Promise<void>
+    /**
+     * feat-308: the request presented a stored session that no longer opens, and its new
+     * anonymous session gets no cookie in this response: its CSRF token is not handed out.
+     */
+    isCookieWithheld?: () => boolean
     /** Run by the server after the handler, right before the response is sent. */
     beforeSend?: () => Promise<void>
 }
@@ -495,8 +500,9 @@ export interface RouteConfig<
     allowInRecovery?: boolean | undefined
     /**
      * feat-308: the route is how the client learns its session and CSRF token (main/init). A
-     * request that presents a session replaced for its browser otherwise gets no anonymous cookie
-     * (it would overwrite the new session's); this route always gets one.
+     * request that presents a stored session that no longer opens gets an anonymous cookie only
+     * from such a route (or when it stores anonymous state): elsewhere that cookie could overwrite
+     * the one a password change or sign-in of the same browser has just issued.
      */
     sessionBootstrap?: boolean | undefined
 }

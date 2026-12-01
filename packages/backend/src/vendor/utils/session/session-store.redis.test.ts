@@ -253,7 +253,8 @@ describe.skipIf(!hasRedis)('RequestSession with a vanishing or too old record (f
 
         expect(passed).toBe(false)
         expect(request.responseData.status).toBe(401)
-        expect(request.responseData.cookies.has(sessionConfig.cookieName)).toBe(true)
+        // feat-308: a dead stored cookie gets an anonymous one only from main/init.
+        expect(request.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
         expect(await recordOf('repair')).toBeNull()
     })
 

@@ -106,25 +106,6 @@ export const anonSessionSuperseded = async (sessionId: string): Promise<boolean>
     return (await withRedis(() => redis.exists(superseded, stored))) > 0
 }
 
-/**
- * feat-308: a request replaced the session it presented with a new one of the same browser
- * (login, a renewal after a password change or ending the other sessions, logout, logout-all).
- * A slower request that presented the replaced session must not set a cookie over the new one.
- */
-export const markSessionReplaced = async (
-    sessionId: string,
-    ttlSeconds: Seconds,
-): Promise<void> => {
-    const key = sanitizeRedisKey(`session_replaced:${sessionId}`)
-    await withRedis(() => setWithTtlSeconds(redis, key, '1', ttlSeconds))
-}
-
-/** Whether a request replaced this session for its browser (the marker is still there). */
-export const sessionReplaced = async (sessionId: string): Promise<boolean> => {
-    const key = sanitizeRedisKey(`session_replaced:${sessionId}`)
-    return (await withRedis(() => redis.exists(key))) === 1
-}
-
 /** Whether the session record still exists; unlike getSession it does not extend its TTL. */
 export const sessionExists = async (sessionId: string, userToken: string): Promise<boolean> => {
     const key = sanitizeRedisKey(`session:${userToken}:${sessionId}`)
