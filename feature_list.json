@@ -3067,6 +3067,26 @@
             ],
             "status": "done",
             "evidence": "PR #965 (merge d60db31d), registry #964. CI on 763d96ad green: quality, e2e, e2e-live, test-pg, test-redis, build (https://github.com/Blazheiko/vibe-template/actions/runs/46498098672). Fixes from the implementation review of feat-293…305 (docs/plan/ui-polish-review-fixes.md): notifications cursor and gap fill on Back (up to 5 pages, then replace); Back/Forward scroll restore survives cancelled and redirected navigations, watches the whole content, stops on user scroll; header connection status reset per session; sign-in/recovery paths normalized, signedInHome(recovery); support chat states queued/sending/accepted/unconfirmed (no deadlock on reconnect, unconfirmed messages kept with retry/discard, accepted kept until history has them); GET /support/chat/history returns optional clientMessageId (owner-approved API addition, docs updated); dead global modal/form styles removed; account subcomponents on UiButton/UiInput; WCAG: alpha-composited accent-text on accent-light, on-accent, danger-text, warning-text for 6 palettes x 2 modes; one 768px breakpoint; reduced motion; a11y live regions and aria-describedby; build/test/docs fixes. Two code-review rounds fixed with tests. Local: make check green (frontend 1787 tests), test:e2e 265 passed except 4 Firefox specs that cannot launch on the dev machine, test:e2e:csp 7+7, docs build/verify green."
+        },
+        {
+            "id": "feat-308",
+            "name": "Backend/frontend: a stale request's 401 must not overwrite the fresh session cookie after a password change",
+            "description": "During a password change on /account, a request still in flight with the old (now revoked) session gets 401 with Set-Cookie of an anonymous uapi session, overwriting the fresh session cookie from change-password; the browser that changed the password is signed out (e2e-live session-revocation, intermittent; run 46572207041). Reproduce deterministically, fix the cause (prefer the backend not issuing an anonymous cookie over a revoked/rotated session), check other session rotations. Plan docs/plan/password-change-cookie-race-plan.md.",
+            "owner": "Blazheiko",
+            "branch": "fix/password-change-cookie-race",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
+        },
+        {
+            "id": "feat-307",
+            "name": "Frontend: build, lint and CI hygiene",
+            "description": "One shared browser target list for the app, SW and theme-boot builds; one BUILD_TIMESTAMP per release for the app and the service worker; e2e-csp in typecheck; Playwright ESLint rules on every e2e-* folder; a separate workflow running test:e2e:security, test:e2e:csp and test:e2e:stale-build on relevant PRs, nightly and on dispatch; shared-components.css and --app-font-scale removed (UiButton, rem tokens). Plan docs/plan/frontend-build-ci-hygiene-plan.md.",
+            "owner": "Blazheiko",
+            "branch": "feat/fe-build-ci-hygiene",
+            "dependencies": ["feat-308"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
