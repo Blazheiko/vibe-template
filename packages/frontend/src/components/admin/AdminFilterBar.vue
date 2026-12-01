@@ -75,15 +75,22 @@ defineEmits<{ submit: []; reset: [] }>()
     display: flex;
     flex-direction: column;
     gap: 6px;
+    margin-bottom: var(--space-4);
 }
 
 .form-label {
+    display: block;
+    margin-bottom: 6px;
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--text-secondary);
 }
 
 .form-input {
+    outline: none;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
     padding: 8px 10px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
@@ -92,6 +99,11 @@ defineEmits<{ submit: []; reset: [] }>()
     font-size: 0.875rem;
     width: 100%;
     box-sizing: border-box;
+}
+
+.form-input:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 3px var(--accent-light);
 }
 
 .filters-actions {

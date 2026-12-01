@@ -158,10 +158,9 @@
     --duration-base: 180ms;
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
-    /* Moved from App.vue (feat-297). --app-font-size and --app-font-scale are the user's font
-       size, rewritten at run time by stores/state.ts; new styles use rem instead of the scale. */
+    /* Moved from App.vue (feat-297). --app-font-size is the user's font size, rewritten at run
+       time by stores/state.ts; sizes follow it through rem (feat-307: no px scale any more). */
     --app-font-size: 16px;
-    --app-font-scale: 1;
     --glass-bg: rgba(255, 255, 255, 0.8);
     --glass-border: rgba(255, 255, 255, 0.3);
 }

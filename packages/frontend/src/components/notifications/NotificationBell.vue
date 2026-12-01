@@ -142,6 +142,11 @@ defineExpose({ show, close })
 }
 .badge {
     position: absolute;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid transparent;
+    font-weight: 500;
+    white-space: nowrap;
     top: 2px;
     right: 0;
     min-width: 16px;

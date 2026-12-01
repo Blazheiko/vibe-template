@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
+import UiButton from '@/components/ui/UiButton.vue'
+
 const { t } = useI18n()
 const emit = defineEmits<(e: 'refresh' | 'dismiss') => void>()
 </script>
@@ -12,8 +14,10 @@ const emit = defineEmits<(e: 'refresh' | 'dismiss') => void>()
             <div class="message">{{ t('update.subtitle') }}</div>
         </div>
         <div class="actions">
-            <button class="btn-secondary" @click="emit('dismiss')">{{ t('update.later') }}</button>
-            <button class="btn-primary" @click="emit('refresh')">{{ t('update.refresh') }}</button>
+            <UiButton size="sm" @click="emit('dismiss')">{{ t('update.later') }}</UiButton>
+            <UiButton variant="primary" size="sm" @click="emit('refresh')">{{
+                t('update.refresh')
+            }}</UiButton>
         </div>
     </div>
 </template>
@@ -41,12 +45,12 @@ const emit = defineEmits<(e: 'refresh' | 'dismiss') => void>()
 
 .title {
     font-weight: 600;
-    font-size: calc(15px * var(--app-font-scale, 1));
+    font-size: 0.9375rem;
 }
 
 .message {
     opacity: 0.8;
-    font-size: calc(13px * var(--app-font-scale, 1));
+    font-size: var(--font-size-sm);
     margin-top: 4px;
 }
 
@@ -54,36 +58,6 @@ const emit = defineEmits<(e: 'refresh' | 'dismiss') => void>()
     display: flex;
     gap: 8px;
     justify-content: flex-end;
-}
-
-.btn-primary,
-.btn-secondary {
-    padding: 6px 14px;
-    border-radius: var(--radius-sm);
-    font-weight: 500;
-    font-size: calc(13px * var(--app-font-scale, 1));
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.btn-primary {
-    background: var(--primary-color);
-    color: var(--on-accent);
-    border: none;
-}
-
-.btn-primary:hover {
-    background: var(--accent-hover);
-}
-
-.btn-secondary {
-    background: transparent;
-    color: var(--text-color);
-    border: 1px solid var(--border-color);
-}
-
-.btn-secondary:hover {
-    background: var(--accent-light);
 }
 
 @keyframes slideIn {

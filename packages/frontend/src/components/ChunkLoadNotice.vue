@@ -56,7 +56,7 @@ function reload(): void {
 .message {
     flex: 1;
     margin: 0;
-    font-size: calc(14px * var(--app-font-scale, 1));
+    font-size: var(--font-size-base);
 }
 
 .reload {

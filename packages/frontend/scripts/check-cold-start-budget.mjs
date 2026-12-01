@@ -28,7 +28,9 @@ import { classicScripts, coldStartFiles, forbiddenModules, heaviest } from './co
 // uk 141 564, pl 140 507 (max uk).
 // feat-304, /theme-boot.js counted (588 B): before en 132 553, uk 142 607, pl 141 536; after
 // en 133 141, uk 143 195, pl 142 124 (max uk).
-const BUDGET_BYTES = 144_500
+// feat-307, shared-components.css removed: before (main 8306f1e2) en 124 044, uk 134 679,
+// pl 133 503; after en 123 541, uk 134 176, pl 133 000 (max uk).
+const BUDGET_BYTES = 137_000
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 

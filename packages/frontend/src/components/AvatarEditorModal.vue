@@ -195,7 +195,7 @@ async function handleSave(): Promise<void> {
 
 .editor-header h3 {
     margin: 0;
-    font-size: calc(18px * var(--app-font-scale, 1));
+    font-size: var(--font-size-lg);
     font-weight: 600;
 }
 
@@ -250,7 +250,7 @@ async function handleSave(): Promise<void> {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 4px;
-    font-size: calc(13px * var(--app-font-scale, 1));
+    font-size: var(--font-size-sm);
 }
 
 .control-label {
@@ -264,7 +264,7 @@ async function handleSave(): Promise<void> {
 
 .control-value {
     color: #666;
-    font-size: calc(12px * var(--app-font-scale, 1));
+    font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
 }
 
@@ -317,7 +317,7 @@ async function handleSave(): Promise<void> {
     background: none;
     border: 1px solid #ccc;
     border-radius: 6px;
-    font-size: calc(13px * var(--app-font-scale, 1));
+    font-size: var(--font-size-sm);
     cursor: pointer;
     color: #666;
     transition: all 0.2s;
@@ -355,7 +355,7 @@ async function handleSave(): Promise<void> {
     padding: 10px 24px;
     border: none;
     border-radius: 8px;
-    font-size: calc(14px * var(--app-font-scale, 1));
+    font-size: var(--font-size-base);
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s;
