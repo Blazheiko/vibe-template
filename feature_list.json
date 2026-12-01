@@ -3065,8 +3065,8 @@
                 "feat-304",
                 "feat-305"
             ],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #965 (merge d60db31d), registry #964. CI on 763d96ad green: quality, e2e, e2e-live, test-pg, test-redis, build (https://github.com/Blazheiko/vibe-template/actions/runs/46498098672). Fixes from the implementation review of feat-293…305 (docs/plan/ui-polish-review-fixes.md): notifications cursor and gap fill on Back (up to 5 pages, then replace); Back/Forward scroll restore survives cancelled and redirected navigations, watches the whole content, stops on user scroll; header connection status reset per session; sign-in/recovery paths normalized, signedInHome(recovery); support chat states queued/sending/accepted/unconfirmed (no deadlock on reconnect, unconfirmed messages kept with retry/discard, accepted kept until history has them); GET /support/chat/history returns optional clientMessageId (owner-approved API addition, docs updated); dead global modal/form styles removed; account subcomponents on UiButton/UiInput; WCAG: alpha-composited accent-text on accent-light, on-accent, danger-text, warning-text for 6 palettes x 2 modes; one 768px breakpoint; reduced motion; a11y live regions and aria-describedby; build/test/docs fixes. Two code-review rounds fixed with tests. Local: make check green (frontend 1787 tests), test:e2e 265 passed except 4 Firefox specs that cannot launch on the dev machine, test:e2e:csp 7+7, docs build/verify green."
         }
     ]
 }
