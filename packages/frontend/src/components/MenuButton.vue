@@ -6,6 +6,8 @@ import { useStateStore } from '@/stores/state'
 import PwaInstallButton from '@/components/PwaInstallButton.vue'
 import AppleInstallDialog from '@/components/AppleInstallDialog.vue'
 import MenuGroup from '@/components/menu/MenuGroup.vue'
+import MenuItemIcon from '@/components/menu/MenuItemIcon.vue'
+import MenuLinkItem from '@/components/menu/MenuLinkItem.vue'
 import {
     GROUP_ICONS,
     ITEM_ICONS,
@@ -165,24 +167,12 @@ const logout = async () => {
                     <UiIcon name="layout-grid" :size="20" />
                     {{ t('menu.dashboard') }}
                 </button>
-                <button
+                <MenuLinkItem
                     v-for="item in NAVIGATION_ITEMS"
                     :key="item.path"
-                    type="button"
-                    class="menu-item"
+                    :link="item"
                     @click="goTo(item.path)"
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        width="20"
-                        height="20"
-                        fill="currentColor"
-                    >
-                        <path :d="item.icon" />
-                    </svg>
-                    {{ t(item.labelKey) }}
-                </button>
+                />
             </MenuGroup>
 
             <div class="menu-divider"></div>
@@ -194,29 +184,11 @@ const logout = async () => {
                 @toggle="toggleGroup('account')"
             >
                 <button type="button" class="menu-item" @click="goTo('/account')">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        width="20"
-                        height="20"
-                        fill="currentColor"
-                    >
-                        <path :d="ITEM_ICONS.myAccount" />
-                    </svg>
+                    <MenuItemIcon :d="ITEM_ICONS.myAccount" />
                     {{ t('menu.myAccount') }}
                 </button>
                 <button type="button" class="menu-item" @click="toggleMode">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        width="20"
-                        height="20"
-                        fill="currentColor"
-                    >
-                        <path
-                            :d="stateStore.darkMode ? ITEM_ICONS.darkMode : ITEM_ICONS.lightMode"
-                        />
-                    </svg>
+                    <MenuItemIcon :d="stateStore.darkMode ? ITEM_ICONS.moon : ITEM_ICONS.sun" />
                     {{ stateStore.darkMode ? t('menu.lightTheme') : t('menu.darkTheme') }}
                 </button>
             </MenuGroup>
@@ -229,24 +201,12 @@ const logout = async () => {
                 :icon="GROUP_ICONS.legal"
                 @toggle="toggleGroup('legal')"
             >
-                <button
+                <MenuLinkItem
                     v-for="item in LEGAL_ITEMS"
                     :key="item.path"
-                    type="button"
-                    class="menu-item"
+                    :link="item"
                     @click="goTo(item.path)"
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        width="20"
-                        height="20"
-                        fill="currentColor"
-                    >
-                        <path :d="item.icon" />
-                    </svg>
-                    {{ t(item.labelKey) }}
-                </button>
+                />
             </MenuGroup>
 
             <div class="menu-divider"></div>
@@ -262,15 +222,7 @@ const logout = async () => {
                 @click.prevent="logout"
                 :disabled="isLoggingOut"
             >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="currentColor"
-                >
-                    <path :d="ITEM_ICONS.logout" />
-                </svg>
+                <MenuItemIcon :d="ITEM_ICONS.logout" />
                 <span v-if="isLoggingOut">{{ t('menu.loggingOut') }}</span>
                 <span v-else>{{ t('menu.logout') }}</span>
             </button>
@@ -309,7 +261,7 @@ const logout = async () => {
     outline-offset: 2px;
 }
 
-/* Стили для выпадающего меню */
+/* The dropdown. */
 .dropdown-menu {
     position: absolute;
     top: calc(100% + 12px);
@@ -340,7 +292,7 @@ const logout = async () => {
         visibility 0s;
 }
 
-/* Разделитель */
+/* A divider between the sections. */
 .menu-divider {
     height: 1px;
     background-color: var(--border-color);
@@ -348,7 +300,7 @@ const logout = async () => {
     opacity: 0.5;
 }
 
-/* Элемент меню */
+/* A menu item. */
 .menu-item {
     display: flex;
     align-items: center;
