@@ -321,6 +321,66 @@ describe('a dead stored cookie', () => {
     })
 })
 
+// feat-308 (review of PR #969): a cookie held back before sending takes the CSRF token of its
+// session with it: the browser keeps no session that token belongs to.
+describe('no CSRF token without its cookie', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        storage.getSession.mockResolvedValue({
+            id: 's1',
+            data: { userId: '7', userToken: USER_TOKEN, csrfToken: 'c'.repeat(43) },
+            createdAt: new Date().toISOString(),
+        })
+        storage.claimCookieRefresh.mockResolvedValue(true)
+    })
+
+    it('a refresh of a session deleted meanwhile drops the token from the answer', async () => {
+        storage.sessionExists.mockResolvedValue(false)
+        const context = await run()
+        context.responseData.payload = { status: 'success', csrfToken: 'c'.repeat(43) }
+
+        await context.session.beforeSend?.()
+
+        expect(context.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
+        expect(context.responseData.payload).toEqual({ status: 'success' })
+        expect(context.session.isCookieWithheld?.()).toBe(true)
+    })
+
+    it('a refresh that goes out keeps the token', async () => {
+        storage.sessionExists.mockResolvedValue(true)
+        const context = await run()
+        context.responseData.payload = { status: 'success', csrfToken: 'c'.repeat(43) }
+
+        await context.session.beforeSend?.()
+
+        expect(context.responseData.payload).toEqual({
+            status: 'success',
+            csrfToken: 'c'.repeat(43),
+        })
+    })
+
+    it('an anonymous re-issue held back (signed in meanwhile) drops the token', async () => {
+        storage.anonSessionSuperseded.mockResolvedValue(true)
+        const responseData = createResponseData()
+        const context = createContext(
+            { method: 'get', headers: new Map(), cookies: new Map() } as never,
+            responseData,
+        )
+        const aged = createAnonSessionToken({
+            sessionId: 'anon-1',
+            csrfToken: 'a'.repeat(43),
+            issuedAt: Math.floor(Date.now() / 1000) - 16 * 60,
+        })
+        await sessionHandler(context, aged, undefined)
+        responseData.payload = { status: 'error', code: 'unauthorized', csrfToken: 'a'.repeat(43) }
+
+        await context.session.beforeSend?.()
+
+        expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
+        expect(responseData.payload).toEqual({ status: 'error', code: 'unauthorized' })
+    })
+})
+
 // feat-095 (code review): a cookie naming a session that is no longer in Redis starts a
 // new anonymous session; it must live in the anonymous namespace from the first write on.
 describe('a cookie of a missing session', () => {

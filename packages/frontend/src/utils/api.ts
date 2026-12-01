@@ -116,17 +116,17 @@ export const authApi = {
     confirmOAuthLink: (
         body: OAuthLinkConfirmInput,
     ): Promise<ApiResponse<OAuthLinkConfirmResponse>> =>
-        callApi(oauthContracts.confirmLink, { body }, { csrfRecovery: 'public' }),
+        callApi(oauthContracts.confirmLink, { body }, { csrfRecovery: 'public', signsIn: true }),
 
     /** feat-097: send again the link that confirms the address of an account without one. */
     resendOAuthEmailLink: (): Promise<ApiResponse<EmailLinkResendResponse>> =>
         callApi(oauthContracts.resendEmailLink, { body: {} }),
 
     login: (body: LoginInput): Promise<ApiResponse<LoginResponse>> =>
-        callApi(authContracts.login, { body }, { csrfRecovery: 'public' }),
+        callApi(authContracts.login, { body }, { csrfRecovery: 'public', signsIn: true }),
 
     registerEmail: (body: RegisterEmailInput): Promise<ApiResponse<RegisterEmailResponse>> =>
-        callApi(authContracts.registerEmail, { body }, { csrfRecovery: 'public' }),
+        callApi(authContracts.registerEmail, { body }, { csrfRecovery: 'public', signsIn: true }),
 
     registerPhoneStart: (
         body: RegisterPhoneStartInput,
@@ -141,7 +141,11 @@ export const authApi = {
     registerPhoneComplete: (
         body: RegisterPhoneCompleteInput,
     ): Promise<ApiResponse<RegisterPhoneCompleteResponse>> =>
-        callApi(authContracts.registerPhoneComplete, { body }, { csrfRecovery: 'public' }),
+        callApi(
+            authContracts.registerPhoneComplete,
+            { body },
+            { csrfRecovery: 'public', signsIn: true },
+        ),
 
     /** `pushEndpoint` (feat-254): this browser's push subscription, deleted with the session. */
     logout: (pushEndpoint: string | null = null): Promise<ApiResponse<LogoutResponse>> =>
@@ -201,7 +205,7 @@ export const authApi = {
     // feat-245 (docs/plan/passkeys-mfa-plan.md, Р4): the second sign-in step. The ticket travels
     // in an HttpOnly cookie; the session is still anonymous, so `public` recovery.
     mfaVerify: (body: MfaVerifyInput): Promise<ApiResponse<LoginResponse>> =>
-        callApi(authContracts.mfaVerify, { body }, { csrfRecovery: 'public' }),
+        callApi(authContracts.mfaVerify, { body }, { csrfRecovery: 'public', signsIn: true }),
 
     // feat-245 (Р4): whether this browser holds a second step a reload took out of memory.
     mfaState: (): Promise<ApiResponse<MfaStateResponse>> =>
@@ -215,7 +219,7 @@ export const authApi = {
     passkeyOptions: (): Promise<ApiResponse<PasskeyLoginOptionsResponse>> =>
         callApi(authContracts.passkeyOptions, { body: {} }, { csrfRecovery: 'public' }),
     passkeyVerify: (body: PasskeyLoginInput): Promise<ApiResponse<LoginResponse>> =>
-        callApi(authContracts.passkeyVerify, { body }, { csrfRecovery: 'public' }),
+        callApi(authContracts.passkeyVerify, { body }, { csrfRecovery: 'public', signsIn: true }),
 
     // feat-246 (Р6): the options of a passkey step-up of this session.
     reauthWebauthnOptions: (): Promise<ApiResponse<PasskeyChallengeResponse>> =>

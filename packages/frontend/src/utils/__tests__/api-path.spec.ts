@@ -25,6 +25,28 @@ describe('apiPath', () => {
 
         expect(http).toHaveBeenCalledWith('POST', '/v1/auth/login', expect.anything(), {
             csrfRecovery: 'public',
+            signsIn: true,
         })
+    })
+
+    // feat-308: a request that may sign in replaces the session; the transport orders it against
+    // main/init.
+    it('the sign-in calls are marked signsIn', async () => {
+        const http = vi.fn().mockResolvedValue({ data: null, error: null })
+        vi.doMock('../base-api', () => ({ default: { http } }))
+        const { authApi } = await import('../api')
+        const body = {} as never
+
+        await authApi.login(body)
+        await authApi.registerEmail(body)
+        await authApi.registerPhoneComplete(body)
+        await authApi.mfaVerify(body)
+        await authApi.passkeyVerify(body)
+        await authApi.confirmOAuthLink(body)
+
+        expect(http).toHaveBeenCalledTimes(6)
+        for (const call of http.mock.calls) {
+            expect(call[3]).toMatchObject({ signsIn: true })
+        }
     })
 })

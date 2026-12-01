@@ -918,10 +918,30 @@ export class RequestSession {
         failureMessage: string,
     ): Promise<void> {
         try {
-            if (await isStale()) this.context.responseData.cookies.delete(sessionConfig.cookieName)
+            if (!(await isStale())) return
         } catch (err) {
             logger.warn({ err }, failureMessage)
-            this.context.responseData.cookies.delete(sessionConfig.cookieName)
+        }
+        this.holdBackCookie()
+    }
+
+    /**
+     * Drops the session cookie from the response, and with it (feat-308) the CSRF token of this
+     * session from the answer: the browser keeps no session that token belongs to, and a client
+     * that recorded it would sign its next change with it.
+     */
+    private holdBackCookie(): void {
+        this.context.responseData.cookies.delete(sessionConfig.cookieName)
+        this.cookieWithheld = true
+        const payload = this.context.responseData.payload
+        if (
+            payload !== null &&
+            typeof payload === 'object' &&
+            !Array.isArray(payload) &&
+            !Buffer.isBuffer(payload) &&
+            payload['csrfToken'] === this.info.data.csrfToken
+        ) {
+            delete payload['csrfToken']
         }
     }
 }

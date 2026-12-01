@@ -397,4 +397,169 @@ describe('main/init and a session replacement of this page (feat-308)', () => {
         await change
         expect(callsTo(fetchMock, INIT)).toBe(1)
     })
+
+    // Review of PR #969.
+    it('a sign-out asked in the same tick as main/init still waits for it', async () => {
+        const init = deferred()
+        const fetchMock = createServer({ [INIT]: [init], [LOGOUT]: [anonymousAfterLogout()] })
+        const { api } = await loadApi()
+
+        const reading = api.http('GET', INIT)
+        const signingOut = api.http('POST', LOGOUT, {}, { sessionAfter: 'anonymous' })
+        await flush()
+        await flush()
+        expect(callsTo(fetchMock, LOGOUT)).toBe(0)
+
+        init.resolve(signedInInit())
+        await reading
+        await signingOut
+        expect(callsTo(fetchMock, LOGOUT)).toBe(1)
+    })
+
+    it('a main/init released by one sign-out is not overtaken by the next one', async () => {
+        const first = deferred()
+        const init = deferred()
+        const fetchMock = createServer({
+            [LOGOUT]: [first, anonymousAfterLogout()],
+            [INIT]: [init],
+        })
+        const { api } = await loadApi()
+
+        const signingOut = api.http('POST', LOGOUT, {}, { sessionAfter: 'anonymous' })
+        await flush()
+        const reading = api.http('GET', INIT)
+        await flush()
+        let second: Promise<unknown> = Promise.resolve()
+        void signingOut.then(() => {
+            second = api.http('POST', LOGOUT, {}, { sessionAfter: 'anonymous' })
+        })
+        first.resolve(anonymousAfterLogout())
+        await signingOut
+        await flush()
+        await flush()
+
+        // Either order is fine, never both in flight: one of them is still waiting.
+        const inits = callsTo(fetchMock, INIT)
+        const logouts = callsTo(fetchMock, LOGOUT)
+        expect(inits === 1 && logouts === 2).toBe(false)
+        init.resolve(anonymousAfterLogout())
+        await reading
+        await second
+    })
+
+    it('a refresh does not wait past its time limit for a hanging replacement', async () => {
+        const fetchMock = createServer({
+            '/api/auth/change-password': [deferred()],
+            '/api/account/profile': [json({ status: 'success' })],
+        })
+        const { api, csrf } = await loadApi()
+
+        void api.http('POST', '/api/auth/change-password', {}, { renewsSession: true })
+        await flush()
+        csrf.setSessionState('diverged')
+        const change = await api.http('PATCH', '/api/account/profile', { name: 'x' })
+
+        expect(change.error?.clientCode).toBe('session_unverified')
+        expect(callsTo(fetchMock, INIT)).toBe(0)
+    })
+
+    it('a sign-out does not wait past the time limit for a hanging main/init', async () => {
+        const fetchMock = createServer({ [INIT]: [deferred()], [LOGOUT]: [anonymousAfterLogout()] })
+        const { api } = await loadApi()
+
+        void api.http('GET', INIT)
+        await flush()
+        const result = await api.http('POST', LOGOUT, {}, { sessionAfter: 'anonymous' })
+
+        expect(result.error).toBeNull()
+        expect(callsTo(fetchMock, LOGOUT)).toBe(1)
+    })
+
+    it('a sign-out aborted while it waits for main/init is never sent', async () => {
+        const init = deferred()
+        const fetchMock = createServer({ [INIT]: [init], [LOGOUT]: [anonymousAfterLogout()] })
+        const { api } = await loadApi()
+        const controller = new AbortController()
+
+        void api.http('GET', INIT)
+        await flush()
+        const signingOut = api.http(
+            'POST',
+            LOGOUT,
+            {},
+            { sessionAfter: 'anonymous', signal: controller.signal },
+        )
+        await flush()
+        controller.abort()
+        const result = await signingOut
+
+        expect(result.error?.message).toBe('Request aborted')
+        expect(callsTo(fetchMock, LOGOUT)).toBe(0)
+        init.resolve(signedInInit())
+    })
+
+    it('a password change waiting for main/init does not hold up the 401 of another request', async () => {
+        const init = deferred()
+        createServer({
+            [INIT]: [init],
+            '/api/auth/change-password': [renewed()],
+            '/api/account/profile': [unauthorized()],
+        })
+        const { api } = await loadApi()
+
+        void api.http('GET', INIT)
+        await flush()
+        const changing = api.http('POST', '/api/auth/change-password', {}, { renewsSession: true })
+        await flush()
+        await api.http('PATCH', '/api/account/profile', { name: 'x' })
+
+        // The change has not been sent: its session is the one that answered 401.
+        expect(emitMock).toHaveBeenCalledWith('unauthorized')
+        init.resolve(signedInInit())
+        await changing
+    })
+
+    it('main/init asked during a sign-in waits for its answer', async () => {
+        const signIn = deferred()
+        const fetchMock = createServer({
+            '/api/auth/passkey/verify': [signIn],
+            [INIT]: [signedInInit()],
+        })
+        const { api } = await loadApi()
+
+        const signingIn = api.http(
+            'POST',
+            '/api/auth/passkey/verify',
+            {},
+            { csrfRecovery: 'public', signsIn: true },
+        )
+        await flush()
+        const init = api.http('GET', INIT)
+        await flush()
+        expect(callsTo(fetchMock, INIT)).toBe(0)
+
+        signIn.resolve(json({ status: 'success', csrfToken: NEW, user: { id: '1' } }))
+        await signingIn
+        await init
+        expect(callsTo(fetchMock, INIT)).toBe(1)
+    })
+
+    it('a sign-out sent during a password change: its 401 is stale once the renewal answers', async () => {
+        const renewal = deferred()
+        createServer({
+            '/api/auth/change-password': [renewal],
+            [LOGOUT]: [unauthorized()],
+        })
+        const { api } = await loadApi()
+
+        const changing = api.http('POST', '/api/auth/change-password', {}, { renewsSession: true })
+        await flush()
+        const signingOut = api.http('POST', LOGOUT, {}, { sessionAfter: 'anonymous' })
+        await flush()
+        renewal.resolve(renewed())
+        await changing
+
+        expect((await signingOut).error?.clientCode).toBe('session_renewed')
+        expect(emitMock).not.toHaveBeenCalledWith('unauthorized')
+    })
 })
