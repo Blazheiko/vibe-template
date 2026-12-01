@@ -49,8 +49,9 @@ export const useSessionLifecycle = () => {
     }
 
     /**
-     * A sign-out request repeated while the server answers `logout_retry`: `left` (the server
-     * ended the session), `kept` (it kept the session through every repeat) or `unknown` (any other
+     * A sign-out request repeated while the server answers `logout_retry`, or (feat-308) while it
+     * meets a session a renewal replaced: `left` (the server ended the session), `kept` (it kept the
+     * session through every repeat) or `unknown` (any other
      * failure, a lost answer included: the session may or may not have ended). Logged.
      */
     const sendSignOut = async (
@@ -60,10 +61,15 @@ export const useSessionLifecycle = () => {
             try {
                 const { data, error } = await send()
                 if (!error) return 'left'
-                if (getErrorReason(data) !== LOGOUT_RETRY_REASON) {
+                // feat-308: sent from a session a renewal (a password change) replaced meanwhile.
+                // The renewed session is signed in and its cookie is in the browser: the sign-out
+                // goes again, now from it. Never `left` while it may still be signed in.
+                const renewed = error.clientCode === 'session_renewed'
+                if (!renewed && getErrorReason(data) !== LOGOUT_RETRY_REASON) {
                     console.error(error)
                     return 'unknown'
                 }
+                if (renewed && attempt < LOGOUT_RETRIES) continue
             } catch (error) {
                 console.error('Logout error:', error)
                 return 'unknown'

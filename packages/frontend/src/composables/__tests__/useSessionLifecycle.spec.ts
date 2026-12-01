@@ -189,6 +189,58 @@ describe('useSessionLifecycle: a logout the server asks to repeat', () => {
     })
 })
 
+// feat-308 (review of PR #970): a sign-out sent while a password change renewed the session meets
+// the old, revoked session (`session_renewed`). The renewed session is still signed in, and its
+// cookie is in the browser: the sign-out is sent again, from it.
+describe('useSessionLifecycle: a logout sent from a session a renewal replaced', () => {
+    const renewedAnswer = () =>
+        Promise.resolve({
+            data: { status: 'error', code: 'unauthorized', message: 'Unauthorized' },
+            error: {
+                code: 'unauthorized',
+                clientCode: 'session_renewed',
+                transportCode: 401,
+                message: 'x',
+            },
+        })
+
+    it('is sent again from the renewed session, and leaves once that went through', async () => {
+        authApi.logout.mockImplementationOnce(renewedAnswer)
+        const { useSessionLifecycle } = await import('../useSessionLifecycle')
+
+        expect(await useSessionLifecycle().logout()).toBe(true)
+
+        expect(authApi.logout).toHaveBeenCalledTimes(2)
+        expect(push).toHaveBeenCalledWith('/login')
+    })
+
+    it('renewed again on every repeat: stays signed in rather than leave a session behind', async () => {
+        vi.useFakeTimers()
+        try {
+            authApi.logout.mockImplementation(renewedAnswer)
+            const { useSessionLifecycle } = await import('../useSessionLifecycle')
+
+            const done = useSessionLifecycle().logout()
+            await vi.runAllTimersAsync()
+
+            expect(await done).toBe(false)
+            expect(userStore.clearUser).not.toHaveBeenCalled()
+            expect(push).not.toHaveBeenCalled()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it('a recovery finish is sent again the same way', async () => {
+        authApi.recoveryFinish.mockImplementationOnce(renewedAnswer)
+        authApi.recoveryFinish.mockResolvedValueOnce({ data: {}, error: null })
+        const { useSessionLifecycle } = await import('../useSessionLifecycle')
+
+        expect(await useSessionLifecycle().finishRecovery()).toBe('left')
+        expect(authApi.recoveryFinish).toHaveBeenCalledTimes(2)
+    })
+})
+
 // feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 5): a recovery session ends only once the
 // end is confirmed: by the answer, or by main/init after an outcome the browser cannot tell.
 describe('useSessionLifecycle: finishing a recovery session', () => {
