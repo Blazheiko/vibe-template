@@ -3125,8 +3125,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-312-menu-review",
             "dependencies": ["feat-311"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #990 (merge d6c7a408), registry #989. CI on d22e658f green: CI (https://github.com/Blazheiko/vibe-template/actions/runs/46671280209: quality, e2e, e2e-live), E2E extra (https://github.com/Blazheiko/vibe-template/actions/runs/46671279733: security, csp, stale-build). Code review of feat-311 (Standards and Spec axes) fixed: MenuItemIcon.vue replaces the four identical filled-icon <svg> blocks and MenuLinkItem.vue the identical Navigation/Legal link buttons; ITEM_ICONS.darkMode/lightMode renamed moon/sun; MenuLink.labelKey is a MenuLabelKey (a misspelt key fails vue-tsc, TS2820) and menu-items.spec.ts checks every menu path resolves to a route (not NotFound) and every label has a text in en/uk/pl (a path typo fails it); the remaining Russian CSS comments translated; docs/plan/feat-311-plan.md no longer ticks the missed 350-400 line target or the manual check (replaced by screenshots) and section 6 records how to re-run the before/after comparison. MenuButton.vue 460 -> 412 lines. No visible change against main 7cafaf83: the open menu's markup identical (6672 lines) and 20 screenshots byte-identical. Local: make check green (frontend 1859 tests); test:e2e 268 passed except 4 Firefox specs that cannot launch on the dev machine."
         }
     ]
 }
