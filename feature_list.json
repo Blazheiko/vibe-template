@@ -3097,6 +3097,16 @@
             "dependencies": ["feat-306"],
             "status": "done",
             "evidence": "PR #981 (merge d53dae9f), registry #980. CI on d7fa8c95 green: CI (https://github.com/Blazheiko/vibe-template/actions/runs/46644391971: quality, e2e, e2e-live), E2E extra (https://github.com/Blazheiko/vibe-template/actions/runs/46644391984: security, csp, stale-build). Second implementation review of feat-293…305 (on 23601b7b): support chat clear forgets the local messages added before the deletion and gates handOver on it (a queued message is no longer sent after the history is deleted; one added during the deletion is sent after it); a notifications re-read that does not reach the loaded list within NOTIFICATIONS_GAP_PAGES keeps the tail and its cursor below a gap marker with \"show missed\" (fillGap) instead of replacing the list; an invalid UiInput/UiSelect keeps the --focus-ring focus ring (was --danger-color, 2.70:1 in dark mode), contrast.spec.ts forbids a --danger-color ring in :focus rules; the Dashboard security card reads passkeys from GET /account/passkeys with its own state and retry. Also: the CSRF security e2e drops requests cancelled by a document navigation from its pending count (a routed cancelled request reports no finish/fail). Local: make check green (frontend 1822 tests); test:e2e 266 passed except 4 Firefox specs that cannot launch on the dev machine and one WebKit flake (18/18 on repeat); test:e2e:security 11 passed."
+        },
+        {
+            "id": "feat-310",
+            "name": "Frontend: UI polish review fixes, third round",
+            "description": "Fixes from the third implementation review of feat-293…feat-305 (after #981): a successful support chat deletion aborts the history read in flight, so its late answer does not bring the deleted messages back; the notifications history renders one list of rows with stable keys (gap markers are rows), so a row keeps its DOM node and the scroll position on Back after a large gap (browser scenario added); a second unclosed gap keeps every loaded segment, each gap with its own cursor (fillGap(gap)), instead of dropping the original tail.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-310-ui-polish-review-3",
+            "dependencies": ["feat-309"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
