@@ -60,9 +60,19 @@ Kept:
 ## Known limit
 
 A `main/init` in flight exactly while the session is replaced (a password change, ending the other
-sessions, a sign-in or a sign-out; on the same page or in another tab of the same browser) still
-gets an anonymous cookie, since main/init is the session bootstrap, and that cookie can land over
-the new session's. The user then has to sign in again.
+sessions, a sign-in or a sign-out) still gets an anonymous cookie, since main/init is the session
+bootstrap, and that cookie can land over the new session's. This happens in another tab of the
+same browser, and on the same page too: when the page's session state is `diverged` or
+`reconciling` while a password change (or another replacement) is in flight, its `refreshSession`
+asks main/init, and the page may then also treat the user as signed out (the behaviour before
+feat-308, unchanged). The user then has to sign in again. A server-side guard would close it,
+across tabs too: a marker on the replaced session, checked before `main/init`
+(`sessionBootstrap`) issues its anonymous cookie. It is not implemented here.
+
+Review of PR #973: the docs no longer claim the page never treats the user as signed out after a
+renewal; the failed-check tests now assert the CSRF token is kept on the anonymous-promotion and
+anonymous-refresh paths too; `holdBackCookie()` / `holdBackDeadSession()` split in
+`request-session.ts`.
 
 ## Evidence of Completion
 

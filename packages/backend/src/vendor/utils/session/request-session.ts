@@ -922,15 +922,17 @@ export class RequestSession {
         isStale: () => Promise<boolean>,
         failureMessage: string,
     ): Promise<void> {
-        let stale: boolean
         try {
-            stale = await isStale()
+            if (await isStale()) this.holdBackDeadSession()
         } catch (err) {
             logger.warn({ err }, failureMessage)
-            this.context.responseData.cookies.delete(sessionConfig.cookieName)
-            return
+            this.holdBackCookie()
         }
-        if (stale) this.holdBackDeadSession()
+    }
+
+    /** Drops the session cookie from the response. */
+    private holdBackCookie(): void {
+        this.context.responseData.cookies.delete(sessionConfig.cookieName)
     }
 
     /**
@@ -941,7 +943,7 @@ export class RequestSession {
      * session's is removed.
      */
     private holdBackDeadSession(): void {
-        this.context.responseData.cookies.delete(sessionConfig.cookieName)
+        this.holdBackCookie()
         const payload = this.context.responseData.payload
         if (
             payload !== null &&
