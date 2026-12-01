@@ -1,7 +1,7 @@
 # feat-308: a stale request's 401 overwrites the fresh session cookie after a password change
 
 Branch: `fix/password-change-cookie-race` · Plan: `docs/plan/password-change-cookie-race-plan.md`
-(registry PR #967) · Status: third-round review fixes (follow-ups to merged PRs #968, #969)
+(registry PR #967) · Status: fourth-round review fixes (follow-ups to merged PRs #968, #969, #970)
 
 ## Root cause
 
@@ -52,6 +52,30 @@ Review findings: 1 fixed (stored anonymous state keeps its cookie; records are o
 their cookie, so none are orphaned); 2, 5, 6, 8 moot (no marker); 3 fixed (no token for a
 withheld session); 4 fixed in the client for one page, residual between tabs documented; 7 adopted.
 
+## Fourth round (review of PR #970)
+
+Design (2+4): every request that replaces the session (`signsIn`, `renewsSession`, logout,
+logout-all, recovery finish) gets its own fetch timeout (`replacementTimeoutMs`, 30 s), and the
+app's main/init its own (`refreshTimeoutMs`, like the refresh). Both always settle, so main/init
+and the refresh wait for a replacement fully, and a replacement waits fully for the main/init
+requests already out; only the caller's abort ends a wait.
+
+| #    | Finding                                                                | Outcome                                                                                                                                                                                                                                          |
+| ---- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1    | sign-out answered `session_renewed` left the renewed session signed in | fixed first, own commit (e53238f9): `sendSignOut` sends it again from the renewed session; renewed on every repeat → `kept`, never `left`                                                                                                        |
+| 2, 4 | startInit "send anyway" / refresh failing after the limit              | fixed by the design above                                                                                                                                                                                                                        |
+| 3    | a failed pre-send check stripped the token of a healthy session        | fixed: check error → only the cookie is held back; the token goes only when the session is really gone or replaced                                                                                                                               |
+| 5    | docs out of sync                                                       | fixed: auth.md paragraph rewritten (both locales), plus the `RequestSession.restore` sentence                                                                                                                                                    |
+| 6    | already-aborted signal ignored                                         | fixed: `waitUnlessAborted` checks up front; startInit and sendReplacing too                                                                                                                                                                      |
+| 7    | two wait helpers                                                       | fixed: `settledWithin` removed, `waitUnlessAborted` is the only one                                                                                                                                                                              |
+| 8    | duplicated trackers                                                    | fixed: `createInFlightTracker()` for renewals and replacements                                                                                                                                                                                   |
+| 9    | per-wait handlers                                                      | fixed: one shared `idle()` promise per busy period; every waited promise settles within its own timeout                                                                                                                                          |
+| 10   | dead `cookieWithheld` write, top-level strip                           | fixed: withholding is decided in `restore` (before `attachCsrfToken`); the beforeSend strip is the guarded fallback for checks that can only run before sending; tokens travel only as top-level `csrfToken`, and only this session's is removed |
+
+The new e2e-live test for finding 1 passes; in the live flow the late logout most likely meets
+`csrf_guard` (403 `token_mismatch`), which base-api already refreshes and retries, so it guards
+the outcome rather than the `session_renewed` branch (covered by unit tests).
+
 ## Third round (review of PR #969)
 
 | #    | Finding                                                     | Outcome                                                                                                                                                                 |
@@ -90,6 +114,23 @@ from the previous one's settlement passes on both versions); the fix is structur
 - documentation/backend/auth.md, documentation/en/backend/auth.md
 
 ## Evidence of Completion
+
+### Fourth round (review of PR #970), 2026-12-01
+
+- RED first: 3 new useSessionLifecycle tests (a renewed sign-out sent again; renewed on every
+  repeat → kept; recovery finish), 2 new base-api tests (a refresh waits for a slow replacement
+  past the refresh limit; a hanging replacement times out by itself), 1 new backend test (a failed
+  refresh check keeps the token).
+- `make check`: exit 0. backend 4001 tests, frontend 1805, shared 162, api-playground 115,
+  landing 103, documentation 26, root 30.
+- `make test-pg`: 72 files, 730 passed + 1 test that stalled for 1024 s (machine stall, as in the
+  third round); its file rerun alone: 12/12 passed. `make test-redis`: 22 files, **231 passed,
+  0 skipped**.
+- e2e-live password-change tests, 4 runs × `--repeat-each=5`: **40/40 passed**; the new
+  sign-out test 3/3; session-revocation, mfa-continuation, sign-in-redirect, passkeys,
+  ws-close-after-logout, active-sessions: 20/20 passed.
+- `pnpm --filter frontend test:e2e`: 265 passed, 4 failed (the known Firefox specs).
+- `pnpm docs:build && pnpm docs:verify`: passed. `pnpm format:check`: clean after the final commit.
 
 ### Third round (review of PR #969), 2026-12-01
 
