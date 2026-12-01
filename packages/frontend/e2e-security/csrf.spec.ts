@@ -23,6 +23,10 @@ const loginInUi = async (page: Page, account: Account): Promise<void> => {
     await page
         .locator('button.auth-button', { has: page.locator('span', { hasText: 'Sign In' }) })
         .click()
+    // feat-296: a sign-in ends on the dashboard, which greets by name; the account page shows
+    // who is signed in (as e2e-live/support.ts checks it). The tests go on from there.
+    await expect(page).toHaveURL(/\/dashboard$/)
+    await page.goto('/account')
     await expect(page.getByText(account.email)).toBeVisible()
 }
 
@@ -123,13 +127,14 @@ test('stale token on a live session: one retry, the action runs once', async ({ 
 
 test('session lost in another tab: no retry, back to login', async ({ page }) => {
     await loginInUi(page, USER_1)
-    await otherTab(page.request).logout()
     const logouts = recordMutations(page, '/api/auth/logout')
+    await otherTab(page.request).logout()
 
-    await logoutInUi(page)
-
+    // The server closes the WebSocket of the ended session (feat-195, feat-209), so the page
+    // finds out by itself and goes to the login: it sends no logout of its own, let alone a
+    // retry. (A click on its logout raced that redirect.)
     await expect(page).toHaveURL(/\/login/)
-    expect(logouts).toHaveLength(1)
+    expect(logouts).toEqual([])
 })
 
 test('account switched in another tab: no retry, reload as the new user, no data of the old one', async ({
