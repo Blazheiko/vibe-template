@@ -125,21 +125,23 @@ onBeforeUnmount(() => {
                 <template #icon><UiIcon name="bell" :size="28" /></template>
             </UiEmptyState>
             <div v-else class="list" data-testid="notifications-list">
-                <NotificationItem v-for="item in store.itemsAboveGap" :key="item.id" :item="item" />
-                <!-- feat-309: new ones arrived beyond what a read again fetches; the loaded tail
-                     below stays, and the notifications between are read on demand. -->
-                <div v-if="store.gap !== null" class="gap" data-testid="notifications-gap">
-                    <UiButton
-                        size="sm"
-                        variant="ghost"
-                        :disabled="store.loadingGap"
-                        data-testid="notifications-gap-fill"
-                        @click="store.fillGap()"
-                    >
-                        {{ t('notifications.showMissed') }}
-                    </UiButton>
-                </div>
-                <NotificationItem v-for="item in store.itemsBelowGap" :key="item.id" :item="item" />
+                <!-- feat-310: one list with stable keys. A row keeps its DOM node when a gap
+                     appears above it, so the browser's scroll anchoring holds the position on
+                     Back; the gaps are rows of their own, read on demand (feat-309). -->
+                <template v-for="row in store.rows" :key="row.key">
+                    <NotificationItem v-if="row.kind === 'item'" :item="row.item" />
+                    <div v-else class="gap" data-testid="notifications-gap">
+                        <UiButton
+                            size="sm"
+                            variant="ghost"
+                            :disabled="store.loadingGap"
+                            data-testid="notifications-gap-fill"
+                            @click="store.fillGap(row.gap)"
+                        >
+                            {{ t('notifications.showMissed') }}
+                        </UiButton>
+                    </div>
+                </template>
             </div>
         </section>
 

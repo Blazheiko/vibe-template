@@ -50,14 +50,23 @@ interface Head {
 }
 
 /**
- * feat-309 (second review, item 2): the notifications not loaded between the pages read from the
- * top and the loaded tail. `next` is the cursor that reads into it from above; the tail is every
- * loaded item at or below `floor`.
+ * feat-309 (second review, item 2): notifications not loaded between two loaded segments of the
+ * list. `next` is the cursor that reads into it from above; the segment below it starts at
+ * `floor` (its newest id). feat-310: there may be several, each with its own cursor.
  */
 export interface NotificationGap {
     next: EntityId
     floor: string
 }
+
+/**
+ * One row of the history list, in order: a notification, or the marker of a gap (feat-310: one
+ * list with stable keys, so a row keeps its DOM node when a gap appears above it and the browser's
+ * scroll anchoring keeps the position on Back).
+ */
+export type NotificationRow =
+    | { kind: 'item'; key: string; item: NotificationItem }
+    | { kind: 'gap'; key: string; gap: NotificationGap }
 
 /**
  * Whether the pages read from the top reach the loaded list: their oldest is at or below its
@@ -107,13 +116,27 @@ export const useNotificationsStore = defineStore('notifications', () => {
     const loaded = ref(false)
     const loadFailed = ref(false)
     const loadingMore = ref(false)
-    const gap = ref<NotificationGap | null>(null)
+    /** The gaps of the list, newest first (by `floor`). */
+    const gaps = ref<NotificationGap[]>([])
     const loadingGap = ref(false)
-    const isAboveGap = (item: NotificationItem): boolean =>
-        gap.value === null || BigInt(item.id) > BigInt(gap.value.floor)
-    /** The list split at the gap; with no gap everything is above it. */
-    const itemsAboveGap = computed(() => items.value.filter(isAboveGap))
-    const itemsBelowGap = computed(() => items.value.filter((item) => !isAboveGap(item)))
+    /** The list with each gap's marker right above the first item at or below its floor. */
+    const rows = computed((): NotificationRow[] => {
+        const out: NotificationRow[] = []
+        let g = 0
+        const gapRow = (gap: NotificationGap): NotificationRow => ({
+            kind: 'gap',
+            key: `gap-${gap.floor}`,
+            gap,
+        })
+        for (const item of items.value) {
+            while (g < gaps.value.length && BigInt(item.id) <= BigInt(gaps.value[g].floor)) {
+                out.push(gapRow(gaps.value[g++]))
+            }
+            out.push({ kind: 'item', key: item.id, item })
+        }
+        while (g < gaps.value.length) out.push(gapRow(gaps.value[g++]))
+        return out
+    })
     /** The bell panel: always the latest notifications, never filtered (feat-237). */
     const panelItems = ref<NotificationItem[]>([])
     const panelLoaded = ref(false)
@@ -197,21 +220,25 @@ export const useNotificationsStore = defineStore('notifications', () => {
         pageSeq = mine.seq
         const merged = loaded.value ? mergeHead(items.value, head, unreadOnly.value) : null
         if (merged === null) {
-            if (!keepTailBelow(head)) {
+            if (!keepLoadedBelow(head)) {
                 items.value = [...head.items]
                 next.value = head.next
-                gap.value = null
+                gaps.value = []
             }
         } else {
             items.value = merged
-            if (gap.value !== null) {
-                const floor = BigInt(gap.value.floor)
-                // The head went down into the tail: nothing is missing any more.
-                if (head.items.some((item) => BigInt(item.id) <= floor)) gap.value = null
-                else if (head.next !== null && BigInt(head.next) < BigInt(gap.value.next)) {
-                    gap.value = { next: head.next, floor: gap.value.floor }
-                }
-            }
+            // A gap the head went down past is closed; one it went into reads on below the head.
+            const low = head.items.reduce(
+                (min, item) => (BigInt(item.id) < min ? BigInt(item.id) : min),
+                BigInt(head.items[0].id),
+            )
+            gaps.value = gaps.value
+                .filter((gap) => low > BigInt(gap.floor))
+                .map((gap) =>
+                    head.next !== null && BigInt(head.next) < BigInt(gap.next)
+                        ? { next: head.next, floor: gap.floor }
+                        : gap,
+                )
             // feat-306: the first page may reach below the old cursor (in "unread only" the read
             // ones left the top); then nothing of the tail is kept and the cursor follows it.
             if (
@@ -228,31 +255,27 @@ export const useNotificationsStore = defineStore('notifications', () => {
 
     /**
      * feat-309 (spec US 6): the head read from the top did not reach the loaded list within
-     * NOTIFICATIONS_GAP_PAGES. The loaded tail stays below it with its cursor, and the gap between
-     * them is marked, so a page returned to keeps its position. With a gap already there, the part
-     * above it is the tail now and the cursor reads on into the old gap. False when there is
-     * nothing to keep: the head is the whole list (no `next`), or no loaded item is left.
+     * NOTIFICATIONS_GAP_PAGES. Everything loaded stays below it, every segment with its gap and
+     * the bottom with its cursor (feat-310), and a new gap is marked above the loaded list, so a
+     * page returned to keeps its position. False when there is nothing to keep: the head is the
+     * whole list (no `next`), or no loaded item is left.
      */
-    const keepTailBelow = (head: Head): boolean => {
+    const keepLoadedBelow = (head: Head): boolean => {
         if (!loaded.value || head.next === null) return false
-        const old = gap.value
-        const tail = items.value.filter(
-            (item) =>
-                (old === null || BigInt(item.id) > BigInt(old.floor)) &&
-                !(unreadOnly.value && item.readAt !== null),
-        )
-        const floor = maxId(tail)
+        const kept = items.value.filter((item) => !(unreadOnly.value && item.readAt !== null))
+        const floor = maxId(kept)
         if (floor === null) return false
-        items.value = [...head.items, ...tail]
-        if (old !== null) next.value = old.next
-        gap.value = { next: head.next, floor }
+        items.value = [...head.items, ...kept]
+        gaps.value = [{ next: head.next, floor }, ...gaps.value]
         return true
     }
 
-    /** Reads the next page into the gap, from above; the gap closes when a page reaches the tail. */
-    const fillGap = async (): Promise<void> => {
-        const current = gap.value
-        if (current === null || loadingGap.value) return
+    /**
+     * Reads the next page into a gap, from above; the gap closes when a page reaches the segment
+     * below it. The other gaps and the cursor at the bottom stay.
+     */
+    const fillGap = async (current: NotificationGap): Promise<void> => {
+        if (!gaps.value.includes(current) || loadingGap.value) return
         const mine = ticket()
         loadingGap.value = true
         try {
@@ -262,7 +285,11 @@ export const useNotificationsStore = defineStore('notifications', () => {
                 limit: NOTIFICATIONS_FIRST_PAGE,
             })
             // The list was read again or changed meanwhile: this page fills an older gap.
-            if (mine.generation !== generation || mine.seq <= pageSeq || gap.value !== current) {
+            if (
+                mine.generation !== generation ||
+                mine.seq <= pageSeq ||
+                !gaps.value.includes(current)
+            ) {
                 return
             }
             if (error !== null || data?.status !== 'success') {
@@ -278,8 +305,10 @@ export const useNotificationsStore = defineStore('notifications', () => {
             const at = cut === -1 ? items.value.length : cut
             items.value = [...items.value.slice(0, at), ...missing, ...items.value.slice(at)]
             const reached = data.items.some((item) => BigInt(item.id) <= floor)
-            gap.value =
-                reached || data.next === null ? null : { next: data.next, floor: current.floor }
+            gaps.value = gaps.value.flatMap((gap) => {
+                if (gap !== current) return [gap]
+                return reached || data.next === null ? [] : [{ next: data.next, floor: gap.floor }]
+            })
         } finally {
             loadingGap.value = false
         }
@@ -390,7 +419,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
         unreadOnly.value = value
         items.value = []
         next.value = null
-        gap.value = null
+        gaps.value = []
         loaded.value = false
         pageSeq = seq
         void readNow({ page: true })
@@ -486,7 +515,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
         unreadCount.value = 0
         items.value = []
         next.value = null
-        gap.value = null
+        gaps.value = []
         loadingGap.value = false
         loaded.value = false
         loadFailed.value = false
@@ -527,10 +556,9 @@ export const useNotificationsStore = defineStore('notifications', () => {
         badge,
         items,
         next,
-        gap,
+        gaps,
         loadingGap,
-        itemsAboveGap,
-        itemsBelowGap,
+        rows,
         loaded,
         loadFailed,
         loadingMore,

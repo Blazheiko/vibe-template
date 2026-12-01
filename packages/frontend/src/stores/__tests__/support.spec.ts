@@ -296,6 +296,43 @@ describe('support store: the messages added here and a history read', () => {
         expect(store.messages).toEqual([])
     })
 
+    // feat-310 (third review, item 1): a read that started before the deletion and is answered
+    // after it must not bring the deleted messages back.
+    it('drops the answer of a read that started before the conversation was cleared', async () => {
+        const store = await freshStore()
+        let finishRead!: (value: unknown) => void
+        getChatHistory.mockReturnValueOnce(new Promise((resolve) => (finishRead = resolve)))
+        const read = store.loadHistory()
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(getChatHistory).toHaveBeenCalledOnce()
+        deleteChatHistory.mockResolvedValueOnce(true)
+
+        await store.clearHistory()
+        finishRead(page([1, 2, 3], false))
+        await read
+
+        expect(store.messages).toEqual([])
+        expect(store.error).toBeNull()
+        expect(store.historyResource.isLoaded).toBe(true)
+    })
+
+    it('a failed deletion lets the read in flight show the history', async () => {
+        const store = await freshStore()
+        let finishRead!: (value: unknown) => void
+        getChatHistory.mockReturnValueOnce(new Promise((resolve) => (finishRead = resolve)))
+        const read = store.loadHistory()
+        await Promise.resolve()
+        await Promise.resolve()
+        deleteChatHistory.mockResolvedValueOnce(false)
+
+        await store.clearHistory()
+        finishRead(page([1, 2], false))
+        await read
+
+        expect(store.messages.map((m) => m.id)).toEqual(['1', '2'])
+    })
+
     it('sends a message added while the deletion runs, after it', async () => {
         const store = await freshStore()
         const old = store.addUserMessage('before the clear', 'c-1')
