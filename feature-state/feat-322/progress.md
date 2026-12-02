@@ -5,10 +5,7 @@ from `origin/dev` @ 72925731 (registry with feat-322 `in_progress`, #1022).
 
 ## State
 
-Implementation written; **not yet verified by a full `make check`**. The `pnpm lint` run was
-killed by Claude Code under system memory pressure (six worktrees checking in parallel), so the
-lint findings the new rules expose in frontend / landing / api-playground are not known yet and
-not fixed. Not ready for `review`.
+Complete and verified; ready for `review`.
 
 ## What changed
 
@@ -33,7 +30,15 @@ not fixed. Not ready for `review`.
   `switch-exhaustiveness-check`, `consistent-type-imports`, `consistent-type-exports` with the
   root's options, in a block after the type-checked presets.
 - **frontend globs:** `src/**/__tests__/*` → `src/**/__tests__/**` in `eslint.config.ts`
-  (vitest plugin block), `tsconfig.vitest.json` (include) and `tsconfig.app.json` (exclude).
+  (vitest plugin block) and `src/**/__tests__/**/*` in `tsconfig.vitest.json` (include) and
+  `tsconfig.app.json` (exclude): in a tsconfig a trailing `**` matches no file, so the first try
+  dropped every test from both projects (134 parse errors in lint).
+- **Findings of the new rules, fixed (coordinator):** api-playground — 5
+  `switch-exhaustiveness-check` (switches over a union ending in `default:` now name the last
+  case: `null`, `'disconnected'`); frontend — 7 `consistent-type-imports` (`typeof import('…')`
+  annotations → `import type * as …` / a named type import; `env.d.ts` is already a module, so a
+  top-level `import type` is safe); backend `drizzle.config.ts`, now linted —
+  `strict-boolean-expressions` on `dbConfig.password ?` → `!== ''`. Landing: none.
 - **landing e2e:** `e2e/tsconfig.json` gets the five strict flags (`tsc --noEmit -p
 e2e/tsconfig.json` passes).
 
@@ -47,12 +52,22 @@ e2e/tsconfig.json` passes).
 
 ## Evidence of Completion
 
-Pending: full `make check` (with lint), `pnpm docs:build && pnpm docs:verify`, image build.
+- **`make check`** (coordinator, 2026-12-02, after merging dev @ `be3af232` with feat-329, 324,
+  326, 328, 325): exit 0. `verify-makefile: 55 targets OK`; lint 0 errors (3 pre-existing
+  frontend e2e warnings); `check-bundle-graph: 845 modules`; `/login max 131.2 KB (uk), budget
+133.8 KB`; backend `Test Files 275 passed (275)`, `Tests 4129 passed (4129)`; frontend `131
+passed (131)`, `1870 passed (1870)`; landing `6 / 103`; api-playground `11 / 120`; shared
+  `167 / 0 fail`; documentation `26`; scripts `83`.
+- **`pnpm docs:build && pnpm docs:verify`:** `verify-dist: all checks passed`.
+- **Image:** `docker build .` exit 0; in the image `packages/backend/dist` holds 396 `.js`, 0
+  `*.spec.js` / `*.test.js`, 0 `test-support`, 0 `.d.ts`. `docker run` with the local `.env`
+  (PG/Redis via `host.docker.internal`, `HOST=0.0.0.0`): `Listening http://0.0.0.0:3000`,
+  container `Up (healthy)` (the image's HEALTHCHECK: `/api/ready` → `"status":"ok"`), scheduler
+  jobs `outcome: "ok"`.
+- **Golden path:** `pnpm --filter backend build` + `node dist/index.js` starts as before (see
+  above); no runtime code changed besides the `drizzle.config.ts` condition (same behaviour).
+- PG / Redis suites: not in scope (no DB or Redis code changed).
 
 ## Notes for Next Session
 
-1. `pnpm lint` and fix what the new Vue-package rules report (`eslint . --fix` for type
-   imports; switch exhaustiveness by hand) and anything in the backend tool configs.
-2. `make check`, `pnpm docs:build && pnpm docs:verify`; `docker build --target production .`
-   (or `make prod-local`) to confirm the image starts.
-3. Fill Evidence of Completion, then set `review`.
+- None: the next step is review and merge.
