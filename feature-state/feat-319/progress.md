@@ -13,7 +13,7 @@ Done, ready for review.
   21 files (20 specs and the `png.ts` helper).
 - `src/__tests__/at.ts` (new): `at(items, index, what)` returns the item a test has just produced
   (mock calls, found elements, sent frames, gaps) or fails with `expected <what> #i, got n
-  item(s)` instead of a TypeError on `undefined`. Used for list lookups in 14 specs.
+item(s)` instead of a TypeError on `undefined`. Used for list lookups in 14 specs.
 - `src/__tests__/png.ts`: narrowed: every byte read goes through `at()`, a PNG without IHDR
   throws. Only a broken PNG behaves differently (fails earlier instead of NaN pixels).
 - Test-only `!` (allowed by `packages/frontend/eslint.config.ts` for `src/**/__tests__/**`) on
