@@ -2,6 +2,7 @@
 import { EventEmitter } from 'node:events'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type * as VitePalette from '../../vite.palette'
 
 // Review fix (feat-294, feat-304): the dev server does not rebuild /theme-boot.js on every request
 // nor parse styles.css again for every index.html; it caches both and drops a cache when the dev
@@ -9,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const palette = vi.hoisted(() => ({ reads: 0, missing: false }))
 vi.mock('../../vite.palette', async (importOriginal) => {
-    const original = await importOriginal<typeof import('../../vite.palette')>()
+    const original = await importOriginal<typeof VitePalette>()
     return {
         ...original,
         readPalettes: (...args: Parameters<typeof original.readPalettes>) => {
