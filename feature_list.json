@@ -3225,8 +3225,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-322-build-config-hygiene",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1034 (merge 20fb3adb into dev), status #1022 and #1035. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. Backend tsconfig.build.json without *.spec.ts/*.test.ts/test-support (dist: 396 .js, 0 test files, 0 .d.ts; was 382 compiled test files in the image); no-restricted-imports of test-support from non-test backend code; tsconfig.tools.json types and lints drizzle.config.ts and vitest*.config.ts (findings: drizzle-kit 1.0 has no strict option; password check made explicit); dead root ESLint blocks removed; switch-exhaustiveness-check, consistent-type-imports/exports in frontend, landing, api-playground (5 switches and 7 typeof import() annotations fixed); frontend __tests__ globs (tsconfig needs **/*); landing e2e strict flags. Local: make check green after merging dev with feat-329/324/326/328/325 (backend 4129, frontend 1870, shared 167, landing 103, api-playground 120, documentation 26, scripts 83); docs build + verify passed; docker build OK and the container reports healthy (/api/ready ok)."
         },
         {
             "id": "feat-323",
