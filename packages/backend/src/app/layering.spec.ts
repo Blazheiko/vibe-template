@@ -32,7 +32,11 @@ const toSrcPath = (fileName: string): string | undefined => {
     return path.startsWith('..') || path === '' ? undefined : path.split(sep).join('/')
 }
 
-const isTestFile = (path: string): boolean => /\.(spec|test)\.ts$/.test(path)
+// feat-331: src/test-support is test code (helpers of the specs, a PG/Redis test client) and is
+// left out of the graph the way tsconfig.build.json leaves it out of the build: the layer rules
+// and the cycle check are about the code that ships.
+const isTestFile = (path: string): boolean =>
+    /\.(spec|test)\.ts$/.test(path) || path.startsWith('test-support/')
 
 const readConfig = (): ts.ParsedCommandLine => {
     const configPath = join(packageRoot, 'tsconfig.json')
@@ -248,17 +252,35 @@ describe('layering', () => {
         expect(offenders((path) => !isRepositoryFile(path), isRepositoryModule)).toEqual([])
     })
 
+    // feat-331: by a runtime export: an `export type { … } from` line exports no value, so a
+    // module reached only that way is still imported around the barrel. The exception is a
+    // helper of the repositories themselves: token-repository.ts holds the factory the four
+    // token repositories of auth/ are built with, and the barrel gives out only its interface.
+    const BARREL_TYPE_ONLY_MODULES = ['app/repositories/auth/token-repository.ts']
     it('every repository module is exported by the barrel', () => {
         const exported = new Set(
             edges
                 .filter(
-                    (edge) => edge.from === 'app/repositories/index.ts' && edge.kind === 'export',
+                    (edge) =>
+                        edge.from === 'app/repositories/index.ts' &&
+                        edge.kind === 'export' &&
+                        !edge.typeOnly,
                 )
                 .map((edge) => edge.to),
         )
         const modules = files.filter(isRepositoryModule)
         expect(modules.length).toBeGreaterThan(0)
-        expect(modules.filter((module) => !exported.has(module))).toEqual([])
+        // A stale exception (moved, renamed, or now exported) would hide a new module.
+        expect(
+            BARREL_TYPE_ONLY_MODULES.filter(
+                (module) => !modules.includes(module) || exported.has(module),
+            ),
+        ).toEqual([])
+        expect(
+            modules.filter(
+                (module) => !exported.has(module) && !BARREL_TYPE_ONLY_MODULES.includes(module),
+            ),
+        ).toEqual([])
     })
 
     // feat-235 (Р2): the audit log is append-only; its repository has no update of any kind.

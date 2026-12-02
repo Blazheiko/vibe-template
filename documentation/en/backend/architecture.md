@@ -53,13 +53,13 @@ flowchart LR
 - **Repository** holds the Drizzle queries (see [/backend/database](/en/backend/database)).
 - **Transformer** removes sensitive fields (`password`, `sessionToken`) and normalizes dates.
 
-Import rules between layers are checked by [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts) (static analysis without loading modules: one `ts.Program` over the backend `tsconfig.json`, imports read from the AST — `import`, `import type`, `export … from` and dynamic `import()` — and resolved with `ts.resolveModuleName`, so an `#app/...` alias and a relative path to the same file are checked alike):
+Import rules between layers are checked by [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts) (static analysis without loading modules, over the code that ships: tests and `src/test-support/**` are left out; one `ts.Program` over the backend `tsconfig.json`, imports read from the AST — `import`, `import type`, `export … from` and dynamic `import()` — and resolved with `ts.resolveModuleName`, so an `#app/...` alias and a relative path to the same file are checked alike):
 
 - controllers, middleware (including `can:<permission>`) and `app/websocket` do not import repositories, even as types: data goes through services (`adminUserService`, `userRoleService`, etc.), types come from the service or `shared`;
-- outside `app/repositories`, repositories are imported only through the `#app/repositories/index.js` barrel, and the barrel exports every `*-repository.ts` module;
+- outside `app/repositories`, repositories are imported only through the `#app/repositories/index.js` barrel, and the barrel exports every `*-repository.ts` module by a runtime export (an `export type … from` line exports no value and does not count; the one exception is `auth/token-repository.ts`, the factory of the token repositories, whose interface alone is exported);
 - repositories do not log: the decision "this is worth logging" is made by the service;
 - services do not import `#database/db.js` and `#database/schema.js`; only repositories do;
-- the backend runtime import graph (`src/**`, tests excluded) has no cycles; type-only imports (`import type`, `export type … from`) do not count, since they are erased; `import { type A }` does count, because under `verbatimModuleSyntax` it leaves an empty `import {}` that still loads the module. A known cycle may be listed in `KNOWN_CYCLES` in the test for a while, with a date and the feature that breaks it.
+- the backend runtime import graph (`src/**`, tests and `src/test-support/**` excluded, as in `tsconfig.build.json`) has no cycles; type-only imports (`import type`, `export type … from`) do not count, since they are erased; `import { type A }` does count, because under `verbatimModuleSyntax` it leaves an empty `import {}` that still loads the module. A known cycle may be listed in `KNOWN_CYCLES` in the test for a while, with a date and the feature that breaks it.
 
 ## Contracts in packages/shared
 

@@ -12,10 +12,14 @@ export interface ApiSettings {
     enableGlobalHeaders: boolean
 }
 
+/** A JSON object that is not an array (feat-331: the items of an array became fields '0', '1'). */
+const isRecord = (value: unknown): value is object =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+
 /** A stored JSON object, or `undefined` for no entry, broken JSON or another JSON value (feat-325). */
 const readObject = (raw: string | null): object | undefined => {
     const parsed = raw === null ? undefined : parseJson(raw)
-    return typeof parsed === 'object' && parsed !== null ? parsed : undefined
+    return isRecord(parsed) ? parsed : undefined
 }
 
 /** The string-valued fields of `record` (the header values). */
@@ -160,8 +164,7 @@ export const useApiSettingsStore = defineStore('api-settings', () => {
             const sessionData = readObject(sessionStorage.getItem(SETTINGS_KEY))
             if (sessionData !== undefined) {
                 const saved = 'globalHeaders' in sessionData ? sessionData.globalHeaders : undefined
-                globalHeaders.value =
-                    typeof saved === 'object' && saved !== null ? stringEntries(saved) : {}
+                globalHeaders.value = isRecord(saved) ? stringEntries(saved) : {}
             }
         } catch (error) {
             console.error('Error loading API settings:', error)

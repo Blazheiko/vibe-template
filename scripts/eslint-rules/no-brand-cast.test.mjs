@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { RuleTester } from 'eslint'
+import assert from 'node:assert/strict'
+
+import { Linter, RuleTester } from 'eslint'
 import tseslint from 'typescript-eslint'
 
 import rule from './no-brand-cast.mjs'
@@ -30,6 +32,11 @@ const header = [
     "declare const brandKey: ' brand'",
     'type Brand<T, Id> = T & { readonly [brandKey]: [T, Id] }',
     "type UserId = Brand<bigint, 'UserId'>",
+    // feat-331: more brands, for a predicate that swaps one brand for another.
+    "type RawToken = Brand<string, 'RawToken'>",
+    "type TokenHash = Brand<string, 'TokenHash'>",
+    "type EntityId = Brand<string, 'EntityId'>",
+    "type NormalizedEmail = Brand<string, 'NormalizedEmail'>",
     'type U = UserId',
     'type Row = { id: UserId; name: string }',
     'declare const x: bigint',
@@ -115,6 +122,14 @@ tester.run('no-brand-cast', rule, {
         valid(
             'function hasId(v: { id: UserId | null }): v is { id: UserId } {\n    return v.id !== null\n}',
         ),
+        // feat-331: the parameter carries every brand of the target type.
+        valid(
+            'function same(v: { id: EntityId; email: NormalizedEmail; n: number }): v is { id: EntityId; email: NormalizedEmail; n: 1 } {\n    return v.n === 1\n}',
+        ),
+        valid('const both = (v: RawToken | TokenHash): v is TokenHash => v.length > 0'),
+        valid(
+            'function narrowT<T extends UserId | null>(v: T): v is T & UserId {\n    return v !== null\n}',
+        ),
         // A plain cast with no `unknown` step, and a single cast to unknown.
         valid('const u = dbRow as { id: UserId; name: string }'),
         valid('const v = dbRow as unknown'),
@@ -196,6 +211,19 @@ tester.run('no-brand-cast', rule, {
             'function isRows(v: unknown): v is Box<Row> {\n    return true\n}',
             'brandPredicate',
         ),
+        // feat-331: a brand the parameter lacks, though it has another one (a brand swap).
+        invalid(
+            'function isHash(v: RawToken): v is TokenHash {\n    return v.length === 64\n}',
+            'brandPredicate',
+        ),
+        invalid(
+            'function hasEmail(v: { id: EntityId; email: string }): v is { id: EntityId; email: NormalizedEmail } {\n    return true\n}',
+            'brandPredicate',
+        ),
+        invalid(
+            'const toUser = (v: UserId | RawToken): v is UserId | TokenHash => true',
+            'brandPredicate',
+        ),
         // feat-327: `as unknown as` needs a reason, in any module but a test.
         invalid('const y1 = dbRow as unknown as Row', 'unknownDoubleCast'),
         invalid('const y2 = x as unknown as string', 'unknownDoubleCast'),
@@ -206,4 +234,29 @@ tester.run('no-brand-cast', rule, {
         // The directive without a reason hides the cast and is reported itself.
         invalid(`${disable('')}const y6 = dbRow as unknown as Row`, 'missingReason'),
     ],
+})
+
+// feat-331: a directive that ends in a bare `--` has no reason. ESLint itself also reports that
+// directive (it reads `no-brand-cast --` as an unknown rule name), which RuleTester does not
+// accept next to the rule's own report, so the rule's messages are filtered out of a Linter run.
+test('a bare trailing -- is reported as missingReason', () => {
+    const linter = new Linter({ configType: 'flat' })
+    const messages = linter.verify(
+        `${header}// eslint-disable-next-line local/no-brand-cast --\nconst y7 = x\n`,
+        {
+            files: ['**/*.ts'],
+            plugins: { local: { rules: { 'no-brand-cast': rule } } },
+            languageOptions: {
+                parser: tseslint.parser,
+                parserOptions: { project: './tsconfig.json', tsconfigRootDir: fixtures },
+            },
+            rules: { 'local/no-brand-cast': 'error' },
+        },
+        filename,
+    )
+    const own = messages.filter((message) => message.ruleId === 'local/no-brand-cast')
+    assert.deepEqual(
+        own.map((message) => message.messageId),
+        ['missingReason'],
+    )
 })

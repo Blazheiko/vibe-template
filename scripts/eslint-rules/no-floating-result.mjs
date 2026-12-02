@@ -5,7 +5,8 @@
 // the Ok or Err class declared in the better-result package (or in an ambient
 // `declare module 'better-result'`, as in the rule tests), so AppResult, any other alias and a
 // renamed import are all caught. A union is a Result when one of its members is (an optional call
-// gives `AppResult<T> | undefined`). A Result dropped on purpose carries an
+// gives `AppResult<T> | undefined`); so is an intersection, and a type parameter whose constraint
+// is one (feat-331). A Result dropped on purpose carries an
 // `eslint-disable-next-line local/no-floating-result -- <reason>`.
 
 import ts from 'typescript'
@@ -49,11 +50,23 @@ const rule = {
         const checker = services.program.getTypeChecker()
 
         /**
+         * feat-331: an intersection is a Result when one of its members is, and a type parameter
+         * when its constraint is (`<R extends AppResult<void>>(fn: () => R) => { fn() }`); an
+         * unconstrained one is not. `seen` cuts a cycle through constraints.
          * @param {import('typescript').Type} type
+         * @param {Set<import('typescript').Type>} seen
          * @returns {boolean}
          */
-        const isResult = (type) => {
-            if (type.isUnion()) return type.types.some(isResult)
+        const isResult = (type, seen = new Set()) => {
+            if (seen.has(type)) return false
+            seen.add(type)
+            if (type.isUnion() || type.isIntersection()) {
+                return type.types.some((member) => isResult(member, seen))
+            }
+            if (type.isTypeParameter()) {
+                const constraint = checker.getBaseConstraintOfType(type)
+                return constraint !== undefined && constraint !== type && isResult(constraint, seen)
+            }
             const symbol = type.getSymbol()
             if (symbol === undefined || !CLASSES.has(symbol.getName())) return false
             return (symbol.getDeclarations() ?? []).some(isFromPackage)

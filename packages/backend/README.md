@@ -1501,7 +1501,7 @@ When Sentry is enabled, `logger.error` and `logger.fatal` are the only log level
 pnpm dev                            # tsx watch src/index.ts (with the shared-source condition)
 pnpm build                          # tsc --build
 pnpm start                          # node dist/index.js
-pnpm clean                          # rm -rf dist .tsbuildinfo
+pnpm clean                          # rm -rf dist node_modules/.tmp
 pnpm typecheck                      # tsc --noEmit
 pnpm test                           # vitest run
 pnpm test:watch                     # vitest (watch mode)
