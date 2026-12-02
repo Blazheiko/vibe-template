@@ -10,6 +10,7 @@ import {
 } from '@simplewebauthn/server'
 
 import type { AuthenticationResponse, RegistrationResponse } from 'shared/schemas'
+import type { PasskeyDeviceType } from 'shared/responses'
 
 import webauthnConfig from '#config/webauthn.js'
 import type { WebAuthnCredentialRow } from '#app/repositories/index.js'
@@ -51,7 +52,7 @@ export interface VerifiedRegistration {
     signCount: bigint
     transports: string[] | null
     aaguid: string | null
-    deviceType: string
+    deviceType: PasskeyDeviceType
     backedUp: boolean
 }
 

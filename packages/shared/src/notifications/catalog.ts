@@ -134,8 +134,8 @@ export const NOTIFICATION_CHANNEL_POLICY: Readonly<
 }
 
 export interface NotificationPreferenceRow {
-    category: string
-    channel: string
+    category: NotificationCategory
+    channel: NotificationChannel
     enabled: boolean
 }
 
