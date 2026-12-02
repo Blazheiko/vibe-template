@@ -5,7 +5,9 @@ name: CI
 # PostgreSQL and Redis). No paths filter, so the jobs can be required checks. Redis integration tests stay in redis-tests.yml: vitest.config.ts
 # excludes *.redis.test.ts from `pnpm test`.
 on:
+    # PRs to dev run no CI (AGENTS.md, "Branches and CI"): checks run on the release PR to main.
     pull_request:
+        branches: [main]
     push:
         branches: [main]
     workflow_dispatch:

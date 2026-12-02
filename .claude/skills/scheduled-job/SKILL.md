@@ -17,7 +17,7 @@ below has its counterpart there.
 
 ## Step 0: Process (AGENTS.md)
 
-The job needs its own `feat-XXX` row in `feature_list.json` (PR to `main`), branch and
+The job needs its own `feat-XXX` row in `feature_list.json` (PR to `dev`), branch and
 `feature-state/<feat-id>/progress.md`. A new env variable or migration is public backend
 behaviour: the pages in `documentation/backend/` and `documentation/en/backend/` change in the
 same PR.

@@ -26,8 +26,8 @@ semicolons, 100 columns.
 
 ## Step 0: Process (AGENTS.md)
 
-- New work needs a `feat-XXX` row in `feature_list.json` (via PR to `main`) and its own branch with
-  `feature-state/<feat-id>/progress.md`. Don't start on `main`.
+- New work needs a `feat-XXX` row in `feature_list.json` (via PR to `dev`) and its own branch with
+  `feature-state/<feat-id>/progress.md`. Don't start on `main` or `dev`.
 - A new route / env / migration changes public backend behaviour → update the matching page in
   `documentation/backend/` **and** `documentation/en/backend/` in the same PR.
 
