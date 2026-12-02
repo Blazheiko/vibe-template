@@ -3195,8 +3195,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-319-vitest-indexed-access",
             "dependencies": ["feat-316"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1008 (merge 3d70b490), status #1007 and #1009. CI on a3504688 green: quality, e2e, e2e-live, security, csp, stale-build. The noUncheckedIndexedAccess: false override is gone from packages/frontend/tsconfig.vitest.json; its 108 diagnostics in 21 files are fixed: a shared at() helper (src/__tests__/at.ts) for lists a test produced (fails naming what is missing), the PNG reader narrowed through it, test-only ! on regex groups, palette tokens and vite plugin hooks. No app code, no assertion removed, no new casts. Local: vue-tsc --build 0 errors (108 before); make check green (backend 4078, frontend 1862 as on main, landing 103, api-playground 115, shared 163)."
         }
     ]
 }
