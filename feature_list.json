@@ -3171,7 +3171,7 @@
         {
             "id": "feat-317",
             "name": "Vue: check unknown components, directives and events in templates",
-            "description": "vueCompilerOptions checkUnknownComponents, checkUnknownDirectives and checkUnknownEvents in frontend, landing and api-playground. checkUnknownProps and strictTemplates stay off. Spec docs/plan/typescript-hardening-spec.md (source: docs/typescript-analysis-2026-12-01.md).",
+            "description": "vueCompilerOptions checkUnknownComponents and checkUnknownDirectives in frontend, landing and api-playground. checkUnknownEvents is deliberately off: on vue-tsc 3.3.14 it reports nothing while checkUnknownProps is off (see evidence; corrected by feat-320). checkUnknownProps and strictTemplates stay off. Spec docs/plan/typescript-hardening-spec.md (source: docs/typescript-analysis-2026-12-01.md).",
             "owner": "Blazheiko",
             "branch": "feat/feat-317-vue-template-checks",
             "dependencies": ["feat-316"],
@@ -3205,8 +3205,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-320-ts-hardening-review-2",
             "dependencies": ["feat-318", "feat-319"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1013 (merge cf5794ce), status #1012 and #1014, registry #1011. CI on 296b0542 green: quality, build, e2e, e2e-live, test-pg, test-redis, security, csp, stale-build. (1) decodeSessionRecordAt refuses a record whose id or data.userToken (anon_session when absent) is not its key's: getSession, readStoredSession, updates and consume, the session list, the WS upgrade; an update checks the record it is about to write before the write. (2) SESSION_DESTROY_IF_LUA deletes a refused record (unreadable, of another key, past max age) only while it holds the value refused, HTTP and WS. (3) MFA LUA_COMMON.load refuses a ticket whose failures is not a whole number from zero or whose reservations/settled/failedAttempts are missing or of another shape: reserve invalid, settle gone, nothing written; TS decoder: failures a safe integer from zero, reservations and settled required. (4) no-brand-cast depth limit 6 documented and pinned by tests at 6 and 7; spec and feat-317 description: checkUnknownEvents deliberately off; documentation/backend/auth.md (uk, en). Local: red first; make check green (backend 4101, frontend 1862); make test-redis on a local redis:7-alpine 22 files, 257 passed, 0 skipped; docs build + verify passed."
         }
     ]
 }
