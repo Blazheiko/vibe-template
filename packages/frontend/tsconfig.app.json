@@ -9,5 +9,13 @@
             "@/*": ["./src/*"]
         }
     },
-    "references": [{ "path": "../shared" }]
+    "references": [{ "path": "../shared" }],
+    "vueCompilerOptions": {
+        // feat-317: an unregistered component or directive in a template fails the typecheck.
+        // checkUnknownEvents stays off: on vue-tsc 3.3.14 it reported no unknown listener (on a
+        // component with declared emits, with inheritAttrs: false, on a native element) while
+        // checkUnknownProps is off, since such a listener passes as a fallthrough attribute.
+        "checkUnknownComponents": true,
+        "checkUnknownDirectives": true
+    }
 }
