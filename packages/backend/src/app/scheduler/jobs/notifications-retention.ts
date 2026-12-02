@@ -1,3 +1,4 @@
+import { nowUnixMs } from 'shared/brand'
 import notificationsRetentionConfig from '#config/notifications-retention.js'
 import {
     notificationsRetentionService,
@@ -52,6 +53,6 @@ export const notificationsRetentionJob = createNotificationsRetentionJob({
     retentionDays: notificationsRetentionConfig.retentionDays,
     batchSize: notificationsRetentionConfig.batchSize,
     configError: notificationsRetentionConfig.configError,
-    now: Date.now,
+    now: nowUnixMs,
     purge: (options) => notificationsRetentionService.purge(options),
 })

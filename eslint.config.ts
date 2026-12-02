@@ -5,7 +5,14 @@ import globals from 'globals'
 import { builtinModules } from 'node:module'
 
 import noBrandCast from './scripts/eslint-rules/no-brand-cast.mjs'
+import noFloatingResult from './scripts/eslint-rules/no-floating-result.mjs'
 import noJsonParseCast from './scripts/eslint-rules/no-json-parse-cast.mjs'
+
+// The local rules (scripts/eslint-rules) as one plugin: ESLint refuses two different objects
+// under the same plugin name for one file.
+const localRules = {
+    rules: { 'no-brand-cast': noBrandCast, 'no-floating-result': noFloatingResult },
+}
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
 // contract (`defineRoute` of app/routes/contract-schemas). The schema-only helper is for the
@@ -122,8 +129,22 @@ export default tseslint.config(
             'packages/backend/**/*.spec.ts',
             'packages/backend/**/*.test.ts',
         ],
-        plugins: { local: { rules: { 'no-brand-cast': noBrandCast } } },
+        plugins: { local: localRules },
         rules: { 'local/no-brand-cast': 'error' },
+    },
+    {
+        // ADR 0004 (feat-326): a better-result Result that is computed and dropped is an
+        // unhandled expected error. `shared` has no Results. Tests are out of scope: there a
+        // service call made only for its side effect (the "arrange" step) is deliberate, and a
+        // swallowed error fails the assertions that follow.
+        files: ['packages/backend/src/**/*.ts'],
+        ignores: [
+            'packages/backend/**/*.spec.ts',
+            'packages/backend/**/*.test.ts',
+            'packages/backend/src/test-support/**',
+        ],
+        plugins: { local: localRules },
+        rules: { 'local/no-floating-result': 'error' },
     },
     {
         // feat-325: external JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
@@ -279,6 +300,31 @@ export default tseslint.config(
                         "CallExpression[callee.property.name='set'] > Literal[value=/^(EX|PX|EXAT|PXAT)$/i]",
                     message:
                         'Set a Redis expiry through vendor/utils/redis/redis-ttl.ts: its helpers take Seconds or Milliseconds (plan Р7).',
+                },
+            ],
+        },
+    },
+    {
+        // feat-328: backend app invariants. Configuration is read in packages/backend/src/config
+        // only, and the current instant comes from nowUnixMs() (shared/brand), so it is a UnixMs
+        // and fake timers still apply. No other block sets no-restricted-properties for these
+        // files; a later one that does replaces these options (see the no-restricted-imports note).
+        files: ['packages/backend/src/app/**/*.ts'],
+        ignores: ['**/*.spec.ts', '**/*.test.ts'],
+        rules: {
+            'no-restricted-properties': [
+                'error',
+                {
+                    object: 'process',
+                    property: 'env',
+                    message:
+                        'Read configuration in packages/backend/src/config (#config/*) and import it here (feat-328).',
+                },
+                {
+                    object: 'Date',
+                    property: 'now',
+                    message:
+                        "Use nowUnixMs() from 'shared/brand': the current instant as a UnixMs (feat-328).",
                 },
             ],
         },

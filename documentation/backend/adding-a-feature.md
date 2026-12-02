@@ -386,7 +386,7 @@ import {
 } from 'shared/contracts'
 ```
 
-Потім додайте групу останнім елементом масиву, перед `] satisfies routeList`:
+Потім додайте групу останнім елементом масиву, перед `] satisfies HttpRouteList`:
 
 ```ts
     {
@@ -406,12 +406,14 @@ import {
         middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
         prefix: 'notes',
     },
-] satisfies routeList
+] satisfies HttpRouteList
 ```
 
 `url`, `method`, `validator` і `ResponseSchema` у маршруті не пишуться: метод і шлях `defineRoute` бере з контракту, схеми — із запису реєстру. Шлях контракту `/notes` має починатися з префікса групи `notes`, інакше сервер не стартує. Тип payload обробника — вихід схеми `body`, тому `HttpContext<CreateNoteInput>` у контролері перевіряє компілятор. Результат контролера він звіряє зі схемою `response`: якщо `create` поверне не `CreateNoteResponse`, `tsc` впаде на рядку `handler:`. Анотацію `Promise<CreateNoteResponse>` у контролері лишайте — без неї літерали на кшталт `'success'` розширюються до `string` ([Тип відповіді хендлера](/backend/routing#тип-відповіді-хендлера)). Набір middleware `session_web` + `csrf_guard` + `auth_guard` такий самий, як у групи `avatar`. Отже, `POST` вимагає сесії й CSRF-токена (деталі — у [Маршрутизації](/backend/routing) і [Middleware](/backend/middlewares)).
 
 **Адмінському маршруту** потрібен дозвіл: додайте `can:<дозвіл>` після `auth_guard` (`['session_web', 'csrf_guard', 'auth_guard', 'can:kb.write']`; для WS — `ws_can:<дозвіл>`), новий дозвіл — у каталог `shared/src/access`. Маршрут і його дозвіл впишіть у незалежну таблицю `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) у [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts), інакше тест матриці впаде. Докладніше: [Як додати роль або дозвіл](/reference/roles-capabilities#як-додати-роль-або-дозвіл).
+
+Імена middleware типізовані: маршрут і його група приймають лише імена HTTP-ядра (`HttpMiddlewareName`), тож описка, дозвіл поза каталогом чи ім'я `ws_can:` в HTTP-маршруті не пройдуть `tsc`. Так само `queryArrays`: лише ключі query контракту ([Маршрутизація](/backend/routing#доступ-і-обмеження)).
 
 Якщо додаєте оновлення або видалення нотатки: для часткового оновлення оголосіть контракт `'patch'` з типом тіла і схемою `body` у реєстрі, а для видалення — контракт `'delete'` зі шляхом `'/notes/:id'` і без тіла, бо `DELETE` тіло не читає ([Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту)).
 
