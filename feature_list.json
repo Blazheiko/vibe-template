@@ -3305,7 +3305,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-330-typing-debt",
             "dependencies": ["feat-321", "feat-323"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
