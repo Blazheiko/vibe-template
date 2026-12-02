@@ -27,3 +27,5 @@ Done, ready for review.
   `vue-tsc --build` in frontend (TS2339 `NoSuchWidget` on `{}`, `vNoSuchDirective` on
   `GlobalDirectives`), landing and api-playground (2 errors each); none without the options.
 - `vue-tsc --build --force`: 0 errors in frontend, landing, api-playground.
+- After merging main (feat-316 in): `make check` green (frontend 1862, backend 4076, landing
+  103, api-playground 115).
