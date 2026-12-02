@@ -70,6 +70,9 @@ tester.run('no-brand-cast', rule, {
         // A known value through `as unknown` is a type-system workaround, not unknown data.
         valid('const n = dbRow as unknown as Row'),
         valid('const o = (dbRow as unknown) as Row'),
+        // feat-320: the walk stops at MAX_FIELD_DEPTH (6): a brand in the seventh level of fields
+        // is not looked for.
+        valid('const p = row as { a: { b: { c: { d: { e: { f: { g: UserId } } } } } } }'),
     ],
     invalid: [
         invalid('const a = x as UserId'),
@@ -101,6 +104,8 @@ tester.run('no-brand-cast', rule, {
         invalid('function w<T extends Row>(v: unknown): T {\n    return v as T\n}'),
         // feat-318: a type first met deep (its fields cut by the depth limit) is still walked
         // when it comes again near the top.
+        // feat-320: the deepest level looked into, MAX_FIELD_DEPTH (6).
+        invalid('const x1 = row as { a: { b: { c: { d: { e: { f: UserId } } } } } }'),
         invalid(
             'type Rec = { inner: { id: UserId } }\n' +
                 'type Deep = { a: { b: { c: { d: { x: Rec } } } }; y: Rec }\n' +
