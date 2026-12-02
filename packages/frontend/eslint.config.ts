@@ -278,13 +278,19 @@ export default defineConfigWithVueTs(
         // ADR 0007 (feat-268): a branded value (EntityId, IsoDateTime…) comes from a guard, a
         // schema or a constructor of shared/brand, never from a cast or a type predicate here
         // (feat-327); `as unknown as` stays only with a reason. The tests may cast.
-        // feat-271: .mts / .tsx too. A <template> expression has no type information, so the rule
-        // cannot tell a brand there: a template takes no `as` cast at all (vue/no-restricted-syntax).
-        files: ['src/**/*.{ts,mts,tsx,vue}'],
-        ignores: ['src/**/__tests__/**'],
+        // feat-271: .mts / .tsx too. feat-331: the root-level files (vite.*.ts, the Playwright
+        // configs) too, as in landing and api-playground; the tests and e2e suites stay out.
+        files: ['**/*.{ts,mts,tsx,vue}'],
+        ignores: ['src/**/__tests__/**', 'e2e/**', 'e2e-*/**'],
         plugins: { local: localRules },
+        rules: { 'local/no-brand-cast': 'error' },
+    },
+    {
+        // A <template> expression has no type information, so no-brand-cast cannot tell a brand
+        // there: a template takes no `as` cast at all.
+        files: ['src/**/*.vue'],
+        ignores: ['src/**/__tests__/**'],
         rules: {
-            'local/no-brand-cast': 'error',
             'vue/no-restricted-syntax': [
                 'error',
                 {

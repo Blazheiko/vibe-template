@@ -17,9 +17,12 @@
 // feat-327 (stage 2), two more reports:
 // - brandPredicate: a type predicate (`v is T`, `asserts v is T`) written on a function or a
 //   method, where T is branded or has a brand in its fields (the walk above), and the checked
-//   parameter has no brand in its type. Such a guard brands a value as surely as a cast does, so
-//   it lives in a constructor module (CONSTRUCTOR_MODULES). A guard that only narrows a value that
-//   already carries the brand (`(v: UserId | null): v is UserId`) creates nothing and is allowed.
+//   parameter lacks one of those brands. Brands are compared by id (the `Id` of `Brand<T, Id>`,
+//   feat-331), so a guard that swaps one brand for another (`(v: RawToken): v is TokenHash`, a
+//   record whose `email: string` becomes `NormalizedEmail`) is reported too. Such a guard brands
+//   a value as surely as a cast does, so it lives in a constructor module (CONSTRUCTOR_MODULES). A
+//   guard that only narrows a value that already carries every brand of T
+//   (`(v: UserId | null): v is UserId`) creates nothing and is allowed.
 //   Only a written predicate is looked at: one TypeScript infers from a body calls a guard that
 //   is checked where it is written.
 // - unknownDoubleCast: `x as unknown as T` (or `<T><unknown>x`) turns off the check of the cast,
@@ -189,6 +192,73 @@ const rule = {
             })
         }
 
+        /**
+         * feat-331: the brand ids of a brand property: the `Id` of its `[T, Id]` tuple (a literal
+         * by its value, any other type by itself). The property of an intersection of brands has
+         * an intersection of tuples. A shape that is not such a tuple counts as one id of its own.
+         * @param {import('typescript').Type} tuple
+         * @param {Set<unknown>} ids
+         */
+        const addBrandIds = (tuple, ids) => {
+            if (tuple.isUnion() || tuple.isIntersection()) {
+                for (const member of tuple.types) addBrandIds(member, ids)
+                return
+            }
+            const id = isTypeReference(tuple) ? checker.getTypeArguments(tuple)[1] : undefined
+            if (id === undefined) ids.add(tuple)
+            else ids.add(id.isLiteral() ? `literal:${String(id.value)}` : id)
+        }
+
+        /**
+         * feat-331: the ids of every brand isBranded and hasBrandInFields find in a type: the
+         * type, its members, containers and type parameter constraints, and its fields down to
+         * MAX_FIELD_DEPTH, walked the same way.
+         * @param {import('typescript').Type} type
+         * @param {Set<unknown>} ids
+         * @param {number} depth
+         * @param {Map<import('typescript').Type, number>} seen
+         * @returns {Set<unknown>}
+         */
+        const collectBrandIds = (
+            type,
+            ids = new Set(),
+            depth = MAX_FIELD_DEPTH,
+            seen = new Map(),
+        ) => {
+            if ((seen.get(type) ?? -1) >= depth) return ids
+            seen.set(type, depth)
+            if (type.isUnion() || type.isIntersection()) {
+                for (const member of type.types) collectBrandIds(member, ids, depth, seen)
+                return ids
+            }
+            if (type.isTypeParameter()) {
+                const constraint = checker.getBaseConstraintOfType(type)
+                if (constraint !== undefined && constraint !== type) {
+                    collectBrandIds(constraint, ids, depth, seen)
+                }
+                return ids
+            }
+            const brand = checker.getPropertyOfType(type, BRAND_KEY)
+            if (brand !== undefined) addBrandIds(checker.getTypeOfSymbol(brand), ids)
+            // A container's elements are walked at the same depth (isBranded finds a brand in
+            // them at any depth), its fields one level down.
+            const args = isTypeReference(type) ? checker.getTypeArguments(type) : []
+            for (const arg of args) collectBrandIds(arg, ids, depth, seen)
+            for (const info of checker.getIndexInfosOfType(type)) {
+                collectBrandIds(info.type, ids, depth, seen)
+            }
+            if (depth === 0 || (type.flags & ts.TypeFlags.Object) === 0) return ids
+            if (type.getCallSignatures().length > 0 || type.getConstructSignatures().length > 0) {
+                return ids
+            }
+            for (const property of checker.getPropertiesOfType(type)) {
+                if ((property.flags & ts.SymbolFlags.Method) !== 0) continue
+                if (property.getName() === BRAND_KEY) continue
+                collectBrandIds(checker.getTypeOfSymbol(property), ids, depth - 1, seen)
+            }
+            return ids
+        }
+
         /** @param {import('typescript').Type} type */
         const isAnyOrUnknown = (type) =>
             (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) !== 0
@@ -270,11 +340,13 @@ const rule = {
                 const parameter = signature.parameters.find(
                     (candidate) => ts.isIdentifier(candidate.name) && candidate.name.text === name,
                 )
-                if (
-                    parameter !== undefined &&
-                    hasBrandInFields(checker.getTypeAtLocation(parameter))
-                ) {
-                    return
+                if (parameter !== undefined) {
+                    // feat-331: every brand of the target is already on the parameter, by id: a
+                    // guard from RawToken to TokenHash swaps one brand for another and is a
+                    // brand made outside its module.
+                    const has = collectBrandIds(checker.getTypeAtLocation(parameter))
+                    const wanted = collectBrandIds(type)
+                    if ([...wanted].every((id) => has.has(id))) return
                 }
             }
             context.report({
@@ -290,10 +362,11 @@ const rule = {
          */
         const checkDirectives = () => {
             for (const comment of context.sourceCode.getAllComments()) {
-                // The separator of the reason is ESLint's own (`\s-{2,}\s`).
+                // The separator of the reason is ESLint's own (`\s-{2,}\s`), and a bare `--` at
+                // the end (feat-331) separates an empty reason.
                 const match = /^\s*eslint-disable-next-line\s+([\s\S]*)$/.exec(comment.value)
                 if (match === null) continue
-                const [rules = '', reason] = match[1].split(/\s-{2,}\s/u)
+                const [rules = '', reason] = match[1].split(/\s-{2,}(?:\s|$)/u)
                 const names = rules.split(',').map((name) => name.trim())
                 if (!names.some((name) => name.endsWith(`/${RULE_NAME}`))) continue
                 if (reason === undefined || reason.trim() === '') {

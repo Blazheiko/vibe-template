@@ -148,6 +148,26 @@ describe('the playground settings read from storage', () => {
         },
     )
 
+    // feat-331: a JSON array is an object too; its items became headers named '0', '1'.
+    it('reads a stored top-level array as no settings', async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(['v2', false]))
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(['Bearer t', 'x']))
+
+        const store = await freshStore()
+
+        expect(store.pathPrefix).toBe('')
+        expect(store.enableGlobalHeaders).toBe(true)
+        expect(store.globalHeaders).toEqual({})
+    })
+
+    it('reads stored header values given as an array as no headers', async () => {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ globalHeaders: ['foo', 'bar'] }))
+
+        const store = await freshStore()
+
+        expect(store.globalHeaders).toEqual({})
+    })
+
     it('ignores fields of another type', async () => {
         localStorage.setItem(
             STORAGE_KEY,

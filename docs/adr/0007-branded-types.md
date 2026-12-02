@@ -59,6 +59,9 @@ Id рядків БД — це `bigint` у бекенді й рядок на др
 - feat-327: те саме правило ловить type predicate (`v is T`) на брендований тип поза модулями-конструкторами (їх список
   `CONSTRUCTOR_MODULES` — у самому правилі) і вимагає `eslint-disable-next-line … -- <причина>` для `as unknown as`;
   діє також у `landing` і `api-playground`.
+- feat-331: бренди predicate порівнюються за id (`Id` з `Brand<T, Id>`): predicate дозволений поза модулями-конструкторами,
+  лише коли параметр уже несе всі бренди цільового типу. Тож `(v: RawToken): v is TokenHash` чи запис, у якого
+  `email: string` стає `NormalizedEmail`, — теж помилка, а звуження `(v: UserId | null): v is UserId` — ні.
 - Відповіді й broadcast-події несуть `EntityId`, `IsoDateTime`, `Cursor` і `SessionPublicId` (feat-268): бекенд
   брендує значення через `toEntityId`, `toIsoDateTime` і конструктори `app/domain/wire.ts`, фронтенд отримує типи з
   `shared/responses`, а правило `no-brand-cast` діє й у `packages/frontend`. Брендоване поле query надсилається

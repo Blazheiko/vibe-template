@@ -53,13 +53,13 @@ flowchart LR
 - **Repository** — запити Drizzle (див. [/backend/database](/backend/database)).
 - **Transformer** — прибирає чутливі поля (`password`, `sessionToken`) і нормалізує дати.
 
-Правила імпорту між шарами перевіряє [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts) (статичний аналіз без завантаження модулів: одна `ts.Program` за `tsconfig.json` бекенду, імпорти з AST — `import`, `import type`, `export … from` і динамічний `import()` — резолвляться через `ts.resolveModuleName`, тож аліас `#app/...` і відносний шлях до того самого файла перевіряються однаково):
+Правила імпорту між шарами перевіряє [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts) (статичний аналіз без завантаження модулів, лише коду, що потрапляє в збірку: тести й `src/test-support/**` не враховуються; одна `ts.Program` за `tsconfig.json` бекенду, імпорти з AST — `import`, `import type`, `export … from` і динамічний `import()` — резолвляться через `ts.resolveModuleName`, тож аліас `#app/...` і відносний шлях до того самого файла перевіряються однаково):
 
 - контролери, middleware (зокрема `can:<дозвіл>`) і `app/websocket` не імпортують репозиторії, навіть як типи: дані — через сервіси (`adminUserService`, `userRoleService` тощо), типи — з сервісу або `shared`;
-- поза `app/repositories` репозиторії імпортуються лише через barrel `#app/repositories/index.js`, і barrel експортує кожен модуль `*-repository.ts`;
+- поза `app/repositories` репозиторії імпортуються лише через barrel `#app/repositories/index.js`, і barrel експортує кожен модуль `*-repository.ts` runtime-експортом (рядок `export type … from` не експортує значення й не враховується; єдиний виняток — `auth/token-repository.ts`, фабрика репозиторіїв токенів, з якої експортується лише інтерфейс);
 - репозиторії не логують: рішення «це варто залогувати» приймає сервіс;
 - сервіси не імпортують `#database/db.js` і `#database/schema.js` — лише репозиторії;
-- у графі runtime-імпортів бекенду (`src/**`, без тестів) немає циклів; імпорти лише типів (`import type`, `export type … from`) у графі не враховуються, бо стираються при компіляції; `import { type A }` враховується, бо під `verbatimModuleSyntax` лишається порожній `import {}`, який завантажує модуль. Відомий цикл можна тимчасово занести до `KNOWN_CYCLES` у тесті з датою і фічею, що його розірве.
+- у графі runtime-імпортів бекенду (`src/**`, без тестів і `src/test-support/**`, як у `tsconfig.build.json`) немає циклів; імпорти лише типів (`import type`, `export type … from`) у графі не враховуються, бо стираються при компіляції; `import { type A }` враховується, бо під `verbatimModuleSyntax` лишається порожній `import {}`, який завантажує модуль. Відомий цикл можна тимчасово занести до `KNOWN_CYCLES` у тесті з датою і фічею, що його розірве.
 
 ## Контракти в packages/shared
 
