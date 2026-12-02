@@ -5,8 +5,7 @@ from `origin/dev` @ `361d2f2e` (registry with feat-327 `in_progress`, #1037).
 
 ## State
 
-Implementation complete; narrow checks green. **`make check`: pending, run by the coordinator**
-(not run here to keep memory use low while feat-323 works in parallel). Then ready for review.
+Complete and verified; ready for `review`.
 
 ## What changed
 
@@ -93,11 +92,15 @@ reports: backend + shared **0**, frontend **0**, landing **0**, api-playground *
   → `Test Files 11 passed`, `Tests 120 passed`. New sentry spec case red first
   (`expected '42' to be 'Unknown error'`), then green.
 - Prettier `--check` on the changed files: clean.
-- **make check: coordinator** — _placeholder, to be filled with the output._
+- **`make check`** (coordinator, 2026-12-02, after merging dev @ `6a4beb48` with feat-323; no
+  conflicts, the feat-323 changes left the two kept casts in place): exit 0. lint 0 errors (3
+  pre-existing frontend warnings); `check-bundle-graph: 845 modules`; `/login max 131.2 KB (uk),
+budget 133.8 KB`; backend `Test Files 275 passed (275)`, `Tests 4130 passed (4130)`; frontend
+  `131 / 1870`; landing `6 / 103`; api-playground `11 / 120`; shared `tests 167, fail 0`;
+  scripts (incl. 77 no-brand-cast cases) `tests 121, pass 121, fail 0`.
+- **`make test-pg`** (oauth-service and the logger type changed): `Test Files 72 passed (72)`,
+  `Tests 731 passed (731)`, 0 skipped.
 
 ## Notes for Next Session
 
-- feat-323 (Drizzle `$type`) may touch `token-repository.ts` and `one-time-token.ts`: the
-  disable comments there are on the cast line's predecessor; drop them if feat-323 removes the
-  casts (`reportUnusedDisableDirectives` will flag a stale one).
 - feat-330 can make `isValidEntityId` a predicate: `shared/src/brand` is a constructor module.
