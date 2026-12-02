@@ -80,7 +80,6 @@ const connect = (socket: FakeSocket): void => {
 const closeEvent = (code: number) => ({ code, reason: '' })
 
 const currentSocket = (): FakeSocket => {
-    if (fake.sockets.length === 0) throw new Error('no socket was opened')
     return at(fake.sockets, fake.sockets.length - 1, 'socket')
 }
 
@@ -300,8 +299,9 @@ describe('useWebSocketConnection: request correlation by id', () => {
         void websocketApi('support/chat', { message: 'a' }).catch(() => undefined)
         void websocketApi('support/open', {}).catch(() => undefined)
 
-        const first = at(sentRequests(), 0, 'request')
-        const second = at(sentRequests(), 1, 'request')
+        const sent = sentRequests()
+        const first = at(sent, 0, 'request')
+        const second = at(sent, 1, 'request')
         expect(typeof first.id).toBe('string')
         expect(first.id).not.toBe(second.id)
     })
@@ -314,8 +314,9 @@ describe('useWebSocketConnection: request correlation by id', () => {
 
         const one = websocketApi('support/chat', { message: 'one' })
         const two = websocketApi('support/chat', { message: 'two' })
-        const first = at(sentRequests(), 0, 'request')
-        const second = at(sentRequests(), 1, 'request')
+        const sent = sentRequests()
+        const first = at(sent, 0, 'request')
+        const second = at(sent, 1, 'request')
         expect(first.event).toBe(second.event)
 
         // The replies come back in the other order.

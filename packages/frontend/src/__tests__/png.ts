@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
+import { at } from './at'
 
 /**
  * A minimal PNG reader for the tests (feat-294): 8-bit, non-interlaced, greyscale, RGB, grey+alpha
@@ -51,31 +52,24 @@ export function decodePng(bytes: Buffer): Png {
     const stride = width * channels
     const raw = inflateSync(Buffer.concat(data))
     const pixels = Buffer.alloc(stride * height)
-    /** A byte the loops below never read past the end of; a short buffer is a broken PNG. */
-    const byte = (buffer: Buffer, index: number): number => {
-        const value = buffer[index]
-        if (value === undefined) throw new Error(`truncated PNG data at byte ${index}`)
-        return value
-    }
     for (let y = 0; y < height; y++) {
-        const filter = byte(raw, y * (stride + 1))
+        const filter = at(raw, y * (stride + 1))
         if (filter > 4) throw new Error(`unknown PNG filter ${filter}`)
         const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1))
         for (let i = 0; i < stride; i++) {
-            const left = i >= channels ? byte(pixels, y * stride + i - channels) : 0
-            const up = y > 0 ? byte(pixels, (y - 1) * stride + i) : 0
-            const upLeft =
-                y > 0 && i >= channels ? byte(pixels, (y - 1) * stride + i - channels) : 0
+            const left = i >= channels ? at(pixels, y * stride + i - channels) : 0
+            const up = y > 0 ? at(pixels, (y - 1) * stride + i) : 0
+            const upLeft = y > 0 && i >= channels ? at(pixels, (y - 1) * stride + i - channels) : 0
             const predictor = [0, left, up, (left + up) >> 1, paeth(left, up, upLeft)][filter] ?? 0
-            pixels[y * stride + i] = (byte(line, i) + predictor) & 0xff
+            pixels[y * stride + i] = (at(line, i) + predictor) & 0xff
         }
     }
     return {
         width,
         height,
         pixel(x, y) {
-            const at = (Math.round(y) * width + Math.round(x)) * channels
-            const v = (k: number): number => byte(pixels, at + k)
+            const start = (Math.round(y) * width + Math.round(x)) * channels
+            const v = (k: number): number => at(pixels, start + k, 'PNG byte')
             if (channels === 1) return [v(0), v(0), v(0), 255]
             if (channels === 2) return [v(0), v(0), v(0), v(1)]
             if (channels === 3) return [v(0), v(1), v(2), 255]
