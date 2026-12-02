@@ -8,7 +8,11 @@ import { storedSessionTtl } from '#vendor/utils/session/session-ttl.js'
 import { secondsArg } from '#vendor/utils/redis/redis-ttl.js'
 import { seconds, toMs, type Seconds } from 'shared/brand'
 import { isAfter, type IndexPosition } from '#vendor/utils/session/session-page-cursor.js'
-import { decodeSessionRecord } from '#vendor/utils/session/session-record.js'
+import {
+    decodeSessionRecordAt,
+    type SessionRecordKey,
+} from '#vendor/utils/session/session-record.js'
+import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-namespace.js'
 
 // feat-233 (Р2): the sessions of a user, for the session list. Two keys per users.session_token,
 // changed together with the session record by the Lua scripts below:
@@ -90,6 +94,24 @@ if publicId ~= '' then
   redis.call('HDEL', KEYS[2], publicId)
 end
 return removed
+`
+
+/**
+ * feat-320: KEYS: record, then the index and meta of a signed-in session. ARGV: the record value
+ * the caller refused, publicId ('' leaves the index). Deletes the record only while it still holds
+ * that value, so a record written between the read and the delete stays. Answers 1 when it deleted.
+ */
+const SESSION_DESTROY_IF_LUA = `${TYPE_CHECK}
+if wrongType(KEYS[1], 'string') or (KEYS[2] and (wrongType(KEYS[2], 'zset') or wrongType(KEYS[3], 'hash'))) then
+  return redis.error_reply('WRONGTYPE session record, index or meta key holds another type')
+end
+if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('DEL', KEYS[1])
+if KEYS[2] and ARGV[2] ~= '' then
+  redis.call('ZREM', KEYS[2], ARGV[2])
+  redis.call('HDEL', KEYS[3], ARGV[2])
+end
+return 1
 `
 
 /**
@@ -191,6 +213,27 @@ export const destroyIndexedSession = async (
     if (target.sessionId !== undefined) keys.push(sanitize(recordKey(userToken, target.sessionId)))
     const removed = await withRedis(() =>
         redis.eval(SESSION_DESTROY_LUA, keys.length, ...keys, target.publicId ?? ''),
+    )
+    return Number(removed) === 1
+}
+
+/**
+ * feat-320: deletes a record a reader refused (unreadable, of another session, past its age) only
+ * while it still holds `refused`, with its index member when `publicId` is known (a signed-in
+ * session); a member left behind is dropped by the list as dead. Answers whether it deleted.
+ */
+export const destroyRecordIfUnchanged = async (
+    key: SessionRecordKey,
+    refused: string,
+    publicId: string | undefined,
+    sanitize: (key: string) => string,
+): Promise<boolean> => {
+    const keys = [sanitize(recordKey(key.userToken, key.sessionId))]
+    if (key.userToken !== ANON_SESSION_NAMESPACE) {
+        keys.push(sanitize(indexKey(key.userToken)), sanitize(metaKey(key.userToken)))
+    }
+    const removed = await withRedis(() =>
+        redis.eval(SESSION_DESTROY_IF_LUA, keys.length, ...keys, refused, publicId ?? ''),
     )
     return Number(removed) === 1
 }
@@ -344,7 +387,10 @@ export const listSessionPage = async (
             position = { createdAtMs: member.createdAtMs, publicId: member.publicId }
             if (member.publicId === options.excludePublicId) continue
             const entry = metas[i] ?? null
-            const info = parseRecord(records.get(i) ?? null)
+            const info =
+                entry === null
+                    ? null
+                    : parseRecord(records.get(i) ?? null, { sessionId: entry.sid, userToken })
             if (entry === null || info === null || isPastMaxAge(info.createdAt)) {
                 dead.push({
                     publicId: member.publicId,
@@ -374,9 +420,12 @@ export const listSessionPage = async (
     return { sessions, next: exhausted ? null : position }
 }
 
-/** feat-318: the decoder of the session storage; a record it refuses is a dead member. */
-const parseRecord = (raw: string | null): SessionInfo | null =>
-    raw === null ? null : decodeSessionRecord(raw)
+/**
+ * feat-318: the decoder of the session storage; a record it refuses is a dead member. feat-320: it
+ * must also be the record of the session the meta field names.
+ */
+const parseRecord = (raw: string | null, key: SessionRecordKey): SessionInfo | null =>
+    raw === null ? null : decodeSessionRecordAt(raw, key)
 
 // Cleanup only: the page is right without it, so a failure is logged.
 const dropDeadMembers = async (

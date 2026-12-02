@@ -11,7 +11,7 @@ vi.mock('#vendor/utils/logger.js', () => ({
 }))
 
 const { createSignedToken, createAnonSessionToken } = await import('./token-handler.js')
-const { ANON_SESSION_NAMESPACE } = await import('./session-ttl.js')
+const { ANON_SESSION_NAMESPACE } = await import('./session-namespace.js')
 const { isSignedInSessionCookie } = await import('./signed-in-cookie.js')
 
 describe('isSignedInSessionCookie', () => {

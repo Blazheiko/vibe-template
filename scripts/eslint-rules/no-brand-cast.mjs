@@ -9,9 +9,10 @@
 // config (eslint.config.ts).
 //
 // feat-315: except when the cast value is `any` or `unknown` (a parsed JSON record, a Redis
-// value, `x as unknown as T`): then a brand in a field of the cast type, at any depth, is a brand
-// taken on trust, and is reported too. Such a value gets its brands through a check (a type
-// predicate, a schema), not through `as`.
+// value, `x as unknown as T`): then a brand in a field of the cast type, down to six levels of
+// fields (MAX_FIELD_DEPTH, feat-320), is a brand taken on trust, and is reported too. Such a value
+// gets its brands through a check (a type predicate, a schema), not through `as`. A brand deeper
+// than that is not looked for: no record of this code nests that far.
 
 import ts from 'typescript'
 
@@ -75,7 +76,11 @@ const rule = {
             return checker.getIndexInfosOfType(type).some((info) => isBranded(info.type, seen))
         }
 
-        /** Deep enough for a record with nested objects; a cycle is cut by `seen`. */
+        /**
+         * How many levels of fields are looked into: a brand in the sixth is reported, one in the
+         * seventh is not (pinned by the rule tests, feat-320). Deep enough for a record with nested
+         * objects; a cycle is cut by `seen`.
+         */
         const MAX_FIELD_DEPTH = 6
 
         /**

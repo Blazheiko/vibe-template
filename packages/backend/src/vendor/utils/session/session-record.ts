@@ -1,6 +1,7 @@
 import logger from '#vendor/utils/logger.js'
 import { isValidEntityId } from 'shared/brand'
 import { isSessionAuthState } from 'shared/mfa'
+import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-namespace.js'
 import type {
     SessionData,
     SessionDevice,
@@ -69,4 +70,27 @@ export const decodeSessionRecord = (raw: string): SessionInfo | null => {
         return null
     }
     return value
+}
+
+/** Where a session record is stored: `session:<userToken>:<sessionId>`. */
+export interface SessionRecordKey {
+    readonly sessionId: string
+    readonly userToken: string
+}
+
+/**
+ * feat-320: the session the record stored under `key` holds, or null. Every writer keys a record by
+ * its own id and token (the anonymous namespace for one without a token), so a record of another
+ * session or token under this key is refused like one of another shape: it would hand the request
+ * that session's state (its CSRF token, its MFA level).
+ */
+export const decodeSessionRecordAt = (raw: string, key: SessionRecordKey): SessionInfo | null => {
+    const session = decodeSessionRecord(raw)
+    if (session === null) return null
+    const owner = session.data.userToken ?? ANON_SESSION_NAMESPACE
+    if (session.id !== key.sessionId || owner !== key.userToken) {
+        logger.warn('Session record does not belong to its key; treated as gone')
+        return null
+    }
+    return session
 }

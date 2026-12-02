@@ -302,6 +302,66 @@ describe.skipIf(!hasRedis)('RequestSession with a vanishing or too old record (f
     })
 })
 
+// feat-320: a record a reader refuses is deleted only while the key still holds it (one Lua
+// compare-and-delete), and a record of another session under the key is refused.
+describe.skipIf(!hasRedis)('records a reader refuses (feat-320)', () => {
+    const DAY_MS = 24 * 3600 * 1000
+    const keyOf = (id: string) => `session:${USER_TOKEN}:${id}`
+
+    /** Runs `meanwhile` right before the next script reaches Redis: the compare-and-delete. */
+    const beforeNextScript = (meanwhile: () => Promise<unknown>): void => {
+        const original = client.eval.bind(client) as (...args: unknown[]) => Promise<unknown>
+        vi.spyOn(client, 'eval').mockImplementationOnce(async (...args: unknown[]) => {
+            await meanwhile()
+            return original(...args)
+        })
+    }
+
+    it('the record of another session under the key is refused and deleted; that one stays', async () => {
+        await save('original')
+        const copy = await admin.get(keyOf('original'))
+        await admin.set(keyOf('copy'), copy ?? '', 'EX', 60)
+
+        expect(await storage.getSession('copy', USER_TOKEN)).toBeNull()
+        expect(await admin.exists(keyOf('copy'))).toBe(0)
+        expect(await recordOf('original')).not.toBeNull()
+    })
+
+    it('an unreadable record still in place is deleted', async () => {
+        await admin.set(keyOf('broken'), '{"id":', 'EX', 60)
+
+        expect(await storage.getSession('broken', USER_TOKEN)).toBeNull()
+        expect(await admin.exists(keyOf('broken'))).toBe(0)
+    })
+
+    it('an unreadable record replaced between the read and the delete: the new record stays', async () => {
+        await admin.set(keyOf('race'), '{"id":', 'EX', 60)
+        beforeNextScript(() => save('race'))
+
+        expect(await storage.getSession('race', USER_TOKEN)).toBeNull()
+        expect(await recordOf('race')).not.toBeNull()
+        expect((await storage.getSession('race', USER_TOKEN))?.id).toBe('race')
+    })
+
+    it('a record past its age replaced before the delete: the new record stays', async () => {
+        await save('aged', { createdAt: new Date(Date.now() - 31 * DAY_MS).toISOString() })
+        beforeNextScript(() => save('aged'))
+
+        expect(await storage.getSession('aged', USER_TOKEN)).toBeNull()
+        expect(await recordOf('aged')).not.toBeNull()
+    })
+
+    it('the WebSocket message path refuses the record of another session too', async () => {
+        const { wsSessionHandler } = await import('./session-handler.js')
+        await save('ws-original')
+        await admin.set(keyOf('ws-copy'), (await admin.get(keyOf('ws-original'))) ?? '', 'EX', 60)
+
+        expect(await wsSessionHandler('ws-copy', USER_TOKEN)).toEqual({ kind: 'missing' })
+        expect(await admin.exists(keyOf('ws-copy'))).toBe(0)
+        expect(await recordOf('ws-original')).not.toBeNull()
+    })
+})
+
 describe.skipIf(!hasRedis)(
     'the same session lifetime for WebSocket messages (feat-119, F1)',
     () => {

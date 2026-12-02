@@ -56,7 +56,11 @@ async function arrange(userId: unknown): Promise<string> {
     )
     await admin.set(
         `session:u1:${sessionId}`,
-        JSON.stringify({ id: sessionId, data: { userId }, createdAt: new Date().toISOString() }),
+        JSON.stringify({
+            id: sessionId,
+            data: { userId, userToken: 'u1' },
+            createdAt: new Date().toISOString(),
+        }),
         'EX',
         60,
     )
@@ -100,5 +104,28 @@ describe.skipIf(!hasRedis)('verifyUpgradeToken: the userId of the token record',
             userToken: 'u1',
         })
         expect(checkSessionToken).toHaveBeenCalledWith(42n, 'u1')
+    })
+})
+
+// feat-320: the session record must be the one its key names; refused, it is deleted only while
+// the key still holds it.
+describe.skipIf(!hasRedis)("verifyUpgradeToken: a record that is not its key's (feat-320)", () => {
+    it('refuses the record of another session and deletes it', async () => {
+        const token = await arrange('42')
+        const sessionId = `s-${String(n)}`
+        await admin.set(
+            `session:u1:${sessionId}`,
+            JSON.stringify({
+                id: 'another',
+                data: { userId: '42', userToken: 'u1' },
+                createdAt: new Date().toISOString(),
+            }),
+            'EX',
+            60,
+        )
+
+        await expect(wsSessionAuth.verifyUpgradeToken(token)).resolves.toEqual({ kind: 'missing' })
+        expect(checkSessionToken).not.toHaveBeenCalled()
+        expect(await admin.exists(`session:u1:${sessionId}`)).toBe(0)
     })
 })

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 
 import appConfig from '#config/app.js'
-import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-ttl.js'
+import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-namespace.js'
 
 // The signature of a session cookie, as token-handler.ts makes it: HMAC-SHA256 with APP_KEY,
 // hex, cut to 32 characters. Repeated here because token-handler.ts validates APP_KEY when it
