@@ -133,8 +133,15 @@ export default tseslint.config(
     },
     {
         // ADR 0004 (feat-326): a better-result Result that is computed and dropped is an
-        // unhandled expected error. `shared` has no Results.
+        // unhandled expected error. `shared` has no Results. Tests are out of scope: there a
+        // service call made only for its side effect (the "arrange" step) is deliberate, and a
+        // swallowed error fails the assertions that follow.
         files: ['packages/backend/src/**/*.ts'],
+        ignores: [
+            'packages/backend/**/*.spec.ts',
+            'packages/backend/**/*.test.ts',
+            'packages/backend/src/test-support/**',
+        ],
         plugins: { local: localRules },
         rules: { 'local/no-floating-result': 'error' },
     },

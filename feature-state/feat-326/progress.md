@@ -23,13 +23,18 @@ and was stopped, and the backend lint run was killed by the harness for low memo
 - `scripts/eslint-rules/fixtures/better-result.d.ts`: ambient stand-in of the package.
 - `scripts/eslint-rules/no-floating-result.d.mts`: type declaration, as `no-brand-cast.d.mts`.
 - `eslint.config.ts`: one `localRules` plugin object shared by the `no-brand-cast` block and a new
-  block enabling `local/no-floating-result` for `packages/backend/src/**/*.ts` (`shared` has no
-  Results). ESLint refuses two different objects under one plugin name for the same file.
+  block enabling `local/no-floating-result` for `packages/backend/src/**/*.ts` without tests
+  (`shared` has no Results). ESLint refuses two different objects under one plugin name for the same file.
 - `docs/adr/0004-result-for-expected-outcomes.md`: one sentence under «Наслідки».
 
 ## Findings
 
-Not yet known (backend lint did not finish, see State).
+Coordinator run on the whole `packages/backend/src` (2026-12-02): **0 in non-test code**; 101 in
+tests (`*.spec.ts` 63, `*.pg.test.ts` 37, `*.redis.test.ts` 1), all of them a service call made
+for its side effect in the arrange step (seed a user, issue a token, upload an object) before
+the assertions. None is a swallowed production error, so none is fixed and no follow-up feature
+is needed. The rule is scoped to non-test files (`*.spec.ts`, `*.test.ts`, `src/test-support/**`
+ignored); ADR 0004 says so.
 
 ## Evidence of Completion
 
