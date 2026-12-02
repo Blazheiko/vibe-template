@@ -3307,6 +3307,16 @@
             "dependencies": ["feat-321", "feat-323"],
             "status": "done",
             "evidence": "PR #1044 (merge dc88d7ba into dev), status #1043 and the review PR. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. NotificationItem narrows params by kind (no cast); useAuditLogQuery checks the catalog with isAuditAction and new isAuditGroup / isAuditTargetType (shared/audit) and drops unknown URL values (view test red first); unused SpeechRecognition declarations removed; isValidEntityId is value is EntityId; vendor CookieSameSite for Cookie / CookieOptions / deleteCookie; UserConnection without extends Record<string, unknown>, timeStart / sessionTouchedAt as UnixMs, uWS behaviour typed server.ws<UserConnection> (the index signature had hidden three ws as MyWebSocket casts). Local: make check green (backend 4130, frontend 1871, shared 168, landing 103, api-playground 120, scripts 121); make test-pg 72 files, 731 passed, 0 skipped; make test-redis 22 files, 257 passed, 0 skipped."
+        },
+        {
+            "id": "feat-331",
+            "name": "Stage 2 review fixes: brand-swap predicates, JSON arrays in api-playground, lint and layering gaps",
+            "description": "Fixes from the review of TypeScript hardening stage 2 (feat-321…330), before the release to main. Required: (1) no-brand-cast brandPredicate compares brand ids: a predicate whose target type has a brand the parameter type lacks is reported (today (v: RawToken): v is TokenHash and a record with EntityId → NormalizedEmail field pass because only 'any brand in the parameter' is checked); rule tests. (2) api-playground api-settings.ts: readObject and the globalHeaders check reject arrays (a stored array became headers '0', '1'); test with an array. Also: no-floating-result resolves type parameters (base constraint) and intersections; frontend eslint.config.ts applies local/no-brand-cast to vite.*.ts / root .ts too (JSON.parse(x) as unknown as T slips through there); layering.spec.ts barrel test ignores type-only export edges and the graph leaves out src/test-support explicitly; backend tsconfig.build.json tsBuildInfoFile moves out of dist (it ships in the image); checkDirectives splits the reason with /\\s-{2,}(?:\\s|$)/u (hardening: ESLint itself rejects a bare trailing --) with a test. Not in scope: SequenceExpression / callbacks in no-floating-result, test-support self-imports, audit transformer asymmetry, satisfies for notification preference locales. No behaviour change of the app besides api-playground ignoring a stored array.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-331-stage-2-review-fixes",
+            "dependencies": ["feat-325", "feat-326", "feat-327", "feat-329"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
