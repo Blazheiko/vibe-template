@@ -3165,8 +3165,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-316-vue-strict-flags",
             "dependencies": ["feat-313"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1000 (merge 05a36c96), status #999. CI on 0bb3464e green: quality, e2e, e2e-live, security, csp, stale-build. noUncheckedIndexedAccess, noImplicitReturns, noFallthroughCasesInSwitch, noUnusedLocals, noUnusedParameters in api-playground (app, node) and frontend (app, node, six e2e configs, new SW config). Fixed: api-playground 4 (+2 casts made unnecessary, a forced eslint-disable gone); frontend app 23 (query keys and route params as explicit undefined, the modal first/last check visible to the compiler, the notifications gap loop, push-device regex groups, App.vue and SW return paths), build scripts 17, e2e 18. tsconfig.sw.json (ES2022 + WebWorker, no DOM) referenced from tsconfig.json, SW excluded from the app config; window in the SW fails vue-tsc --build (mutation check). Unit tests (tsconfig.vitest.json) keep noUncheckedIndexedAccess: false (~110 places, outside the spec's scope). Local: make check green (frontend 1862, backend 4076); test:e2e 267 passed, 4 Firefox specs cannot launch locally, 1 WebKit timeout passed alone x3."
         },
         {
             "id": "feat-317",
@@ -3175,6 +3175,16 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-317-vue-template-checks",
             "dependencies": ["feat-316"],
+            "status": "in_progress",
+            "evidence": ""
+        },
+        {
+            "id": "feat-318",
+            "name": "TS hardening: review fixes",
+            "description": "Fixes from the code review of feat-313…316: an unreadable session record is deleted once read (getSession and the WebSocket upgrade; before feat-315 the age check deleted a record with an unparseable createdAt); the active-sessions list reads records through decodeSessionRecord (a refused record is a dead member, dropped with its index entry); a compare-and-set that wrote a record of another shape throws instead of answering gone; no-brand-cast keys its seen set by the remaining depth; one warning per unreadable WS record. Docs: documentation/backend/auth.md (uk, en). Spec docs/plan/typescript-hardening-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-318-ts-hardening-review",
+            "dependencies": ["feat-315"],
             "status": "not-started",
             "evidence": ""
         }
