@@ -279,3 +279,105 @@ describe('destroyAllSessions', () => {
         expect(settledAt - start).toBe(2_000)
     })
 })
+
+// feat-315: a record read back from Redis is checked before it is used. One that does not parse
+// or has another shape is a gone session (fail-closed), with one warning that never carries the
+// record (it holds the session tokens).
+describe('a stored record of another shape', () => {
+    const NOW_ISO = new Date().toISOString()
+    const VALID = {
+        id: 's1',
+        data: {
+            userId: '42',
+            userToken: USER_TOKEN,
+            csrfToken: 'c',
+            pending: false,
+            device: {
+                publicId: 'p1',
+                ip: '127.0.0.1',
+                userAgent: 'ua',
+                method: 'password',
+                signedInAt: NOW_ISO,
+            },
+            auth: { v: 1, amr: ['pwd'], aal: 1, authenticatedAt: NOW_ISO, verified: {} },
+            oauthState: 'free-form fields of the data stay allowed',
+        },
+        createdAt: NOW_ISO,
+        updatedAt: NOW_ISO,
+    }
+    const BROKEN: [string, string][] = [
+        ['JSON that does not parse', '{"id":'],
+        ['an array', '[]'],
+        ['no id', JSON.stringify({ ...VALID, id: undefined })],
+        ['a numeric createdAt', JSON.stringify({ ...VALID, createdAt: 1 })],
+        ['a numeric updatedAt', JSON.stringify({ ...VALID, updatedAt: 1 })],
+        ['data that is not an object', JSON.stringify({ ...VALID, data: 'x' })],
+        [
+            'a user id that is not a row id',
+            JSON.stringify({ ...VALID, data: { ...VALID.data, userId: '007' } }),
+        ],
+        [
+            'a numeric user token',
+            JSON.stringify({ ...VALID, data: { ...VALID.data, userToken: 5 } }),
+        ],
+        [
+            'a pending flag as text',
+            JSON.stringify({ ...VALID, data: { ...VALID.data, pending: 'no' } }),
+        ],
+        [
+            'a device without its public id',
+            JSON.stringify({
+                ...VALID,
+                data: { ...VALID.data, device: { ...VALID.data.device, publicId: undefined } },
+            }),
+        ],
+        [
+            'an unknown sign-in method',
+            JSON.stringify({
+                ...VALID,
+                data: { ...VALID.data, device: { ...VALID.data.device, method: 'sms' } },
+            }),
+        ],
+        [
+            'an auth state of another shape',
+            JSON.stringify({ ...VALID, data: { ...VALID.data, auth: { v: 1, aal: 5 } } }),
+        ],
+    ]
+
+    it('getSession hands a valid record over as it is', async () => {
+        redis.getex.mockResolvedValue(JSON.stringify(VALID))
+        await expect(storage.getSession('s1', USER_TOKEN)).resolves.toEqual(VALID)
+        expect(logger.warn).not.toHaveBeenCalled()
+    })
+
+    it.each(BROKEN)(
+        'getSession answers null for %s, with a warning without the record',
+        async (_, raw) => {
+            redis.getex.mockResolvedValue(raw)
+            await expect(storage.getSession('s1', USER_TOKEN)).resolves.toBeNull()
+            expect(logger.warn).toHaveBeenCalledTimes(1)
+            expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(USER_TOKEN)
+            expect(redis.eval).not.toHaveBeenCalled()
+        },
+    )
+
+    it.each(BROKEN)('readStoredSession answers null for %s', async (_, raw) => {
+        redis.get.mockResolvedValue(raw)
+        await expect(storage.readStoredSession('s1', USER_TOKEN)).resolves.toBeNull()
+        expect(logger.warn).toHaveBeenCalledTimes(1)
+    })
+
+    it.each(BROKEN)('an update writes nothing over %s', async (_, raw) => {
+        redis.get.mockResolvedValue(raw)
+        await expect(storage.updateSessionData('s1', { a: 1 }, USER_TOKEN)).resolves.toBeNull()
+        expect(redis.eval).not.toHaveBeenCalled()
+    })
+
+    it.each(BROKEN)('a consume answers gone for %s', async (_, raw) => {
+        redis.get.mockResolvedValue(raw)
+        await expect(
+            storage.consumeSessionData('s1', USER_TOKEN, { oauthState: 'x' }, ['oauthState']),
+        ).resolves.toEqual({ kind: 'gone' })
+        expect(redis.eval).not.toHaveBeenCalled()
+    })
+})

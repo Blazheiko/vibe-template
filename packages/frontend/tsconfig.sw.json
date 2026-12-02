@@ -1,0 +1,19 @@
+{
+    "extends": "@vue/tsconfig/tsconfig.json",
+    "include": ["src/service-worker.ts", "src/env.d.ts"],
+    "compilerOptions": {
+        "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.sw.tsbuildinfo",
+        // feat-316: the service worker runs in a worker scope: no window, no document.
+        "lib": ["ES2022", "WebWorker"],
+        "types": [],
+        "noUncheckedIndexedAccess": true,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "paths": {
+            "@/*": ["./src/*"]
+        }
+    },
+    "references": [{ "path": "../shared" }]
+}

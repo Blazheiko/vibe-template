@@ -86,13 +86,16 @@ for (const mode of ['light', 'dark'] as const) {
             await expect(social).toHaveCSS('color', await tokenRgb(page, '--text-primary'))
 
             // In that order, top to bottom, and the main button is the tallest of the three.
-            const [mainBox, outlinedBox, socialBox] = await Promise.all(
-                [main, outlined, social].map(async (button) => {
-                    const box = await button.boundingBox()
-                    expect(box).not.toBeNull()
-                    return box ?? { x: 0, y: 0, width: 0, height: 0 }
-                }),
-            )
+            const boxOf = async (button: typeof main) => {
+                const box = await button.boundingBox()
+                expect(box).not.toBeNull()
+                return box ?? { x: 0, y: 0, width: 0, height: 0 }
+            }
+            const [mainBox, outlinedBox, socialBox] = await Promise.all([
+                boxOf(main),
+                boxOf(outlined),
+                boxOf(social),
+            ])
             expect(outlinedBox.y).toBeGreaterThanOrEqual(mainBox.y + mainBox.height + 8)
             expect(socialBox.y).toBeGreaterThan(outlinedBox.y + outlinedBox.height)
             expect(mainBox.height).toBeGreaterThanOrEqual(socialBox.height)

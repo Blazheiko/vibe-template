@@ -14,6 +14,7 @@ import {
     setWithTtlSeconds,
 } from '#vendor/utils/redis/redis-ttl.js'
 import { isPastMaxAge } from '#vendor/utils/session/session-age.js'
+import { decodeSessionRecord } from '#vendor/utils/session/session-record.js'
 import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-ttl.js'
 import {
     createIndexedSession,
@@ -146,12 +147,7 @@ export const readStoredSession = async (
     const key = sanitizeRedisKey(`session:${userToken}:${sessionId}`)
     const json = await withRedis(() => redis.get(key))
     if (json === null) return null
-    try {
-        return JSON.parse(json) as SessionInfo
-    } catch (err) {
-        logger.error({ err }, 'Failed to parse session JSON:')
-        return null
-    }
+    return decodeSessionRecord(json)
 }
 
 export const saveSession = async (sessionInfo: SessionInfo): Promise<void> => {
@@ -178,13 +174,8 @@ export const getSession = async (
 
     if (sessionJson === null) return null
 
-    let session: SessionInfo
-    try {
-        session = JSON.parse(sessionJson) as SessionInfo
-    } catch (e) {
-        logger.error({ err: e }, 'Failed to parse session JSON:')
-        return null
-    }
+    const session = decodeSessionRecord(sessionJson)
+    if (session === null) return null
     // feat-119 (F1): past SESSION_MAX_AGE_DAYS a record is gone for every reader (HTTP and each
     // WebSocket message), and deleted, so the sliding TTL cannot keep it.
     if (isPastMaxAge(session.createdAt)) {
@@ -237,13 +228,8 @@ const writeSessionUpdate = async (
         const currentJson = await withRedis(() => redis.get(redisKey))
         if (currentJson === null) return null
 
-        let session: SessionInfo
-        try {
-            session = JSON.parse(currentJson) as SessionInfo
-        } catch (e) {
-            logger.error({ err: e }, 'Failed to parse session JSON:')
-            return null
-        }
+        const session = decodeSessionRecord(currentJson)
+        if (session === null) return null
 
         const updatedSession: SessionInfo = {
             ...session,
@@ -266,7 +252,8 @@ const writeSessionUpdate = async (
             ),
         )
         if (outcome === -1) return null
-        if (outcome === 1) return JSON.parse(updatedJson) as SessionInfo
+        // What the record now holds; written just above, so it decodes.
+        if (outcome === 1) return decodeSessionRecord(updatedJson)
     }
 
     logger.warn({ attempts: MAX_UPDATE_ATTEMPTS }, 'Session update kept conflicting')
@@ -298,13 +285,8 @@ export const consumeSessionData = async (
         const currentJson = await withRedis(() => redis.get(redisKey))
         if (currentJson === null) return { kind: 'gone' }
 
-        let session: SessionInfo
-        try {
-            session = JSON.parse(currentJson) as SessionInfo
-        } catch (e) {
-            logger.error({ err: e }, 'Failed to parse session JSON:')
-            return { kind: 'gone' }
-        }
+        const session = decodeSessionRecord(currentJson)
+        if (session === null) return { kind: 'gone' }
         const holdsExpected = Object.entries(expected).every(
             ([key, value]) => session.data[key] === value,
         )
@@ -331,8 +313,10 @@ export const consumeSessionData = async (
             ),
         )
         if (outcome === -1) return { kind: 'gone' }
-        if (outcome === 1)
-            return { kind: 'consumed', session: JSON.parse(updatedJson) as SessionInfo }
+        if (outcome === 1) {
+            const consumed = decodeSessionRecord(updatedJson)
+            return consumed === null ? { kind: 'gone' } : { kind: 'consumed', session: consumed }
+        }
     }
 
     logger.warn({ attempts: MAX_UPDATE_ATTEMPTS }, 'Session consume kept conflicting')

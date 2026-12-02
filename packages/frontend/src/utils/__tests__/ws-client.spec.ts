@@ -48,7 +48,6 @@ describe('callWs', () => {
 })
 
 // Compiled by vue-tsc, never run.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function typeChecks(): Promise<void> {
     // @ts-expect-error — the payload is required
     await callWs(supportWsContracts.chat)
@@ -61,3 +60,10 @@ async function typeChecks(): Promise<void> {
     // @ts-expect-error — the reply of this request has no such field
     console.log(reply.data?.notes)
 }
+
+// noUnusedLocals (feat-316): the checks above are referenced, so they stay compiled.
+describe('the compile-time checks above', () => {
+    it('are compiled with the spec (the function is never called)', () => {
+        expect(typeChecks).toBeTypeOf('function')
+    })
+})
