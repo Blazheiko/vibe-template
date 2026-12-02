@@ -53,3 +53,5 @@ Done, ready for review.
 - Redis suite on a throwaway `redis:7-alpine` container (port 6390):
   `REDIS_TEST_URL=redis://127.0.0.1:6390 vitest run --config vitest.redis.config.ts` —
   22 files, 236 tests passed, 0 skipped.
+- After merging main (feat-313/314 in): `make check` green (backend 4076, frontend 1859,
+  landing 103, api-playground 115; rule tests 44); `pnpm docs:build && pnpm docs:verify` passed.
