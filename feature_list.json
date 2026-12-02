@@ -3155,8 +3155,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-315-redis-record-decoders",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #998 (merge 5b462afe), status #997. CI on 0d2c3fe1 green: quality, build, e2e, e2e-live, test-pg, test-redis, security, csp, stale-build. Session records (Redis storage: six JSON.parse as SessionInfo gone; WebSocket upgrade) go through one decoder, vendor/utils/session/session-record.ts (JSON -> unknown -> shape check incl. row-id userId, device, auth); MFA tickets through type predicates in mfa-ticket.ts (no cast to MfaTicket/LoginPlan; cjson empty arrays normalized). A record that does not parse or has another shape counts as absent (401, upgrade refused, second step restarts), one warning without the record. shared/mfa isSessionAuthState. local/no-brand-cast reports a cast of any/unknown data (through as-unknown steps) to a type with a brand in a field at any depth, callables not walked; it flags main's JSON.parse(raw) as MfaTicket and finds 0 hits after the change (one unneeded cast removed in frontend useBroadcastHandler.ts). Hand-written predicates instead of the validator abstraction (ADR 0001 keeps ArkType out of vendor/). documentation/backend/auth.md (uk, en). Local: red first for every new test; make check green (backend 4076); Redis suite on a local redis:7-alpine 236 passed, 0 skipped; docs build + verify passed."
         },
         {
             "id": "feat-316",
@@ -3165,7 +3165,7 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-316-vue-strict-flags",
             "dependencies": ["feat-313"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
