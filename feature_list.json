@@ -3215,8 +3215,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-321-notification-schema",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1019 (merge 28dd9ced into dev), status #1018 and #1020, registry #1016. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. Red first: backend notification-transformer.spec 7 failed (the 7 MFA/passkey kinds), shared 'an item of every kind' failed on security.mfa_enabled. Fix: 7 branches in NotificationItemSchema; NotificationItemCatalogChecks (kinds AssertEqual NotificationKind, per-kind category/params Same), AuditPayloadCatalogChecks (changes/metadata keys equal the catalog's, both ways), any-safe Same/IsAny in shared/schemas/query/types.ts used by params.ts; en.ts satisfies for notifications.kinds, auditLog.actions/groups/targetTypes/proofs, paletteNames (frontend/src/types/locale-catalog-keys.ts); notifications.kind/category $type (drizzle-kit generate: no schema changes), NotificationInsert typed, transformer casts only content (params-to-kind). Each check confirmed by a reverted mutation. Docs: backend/notifications.md (uk, en) lists the 7 kinds. Local: make check green (backend 4118, frontend 1862, shared 164, landing 103, api-playground 115, documentation 26); make test-pg on pgvector:pg16 72 files, 731 passed, 0 skipped (one earlier run hit the readiness-probe pool-timing flake, 1 of 4 isolated reruns); docs build + verify passed."
         },
         {
             "id": "feat-322",
