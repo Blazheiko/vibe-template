@@ -14,7 +14,7 @@ export type Payload = Record<string, unknown> | string | Buffer | number | boole
 
 export type Params = Record<string, string>
 
-export interface UserConnection extends Record<string, unknown> {
+export interface UserConnection {
     ip: string
     userAgent: string
     ip2: string
@@ -44,7 +44,7 @@ export interface UserConnection extends Record<string, unknown> {
     sessionId: string | undefined
     userId: string | undefined
     userToken: string | undefined
-    timeStart: number
+    timeStart: UnixMs
     /**
      * Set synchronously when uWS runs the close handler: from then on the socket is dead and
      * every access to it throws. Work that awaited before touching the socket checks it (feat-107).
@@ -53,7 +53,7 @@ export interface UserConnection extends Record<string, unknown> {
     /** feat-197: the place among the connections of its user and address; freed on close. */
     connectionSlot?: { userId: string; ipKey: string } | undefined
     /** feat-233 (Р4): when this connection last wrote lastSeenAt of its session. */
-    sessionTouchedAt?: number
+    sessionTouchedAt?: UnixMs
     /** feat-233: a touch of this connection is in flight (one at a time). */
     sessionTouchInFlight?: boolean
     /** feat-233: when a failed touch was last logged (at most once a minute). */
@@ -72,6 +72,9 @@ export interface Header {
     name: string
     value: string
 }
+/** feat-330: the values of the SameSite cookie attribute. */
+export type CookieSameSite = 'Strict' | 'Lax' | 'None'
+
 export interface Cookie {
     name: string
     value: string
@@ -80,7 +83,7 @@ export interface Cookie {
     secure: boolean | undefined
     expires: Date | undefined
     maxAge: number | undefined
-    sameSite: string | undefined
+    sameSite: CookieSameSite | undefined
 }
 
 /**
@@ -387,7 +390,7 @@ export interface CookieOptions {
     httpOnly: boolean | undefined
     secure: boolean | undefined
     maxAge: number | undefined
-    sameSite: string | undefined
+    sameSite: CookieSameSite | undefined
     expires: Date | undefined
 }
 
@@ -403,7 +406,7 @@ export interface ResponseData {
         options?: {
             path?: string
             secure?: boolean
-            sameSite?: string
+            sameSite?: CookieSameSite
         },
     ) => void
     setCookie: {

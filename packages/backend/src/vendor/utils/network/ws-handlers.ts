@@ -2,12 +2,7 @@ import logger from '#vendor/utils/logger.js'
 import { abortConnection } from './ws-connection-signal.js'
 import wsApiHandler from '#vendor/utils/routing/ws-api-dispatcher.js'
 import { generateUUID } from 'metautil'
-import type {
-    HttpRequest,
-    HttpResponse,
-    us_socket_context_t,
-    UserData,
-} from '#vendor/start/server.js'
+import type { HttpRequest, HttpResponse, us_socket_context_t } from '#vendor/start/server.js'
 
 import type {
     MyWebSocket,
@@ -55,6 +50,7 @@ import {
 import { createWsErrorEnvelope } from '#vendor/utils/network/ws-error-envelope.js'
 import { endSessionExpired } from '#vendor/utils/network/ws-session-expired.js'
 import { ab2str } from '#vendor/utils/helpers/ab2str.js'
+import { nowUnixMs } from 'shared/brand'
 
 // ---------------------------------------------------------------------------
 // App hooks — registered at startup from app/start/index.ts
@@ -731,7 +727,7 @@ const upgradeConnection = async (
     }
 
     res.cork(() => {
-        const userData: UserData = {
+        const userData: UserConnection = {
             ip,
             ip2: ab2str(res.getProxiedRemoteAddressAsText()),
             user: null,
@@ -739,7 +735,7 @@ const upgradeConnection = async (
             sessionId: dataAccess.sessionId,
             userId: dataAccess.userId,
             userToken: dataAccess.userToken,
-            timeStart: Date.now(),
+            timeStart: nowUnixMs(),
             userAgent,
             appType,
             connectionSlot: admission.slot,

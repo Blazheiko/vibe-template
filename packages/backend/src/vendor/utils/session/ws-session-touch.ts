@@ -1,3 +1,4 @@
+import { nowUnixMs, type UnixMs } from 'shared/brand'
 import type { UserConnection } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { touchSession } from '#vendor/utils/session/redis-session-storage.js'
@@ -14,7 +15,7 @@ const WARN_INTERVAL_MS = 60_000
  */
 export const touchSessionFromWs = async (
     userData: UserConnection,
-    now = Date.now(),
+    now: UnixMs = nowUnixMs(),
 ): Promise<void> => {
     const { sessionId, userToken } = userData
     if (sessionId === undefined || userToken === undefined) return

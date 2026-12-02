@@ -5,6 +5,6 @@ export default Object.freeze({
         httpOnly: true,
         secure: env['APP_ENV'] !== 'local',
         maxAge: 3600,
-        sameSite: 'Lax',
+        sameSite: 'Lax' as const,
     },
 })
