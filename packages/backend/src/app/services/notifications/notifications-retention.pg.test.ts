@@ -37,8 +37,8 @@ describe.skipIf(!hasPg)('notifications-retention on PostgreSQL', async () => {
         await db.insert(notifications).values(
             Array.from({ length: count }, () => ({
                 userId,
-                category: 'security',
-                kind: 'security.logout_all',
+                category: 'security' as const,
+                kind: 'security.logout_all' as const,
                 params: {},
                 link: '/account',
                 createdAt: sql`${createdAt}::timestamp`,
