@@ -18,6 +18,8 @@ const monorepoRootDir = resolve(__dirname, '../..')
 configureVueProject({ rootDir: __dirname })
 
 export default defineConfigWithVueTs(
+    // A disable directive that no longer suppresses anything (or names an unknown rule) fails.
+    { linterOptions: { reportUnusedDisableDirectives: 'error' } },
     {
         name: 'app/files-to-lint',
         files: ['**/*.{ts,mts,tsx,vue}'],

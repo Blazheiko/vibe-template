@@ -8,7 +8,7 @@ export type MalformedBodyKind = Extract<BodyKind, 'json'>
 // the parser's message: JSON.parse quotes the input ("<body>" is not valid JSON),
 // and bodies carry passwords and tokens.
 export class MalformedBodyError extends HttpError {
-    readonly name = 'MalformedBodyError'
+    override readonly name = 'MalformedBodyError'
     readonly code = 'bad_request'
     readonly statusCode = 400
 

@@ -3,7 +3,7 @@ import type { BodyKind } from '#vendor/utils/network/http-request-handlers.js'
 import { HttpError } from './http-error.js'
 
 export class UnsupportedMediaTypeError extends HttpError {
-    readonly name = 'UnsupportedMediaTypeError'
+    override readonly name = 'UnsupportedMediaTypeError'
     readonly code = 'unsupported_media_type'
     readonly statusCode = 415
 
