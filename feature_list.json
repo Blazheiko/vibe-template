@@ -3197,6 +3197,16 @@
             "dependencies": ["feat-316"],
             "status": "done",
             "evidence": "PR #1008 (merge 3d70b490), status #1007 and #1009. CI on a3504688 green: quality, e2e, e2e-live, security, csp, stale-build. The noUncheckedIndexedAccess: false override is gone from packages/frontend/tsconfig.vitest.json; its 108 diagnostics in 21 files are fixed: a shared at() helper (src/__tests__/at.ts) for lists a test produced (fails naming what is missing), the PNG reader narrowed through it, test-only ! on regex groups, palette tokens and vite plugin hooks. No app code, no assertion removed, no new casts. Local: vue-tsc --build 0 errors (108 before); make check green (backend 4078, frontend 1862 as on main, landing 103, api-playground 115, shared 163)."
+        },
+        {
+            "id": "feat-320",
+            "name": "TS hardening: second review fixes",
+            "description": "Review follow-up of feat-313…319 (fail-closed hardening, no regression; each case needs a direct Redis write or another bug). (1) A session record read back must belong to its key: id equal to the session id of the key and data.userToken equal to its token (anon_session for an anonymous one); otherwise it is unreadable (getSession, readStoredSession, the WebSocket upgrade). (2) Deleting an unreadable record, and one past SESSION_MAX_AGE_DAYS, is atomic: a Lua compare-and-delete removes the key only while it still holds the refused value (HTTP and WS). (3) MFA ticket: the Lua load checks the fields its scripts use (failures a non-negative integer, reservations entries with id/at/attempt, settled and failedAttempts lists) and answers invalid before any save; the TS decoder requires failures to be a non-negative integer and reservations/settled to be present (an empty object from cjson stays an empty list). Redis integration tests through reserve() and settle(). (4) Docs: docs/plan/typescript-hardening-spec.md and the feat-317 description say checkUnknownEvents is deliberately off (vue-tsc 3.3.14 reports nothing while checkUnknownProps is off); no-brand-cast documents its field depth limit (6) in the rule and the spec, with tests at depth 6 (reported) and 7 (not). Docs: documentation/backend/auth.md (uk, en) where the session record rules are described. Evidence includes the Redis suite (test-redis). Spec docs/plan/typescript-hardening-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-320-ts-hardening-review-2",
+            "dependencies": ["feat-318", "feat-319"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
