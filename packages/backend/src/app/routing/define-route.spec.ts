@@ -4,7 +4,7 @@ import { contract, multipartContract, navigationContract, wsContract } from 'sha
 import { CanonicalErrorResponseSchema } from 'shared/responses'
 
 import type { HttpContext, WsContext } from '#vendor/types/types.js'
-import type { ParamsOf } from './contract-registry.js'
+import type { HttpRouteList, ParamsOf, WsRouteList } from './contract-registry.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -391,6 +391,87 @@ function typeChecks(): void {
             return { status: 'success' as const, id: String(limit) }
         },
     })
+
+    // feat-324: the handler is a plain function of its context, checked contravariantly: a
+    // handler that needs more than the contract gives is refused (the bivariant TypedHandler
+    // took any context related to the route's, in either direction).
+    const createTagged = (context: HttpContext<{ text: string; tag: string }>): NoteResponse => ({
+        status: 'success',
+        id: context.httpData.payload?.tag ?? '',
+    })
+    defineRoute({
+        contract: notes.create,
+        // @ts-expect-error — the handler requires `tag`, the body schema does not give it
+        handler: createTagged,
+    })
+
+    const removeWithText = (
+        context: HttpContext<{ text: string }, null, ParamsOf<typeof notes.remove>>,
+    ): NoteResponse => ({ status: 'success', id: context.httpData.payload?.text ?? '' })
+    defineRoute({
+        contract: notes.remove,
+        // @ts-expect-error — the route has no body, the handler reads a typed payload
+        handler: removeWithText,
+    })
+
+    // feat-324: middleware names are the names of the HTTP kernel.
+    defineRoute({
+        contract: notes.create,
+        handler: answer,
+        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:users.read'],
+    })
+    defineRoute({
+        contract: notes.create,
+        handler: answer,
+        // @ts-expect-error — no middleware has this name
+        middlewares: ['auth_gaurd'],
+    })
+    defineRoute({
+        contract: notes.create,
+        handler: answer,
+        // @ts-expect-error — a WS middleware on an HTTP route
+        middlewares: ['ws_can:users.read'],
+    })
+    defineRoute({
+        contract: notes.create,
+        handler: answer,
+        // @ts-expect-error — a permission the catalog does not have
+        middlewares: ['can:users.everything'],
+    })
+
+    // feat-324: `queryArrays` names keys of the contract's query.
+    defineRoute({ contract: notes.list, handler: answer, queryArrays: ['tag'] })
+    defineRoute({
+        contract: notes.list,
+        handler: answer,
+        // @ts-expect-error — the query of the contract has no `page`
+        queryArrays: ['page'],
+    })
+    defineRoute({
+        contract: notes.create,
+        handler: answer,
+        // @ts-expect-error — the contract has no query at all
+        queryArrays: ['tag'],
+    })
+
+    // feat-324: the middlewares of a group are checked by the list type of its transport (the
+    // error is on the group: it fits neither a route nor a group of the list).
+    const httpGroups = [
+        {
+            group: [defineRoute({ contract: notes.create, handler: answer })],
+            prefix: 'notes',
+            middlewares: ['session_web', 'auth_guard'],
+        },
+        // @ts-expect-error — a WS middleware on an HTTP group
+        { group: [], prefix: 'notes', middlewares: ['ws_can:users.read'] },
+        // @ts-expect-error — no middleware has this name
+        { group: [], prefix: 'notes', middlewares: ['nope'] },
+    ] satisfies HttpRouteList
+    const wsGroups = [
+        // @ts-expect-error — an HTTP middleware on a WS group
+        { group: [], prefix: 'notes', middlewares: ['auth_guard'] },
+    ] satisfies WsRouteList
+    routesHandler([...httpGroups, ...wsGroups])
 }
 
 describe('the compile-time checks above', () => {
@@ -419,13 +500,17 @@ describe('defineWsRoute through a WS contract', () => {
     })
 
     it('takes the event from the contract and the schemas from the registry', () => {
-        const route = defineWsRoute({ contract: ws.say, handler: answer, middlewares: ['a'] })
+        const route = defineWsRoute({
+            contract: ws.say,
+            handler: answer,
+            middlewares: ['ws_can:users.read'],
+        })
 
         expect(route).toMatchObject({
             url: '/notes/say',
             method: 'ws',
             contractPath: '/notes/say',
-            middlewares: ['a'],
+            middlewares: ['ws_can:users.read'],
             ResponseSchema: NoteResponseSchema,
         })
         expect(route.validator).toBeDefined()
@@ -505,6 +590,40 @@ describe('defineWsRoute through a WS contract', () => {
                 const missing: unknown = payload.title
                 return { status: 'success' as const, id: `${text}${String(missing)}` }
             },
+        })
+
+        // feat-324: a handler that needs more than the contract gives is refused.
+        const sayTagged = (context: WsContext<{ text: string; tag: string }>): NoteResponse => ({
+            status: 'success',
+            id: context.requestId,
+        })
+        defineWsRoute({
+            contract: ws.say,
+            // @ts-expect-error — the handler requires `tag`, the payload schema does not give it
+            handler: sayTagged,
+        })
+        const pingWithText = (context: WsContext<{ text: string }>): NoteResponse => ({
+            status: 'success',
+            id: context.requestId,
+        })
+        defineWsRoute({
+            contract: ws.ping,
+            // @ts-expect-error — the event has no payload, the handler reads a typed one
+            handler: pingWithText,
+        })
+
+        // feat-324: middleware names are the names of the WS kernel.
+        defineWsRoute({
+            contract: ws.ping,
+            handler: answer,
+            // @ts-expect-error — an HTTP middleware on a WS route
+            middlewares: ['auth_guard'],
+        })
+        defineWsRoute({
+            contract: ws.ping,
+            handler: answer,
+            // @ts-expect-error — no middleware has this name
+            middlewares: ['ws_can:nothing'],
         })
     }
 

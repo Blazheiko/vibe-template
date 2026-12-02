@@ -386,7 +386,7 @@ import {
 } from 'shared/contracts'
 ```
 
-Then add the group as the last element of the array, before `] satisfies routeList`:
+Then add the group as the last element of the array, before `] satisfies HttpRouteList`:
 
 ```ts
     {
@@ -406,12 +406,14 @@ Then add the group as the last element of the array, before `] satisfies routeLi
         middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
         prefix: 'notes',
     },
-] satisfies routeList
+] satisfies HttpRouteList
 ```
 
 The route does not write `url`, `method`, `validator` or `ResponseSchema`: `defineRoute` takes the method and the path from the contract and the schemas from the registry entry. The contract path `/notes` must start with the group prefix `notes`, otherwise the server does not start. The handler's payload type is the output of the `body` schema, so the compiler checks `HttpContext<CreateNoteInput>` in the controller. It compares the controller's result with the `response` schema: if `create` returns something other than `CreateNoteResponse`, `tsc` fails on the `handler:` line. Keep the `Promise<CreateNoteResponse>` annotation in the controller — without it, literals like `'success'` widen to `string` ([Handler response type](/en/backend/routing#handler-response-type)). The `session_web` + `csrf_guard` + `auth_guard` middleware set is the same as for the `avatar` group. So `POST` requires a session and a CSRF token (details in [Routing](/en/backend/routing) and [Middleware](/en/backend/middlewares)).
 
 **An admin route** needs a permission: add `can:<permission>` after `auth_guard` (`['session_web', 'csrf_guard', 'auth_guard', 'can:kb.write']`; for WS `ws_can:<permission>`), a new permission goes into the catalog `shared/src/access`. Put the route and its permission into the independent table `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) in [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts), otherwise the matrix test fails. Details: [How to add a role or a permission](/en/reference/roles-capabilities#how-to-add-a-role-or-a-permission).
+
+Middleware names are typed: the route and its group accept only the names of the HTTP kernel (`HttpMiddlewareName`), so a typo, a permission outside the catalog or a `ws_can:` name in an HTTP route fails `tsc`. The same holds for `queryArrays`: only keys of the contract's query ([Routing](/en/backend/routing#access-and-limits)).
 
 If you add updating or deleting a note: for a partial update declare a `'patch'` contract with a body type and a `body` schema in the registry, and for deletion a `'delete'` contract with the path `'/notes/:id'` and no body, because `DELETE` does not read a body ([Methods and request body](/en/backend/routing#methods-and-request-body)).
 
