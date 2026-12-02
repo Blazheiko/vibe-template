@@ -64,6 +64,7 @@ flowchart LR
 3. `COPY . .` copies the project without what [`.dockerignore`](https://github.com/Blazheiko/vibe-template/blob/main/.dockerignore) excludes: `.git`, `node_modules`, `dist`, `coverage`, test reports, the VitePress cache and all `.env`/`.env.*` except `.env.example`. So local secrets end up neither in the build context nor in the builder stage layers, and the local `packages/frontend/.env` is not baked into the frontend bundle — Vite sees only `VITE_SENTRY_*` from the build arguments.
 4. The `API_PATH_PREFIX`, `VITE_BASE_URL`, `VITE_AUTH_PHONE_ENABLED` and `VITE_SENTRY_*` build arguments (DSN, ENABLED, ENVIRONMENT, RELEASE, sample rates) become `ENV`, because Vite bakes them into the bundle at build time. The Vite config derives `VITE_API_PATH_PREFIX` from `API_PATH_PREFIX` itself ([one source](/en/backend/configuration#one-source-for-the-api-address-and-prefix)).
 5. `shared`, `frontend` and `backend` are built, after which `frontend/dist` is copied into `backend/public`.
+6. Only what runs is kept in `shared/dist` and `backend/dist`: the `.d.ts`, `.map` and `.tsbuildinfo` files are deleted by name (Node resolves `shared` through the `import` condition of its `exports`, and nothing reads source maps: Node starts without `--enable-source-maps` and no source maps are uploaded to Sentry). The build then fails if any file other than `.js` remains there.
 
 **The `production` stage**
 

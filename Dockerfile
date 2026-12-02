@@ -84,6 +84,16 @@ RUN pnpm --filter backend build
 RUN rm -rf packages/backend/public && \
     cp -r packages/frontend/dist packages/backend/public
 
+# 5. Only what runs goes into the image (feat-332). Node resolves `shared` through the `import`
+# condition of its exports (.js) and never reads .d.ts; nothing consumes source maps (no
+# --enable-source-maps, no source-map-support, no Sentry upload); build info lives in
+# node_modules/.tmp. The known non-runtime kinds are deleted by name, so a .js is never
+# dropped; the check then fails the build if any other kind of file appears, to be decided on.
+RUN find packages/shared/dist packages/backend/dist -type f \
+        \( -name '*.d.ts' -o -name '*.map' -o -name '*.tsbuildinfo' \) -delete \
+    && extra="$(find packages/shared/dist packages/backend/dist -type f ! -name '*.js')" \
+    && if [ -n "$extra" ]; then echo "unexpected files in dist:"; echo "$extra"; exit 1; fi
+
 
 # --- Этап 2: продакшн ---
 FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b AS production

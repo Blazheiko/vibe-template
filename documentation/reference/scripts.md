@@ -106,13 +106,13 @@
 
 Джерело: [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json).
 
-| Скрипт      | Команда                                    | Що робить                                                 |
-| ----------- | ------------------------------------------ | --------------------------------------------------------- |
-| `build`     | `tsc --build`                              | Компілює в `dist/`                                        |
-| `dev`       | `tsc --build --watch`                      | Компіляція у watch-режимі                                 |
-| `clean`     | `rm -rf dist .tsbuildinfo`                 | Видаляє артефакти збірки                                  |
-| `typecheck` | `tsc --noEmit`                             | Перевірка типів                                           |
-| `test`      | `pnpm build && node --test test/*.test.js` | Збирає пакет і запускає тести вбудованим test runner Node |
+| Скрипт      | Команда                                                                               | Що робить                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build`     | `test -d dist \|\| rm -f node_modules/.tmp/tsconfig.tsbuildinfo; tsc --build`         | Компілює в `dist/`; build info лежить у `node_modules/.tmp`, тож без `dist/` він спершу видаляється, інакше `tsc --build` вважав би проєкт актуальним |
+| `dev`       | `test -d dist \|\| rm -f node_modules/.tmp/tsconfig.tsbuildinfo; tsc --build --watch` | Компіляція у watch-режимі (та сама перевірка `dist/`)                                                                                                 |
+| `clean`     | `rm -rf dist node_modules/.tmp`                                                       | Видаляє артефакти збірки і build info                                                                                                                 |
+| `typecheck` | `tsc --noEmit`                                                                        | Перевірка типів                                                                                                                                       |
+| `test`      | `pnpm build && node --test test/*.test.js`                                            | Збирає пакет і запускає тести вбудованим test runner Node                                                                                             |
 
 ## api-playground
 

@@ -106,13 +106,13 @@ Source: [packages/frontend/package.json](https://github.com/Blazheiko/vibe-templ
 
 Source: [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json).
 
-| Script      | Command                                    | What it does                                                           |
-| ----------- | ------------------------------------------ | ---------------------------------------------------------------------- |
-| `build`     | `tsc --build`                              | Compiles into `dist/`                                                  |
-| `dev`       | `tsc --build --watch`                      | Compilation in watch mode                                              |
-| `clean`     | `rm -rf dist .tsbuildinfo`                 | Removes build artifacts                                                |
-| `typecheck` | `tsc --noEmit`                             | Type checking                                                          |
-| `test`      | `pnpm build && node --test test/*.test.js` | Builds the package and runs the tests with Node's built-in test runner |
+| Script      | Command                                                                               | What it does                                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build`     | `test -d dist \|\| rm -f node_modules/.tmp/tsconfig.tsbuildinfo; tsc --build`         | Compiles into `dist/`; the build info lives in `node_modules/.tmp`, so it is deleted first when `dist/` is missing, otherwise `tsc --build` would treat the project as up to date |
+| `dev`       | `test -d dist \|\| rm -f node_modules/.tmp/tsconfig.tsbuildinfo; tsc --build --watch` | Compilation in watch mode (the same check of `dist/`)                                                                                                                             |
+| `clean`     | `rm -rf dist node_modules/.tmp`                                                       | Removes build artifacts and build info                                                                                                                                            |
+| `typecheck` | `tsc --noEmit`                                                                        | Type checking                                                                                                                                                                     |
+| `test`      | `pnpm build && node --test test/*.test.js`                                            | Builds the package and runs the tests with Node's built-in test runner                                                                                                            |
 
 ## api-playground
 
