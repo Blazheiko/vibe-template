@@ -430,7 +430,7 @@ Pass `noteSchemas` as an argument to `mergeContractSchemas(...)` in `contract-sc
 a body route (post/put/patch) needs a `body` schema (`route-contracts.spec.ts`).
 
 **Route** — `packages/backend/src/app/routes/http-routes.ts`: import the controller, add `noteContracts`
-to the `shared/contracts` import, append a group before `] satisfies routeList`. `defineRoute`
+to the `shared/contracts` import, append a group before `] satisfies HttpRouteList`. `defineRoute`
 takes contract + handler + server settings only (no `url`, `method`, `validator`, `ResponseSchema`).
 The contract path must start with the group `prefix`.
 
@@ -453,6 +453,9 @@ The contract path must start with the group `prefix`.
 
 Per-route options: `middlewares`, `rateLimit`, `maxBodySize` (`multipartBodyLimit(...)` from
 `#app/services/shared/upload-limits.js`), `signedInBeforeBody: true` for uploads.
+Middleware names are typed (`HttpMiddlewareName` / `WsMiddlewareName` in `kernel.ts`): a typo,
+an unknown permission or a WS name on an HTTP route fails `tsc`. `queryArrays` takes only keys of
+the contract's query.
 `session_web` / `csrf_guard` stay explicit per group — don't propose global wiring.
 An admin route puts `can:<permission>` after `auth_guard` (one permission per group; routes with
 different permissions are separate groups with the same `prefix`), and gets a row in the independent
