@@ -5,6 +5,7 @@ import type { Profile } from 'shared'
 vi.mock('@/utils/api', () => ({ accountApi: { updateProfile: vi.fn() } }))
 
 import { createProfileSaveQueue, type ProfileChanges, type SendResult } from '../useProfileSave'
+import { at } from '../../__tests__/at'
 
 // feat-232 T11 (Р10, Р11): the save queue with the API replaced by requests the test answers
 // in the order it wants.
@@ -73,11 +74,11 @@ describe('profile save queue', () => {
         void queue.change({ fontSize: 18 })
 
         expect(calls.map((call) => call.body)).toEqual([{ theme: 'dark' }])
-        calls[0].resolve({ ok: true, profile: profile({ theme: 'dark' }, '2') })
+        at(calls, 0, 'PATCH').resolve({ ok: true, profile: profile({ theme: 'dark' }, '2') })
         await vi.waitFor(() => {
             expect(calls).toHaveLength(2)
         })
-        expect(calls[1].body).toEqual({ colorTheme: 'ocean', fontSize: 18 })
+        expect(at(calls, 1, 'PATCH').body).toEqual({ colorTheme: 'ocean', fontSize: 18 })
     })
 
     it('shows the confirmed profile with the pending changes on top', () => {
@@ -96,14 +97,14 @@ describe('profile save queue', () => {
         void queue.change({ theme: 'light' })
         expect(shownTheme()).toBe('light')
 
-        calls[0].resolve({ ok: true, profile: profile({ theme: 'dark' }, '2') })
+        at(calls, 0, 'PATCH').resolve({ ok: true, profile: profile({ theme: 'dark' }, '2') })
         await vi.waitFor(() => {
             expect(calls).toHaveLength(2)
         })
 
         expect(confirmed.value?.preferences.theme).toBe('dark')
         expect(shownTheme()).toBe('light')
-        expect(calls[1].body).toEqual({ theme: 'light' })
+        expect(at(calls, 1, 'PATCH').body).toEqual({ theme: 'light' })
     })
 
     it('a failure of the older request does not roll the newer value back', async () => {
@@ -111,20 +112,20 @@ describe('profile save queue', () => {
 
         void queue.change({ theme: 'dark' })
         void queue.change({ theme: 'light' })
-        calls[0].resolve({ ok: false, kind: 'error', message: 'down' })
+        at(calls, 0, 'PATCH').resolve({ ok: false, kind: 'error', message: 'down' })
         await vi.waitFor(() => {
             expect(calls).toHaveLength(2)
         })
 
         expect(shownTheme()).toBe('light')
-        expect(calls[1].body).toEqual({ theme: 'light' })
+        expect(at(calls, 1, 'PATCH').body).toEqual({ theme: 'light' })
     })
 
     it('a failure clears the fields it sent and the page shows the confirmed state again', async () => {
         const { queue, calls, shownTheme } = setup()
 
         const outcome = queue.change({ theme: 'dark' })
-        calls[0].resolve({ ok: false, kind: 'rate_limited', message: 'Too many' })
+        at(calls, 0, 'PATCH').resolve({ ok: false, kind: 'rate_limited', message: 'Too many' })
 
         await expect(outcome).resolves.toMatchObject({ status: 'failed', kind: 'rate_limited' })
         expect(shownTheme()).toBeNull()
@@ -138,7 +139,7 @@ describe('profile save queue', () => {
         void queue.change({ theme: 'dark' })
         // Another tab saved meanwhile and init brought revision 5.
         confirmed.value = profile({ theme: 'light', colorTheme: 'mint' }, '5')
-        calls[0].resolve({ ok: true, profile: profile({ theme: 'dark' }, '4') })
+        at(calls, 0, 'PATCH').resolve({ ok: true, profile: profile({ theme: 'dark' }, '4') })
         await tick()
 
         expect(confirmed.value.revision).toBe('5')
@@ -178,7 +179,7 @@ describe('profile save queue', () => {
         void queue.change({ colorTheme: 'mint' })
         userId.value = '8'
         queue.reset('8')
-        calls[0].resolve({ ok: true, profile: profile({ theme: 'dark' }, '9') })
+        at(calls, 0, 'PATCH').resolve({ ok: true, profile: profile({ theme: 'dark' }, '9') })
         await tick()
 
         await expect(first).resolves.toEqual({ status: 'dropped' })
@@ -193,7 +194,7 @@ describe('profile save queue', () => {
         void queue.change({ theme: 'dark' })
         userId.value = '8'
         queue.reset('8')
-        calls[0].resolve({ ok: false, kind: 'error', message: 'down' })
+        at(calls, 0, 'PATCH').resolve({ ok: false, kind: 'error', message: 'down' })
         await tick()
 
         expect(queue.lastFailure.value).toBeNull()
@@ -227,7 +228,11 @@ describe('profile save queue', () => {
 
         const outcome = queue.change({ theme: 'dark' })
         void queue.change({ colorTheme: 'mint' })
-        calls[0].resolve({ ok: false, kind: 'unauthorized', message: 'Session expired' })
+        at(calls, 0, 'PATCH').resolve({
+            ok: false,
+            kind: 'unauthorized',
+            message: 'Session expired',
+        })
 
         await expect(outcome).resolves.toMatchObject({ kind: 'unauthorized' })
         await tick()

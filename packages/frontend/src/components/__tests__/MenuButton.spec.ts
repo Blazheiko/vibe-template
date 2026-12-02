@@ -8,6 +8,7 @@ import pl from '@/locales/pl'
 import uk from '@/locales/uk'
 import { useStateStore } from '@/stores/state'
 import MenuButton from '../MenuButton.vue'
+import { at } from '../../__tests__/at'
 
 const router = { push: vi.fn() }
 const route = reactive<{ path: string; name?: string }>({ path: '/support', name: 'Support' })
@@ -86,7 +87,7 @@ describe('MenuButton navigation', () => {
         return wrapper
     }
     const navigationItems = (wrapper: Awaited<ReturnType<typeof open>>) =>
-        wrapper.findAll('.group-items')[0].findAll('.menu-item')
+        at(wrapper.findAll('.group-items'), 0).findAll('.menu-item')
 
     it('Dashboard comes first in the navigation: Dashboard, Support, About', async () => {
         const wrapper = await open(true)
@@ -118,7 +119,7 @@ describe('MenuButton navigation', () => {
 
     it('a click opens the dashboard and closes the menu', async () => {
         const wrapper = await open(true)
-        await navigationItems(wrapper)[0].trigger('click')
+        await at(navigationItems(wrapper), 0).trigger('click')
         expect(router.push).toHaveBeenCalledWith('/dashboard')
         expect(wrapper.find('.dropdown-menu').classes()).not.toContain('show')
     })

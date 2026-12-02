@@ -6,6 +6,7 @@ import {
     HEARTBEAT_PONG_TIMEOUT_MS,
     createHeartbeatOptions,
 } from '../websocket-heartbeat'
+import { at } from '../../__tests__/at'
 
 // WebSocket whose handshake completes only when the test calls finishHandshake().
 class FakeWebSocket {
@@ -67,7 +68,7 @@ describe('websocket heartbeat', () => {
         // the handshake pending for longer than the pong timeout.
         vi.advanceTimersByTime(12_000)
         socket.open()
-        const ws = FakeWebSocket.instances[0]
+        const ws = at(FakeWebSocket.instances, 0, 'socket')
         vi.advanceTimersByTime(HEARTBEAT_PONG_TIMEOUT_MS + 1_000)
 
         expect(ws.readyState).toBe(FakeWebSocket.CONNECTING)
@@ -95,7 +96,7 @@ describe('websocket heartbeat', () => {
         )!
 
         socket.open()
-        const ws = FakeWebSocket.instances[0]
+        const ws = at(FakeWebSocket.instances, 0, 'socket')
         ws.finishHandshake()
 
         vi.advanceTimersByTime(HEARTBEAT_INTERVAL_MS + HEARTBEAT_PONG_TIMEOUT_MS + 100)

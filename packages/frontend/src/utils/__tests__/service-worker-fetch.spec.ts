@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PRECACHE_FILES } from '../sw-precache'
 import { GENERATED_PUBLIC_FILES } from '../../../vite.product'
+import { at } from '../../__tests__/at'
 
 // feat-162 (review 2026-11-10): the service worker stored the HTML shell under the full URL
 // of the navigation, query included, so `/reset-password?token=…` left the token in Cache
@@ -75,8 +76,7 @@ const navigate = async (
             answers.push(response)
         },
     })
-    if (answers.length === 0) throw new Error('the navigation was not answered')
-    const response = await answers[0]
+    const response = await at(answers, 0, 'answer to the navigation')
     await new Promise((resolve) => setTimeout(resolve, 0))
     return response
 }
@@ -140,7 +140,7 @@ describe('service worker: the precache list', () => {
     it('stores every self-hosted font the stylesheet names', () => {
         const styles = readFileSync(resolve('src/styles.css'), 'utf8')
         const fontUrls = [...styles.matchAll(/url\(['"]?(\/fonts\/[^'")]+)['"]?\)/g)].map(
-            (match) => match[1],
+            (match) => match[1]!,
         )
         const fontFiles = [...publicFiles].filter((path) => path.startsWith('/fonts/'))
         const woff2 = fontFiles.filter((path) => path.endsWith('.woff2'))

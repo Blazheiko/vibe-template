@@ -9,6 +9,7 @@ import en from '../../locales/en'
 import { useSupportStore } from '@/stores/support'
 import { useEventBus } from '@/utils/event-bus'
 import { WsDeliveryUnknownError } from '@/utils/websocket-types'
+import { at } from '../../__tests__/at'
 
 // feat-152 (review 2026-11-10, M11): the "answer in progress" state used to end only with the
 // answer's own events. A dropped socket aborts the stream on the server, so no event comes;
@@ -195,7 +196,7 @@ describe('SupportView: the page', () => {
         await flushPromises()
         const h1 = wrapper.findAll('h1')
         expect(h1).toHaveLength(1)
-        expect(h1[0].text()).toBe('Support')
+        expect(at(h1, 0).text()).toBe('Support')
         expect(wrapper.find('.ui-page-header button[title="Clear history"]').exists()).toBe(true)
     })
 

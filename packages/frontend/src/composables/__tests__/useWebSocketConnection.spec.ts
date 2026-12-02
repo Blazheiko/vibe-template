@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref, shallowRef, watch, type Ref } from 'vue'
+import { at } from '../../__tests__/at'
 
 // feat-151 (review 2026-11-10, M8): a socket the client closed on purpose — a sign-out, or an
 // old socket replaced by a new one — is not a lost connection. vueuse reports every close
@@ -79,8 +80,7 @@ const connect = (socket: FakeSocket): void => {
 const closeEvent = (code: number) => ({ code, reason: '' })
 
 const currentSocket = (): FakeSocket => {
-    if (fake.sockets.length === 0) throw new Error('no socket was opened')
-    return fake.sockets[fake.sockets.length - 1]
+    return at(fake.sockets, fake.sockets.length - 1, 'socket')
 }
 
 const load = async () => {
@@ -299,7 +299,9 @@ describe('useWebSocketConnection: request correlation by id', () => {
         void websocketApi('support/chat', { message: 'a' }).catch(() => undefined)
         void websocketApi('support/open', {}).catch(() => undefined)
 
-        const [first, second] = sentRequests()
+        const sent = sentRequests()
+        const first = at(sent, 0, 'request')
+        const second = at(sent, 1, 'request')
         expect(typeof first.id).toBe('string')
         expect(first.id).not.toBe(second.id)
     })
@@ -312,7 +314,9 @@ describe('useWebSocketConnection: request correlation by id', () => {
 
         const one = websocketApi('support/chat', { message: 'one' })
         const two = websocketApi('support/chat', { message: 'two' })
-        const [first, second] = sentRequests()
+        const sent = sentRequests()
+        const first = at(sent, 0, 'request')
+        const second = at(sent, 1, 'request')
         expect(first.event).toBe(second.event)
 
         // The replies come back in the other order.
@@ -338,7 +342,7 @@ describe('useWebSocketConnection: request correlation by id', () => {
                 settled = true
             },
         )
-        const [request] = sentRequests()
+        const request = at(sentRequests(), 0, 'request')
 
         reply(socket, { event: request.event }, { answer: 'no id' })
         reply(socket, { event: request.event, id: 'someone-else' }, { answer: 'other' })

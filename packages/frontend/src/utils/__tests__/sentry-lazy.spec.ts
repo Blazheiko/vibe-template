@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { App } from 'vue'
 import type { Router } from 'vue-router'
+import { at } from '../../__tests__/at'
 
 // feat-280: the SDK is a dynamic import behind the facade. These pin when it is loaded and what
 // happens to the calls made while it loads.
@@ -95,8 +96,8 @@ describe('lazy Sentry SDK', () => {
         expect(sdk.captureException).toHaveBeenCalledWith(first)
         expect(sdk.scope.setTag).toHaveBeenCalledWith('source', 'boot')
         expect(sdk.captureMessage).toHaveBeenCalledWith('hello', 'warning')
-        expect(sdk.setUser.mock.invocationCallOrder[0]).toBeLessThan(
-            sdk.captureException.mock.invocationCallOrder[0],
+        expect(at(sdk.setUser.mock.invocationCallOrder, 0, 'setUser call')).toBeLessThan(
+            at(sdk.captureException.mock.invocationCallOrder, 0, 'captureException call'),
         )
     })
 
@@ -109,7 +110,9 @@ describe('lazy Sentry SDK', () => {
         await sentryService.init(app, router)
 
         expect(sdk.captureException).toHaveBeenCalledTimes(PENDING_LIMIT)
-        expect(sdk.captureException.mock.calls[0][0]).toEqual(new Error('e10'))
+        expect(at(sdk.captureException.mock.calls, 0, 'captureException call')[0]).toEqual(
+            new Error('e10'),
+        )
     })
 
     it('catches window errors and rejections while the SDK loads', async () => {

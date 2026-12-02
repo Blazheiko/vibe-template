@@ -32,7 +32,7 @@ const ruleTokens = (css: string, selector: string): Record<string, string> => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const body = new RegExp(`(?:^|[}\\s])${escaped}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
     return Object.fromEntries(
-        [...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], hex(m[2].trim())]),
+        [...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1]!, hex(m[2]!.trim())]),
     )
 }
 
@@ -54,7 +54,7 @@ describe('light accents (Р15)', () => {
     it.each(['ocean', 'mint', 'rose', 'sunset'] as const)(
         'white text on the %s --accent-color reaches 4.5:1',
         (theme) => {
-            const ratio = contrastRatio('#ffffff', light[theme]['--accent-color'])
+            const ratio = contrastRatio('#ffffff', light[theme]['--accent-color']!)
             expect(ratio).toBeGreaterThanOrEqual(4.5)
         },
     )
@@ -66,10 +66,10 @@ describe('light accents (Р15)', () => {
 })
 
 describe('files that repeat colours of the default palette', () => {
-    const accent = lightPalette['--accent-color']
+    const accent = lightPalette['--accent-color']!
     const accentHover = lightPalette['--accent-hover']
     const background = lightPalette['--bg-primary']
-    const darkAccent = darkPalette['--accent-color']
+    const darkAccent = darkPalette['--accent-color']!
 
     it('browserconfig.xml: TileColor is --accent-color', () => {
         const xml = read(`${FRONTEND}public/browserconfig.xml`)
@@ -84,7 +84,7 @@ describe('files that repeat colours of the default palette', () => {
     it('landing tokens.css: --color-primary is --accent-hover (light) and --accent-color (dark), --color-bg is --bg-primary', () => {
         const css = read(`${LANDING}src/styles/tokens.css`)
         const [lightPart, darkPart = ''] = css.split('@media (prefers-color-scheme: dark)')
-        const lightTokens = rootTokens(lightPart)
+        const lightTokens = rootTokens(lightPart!)
         expect(lightTokens['--color-primary']).toBe(accentHover)
         expect(lightTokens['--color-bg']).toBe(background)
         expect(rootTokens(darkPart)['--color-primary']).toBe(darkAccent)

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import UserAccount from '../UserAccount.vue'
 import en from '../../locales/en'
+import { at } from '../../__tests__/at'
 
 const {
     currentUser,
@@ -608,7 +609,9 @@ describe('UserAccount profile form and settings', () => {
             { fontSize: 18 },
             { delayMs: expect.any(Number) as number },
         )
-        const delay = (profileState.change.mock.calls[0][1] as { delayMs: number }).delayMs
+        const delay = (
+            at(profileState.change.mock.calls, 0, 'change call')[1] as { delayMs: number }
+        ).delayMs
         expect(delay).toBeGreaterThanOrEqual(500)
         expect(delay).toBeLessThanOrEqual(800)
     })
