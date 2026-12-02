@@ -67,6 +67,15 @@ Implementation complete, ready for review. Type-level only: no runtime behaviour
   the narrowed types without edits beyond the `satisfies` annotation, and the route specs that load
   them pass, so the server starts with the same routes and middlewares.
 
+- **`make check` as one command** (coordinator, 2026-12-02, after merging `origin/dev` with
+  feat-329 @ `67d82f91`): exit 0. `verify-makefile: 55 targets OK`; lint 0 errors (3
+  pre-existing frontend warnings); `check-bundle-graph: 844 modules`; backend `Test Files 275
+passed (275)`, `Tests 4120 passed (4120)` (incl. the feat-329 layering/cycle spec with the new
+  `import type` edge routing → middlewares); frontend `131 / 1862 passed`; landing `6 / 103`;
+  api-playground `11 / 115`; shared `164 / 0 fail`; documentation `26`; scripts `47`.
+- **PG / Redis suites:** not run: the change is types only (no SQL, no Redis code, runtime
+  unchanged); `typecheck` and the unit suite are the proof per the spec.
+
 ## Notes for Next Session
 
 - `defineRawRoute` / `defineRawWsRoute` keep the bivariant `TypedHandler` and untyped middleware
