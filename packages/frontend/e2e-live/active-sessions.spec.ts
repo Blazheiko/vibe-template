@@ -109,8 +109,8 @@ test('a sign-in from a new device is mailed with its details and a link to the l
     await expect.poll(() => notices().length).toBe(2)
     const [first, second] = notices()
     expect(second).toBeDefined()
-    expect(second.text).toContain('IP address: 10.77.')
-    expect(second.text).not.toBe(first.text)
+    expect(second!.text).toContain('IP address: 10.77.')
+    expect(second!.text).not.toBe(first!.text)
 
     await a.context.close()
     await b.context.close()

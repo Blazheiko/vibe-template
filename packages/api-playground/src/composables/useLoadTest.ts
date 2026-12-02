@@ -82,7 +82,7 @@ export function useLoadTest(options: LoadTestOptions): LoadTest {
             progress.value.completedRequests++
         }
 
-        const first = results[0] as NumberedOutcome | undefined
+        const first = results[0]
         if (requestCount === 1) {
             if (first) {
                 testResult.value = singleResultOf(first, spec)

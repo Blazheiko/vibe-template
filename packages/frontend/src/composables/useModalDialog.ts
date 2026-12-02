@@ -55,13 +55,13 @@ export function useModalDialog({ panel, isOpen, close }: ModalDialogOptions): vo
         if (event.key !== 'Tab' || panel.value === null) return
 
         const items = focusables()
-        if (items.length === 0) {
+        const first = items[0]
+        const last = items[items.length - 1]
+        if (first === undefined || last === undefined) {
             event.preventDefault()
             panel.value.focus()
             return
         }
-        const first = items[0]
-        const last = items[items.length - 1]
         const active = document.activeElement
         const inside = active !== null && panel.value.contains(active)
         if (event.shiftKey) {

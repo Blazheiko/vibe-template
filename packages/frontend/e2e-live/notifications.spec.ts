@@ -93,7 +93,7 @@ test('opening a notification link without a session: sign in, then it opens on t
     await loginInUi(a.page, account)
     const { items } = await listOf(a.context.request)
     expect(items.length, 'a notification after the sign-in').toBeGreaterThan(0)
-    const latest = items[0]
+    const latest = items[0]!
     expect(latest.readAt).toBeNull()
 
     // As a push opens it in a browser that has no session.

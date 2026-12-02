@@ -314,8 +314,8 @@ export const useApiStore = defineStore('api', () => {
             console.log('  HTTP groups:', groupsHttp.value.length)
             console.log('  WS groups:', groupsWs.value.length)
 
-            if (groupsHttp.value.length > 0) {
-                const firstGroup = groupsHttp.value[0]
+            const firstGroup = groupsHttp.value[0]
+            if (firstGroup !== undefined) {
                 console.log('  Sample HTTP group:', {
                     prefix: firstGroup.prefix,
                     description: firstGroup.description,

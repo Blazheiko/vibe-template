@@ -1,4 +1,3 @@
-/// <reference lib="webworker" />
 import { PRODUCT } from 'shared/product'
 import { API_PREFIX } from './utils/api-path'
 import { isSameTarget, resolveNotificationTarget } from './utils/notification-target'
@@ -499,6 +498,7 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
                 if (self.clients.openWindow) {
                     return self.clients.openWindow(url)
                 }
+                return undefined
             }),
     )
 })

@@ -2,7 +2,7 @@ import { expect, test } from './support.js'
 
 /** The e2e tsconfig has no DOM lib: the browser global, typed. */
 interface StyleReader {
-    getComputedStyle: (element: unknown) => Record<string, string>
+    getComputedStyle: (element: unknown) => { fontSize: string; lineHeight: string }
 }
 
 // feat-301 (story 63): legal and service pages read as one narrow column (at most 720px wide,

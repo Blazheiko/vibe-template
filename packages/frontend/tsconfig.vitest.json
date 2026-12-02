@@ -4,6 +4,9 @@
     "exclude": [],
     "compilerOptions": {
         "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.vitest.tsbuildinfo",
+        // feat-316 keeps the unit tests out of the indexed-access check (about 110 places, a
+        // follow-up of docs/plan/typescript-hardening-spec.md); the other strict flags apply.
+        "noUncheckedIndexedAccess": false,
 
         "lib": [],
         "types": ["node", "jsdom"]

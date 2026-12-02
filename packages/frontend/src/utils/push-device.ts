@@ -24,19 +24,19 @@ export const getBrowserInfo = (userAgent: string): NameAndVersion => {
     if (userAgentLower.includes('chrome') && !userAgentLower.includes('edg')) {
         browserName = 'Chrome'
         const match = /Chrome\/(\d+\.\d+)/.exec(userAgent)
-        browserVersion = match ? match[1] : 'Unknown'
+        browserVersion = match?.[1] ?? 'Unknown'
     } else if (userAgentLower.includes('firefox')) {
         browserName = 'Firefox'
         const match = /Firefox\/(\d+\.\d+)/.exec(userAgent)
-        browserVersion = match ? match[1] : 'Unknown'
+        browserVersion = match?.[1] ?? 'Unknown'
     } else if (userAgentLower.includes('safari') && !userAgentLower.includes('chrome')) {
         browserName = 'Safari'
         const match = /Version\/(\d+\.\d+)/.exec(userAgent)
-        browserVersion = match ? match[1] : 'Unknown'
+        browserVersion = match?.[1] ?? 'Unknown'
     } else if (userAgentLower.includes('edg')) {
         browserName = 'Edge'
         const match = /Edg\/(\d+\.\d+)/.exec(userAgent)
-        browserVersion = match ? match[1] : 'Unknown'
+        browserVersion = match?.[1] ?? 'Unknown'
     }
 
     return { name: browserName, version: browserVersion }
@@ -49,22 +49,22 @@ export const getOSInfo = (userAgent: string): NameAndVersion => {
     if (userAgent.includes('Windows NT')) {
         osName = 'Windows'
         const match = /Windows NT (\d+\.\d+)/.exec(userAgent)
-        osVersion = match ? match[1] : 'Unknown'
+        osVersion = match?.[1] ?? 'Unknown'
     } else if (userAgent.includes('Mac OS X')) {
         osName = 'macOS'
         const match = /Mac OS X (\d+[._]\d+[._]?\d*)/.exec(userAgent)
-        osVersion = match ? match[1].replace(/_/g, '.') : 'Unknown'
+        osVersion = match?.[1]?.replace(/_/g, '.') ?? 'Unknown'
     } else if (userAgent.includes('Linux')) {
         osName = 'Linux'
         osVersion = 'Unknown'
     } else if (userAgent.includes('Android')) {
         osName = 'Android'
         const match = /Android (\d+\.\d+)/.exec(userAgent)
-        osVersion = match ? match[1] : 'Unknown'
+        osVersion = match?.[1] ?? 'Unknown'
     } else if (userAgent.includes('iPhone') || userAgent.includes('iPad')) {
         osName = 'iOS'
         const match = /OS (\d+[._]\d+[._]?\d*)/.exec(userAgent)
-        osVersion = match ? match[1].replace(/_/g, '.') : 'Unknown'
+        osVersion = match?.[1]?.replace(/_/g, '.') ?? 'Unknown'
     }
 
     return { name: osName, version: osVersion }
@@ -89,9 +89,7 @@ export const arrayBufferToBase64 = (buffer: ArrayBuffer | null): string => {
     if (!buffer) return ''
     const bytes = new Uint8Array(buffer)
     let binary = ''
-    for (let i = 0; i < bytes.byteLength; i++) {
-        binary += String.fromCharCode(bytes[i])
-    }
+    for (const byte of bytes) binary += String.fromCharCode(byte)
     return window.btoa(binary)
 }
 

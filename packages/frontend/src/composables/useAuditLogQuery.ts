@@ -87,14 +87,14 @@ export function useAuditLogQuery(onNewList: () => void) {
         to: '',
     })
 
-    const firstOf = (value: LocationQuery[string]): string => {
+    const firstOf = (value: LocationQuery[string] | undefined): string => {
         const item = Array.isArray(value) ? value[0] : value
         return typeof item === 'string' ? item : ''
     }
 
     const KNOWN_ACTIONS: ReadonlySet<string> = new Set(AUDIT_ACTION_NAMES)
 
-    const allOf = (value: LocationQuery[string]): string[] =>
+    const allOf = (value: LocationQuery[string] | undefined): string[] =>
         (Array.isArray(value) ? value : [value]).filter(
             (item): item is string => typeof item === 'string' && KNOWN_ACTIONS.has(item),
         )

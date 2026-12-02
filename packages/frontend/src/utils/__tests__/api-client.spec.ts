@@ -382,7 +382,6 @@ describe('contractUrl', () => {
 
 // Checked by the type checker (`vue-tsc --build` compiles the specs): a call that does not fit
 // the contract does not compile. Nothing here runs.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function typeChecks(): Promise<void> {
     const { callApi, contractUrl } = await import('../api-client')
 
@@ -449,3 +448,10 @@ async function typeChecks(): Promise<void> {
     // @ts-expect-error — the answer is the login response, which has no `items`
     console.log(answer.data?.items)
 }
+
+// noUnusedLocals (feat-316): the checks above are referenced, so they stay compiled.
+describe('the compile-time checks above', () => {
+    it('are compiled with the spec (the function is never called)', () => {
+        expect(typeChecks).toBeTypeOf('function')
+    })
+})
