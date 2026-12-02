@@ -5,14 +5,65 @@
 // needs no list: a brand is any type with the `' brand'` property of `Brand<T, Id>`
 // (packages/shared/src/brand). It looks at the cast type and the members of its unions and
 // intersections, not into the fields of an object type: `row as Row` of a row with branded
-// columns is a cast of a row, not of an id. Constructor modules and tests are left out in the
-// config (eslint.config.ts).
+// columns is a cast of a row, not of an id. Constructor modules and tests are left out by the rule
+// itself (CONSTRUCTOR_MODULES, TEST_FILES below).
 //
 // feat-315: except when the cast value is `any` or `unknown` (a parsed JSON record, a Redis
 // value, `x as unknown as T`): then a brand in a field of the cast type, down to six levels of
 // fields (MAX_FIELD_DEPTH, feat-320), is a brand taken on trust, and is reported too. Such a value
 // gets its brands through a check (a type predicate, a schema), not through `as`. A brand deeper
 // than that is not looked for: no record of this code nests that far.
+//
+// feat-327 (stage 2), two more reports:
+// - brandPredicate: a type predicate (`v is T`, `asserts v is T`) written on a function or a
+//   method, where T is branded or has a brand in its fields (the walk above), and the checked
+//   parameter has no brand in its type. Such a guard brands a value as surely as a cast does, so
+//   it lives in a constructor module (CONSTRUCTOR_MODULES). A guard that only narrows a value that
+//   already carries the brand (`(v: UserId | null): v is UserId`) creates nothing and is allowed.
+//   Only a written predicate is looked at: one TypeScript infers from a body calls a guard that
+//   is checked where it is written.
+// - unknownDoubleCast: `x as unknown as T` (or `<T><unknown>x`) turns off the check of the cast,
+//   so it stays only with a reason: `// eslint-disable-next-line local/no-brand-cast -- <why>`.
+//   A directive that disables this rule without the `-- <why>` part is reported as
+//   missingReason (only for the next-line form: an `eslint-disable-line` or a block directive
+//   hides a report on its own line, so those forms cannot be checked and are not used).
+//
+// The modules allowed to brand and the test files are decided here, from the file name, not by
+// `ignores` of each config, so every package reads one list. Tests report nothing: they build
+// fixtures by casting.
+
+/**
+ * The constructor modules: the places a branded value is made. Each pattern is matched against
+ * the file path with `/` separators.
+ * - shared/src/brand: `Brand<T, Id>`, the time and id helpers (nowUnixMs, isValidEntityId).
+ * - shared/src/brands: the shared id and primitive brands with their guards and parsers
+ *   (ids.ts, primitives.ts, wire.ts).
+ * - backend/src/app/domain: the backend's own brands (ids, email, secrets, wire forms).
+ * - backend/src/database/ids.ts: the brand of an id read back from a Drizzle column.
+ * - frontend/src/utils/ws-payload-guards.ts: the WS payload guards, hand-written twins of the
+ *   ArkType broadcast schemas (which brand their ids) kept out of the bundle; checked against
+ *   those schemas by ws-payload-guards.spec.ts.
+ * @type {readonly RegExp[]}
+ */
+export const CONSTRUCTOR_MODULES = [
+    /\/packages\/shared\/src\/brands?\//,
+    /\/packages\/backend\/src\/app\/domain\//,
+    /\/packages\/backend\/src\/database\/ids\.ts$/,
+    /\/packages\/frontend\/src\/utils\/ws-payload-guards\.ts$/,
+]
+
+/**
+ * Test code: unit and Playwright tests and their helpers. Nothing is reported there.
+ * @type {readonly RegExp[]}
+ */
+export const TEST_FILES = [
+    /\.(spec|test)\.[cm]?tsx?$/,
+    /\/__tests__\//,
+    /\/packages\/backend\/src\/test-support\//,
+    /\/packages\/[^/]+\/e2e(-[^/]+)?\//,
+]
+
+const RULE_NAME = 'no-brand-cast'
 
 import ts from 'typescript'
 
@@ -40,10 +91,19 @@ const rule = {
         messages: {
             brandCast:
                 "Cast to the branded type '{{type}}': brand a value through its constructor (app/domain, shared/brand) or a schema, not with a cast (ADR 0007).",
+            brandPredicate:
+                "Type predicate to the branded type '{{type}}' outside a constructor module: a guard brands a value like a cast does; put it next to the brand (shared/brand, shared/brands, app/domain) or narrow with one of those guards (ADR 0007).",
+            unknownDoubleCast:
+                "'as unknown as {{type}}' turns off the type check of the cast: rewrite it, or keep it with a reason (// eslint-disable-next-line local/no-brand-cast -- <reason>).",
+            missingReason:
+                "A directive that disables no-brand-cast needs a reason: '-- <why the cast is safe>'.",
         },
         schema: [],
     },
     create(context) {
+        const filename = context.filename.replaceAll('\\', '/')
+        if (TEST_FILES.some((pattern) => pattern.test(filename))) return {}
+        const isConstructorModule = CONSTRUCTOR_MODULES.some((pattern) => pattern.test(filename))
         const services = context.sourceCode.parserServices
         if (services?.program === undefined || services.program === null) return {}
         const checker = services.program.getTypeChecker()
@@ -129,10 +189,18 @@ const rule = {
             })
         }
 
+        /** @param {import('typescript').Type} type */
+        const isAnyOrUnknown = (type) =>
+            (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) !== 0
+
         /**
-         * The cast value is `any` or `unknown`: nothing about its fields is known. A step through
-         * `as unknown` (`table as unknown as Table`) is looked through: a value of a known type
-         * cast that way is a type-system workaround, not data of unknown shape.
+         * The cast value is `any` or `unknown`: nothing about its fields is known. feat-327: so is
+         * a value of type `object` or a record of unknown values (`Record<string, unknown>`, an
+         * object type with no properties and only index signatures of `any` / `unknown`), the
+         * type of a value narrowed by `typeof v === 'object'`. Measured before it was added: no
+         * report in any package. A step through `as unknown` (`table as unknown as Table`) is
+         * looked through: a value of a known type cast that way is a type-system workaround, not
+         * data of unknown shape (and it is reported as unknownDoubleCast).
          */
         const isOpaque = (/** @type {any} */ expression) => {
             let source = expression
@@ -140,7 +208,20 @@ const rule = {
                 source = source.expression
             }
             const type = checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(source))
-            return (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) !== 0
+            if (isAnyOrUnknown(type) || (type.flags & ts.TypeFlags.NonPrimitive) !== 0) return true
+            if ((type.flags & ts.TypeFlags.Object) === 0) return false
+            if (checker.getPropertiesOfType(type).length > 0) return false
+            const indexInfos = checker.getIndexInfosOfType(type)
+            return indexInfos.length > 0 && indexInfos.every((info) => isAnyOrUnknown(info.type))
+        }
+
+        /** `x as unknown as T`: the inner step is a cast to `unknown`. */
+        const isUnknownDoubleCast = (/** @type {any} */ node) => {
+            const inner = node.expression
+            return (
+                (inner.type === 'TSAsExpression' || inner.type === 'TSTypeAssertion') &&
+                inner.typeAnnotation.type === 'TSUnknownKeyword'
+            )
         }
 
         /** @param {any} node */
@@ -153,21 +234,80 @@ const rule = {
             ) {
                 return
             }
-            const tsNode = services.esTreeNodeToTSNodeMap.get(annotation)
-            const type = checker.getTypeFromTypeNode(tsNode)
-            if (isBranded(type) || (isOpaque(node.expression) && hasBrandInFields(type))) {
-                context.report({
-                    node,
-                    messageId: 'brandCast',
-                    // The text of the annotation, not checker.typeToString(): printing a type
-                    // from another module asks TypeScript for a module specifier, which throws
-                    // for some programs (seen in CI on the RuleTester fixtures).
-                    data: { type: context.sourceCode.getText(annotation) },
-                })
+            // The text of the annotation, not checker.typeToString(): printing a type from another
+            // module asks TypeScript for a module specifier, which throws for some programs (seen
+            // in CI on the RuleTester fixtures).
+            const data = { type: context.sourceCode.getText(annotation) }
+            if (!isConstructorModule) {
+                const tsNode = services.esTreeNodeToTSNodeMap.get(annotation)
+                const type = checker.getTypeFromTypeNode(tsNode)
+                if (isBranded(type) || (isOpaque(node.expression) && hasBrandInFields(type))) {
+                    context.report({ node, messageId: 'brandCast', data })
+                    return
+                }
+            }
+            if (isUnknownDoubleCast(node)) {
+                context.report({ node, messageId: 'unknownDoubleCast', data })
             }
         }
 
-        return { TSAsExpression: check, TSTypeAssertion: check }
+        /**
+         * A written type predicate. The type of the checked parameter decides whether the guard
+         * makes a brand (from `unknown`, a string, a plain record) or only narrows one that is
+         * already there (`UserId | null`).
+         * @param {any} node
+         */
+        const checkPredicate = (node) => {
+            if (isConstructorModule || node.typeAnnotation === null) return
+            const predicate = /** @type {import('typescript').TypePredicateNode} */ (
+                services.esTreeNodeToTSNodeMap.get(node)
+            )
+            const type = checker.getTypeFromTypeNode(predicate.type)
+            if (!hasBrandInFields(type)) return
+            const signature = predicate.parent
+            if (ts.isIdentifier(predicate.parameterName) && 'parameters' in signature) {
+                const name = predicate.parameterName.text
+                const parameter = signature.parameters.find(
+                    (candidate) => ts.isIdentifier(candidate.name) && candidate.name.text === name,
+                )
+                if (
+                    parameter !== undefined &&
+                    hasBrandInFields(checker.getTypeAtLocation(parameter))
+                ) {
+                    return
+                }
+            }
+            context.report({
+                node,
+                messageId: 'brandPredicate',
+                data: { type: context.sourceCode.getText(node.typeAnnotation.typeAnnotation) },
+            })
+        }
+
+        /**
+         * `eslint-disable-next-line local/no-brand-cast` without `-- <reason>`: the report it
+         * hides is on the next line, so a report on the directive itself is not hidden.
+         */
+        const checkDirectives = () => {
+            for (const comment of context.sourceCode.getAllComments()) {
+                // The separator of the reason is ESLint's own (`\s-{2,}\s`).
+                const match = /^\s*eslint-disable-next-line\s+([\s\S]*)$/.exec(comment.value)
+                if (match === null) continue
+                const [rules = '', reason] = match[1].split(/\s-{2,}\s/u)
+                const names = rules.split(',').map((name) => name.trim())
+                if (!names.some((name) => name.endsWith(`/${RULE_NAME}`))) continue
+                if (reason === undefined || reason.trim() === '') {
+                    context.report({ loc: comment.loc, messageId: 'missingReason' })
+                }
+            }
+        }
+
+        return {
+            Program: checkDirectives,
+            TSAsExpression: check,
+            TSTypeAssertion: check,
+            TSTypePredicate: checkPredicate,
+        }
     },
 }
 

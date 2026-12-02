@@ -121,13 +121,12 @@ export default tseslint.config(
     },
     {
         // ADR 0007 (feat-263): a branded type (UserId, PasskeyId, EntityId…) comes from its
-        // constructor module or a schema, never from a cast in the code that uses it. The
-        // constructor modules and the tests are the places that may cast.
+        // constructor module or a schema, never from a cast or a type predicate in the code that
+        // uses it; `as unknown as` stays only with a reason (feat-327). The constructor modules
+        // and the tests, the places that may cast, are listed in the rule (CONSTRUCTOR_MODULES,
+        // TEST_FILES); the tests are also left out here, so the rule does not run there.
         files: ['packages/backend/src/**/*.ts', 'packages/shared/src/**/*.ts'],
         ignores: [
-            'packages/shared/src/brand/**',
-            'packages/backend/src/database/ids.ts',
-            'packages/backend/src/app/domain/**',
             'packages/backend/src/test-support/**',
             'packages/backend/**/*.spec.ts',
             'packages/backend/**/*.test.ts',

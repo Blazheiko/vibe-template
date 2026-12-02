@@ -7,5 +7,5 @@
         "noEmit": true,
         "resolvePackageJsonImports": false
     },
-    "include": ["*.ts"]
+    "include": ["**/*.ts"]
 }

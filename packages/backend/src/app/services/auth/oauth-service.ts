@@ -115,7 +115,7 @@ async function fetchJson<T>(url: string, headers?: Record<string, string>): Prom
         )
     }
 
-    const data = await (response as unknown as { json(): Promise<unknown> }).json()
+    const data: unknown = await response.json()
     return data as T
 }
 

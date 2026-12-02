@@ -181,7 +181,7 @@ const api: ApiMethods = {
         // A refused request or a timeout rejects (WsRequestError): turning it into a result
         // made the form show a failed request as a success (feat-158).
         const result = await websocketApi(normalizePath(route), body)
-        return result as unknown as T
+        return result as T
     },
 }
 

@@ -105,7 +105,7 @@ async function* streamChatCompletion(
     payload: Record<string, unknown>,
     signal: AbortSignal,
 ): AsyncGenerator<string, StreamResult, undefined> {
-    const response = (await fetch(cfg.chatApiUrl, {
+    const response: MinimalFetchResponse = await fetch(cfg.chatApiUrl, {
         method: 'POST',
         signal,
         headers: {
@@ -113,7 +113,7 @@ async function* streamChatCompletion(
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
-    })) as unknown as MinimalFetchResponse
+    })
 
     if (!response.ok) {
         const errorText = await response.text()

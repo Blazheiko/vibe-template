@@ -9,7 +9,12 @@ import pluginPlaywright from 'eslint-plugin-playwright'
 import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import noBrandCast from '../../scripts/eslint-rules/no-brand-cast.mjs'
 import noJsonParseCast from '../../scripts/eslint-rules/no-json-parse-cast.mjs'
+
+// The local rules (scripts/eslint-rules) as one plugin: ESLint refuses two different objects
+// under the same plugin name for one file.
+const localRules = { rules: { 'no-brand-cast': noBrandCast } }
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const monorepoRootDir = resolve(__dirname, '../..')
@@ -130,6 +135,15 @@ export default defineConfigWithVueTs(
         ignores: ['src/**/__tests__/**', 'build/**/__tests__/**', 'e2e/**'],
         plugins: { 'json-boundary': { rules: { 'no-parse-cast': noJsonParseCast } } },
         rules: { 'json-boundary/no-parse-cast': 'error' },
+    },
+    {
+        // ADR 0007 (feat-327): a branded value comes from a guard, a schema or a constructor of
+        // shared/brand, never from a cast or a type predicate here; `as unknown as` stays only
+        // with a reason. The tests may cast (the rule skips them too, TEST_FILES).
+        files: ['**/*.{ts,mts,tsx,vue}'],
+        ignores: ['src/**/__tests__/**', 'build/**/__tests__/**', 'e2e/**'],
+        plugins: { local: localRules },
+        rules: { 'local/no-brand-cast': 'error' },
     },
     skipFormatting,
 )

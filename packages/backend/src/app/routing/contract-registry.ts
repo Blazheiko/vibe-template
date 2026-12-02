@@ -246,7 +246,7 @@ type ContractRouteInput<R, C extends AnyContract> = RouteSettings<HttpMiddleware
  * when the route allows extra keys. Morphs and defaults are kept.
  */
 const applyStrictPolicy = <T>(schema: Type<T>, allowExtra: boolean): Type<T> =>
-    schema.onUndeclaredKey(allowExtra ? 'delete' : 'reject') as unknown as Type<T>
+    schema.onUndeclaredKey(allowExtra ? 'delete' : 'reject') as Type<T>
 
 /**
  * `defineRoute` for a registry: the method and the path come from the contract, the

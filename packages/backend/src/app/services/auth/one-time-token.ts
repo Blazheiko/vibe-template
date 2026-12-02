@@ -71,6 +71,7 @@ export async function issueTokenLocked<TRow, TInsert extends { userId: UserId }>
         const extra = typeof options.extra === 'function' ? options.extra(user) : options.extra
         const rawToken = createToken()
         await repository.create(
+            // eslint-disable-next-line local/no-brand-cast -- TInsert holds these columns
             {
                 ...extra,
                 userId: options.userId,

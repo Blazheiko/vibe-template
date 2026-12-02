@@ -51,6 +51,7 @@ export function serializeArkSchema(schema: Type): SerializedArkSchema {
     }
 
     try {
+        // eslint-disable-next-line local/no-brand-cast -- props: an ArkType internal, not typed
         const props = (schema as unknown as { props?: ArkPropNode[] }).props
         if (Array.isArray(props)) {
             for (const prop of props) {
