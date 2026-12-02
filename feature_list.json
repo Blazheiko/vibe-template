@@ -3275,7 +3275,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-327-no-brand-cast-2",
             "dependencies": ["feat-322"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         },
         {
