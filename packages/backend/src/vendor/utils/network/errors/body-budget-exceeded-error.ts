@@ -6,7 +6,7 @@ import { HttpError } from './http-error.js'
  * rest of the body is not read.
  */
 export class BodyBudgetExceededError extends HttpError {
-    readonly name = 'BodyBudgetExceededError'
+    override readonly name = 'BodyBudgetExceededError'
     readonly code: 'rate_limited' | 'service_unavailable'
     readonly statusCode: 429 | 503
 

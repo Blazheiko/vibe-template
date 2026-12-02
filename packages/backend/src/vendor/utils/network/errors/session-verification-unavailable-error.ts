@@ -6,7 +6,7 @@ import { HttpError } from './http-error.js'
  * the Redis record alone: it is answered as 503 without the driver's text.
  */
 export class SessionVerificationUnavailableError extends HttpError {
-    readonly name = 'SessionVerificationUnavailableError'
+    override readonly name = 'SessionVerificationUnavailableError'
     readonly code = 'service_unavailable'
     readonly statusCode = 503
 

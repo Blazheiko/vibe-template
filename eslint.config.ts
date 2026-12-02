@@ -35,6 +35,8 @@ const NODE_BUILTIN_IMPORT_PATHS = builtinModules
 // packages/frontend, packages/api-playground and packages/landing have their own eslint.config.ts: ESLint 10
 // lints each file with the nearest config, so blocks for those packages do not belong here.
 export default tseslint.config(
+    // A disable directive that no longer suppresses anything (or names an unknown rule) fails.
+    { linterOptions: { reportUnusedDisableDirectives: 'error' } },
     {
         ignores: [
             '**/dist/**',

@@ -126,7 +126,7 @@ export function verifyDist(distDir: string, urls: LandingUrls): string[] {
     const sitemap = existsSync(join(distDir, 'sitemap.xml'))
         ? readFileSync(join(distDir, 'sitemap.xml'), 'utf8')
         : ''
-    const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1])
+    const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1] ?? '')
     const expectedLocs = LOCALES.map((locale) => `${urls.siteUrl}${LOCALE_PATHS[locale]}`)
     if (sitemap !== '' && locs.join(' ') !== expectedLocs.join(' ')) {
         problems.push(
