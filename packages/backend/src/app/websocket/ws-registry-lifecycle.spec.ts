@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nowUnixMs } from 'shared/brand'
 import { uid } from '../../test-support/ids.js'
 import { sessionIdOf, type SessionToken } from '#app/domain/secrets.js'
 
@@ -84,14 +85,13 @@ const connection = (userId: string, appType: 'web' | 'pwa' = 'web') => {
         ip: '203.0.113.1',
         userAgent: `agent-${String(counter)}`,
         ip2: '',
-        token: '',
         user: null,
         appType,
         uuid: `uuid-${String(counter)}`,
         sessionId: 's1',
         userId,
         userToken: 'u1',
-        timeStart: Date.now(),
+        timeStart: nowUnixMs(),
     }
     const sent: string[] = []
     const endedWith: number[] = []

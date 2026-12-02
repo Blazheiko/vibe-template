@@ -4,12 +4,17 @@ import assert from 'node:assert/strict'
 import {
     AUDIT_ACTIONS,
     AUDIT_ACTION_NAMES,
+    AUDIT_GROUPS,
+    AUDIT_TARGET_TYPES,
     AUDIT_PAYLOAD_MAX_BYTES,
     AuditPayloadError,
     assertAuditKeys,
     auditActionsOfGroup,
     buildAuditPayload,
     diffAllowed,
+    isAuditAction,
+    isAuditGroup,
+    isAuditTargetType,
 } from '../dist/audit/index.js'
 import { AdminAuditEventsQuerySchema } from '../dist/schemas/index.js'
 import {
@@ -346,5 +351,16 @@ test('every changes and metadata key of the catalog is a key of the response sch
         for (const key of Object.keys(action.changes ?? {})) {
             assert.ok(changesKeys.has(key), `${name}: changes.${key}`)
         }
+    }
+})
+
+test('feat-330: the guards accept the catalog values only', () => {
+    for (const group of AUDIT_GROUPS) assert.equal(isAuditGroup(group), true)
+    for (const targetType of AUDIT_TARGET_TYPES) assert.equal(isAuditTargetType(targetType), true)
+    for (const action of AUDIT_ACTION_NAMES) assert.equal(isAuditAction(action), true)
+    for (const value of ['', 'nope', 'USER', 'toString', '__proto__']) {
+        assert.equal(isAuditGroup(value), false)
+        assert.equal(isAuditTargetType(value), false)
+        assert.equal(isAuditAction(value), false)
     }
 })

@@ -177,6 +177,19 @@ describe('AdminAuditLogView', () => {
 
     // feat-235 review: every repeated `action` of the URL is kept, in the form, the request and
     // the request of the next page.
+    // feat-330: a group, target type or action outside the catalog (a hand-edited URL) is not
+    // sent; the known filters still are.
+    it('drops values of the URL that are not in the catalog', async () => {
+        await mountAt(
+            '/admin/audit-log?group=nope&targetType=planet&action=auth.nope&action=auth.password.changed&targetId=9',
+        )
+
+        expect(api.list).toHaveBeenLastCalledWith({
+            action: ['auth.password.changed'],
+            targetId: '9',
+        })
+    })
+
     it('keeps every action of the URL', async () => {
         api.list.mockResolvedValueOnce(page([event('2')], 'cursor-1'))
         const { wrapper, router } = await mountAt(

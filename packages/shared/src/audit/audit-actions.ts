@@ -325,6 +325,19 @@ export function isAuditAction(value: string): value is AuditAction {
     return Object.hasOwn(AUDIT_ACTIONS, value)
 }
 
+const AUDIT_GROUP_SET: ReadonlySet<string> = new Set(AUDIT_GROUPS)
+const AUDIT_TARGET_TYPE_SET: ReadonlySet<string> = new Set(AUDIT_TARGET_TYPES)
+
+/** feat-330: a value from outside (a query string) is a group of the catalog. */
+export function isAuditGroup(value: string): value is AuditGroup {
+    return AUDIT_GROUP_SET.has(value)
+}
+
+/** feat-330: a value from outside (a query string) is a target type of the catalog. */
+export function isAuditTargetType(value: string): value is AuditTargetType {
+    return AUDIT_TARGET_TYPE_SET.has(value)
+}
+
 /** The largest serialized `{ changes, metadata }` the log stores, in UTF-8 bytes (Р5). */
 export const AUDIT_PAYLOAD_MAX_BYTES = 8192
 

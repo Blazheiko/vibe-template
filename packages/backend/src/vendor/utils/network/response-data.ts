@@ -1,5 +1,11 @@
 import cookiesConfig from '#config/cookies.js'
-import type { Cookie, CookieOptions, Header, ResponseData } from '#vendor/types/types.js'
+import type {
+    Cookie,
+    CookieOptions,
+    CookieSameSite,
+    Header,
+    ResponseData,
+} from '#vendor/types/types.js'
 
 /**
  * Shared response-data builder for both the HTTP server (`server.ts`)
@@ -42,7 +48,7 @@ export const createResponseData = (): ResponseData => {
      */
     const deleteCookie: ResponseData['deleteCookie'] = (
         name: string,
-        options?: { path?: string; secure?: boolean; sameSite?: string },
+        options?: { path?: string; secure?: boolean; sameSite?: CookieSameSite },
     ): void => {
         cookies.set(name, {
             name,

@@ -6,6 +6,9 @@ import {
     AUDIT_GROUPS,
     AUDIT_TARGET_TYPES,
     auditActionsOfGroup,
+    isAuditAction,
+    isAuditGroup,
+    isAuditTargetType,
     type AuditAction,
     type AuditGroup,
     type AuditTargetType,
@@ -120,18 +123,25 @@ export function useAuditLogQuery(onNewList: () => void) {
         return Number.isNaN(date.getTime()) ? value : date.toISOString()
     }
 
-    const queryOf = (filters: Filters, cursor?: string): AdminAuditEventsQueryInput => ({
-        ...(filters.action.length > 0 && { action: filters.action as AuditAction[] }),
-        ...(filters.group !== '' && { group: filters.group as AuditGroup }),
-        ...(filters.actorUserId.trim() !== '' && { actorUserId: filters.actorUserId.trim() }),
-        ...(filters.targetUserId.trim() !== '' && { targetUserId: filters.targetUserId.trim() }),
-        ...(filters.targetType !== '' && { targetType: filters.targetType as AuditTargetType }),
-        ...(filters.targetId.trim() !== '' && { targetId: filters.targetId.trim() }),
-        ...(filters.requestId.trim() !== '' && { requestId: filters.requestId.trim() }),
-        ...(toIso(filters.from) !== undefined && { from: toIso(filters.from) }),
-        ...(toIso(filters.to) !== undefined && { to: toIso(filters.to) }),
-        ...(cursor !== undefined && { cursor }),
-    })
+    // feat-330: a value outside the catalog (a hand-edited URL) is dropped, not cast and sent.
+    const queryOf = (filters: Filters, cursor?: string): AdminAuditEventsQueryInput => {
+        const actions = filters.action.filter(isAuditAction)
+        const { group, targetType } = filters
+        return {
+            ...(actions.length > 0 && { action: actions }),
+            ...(isAuditGroup(group) && { group }),
+            ...(filters.actorUserId.trim() !== '' && { actorUserId: filters.actorUserId.trim() }),
+            ...(filters.targetUserId.trim() !== '' && {
+                targetUserId: filters.targetUserId.trim(),
+            }),
+            ...(isAuditTargetType(targetType) && { targetType }),
+            ...(filters.targetId.trim() !== '' && { targetId: filters.targetId.trim() }),
+            ...(filters.requestId.trim() !== '' && { requestId: filters.requestId.trim() }),
+            ...(toIso(filters.from) !== undefined && { from: toIso(filters.from) }),
+            ...(toIso(filters.to) !== undefined && { to: toIso(filters.to) }),
+            ...(cursor !== undefined && { cursor }),
+        }
+    }
 
     // feat-235 review: every first page starts a new generation. An answer of an older one (a "Load
     // more" sent before the filters changed, a first page overtaken by the next) is dropped: it would
@@ -202,7 +212,8 @@ export function useAuditLogQuery(onNewList: () => void) {
         const actions = allOf(query.action).filter((action) => allowedActions.has(action))
         if (actions.length > 0) next.action = actions
         else delete next.action
-        if (!ACCOUNT_GROUPS.includes(firstOf(query.group) as AuditGroup)) delete next.group
+        const group = firstOf(query.group)
+        if (!(isAuditGroup(group) && ACCOUNT_GROUPS.includes(group))) delete next.group
         if (firstOf(query.targetType) !== 'user') delete next.targetType
         return next
     }

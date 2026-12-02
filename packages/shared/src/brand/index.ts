@@ -21,7 +21,7 @@ export const MAX_ENTITY_ID = '9223372036854775807'
  * larger than a PostgreSQL `bigint` holds. The bound is a string comparison of two 19-digit
  * numbers, so the check needs no `BigInt` and runs the same in the browser.
  */
-export function isValidEntityId(value: string): boolean {
+export function isValidEntityId(value: string): value is EntityId {
     return (
         ENTITY_ID_PATTERN.test(value) &&
         (value.length < MAX_ENTITY_ID.length || value <= MAX_ENTITY_ID)
