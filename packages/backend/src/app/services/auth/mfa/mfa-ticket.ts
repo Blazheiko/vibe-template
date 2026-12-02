@@ -6,6 +6,7 @@ import {
     type Seconds,
     type UnixMs,
 } from 'shared/brand'
+import { isSessionAuthState } from 'shared/mfa'
 
 import redis, { withRedis } from '#database/redis.js'
 import { msArg, setWithTtlSeconds } from '#vendor/utils/redis/redis-ttl.js'
@@ -24,6 +25,7 @@ import {
 } from '#app/domain/secrets.js'
 import type { LoginOrigin, LoginPlan } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
+import { isSessionDevice } from '#vendor/utils/session/session-record.js'
 import { sanitizeRedisKey } from '#vendor/utils/session/redis-session-storage.js'
 
 // feat-245 (docs/plan/passkeys-mfa-plan.md, Р4): the one-time ticket between the first factor and
@@ -297,34 +299,122 @@ redis.call('DEL', KEYS[1])
 return 'retired'
 `
 
-const asArray = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : [])
+// feat-315: a ticket read back from Redis is checked field by field before it is used, so a
+// record of another shape is a gone ticket (the sign-in starts again), never a session plan or a
+// binding taken on trust. The one place a stored ticket becomes an `MfaTicket`.
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isOptional = (value: unknown, check: (value: unknown) => boolean): boolean =>
+    value === undefined || check(value)
+
+const isString = (value: unknown): value is string => typeof value === 'string'
+const isNullableString = (value: unknown): boolean => value === null || isString(value)
+const isNumber = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isFinite(value)
+const isRowId = (value: unknown): boolean => isString(value) && isValidEntityId(value)
+
+/** Lua's cjson writes an empty array back as an empty object (see LUA_COMMON). */
+const listOf = (value: unknown): unknown[] | null => {
+    if (Array.isArray(value)) return value as unknown[]
+    if (value === undefined) return []
+    return isPlainObject(value) && Object.keys(value).length === 0 ? [] : null
+}
+
+const TICKET_STATES: readonly unknown[] = ['open', 'completing', 'activated']
+const ORIGIN_METHODS: readonly unknown[] = ['password', 'register', 'passkey']
+const LINK_PROOFS: readonly unknown[] = ['oauth_provider_email', 'oauth_email_link']
+
+const isOrigin = (value: unknown): boolean =>
+    isPlainObject(value) &&
+    (ORIGIN_METHODS.includes(value['method']) ||
+        (value['method'] === 'oauth' && isString(value['provider'])))
+
+const isPendingOAuthLink = (value: unknown): boolean =>
+    isPlainObject(value) &&
+    LINK_PROOFS.includes(value['proof']) &&
+    isString(value['provider']) &&
+    isString(value['providerUserId']) &&
+    isNullableString(value['providerEmail']) &&
+    isNullableString(value['providerName']) &&
+    isNullableString(value['providerAvatar'])
+
+const isReservation = (value: unknown): boolean =>
+    isPlainObject(value) &&
+    isString(value['id']) &&
+    isNumber(value['at']) &&
+    isOptional(value['attempt'], isString)
+
+/** A plan's auth state, with an empty `amr` a Lua script wrote back as an object. */
+const planAuthOf = (value: unknown): unknown =>
+    isPlainObject(value) && listOf(value['amr'])?.length === 0 ? { ...value, amr: [] } : value
+
+const isLoginPlan = (value: unknown): value is LoginPlan =>
+    isPlainObject(value) &&
+    isString(value['sessionId']) &&
+    isRowId(value['userId']) &&
+    isString(value['expectedUserToken']) &&
+    isSessionDevice(value['device']) &&
+    isSessionAuthState(value['auth']) &&
+    isNumber(value['createdAtMs'])
+
+const isListOf = (value: unknown, check: (item: unknown) => boolean): boolean =>
+    Array.isArray(value) && value.every(check)
+
+/**
+ * The shape of a stored ticket, on a record whose lists are normalized. The binding is the keyed
+ * hash `mfaBindingOf` wrote: a non-empty string is all a stored one can be checked for.
+ */
+const isMfaTicket = (
+    value: Record<string, unknown>,
+): value is Record<string, unknown> & MfaTicket =>
+    value['v'] === 1 &&
+    TICKET_STATES.includes(value['state']) &&
+    isRowId(value['userId']) &&
+    isString(value['userTokenAtStart']) &&
+    isString(value['binding']) &&
+    value['binding'] !== '' &&
+    isOrigin(value['origin']) &&
+    (value['firstFactor'] === 'pwd' || value['firstFactor'] === 'oauth') &&
+    isOptional(value['redirect'], isNullableString) &&
+    isOptional(value['pendingOAuthLink'], (link) => link === null || isPendingOAuthLink(link)) &&
+    isNumber(value['failures']) &&
+    isListOf(value['reservations'], isReservation) &&
+    isListOf(value['settled'], isString) &&
+    isListOf(value['failedAttempts'], isString) &&
+    isOptional(value['completionId'], isString) &&
+    isOptional(value['xid'], isString) &&
+    isOptional(value['plan'], isLoginPlan) &&
+    isOptional(value['sessionId'], isString) &&
+    isOptional(value['effects'], (effects) => effects === 'pending' || effects === 'done')
+
+const ticketOf = (value: unknown): MfaTicket | null => {
+    if (!isPlainObject(value)) return null
+    const candidate: Record<string, unknown> = {
+        ...value,
+        reservations: listOf(value['reservations']),
+        settled: listOf(value['settled']),
+        failedAttempts: listOf(value['failedAttempts']),
+    }
+    if (isPlainObject(value['plan'])) {
+        candidate['plan'] = { ...value['plan'], auth: planAuthOf(value['plan']['auth']) }
+    }
+    return isMfaTicket(candidate) ? candidate : null
+}
 
 const parseTicket = (raw: string): MfaTicket | null => {
+    let value: unknown
     try {
-        const ticket = JSON.parse(raw) as MfaTicket
-        // feat-271 (Р13): the user ids are read as row ids on load, so a corrupt record is a
-        // gone ticket here, never a throw of asUserId in the sign-in that reads it.
-        if (
-            typeof ticket.userId !== 'string' ||
-            !isValidEntityId(ticket.userId) ||
-            (ticket.plan !== undefined &&
-                (typeof ticket.plan.userId !== 'string' || !isValidEntityId(ticket.plan.userId)))
-        ) {
-            logger.warn('MFA ticket holds a user id that is not a row id; treated as gone')
-            return null
-        }
-        return {
-            ...ticket,
-            reservations: asArray(ticket.reservations),
-            settled: asArray(ticket.settled),
-            failedAttempts: asArray(ticket.failedAttempts),
-        }
-    } catch (err) {
-        // A ticket that does not parse is treated as gone (the sign-in starts again); the raw
-        // value stays out of the log, it carries the session plan.
-        logger.warn({ err }, 'MFA ticket JSON corrupt; treated as gone')
+        value = JSON.parse(raw)
+    } catch {
+        // The parser's message quotes the input, and the input carries the session plan.
+        logger.warn('MFA ticket JSON corrupt; treated as gone')
         return null
     }
+    const ticket = ticketOf(value)
+    if (ticket === null) logger.warn('MFA ticket has an unexpected shape; treated as gone')
+    return ticket
 }
 
 const key = (ticketId: MfaTicketId): string => sanitizeRedisKey(mfaTicketKey(ticketId))

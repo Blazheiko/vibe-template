@@ -1,7 +1,7 @@
 import type { BroadcastEventName } from 'shared/contracts'
 import type { WsBroadcastEnvelope } from 'shared/ws-client'
 
-import { useEventBus, type Events } from '@/utils/event-bus'
+import { useEventBus } from '@/utils/event-bus'
 import { reportValidationFailure } from '@/utils/sentry-payload-summary'
 import { broadcastGuards } from '@/utils/ws-payload-guards'
 
@@ -18,12 +18,12 @@ export const useBroadcastHandler = () => {
 
     const emitChecked = (event: BroadcastEventName, payload: unknown): void => {
         // The guard of this very event: it is what makes `payload` that event's payload.
-        const guard = broadcastGuards[event] as (value: unknown) => boolean
+        const guard = broadcastGuards[event]
         if (!guard(payload)) {
             reportValidationFailure(event, 'payload_shape', payload)
             return
         }
-        eventBus.emit(event, payload as Events[BroadcastEventName])
+        eventBus.emit(event, payload)
     }
 
     const handleBroadcast = (message: WsBroadcastEnvelope): void => {
