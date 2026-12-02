@@ -59,7 +59,7 @@ Import rules between layers are checked by [`layering.spec.ts`](https://github.c
 - outside `app/repositories`, repositories are imported only through the `#app/repositories/index.js` barrel, and the barrel exports every `*-repository.ts` module;
 - repositories do not log: the decision "this is worth logging" is made by the service;
 - services do not import `#database/db.js` and `#database/schema.js`; only repositories do;
-- the backend runtime import graph (`src/**`, tests excluded) has no cycles; type-only imports (`import type`, `import { type A }`, `export type … from`) do not count, since they bind nothing at run time. A known cycle may be listed in `KNOWN_CYCLES` in the test for a while, with a date and the feature that breaks it.
+- the backend runtime import graph (`src/**`, tests excluded) has no cycles; type-only imports (`import type`, `export type … from`) do not count, since they are erased; `import { type A }` does count, because under `verbatimModuleSyntax` it leaves an empty `import {}` that still loads the module. A known cycle may be listed in `KNOWN_CYCLES` in the test for a while, with a date and the feature that breaks it.
 
 ## Contracts in packages/shared
 

@@ -20,10 +20,10 @@ interface ImportEdge {
     readonly to: string | undefined
     readonly specifier: string
     readonly kind: ImportKind
-    // No binding survives to run time: `import type`, `import { type A }` with only type
-    // specifiers, `export type ... from`, `typeof import('...')`. Under verbatimModuleSyntax
-    // `import { type A }` still emits an empty `import {}`; it binds nothing, so it is not a
-    // dependency that can see a half-initialised module.
+    // Erased at compile time: `import type`, `export type ... from`, `typeof import('...')`.
+    // `import { type A }` / `export { type A } from` are not: under verbatimModuleSyntax they
+    // emit an empty `import {}` / `export {} from`, which still loads the module and fixes the
+    // evaluation order, so they stay runtime edges.
     readonly typeOnly: boolean
 }
 
@@ -102,32 +102,17 @@ const collectImports = (): { edges: ImportEdge[]; files: string[] } => {
 
         const visit = (node: ts.Node): void => {
             if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-                const clause = node.importClause
-                const bindings = clause?.namedBindings
-                const allSpecifiersTyped =
-                    clause !== undefined &&
-                    clause.name === undefined &&
-                    bindings !== undefined &&
-                    ts.isNamedImports(bindings) &&
-                    bindings.elements.length > 0 &&
-                    bindings.elements.every((element) => element.isTypeOnly)
                 add(
                     node.moduleSpecifier,
                     'import',
-                    clause?.phaseModifier === ts.SyntaxKind.TypeKeyword || allSpecifiersTyped,
+                    node.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword,
                 )
             } else if (
                 ts.isExportDeclaration(node) &&
                 node.moduleSpecifier !== undefined &&
                 ts.isStringLiteral(node.moduleSpecifier)
             ) {
-                const clause = node.exportClause
-                const allSpecifiersTyped =
-                    clause !== undefined &&
-                    ts.isNamedExports(clause) &&
-                    clause.elements.length > 0 &&
-                    clause.elements.every((element) => element.isTypeOnly)
-                add(node.moduleSpecifier, 'export', node.isTypeOnly || allSpecifiersTyped)
+                add(node.moduleSpecifier, 'export', node.isTypeOnly)
             } else if (
                 ts.isCallExpression(node) &&
                 node.expression.kind === ts.SyntaxKind.ImportKeyword &&

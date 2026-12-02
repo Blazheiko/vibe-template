@@ -6,8 +6,7 @@ Spec: `docs/plan/typescript-hardening-2-spec.md` (feat-329). Branch
 
 ## State
 
-Implementation complete; the full `make check` is still to be run (see Evidence) before
-`review`.
+Implementation complete and verified; ready for `review`.
 
 ## What changed
 
@@ -17,8 +16,9 @@ Implementation complete; the full `make check` is still to be run (see Evidence)
       `import type`, `export … from`, dynamic `import()` and `typeof import()`. Each specifier is
       resolved with `ts.resolveModuleName` (the tsconfig `paths`, NodeNext, a shared resolution
       cache), so `#app/...`, `#logger` and relative paths meet at one file.
-    - Type-only edges: `import type`, `import { type A }` with only type specifiers (no default),
-      `export type … from`, `export { type A } from` with only type specifiers, `typeof import()`.
+    - Type-only edges: `import type`, `export type … from`, `typeof import()`. `import { type A }`
+      and `export { type A } from` stay runtime edges: under `verbatimModuleSyntax` they emit an
+      empty `import {}` / `export {} from` that loads the module and fixes evaluation order.
     - **Layer rules unchanged** (same importers, same forbidden targets), now matched on the
       resolved file instead of the specifier text. They still count every form, types included
       ("not even as types", architecture.md):
@@ -78,24 +78,24 @@ Implementation complete; the full `make check` is still to be run (see Evidence)
     the old regex test.
 
 - **Docs:** `pnpm docs:build && pnpm docs:verify` → `verify-dist: all checks passed`.
-- **`make check` — NOT complete.** On the final tree: `build:shared`, `format:check` ("All
-  matched files use Prettier code style!") and `typecheck` (all 6 packages) green; the run was
-  then killed by the agent host for low system memory during `pnpm lint` (sibling worktrees
-  running type-aware eslint in parallel, ~19 GB swap in use). A first full run had failed in
-  typecheck on `layering.spec.ts` (a `Set<ImportKind>.has(string)`), fixed. Narrow checks on the
-  changed file after that fix: `tsc --noEmit -p packages/backend` clean, `eslint
-src/app/layering.spec.ts` clean (it caught the deprecated `ImportClause.isTypeOnly`, replaced
-  by `phaseModifier === SyntaxKind.TypeKeyword`), `vitest run src/app/layering.spec.ts` →
-  `Tests 10 passed (10)`, and the 14 proof cases re-run with the same results. **A full `make
-check` (lint + the whole `pnpm test`) must be run before this goes to review.**
+- **`make check` (full, after the last edit, 2026-12-02, coordinator run):** exit 0.
+  `verify-makefile: 55 targets OK`; verify-compose passed; `format:check` clean; `typecheck` all
+  packages; `lint` 0 errors (3 pre-existing frontend warnings); `check-bundle-graph: 844
+modules, no schema and no validator library`; cold-start /login en 120.8 KB within budget;
+  tests: backend `Test Files 275 passed (275)`, `Tests 4120 passed (4120)`; frontend `131
+passed (131)`, `1862 passed (1862)`; landing `6 / 103 passed`; api-playground `11 / 115
+passed`; shared `tests 164, pass 164, fail 0`; documentation `tests 26, pass 26`; scripts
+  `tests 47, pass 47`. Earlier agent runs had been killed for low memory (six worktrees in
+  parallel); this run replaces them.
+- **PG / Redis suites:** not in scope (the change is a test-only spec plus docs; no DB or Redis
+  code).
 
 - **Golden path:** `pnpm --filter backend test` runs the spec with the suite; a layer violation or
   a new runtime cycle fails it with `<file> -> <specifier>` / the cycle's members.
 
 ## Notes for Next Session
 
-- `import { type A }` (the eslint `inline-type-imports` fix style) is counted as type-only, as the
-  spec asks, but under `verbatimModuleSyntax` it still emits an empty `import {}` that loads the
-  module (2 such imports in `src/app/services/auth`). It binds nothing, so it cannot read a
-  half-initialised module; the cycle check is about bindings.
+- Coordinator review: `import { type A }` was first counted as type-only; changed to a runtime
+  edge (an empty `import {}` still evaluates the target first, so a cycle through it can expose
+  a TDZ binding on the other side). The cycle check stays green with no exceptions.
 - The same helper could check `shared` / `frontend` for cycles (out of scope per the spec).
