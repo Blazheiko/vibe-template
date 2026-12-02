@@ -160,7 +160,7 @@ export const mainService = {
         status: 'ok'
     } {
         return {
-            middlewares: responseData.middlewareData as unknown as string[],
+            middlewares: Object.keys(responseData.middlewareData),
             status: 'ok',
         }
     },

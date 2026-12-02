@@ -398,6 +398,7 @@ const isListOf = (value: unknown, check: (item: unknown) => boolean): boolean =>
  */
 const isMfaTicket = (
     value: Record<string, unknown>,
+    // eslint-disable-next-line local/no-brand-cast -- each branded field is checked: isRowId
 ): value is Record<string, unknown> & MfaTicket =>
     value['v'] === 1 &&
     TICKET_STATES.includes(value['state']) &&

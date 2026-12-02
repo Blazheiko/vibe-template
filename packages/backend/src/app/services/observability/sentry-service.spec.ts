@@ -389,6 +389,21 @@ describe('sentryService', () => {
         expect((captured.cause as Error).message).toBe('db down')
     })
 
+    it('reads a tagged value that is not an AppError by its checked fields (feat-327)', async () => {
+        process.env['SENTRY_DSN'] = 'https://example.com/1'
+        process.env['SENTRY_ENABLED'] = 'true'
+
+        const { sentryService } = await loadSentryService()
+        sentryService.init()
+
+        sentryService.captureException({ _tag: 'Strange', message: 42, resource: 'User' })
+
+        const captured = captureExceptionMock.mock.calls[0]?.[0] as Error & { resource?: unknown }
+        expect(captured.message).toBe('Unknown error')
+        expect(captured.name).toBe('AppError.Strange')
+        expect(captured.resource).toBe('User')
+    })
+
     it('truncates request data when status_code is missing', async () => {
         process.env['SENTRY_DSN'] = 'https://example.com/1'
         process.env['SENTRY_ENABLED'] = 'true'

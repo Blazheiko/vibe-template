@@ -11,13 +11,12 @@ const isSystemError = (code: unknown): boolean => typeof code === 'string' && /^
 
 function describeOne(err: unknown): string {
     if (!(err instanceof Error)) return 'non-Error value thrown'
-    const record = err as unknown as Record<string, unknown>
     const parts = [err.name]
     for (const field of SAFE_FIELDS) {
-        const value = record[field]
+        const value: unknown = Reflect.get(err, field)
         if (typeof value === 'string' && value !== '') parts.push(`${field}=${value}`)
     }
-    if (isSystemError(record['code'])) parts.push(err.message)
+    if (isSystemError(Reflect.get(err, 'code'))) parts.push(err.message)
     return parts.join(' ')
 }
 

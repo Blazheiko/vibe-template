@@ -12,6 +12,10 @@ import { fileURLToPath } from 'node:url'
 import noBrandCast from '../../scripts/eslint-rules/no-brand-cast.mjs'
 import noJsonParseCast from '../../scripts/eslint-rules/no-json-parse-cast.mjs'
 
+// The local rules (scripts/eslint-rules) as one plugin: ESLint refuses two different objects
+// under the same plugin name for one file.
+const localRules = { rules: { 'no-brand-cast': noBrandCast } }
+
 // To allow more languages other than `ts` in `.vue` files, uncomment the following lines:
 // import { configureVueProject } from '@vue/eslint-config-typescript'
 // configureVueProject({ scriptLangs: ['ts', 'tsx'] })
@@ -272,12 +276,13 @@ export default defineConfigWithVueTs(
     },
     {
         // ADR 0007 (feat-268): a branded value (EntityId, IsoDateTime…) comes from a guard, a
-        // schema or a constructor of shared/brand, never from a cast; the tests may cast.
+        // schema or a constructor of shared/brand, never from a cast or a type predicate here
+        // (feat-327); `as unknown as` stays only with a reason. The tests may cast.
         // feat-271: .mts / .tsx too. A <template> expression has no type information, so the rule
         // cannot tell a brand there: a template takes no `as` cast at all (vue/no-restricted-syntax).
         files: ['src/**/*.{ts,mts,tsx,vue}'],
         ignores: ['src/**/__tests__/**'],
-        plugins: { local: { rules: { 'no-brand-cast': noBrandCast } } },
+        plugins: { local: localRules },
         rules: {
             'local/no-brand-cast': 'error',
             'vue/no-restricted-syntax': [
