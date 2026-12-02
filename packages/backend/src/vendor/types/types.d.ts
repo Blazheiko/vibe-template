@@ -433,16 +433,22 @@ type BivariantHandler<TContext> = {
 export type RouteHandler<TPayload = unknown, TQuery = null> = BivariantHandler<
     HttpContext<TPayload, TQuery> | WsContext<TPayload>
 >
-// Same bivariance trick as BivariantHandler, with a typed result for defineRoute, defineRawRoute /
-// defineWsRoute / defineRawWsRoute routes that declare a ResponseSchema.
+// Same bivariance trick as BivariantHandler, with a typed result, for the routes from schemas
+// (defineRawRoute / defineRawWsRoute), which are erased to RouteItem. The routes of a contract
+// (defineRoute / defineWsRoute) take a plain function of their context instead (feat-324).
 export type TypedHandler<TContext, TOut> = {
     bivarianceHack(context: TContext): TOut | Promise<TOut>
 }['bivarianceHack']
 
-// Base route configuration without handler (for defineRoute and defineRawRoute)
+/**
+ * Base route configuration without handler (for defineRoute and defineRawRoute). `TMiddleware`
+ * is the set of middleware names: the vendor layer knows none of them (`string`), the
+ * application narrows it to the names of its kernel (app/routing, feat-324).
+ */
 export interface RouteConfig<
     TValidator extends Validator<unknown> | undefined = undefined,
     TQueryValidator extends Validator<unknown> | undefined = undefined,
+    TMiddleware extends string = string,
 > {
     url: string
     method: Method
@@ -452,7 +458,7 @@ export interface RouteConfig<
      * takes the URL from here (docs/adr/0005-route-contracts.md).
      */
     contractPath?: string | undefined
-    middlewares?: string[] | undefined
+    middlewares?: readonly TMiddleware[] | undefined
     validator?: TValidator | undefined
     /**
      * Validator for the query string. When set, `httpData.query` becomes the
@@ -551,9 +557,10 @@ export interface SchemaField {
     items?: SchemaField // For arrays
     properties?: Record<string, SchemaField> // For objects
 }
-export interface groupRouteItem {
-    group: routeList
-    middlewares?: string[]
+/** A group of routes; `TMiddleware` as in RouteConfig. */
+export interface groupRouteItem<TMiddleware extends string = string> {
+    group: routeList<TMiddleware>
+    middlewares?: readonly TMiddleware[]
     rateLimit?: RateLimit
     description?: string
     prefix: string
@@ -576,4 +583,10 @@ export interface WebSocketDisconnectionEvent {
     code: number
     timestamp: number
 }
-export type routeList = (RouteItem | groupRouteItem)[]
+/**
+ * The route table. A route is erased to RouteItem by its definer, which checked its middleware
+ * names; the groups keep `TMiddleware`, so `satisfies routeList<Names>` checks theirs.
+ */
+export type routeList<TMiddleware extends string = string> = (
+    RouteItem | groupRouteItem<TMiddleware>
+)[]
