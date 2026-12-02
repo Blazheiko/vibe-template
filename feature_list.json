@@ -3325,7 +3325,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-332-image-runtime-only",
             "dependencies": ["feat-331"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
