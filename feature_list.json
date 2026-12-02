@@ -3187,6 +3187,16 @@
             "dependencies": ["feat-315"],
             "status": "done",
             "evidence": "PR #1004 (merge 3c543ba0), status #1003, registry #1001. CI on 9f9a0508 green: quality, build, e2e, e2e-live, test-pg, test-redis, security, csp, stale-build. From the code review of feat-313…316: an unreadable session record is deleted once read again (getSession and the WS upgrade; before feat-315 the age check deleted an unparseable createdAt); the active-sessions list reads records through decodeSessionRecord (a refused record is a dead member, dropped with its index entry); a compare-and-set that wrote a record of another shape throws; no-brand-cast keys seen by remaining depth; one warning per unreadable WS record. The tutorial and backend-feature skill needed no change (happy-path pattern unchanged). Local: red first; make check green (backend 4078); Redis suite on a local redis:7-alpine 237 passed, 0 skipped; docs build + verify passed."
+        },
+        {
+            "id": "feat-319",
+            "name": "Frontend: noUncheckedIndexedAccess in unit tests",
+            "description": "Follow-up of feat-316: remove the noUncheckedIndexedAccess: false override from packages/frontend/tsconfig.vitest.json, so the unit tests (src/**/__tests__) get the same indexed-access check as the app. On main @ 829d269d it gives 108 diagnostics in 21 spec files (mostly mock.calls[i], array/regex/Map lookups and tuple destructuring in specs). Fix them by narrowing (a defined check, an expect that throws, a typed helper or a tuple) rather than by weakening; a test-only non-null assertion is allowed where the eslint config already allows it for tests. No change to app code or test behaviour: every spec keeps its assertions. Done when the override is gone, vue-tsc --build is clean and make check is green. Spec docs/plan/typescript-hardening-spec.md (out of scope there).",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-319-vitest-indexed-access",
+            "dependencies": ["feat-316"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
