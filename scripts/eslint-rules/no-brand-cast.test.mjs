@@ -99,5 +99,12 @@ tester.run('no-brand-cast', rule, {
         invalid('const u = row as Tree'),
         invalid('const v = row as { owner?: { id: UserId | null } }'),
         invalid('function w<T extends Row>(v: unknown): T {\n    return v as T\n}'),
+        // feat-318: a type first met deep (its fields cut by the depth limit) is still walked
+        // when it comes again near the top.
+        invalid(
+            'type Rec = { inner: { id: UserId } }\n' +
+                'type Deep = { a: { b: { c: { d: { x: Rec } } } }; y: Rec }\n' +
+                'const x2 = row as Deep',
+        ),
     ],
 })

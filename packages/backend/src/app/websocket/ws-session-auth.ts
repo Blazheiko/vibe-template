@@ -70,13 +70,15 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
             return MISSING
         }
 
-        // feat-315: the decoder of the HTTP session storage; a record of another shape is gone.
+        // feat-315: the decoder of the HTTP session storage; a record of another shape is gone
+        // (the decoder logs it) and, as there (feat-318), deleted.
         const sessionInfo = decodeSessionRecord(sessionData)
         if (sessionInfo === null) {
-            logger.warn(
-                { sessionId, userToken: maskTokenForLogs(userToken) },
-                'verifyUpgradeToken: session record unreadable',
-            )
+            try {
+                await withRedis(() => redis.del(sessionKey))
+            } catch (err: unknown) {
+                logger.warn({ err }, 'verifyUpgradeToken: could not delete an unreadable session')
+            }
             return MISSING
         }
         // feat-119 (F1): the same lifetime as an HTTP request: a session past
