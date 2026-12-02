@@ -3235,7 +3235,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-323-drizzle-domain-types",
             "dependencies": ["feat-321"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
@@ -3275,7 +3275,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-327-no-brand-cast-2",
             "dependencies": ["feat-322"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
