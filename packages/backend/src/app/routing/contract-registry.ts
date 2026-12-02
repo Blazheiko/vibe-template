@@ -31,7 +31,25 @@ export interface ContractMismatch<TReason extends string> {
     readonly __contractMismatch: TReason
 }
 
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
+/** `true` for `any` only: `1 & T` is `never` for every other type, so `0` fits it only then. */
+type IsAny<T> = 0 extends 1 & T ? true : false
+
+/**
+ * Mutual assignability: structurally equal types are the same (an intersection and the flat
+ * object, a readonly property and a mutable one), and `any` on either side is never the same as
+ * anything (feat-314), so a schema or a contract that lost its type does not pass silently.
+ * Identity comparison (`AssertEqual` in shared) would refuse the structurally equal pairs.
+ */
+type Same<A, B> =
+    IsAny<A> extends true
+        ? false
+        : IsAny<B> extends true
+          ? false
+          : [A] extends [B]
+            ? [B] extends [A]
+                ? true
+                : false
+            : false
 
 /** What a schema accepts before it parses or fills defaults: what a client sends. */
 type SchemaInput<TSchema> = TSchema extends { inferIn: infer TIn } ? TIn : never
@@ -172,9 +190,11 @@ type ContractRouteInput<R, C extends AnyContract> = Omit<
 > & {
     /** Method, path and the three types: packages/shared/src/contracts. */
     contract: C &
-        (ContractKey<C> extends keyof R
-            ? unknown
-            : ContractMismatch<'the contract has no entry in the schema registry'>)
+        (KindOf<C> extends 'ws'
+            ? ContractMismatch<'an HTTP route needs an HTTP contract (defineWsRoute takes a wsContract)'>
+            : ContractKey<C> extends keyof R
+              ? unknown
+              : ContractMismatch<'the contract has no entry in the schema registry'>)
     queryAllowExtra?: boolean
     queryArrays?: readonly string[]
     // Without an entry the contract above is already the error; the handler is not checked.
@@ -215,6 +235,9 @@ export function contractRouteDefiner<R extends Readonly<Record<string, SchemaEnt
         const { contract, ...rest } = config
         const key = keyOf(contract)
         const entry = registry[key]
+        if (contract.kind === 'ws') {
+            throw new Error(`Route contract ${key} is a WS contract: declare it with defineWsRoute`)
+        }
         if (entry === undefined) {
             throw new Error(`Route contract ${key} has no entry in the schema registry`)
         }
@@ -250,12 +273,15 @@ type WsContractRouteInput<R, C extends AnyContract> = Omit<
                 : ContractMismatch<'the contract has no entry in the schema registry'>
             : ContractMismatch<'a WS route needs a WS contract (wsContract)'>)
     // Without an entry the contract above is already the error; the handler is not checked.
+    // NoInfer, as for HTTP: the contract is what fixes `C`, never the handler.
     handler: [EntryOf<R, C>] extends [never]
         ? (...args: never[]) => unknown
-        : TypedHandler<
-              WsContext<PayloadOf<EntryOf<R, C> extends { body: infer B } ? B : undefined>>,
-              RouteResponse<
-                  EntryOf<R, C> extends { response: infer S extends Type } ? S : undefined
+        : NoInfer<
+              TypedHandler<
+                  WsContext<PayloadOf<EntryOf<R, C> extends { body: infer B } ? B : undefined>>,
+                  RouteResponse<
+                      EntryOf<R, C> extends { response: infer S extends Type } ? S : undefined
+                  >
               >
           >
 }
