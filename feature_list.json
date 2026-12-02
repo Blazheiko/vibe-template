@@ -3185,8 +3185,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-318-ts-hardening-review",
             "dependencies": ["feat-315"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1004 (merge 3c543ba0), status #1003, registry #1001. CI on 9f9a0508 green: quality, build, e2e, e2e-live, test-pg, test-redis, security, csp, stale-build. From the code review of feat-313…316: an unreadable session record is deleted once read again (getSession and the WS upgrade; before feat-315 the age check deleted an unparseable createdAt); the active-sessions list reads records through decodeSessionRecord (a refused record is a dead member, dropped with its index entry); a compare-and-set that wrote a record of another shape throws; no-brand-cast keys seen by remaining depth; one warning per unreadable WS record. The tutorial and backend-feature skill needed no change (happy-path pattern unchanged). Local: red first; make check green (backend 4078); Redis suite on a local redis:7-alpine 237 passed, 0 skipped; docs build + verify passed."
         }
     ]
 }
