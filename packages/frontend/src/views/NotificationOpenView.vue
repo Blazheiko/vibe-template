@@ -14,7 +14,7 @@ const store = useNotificationsStore()
 
 onMounted(async () => {
     const raw = route.params.id
-    const id = Array.isArray(raw) ? (raw[0] ?? '') : raw
+    const id = Array.isArray(raw) ? (raw[0] ?? '') : (raw ?? '')
     const outcome = await store.markRead(id)
     if (outcome.kind === 'read') {
         await router.replace(outcome.link ?? '/notifications')

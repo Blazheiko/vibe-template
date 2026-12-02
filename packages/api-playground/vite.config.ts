@@ -21,8 +21,8 @@ export default defineConfig(({ command, mode }) => {
         process.env,
         existsSync(BACKEND_ENV_FILE) ? parseEnv(readFileSync(BACKEND_ENV_FILE, 'utf8')) : {},
     )
-    // loadEnv() types every key as present; the variable may be unset.
-    const own = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_PATH_PREFIX as string | undefined
+    // noUncheckedIndexedAccess: the variable may be unset (string | undefined).
+    const own = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_PATH_PREFIX
     assertSameApiPrefix(own, backend.prefix)
     process.env.VITE_API_PATH_PREFIX = backend.prefix
     return {

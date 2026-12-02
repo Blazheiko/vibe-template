@@ -64,7 +64,7 @@ const VIEWPORTS = {
     phone: { width: 390, height: 844 },
 } as const
 
-async function prepare(page: Page, api: Api, signedIn: boolean): Promise<void> {
+async function prepare(api: Api, signedIn: boolean): Promise<void> {
     api.ignoreOtherRequests()
     api.setSession(signedIn ? USER : null)
     await api.answer('auth/sign-in-methods', 200, {
@@ -192,7 +192,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
             for (const screen of SCREENS) {
                 test(screen.name, async ({ page, api }) => {
-                    await prepare(page, api, screen.signedIn)
+                    await prepare(api, screen.signedIn)
                     await screen.setup?.(api)
                     await screen.before?.(page)
                     await page.goto(screen.path)

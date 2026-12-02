@@ -43,11 +43,7 @@ const groupedRoutes = computed(() => {
 
     currentRoutes.value.forEach((route) => {
         const groupKey = route.fullUrl?.split('/').slice(0, -1).join('/') || 'root'
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- first route of a group
-        if (!groups[groupKey]) {
-            groups[groupKey] = []
-        }
-        groups[groupKey].push(route)
+        ;(groups[groupKey] ??= []).push(route)
     })
 
     return groups

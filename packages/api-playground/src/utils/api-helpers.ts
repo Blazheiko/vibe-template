@@ -7,15 +7,16 @@ export function getMethodClass(method: string | undefined): string {
 }
 
 export function getTypeClass(type: string): string {
+    const unknownClass = 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300'
     const typeClasses: Record<string, string> = {
         string: 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200',
         number: 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200',
         boolean: 'bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200',
         enum: 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200',
-        unknown: 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300',
+        unknown: unknownClass,
     }
 
-    return typeClasses[type] || typeClasses.unknown
+    return typeClasses[type] ?? unknownClass
 }
 
 /**

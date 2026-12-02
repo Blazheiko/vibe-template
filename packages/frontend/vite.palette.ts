@@ -26,9 +26,9 @@ export interface Palettes {
 
 const parseDeclarations = (body: string): Record<string, string> => {
     const tokens: Record<string, string> = {}
-    for (const match of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-        const value = match[2].trim()
-        tokens[match[1]] = /^#[0-9a-f]+$/i.test(value) ? value.toLowerCase() : value
+    for (const [, name = '', raw = ''] of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+        const value = raw.trim()
+        tokens[name] = /^#[0-9a-f]+$/i.test(value) ? value.toLowerCase() : value
     }
     return tokens
 }
@@ -128,7 +128,8 @@ export function readPalettes(css: string = readFileSync(STYLES_CSS_URL, 'utf8'))
 export function hexToRgb(hex: string): [number, number, number] {
     const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
     if (!match) throw new Error(`not a #rrggbb colour: ${hex}`)
-    return [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)]
+    const [, r = '', g = '', b = ''] = match
+    return [parseInt(r, 16), parseInt(g, 16), parseInt(b, 16)]
 }
 
 const channel = (value: number): number => {
@@ -143,7 +144,7 @@ const luminance = (hex: string): number => {
 
 /** The WCAG 2 contrast ratio of two `#rrggbb` colours (1…21); feat-305 builds on it. */
 export function contrastRatio(a: string, b: string): number {
-    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+    const [high = 0, low = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x)
     return (high + 0.05) / (low + 0.05)
 }
 
@@ -153,12 +154,11 @@ export function contrastRatio(a: string, b: string): number {
  */
 export function resolveToken(tokens: Tokens, name: string, seen: readonly string[] = []): string {
     if (seen.includes(name)) throw new Error(`styles.css: cyclic ${[...seen, name].join(' -> ')}`)
-    if (!(name in tokens)) throw new Error(`styles.css: no token ${name}`)
     const value = tokens[name]
+    if (value === undefined) throw new Error(`styles.css: no token ${name}`)
     const ref = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(value)
     if (!ref) return /^#[0-9a-f]+$/i.test(value) ? value.toLowerCase() : value
-    const target = ref[1]
-    const fallback: string | undefined = ref[2]
+    const [, target = '', fallback] = ref
     if (!(target in tokens) && fallback) {
         return resolveToken({ ...tokens, [name]: fallback.trim() }, name, seen)
     }

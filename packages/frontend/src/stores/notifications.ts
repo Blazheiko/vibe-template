@@ -129,12 +129,16 @@ export const useNotificationsStore = defineStore('notifications', () => {
             gap,
         })
         for (const item of items.value) {
-            while (g < gaps.value.length && BigInt(item.id) <= BigInt(gaps.value[g].floor)) {
-                out.push(gapRow(gaps.value[g++]))
+            for (
+                let gap = gaps.value[g];
+                gap !== undefined && BigInt(item.id) <= BigInt(gap.floor);
+                gap = gaps.value[++g]
+            ) {
+                out.push(gapRow(gap))
             }
             out.push({ kind: 'item', key: item.id, item })
         }
-        while (g < gaps.value.length) out.push(gapRow(gaps.value[g++]))
+        for (const gap of gaps.value.slice(g)) out.push(gapRow(gap))
         return out
     })
     /** The bell panel: always the latest notifications, never filtered (feat-237). */
@@ -228,10 +232,10 @@ export const useNotificationsStore = defineStore('notifications', () => {
         } else {
             items.value = merged
             // A gap the head went down past is closed; one it went into reads on below the head.
-            const low = head.items.reduce(
-                (min, item) => (BigInt(item.id) < min ? BigInt(item.id) : min),
-                BigInt(head.items[0].id),
-            )
+            // Not empty: mergeHead merges only a head that reaches the list.
+            const low = head.items
+                .map((item) => BigInt(item.id))
+                .reduce((min, id) => (id < min ? id : min))
             gaps.value = gaps.value
                 .filter((gap) => low > BigInt(gap.floor))
                 .map((gap) =>

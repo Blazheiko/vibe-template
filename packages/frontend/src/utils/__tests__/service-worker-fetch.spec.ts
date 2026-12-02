@@ -1,3 +1,6 @@
+/// <reference lib="webworker" />
+// feat-316: this spec imports the service worker, which tsconfig.sw.json checks in its own
+// worker scope; the test project needs the worker types to compile that import.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
