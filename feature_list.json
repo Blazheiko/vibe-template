@@ -3317,6 +3317,16 @@
             "dependencies": ["feat-325", "feat-326", "feat-327", "feat-329"],
             "status": "done",
             "evidence": "PR #1049 (merge 99742e2e into dev), status #1048 and the review PR; registry #1047. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. Implemented by an agent, verified independently by the coordinator. no-brand-cast predicates compare brand ids (collectBrandIds): brand-swap guards ((v: RawToken): v is TokenHash, a record whose email: string becomes NormalizedEmail) are reported, narrowing an already-branded value is not; api-playground api-settings rejects a stored JSON array (isRecord); no-floating-result resolves type parameters and intersections; frontend no-brand-cast covers root-level .ts (vite configs); layering barrel test ignores export type edges (one documented exception: auth/token-repository.ts) and test-support is out of the graph; backend build buildinfo moved to node_modules/.tmp (was shipped in the image); checkDirectives reason separator hardened. Every item red first. Coordinator probes: brand-swap predicates now report, controls do not; the array test fails on the old api-settings.ts. Local: make check green (backend 4130, frontend 1871, landing 103, api-playground 122, shared 168, scripts 133); docs build + verify passed; make test-redis 22 files, 257 passed, 0 skipped; make test-pg 731 tests all passed but not in one run (run 1 under load: 4 lock-wait timeouts in 2 files, 71/71 in isolation; run 2: the known readiness-probe flake, 5/5 in isolation 3×); no backend runtime code changed. Noted, not in scope: shared and backend typecheck tsconfigs still write buildinfo into dist (shared dist ships in the image)."
+        },
+        {
+            "id": "feat-332",
+            "name": "Production image: only the runtime part of shared/dist (and backend dist); build info out of dist",
+            "description": "The image copies packages/shared/dist as is: 128 .js the backend needs at run time plus 128 .d.ts, 256 .map (~1.7 MB of 2.3 MB) and dist/.tsbuildinfo that nothing uses there (no --enable-source-maps; CMD node dist/index.js). shared/dist itself stays: the backend imports shared at run time. (1) The production stage gets only what runs: .js of shared/dist (+ package.json), no .d.ts / .map / .tsbuildinfo; same check for backend dist (.js.map: keep only if a runtime or Sentry upload consumes it — decide by evidence and record). (2) shared/tsconfig.json tsBuildInfoFile and backend tsconfig.json (typecheck) tsBuildInfoFile move out of dist to node_modules/.tmp, as feat-331 did for tsconfig.build.json; clean scripts and project references (frontend/backend → shared) keep working, incremental and a deleted dist rebuild correctly. Proof: docker build, a listing of shared/dist and backend/dist in the image (counts by extension before/after, image size before/after), the container starts healthy; make check; docs if a page describes the image contents or clean.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-332-image-runtime-only",
+            "dependencies": ["feat-331"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
