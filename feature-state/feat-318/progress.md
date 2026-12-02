@@ -34,3 +34,5 @@ Docs: `documentation/backend/auth.md` (uk, en).
 - `make check` green (backend 4078, frontend 1859, landing 103, api-playground 115; rule and
   scripts tests 45).
 - Redis suite on a local `redis:7-alpine` (port 6390): 22 files, 237 passed, 0 skipped.
+- After merging main (feat-316/317 in): `make check` green (backend 4078, frontend 1862,
+  landing 103, api-playground 115); `pnpm docs:build && pnpm docs:verify` passed.
