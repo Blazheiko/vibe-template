@@ -6,8 +6,7 @@ Spec: `docs/plan/typescript-hardening-2-spec.md` (feat-323). Branch
 
 ## State
 
-Implementation complete. Narrow checks green; the full `make check` and `make test-pg` are run by
-the coordinator (see the placeholder under Evidence). Then ready for review.
+Complete and verified; ready for `review`.
 
 ## What changed
 
@@ -96,11 +95,17 @@ to migrate 😴`; `src/drizzle/migrations` still 22 folders, `git status` clean 
   `sign-in-methods-service`, `sign-in-method-notice`, `audit-service`, `oauth-controller`,
   `profile-transformer`: `Test Files 12 passed (12)`, `Tests 394 passed (394)`;
   `ws-registry-lifecycle`, `entity-id-inputs`: `Test Files 2 passed (2)`, `Tests 140 passed`.
-- **`make check` / `make test-pg`: coordinator** — PLACEHOLDER, to be filled with the executed
-  and skipped counts after the serial run.
+- **`make check`** (coordinator, 2026-12-02, on dev @ `361d2f2e`): exit 0. lint 0 errors (3
+  pre-existing frontend warnings); `check-bundle-graph: 845 modules`; `/login max 131.2 KB (uk),
+budget 133.8 KB`; backend `Test Files 275 passed (275)`, `Tests 4129 passed (4129)`; frontend
+  `131 / 1870`; landing `6 / 103`; api-playground `11 / 120`; shared `tests 167, fail 0`;
+  scripts `tests 83, pass 83, fail 0`.
+- **`make test-pg`** (`PG_TEST_URL` = local pgvector:pg16, `REDIS_TEST_URL` db 15): `Test Files
+72 passed (72)`, `Tests 731 passed (731)`, 0 skipped.
 - **Golden path:** types only; behaviour is covered by the existing suites above and by
   `make test-pg` (no behaviour change expected).
 
 ## Notes for Next Session
 
-- Fill the `make check` / `make test-pg` evidence, then flip to `review` via a registry PR.
+- None: the next step is review and merge. Follow-up idea (not registered): CHECKs for the five
+  unchecked columns (see Findings).
