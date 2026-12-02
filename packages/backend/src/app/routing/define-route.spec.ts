@@ -1,9 +1,9 @@
-import { type } from '@arktype/type'
+import { type, type Type } from '@arktype/type'
 import { describe, expect, it, vi } from 'vitest'
 import { contract, multipartContract, navigationContract, wsContract } from 'shared/contracts'
 import { CanonicalErrorResponseSchema } from 'shared/responses'
 
-import type { HttpContext } from '#vendor/types/types.js'
+import type { HttpContext, WsContext } from '#vendor/types/types.js'
 import type { ParamsOf } from './contract-registry.js'
 
 vi.mock('#logger', () => ({
@@ -340,6 +340,49 @@ function typeChecks(): void {
         },
     })
 
+    // feat-314: a schema or a contract that lost its type (`any`) is not "the same" as anything.
+    const AnyBodySchema = NoteInputSchema as unknown as Type<any>
+    const AnyResponseSchema = NoteResponseSchema as unknown as Type<any>
+    const anyNotes = {
+        create: contract<any, undefined, NoteResponse>()('post', '/notes'),
+        read: contract<undefined, undefined, any>()('get', '/notes'),
+    }
+
+    contractSchemas(notes, {
+        // @ts-expect-error — the body schema infers `any`
+        create: { body: AnyBodySchema, response: NoteResponseSchema },
+        list: { query: NoteQuerySchema, response: NoteResponseSchema },
+        remove: { response: NoteResponseSchema },
+    })
+
+    contractSchemas(notes, {
+        create: { body: NoteInputSchema, response: NoteResponseSchema },
+        list: { query: NoteQuerySchema, response: NoteResponseSchema },
+        // @ts-expect-error — the response schema infers `any`
+        remove: { response: AnyResponseSchema },
+    })
+
+    contractSchemas(anyNotes, {
+        // @ts-expect-error — the body type of the contract is `any`
+        create: { body: NoteInputSchema, response: NoteResponseSchema },
+        // @ts-expect-error — the response type of the contract is `any`
+        read: { response: NoteResponseSchema },
+    })
+
+    // Structurally equal types stay "the same": an intersection against the flat object, and a
+    // readonly property against a mutable one.
+    const shaped = {
+        create: contract<{ text: string } & { tag?: string }, undefined, NoteResponse>()(
+            'post',
+            '/shaped',
+        ),
+        update: contract<{ readonly text: string }, undefined, NoteResponse>()('put', '/shaped'),
+    }
+    contractSchemas(shaped, {
+        create: { body: type({ text: 'string', 'tag?': 'string' }), response: NoteResponseSchema },
+        update: { body: type({ text: 'string' }), response: NoteResponseSchema },
+    })
+
     defineRoute({
         contract: notes.list,
         // The query is what the query schema of the entry hands over.
@@ -369,6 +412,7 @@ describe('defineWsRoute through a WS contract', () => {
         ping: { response: NoteResponseSchema },
     })
     const defineWsRoute = contractWsRouteDefiner({ ...wsSchemas, ...noteSchemas })
+    const defineHttpRoute = contractRouteDefiner({ ...wsSchemas, ...noteSchemas })
 
     it('keys the entries `ws <event>`, apart from HTTP routes', () => {
         expect(Object.keys(wsSchemas).sort()).toEqual(['ws /notes/ping', 'ws /notes/say'])
@@ -395,6 +439,13 @@ describe('defineWsRoute through a WS contract', () => {
         )
     })
 
+    it('is refused at start by the HTTP definer', () => {
+        const define = defineHttpRoute as (config: unknown) => unknown
+        expect(() => define({ contract: ws.say, handler: answer })).toThrow(
+            'Route contract ws /notes/say is a WS contract: declare it with defineWsRoute',
+        )
+    })
+
     it('gets its event inside the group that has its prefix', () => {
         const route = defineWsRoute({ contract: ws.ping, handler: answer })
         const [normalized] = routesHandler([{ group: [route], prefix: 'notes' }])
@@ -416,6 +467,32 @@ describe('defineWsRoute through a WS contract', () => {
             // @ts-expect-error — an HTTP contract is not a WS route
             contract: notes.create,
             handler: answer,
+        })
+
+        // feat-314: the HTTP definer refuses a WS contract, though the registry has its entry.
+        defineHttpRoute({
+            // @ts-expect-error — a WS contract is not an HTTP route
+            contract: ws.say,
+            handler: answer,
+        })
+
+        defineWsRoute({
+            contract: ws.ping,
+            // @ts-expect-error — the handler answers something the reply schema does not allow
+            handler: () => ({ status: 'success' as const, id: 7 }),
+        })
+
+        // feat-314: the contract fixes the payload; a handler written for another payload is
+        // refused. (The handler type sits in non-inferable positions, so this holds without the
+        // NoInfer the WS input now has for parity with HTTP; the check guards the behaviour.)
+        const sayTitle = (context: WsContext<{ title: string }>): NoteResponse => ({
+            status: 'success',
+            id: context.requestId,
+        })
+        defineWsRoute({
+            contract: ws.say,
+            // @ts-expect-error — the handler reads a payload of another shape
+            handler: sayTitle,
         })
 
         defineWsRoute({
