@@ -5,46 +5,53 @@
 The workflow below applies to **implementation** sessions. Analysis, code review, questions and consultations only read: they pick no feature, flip no status, create no branch and make no commits. Never start a `not-started` feature on your own initiative.
 
 1. Check the working tree first: `git branch --show-current` and `git status`. Never discard, stash or overwrite changes you did not make; if the tree is dirty with someone else's work, or you must switch branches, use a separate `git worktree` instead.
-2. Read the registry from `main` (`git show origin/main:feature_list.json` after `git fetch`); a copy on a feature branch may be stale. Find the feature that matches the request and whose `owner` is you (or the human you assist):
+2. Read the registry from `dev` (`git show origin/dev:feature_list.json` after `git fetch`); a copy on a feature branch may be stale. Find the feature that matches the request and whose `owner` is you (or the human you assist):
     - `in_progress`: it is your active feature, continue it.
     - `review`: do not add scope; only address review comments on its branch.
     - `blocked`: read the blocker in `progress.md` on the branch and report it; resume only when it is resolved.
     - `cancelled`: decided not to build; the reason is in `evidence`. Do not start it; the id stays reserved because docs reference it.
-    - `not-started`: start it only when the request asks for it and its `dependencies` are `done`; flip it to `in_progress` through a PR to `main`, then create its branch and `progress.md`.
-    - no matching feature: do not expand scope; propose a new `feat-XXX` entry via PR to `main` and wait for it.
+    - `not-started`: start it only when the request asks for it and its `dependencies` are `done`; flip it to `in_progress` through a PR to `dev`, then create its branch from `origin/dev` and `progress.md`.
+    - no matching feature: do not expand scope; propose a new `feat-XXX` entry via PR to `dev` and wait for it.
 3. Switch to the feature's `branch` (see step 1). The feature's state files live **on that branch** under `feature-state/<feat-id>/` (`progress.md`, `session-handoff.md`).
 4. Read `progress.md` for last session's state, blockers, and "Notes for Next Session". If resuming, also read `session-handoff.md`.
 5. Run `./init.sh` (install, `make check`, build) before making changes. If it fails, record the failure (command and output) in `progress.md`. Then either fix it, when fixing the baseline is the request, or stop and report; do not build features on a red baseline. Reading and review sessions skip `init.sh`.
-6. One feature at a time **per owner**. Stay within the active feature's scope; new work requires a new entry in `feature_list.json` via PR to `main`, not in-flight expansion.
+6. One feature at a time **per owner**. Stay within the active feature's scope; new work requires a new entry in `feature_list.json` via PR to `dev`, not in-flight expansion.
 
 ## Team Coordination
 
 The harness supports multiple parallel workers (humans and/or agents) under these rules:
 
-- **`feature_list.json` is canonical on `main`.** It is the single source of truth for who is working on what. A feature branch inherits a copy that may be stale: read the registry from `origin/main`, never from the branch. Status changes are separate PRs from short-lived coordination branches (not the feature branch), and the feature branch never edits the file.
+- **`feature_list.json` is canonical on `dev`.** It is the single source of truth for who is working on what. A feature branch inherits a copy that may be stale: read the registry from `origin/dev`, never from the branch. Status changes are separate PRs from short-lived coordination branches (not the feature branch), and the feature branch never edits the file.
 - **Each feature has exactly one `owner` and one `branch`.** Two people cannot share an `in_progress` row. If you want to help on someone else's feature, you contribute via PR to their branch, not by editing their `feature-state/<feat-id>/progress.md`.
-- **State files live on the feature branch under a per-feature path: `feature-state/<feat-id>/progress.md` and `feature-state/<feat-id>/session-handoff.md`.** They are per-feature working files, not global state; create them on the branch when you start. Never use root-level `progress.md` / `session-handoff.md`: after a merge they would reach `main`, other features would inherit them, and one feature's cleanup would delete another's state. A conflict inside one `feature-state/<feat-id>/` directory means two owners of the same feature: fix the ownership, not the conflict.
-- **They do not stay on `main`.** Reviewers read them on the branch before the merge. They may sit on `main` briefly between the implementation merge and the "Mark feat-XXX done" PR, which deletes only that feature's `feature-state/<feat-id>/` directory and keeps the evidence in the `evidence` field of `feature_list.json`.
-- **Status transitions are visible.** Flip `not-started` → `in_progress` → `review` → `done` via PRs that update `feature_list.json` on `main`. `blocked` is allowed; record the blocker in `progress.md` on the branch. A feature that will not be built is set to `cancelled` (with the reason in `evidence`) instead of being deleted, so references to its id stay valid.
+- **State files live on the feature branch under a per-feature path: `feature-state/<feat-id>/progress.md` and `feature-state/<feat-id>/session-handoff.md`.** They are per-feature working files, not global state; create them on the branch when you start. Never use root-level `progress.md` / `session-handoff.md`: after a merge they would reach `dev`, other features would inherit them, and one feature's cleanup would delete another's state. A conflict inside one `feature-state/<feat-id>/` directory means two owners of the same feature: fix the ownership, not the conflict.
+- **They do not stay on `dev`.** Reviewers read them on the branch before the merge. They may sit on `dev` briefly between the implementation merge and the "Mark feat-XXX done" PR, which deletes only that feature's `feature-state/<feat-id>/` directory and keeps the evidence in the `evidence` field of `feature_list.json`.
+- **Status transitions are visible.** Flip `not-started` → `in_progress` → `review` → `done` via PRs that update `feature_list.json` on `dev`. `blocked` is allowed; record the blocker in `progress.md` on the branch. A feature that will not be built is set to `cancelled` (with the reason in `evidence`) instead of being deleted, so references to its id stay valid.
 - **Definition of Done still applies per feature** (see below). Reviewers check the feature branch's `progress.md` for the evidence block before approving the merge.
 - **Dependencies are enforced.** Do not start a feature whose `dependencies` are not yet `done`. If you need to start early, split the dependency into a smaller `feat-XXX` and complete that first.
 
+## Branches and CI
+
+- **`dev` is the integration branch.** Feature branches start from `origin/dev`, and their PRs, the registry PRs and the "Mark feat-XXX done" PRs target `dev` (`gh pr create --base dev`). Merge into `dev` with a merge commit.
+- **No GitHub Actions on the way to `dev`.** The workflows run only on PRs to `main` and pushes to `main`. A PR to `dev` is merged on local evidence alone: the Definition of Done checks run locally, and their output is recorded in `progress.md`. A PR to `dev` with no evidence block is not merged.
+- **`main` only receives releases from `dev`.** A release is a PR `dev` → `main` that runs the full CI (`quality` and `e2e` are required, plus `pg-tests`, `redis-tests`, `e2e-extra` and `docs` by path). It is merged with a merge commit only when every check is green. A failure is fixed by a feature or fix branch into `dev`, never by a commit on `main`. After the release merge, `dev` is brought level with `main` (`git switch dev && git merge --ff-only origin/main && git push`).
+- **A PR merged into `main` directly** (Dependabot security and Actions updates target the default branch) is merged back into `dev` right after: `git switch dev && git merge origin/main && git push`.
+
 ## Definition of Done
 
-Lifecycle: checks and evidence → set `review` → review → merge the implementation PR → a separate "Mark feat-XXX done" PR (status `done`, files removed, permanent evidence). A feature is ready for `review` when all of the following are recorded in `feature-state/<feat-id>/progress.md` under **Evidence of Completion**.
+Lifecycle: local checks and evidence → set `review` → review → merge the implementation PR into `dev` → a separate "Mark feat-XXX done" PR (status `done`, files removed, permanent evidence). A feature is ready for `review` when all of the following are recorded in `feature-state/<feat-id>/progress.md` under **Evidence of Completion**.
 
 - `make check` clean (build `shared`, Makefile and compose checks, `format:check`, `typecheck`, `lint`, bundle graph, `test`)
 - By scope of the change: `pnpm --filter frontend test:e2e` for UI; `make test-e2e-landing` for the landing; `make test-pg` / `make test-redis` for backend DB or Redis code; `pnpm docs:build && pnpm docs:verify` for documentation
-- The PG and Redis suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`, so a running service or a green `pnpm test` proves nothing. Evidence must be the test output with the executed and skipped counts, or a link to a successful CI job (`test-pg` in `pg-tests.yml`, `test-redis` in `redis-tests.yml`)
+- The PG and Redis suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`, so a running service or a green `pnpm test` proves nothing. Evidence must be the local test output with the executed and skipped counts: CI does not run on PRs to `dev`, so a feature has no CI job to link
 - Manual verification of the golden path documented
 
-**Closing the feature.** After review and the merge of the implementation PR, a separate "Mark feat-XXX done" PR flips the entry in `feature_list.json` to `done`, puts the permanent evidence (a CI run or commit link, test output) in `evidence`, and deletes `feature-state/<feat-id>/`.
+**Closing the feature.** After review and the merge of the implementation PR, a separate "Mark feat-XXX done" PR flips the entry in `feature_list.json` to `done`, puts the permanent evidence (the merge commit on `dev` and the local test output) in `evidence`, and deletes `feature-state/<feat-id>/`.
 
 ## Documentation
 
 `docs/` is internal (plans, requirements, ADRs, security reviews, presentations) and is not published or copied into the Docker image. `documentation/` is the public VitePress site.
 
-The VitePress site in `documentation/` is published to GitHub Pages (https://blazheiko.github.io/vibe-template/) from `main` by `.github/workflows/docs.yml`. Other workflows in `.github/workflows/`: `ci.yml` (quality, e2e, build), `e2e-extra.yml` (the security, CSP and stale-build Playwright suites on frontend PRs, nightly and on dispatch; not a required check), `pg-tests.yml`, `redis-tests.yml`, `audit.yml`.
+The VitePress site in `documentation/` is published to GitHub Pages (https://blazheiko.github.io/vibe-template/) from `main` by `.github/workflows/docs.yml`. Other workflows in `.github/workflows/`: `ci.yml` (quality, e2e, build), `e2e-extra.yml` (the security, CSP and stale-build Playwright suites on frontend PRs to `main`, nightly and on dispatch; not a required check), `pg-tests.yml`, `redis-tests.yml`, `audit.yml`. Pull-request triggers are limited to `main` (see "Branches and CI").
 
 - A change to public backend behaviour (a route, an env variable, a middleware, a migration or the DB schema) must update the matching page in `documentation/backend/` in the same PR.
 - The site is bilingual: Ukrainian is the root locale (`documentation/<path>.md`), English lives in `documentation/en/<path>.md` with the same file layout. Change both in the same PR; internal links in `en/` pages carry the `/en` prefix. `docs:verify` fails when a page has no twin.
@@ -63,7 +70,7 @@ Shared agent skills live in `.claude/skills/<name>/SKILL.md` and are versioned w
 
 ### Issue tracker
 
-Work is tracked in `feature_list.json` on `main` and the plans in `docs/plan/`, not GitHub Issues. See `docs/agents/issue-tracker.md`.
+Work is tracked in `feature_list.json` on `dev` and the plans in `docs/plan/`, not GitHub Issues. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 

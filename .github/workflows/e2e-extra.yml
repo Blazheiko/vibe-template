@@ -6,7 +6,9 @@ name: E2E extra
 # Runs on PRs that touch what they check, nightly and by hand. Not a required check: the
 # paths filter would leave it pending on other PRs.
 on:
+    # PRs to dev run no CI (AGENTS.md, "Branches and CI").
     pull_request:
+        branches: [main]
         paths:
             - 'packages/frontend/**'
             - 'packages/shared/**'

@@ -5,7 +5,9 @@ name: Redis tests
 # Without REDIS_TEST_URL they skip, so this job is what actually exercises the
 # Lua scripts and CLIENT PAUSE scenarios.
 on:
+  # PRs to dev run no CI (AGENTS.md, "Branches and CI").
   pull_request:
+    branches: [main]
     paths: &redis_paths
       - "packages/backend/src/**"
       - "packages/backend/package.json"

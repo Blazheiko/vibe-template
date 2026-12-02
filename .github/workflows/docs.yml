@@ -3,7 +3,9 @@ name: Docs
 # Keep `docs_paths` in sync with every `<!--@include-->` source: `pnpm docs:verify` fails
 # when an include points outside this list (task list T3.3).
 on:
+  # PRs to dev run no CI (AGENTS.md, "Branches and CI").
   pull_request:
+    branches: [main]
     paths: &docs_paths
       - "documentation/**"
       - "packages/backend/README.md"
