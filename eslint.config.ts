@@ -40,6 +40,13 @@ const NODE_BUILTIN_IMPORT_PATHS = builtinModules
         message: `Import Node built-ins with the node: prefix: 'node:${name}'.`,
     }))
 
+// feat-322: test-support is left out of the build (tsconfig.build.json), so production backend
+// code cannot import it.
+const TEST_SUPPORT_IMPORT_PATTERN = {
+    regex: '(^|/)test-support(/|$)',
+    message: 'test-support is for tests only and is not part of the build (feat-322).',
+}
+
 // packages/frontend, packages/api-playground and packages/landing have their own eslint.config.ts: ESLint 10
 // lints each file with the nearest config, so blocks for those packages do not belong here.
 export default tseslint.config(
@@ -61,10 +68,6 @@ export default tseslint.config(
             '**/generated/**',
             'documentation/.vitepress/cache/**',
             'eslint.config.ts',
-            'packages/backend/vitest.config.ts',
-            'packages/backend/vitest.redis.config.ts',
-            'packages/backend/vitest.pg.config.ts',
-            'packages/backend/drizzle.config.ts',
             // typed fixtures of the tests of the local rules (their own tsconfig)
             'scripts/eslint-rules/fixtures/**',
             // the type declaration of a local rule for the frontend's eslint.config.ts
@@ -172,11 +175,18 @@ export default tseslint.config(
         },
     },
     {
-        files: ['eslint.config.ts', 'packages/backend/vitest.config.ts'],
+        // feat-322: the backend's tool configs are typed by their own tsconfig (part of the
+        // backend `typecheck`), which the project service does not find from the package root.
+        files: [
+            'packages/backend/drizzle.config.ts',
+            'packages/backend/vitest.config.ts',
+            'packages/backend/vitest.pg.config.ts',
+            'packages/backend/vitest.redis.config.ts',
+        ],
         languageOptions: {
             parserOptions: {
-                projectService: true,
-                allowDefaultProject: true,
+                projectService: false,
+                project: './packages/backend/tsconfig.tools.json',
                 tsconfigRootDir: import.meta.dirname,
             },
         },
@@ -202,22 +212,6 @@ export default tseslint.config(
             '@typescript-eslint/no-dynamic-delete': 'off',
         },
     },
-    {
-        files: ['packages/backend/src/app/controllers/types/index.d.ts'],
-        rules: {
-            '@typescript-eslint/consistent-type-imports': 'off',
-            '@typescript-eslint/no-explicit-any': 'off',
-        },
-    },
-    {
-        files: ['packages/backend/drizzle.config.ts'],
-        languageOptions: {
-            parserOptions: {
-                projectService: true,
-                allowDefaultProject: true,
-            },
-        },
-    },
     // no-restricted-imports: a later block that sets the rule for the same file replaces its
     // options, it does not add to them. So every block below repeats the lists that apply to its
     // files (feat-275), and a new restriction goes into each block that covers the file.
@@ -233,7 +227,10 @@ export default tseslint.config(
         rules: {
             'no-restricted-imports': [
                 'error',
-                { paths: [...ROUTE_CONTRACT_IMPORT_PATHS, ...NODE_BUILTIN_IMPORT_PATHS] },
+                {
+                    paths: [...ROUTE_CONTRACT_IMPORT_PATHS, ...NODE_BUILTIN_IMPORT_PATHS],
+                    patterns: [TEST_SUPPORT_IMPORT_PATTERN],
+                },
             ],
         },
     },
@@ -244,7 +241,10 @@ export default tseslint.config(
             'packages/backend/src/app/routing/define-ws-route.ts',
         ],
         rules: {
-            'no-restricted-imports': ['error', { paths: NODE_BUILTIN_IMPORT_PATHS }],
+            'no-restricted-imports': [
+                'error',
+                { paths: NODE_BUILTIN_IMPORT_PATHS, patterns: [TEST_SUPPORT_IMPORT_PATTERN] },
+            ],
         },
     },
     {
@@ -267,6 +267,7 @@ export default tseslint.config(
                         },
                     ],
                     patterns: [
+                        TEST_SUPPORT_IMPORT_PATTERN,
                         {
                             regex: '^\\.\\./',
                             message: 'Inside vendor import through #vendor/* instead of ../.',

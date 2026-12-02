@@ -219,6 +219,21 @@ export default defineConfigWithVueTs(
     pluginVue.configs['flat/essential'],
     vueTsConfigs.strictTypeChecked,
     vueTsConfigs.stylisticTypeChecked,
+    {
+        // feat-322: the same type-import and exhaustiveness rules as the root eslint.config.ts.
+        files: ['**/*.{ts,mts,tsx,vue}'],
+        rules: {
+            '@typescript-eslint/switch-exhaustiveness-check': 'error',
+            '@typescript-eslint/consistent-type-imports': [
+                'error',
+                { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+            ],
+            '@typescript-eslint/consistent-type-exports': [
+                'error',
+                { fixMixedExportsWithInlineTypeSpecifier: true },
+            ],
+        },
+    },
 
     {
         // Tests: no-op mocks and assertions on fixtures the test has just created.
@@ -231,7 +246,7 @@ export default defineConfigWithVueTs(
 
     {
         ...pluginVitest.configs.recommended,
-        files: ['src/**/__tests__/*'],
+        files: ['src/**/__tests__/**'],
     },
 
     {

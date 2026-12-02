@@ -146,7 +146,7 @@ const getServerStatusColor = () => {
             return 'text-green-600 dark:text-green-400'
         case 'offline':
             return 'text-red-600 dark:text-red-400'
-        default:
+        case null:
             return 'text-gray-600 dark:text-gray-400'
     }
 }
@@ -159,7 +159,7 @@ const getServerStatusText = () => {
             return 'Server is online'
         case 'offline':
             return 'Server is offline'
-        default:
+        case null:
             return 'Click to check'
     }
 }

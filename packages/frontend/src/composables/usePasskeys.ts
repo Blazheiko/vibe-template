@@ -4,13 +4,14 @@ import type {
     PublicKeyCredentialRequestOptionsJSON,
     RegistrationResponseJSON,
 } from '@simplewebauthn/browser'
+import type * as SimpleWebAuthn from '@simplewebauthn/browser'
 import type { AuthenticationResponse, RegistrationResponse } from 'shared/schemas'
 
 // feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р15): the browser side of a passkey ceremony. The
 // library is loaded only when a passkey is used (bundle graph, ADR 0005). The server's options go
 // to the library as they are, and its answer goes back to the server as it is.
 
-type Library = typeof import('@simplewebauthn/browser')
+type Library = typeof SimpleWebAuthn
 
 let library: Promise<Library> | null = null
 const load = (): Promise<Library> => (library ??= import('@simplewebauthn/browser'))

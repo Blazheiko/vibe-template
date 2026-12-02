@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as SharedContracts from 'shared/contracts'
 
 // feat-186: the transport calls main/init itself (the session refresh cannot go through callApi,
 // which waits for it), but the path and the method are the ones of `mainContracts.init`. Here
@@ -10,7 +11,7 @@ const TOKEN_U1_FRESH = 'd'.repeat(43)
 const MOVED = '/api/session/current'
 
 vi.mock('shared/contracts', async (importOriginal) => {
-    const original = await importOriginal<typeof import('shared/contracts')>()
+    const original = await importOriginal<typeof SharedContracts>()
     return {
         ...original,
         mainContracts: {

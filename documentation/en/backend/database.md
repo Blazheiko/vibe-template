@@ -68,7 +68,7 @@ const db = drizzle({
 
 **SQL logging.** Drizzle prints every query together with its parameters, that is, with the email, identifiers and everything else passed as a parameter. That is why it is disabled in a production-like environment ([`sql-logging.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/sql-logging.ts): `APP_IS_PRODUCTION=true` or `APP_ENV=prod`/`production`) and enabled in the rest.
 
-`drizzle-kit` has its own [`drizzle.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/drizzle.config.ts): it takes the connection from the same `resolveDatabaseConfig()` as the application, `schema: "./src/database/schema.ts"`, `out: "./src/drizzle/migrations"`, the journal table `drizzle.__drizzle_migrations`, `strict: true`.
+`drizzle-kit` has its own [`drizzle.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/drizzle.config.ts): it takes the connection from the same `resolveDatabaseConfig()` as the application, `schema: "./src/database/schema.ts"`, `out: "./src/drizzle/migrations"`, the journal table `drizzle.__drizzle_migrations`. drizzle-kit 1.0 has no `strict` option.
 
 ## Schema and relations
 

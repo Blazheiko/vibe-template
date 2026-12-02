@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import type { Permission } from 'shared/access'
 import 'vue-router'
 
 declare module '*.vue' {
@@ -24,7 +25,7 @@ declare module 'vue-router' {
         /** feat-240: the admin area, for a role with at least one admin permission. */
         requiresStaff?: boolean
         /** feat-240: the permission an admin page needs (views/admin/admin-pages.ts). */
-        permission?: import('shared/access').Permission
+        permission?: Permission
     }
 }
 

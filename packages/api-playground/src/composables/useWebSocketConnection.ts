@@ -383,7 +383,7 @@ const statusColor = computed(() => {
             return 'bg-yellow-500'
         case 'error':
             return 'bg-red-500'
-        default:
+        case 'disconnected':
             return 'bg-gray-400'
     }
 })
@@ -396,7 +396,7 @@ const statusTextColor = computed(() => {
             return 'text-yellow-600 dark:text-yellow-400'
         case 'error':
             return 'text-red-600 dark:text-red-400'
-        default:
+        case 'disconnected':
             return 'text-gray-600 dark:text-gray-400'
     }
 })
@@ -409,7 +409,7 @@ const statusText = computed(() => {
             return 'Connecting...'
         case 'error':
             return 'Error'
-        default:
+        case 'disconnected':
             return 'Disconnected'
     }
 })

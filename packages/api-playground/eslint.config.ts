@@ -41,6 +41,21 @@ export default defineConfigWithVueTs(
     vueTsConfigs.strictTypeChecked,
     vueTsConfigs.stylisticTypeChecked,
     {
+        // feat-322: the same type-import and exhaustiveness rules as the root eslint.config.ts.
+        files: ['**/*.{ts,mts,tsx,vue}'],
+        rules: {
+            '@typescript-eslint/switch-exhaustiveness-check': 'error',
+            '@typescript-eslint/consistent-type-imports': [
+                'error',
+                { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+            ],
+            '@typescript-eslint/consistent-type-exports': [
+                'error',
+                { fixMixedExportsWithInlineTypeSpecifier: true },
+            ],
+        },
+    },
+    {
         files: ['**/*.{ts,mts,tsx,vue}'],
         rules: {
             // Numbers in template literals format predictably.

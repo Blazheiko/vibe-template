@@ -3,6 +3,8 @@ import { unref } from 'vue'
 import type { Router } from 'vue-router'
 import { i18n } from '@/plugins/i18n'
 import { sentryConfig } from './sentry-config'
+import type * as SentrySdkModule from './sentry-sdk'
+import type * as SentryReplayModule from './sentry-replay'
 
 export interface SentryContext {
     route?: string
@@ -45,8 +47,8 @@ const SENSITIVE_KEY_RE = /password|token|secret|cookie|auth|api[_-]?key|bearer/i
 // feat-280: the SDK is a dynamic import, so a build or a page without Sentry never loads it.
 // While it loads, the calls of the app wait in a bounded buffer and are replayed after
 // `Sentry.init`; with Sentry off nothing is kept.
-type SentrySdk = typeof import('./sentry-sdk')
-type SentryReplay = typeof import('./sentry-replay')
+type SentrySdk = typeof SentrySdkModule
+type SentryReplay = typeof SentryReplayModule
 
 let Sentry: SentrySdk | null = null
 let initInFlight: Promise<void> | null = null
