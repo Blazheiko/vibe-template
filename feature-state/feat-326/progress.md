@@ -5,10 +5,8 @@ from `origin/dev` @ `72925731` (registry with feat-326 `in_progress`, #1022).
 
 ## State
 
-Rule, tests, config and ADR sentence written. **Not ready for review:** the backend lint with the
-rule enabled (the findings list) and the final `make check` have not completed. The host was out
-of memory (19 GB of 20 GB swap used by parallel worktrees): the baseline `eslint .` ran 77 min
-and was stopped, and the backend lint run was killed by the harness for low memory.
+Complete, ready for review. (The agent's own lint and `make check` runs were killed for low
+memory while six worktrees ran in parallel; the coordinator finished the findings and the gate.)
 
 ## What changed
 
@@ -42,13 +40,14 @@ ignored); ADR 0004 says so.
   `ℹ fail 0`.
 - Baseline `make check` before the config change: `format:check` and `typecheck` green; `lint`
   stopped after 77 min (memory pressure), so the rest of the baseline was not run.
-- `make check` after the last edit: **not run** (pending).
+- `make check` after the last edit (coordinator, 2026-12-02, merged with dev @ `67d82f91`):
+  exit 0. `verify-makefile: 55 targets OK`; lint 0 errors (3 pre-existing frontend warnings);
+  `check-bundle-graph: 844 modules`; backend `Test Files 275 passed (275)`, `Tests 4120 passed
+(4120)`; frontend `131 / 1862 passed`; landing `6 / 103`; api-playground `11 / 115`; shared
+  `164 / 0 fail`; documentation `26`; scripts (incl. the 22 rule tests) `tests 69, pass 69,
+fail 0`.
+- PG / Redis suites: not in scope (a lint rule; no runtime code changed).
 
 ## Notes for Next Session
 
-1. When the host has memory: `npx eslint packages/backend/src -f json -o lint.json` and list every
-   `local/no-floating-result` message (file:line). Fix ≤ ~5 non-behaviour-changing ones; otherwise
-   add `// eslint-disable-next-line local/no-floating-result -- feat-XXX (follow-up)` and ask the
-   coordinator for the follow-up feature number. Spec tests may also have findings (a test calling
-   a service for its side effect): decide whether to exclude `*.spec.ts` / `*.test.ts`.
-2. Full `make check`, record the tail with test counts here, then set `review`.
+- None: the next step is review and merge.
