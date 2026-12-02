@@ -111,6 +111,26 @@ describe('BUILD_TIMESTAMP of the service worker', () => {
         )
     })
 
+    // feat-325: a build-meta.json that is not a JSON object stops the build with the same clear
+    // message, not with a TypeError or a SyntaxError of the parser.
+    it.each(['null', '42', '{not json', '[]'])(
+        'a build-meta.json of %s stops the build with a clear message',
+        (raw) => {
+            const outDir = mkdtempSync(join(tmpdir(), 'build-meta-'))
+            writeFileSync(join(outDir, 'build-meta.json'), raw)
+            let thrown: unknown
+            try {
+                defined(workerBuildTimestamp({ outDir }), BUILD)
+            } catch (error) {
+                thrown = error
+            }
+            expect(thrown).toBeInstanceOf(Error)
+            expect(thrown).not.toBeInstanceOf(TypeError)
+            expect(thrown).not.toBeInstanceOf(SyntaxError)
+            expect((thrown as Error).message).toMatch(/no buildTimestamp.*build the app first/)
+        },
+    )
+
     it('a build refuses a mark that is no millisecond epoch', () => {
         const outDir = distWith({ buildTimestamp: '1764585600' })
         expect(() => defined(workerBuildTimestamp({ outDir }), BUILD)).toThrow(/milliseconds/)

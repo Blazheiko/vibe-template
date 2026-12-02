@@ -69,6 +69,24 @@ describe('verifyUpgradeToken', () => {
         },
     )
 
+    // feat-325: a token record that is not a JSON object is the same as one with invalid fields:
+    // a warning and no socket, not a TypeError logged as an error.
+    it.each([['null'], ['42'], ['"text"'], ['[]'], ['{not json']])(
+        'missing for a token record %s, with a warning and no session lookup',
+        async (raw) => {
+            redis.getdel.mockResolvedValueOnce(raw)
+            await expect(wsSessionAuth.verifyUpgradeToken('t')).resolves.toEqual({
+                kind: 'missing',
+            })
+            expect(logger.warn).toHaveBeenCalledWith(
+                expect.anything(),
+                'verifyUpgradeToken: invalid token data',
+            )
+            expect(logger.error).not.toHaveBeenCalled()
+            expect(redis.get).not.toHaveBeenCalled()
+        },
+    )
+
     it('ok when token and session match', async () => {
         redis.getdel.mockResolvedValueOnce(TOKEN_DATA)
         redis.get.mockResolvedValueOnce(SESSION_DATA)
@@ -185,8 +203,10 @@ describe('verifyUpgradeToken', () => {
         })
     })
 
+    // feat-325: a broken token record is no longer such an error (see the cases above).
     it('missing (logged) on other errors, as before', async () => {
-        redis.getdel.mockResolvedValueOnce('{not json')
+        redis.getdel.mockResolvedValueOnce(TOKEN_DATA)
+        redis.get.mockRejectedValueOnce(new Error('boom'))
         await expect(wsSessionAuth.verifyUpgradeToken('t')).resolves.toEqual({
             kind: 'missing',
         })

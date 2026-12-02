@@ -1,4 +1,5 @@
 import { pino, destination, multistream, stdSerializers } from 'pino'
+import { parseJson } from 'shared/utils'
 
 import { sentryService } from '#app/services/observability/sentry-service.js'
 import appConfig from '#config/app.js'
@@ -7,19 +8,26 @@ import { toSafeError, toSafeValue } from '#vendor/utils/errors/scrub-error.js'
 
 type BackendLogger = ReturnType<typeof pino>
 
-interface LogEntry {
-    level?: number
-    msg?: string
-    err?: unknown
-    error?: unknown
-    sentrySkip?: boolean
-    sentryCapture?: boolean
-    requestId?: string
-    // Pino serializes bigint before this transport sees the entry, so userId arrives as string|number.
-    userId?: string | number
-    route?: string
-    method?: string
-}
+// feat-325: a line of pino's output, parsed into `unknown`: every field is checked where it is
+// read. Pino serializes bigint before this transport sees the entry, so userId arrives as
+// string|number.
+type LogEntry = Readonly<
+    Partial<
+        Record<
+            | 'level'
+            | 'msg'
+            | 'err'
+            | 'error'
+            | 'sentrySkip'
+            | 'sentryCapture'
+            | 'requestId'
+            | 'userId'
+            | 'route'
+            | 'method',
+            unknown
+        >
+    >
+>
 
 interface SentryLogContext {
     requestId?: string
@@ -105,7 +113,12 @@ const sentryStream = {
         }
 
         try {
-            const entry = JSON.parse(line) as LogEntry
+            const parsed = parseJson(line)
+            // A line that is not a JSON object (feat-325) carries nothing to report.
+            if (typeof parsed !== 'object' || parsed === null) {
+                return true
+            }
+            const entry: LogEntry = parsed
             if (typeof entry.level !== 'number' || entry.level < ERROR_LEVEL) {
                 return true
             }

@@ -5,6 +5,7 @@ import globals from 'globals'
 import { builtinModules } from 'node:module'
 
 import noBrandCast from './scripts/eslint-rules/no-brand-cast.mjs'
+import noJsonParseCast from './scripts/eslint-rules/no-json-parse-cast.mjs'
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
 // contract (`defineRoute` of app/routes/contract-schemas). The schema-only helper is for the
@@ -123,6 +124,15 @@ export default tseslint.config(
         ],
         plugins: { local: { rules: { 'no-brand-cast': noBrandCast } } },
         rules: { 'local/no-brand-cast': 'error' },
+    },
+    {
+        // feat-325: external JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
+        // never cast: `JSON.parse(raw) as T` is banned outside tests. Its own rule, not an entry of
+        // no-restricted-syntax, so a block that sets that rule cannot drop it (see the rule).
+        files: ['**/*.{ts,mts,cts,tsx}'],
+        ignores: ['**/*.spec.ts', '**/*.test.ts', 'packages/backend/src/test-support/**'],
+        plugins: { 'json-boundary': { rules: { 'no-parse-cast': noJsonParseCast } } },
+        rules: { 'json-boundary/no-parse-cast': 'error' },
     },
     {
         // Plain JS (tests of `shared`, scripts, tool configs): the recommended rules, no type

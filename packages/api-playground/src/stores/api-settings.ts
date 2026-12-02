@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { parseJson } from 'shared/utils'
 
 const FALLBACK_BASE_URL = ''
 const BASE_URL = import.meta.env.VITE_API_BASE_URL?.trim() || FALLBACK_BASE_URL
@@ -10,6 +11,20 @@ export interface ApiSettings {
     globalHeaders: Record<string, string>
     enableGlobalHeaders: boolean
 }
+
+/** A stored JSON object, or `undefined` for no entry, broken JSON or another JSON value (feat-325). */
+const readObject = (raw: string | null): object | undefined => {
+    const parsed = raw === null ? undefined : parseJson(raw)
+    return typeof parsed === 'object' && parsed !== null ? parsed : undefined
+}
+
+/** The string-valued fields of `record` (the header values). */
+const stringEntries = (record: object): Record<string, string> =>
+    Object.fromEntries(
+        Object.entries(record).filter(
+            (entry): entry is [string, string] => typeof entry[1] === 'string',
+        ),
+    )
 
 export const useApiSettingsStore = defineStore('api-settings', () => {
     const envBaseUrl = BASE_URL
@@ -109,16 +124,26 @@ export const useApiSettingsStore = defineStore('api-settings', () => {
 
     const loadFromLocalStorage = () => {
         try {
-            const saved = localStorage.getItem(SETTINGS_KEY)
-            if (saved) {
-                // localStorage may hold settings from an older version.
-                const settingsData = JSON.parse(saved) as Partial<ApiSettings>
+            // feat-325: an entry that is not a JSON object (broken, `null`, `42`) is no entry,
+            // and every field is checked before use: storage is written by older versions too.
+            const settingsData = readObject(localStorage.getItem(SETTINGS_KEY))
+            if (settingsData !== undefined) {
                 // VITE_API_BASE_URL of this build wins over a value saved earlier: the saved
                 // one is usually a copy of an older env and would pin the playground to it.
-                const savedBaseUrl = settingsData.baseUrl?.trim()
+                const savedBaseUrl =
+                    'baseUrl' in settingsData && typeof settingsData.baseUrl === 'string'
+                        ? settingsData.baseUrl.trim()
+                        : ''
                 persistedBaseUrl.value = BASE_URL || savedBaseUrl || FALLBACK_BASE_URL
-                pathPrefix.value = settingsData.pathPrefix || ''
-                enableGlobalHeaders.value = settingsData.enableGlobalHeaders ?? true
+                pathPrefix.value =
+                    'pathPrefix' in settingsData && typeof settingsData.pathPrefix === 'string'
+                        ? settingsData.pathPrefix
+                        : ''
+                enableGlobalHeaders.value =
+                    'enableGlobalHeaders' in settingsData &&
+                    typeof settingsData.enableGlobalHeaders === 'boolean'
+                        ? settingsData.enableGlobalHeaders
+                        : true
                 // An older version stored the header values here too: forget them and rewrite
                 // the entry without them.
                 if ('globalHeaders' in settingsData) {
@@ -132,12 +157,11 @@ export const useApiSettingsStore = defineStore('api-settings', () => {
                     )
                 }
             }
-            const session = sessionStorage.getItem(SETTINGS_KEY)
-            if (session) {
-                const sessionData = JSON.parse(session) as {
-                    globalHeaders?: Record<string, string>
-                }
-                globalHeaders.value = sessionData.globalHeaders ?? {}
+            const sessionData = readObject(sessionStorage.getItem(SETTINGS_KEY))
+            if (sessionData !== undefined) {
+                const saved = 'globalHeaders' in sessionData ? sessionData.globalHeaders : undefined
+                globalHeaders.value =
+                    typeof saved === 'object' && saved !== null ? stringEntries(saved) : {}
             }
         } catch (error) {
             console.error('Error loading API settings:', error)
