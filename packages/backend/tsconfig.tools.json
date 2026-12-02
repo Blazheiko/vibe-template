@@ -1,0 +1,14 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "noEmit": true,
+        "allowImportingTsExtensions": true,
+        "types": ["node"]
+    },
+    "include": [
+        "drizzle.config.ts",
+        "vitest.config.ts",
+        "vitest.pg.config.ts",
+        "vitest.redis.config.ts"
+    ]
+}

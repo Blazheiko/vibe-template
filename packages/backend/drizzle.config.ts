@@ -22,5 +22,4 @@ export default defineConfig({
         schema: 'drizzle',
     },
     verbose: true,
-    strict: true,
 })
