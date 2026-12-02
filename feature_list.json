@@ -3135,8 +3135,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-313-ts-baseline-flags",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #994 (merge 81aea966), registry #993. CI on 3f2bba0c green: quality, e2e, e2e-live, test-pg, test-redis, security, csp, stale-build. tsconfig.base.json gains noImplicitOverride, noFallthroughCasesInSwitch, noUncheckedSideEffectImports, allowUnreachableCode: false, allowUnusedLabels: false (only diagnostics: 8 missing override on readonly name in HttpError subclasses); landing app and node configs get noUncheckedIndexedAccess, noImplicitReturns, noFallthroughCasesInSwitch, noUnusedLocals, noUnusedParameters (one fix in build/verify-dist.ts); reportUnusedDisableDirectives: 'error' in the root, frontend, landing and api-playground ESLint configs (no unused directive found). The analysis claim that catalog.ts disables a non-existent rule was wrong (the rule exists and fires); corrected in docs/typescript-analysis-2026-12-01.md. Local: make check green (backend 4001, frontend 1859, landing 103, api-playground 115 tests)."
         },
         {
             "id": "feat-314",
@@ -3145,8 +3145,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-314-contract-registry",
             "dependencies": [],
-            "status": "not-started",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #996 (merge fff8cfc8), status #995. CI on 853f57a8 green: quality, e2e, e2e-live, build, test-pg, test-redis, security, csp, stale-build. contract-registry.ts: Same stays structural (mutual assignability) and is false when either side is any (IsAny), so a schema or a contract that lost its type no longer passes; AssertEqual rejected (identity comparison refuses intersection vs flat object and readonly vs mutable, pinned by positive checks). defineRoute refuses a WS contract (ContractMismatch at compile time; 'Route contract <key> is a WS contract: declare it with defineWsRoute' at start). WS handler wrapped in NoInfer for parity (a mutation check showed it changes no outcome: the handler is in non-inferable positions). define-route.spec.ts: negative compile checks for any in body/response schemas and contracts, a WS contract in defineRoute, a wrong WS reply and a WS handler for another payload; red first (4 unused @ts-expect-error + the runtime test). documentation/backend/routing.md (uk, en). Local: make check green (backend 4002, frontend 1859, landing 103, api-playground 115); docs:build + docs:verify passed."
         },
         {
             "id": "feat-315",
@@ -3155,7 +3155,7 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-315-redis-record-decoders",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {

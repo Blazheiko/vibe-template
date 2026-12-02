@@ -70,6 +70,22 @@ describe('verifyUpgradeToken', () => {
         })
     })
 
+    // feat-315: the session record goes through the decoder the HTTP storage uses; a record of
+    // another shape opens no socket and costs no sessionToken lookup.
+    it.each([
+        ['data that is not an object', { data: 'x' }],
+        ['an auth state of another shape', { data: { userId: '1', auth: { v: 1, aal: 9 } } }],
+        ['a pending flag as text', { data: { userId: '1', pending: 'no' } }],
+        ['a numeric createdAt', { createdAt: Date.now() }],
+    ])('missing for a session record with %s', async (_, override) => {
+        redis.getdel.mockResolvedValueOnce(TOKEN_DATA)
+        redis.get.mockResolvedValueOnce(
+            JSON.stringify({ ...(JSON.parse(SESSION_DATA) as object), ...override }),
+        )
+        await expect(wsSessionAuth.verifyUpgradeToken('t')).resolves.toEqual({ kind: 'missing' })
+        expect(checkSessionToken).not.toHaveBeenCalled()
+    })
+
     // feat-119 (F1): the same absolute lifetime as an HTTP request (SESSION_MAX_AGE_DAYS = 30).
     it('missing for a session past its maximum age, and its record is deleted', async () => {
         const old = JSON.stringify({
