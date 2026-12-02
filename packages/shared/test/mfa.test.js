@@ -401,3 +401,54 @@ test('isProofAdmissible: the kept proof against the account as it is now', () =>
     assert.equal(admissible('recovery_code', TOTP), false)
     assert.equal(admissible('totp', TOTP, recovery(later(600))), false)
 })
+
+// feat-315: the shape check of a stored auth state (a session record or an MFA ticket plan read
+// from Redis). A record of another shape is treated as gone by its reader.
+test('isSessionAuthState accepts a stored state and refuses another shape', async () => {
+    const { isSessionAuthState } = await import('../dist/mfa/index.js')
+    const valid = {
+        v: 1,
+        amr: ['pwd', 'otp'],
+        aal: 2,
+        authenticatedAt: ago(60),
+        verified: { pwd: ago(60), otp: ago(30) },
+    }
+    assert.equal(isSessionAuthState(valid), true)
+    assert.equal(isSessionAuthState(LEGACY_SESSION_AUTH), true)
+    assert.equal(
+        isSessionAuthState({
+            ...valid,
+            recovery: {
+                startedAt: ago(60),
+                expiresAt: later(600),
+                replacementFactor: { kind: 'totp', id: '7', at: ago(10) },
+            },
+        }),
+        true,
+    )
+
+    for (const broken of [
+        null,
+        'auth',
+        [],
+        { ...valid, v: 2 },
+        { ...valid, aal: 3 },
+        { ...valid, amr: ['pwd', 'sms'] },
+        { ...valid, amr: 'pwd' },
+        { ...valid, authenticatedAt: 7 },
+        { ...valid, verified: { pwd: 7 } },
+        { ...valid, verified: { recovery: ago(1) } },
+        { ...valid, verified: null },
+        { ...valid, recovery: { startedAt: ago(60) } },
+        {
+            ...valid,
+            recovery: {
+                startedAt: ago(60),
+                expiresAt: later(1),
+                replacementFactor: { kind: 'sms', id: '1', at: ago(1) },
+            },
+        },
+    ]) {
+        assert.equal(isSessionAuthState(broken), false, JSON.stringify(broken))
+    }
+})

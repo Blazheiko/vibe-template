@@ -417,4 +417,26 @@ describe.skipIf(!hasRedis)('MFA ticket store: user ids on load', () => {
         await mfaTicketStore.create(id, { ...ticket(), plan: { ...plan, userId: 'abc' } }, 300)
         expect(await mfaTicketStore.read(id)).toBeNull()
     })
+
+    // feat-315: the whole shape is checked on load, the ids being one part of it.
+    it.each([
+        ['a plan without its device', { ...ticket(), plan: { ...plan, device: undefined } }],
+        ['an auth state of another shape', { ...ticket(), plan: { ...plan, auth: { v: 1 } } }],
+        ['an unknown state', { ...ticket(), state: 'closed' }],
+        ['a numeric binding', { ...ticket(), binding: 5 }],
+    ])('reads a ticket with %s as gone, and a reserve on it is invalid', async (_, record) => {
+        const id = newTicketId()
+        await mfaTicketStore.create(id, record as unknown as Ticket, 300)
+        expect(await mfaTicketStore.read(id)).toBeNull()
+        expect((await mfaTicketStore.reserve(id, 'browser-a', 'r', NOW, TTL_MS)).kind).toBe(
+            'invalid',
+        )
+    })
+
+    it('reads back a ticket with a plan after a Lua script rewrote it', async () => {
+        const id = newTicketId()
+        await mfaTicketStore.create(id, { ...ticket(), plan }, 300)
+        expect((await mfaTicketStore.reserve(id, 'browser-a', 'r', NOW, TTL_MS)).kind).toBe('ok')
+        expect((await mfaTicketStore.read(id))?.plan).toEqual(plan)
+    })
 })

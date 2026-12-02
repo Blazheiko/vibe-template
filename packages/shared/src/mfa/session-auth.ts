@@ -57,6 +57,53 @@ export const LEGACY_SESSION_AUTH: Readonly<SessionAuthState> = Object.freeze({
 export const sessionAuthOf = (auth: SessionAuthState | undefined | null): SessionAuthState =>
     auth ?? LEGACY_SESSION_AUTH
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isAuthMethodRef = (value: unknown): value is AuthMethodRef =>
+    (AUTH_METHOD_REFS as readonly unknown[]).includes(value)
+
+const isFactorKind = (value: unknown): value is FactorKind =>
+    value === 'totp' || value === 'webauthn'
+
+const isRecoveryState = (value: unknown): value is RecoveryState => {
+    if (!isPlainObject(value)) return false
+    if (typeof value['startedAt'] !== 'string' || typeof value['expiresAt'] !== 'string') {
+        return false
+    }
+    const factor = value['replacementFactor']
+    return (
+        factor === undefined ||
+        (isPlainObject(factor) &&
+            isFactorKind(factor['kind']) &&
+            typeof factor['id'] === 'string' &&
+            typeof factor['at'] === 'string')
+    )
+}
+
+/**
+ * feat-315: the shape of a stored auth state (a session record, the plan of an MFA ticket),
+ * checked when it is read back from Redis: a reader treats a record of another shape as gone.
+ * The times stay strings here; their readers parse them (`isFresh`, `isActiveRecovery`).
+ */
+export function isSessionAuthState(value: unknown): value is SessionAuthState {
+    if (!isPlainObject(value)) return false
+    const { v, amr, aal, authenticatedAt, verified, recovery } = value
+    return (
+        v === 1 &&
+        Array.isArray(amr) &&
+        amr.every(isAuthMethodRef) &&
+        (aal === 1 || aal === 2) &&
+        typeof authenticatedAt === 'string' &&
+        isPlainObject(verified) &&
+        Object.entries(verified).every(
+            ([method, at]) =>
+                isAuthMethodRef(method) && method !== 'recovery' && typeof at === 'string',
+        ) &&
+        (recovery === undefined || isRecoveryState(recovery))
+    )
+}
+
 const timeOf = (iso: string | undefined): UnixMs | null => {
     if (iso === undefined) return null
     const at = Date.parse(iso)

@@ -1,13 +1,14 @@
 import redis, { withRedis } from '#database/redis.js'
 import logger from '#logger'
 import { maskTokenForLogs } from '#vendor/utils/helpers/mask-sensitive.js'
-import type { SessionInfo, SessionData } from '#vendor/types/types.js'
+import type { SessionData } from '#vendor/types/types.js'
 import type { UpgradeTokenResult } from '#vendor/utils/network/ws-handlers.js'
 import { RedisUnavailableError } from '#vendor/utils/network/errors/redis-unavailable-error.js'
 import { checkSessionToken } from '#app/services/auth/session-token-check.js'
 import { parseUserId } from '#app/domain/ids.js'
 import { sessionTokenOf } from '#app/domain/secrets.js'
 import { isPastMaxAge } from '#vendor/utils/session/session-age.js'
+import { decodeSessionRecord } from '#vendor/utils/session/session-record.js'
 
 const MISSING: UpgradeTokenResult = { kind: 'missing' }
 
@@ -69,7 +70,15 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
             return MISSING
         }
 
-        const sessionInfo = JSON.parse(sessionData) as SessionInfo
+        // feat-315: the decoder of the HTTP session storage; a record of another shape is gone.
+        const sessionInfo = decodeSessionRecord(sessionData)
+        if (sessionInfo === null) {
+            logger.warn(
+                { sessionId, userToken: maskTokenForLogs(userToken) },
+                'verifyUpgradeToken: session record unreadable',
+            )
+            return MISSING
+        }
         // feat-119 (F1): the same lifetime as an HTTP request: a session past
         // SESSION_MAX_AGE_DAYS opens no WebSocket, and its record is deleted.
         if (isPastMaxAge(sessionInfo.createdAt)) {

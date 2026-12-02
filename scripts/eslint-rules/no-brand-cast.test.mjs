@@ -34,6 +34,12 @@ const header = [
     'type Row = { id: UserId; name: string }',
     'declare const x: bigint',
     'declare const row: unknown',
+    'declare const loose: any',
+    // feat-315: a value of a known type, cast to a type with a branded field: still allowed.
+    'declare const dbRow: { id: UserId; name: string; extra: number }',
+    'type Nested = { owner: { profile: { id: UserId } } }',
+    'type Tree = { id: UserId; children: Tree[] }',
+    'type Plain = { name: string; tags: string[]; self?: Plain }',
     // feat-271: containers declared here, not taken from the lib: the checker of the CI runner
     // does not load the default lib for this fixture (Array, Promise, Set, Map, Record resolve to
     // nothing there). A generic interface is the same type reference as Promise<X> or X[], an
@@ -52,13 +58,18 @@ tester.run('no-brand-cast', rule, {
         valid('const a = [1, 2] as const'),
         valid('const b = x as bigint'),
         valid("const c = 'a' as string"),
-        valid('const d = row as Row'),
-        valid('const e = row as unknown as Row'),
-        valid('const f = row as { id: UserId }'),
-        valid('const g = row as [Row]'),
-        valid('const h = row as Box<Row>'),
+        // A cast from a value of a known type looks at the cast type only (the header).
+        valid('const d = dbRow as Row'),
+        valid('const f = dbRow as { id: UserId }'),
+        valid('const g = [dbRow] as [Row]'),
+        // feat-315: from unknown / any, a type without a brand anywhere stays allowed.
         valid('const i = row as Dict<string>'),
         valid('function j<T extends string>(v: unknown): T {\n    return v as T\n}'),
+        valid('const l = row as Plain'),
+        valid('const m = loose as { name: string }'),
+        // A known value through `as unknown` is a type-system workaround, not unknown data.
+        valid('const n = dbRow as unknown as Row'),
+        valid('const o = (dbRow as unknown) as Row'),
     ],
     invalid: [
         invalid('const a = x as UserId'),
@@ -74,5 +85,19 @@ tester.run('no-brand-cast', rule, {
         invalid('const j = row as Dict<UserId>'),
         invalid('const k = row as Box<Dict<UserId>>'),
         invalid('function m<T extends UserId | null>(v: unknown): T {\n    return v as T\n}'),
+        // feat-315: a cast from unknown or any to a type with a brand in a field, at any depth:
+        // a parsed record (JSON.parse) gets its brands through a check, not through `as`.
+        invalid('const n = row as Row'),
+        invalid('const o = row as unknown as Row'),
+        invalid('const p = loose as Row'),
+        invalid('const p2 = loose as unknown as Row'),
+        invalid('const p3 = (row as object) as Row'),
+        invalid('const q = row as { id: UserId }'),
+        invalid('const r = row as [Row]'),
+        invalid('const s = row as Box<Row>'),
+        invalid('const t = row as Nested'),
+        invalid('const u = row as Tree'),
+        invalid('const v = row as { owner?: { id: UserId | null } }'),
+        invalid('function w<T extends Row>(v: unknown): T {\n    return v as T\n}'),
     ],
 })
