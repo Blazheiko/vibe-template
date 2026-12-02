@@ -1,8 +1,8 @@
 import type { Seconds } from 'shared/brand'
 import sessionConfig from '#config/session.js'
+import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-namespace.js'
 
-/** Storage namespace of anonymous sessions stored in Redis: `session:anon_session:<id>`. */
-export const ANON_SESSION_NAMESPACE = 'anon_session'
+export { ANON_SESSION_NAMESPACE }
 
 /**
  * Lifetime in seconds of a stored session, for its Redis record and its cookie alike:

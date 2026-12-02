@@ -14,11 +14,12 @@ import {
     setWithTtlSeconds,
 } from '#vendor/utils/redis/redis-ttl.js'
 import { isPastMaxAge } from '#vendor/utils/session/session-age.js'
-import { decodeSessionRecord } from '#vendor/utils/session/session-record.js'
+import { decodeSessionRecord, decodeSessionRecordAt } from '#vendor/utils/session/session-record.js'
 import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-ttl.js'
 import {
     createIndexedSession,
     destroyIndexedSession,
+    destroyRecordIfUnchanged,
     findIndexedSession,
     indexKey,
     listSessionPage,
@@ -147,8 +148,21 @@ export const readStoredSession = async (
     const key = sanitizeRedisKey(`session:${userToken}:${sessionId}`)
     const json = await withRedis(() => redis.get(key))
     if (json === null) return null
-    return decodeSessionRecord(json)
+    return decodeSessionRecordAt(json, { sessionId, userToken })
 }
+
+/**
+ * feat-320: deletes a record a reader refused only while it still holds that value (one Lua
+ * compare-and-delete), so a record written meanwhile stays; with its index member when the
+ * public id is known. Answers whether it deleted.
+ */
+export const destroySessionIfUnchanged = async (
+    sessionId: string,
+    userToken: string,
+    refused: string,
+    publicId?: string,
+): Promise<boolean> =>
+    await destroyRecordIfUnchanged({ sessionId, userToken }, refused, publicId, sanitizeRedisKey)
 
 export const saveSession = async (sessionInfo: SessionInfo): Promise<void> => {
     // Authenticated sessions use the user's nanoid token; anonymous sessions use shared prefix
@@ -174,13 +188,14 @@ export const getSession = async (
 
     if (sessionJson === null) return null
 
-    const session = decodeSessionRecord(sessionJson)
+    const session = decodeSessionRecordAt(sessionJson, { sessionId, userToken })
     if (session === null) {
         // feat-318: an unreadable record is gone for every reader and deleted, as a record past
         // its age is below (an unparseable createdAt was deleted by that check before feat-315).
         // Its device is unknown, so the index member is left to the list's dead-member cleanup.
+        // feat-320: only while the key still holds it, so a record written meanwhile stays.
         try {
-            await destroySession(sessionId, userToken)
+            await destroySessionIfUnchanged(sessionId, userToken, sessionJson)
         } catch (err: unknown) {
             logger.warn({ err }, 'Could not delete an unreadable session record')
         }
@@ -191,7 +206,12 @@ export const getSession = async (
     if (isPastMaxAge(session.createdAt)) {
         // Memory cleanup: the record is refused either way, so a failed delete is only logged.
         try {
-            await destroySession(sessionId, userToken, session.data.device?.publicId)
+            await destroySessionIfUnchanged(
+                sessionId,
+                userToken,
+                sessionJson,
+                session.data.device?.publicId,
+            )
         } catch (err: unknown) {
             logger.warn({ err }, 'Could not delete a session past its maximum age')
         }
@@ -248,7 +268,7 @@ const writeSessionUpdate = async (
         const currentJson = await withRedis(() => redis.get(redisKey))
         if (currentJson === null) return null
 
-        const session = decodeSessionRecord(currentJson)
+        const session = decodeSessionRecordAt(currentJson, { sessionId, userToken })
         if (session === null) return null
 
         const updatedSession: SessionInfo = {
@@ -304,7 +324,7 @@ export const consumeSessionData = async (
         const currentJson = await withRedis(() => redis.get(redisKey))
         if (currentJson === null) return { kind: 'gone' }
 
-        const session = decodeSessionRecord(currentJson)
+        const session = decodeSessionRecordAt(currentJson, { sessionId, userToken })
         if (session === null) return { kind: 'gone' }
         const holdsExpected = Object.entries(expected).every(
             ([key, value]) => session.data[key] === value,

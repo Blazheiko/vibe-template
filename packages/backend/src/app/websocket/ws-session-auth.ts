@@ -8,7 +8,8 @@ import { checkSessionToken } from '#app/services/auth/session-token-check.js'
 import { parseUserId } from '#app/domain/ids.js'
 import { sessionTokenOf } from '#app/domain/secrets.js'
 import { isPastMaxAge } from '#vendor/utils/session/session-age.js'
-import { decodeSessionRecord } from '#vendor/utils/session/session-record.js'
+import { decodeSessionRecordAt } from '#vendor/utils/session/session-record.js'
+import { destroySessionIfUnchanged } from '#vendor/utils/session/redis-session-storage.js'
 
 const MISSING: UpgradeTokenResult = { kind: 'missing' }
 
@@ -71,11 +72,12 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
         }
 
         // feat-315: the decoder of the HTTP session storage; a record of another shape is gone
-        // (the decoder logs it) and, as there (feat-318), deleted.
-        const sessionInfo = decodeSessionRecord(sessionData)
+        // (the decoder logs it) and, as there (feat-318), deleted. feat-320: so is a record of
+        // another session or token under this key, and only while the key still holds it.
+        const sessionInfo = decodeSessionRecordAt(sessionData, { sessionId, userToken })
         if (sessionInfo === null) {
             try {
-                await withRedis(() => redis.del(sessionKey))
+                await destroySessionIfUnchanged(sessionId, userToken, sessionData)
             } catch (err: unknown) {
                 logger.warn({ err }, 'verifyUpgradeToken: could not delete an unreadable session')
             }
@@ -89,7 +91,12 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
                 'verifyUpgradeToken: session past its maximum age',
             )
             try {
-                await withRedis(() => redis.del(sessionKey))
+                await destroySessionIfUnchanged(
+                    sessionId,
+                    userToken,
+                    sessionData,
+                    sessionInfo.data.device?.publicId,
+                )
             } catch (err: unknown) {
                 logger.warn({ err }, 'verifyUpgradeToken: could not delete an expired session')
             }

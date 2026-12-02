@@ -342,6 +342,17 @@ describe('a stored record of another shape', () => {
             'an auth state of another shape',
             JSON.stringify({ ...VALID, data: { ...VALID.data, auth: { v: 1, aal: 5 } } }),
         ],
+        // feat-320: a record belongs to its key (session:<userToken>:<id>); every writer keys it
+        // by its own id and token, so another one under the key is refused as unreadable.
+        ['the record of another session', JSON.stringify({ ...VALID, id: 's2' })],
+        [
+            'a record of another user token',
+            JSON.stringify({ ...VALID, data: { ...VALID.data, userToken: 'f'.repeat(32) } }),
+        ],
+        [
+            'an anonymous record under a signed-in key',
+            JSON.stringify({ ...VALID, data: { ...VALID.data, userToken: undefined } }),
+        ],
     ]
 
     it('getSession hands a valid record over as it is', async () => {
@@ -363,6 +374,45 @@ describe('a stored record of another shape', () => {
             expect(JSON.stringify(redis.eval.mock.calls)).toContain(`session:${USER_TOKEN}:s1`)
         },
     )
+
+    // feat-320: the delete is a compare-and-delete of the very value refused, so a record written
+    // between the read and the delete stays; the index is left to the list's dead-member cleanup.
+    it('getSession deletes an unreadable record only while it still holds the refused value', async () => {
+        const raw = JSON.stringify({ ...VALID, id: 's2' })
+        redis.getex.mockResolvedValue(raw)
+        redis.eval.mockResolvedValue(1)
+        await storage.getSession('s1', USER_TOKEN)
+        expect(redis.del).not.toHaveBeenCalled()
+        const [script, keyCount, ...rest] = redis.eval.mock.calls[0] as unknown[]
+        expect(String(script)).toContain("redis.call('GET', KEYS[1]) ~= ARGV[1]")
+        expect(keyCount).toBe(3)
+        expect(rest).toEqual([
+            `session:${USER_TOKEN}:s1`,
+            `session_index:${USER_TOKEN}`,
+            `session_meta:${USER_TOKEN}`,
+            raw,
+            '',
+        ])
+    })
+
+    it('getSession deletes a record past its maximum age only while it is unchanged, with its member', async () => {
+        const raw = JSON.stringify({ ...VALID, createdAt: '2000-01-01T00:00:00.000Z' })
+        redis.getex.mockResolvedValue(raw)
+        redis.eval.mockResolvedValue(1)
+        await expect(storage.getSession('s1', USER_TOKEN)).resolves.toBeNull()
+        const [script, , ...rest] = redis.eval.mock.calls[0] as unknown[]
+        expect(String(script)).toContain("redis.call('GET', KEYS[1]) ~= ARGV[1]")
+        expect(rest.slice(-2)).toEqual([raw, 'p1'])
+    })
+
+    it('an anonymous record is deleted by the same compare-and-delete, without index keys', async () => {
+        redis.getex.mockResolvedValue('{"id":')
+        redis.eval.mockResolvedValue(1)
+        await storage.getSession('s1', 'anon_session')
+        const [, keyCount, ...rest] = redis.eval.mock.calls[0] as unknown[]
+        expect(keyCount).toBe(1)
+        expect(rest).toEqual(['session:anon_session:s1', '{"id":', ''])
+    })
 
     it('getSession still answers null when deleting an unreadable record fails', async () => {
         redis.getex.mockResolvedValue('{"id":')

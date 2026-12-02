@@ -16,6 +16,7 @@ const redis = vi.hoisted(() => ({
     expire: vi.fn(),
     del: vi.fn(),
     set: vi.fn(),
+    eval: vi.fn(),
 }))
 const withRedis = vi.hoisted(() => vi.fn(async <T>(op: () => Promise<T>): Promise<T> => op()))
 vi.mock('#database/redis.js', () => ({ default: redis, withRedis }))
@@ -30,9 +31,18 @@ const TOKEN_DATA = JSON.stringify({ sessionId: 's1', userId: '1', userToken: 'u1
 const DAY_MS = 24 * 60 * 60_000
 const SESSION_DATA = JSON.stringify({
     id: 's1',
-    data: { userId: '1' },
+    data: { userId: '1', userToken: 'u1' },
     createdAt: new Date().toISOString(),
 })
+
+/** feat-320: the record was deleted by the compare-and-delete of the value refused, not a DEL. */
+const expectDeletedIfUnchanged = (raw: string, publicId = ''): void => {
+    expect(redis.del).not.toHaveBeenCalled()
+    const [script, keyCount, ...rest] = redis.eval.mock.calls[0] as unknown[]
+    expect(String(script)).toContain("redis.call('GET', KEYS[1]) ~= ARGV[1]")
+    expect(keyCount).toBe(3)
+    expect(rest).toEqual(['session:u1:s1', 'session_index:u1', 'session_meta:u1', raw, publicId])
+}
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -77,31 +87,47 @@ describe('verifyUpgradeToken', () => {
         ['an auth state of another shape', { data: { userId: '1', auth: { v: 1, aal: 9 } } }],
         ['a pending flag as text', { data: { userId: '1', pending: 'no' } }],
         ['a numeric createdAt', { createdAt: Date.now() }],
+        // feat-320: the record must be the one its key names.
+        ['the id of another session', { id: 's2' }],
+        ['another user token', { data: { userId: '1', userToken: 'u2' } }],
+        ['no user token (an anonymous record)', { data: { userId: '1' } }],
     ])('missing for a session record with %s', async (_, override) => {
+        const raw = JSON.stringify({ ...(JSON.parse(SESSION_DATA) as object), ...override })
         redis.getdel.mockResolvedValueOnce(TOKEN_DATA)
-        redis.get.mockResolvedValueOnce(
-            JSON.stringify({ ...(JSON.parse(SESSION_DATA) as object), ...override }),
-        )
+        redis.get.mockResolvedValueOnce(raw)
+        redis.eval.mockResolvedValueOnce(1)
         await expect(wsSessionAuth.verifyUpgradeToken('t')).resolves.toEqual({ kind: 'missing' })
         expect(checkSessionToken).not.toHaveBeenCalled()
-        // feat-318: deleted once read, as by the HTTP storage.
-        expect(redis.del).toHaveBeenCalledWith('session:u1:s1')
+        // feat-318: deleted once read, as by the HTTP storage; feat-320: only while unchanged.
+        expectDeletedIfUnchanged(raw)
     })
 
     // feat-119 (F1): the same absolute lifetime as an HTTP request (SESSION_MAX_AGE_DAYS = 30).
     it('missing for a session past its maximum age, and its record is deleted', async () => {
         const old = JSON.stringify({
             id: 's1',
-            data: { userId: '1' },
+            data: {
+                userId: '1',
+                userToken: 'u1',
+                device: {
+                    publicId: 'p1',
+                    ip: '127.0.0.1',
+                    userAgent: 'ua',
+                    method: 'password',
+                    signedInAt: new Date(Date.now() - 31 * DAY_MS).toISOString(),
+                },
+            },
             createdAt: new Date(Date.now() - 31 * DAY_MS).toISOString(),
         })
         redis.getdel.mockResolvedValueOnce(TOKEN_DATA)
         redis.get.mockResolvedValueOnce(old)
+        redis.eval.mockResolvedValueOnce(1)
 
         await expect(wsSessionAuth.verifyUpgradeToken('t')).resolves.toEqual({ kind: 'missing' })
 
         expect(checkSessionToken).not.toHaveBeenCalled()
-        expect(redis.del).toHaveBeenCalledWith('session:u1:s1')
+        // feat-320: with its index member, as the HTTP storage deletes one past its age.
+        expectDeletedIfUnchanged(old, 'p1')
     })
 
     // ADR 0002: the Redis records are intact, but users.sessionToken was rotated.
