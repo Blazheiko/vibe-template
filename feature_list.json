@@ -3315,7 +3315,7 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-331-stage-2-review-fixes",
             "dependencies": ["feat-325", "feat-326", "feat-327", "feat-329"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
