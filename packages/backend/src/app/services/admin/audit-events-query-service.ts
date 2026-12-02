@@ -79,7 +79,7 @@ export interface AuditEventsQuery {
 }
 
 /** The actions a query asks for: those listed, of the group, or both at once. */
-function actionsOf(query: AuditEventsQuery): readonly string[] | undefined {
+function actionsOf(query: AuditEventsQuery): readonly AuditAction[] | undefined {
     const ofGroup = query.group === undefined ? undefined : auditActionsOfGroup(query.group)
     if (query.actions === undefined) return ofGroup
     if (ofGroup === undefined) return query.actions
@@ -93,7 +93,7 @@ function actionsOf(query: AuditEventsQuery): readonly string[] | undefined {
 export type AuditReadScope = 'all' | 'account'
 
 export const ACCOUNT_AUDIT_GROUPS: readonly AuditGroup[] = ['sign-in', 'sessions']
-const ACCOUNT_AUDIT_ACTIONS: ReadonlySet<string> = new Set(
+const ACCOUNT_AUDIT_ACTIONS: ReadonlySet<AuditAction> = new Set(
     ACCOUNT_AUDIT_GROUPS.flatMap((group) => auditActionsOfGroup(group)),
 )
 

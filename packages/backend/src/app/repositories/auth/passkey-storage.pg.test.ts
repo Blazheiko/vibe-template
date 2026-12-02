@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
+import type { NewWebAuthnCredential } from './webauthn-credential-repository.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -36,7 +37,7 @@ describe.skipIf(!hasPg)('passkey storage on PostgreSQL', async () => {
         return user.id
     }
 
-    const key = (userId: UserId, signCount = 0n) => ({
+    const key = (userId: UserId, signCount = 0n): NewWebAuthnCredential => ({
         userId,
         credentialId: Buffer.from(crypto.randomUUID()),
         publicKey: Buffer.from([1, 2, 3]),

@@ -7,6 +7,7 @@ import {
     type UnixMs,
 } from 'shared/brand'
 import { isSessionAuthState } from 'shared/mfa'
+import { OAuthProviderSchema, type OAuthProvider } from 'shared/responses'
 
 import redis, { withRedis } from '#database/redis.js'
 import { msArg, setWithTtlSeconds } from '#vendor/utils/redis/redis-ttl.js'
@@ -53,7 +54,7 @@ export const MFA_MAX_FAILURES = 5
 export interface PendingOAuthLink {
     /** What proved the address when the link was decided (the audit proof of `auth.oauth.linked`). */
     proof: 'oauth_provider_email' | 'oauth_email_link'
-    provider: string
+    provider: OAuthProvider
     providerUserId: string
     providerEmail: string | null
     providerName: string | null
@@ -364,7 +365,7 @@ const isOrigin = (value: unknown): boolean =>
 const isPendingOAuthLink = (value: unknown): boolean =>
     isPlainObject(value) &&
     LINK_PROOFS.includes(value['proof']) &&
-    isString(value['provider']) &&
+    OAuthProviderSchema.allows(value['provider']) &&
     isString(value['providerUserId']) &&
     isNullableString(value['providerEmail']) &&
     isNullableString(value['providerName']) &&

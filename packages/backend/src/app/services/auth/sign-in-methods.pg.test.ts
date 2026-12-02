@@ -5,6 +5,7 @@ import type { OAuthAccountId } from '#app/domain/ids.js'
 import { eq } from 'drizzle-orm'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { SessionAuthState } from 'shared/mfa'
+import type { OAuthProvider } from 'shared/responses'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
@@ -55,7 +56,7 @@ describe.skipIf(!hasPg)('sign-in methods on PostgreSQL', async () => {
         return user
     }
 
-    const linkTo = (userId: UserId, provider: string) =>
+    const linkTo = (userId: UserId, provider: OAuthProvider) =>
         oauthAccountRepository.create({
             userId,
             provider,

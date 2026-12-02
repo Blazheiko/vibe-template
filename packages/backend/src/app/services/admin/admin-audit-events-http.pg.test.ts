@@ -15,6 +15,7 @@ import {
 } from '../../../test-support/redis-test-client.js'
 import { testAdminActor } from '../../../test-support/audit-actor.js'
 import { isStaffRole, type Role } from 'shared/access'
+import type { AuditAction, AuditTargetType } from 'shared/audit'
 import type { SupportArticleId, UserId } from '#app/domain/ids.js'
 
 // feat-235 T6 and T6a: GET /admin/audit-events over HTTP with the real route table, session_web,
@@ -247,8 +248,8 @@ describe.skipIf(!hasPg || !hasRedis)('GET /admin/audit-events (feat-235)', async
     const insertEvents = async (
         rows: {
             occurredAt: string
-            action?: string
-            targetType?: string
+            action?: AuditAction
+            targetType?: AuditTargetType
             targetId?: string
             actorUserId?: UserId | null
             targetUserId?: UserId | null

@@ -5,11 +5,15 @@ import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-r
 
 // feat-246 (docs/plan/passkeys-mfa-plan.md, Р6): the passkeys of the signed-in account.
 
+/** How an authenticator keeps a passkey: on one device, or synced (WebAuthn L3 backup states). */
+export const PASSKEY_DEVICE_TYPES = ['singleDevice', 'multiDevice'] as const
+export type PasskeyDeviceType = (typeof PASSKEY_DEVICE_TYPES)[number]
+
 export const PasskeySchema = type({
     id: EntityIdSchema,
     name: 'string',
     /** singleDevice or multiDevice (a synced passkey). */
-    deviceType: 'string',
+    deviceType: type.enumerated(...PASSKEY_DEVICE_TYPES),
     backedUp: 'boolean',
     createdAt: IsoDateTimeSchema,
     lastUsedAt: IsoDateTimeSchema.or('null'),
