@@ -5,6 +5,7 @@ import type { DbExecutor } from '../transaction.js'
 import type { ExpiredRowsRepository } from './expired-rows.js'
 import { createTokenRepository, type ITokenRepository } from './token-repository.js'
 import type { UserId } from '#app/domain/ids.js'
+import type { OAuthProvider } from 'shared/responses'
 
 export type OAuthLinkVerificationRow = InferSelectModel<typeof oauthLinkVerifications>
 export type OAuthLinkVerificationInsert = InferInsertModel<typeof oauthLinkVerifications>
@@ -19,7 +20,7 @@ export interface IOAuthLinkVerificationRepository
      */
     invalidatePendingByUserIdAndProvider(
         userId: UserId,
-        provider: string,
+        provider: OAuthProvider,
         executor?: DbExecutor,
     ): Promise<number>
 }

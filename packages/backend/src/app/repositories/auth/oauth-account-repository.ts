@@ -4,13 +4,14 @@ import { eq, and } from 'drizzle-orm'
 import type { DbExecutor } from '../transaction.js'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 import type { OAuthAccountId, UserId } from '#app/domain/ids.js'
+import type { OAuthProvider } from 'shared/responses'
 
 export type OAuthAccountRow = InferSelectModel<typeof oauthAccounts>
 export type OAuthAccountInsert = InferInsertModel<typeof oauthAccounts>
 
 export interface IOAuthAccountRepository {
     findByProviderAndProviderId(
-        provider: string,
+        provider: OAuthProvider,
         providerUserId: string,
     ): Promise<OAuthAccountRow | undefined>
     findByUserId(userId: UserId, executor?: DbExecutor): Promise<OAuthAccountRow[]>
@@ -20,7 +21,7 @@ export interface IOAuthAccountRepository {
      */
     findLinkForUser(
         userId: UserId,
-        provider: string,
+        provider: OAuthProvider,
         providerUserId: string,
         tx: DbExecutor,
     ): Promise<OAuthAccountRow | undefined>

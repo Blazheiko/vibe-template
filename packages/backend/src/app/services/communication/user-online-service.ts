@@ -2,6 +2,7 @@ import { userOnlineRepository } from '#app/repositories/index.js'
 import type { UserOnlineInsert } from '#app/repositories/index.js'
 import logger from '#vendor/utils/logger.js'
 import type { UserId } from '#app/domain/ids.js'
+import type { Milliseconds } from 'shared/brand'
 
 interface TrackConnectedInput {
     userId: UserId
@@ -19,7 +20,7 @@ interface TrackDisconnectedInput {
     socketUuid: string
     disconnectedAt: Date
     closeCode: number
-    connectionDurationMs: number
+    connectionDurationMs: Milliseconds
     isLastConnection: boolean
 }
 

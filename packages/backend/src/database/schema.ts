@@ -52,13 +52,28 @@ import {
 import type { NormalizedEmail } from '../app/domain/email.js'
 import { sql, type SQL } from 'drizzle-orm'
 import { newSmsChallengeId } from '../app/domain/ids.js'
-import { COLOR_THEMES, FONT_SIZE_MAX, FONT_SIZE_MIN, THEMES } from 'shared/enums'
-import { AUDIT_ACTOR_KINDS } from 'shared/audit'
+import {
+    COLOR_THEMES,
+    type ColorTheme,
+    FONT_SIZE_MAX,
+    FONT_SIZE_MIN,
+    type Theme,
+    THEMES,
+} from 'shared/enums'
+import {
+    AUDIT_ACTOR_KINDS,
+    type AuditAction,
+    type AuditJsonObject,
+    type AuditTargetType,
+} from 'shared/audit'
+import type { Milliseconds } from 'shared/brand'
+import type { OAuthProvider, PasskeyDeviceType } from 'shared/responses'
 import { ROLES } from 'shared/access'
 import {
     NOTIFICATION_CATEGORIES,
     NOTIFICATION_CHANNELS,
     type NotificationCategory,
+    type NotificationChannel,
     type NotificationKind,
     NOTIFICATION_KIND_NAMES,
 } from 'shared/notifications'
@@ -159,8 +174,8 @@ export const userPreferences = pgTable(
             .references(() => users.id, { onDelete: 'cascade' }),
         locale: varchar('locale', { length: 8 }),
         timeZone: varchar('time_zone', { length: 64 }),
-        theme: varchar('theme', { length: 16 }),
-        colorTheme: varchar('color_theme', { length: 32 }),
+        theme: varchar('theme', { length: 16 }).$type<Theme>(),
+        colorTheme: varchar('color_theme', { length: 32 }).$type<ColorTheme>(),
         fontSize: smallint('font_size'),
         revision: bigint('revision', { mode: 'bigint' }).notNull(),
         updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -195,7 +210,9 @@ export const userOnline = pgTable(
         typeApp: userAppTypeEnum('type_app'),
         connectedAt: timestamp('connected_at').notNull(),
         disconnectedAt: timestamp('disconnected_at'),
-        connectionDurationMs: bigint('connection_duration_ms', { mode: 'number' }),
+        connectionDurationMs: bigint('connection_duration_ms', {
+            mode: 'number',
+        }).$type<Milliseconds>(),
         closeCode: integer('close_code'),
         isFirstConnection: boolean('is_first_connection').notNull().default(false),
         isLastConnection: boolean('is_last_connection'),
@@ -314,8 +331,8 @@ export const notificationPreferences = pgTable(
             .$type<UserId>()
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
-        category: varchar('category', { length: 32 }).notNull(),
-        channel: varchar('channel', { length: 16 }).notNull(),
+        category: varchar('category', { length: 32 }).$type<NotificationCategory>().notNull(),
+        channel: varchar('channel', { length: 16 }).$type<NotificationChannel>().notNull(),
         enabled: boolean('enabled').notNull(),
         updatedAt: timestamp('updated_at').notNull().defaultNow(),
     },
@@ -433,7 +450,7 @@ export const oauthAccounts = pgTable(
             .$type<UserId>()
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
-        provider: varchar('provider', { length: 50 }).notNull(),
+        provider: varchar('provider', { length: 50 }).$type<OAuthProvider>().notNull(),
         providerUserId: varchar('provider_user_id', { length: 255 }).notNull(),
         providerEmail: varchar('provider_email', { length: 255 }).$type<NormalizedEmail>(),
         providerName: varchar('provider_name', { length: 255 }),
@@ -467,7 +484,7 @@ export const oauthLinkVerifications = pgTable(
             .$type<UserId>()
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
-        provider: varchar('provider', { length: 50 }).notNull(),
+        provider: varchar('provider', { length: 50 }).$type<OAuthProvider>().notNull(),
         providerUserId: varchar('provider_user_id', { length: 255 }).notNull(),
         providerEmail: varchar('provider_email', { length: 255 })
             .$type<NormalizedEmail>()
@@ -624,13 +641,13 @@ export const auditEvents = pgTable(
         actorKind: auditActorKindEnum('actor_kind').notNull(),
         actorUserId: bigint('actor_user_id', { mode: 'bigint' }).$type<UserId>(),
         actorRole: userRoleEnum('actor_role'),
-        action: varchar('action', { length: 64 }).notNull(),
-        targetType: varchar('target_type', { length: 32 }).notNull(),
+        action: varchar('action', { length: 64 }).$type<AuditAction>().notNull(),
+        targetType: varchar('target_type', { length: 32 }).$type<AuditTargetType>().notNull(),
         targetId: varchar('target_id', { length: 64 }).notNull(),
         targetUserId: bigint('target_user_id', { mode: 'bigint' }).$type<UserId>(),
         requestId: uuid('request_id'),
-        changes: jsonb('changes'),
-        metadata: jsonb('metadata'),
+        changes: jsonb('changes').$type<AuditJsonObject>(),
+        metadata: jsonb('metadata').$type<AuditJsonObject>(),
     },
     // DESC NULLS FIRST is what a plain `ORDER BY occurred_at DESC, id DESC` asks for, so the list
     // reads an index in its order; the retention job reads the first one backwards.
@@ -735,7 +752,7 @@ export const webauthnCredentials = pgTable(
             .default(sql`0`),
         transports: text('transports').array(),
         aaguid: uuid('aaguid'),
-        deviceType: varchar('device_type', { length: 16 }).notNull(),
+        deviceType: varchar('device_type', { length: 16 }).$type<PasskeyDeviceType>().notNull(),
         backedUp: boolean('backed_up').notNull(),
         name: varchar('name', { length: 64 }).notNull(),
         enrollmentId: varchar('enrollment_id', { length: 32 }).notNull(),

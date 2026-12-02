@@ -196,6 +196,7 @@ describe.skipIf(!hasPg)('notification repositories on PostgreSQL', async () => {
     it('refuses an unknown channel of a preference', async () => {
         const user = await newUser()
         await expect(
+            // @ts-expect-error -- the value the CHECK refuses is outside the column type on purpose.
             notificationPreferenceRepository.upsert(user, 'support', 'sms', true),
         ).rejects.toThrow()
     })

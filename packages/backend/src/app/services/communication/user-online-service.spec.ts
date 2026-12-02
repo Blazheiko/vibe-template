@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ms } from 'shared/brand'
 
 const completeBySocketUuid = vi.fn()
 const warn = vi.fn()
@@ -15,7 +16,7 @@ const input = {
     socketUuid: 'sock-1',
     disconnectedAt: new Date(0),
     closeCode: 1000,
-    connectionDurationMs: 5,
+    connectionDurationMs: ms(5),
     isLastConnection: true,
 }
 

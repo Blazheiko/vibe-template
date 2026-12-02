@@ -41,7 +41,10 @@ describe.skipIf(!hasPg)('audit_events schema on PostgreSQL', async () => {
     it('refuses an UPDATE of a row with the trigger error', async () => {
         const id = await insertRow()
         await expect(
-            db.update(auditEvents).set({ action: 'changed' }).where(eq(auditEvents.id, id)),
+            db
+                .update(auditEvents)
+                .set({ action: 'user.role.changed' })
+                .where(eq(auditEvents.id, id)),
         ).rejects.toMatchObject({
             cause: expect.objectContaining({
                 message: expect.stringContaining('audit_events rows cannot be updated'),

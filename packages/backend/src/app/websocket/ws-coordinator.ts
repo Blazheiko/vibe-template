@@ -1,4 +1,4 @@
-import { nowUnixMs } from 'shared/brand'
+import { ms, nowUnixMs } from 'shared/brand'
 import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'
 import { parseUserId } from '#app/domain/ids.js'
 import { presentedSessionTokenOf, sessionIdOf } from '#app/domain/secrets.js'
@@ -211,7 +211,7 @@ const handleDisconnected = async (
 
     const connectSettled = onlineRows.get(userData.uuid)
     onlineRows.delete(userData.uuid)
-    const connectionDurationMs = Math.max(0, nowUnixMs() - userData.timeStart)
+    const connectionDurationMs = ms(Math.max(0, nowUnixMs() - userData.timeStart))
     // A connection that closed before its row was tracked (while its role was read) has none.
     if (connectSettled !== undefined) {
         const disconnect: Promise<void> = connectSettled
