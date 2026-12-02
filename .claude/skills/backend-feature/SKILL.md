@@ -539,6 +539,9 @@ Same chain (ADR 0006, `docs/adr/0006-websocket-contracts.md`): contract → regi
 - Controllers, middlewares, websocket never import `#app/repositories`; outside `app/repositories`
   repositories come only from the barrel.
 - Repositories: Drizzle only, no logging. Services: no `#database/db.js` / `#database/schema.js`.
+- The test resolves every import form (`import`, `import type`, `export … from`, `import()`) through
+  the tsconfig, so a relative path is caught like an alias. No runtime import cycles in the backend:
+  when two modules need each other, share a type with `import type` or move the code down a layer.
 - Services return `AppResult<T>` for expected outcomes; unexpected failures throw.
 - Never return a `bigint` or `Date` from a controller — always through the transformer.
 - Ids are branded (ADR 0007): a value becomes a `UserId` / `NoteId` only through its constructor or a
