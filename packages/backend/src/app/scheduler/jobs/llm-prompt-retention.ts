@@ -1,3 +1,4 @@
+import { nowUnixMs } from 'shared/brand'
 import aiConfig from '#config/ai.js'
 import { llmUsageService } from '#app/services/ai/usage/llm-usage-service.js'
 import { planPurge, type PurgePlan } from '#app/services/ai/usage/prompt-purge-plan.js'
@@ -50,6 +51,6 @@ export const llmPromptRetentionJob = createLlmPromptRetentionJob({
         retentionDays: aiConfig.usage.promptRetentionDays,
     },
     configError: aiConfig.configError,
-    now: Date.now,
+    now: nowUnixMs,
     purge: (options) => llmUsageService.purgePromptText(options),
 })

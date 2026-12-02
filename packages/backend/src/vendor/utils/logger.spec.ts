@@ -109,6 +109,20 @@ describe('logger sentry forwarding', () => {
         )
     })
 
+    // feat-325: a line that is not a JSON object is read as nothing, without an exception.
+    it.each(['null', '42', '"text"', '{not json'])(
+        'reports nothing for a stream line of %s',
+        async (line) => {
+            process.env['APP_ENV'] = 'prod'
+
+            const { __loggerTestHooks } = await import('./logger.js')
+
+            expect(__loggerTestHooks.sentryStream.write(line + '\n')).toBe(true)
+            expect(captureExceptionMock).not.toHaveBeenCalled()
+            expect(captureMessageMock).not.toHaveBeenCalled()
+        },
+    )
+
     it('skips entries explicitly marked to bypass sentry', async () => {
         process.env['APP_ENV'] = 'prod'
 

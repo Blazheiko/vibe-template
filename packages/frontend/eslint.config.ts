@@ -10,6 +10,7 @@ import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import noBrandCast from '../../scripts/eslint-rules/no-brand-cast.mjs'
+import noJsonParseCast from '../../scripts/eslint-rules/no-json-parse-cast.mjs'
 
 // To allow more languages other than `ts` in `.vue` files, uncomment the following lines:
 // import { configureVueProject } from '@vue/eslint-config-typescript'
@@ -303,6 +304,14 @@ export default defineConfigWithVueTs(
         rules: {
             '@typescript-eslint/no-empty-object-type': 'off',
         },
+    },
+    {
+        // feat-325: external JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
+        // never cast: `JSON.parse(raw) as T` is banned outside tests (scripts/eslint-rules).
+        files: ['**/*.{ts,mts,tsx,vue}'],
+        ignores: ['src/**/__tests__/**', 'e2e/**', 'e2e-*/**'],
+        plugins: { 'json-boundary': { rules: { 'no-parse-cast': noJsonParseCast } } },
+        rules: { 'json-boundary/no-parse-cast': 'error' },
     },
     skipFormatting,
 )

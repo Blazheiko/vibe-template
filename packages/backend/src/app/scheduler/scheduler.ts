@@ -1,5 +1,5 @@
 import { setTimeout as sleepFor } from 'node:timers/promises'
-import { unixMs } from 'shared/brand'
+import { nowUnixMs, unixMs } from 'shared/brand'
 
 import { sentryService, type SentryContext } from '#app/services/observability/sentry-service.js'
 import type { HeldLease } from '#app/services/shared/redis-lease.js'
@@ -105,7 +105,7 @@ interface RunRecord {
 export function createScheduler(deps: SchedulerDeps): Scheduler {
     const jobs = deps.jobs
     const disabled = new Set(deps.disabledJobs ?? [])
-    const clock = deps.clock ?? { now: (): number => Date.now() }
+    const clock = deps.clock ?? { now: nowUnixMs }
     const withLease = deps.withLease ?? withJobLease
     const state = deps.state ?? redisSchedulerState
     const log: SchedulerLogger = deps.logger ?? logger

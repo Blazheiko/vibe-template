@@ -1,3 +1,4 @@
+import { nowUnixMs, unixMs, type UnixMs } from 'shared/brand'
 import { promptRepository, withTransaction } from '#app/repositories/index.js'
 import type { PromptRow, PromptType, PromptUpdate } from '#app/repositories/index.js'
 import logger from '#logger'
@@ -9,7 +10,7 @@ import { contentFingerprint } from '#app/services/audit/content-fingerprint.js'
 export type { PromptType, PromptUpdate }
 
 const cache = new Map<PromptType, PromptRow>()
-let loadedAt = 0
+let loadedAt: UnixMs = unixMs(0)
 let refreshing: Promise<void> | null = null
 
 /**
@@ -30,7 +31,7 @@ function publish(row: PromptRow): boolean {
 // the background, so another instance's update shows up within PROMPT_CACHE_TTL_MS
 // (code-issues item 43). One refresh at a time; a failed one keeps the old values.
 function cached(type: PromptType): PromptRow | undefined {
-    if (refreshing === null && Date.now() - loadedAt >= aiConfig.promptCacheTtlMs) {
+    if (refreshing === null && nowUnixMs() - loadedAt >= aiConfig.promptCacheTtlMs) {
         refreshing = promptService
             .load()
             .catch((err: unknown) => {
@@ -68,7 +69,7 @@ export const promptService = {
         // Row by row, by revision: a local edit that landed while this read was in flight is not
         // replaced by the older row it read.
         for (const row of rows) publish(row)
-        loadedAt = Date.now()
+        loadedAt = nowUnixMs()
         logger.info(`PromptService: loaded ${String(rows.length)} prompts`)
     },
 

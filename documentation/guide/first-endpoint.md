@@ -210,7 +210,7 @@ import {
 } from 'shared/contracts'
 ```
 
-Потім додайте групу останнім елементом масиву, перед `] satisfies routeList`:
+Потім додайте групу останнім елементом масиву, перед `] satisfies HttpRouteList`:
 
 ```ts
     {

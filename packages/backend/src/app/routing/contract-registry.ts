@@ -5,9 +5,10 @@ import type {
     HttpContext,
     RouteConfig,
     RouteItem,
-    TypedHandler,
     WsContext,
+    routeList,
 } from '#vendor/types/types.js'
+import type { HttpMiddlewareName, WsMiddlewareName } from '#app/middlewares/kernel.js'
 import type { RouteResponse } from '#app/routing/route-response.js'
 import type {
     AnyContract,
@@ -184,10 +185,33 @@ export type ParamsOf<C extends AnyContract> = PathParams<PathOf<C>>
 
 type EntryOf<R, C extends AnyContract> = ContractKey<C> extends keyof R ? R[ContractKey<C>] : never
 
-type ContractRouteInput<R, C extends AnyContract> = Omit<
-    RouteConfig,
-    'url' | 'method' | 'contractPath' | 'validator' | 'queryValidator' | 'ResponseSchema'
-> & {
+/**
+ * The handler of a contract route (feat-324): a plain function type, so its parameter is checked
+ * contravariantly. A handler that needs more than the route gives (a body field the schema does
+ * not have, a typed payload on a route without a body) does not compile. The bivariant
+ * `TypedHandler` stays for the routes from schemas only.
+ */
+type ContractHandler<TContext, TOut> = (context: TContext) => TOut | Promise<TOut>
+
+/** The route table of the application's HTTP routes: group middlewares are HTTP kernel names. */
+export type HttpRouteList = routeList<HttpMiddlewareName>
+/** The route table of the application's WS routes: group middlewares are WS kernel names. */
+export type WsRouteList = routeList<WsMiddlewareName>
+
+/** The settings of a contract route: the rest of RouteConfig comes from the contract. */
+type RouteSettings<TMiddleware extends string> = Omit<
+    RouteConfig<undefined, undefined, TMiddleware>,
+    | 'url'
+    | 'method'
+    | 'contractPath'
+    | 'validator'
+    | 'queryValidator'
+    | 'queryAllowExtra'
+    | 'queryArrays'
+    | 'ResponseSchema'
+>
+
+type ContractRouteInput<R, C extends AnyContract> = RouteSettings<HttpMiddlewareName> & {
     /** Method, path and the three types: packages/shared/src/contracts. */
     contract: C &
         (KindOf<C> extends 'ws'
@@ -196,14 +220,15 @@ type ContractRouteInput<R, C extends AnyContract> = Omit<
               ? unknown
               : ContractMismatch<'the contract has no entry in the schema registry'>)
     queryAllowExtra?: boolean
-    queryArrays?: readonly string[]
+    /** Keys of the contract's query that may repeat; none for a contract without a query. */
+    queryArrays?: readonly (keyof QueryOf<C> & string)[]
     // Without an entry the contract above is already the error; the handler is not checked.
     // NoInfer: the contract is what fixes `C`; a handler declared for another contract is an
     // error here, not a second guess at `C`.
     handler: [EntryOf<R, C>] extends [never]
         ? (...args: never[]) => unknown
         : NoInfer<
-              TypedHandler<
+              ContractHandler<
                   HttpContext<
                       PayloadOf<EntryOf<R, C> extends { body: infer B } ? B : undefined>,
                       QueryOutputOf<EntryOf<R, C> extends { query: infer Q } ? Q : undefined>,
@@ -261,10 +286,7 @@ export function contractRouteDefiner<R extends Readonly<Record<string, SchemaEnt
     }
 }
 
-type WsContractRouteInput<R, C extends AnyContract> = Omit<
-    RouteConfig,
-    'url' | 'method' | 'contractPath' | 'validator' | 'queryValidator' | 'ResponseSchema'
-> & {
+type WsContractRouteInput<R, C extends AnyContract> = RouteSettings<WsMiddlewareName> & {
     /** Event, payload and reply: packages/shared/src/contracts/ws.ts. */
     contract: C &
         (KindOf<C> extends 'ws'
@@ -277,7 +299,7 @@ type WsContractRouteInput<R, C extends AnyContract> = Omit<
     handler: [EntryOf<R, C>] extends [never]
         ? (...args: never[]) => unknown
         : NoInfer<
-              TypedHandler<
+              ContractHandler<
                   WsContext<PayloadOf<EntryOf<R, C> extends { body: infer B } ? B : undefined>>,
                   RouteResponse<
                       EntryOf<R, C> extends { response: infer S extends Type } ? S : undefined

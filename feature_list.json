@@ -3245,7 +3245,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-324-route-registry-types",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         },
         {
@@ -3255,7 +3255,7 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-325-json-boundary",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         },
         {
@@ -3265,7 +3265,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-326-no-floating-result",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         },
         {
@@ -3285,7 +3285,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-328-backend-invariants",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         },
         {
@@ -3295,7 +3295,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-329-layering-compiler-api",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         },
         {

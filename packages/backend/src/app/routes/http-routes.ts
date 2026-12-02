@@ -19,7 +19,7 @@ import OAuthController from '#app/controllers/http/auth/oauth-controller.js'
 import PromptController from '#app/controllers/http/ai/prompt-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
-import type { routeList } from '#vendor/types/types.js'
+import type { HttpRouteList } from '#app/routing/contract-registry.js'
 import {
     accountContracts,
     mfaContracts,
@@ -780,4 +780,4 @@ export default [
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:audit.read.account'],
         prefix: 'admin',
     },
-] satisfies routeList
+] satisfies HttpRouteList

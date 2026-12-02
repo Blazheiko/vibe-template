@@ -1,3 +1,5 @@
+import { parseJson } from 'shared/utils'
+
 import { safeRedirectTarget } from './safe-redirect'
 
 // Where to go after a sign-in that leaves the application.
@@ -44,13 +46,12 @@ export const takePostSignInTarget = (): string | null => {
     }
     if (stored === null) return null
     forget()
-    try {
-        const { target, at } = JSON.parse(stored) as { target?: unknown; at?: unknown }
-        if (typeof at !== 'number' || Date.now() - at > MAX_AGE_MS) return null
-        return safeRedirectTarget(target)
-    } catch {
-        return null
-    }
+    // feat-325: broken JSON, `null` or a number in the storage is nothing remembered.
+    const record = parseJson(stored)
+    if (typeof record !== 'object' || record === null) return null
+    const at = 'at' in record ? record.at : undefined
+    if (typeof at !== 'number' || Date.now() - at > MAX_AGE_MS) return null
+    return safeRedirectTarget('target' in record ? record.target : undefined)
 }
 
 export const forgetPostSignInTarget = forget
