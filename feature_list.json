@@ -3235,8 +3235,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-323-drizzle-domain-types",
             "dependencies": ["feat-321"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1038 (merge 8e8dda56 into dev), status #1037 and #1039. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. $type from shared unions on user_preferences.theme/color_theme, notification_preferences.category/channel, oauth_accounts.provider, oauth_link_verifications.provider, audit_events.action/target_type/changes/metadata (AuditJsonObject), webauthn_credentials.device_type (new shared PasskeyDeviceType), user_online.connection_duration_ms (Milliseconds); notifications.kind/category already by feat-321. drizzle-kit generate: no schema changes. The four CHECK columns match their shared arrays (built by sqlStringList); provider, action, target_type, device_type have no CHECK, so their runtime guards stay (possible follow-up: CHECKs via migration). Removed: asRecord casts in audit-event-transformer; the one insert that stopped compiling (PendingOAuthLink.provider) fixed by narrowing in the Redis ticket guard; no new casts. Local: make check green (backend 4129, frontend 1870, shared 167, landing 103, api-playground 120, scripts 83); make test-pg on pgvector:pg16 72 files, 731 passed, 0 skipped."
         },
         {
             "id": "feat-324",
@@ -3275,8 +3275,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-327-no-brand-cast-2",
             "dependencies": ["feat-322"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1040 (merge 61828037 into dev), status #1037 and #1041. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. no-brand-cast: brand predicates (v is T / asserts v is T with a branded T and an unbranded parameter) reported outside CONSTRUCTOR_MODULES (shared brand/brands, backend app/domain, database/ids.ts, frontend ws-payload-guards.ts; documented in the rule); as unknown as in non-test code needs an eslint-disable with -- reason (missing reason reported); 15 sites: 10 rewritten, 5 kept with a reason. isOpaque extended to object / Record<string, unknown> sources after measuring 0 extra reports in all packages. Enabled in landing and api-playground; rule tests 71 → 77; ADR 0007 bullet. Findings fixed: sentry-service isAppError trusted any _tag object (now isTagged, fields checked where read); testMiddleware returned an object cast to string[] (now Object.keys). Local: make check green after merging dev with feat-323 (backend 4130, frontend 1870, shared 167, landing 103, api-playground 120, scripts 121); make test-pg 72 files, 731 passed, 0 skipped."
         },
         {
             "id": "feat-328",
