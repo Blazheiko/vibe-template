@@ -47,3 +47,23 @@ export type QueryInputOf<TSchema extends { inferIn: object; infer: object }> = W
 export type AssertEqual<A, B> =
     (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 export type Expect<T extends true> = T
+
+/** `true` for `any` only: `1 & T` is `never` for every other type, so `0` fits it only then. */
+export type IsAny<T> = 0 extends 1 & T ? true : false
+
+/**
+ * Mutual assignability that refuses `any` (feat-321): structurally equal types are the same (an
+ * intersection and the flat object, as ArkType infers them), and `any` on either side is never
+ * the same as anything, so a schema that lost its type does not pass. Use `AssertEqual` where
+ * identity is wanted (unions of literals).
+ */
+export type Same<A, B> =
+    IsAny<A> extends true
+        ? false
+        : IsAny<B> extends true
+          ? false
+          : [A] extends [B]
+            ? [B] extends [A]
+                ? true
+                : false
+            : false

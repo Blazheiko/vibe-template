@@ -58,6 +58,8 @@ import { ROLES } from 'shared/access'
 import {
     NOTIFICATION_CATEGORIES,
     NOTIFICATION_CHANNELS,
+    type NotificationCategory,
+    type NotificationKind,
     NOTIFICATION_KIND_NAMES,
 } from 'shared/notifications'
 
@@ -278,8 +280,9 @@ export const notifications = pgTable(
             .$type<UserId>()
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
-        category: varchar('category', { length: 32 }).notNull(),
-        kind: varchar('kind', { length: 64 }).notNull(),
+        // feat-321: the CHECKs below admit only the catalog's values.
+        category: varchar('category', { length: 32 }).$type<NotificationCategory>().notNull(),
+        kind: varchar('kind', { length: 64 }).$type<NotificationKind>().notNull(),
         params: jsonb('params').$type<Record<string, unknown>>().notNull().default({}),
         link: varchar('link', { length: 512 }),
         createdAt: timestamp('created_at').notNull().defaultNow(),

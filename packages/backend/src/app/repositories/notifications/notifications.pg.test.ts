@@ -104,8 +104,8 @@ describe.skipIf(!hasPg)('notification repositories on PostgreSQL', async () => {
         await db.insert(notifications).values(
             Array.from({ length: 150 }, () => ({
                 userId: user,
-                category: 'security',
-                kind: 'security.logout_all',
+                category: 'security' as const,
+                kind: 'security.logout_all' as const,
                 params: {},
                 link: '/account',
             })),
@@ -187,7 +187,8 @@ describe.skipIf(!hasPg)('notification repositories on PostgreSQL', async () => {
                 kind: 'security.logout_all',
                 params: {},
                 link: '/account',
-                ...override,
+                // The values the table's CHECKs refuse are outside its column types on purpose.
+                ...(override as Partial<typeof notifications.$inferInsert>),
             }),
         ).rejects.toThrow()
     })

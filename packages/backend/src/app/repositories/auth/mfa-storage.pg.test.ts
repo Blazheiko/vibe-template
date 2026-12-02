@@ -168,7 +168,7 @@ describe.skipIf(!hasPg)('MFA storage on PostgreSQL', async () => {
             'security.mfa_disabled',
             'security.recovery_codes_regenerated',
             'security.recovery_code_used',
-        ]) {
+        ] as const) {
             await db.insert(notifications).values({ userId, category: 'security', kind })
         }
         await expect(

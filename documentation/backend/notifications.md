@@ -35,17 +35,24 @@
 
 Текст не зберігається: клієнт будує його з `kind` і `params` мовою інтерфейсу (`notifications.kinds.<вид, де . замінено на _>` у локалях). Push і листи лишаються англійською на сервері ([`notification-push-texts.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-push-texts.ts)).
 
-| Вид                         | Категорія  | `params`       | `link`              | Лист (у місці виклику, без змін)                           |
-| --------------------------- | ---------- | -------------- | ------------------- | ---------------------------------------------------------- |
-| `security.new_sign_in`      | `security` | `{ device }`   | `/account#sessions` | підтверджена адреса, не знайомий пристрій, ліміт на годину |
-| `security.method_added`     | `security` | `{ provider }` | `/account`          | адреса акаунта                                             |
-| `security.method_removed`   | `security` | `{ provider }` | `/account`          | немає                                                      |
-| `security.password_changed` | `security` | `{}`           | `/account`          | немає                                                      |
-| `security.password_reset`   | `security` | `{}`           | `/account`          | лист про скидання                                          |
-| `security.logout_all`       | `security` | `{}`           | `/account`          | немає                                                      |
-| `security.session_revoked`  | `security` | `{ device? }`  | `/account#sessions` | немає                                                      |
-| `security.account_claimed`  | `security` | `{}`           | `/account`          | лист про скидання, якщо claim стався через скидання поштою |
-| `support.reply`             | `support`  | `{}`           | `/support`          | немає                                                      |
+| Вид                                   | Категорія  | `params`       | `link`              | Лист (у місці виклику, без змін)                                                                                                                  |
+| ------------------------------------- | ---------- | -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `security.new_sign_in`                | `security` | `{ device }`   | `/account#sessions` | підтверджена адреса, не знайомий пристрій, ліміт на годину                                                                                        |
+| `security.method_added`               | `security` | `{ provider }` | `/account`          | адреса акаунта                                                                                                                                    |
+| `security.method_removed`             | `security` | `{ provider }` | `/account`          | немає                                                                                                                                             |
+| `security.password_changed`           | `security` | `{}`           | `/account`          | немає                                                                                                                                             |
+| `security.password_reset`             | `security` | `{}`           | `/account`          | лист про скидання                                                                                                                                 |
+| `security.logout_all`                 | `security` | `{}`           | `/account`          | немає                                                                                                                                             |
+| `security.session_revoked`            | `security` | `{ device? }`  | `/account#sessions` | немає                                                                                                                                             |
+| `security.account_claimed`            | `security` | `{}`           | `/account`          | лист про скидання, якщо claim стався через скидання поштою                                                                                        |
+| `security.mfa_enabled`                | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
+| `security.mfa_disabled`               | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
+| `security.recovery_codes_regenerated` | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
+| `security.recovery_code_used`         | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
+| `security.passkey_added`              | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
+| `security.passkey_removed`            | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
+| `security.mfa_reset`                  | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
+| `support.reply`                       | `support`  | `{}`           | `/support`          | немає                                                                                                                                             |
 
 `device` — підпис на кшталт «Chrome on macOS», `provider` — id OAuth-провайдера. IP, email, телефон, User-Agent і id сесій не зберігаються: подробиці входу лишаються в списку сесій і в листі.
 

@@ -2,6 +2,7 @@ import { type } from '@arktype/type'
 import { EntityIdSchema } from '../brands/ids.js'
 import { CursorSchema, IsoDateTimeSchema } from '../brands/wire.js'
 import {
+    type AUDIT_ACTIONS,
     AUDIT_ACTION_NAMES,
     AUDIT_ACTOR_KINDS,
     AUDIT_GROUPS,
@@ -11,6 +12,7 @@ import {
 } from '../audit/audit-actions.js'
 import { RoleSchema } from '../access/role-schema.js'
 import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-response.js'
+import type { AssertEqual, Expect } from '../schemas/query/types.js'
 
 /**
  * Who did it (feat-235, Р6). `userId` and `name` are set for a `user` actor only; `deleted` when
@@ -113,3 +115,24 @@ export const AdminAuditEventsResponseSchema = type.or(
 export type AdminAuditEventsResponse = WithCanonicalError<
     typeof AdminAuditEventsResponseSchema.infer
 >
+
+// feat-321: the keys `changes` and `metadata` may have are exactly the keys the catalog of the
+// actions names (shared/audit). A key added to an action but not to the schema made the audit
+// log answer 500; one left in the schema after the catalog dropped it is dead. Nothing imports
+// this type; a drift fails to compile here.
+type Actions = typeof AUDIT_ACTIONS
+type ShapeKeys<S> = S extends null ? never : Extract<keyof S, string>
+type CatalogKeys<F extends 'changes' | 'metadata'> = {
+    [A in keyof Actions]: ShapeKeys<Actions[A][F]>
+}[keyof Actions]
+export type AuditPayloadCatalogChecks = [
+    Expect<
+        AssertEqual<Extract<keyof typeof AuditChangesSchema.infer, string>, CatalogKeys<'changes'>>
+    >,
+    Expect<
+        AssertEqual<
+            Extract<keyof typeof AuditMetadataSchema.infer, string>,
+            CatalogKeys<'metadata'>
+        >
+    >,
+]
