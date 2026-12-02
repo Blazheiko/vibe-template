@@ -6,8 +6,7 @@ Spec: `docs/plan/typescript-hardening-2-spec.md` (feat-325, "межа JSON"). Br
 
 ## State
 
-Implementation complete. **A full `make check` after the last edit has not completed** (see
-Evidence): it must be run once before `review`.
+Complete and verified; ready for `review`.
 
 ## What changed
 
@@ -82,23 +81,17 @@ Evidence): it must be run once before `review`.
   frontend src, frontend `vite.product.ts`, api-playground, landing `build/`):
   `✖ 7 problems (7 errors, 0 warnings)`, exactly the 7 casts, all `json-boundary/no-parse-cast`;
   the `as unknown` lines pass. Probes removed (`git checkout`).
-- **`make check`:** **not completed.** The run after the last edits was killed by the
-  harness in `format:check` ("system is running low on memory": six worktrees checking at once),
-  not by a failure. The same steps were run one by one instead, after the last edit:
-    - `prettier --check` on every changed file: `All matched files use Prettier code style!`
-    - typecheck: `shared` `tsc --build`, `backend` `tsc --noEmit`, `api-playground`,
-      `frontend`, `landing` `vue-tsc --build --force`: no errors.
-    - `eslint` on every changed file (incl. the three package configs): clean (it first caught a
-      `no-base-to-string` in `vite.build-timestamp.ts`, fixed). Full `eslint .` not run.
-    - `check:bundle-graph`: `845 modules, no schema and no validator library.`
-    - `check:cold-start`: `/login max 131.2 KB (uk), budget 133.8 KB.`
-    - tests: shared `ℹ tests 167 / pass 167 / fail 0`; eslint rules + scripts
-      `ℹ tests 61 / pass 61 / fail 0`; api-playground `Tests 120 passed (120)`; frontend
-      `Test Files 131 passed (131)`, `Tests 1870 passed (1870)`; backend `Tests 3 failed | 4124
-passed (4127)` — the 3 in `auth-service.contract.spec.ts` / `oauth-service.spec.ts`
-      (untouched, timing under load) passed on rerun: `Test Files 2 passed (2)`, `Tests 229
-passed (229)`.
-- Not run here (coordinator runs them serially on the shared local services): `make test-pg`,
-  `make test-redis`, e2e.
+- **`make check`** (coordinator, 2026-12-02, after merging dev @ `701823be` — feat-329, 324,
+  326, 328 — with the `eslint.config.ts` conflict resolved by keeping both the feat-326 and the
+  feat-325 blocks): exit 0. `verify-makefile: 55 targets OK`; lint 0 errors (3 pre-existing
+  frontend warnings); `check-bundle-graph: 845 modules`; `/login max 131.2 KB (uk), budget 133.8
+KB`; backend `Test Files 275 passed (275)`, `Tests 4129 passed (4129)`; frontend `131 / 1870`;
+  landing `6 / 103`; api-playground `11 / 120`; shared `167 / 0 fail`; documentation `26`;
+  scripts (incl. the 14 rule tests) `tests 83, pass 83, fail 0`.
+- **`make test-redis`** (`REDIS_TEST_URL` db 15): `Test Files 22 passed (22)`, `Tests 257 passed
+(257)`, 0 skipped. PG not in scope (no SQL touched); e2e not run: post-sign-in-target keeps
+  its behaviour for valid and stale entries, pinned by 15 unit tests.
+- The agent's earlier step-by-step run (its `make check` was killed for low memory) is
+  superseded by the run above.
 - **Golden path:** covered by the unit tests above (a valid token record still opens the socket:
   `ok when token and session match`; a fresh remembered target is still returned once).
