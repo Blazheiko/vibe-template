@@ -13,7 +13,7 @@ export default defineConfig({
         host: dbConfig.host,
         port: dbConfig.port,
         user: dbConfig.user,
-        ...(dbConfig.password ? { password: dbConfig.password } : {}),
+        ...(dbConfig.password !== '' ? { password: dbConfig.password } : {}),
         database: dbConfig.database,
         ssl: toPgSsl(dbConfig.ssl),
     },
