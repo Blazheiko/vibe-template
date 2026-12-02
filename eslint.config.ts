@@ -5,6 +5,13 @@ import globals from 'globals'
 import { builtinModules } from 'node:module'
 
 import noBrandCast from './scripts/eslint-rules/no-brand-cast.mjs'
+import noFloatingResult from './scripts/eslint-rules/no-floating-result.mjs'
+
+// The local rules (scripts/eslint-rules) as one plugin: ESLint refuses two different objects
+// under the same plugin name for one file.
+const localRules = {
+    rules: { 'no-brand-cast': noBrandCast, 'no-floating-result': noFloatingResult },
+}
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
 // contract (`defineRoute` of app/routes/contract-schemas). The schema-only helper is for the
@@ -121,8 +128,15 @@ export default tseslint.config(
             'packages/backend/**/*.spec.ts',
             'packages/backend/**/*.test.ts',
         ],
-        plugins: { local: { rules: { 'no-brand-cast': noBrandCast } } },
+        plugins: { local: localRules },
         rules: { 'local/no-brand-cast': 'error' },
+    },
+    {
+        // ADR 0004 (feat-326): a better-result Result that is computed and dropped is an
+        // unhandled expected error. `shared` has no Results.
+        files: ['packages/backend/src/**/*.ts'],
+        plugins: { local: localRules },
+        rules: { 'local/no-floating-result': 'error' },
     },
     {
         // Plain JS (tests of `shared`, scripts, tool configs): the recommended rules, no type
