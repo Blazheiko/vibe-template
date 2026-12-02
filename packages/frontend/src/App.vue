@@ -157,7 +157,7 @@ const initializeApp = async () => {
                 userStore.markAnonymous()
                 if (!isPublicPath) await redirectToLogin()
             }
-            return null
+            return
         } else if (data && !hasResponseError(data) && data.status === 'ok' && data.user) {
             userStore.setInitUser(data.user)
             // feat-245 (Р8): a recovery session has no WebSocket and only the recovery wizard.
@@ -166,9 +166,9 @@ const initializeApp = async () => {
                 // Р13: whatever the address says, the recovery wizard of the account page.
                 const target = signedInHome(true)
                 if (normalizeRoutePath(routePath) !== target) void router.push(target)
-                return null
+                return
             }
-            if (!data.wsUrl || !data.wsToken) return null
+            if (!data.wsUrl || !data.wsToken) return
             stateStore.setStorageConfig({
                 cdnUrl: data.storage?.cdnUrl ?? '',
                 s3Prefix: data.storage?.s3Prefix ?? '',

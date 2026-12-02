@@ -88,7 +88,6 @@ describe('useBroadcastHandler', () => {
 })
 
 // Compiled by vue-tsc, never run: the guard registry has to name every broadcast event.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function typeChecks(guard: (value: unknown) => boolean): void {
     // @ts-expect-error — a broadcast event without a guard
     const incomplete: BroadcastGuards = {
@@ -96,3 +95,10 @@ function typeChecks(guard: (value: unknown) => boolean): void {
     }
     console.log(incomplete)
 }
+
+// noUnusedLocals (feat-316): the checks above are referenced, so they stay compiled.
+describe('the compile-time checks above', () => {
+    it('are compiled with the spec (the function is never called)', () => {
+        expect(typeChecks).toBeTypeOf('function')
+    })
+})

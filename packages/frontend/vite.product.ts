@@ -50,14 +50,22 @@ export function defaultTheme(): DefaultTheme {
         if (cachedTheme !== null && isMissingFile(error)) return cachedTheme
         throw error
     }
-    cachedTheme = {
-        name: DEFAULT_COLOR_THEME,
-        accent: palette['--accent-color'],
-        accentDeep: palette['--accent-hover'],
-        background: palette['--bg-primary'],
+    const token = (name: string): string => {
+        const value = palette[name]
+        if (value === undefined) {
+            throw new Error(`styles.css: no ${name} in the ${DEFAULT_COLOR_THEME} palette`)
+        }
+        return value
     }
+    const theme: DefaultTheme = {
+        name: DEFAULT_COLOR_THEME,
+        accent: token('--accent-color'),
+        accentDeep: token('--accent-hover'),
+        background: token('--bg-primary'),
+    }
+    cachedTheme = theme
     cachedThemeStale = false
-    return cachedTheme
+    return theme
 }
 
 const escapeHtml = (value: string): string =>
