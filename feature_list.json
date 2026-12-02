@@ -3207,6 +3207,106 @@
             "dependencies": ["feat-318", "feat-319"],
             "status": "done",
             "evidence": "PR #1013 (merge cf5794ce), status #1012 and #1014, registry #1011. CI on 296b0542 green: quality, build, e2e, e2e-live, test-pg, test-redis, security, csp, stale-build. (1) decodeSessionRecordAt refuses a record whose id or data.userToken (anon_session when absent) is not its key's: getSession, readStoredSession, updates and consume, the session list, the WS upgrade; an update checks the record it is about to write before the write. (2) SESSION_DESTROY_IF_LUA deletes a refused record (unreadable, of another key, past max age) only while it holds the value refused, HTTP and WS. (3) MFA LUA_COMMON.load refuses a ticket whose failures is not a whole number from zero or whose reservations/settled/failedAttempts are missing or of another shape: reserve invalid, settle gone, nothing written; TS decoder: failures a safe integer from zero, reservations and settled required. (4) no-brand-cast depth limit 6 documented and pinned by tests at 6 and 7; spec and feat-317 description: checkUnknownEvents deliberately off; documentation/backend/auth.md (uk, en). Local: red first; make check green (backend 4101, frontend 1862); make test-redis on a local redis:7-alpine 22 files, 257 passed, 0 skipped; docs build + verify passed."
+        },
+        {
+            "id": "feat-321",
+            "name": "Notifications: MFA/passkey kinds in the response schema + catalog completeness checks",
+            "description": "Bug fix. NotificationItemSchema (shared/responses/notifications-controller.ts) has 9 of the 16 catalog kinds: the 7 MFA/passkey kinds (security.mfa_enabled, mfa_disabled, recovery_codes_regenerated, recovery_code_used, passkey_added, passkey_removed, mfa_reset) are missing, so GET of the notification list answers 500 in both response validation modes for any user with such a notification. Add the branches (built from the catalog where arktype allows); compile-time AssertEqual of NotificationItem kind/category/params against the catalog; a shared any-safe type equality helper replacing Same in schemas/notifications/params.ts; no `as NotificationItem` in the transformer. Audit: compile-time check that the keys of AuditChangesSchema / AuditMetadataSchema equal the union of AUDIT_ACTIONS changes/metadata keys. Locales: `satisfies` on en.ts sections mirroring shared lists (notifications.kinds, auditLog.actions/groups/targetTypes/proofs, color themes). Red first: a test over every catalog kind through the response check fails on main for 7 kinds. Spec docs/plan/typescript-hardening-2-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-321-notification-schema",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-322",
+            "name": "Build and config hygiene: backend build tsconfig without tests, ESLint config, Vue package rules",
+            "description": "packages/backend/tsconfig.build.json excludes *.spec.ts, *.test.ts and test-support (today 382 compiled test files in dist, copied into the image); build script and Dockerfile use it; no-restricted-imports of test-support from non-test backend code. Root eslint.config.ts: drop the dead blocks (globally ignored vitest*/drizzle configs, the removed controllers/types/index.d.ts); drizzle.config.ts and vitest*.config.ts get a tools tsconfig and go through lint and typecheck. frontend, landing, api-playground: switch-exhaustiveness-check, consistent-type-imports/exports as at the root; frontend __tests__ globs to src/**/__tests__/**. landing/e2e/tsconfig.json gets the five strict flags of the frontend e2e configs. No behaviour change. Spec docs/plan/typescript-hardening-2-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-322-build-config-hygiene",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-323",
+            "name": "Drizzle: domain $type for CHECK-constrained and audit JSON columns",
+            "description": "Add .$type<…>() from shared unions to userPreferences.theme/colorTheme, notifications.kind/category, notificationPreferences.category/channel, oauthAccounts.provider, oauthLinkVerifications.provider, auditEvents.action/targetType/changes/metadata, webauthnCredentials.deviceType, userOnline.connectionDurationMs (Milliseconds). No SQL change: drizzle-kit generate produces no migration. Remove casts the new row types make unneeded; a new cast on insert is a finding to fix by narrowing. Evidence includes make test-pg counts. Spec docs/plan/typescript-hardening-2-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-323-drizzle-domain-types",
+            "dependencies": ["feat-321"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-324",
+            "name": "Route registry: contravariant handler, typed middleware names and queryArrays",
+            "description": "ContractRouteInput / WsContractRouteInput take a plain (context) => TOut | Promise<TOut> handler instead of the bivariant TypedHandler (kept only for the erased RouteItem); @ts-expect-error tests first (handler requiring a field the contract does not give, payload on a bodyless route). HttpMiddlewareName ('session_web' | 'csrf_guard' | 'auth_guard' | `can:${Permission}`) and WsMiddlewareName (`ws_can:${Permission}`) type the middleware maps and route/group middlewares (vendor stays app-independent through a generic). queryArrays: readonly (keyof QueryOf<C> & string)[]. Negative compile checks for an unknown name, a WS middleware on HTTP, an unknown query key. Update adding-a-feature (uk, en) and the backend-feature skill if their examples change. Spec docs/plan/typescript-hardening-2-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-324-route-registry-types",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-325",
+            "name": "JSON boundary: parseJson(): unknown, no JSON.parse(...) as T",
+            "description": "shared parseJson(raw): unknown | undefined (no throw). ESLint no-restricted-syntax in every package bans JSON.parse(...) as T except as unknown. Fix ws-session-auth.ts (non-object → warn and fail closed instead of a TypeError logged as error), post-sign-in-target.ts, vite.build-timestamp.ts, vendor logger.ts, api-playground api-settings.ts (2). Tests for \"null\", \"42\" and broken input: no value, no exception. Spec docs/plan/typescript-hardening-2-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-325-json-boundary",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-326",
+            "name": "ESLint: local/no-floating-result (ADR 0004)",
+            "description": "Type-aware rule in scripts/eslint-rules: a better-result Result (or an awaited Promise of one) as an expression statement or under void is an error; the type is recognised by its symbol from better-result, not by the AppResult name. Enabled for backend (and shared if it has Results). Rule tests in the no-brand-cast style. Findings are listed in the PR; if more than ~5 or behaviour-changing, they go to a separate feature and the rule lands with eslint-disable pointing at it. ADR 0004 gets one sentence about the rule. Spec docs/plan/typescript-hardening-2-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-326-no-floating-result",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-327",
+            "name": "no-brand-cast stage 2: brand predicates, explained double casts, all packages",
+            "description": "no-brand-cast reports a function returning `x is T` where T is branded (or has a brand in its fields) outside the brand constructor modules (shared brand/brands, backend app/domain, WS payload guards; list documented in the rule). `as unknown as` in non-test code requires an eslint-disable with a reason (15 sites reviewed: commented or rewritten). Extending isOpaque to Record<string, unknown>/object sources is measured first and deferred with numbers if it gives more than 0–3 false positives. Enabled in landing and api-playground. Rule tests. Spec docs/plan/typescript-hardening-2-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-327-no-brand-cast-2",
+            "dependencies": ["feat-322"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-328",
+            "name": "Backend: no process.env and Date.now() in app/**",
+            "description": "ESLint for packages/backend/src/app/** (non-test): process.env is banned (0 sites today; config/ only), Date.now() is banned in favour of nowUnixMs() from shared/brand (11 sites converted). No behaviour change. Spec docs/plan/typescript-hardening-2-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-328-backend-invariants",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-329",
+            "name": "layering.spec.ts on the TypeScript Compiler API + no runtime cycles",
+            "description": "Rewrite packages/backend/src/app/layering.spec.ts on ts.createProgram with the backend tsconfig: imports from the AST (import, import type, export from, dynamic import()), resolved with ts.resolveModuleName so aliases and relative paths meet; layer rules unchanged, type-only imports told apart. New check: no cycles in the backend runtime import graph; existing cycles are broken here if 1–3, otherwise listed as dated exceptions pointing at a new feature. Manual proof in the PR that each import form violating a layer fails the test. Spec docs/plan/typescript-hardening-2-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-329-layering-compiler-api",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-330",
+            "name": "Small typing debt: NotificationItem.vue, useAuditLogQuery, env.d.ts, vendor types",
+            "description": "NotificationItem.vue narrows params by item.kind instead of a cast; useAuditLogQuery checks action/group/targetType values against the shared lists instead of as AuditAction[] / AuditGroup / AuditTargetType; remove unused SpeechRecognition declarations from frontend env.d.ts; isValidEntityId becomes a value is EntityId predicate; vendor Cookie.sameSite → 'Strict' | 'Lax' | 'None' | undefined; UserConnection without extends Record<string, unknown>, timeStart/sessionTouchedAt as UnixMs. Spec docs/plan/typescript-hardening-2-spec.md.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-330-typing-debt",
+            "dependencies": ["feat-321", "feat-323"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
