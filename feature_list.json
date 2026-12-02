@@ -3245,8 +3245,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-324-route-registry-types",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1025 (merge 55919744 into dev), status #1022 and #1026. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. Contract handlers are plain (context) => TOut | Promise<TOut> (contravariant); HttpMiddlewareName / WsMiddlewareName type the kernel maps and route/group middlewares through a vendor generic; queryArrays: readonly (keyof QueryOf<C> & string)[]; route tables satisfies HttpRouteList / WsRouteList. 20 new @ts-expect-error checks (red first: 16 unused before the change; removing all 39 directives fires each). No controller changed. Docs (uk, en): routing, middlewares, adding-a-feature, guide/first-endpoint; backend-feature skill. Local: make check green after merging dev (backend 4120, frontend 1862, shared 164, landing 103, api-playground 115, documentation 26, scripts 47); docs build + verify passed. PG/Redis not run: types only."
         },
         {
             "id": "feat-325",
@@ -3255,8 +3255,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-325-json-boundary",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1031 (merge be3af232 into dev), status #1022 and #1032. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. shared/utils parseJson(raw): unknown (undefined for broken JSON, no throw). Ban as its own rule json-boundary/no-parse-cast (14 tests) instead of a no-restricted-syntax entry, which a later block would replace; enabled in the root, frontend, api-playground and landing configs; proof: 7 temporary casts → 7 errors, as unknown passes. Fixed: ws-session-auth (non-object token record → warn + 401, no TypeError at error level), post-sign-in-target, vite.build-timestamp, vendor logger, api-playground api-settings (2); tests for null, 42 and broken input. Local: make check green after merging dev with feat-329/324/326/328 (backend 4129, frontend 1870, shared 167, landing 103, api-playground 120, documentation 26, scripts 83); make test-redis 22 files, 257 passed, 0 skipped."
         },
         {
             "id": "feat-326",
@@ -3265,8 +3265,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-326-no-floating-result",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1027 (merge 859c3ed6 into dev), status #1022 and #1028. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. scripts/eslint-rules/no-floating-result.mjs: a better-result Result (by the Ok/Err class symbol from better-result, so aliases are caught) or an awaited Promise of one as an expression statement or under void is an error; 22 RuleTester cases. On for packages/backend/src/** without tests. Findings: 0 in non-test code; 101 in tests, all deliberate arrange-step calls, so tests are out of scope (no follow-up feature). ADR 0004: one sentence. Local: make check green (backend 4120, frontend 1862, shared 164, landing 103, api-playground 115, documentation 26, scripts 69)."
         },
         {
             "id": "feat-327",
@@ -3285,8 +3285,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-328-backend-invariants",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1029 (merge 29fd98fa into dev), status #1022 and #1030. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. no-restricted-properties for packages/backend/src/app/** (non-test): process.env (0 sites) and Date.now; 15 Date.now sites in 11 files → nowUnixMs() (the spec's 11 counted files), no casts; rule proof by a temporary file (4 errors; none as .spec.ts). Local: make check green after merging dev (backend 4120, frontend 1862, shared 164, landing 103, api-playground 115, documentation 26, scripts 69); make test-pg on pgvector:pg16 72 files, 731 passed, 0 skipped; make test-redis 22 files, 257 passed, 0 skipped."
         },
         {
             "id": "feat-329",
@@ -3295,8 +3295,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-329-layering-compiler-api",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1023 (merge 67d82f91 into dev), status #1022 and #1024. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. layering.spec.ts on one ts.createProgram over the backend tsconfig, imports from the AST resolved with ts.resolveModuleName; layer rules unchanged; type-only = import type, export type … from, typeof import() (import { type X } stays a runtime edge: verbatimModuleSyntax keeps an empty import {}). Runtime cycle check: 0 cycles, KNOWN_CYCLES empty. Manual proof: 14 reverted mutations (each import form) each failed the expected test; a type-only cycle passes. Docs: backend/architecture.md (uk, en), backend-feature skill. Local: make check green (backend 4120, frontend 1862, shared 164, landing 103, api-playground 115, documentation 26, scripts 47); docs build + verify passed."
         },
         {
             "id": "feat-330",
