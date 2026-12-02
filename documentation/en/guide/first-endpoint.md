@@ -210,7 +210,7 @@ import {
 } from 'shared/contracts'
 ```
 
-Then add the group as the last element of the array, before `] satisfies routeList`:
+Then add the group as the last element of the array, before `] satisfies HttpRouteList`:
 
 ```ts
     {

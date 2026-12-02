@@ -1,6 +1,7 @@
 import AdminWsController from '#app/controllers/ws/admin-ws-controller.js'
 import SupportWsController from '#app/controllers/ws/support-controller.js'
 import { defineWsRoute } from '#app/routes/contract-schemas/index.js'
+import type { WsRouteList } from '#app/routing/contract-registry.js'
 import { adminWsContracts, supportWsContracts } from 'shared/contracts'
 
 // Every WS route is declared through its contract (ADR 0006): the event, payload and reply come
@@ -50,4 +51,4 @@ export default [
         description: 'Support agent routes',
         rateLimit: { windowMs: 60_000, maxRequests: 60 },
     },
-]
+] satisfies WsRouteList

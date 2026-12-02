@@ -1,63 +1,264 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 // Import rules of the layered architecture (documentation/backend/architecture.md,
-// code-issues items 22, 24). Static check of the sources, no modules are loaded.
-const appDir = fileURLToPath(new URL('.', import.meta.url))
+// code-issues items 22, 24) and the absence of runtime import cycles (feat-329).
+// Static check of the sources, no modules are loaded: one ts.Program over the backend
+// tsconfig, imports read from the AST and resolved with ts.resolveModuleName, so the
+// `#app/...` aliases and relative paths meet at the same file.
+const packageRoot = fileURLToPath(new URL('../../', import.meta.url))
+const srcDir = join(packageRoot, 'src')
 
-const sourceFiles = (dir: string): string[] =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        const path = join(dir, entry.name)
-        if (entry.isDirectory()) return sourceFiles(path)
-        return entry.name.endsWith('.ts') && !/\.(spec|test)\.ts$/.test(entry.name) ? [path] : []
+type ImportKind = 'import' | 'export' | 'dynamic' | 'import-type-node'
+
+interface ImportEdge {
+    // Paths relative to packages/backend/src, with `/` separators.
+    readonly from: string
+    // undefined when the target is outside the backend sources (a package, `shared`).
+    readonly to: string | undefined
+    readonly specifier: string
+    readonly kind: ImportKind
+    // Erased at compile time: `import type`, `export type ... from`, `typeof import('...')`.
+    // `import { type A }` / `export { type A } from` are not: under verbatimModuleSyntax they
+    // emit an empty `import {}` / `export {} from`, which still loads the module and fixes the
+    // evaluation order, so they stay runtime edges.
+    readonly typeOnly: boolean
+}
+
+const toSrcPath = (fileName: string): string | undefined => {
+    const path = relative(srcDir, fileName)
+    return path.startsWith('..') || path === '' ? undefined : path.split(sep).join('/')
+}
+
+const isTestFile = (path: string): boolean => /\.(spec|test)\.ts$/.test(path)
+
+const readConfig = (): ts.ParsedCommandLine => {
+    const configPath = join(packageRoot, 'tsconfig.json')
+    const parsed = ts.getParsedCommandLineOfConfigFile(
+        configPath,
+        {},
+        {
+            ...ts.sys,
+            onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+                throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))
+            },
+        },
+    )
+    if (parsed === undefined) throw new Error(`cannot read ${configPath}`)
+    return parsed
+}
+
+const config = readConfig()
+const options = config.options
+const resolutionCache = ts.createModuleResolutionCache(
+    packageRoot,
+    (fileName) => (ts.sys.useCaseSensitiveFileNames ? fileName : fileName.toLowerCase()),
+    options,
+)
+
+// Resolves a specifier with the backend tsconfig (`paths` and NodeNext); undefined when the
+// target is outside the backend sources (a package, `shared`).
+const resolveImport = (
+    specifier: string,
+    containingFile: string,
+    mode: ts.ResolutionMode,
+): string | undefined => {
+    const { resolvedModule } = ts.resolveModuleName(
+        specifier,
+        containingFile,
+        options,
+        ts.sys,
+        resolutionCache,
+        undefined,
+        mode,
+    )
+    return resolvedModule === undefined || resolvedModule.isExternalLibraryImport === true
+        ? undefined
+        : toSrcPath(resolvedModule.resolvedFileName)
+}
+
+const collectImports = (): { edges: ImportEdge[]; files: string[] } => {
+    // One program over the backend sources. Imports are resolved below, by hand, so
+    // dependencies and lib files are never loaded or type-checked.
+    const program = ts.createProgram({
+        rootNames: config.fileNames,
+        options: { ...options, noResolve: true, noLib: true, types: [] },
     })
+    const edges: ImportEdge[] = []
+    const files: string[] = []
 
-const files = sourceFiles(appDir).map((path) => ({
-    path: relative(appDir, path),
-    source: readFileSync(path, 'utf8'),
-}))
-const importsOf = (source: string): string[] =>
-    [...source.matchAll(/from '([^']+)'/g)].map((match) => match[1] ?? '')
+    for (const sourceFile of program.getSourceFiles()) {
+        const from = toSrcPath(sourceFile.fileName)
+        if (from === undefined || sourceFile.isDeclarationFile || isTestFile(from)) continue
+        files.push(from)
 
-const offenders = (
-    inDir: (path: string) => boolean,
-    forbidden: (specifier: string) => boolean,
-): string[] =>
-    files
-        .filter((file) => inDir(file.path))
-        .flatMap((file) =>
-            importsOf(file.source)
-                .filter(forbidden)
-                .map((specifier) => `${file.path} -> ${specifier}`),
+        const add = (literal: ts.StringLiteralLike, kind: ImportKind, typeOnly: boolean) => {
+            const mode = ts.getModeForUsageLocation(sourceFile, literal, options)
+            const to = resolveImport(literal.text, sourceFile.fileName, mode)
+            edges.push({ from, to, specifier: literal.text, kind, typeOnly })
+        }
+
+        const visit = (node: ts.Node): void => {
+            if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+                add(
+                    node.moduleSpecifier,
+                    'import',
+                    node.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword,
+                )
+            } else if (
+                ts.isExportDeclaration(node) &&
+                node.moduleSpecifier !== undefined &&
+                ts.isStringLiteral(node.moduleSpecifier)
+            ) {
+                add(node.moduleSpecifier, 'export', node.isTypeOnly)
+            } else if (
+                ts.isCallExpression(node) &&
+                node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+                node.arguments[0] !== undefined &&
+                ts.isStringLiteralLike(node.arguments[0])
+            ) {
+                add(node.arguments[0], 'dynamic', false)
+            } else if (
+                ts.isImportTypeNode(node) &&
+                ts.isLiteralTypeNode(node.argument) &&
+                ts.isStringLiteral(node.argument.literal)
+            ) {
+                add(node.argument.literal, 'import-type-node', true)
+            }
+            ts.forEachChild(node, visit)
+        }
+        ts.forEachChild(sourceFile, visit)
+    }
+    return { edges, files }
+}
+
+const { edges, files } = collectImports()
+
+// The layer rules cover the importers in src/app. Every import form counts, type-only
+// included: "not even as types" (documentation/backend/architecture.md).
+const offenders = (inDir: (path: string) => boolean, forbidden: (to: string) => boolean) =>
+    edges
+        .filter(
+            (edge) =>
+                edge.from.startsWith('app/') &&
+                inDir(edge.from) &&
+                edge.to !== undefined &&
+                forbidden(edge.to),
         )
+        .map((edge) => `${edge.from} -> ${edge.specifier}`)
+
+const isRepositoryFile = (path: string): boolean => path.startsWith('app/repositories/')
+const isRepositoryModule = (path: string): boolean =>
+    /^app\/repositories\/.+-repository\.ts$/.test(path)
+
+// Negative controls resolve a specifier as the collector does.
+const resolveFrom = (from: string, specifier: string): string | undefined =>
+    resolveImport(specifier, join(srcDir, from), ts.ModuleKind.ESNext)
+
+// Runtime import cycles (feat-329). Type-only edges are erased by the compiler and do not
+// count. A cycle listed here is a known one, kept until its follow-up feature breaks it;
+// the list must shrink, never silently grow.
+interface CycleException {
+    readonly files: readonly string[]
+    readonly since: string
+    readonly followUp: string
+}
+const KNOWN_CYCLES: readonly CycleException[] = []
+
+// Tarjan's strongly connected components over the runtime graph.
+const runtimeCycles = (): string[][] => {
+    const graph = new Map<string, Set<string>>(files.map((file) => [file, new Set()]))
+    for (const edge of edges) {
+        if (edge.typeOnly || edge.to === undefined || !graph.has(edge.to)) continue
+        graph.get(edge.from)?.add(edge.to)
+    }
+    const index = new Map<string, number>()
+    const low = new Map<string, number>()
+    const stack: string[] = []
+    const onStack = new Set<string>()
+    const components: string[][] = []
+    let counter = 0
+    const strongConnect = (node: string): void => {
+        index.set(node, counter)
+        low.set(node, counter)
+        counter++
+        stack.push(node)
+        onStack.add(node)
+        for (const next of graph.get(node) ?? []) {
+            if (!index.has(next)) {
+                strongConnect(next)
+                low.set(node, Math.min(low.get(node) ?? 0, low.get(next) ?? 0))
+            } else if (onStack.has(next)) {
+                low.set(node, Math.min(low.get(node) ?? 0, index.get(next) ?? 0))
+            }
+        }
+        if (low.get(node) !== index.get(node)) return
+        const component: string[] = []
+        let member: string | undefined
+        do {
+            member = stack.pop()
+            if (member === undefined) break
+            onStack.delete(member)
+            component.push(member)
+        } while (member !== node)
+        if (component.length > 1 || graph.get(node)?.has(node) === true) {
+            components.push(component.sort())
+        }
+    }
+    for (const node of graph.keys()) if (!index.has(node)) strongConnect(node)
+    return components.sort((a, b) => (a[0] ?? '').localeCompare(b[0] ?? ''))
+}
 
 describe('layering', () => {
+    it('reads every import form and resolves aliases and relative paths to one file', () => {
+        expect(files.length).toBeGreaterThan(100)
+        const kinds = new Set<string>(edges.map((edge) => edge.kind))
+        expect(['import', 'export', 'dynamic'].filter((kind) => !kinds.has(kind))).toEqual([])
+        expect(edges.some((edge) => edge.typeOnly && edge.kind === 'import')).toBe(true)
+        // A backend specifier that does not resolve would silently escape every rule.
+        expect(
+            edges
+                .filter((edge) => /^(\.|#)/.test(edge.specifier) && edge.to === undefined)
+                .map((edge) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
+        // Negative control: both spellings of one module meet.
+        expect(resolveFrom('app/scheduler/scheduler.ts', '#app/repositories/index.js')).toBe(
+            'app/repositories/index.ts',
+        )
+        expect(resolveFrom('app/scheduler/scheduler.ts', '../repositories/index.js')).toBe(
+            'app/repositories/index.ts',
+        )
+        expect(resolveFrom('app/services/core/readiness-service.ts', '#logger')).toBe(
+            'vendor/utils/logger.ts',
+        )
+    })
+
     it('controllers, middlewares and websocket do not import repositories', () => {
         expect(
             offenders(
-                (path) => /^(controllers|middlewares|websocket)\//.test(path),
-                (specifier) => specifier.startsWith('#app/repositories'),
+                (path) => /^app\/(controllers|middlewares|websocket)\//.test(path),
+                isRepositoryFile,
             ),
         ).toEqual([])
     })
 
     it('outside app/repositories, repositories are imported through the barrel', () => {
-        expect(
-            offenders(
-                (path) => !path.startsWith('repositories/'),
-                (specifier) => /^#app\/repositories\/.+-repository\.js$/.test(specifier),
-            ),
-        ).toEqual([])
+        expect(offenders((path) => !isRepositoryFile(path), isRepositoryModule)).toEqual([])
     })
 
     it('every repository module is exported by the barrel', () => {
-        const barrel = files.find((file) => file.path === 'repositories/index.ts')?.source ?? ''
-        const modules = files
-            .filter((file) => /^repositories\/.+-repository\.ts$/.test(file.path))
-            .map((file) => `./${file.path.replace(/^repositories\//, '').replace(/\.ts$/, '.js')}`)
-        expect(modules.filter((module) => !barrel.includes(`'${module}'`))).toEqual([])
+        const exported = new Set(
+            edges
+                .filter(
+                    (edge) => edge.from === 'app/repositories/index.ts' && edge.kind === 'export',
+                )
+                .map((edge) => edge.to),
+        )
+        const modules = files.filter(isRepositoryModule)
+        expect(modules.length).toBeGreaterThan(0)
+        expect(modules.filter((module) => !exported.has(module))).toEqual([])
     })
 
     // feat-235 (Р2): the audit log is append-only; its repository has no update of any kind.
@@ -73,42 +274,38 @@ describe('layering', () => {
     })
 
     it('repositories do not log', () => {
-        expect(
-            offenders(
-                (path) => path.startsWith('repositories/'),
-                (specifier) => specifier === '#logger' || specifier.endsWith('/logger.js'),
-            ),
-        ).toEqual([])
+        expect(offenders(isRepositoryFile, (to) => /(^|\/)logger\.ts$/.test(to))).toEqual([])
     })
 
     // feat-222: jobs call services, as controllers do.
-    const isRepositoryImport = (specifier: string): boolean =>
-        specifier.startsWith('#app/repositories') || /(^|\/)repositories(\/|$)/.test(specifier)
-
     it('the scheduler does not import repositories', () => {
-        // The rule itself catches both spellings (negative control).
-        expect(isRepositoryImport('#app/repositories/index.js')).toBe(true)
-        expect(isRepositoryImport('../../repositories/index.js')).toBe(true)
-        expect(isRepositoryImport('#app/services/auth/auth-service.js')).toBe(false)
-        expect(offenders((path) => path.startsWith('scheduler/'), isRepositoryImport)).toEqual([])
+        expect(offenders((path) => path.startsWith('app/scheduler/'), isRepositoryFile)).toEqual([])
     })
 
     it('readiness does not depend on the scheduler', () => {
-        const isSchedulerImport = (specifier: string): boolean =>
-            specifier.startsWith('#app/scheduler') || /(^|\/)scheduler\//.test(specifier)
-        expect(isSchedulerImport('#app/scheduler/scheduler.js')).toBe(true)
         expect(
-            offenders((path) => path === 'services/core/readiness-service.ts', isSchedulerImport),
+            offenders(
+                (path) => path === 'app/services/core/readiness-service.ts',
+                (to) => to.startsWith('app/scheduler/'),
+            ),
         ).toEqual([])
     })
 
     it('services do not query the database directly', () => {
         expect(
             offenders(
-                (path) => path.startsWith('services/'),
-                (specifier) =>
-                    specifier === '#database/db.js' || specifier === '#database/schema.js',
+                (path) => path.startsWith('app/services/'),
+                (to) => to === 'database/db.ts' || to === 'database/schema.ts',
             ),
         ).toEqual([])
+    })
+
+    it('the backend runtime import graph has no cycles beyond the known ones', () => {
+        const key = (members: readonly string[]): string => [...members].sort().join(' <-> ')
+        const found = runtimeCycles().map(key)
+        const known = KNOWN_CYCLES.map((cycle) => key(cycle.files))
+        expect(found.filter((cycle) => !known.includes(cycle))).toEqual([])
+        // A broken cycle leaves the list: a stale exception would hide a new one.
+        expect(known.filter((cycle) => !found.includes(cycle))).toEqual([])
     })
 })

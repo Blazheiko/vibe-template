@@ -3,7 +3,7 @@ import type { HttpContext, Middleware, WsContext } from '#vendor/types/types.js'
 
 /** Runs the named middlewares in order; true when every one called `next`. */
 const runMiddlewares = async <TContext>(
-    middlewares: string[] | undefined,
+    middlewares: readonly string[] | undefined,
     context: TContext,
     kernel: Readonly<Record<string, Middleware<TContext>>>,
 ): Promise<boolean> => {
@@ -30,12 +30,12 @@ const runMiddlewares = async <TContext>(
 // One map per transport: a middleware gets the context type it was written for, and
 // a route naming a middleware of the other transport fails like an unknown name.
 const executeMiddlewares = (
-    middlewares: string[] | undefined,
+    middlewares: readonly string[] | undefined,
     context: HttpContext,
 ): Promise<boolean> => runMiddlewares(middlewares, context, httpMiddlewares)
 
 export const executeWsMiddlewares = (
-    middlewares: string[] | undefined,
+    middlewares: readonly string[] | undefined,
     context: WsContext,
 ): Promise<boolean> => runMiddlewares(middlewares, context, wsMiddlewares)
 
