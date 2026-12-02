@@ -350,16 +350,34 @@ describe('a stored record of another shape', () => {
         expect(logger.warn).not.toHaveBeenCalled()
     })
 
+    // feat-318 (review of feat-315): an unreadable record is deleted once read, as a record
+    // past its age is (an unparseable createdAt was deleted by the age check before feat-315).
     it.each(BROKEN)(
-        'getSession answers null for %s, with a warning without the record',
+        'getSession answers null for %s and deletes the record, with a warning without it',
         async (_, raw) => {
             redis.getex.mockResolvedValue(raw)
+            redis.eval.mockResolvedValue(1)
             await expect(storage.getSession('s1', USER_TOKEN)).resolves.toBeNull()
             expect(logger.warn).toHaveBeenCalledTimes(1)
             expect(JSON.stringify(logger.warn.mock.calls)).not.toContain(USER_TOKEN)
-            expect(redis.eval).not.toHaveBeenCalled()
+            expect(JSON.stringify(redis.eval.mock.calls)).toContain(`session:${USER_TOKEN}:s1`)
         },
     )
+
+    it('getSession still answers null when deleting an unreadable record fails', async () => {
+        redis.getex.mockResolvedValue('{"id":')
+        redis.eval.mockRejectedValue(new Error('boom'))
+        await expect(storage.getSession('s1', USER_TOKEN)).resolves.toBeNull()
+    })
+
+    // A caller that writes a record of another shape has a bug: it is not told "gone".
+    it('an update that wrote a record of another shape throws', async () => {
+        redis.get.mockResolvedValue(JSON.stringify(VALID))
+        redis.eval.mockResolvedValue(1)
+        await expect(
+            storage.updateSessionData('s1', { pending: 'x' } as never, USER_TOKEN),
+        ).rejects.toThrow('Session update wrote a record of another shape')
+    })
 
     it.each(BROKEN)('readStoredSession answers null for %s', async (_, raw) => {
         redis.get.mockResolvedValue(raw)

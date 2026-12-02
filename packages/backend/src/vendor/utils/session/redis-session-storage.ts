@@ -175,7 +175,17 @@ export const getSession = async (
     if (sessionJson === null) return null
 
     const session = decodeSessionRecord(sessionJson)
-    if (session === null) return null
+    if (session === null) {
+        // feat-318: an unreadable record is gone for every reader and deleted, as a record past
+        // its age is below (an unparseable createdAt was deleted by that check before feat-315).
+        // Its device is unknown, so the index member is left to the list's dead-member cleanup.
+        try {
+            await destroySession(sessionId, userToken)
+        } catch (err: unknown) {
+            logger.warn({ err }, 'Could not delete an unreadable session record')
+        }
+        return null
+    }
     // feat-119 (F1): past SESSION_MAX_AGE_DAYS a record is gone for every reader (HTTP and each
     // WebSocket message), and deleted, so the sliding TTL cannot keep it.
     if (isPastMaxAge(session.createdAt)) {
@@ -216,6 +226,16 @@ export class SessionUpdateConflictError extends Error {
 const serializeSession = (sessionInfo: SessionInfo): string =>
     JSON.stringify(sessionInfo, (_, v: unknown) => (typeof v === 'bigint' ? v.toString() : v))
 
+/**
+ * What a compare-and-set just wrote, read back as the stored record (undefined fields dropped).
+ * A record of another shape here is a bug of the caller that built it, not a gone session.
+ */
+const writtenSession = (json: string): SessionInfo => {
+    const session = decodeSessionRecord(json)
+    if (session === null) throw new Error('Session update wrote a record of another shape')
+    return session
+}
+
 const writeSessionUpdate = async (
     sessionId: string | undefined,
     userToken: string,
@@ -252,8 +272,7 @@ const writeSessionUpdate = async (
             ),
         )
         if (outcome === -1) return null
-        // What the record now holds; written just above, so it decodes.
-        if (outcome === 1) return decodeSessionRecord(updatedJson)
+        if (outcome === 1) return writtenSession(updatedJson)
     }
 
     logger.warn({ attempts: MAX_UPDATE_ATTEMPTS }, 'Session update kept conflicting')
@@ -313,10 +332,7 @@ export const consumeSessionData = async (
             ),
         )
         if (outcome === -1) return { kind: 'gone' }
-        if (outcome === 1) {
-            const consumed = decodeSessionRecord(updatedJson)
-            return consumed === null ? { kind: 'gone' } : { kind: 'consumed', session: consumed }
-        }
+        if (outcome === 1) return { kind: 'consumed', session: writtenSession(updatedJson) }
     }
 
     logger.warn({ attempts: MAX_UPDATE_ATTEMPTS }, 'Session consume kept conflicting')

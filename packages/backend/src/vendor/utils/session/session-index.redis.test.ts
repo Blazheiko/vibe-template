@@ -380,6 +380,26 @@ describe.skipIf(!hasRedis)('pages of the session list (feat-233, Р7)', () => {
         expect(second.next).toBeNull()
     })
 
+    // feat-318: the list reads a record through the decoder of the session storage, so a record
+    // getSession treats as gone is not shown as a device, and is dropped with its member.
+    it('a record of another shape is dead for the list and is deleted with its member', async () => {
+        const broken = await create('broken', BASE)
+        const kept = await create('kept', BASE - 1)
+        const stored = JSON.parse((await admin.get(recordKey('broken'))) ?? '{}') as {
+            data: Record<string, unknown>
+        }
+        await admin.set(
+            recordKey('broken'),
+            JSON.stringify({ ...stored, data: { ...stored.data, device: { method: 'sms' } } }),
+        )
+
+        const page = await storage.listSessions(TOKEN, { after: null })
+        expect(page.sessions.map((s) => s.publicId)).toEqual([kept.publicId])
+        expect(await admin.exists(recordKey('broken'))).toBe(0)
+        expect(await indexState()).toEqual({ members: [kept.publicId], fields: [kept.publicId] })
+        expect(broken.publicId).not.toBe(kept.publicId)
+    })
+
     it('a session past SESSION_MAX_AGE_DAYS is dead for the list and its record is deleted', async () => {
         const old = await create('aged', Date.now() - (sessionConfig.maxAgeDays + 1) * DAY_MS)
         await create('young')

@@ -84,6 +84,8 @@ describe('verifyUpgradeToken', () => {
         )
         await expect(wsSessionAuth.verifyUpgradeToken('t')).resolves.toEqual({ kind: 'missing' })
         expect(checkSessionToken).not.toHaveBeenCalled()
+        // feat-318: deleted once read, as by the HTTP storage.
+        expect(redis.del).toHaveBeenCalledWith('session:u1:s1')
     })
 
     // feat-119 (F1): the same absolute lifetime as an HTTP request (SESSION_MAX_AGE_DAYS = 30).

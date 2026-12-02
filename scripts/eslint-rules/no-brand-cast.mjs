@@ -83,13 +83,15 @@ const rule = {
          * of any of its properties, recursively.
          * @param {import('typescript').Type} type
          * @param {number} depth
-         * @param {Set<import('typescript').Type>} seen
+         * @param {Map<import('typescript').Type, number>} seen the deepest walk of each type so
+         *     far: a type is walked again only with more depth left (feat-318), so one first met
+         *     near the depth limit is still walked when it comes again near the top.
          * @returns {boolean}
          */
-        const hasBrandInFields = (type, depth = MAX_FIELD_DEPTH, seen = new Set()) => {
+        const hasBrandInFields = (type, depth = MAX_FIELD_DEPTH, seen = new Map()) => {
             if (isBranded(type)) return true
-            if (depth === 0 || seen.has(type)) return false
-            seen.add(type)
+            if (depth === 0 || (seen.get(type) ?? -1) >= depth) return false
+            seen.set(type, depth)
             if (type.isUnion() || type.isIntersection()) {
                 return type.types.some((member) => hasBrandInFields(member, depth, seen))
             }

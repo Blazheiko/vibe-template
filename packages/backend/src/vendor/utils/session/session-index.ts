@@ -8,6 +8,7 @@ import { storedSessionTtl } from '#vendor/utils/session/session-ttl.js'
 import { secondsArg } from '#vendor/utils/redis/redis-ttl.js'
 import { seconds, toMs, type Seconds } from 'shared/brand'
 import { isAfter, type IndexPosition } from '#vendor/utils/session/session-page-cursor.js'
+import { decodeSessionRecord } from '#vendor/utils/session/session-record.js'
 
 // feat-233 (Р2): the sessions of a user, for the session list. Two keys per users.session_token,
 // changed together with the session record by the Lua scripts below:
@@ -373,17 +374,9 @@ export const listSessionPage = async (
     return { sessions, next: exhausted ? null : position }
 }
 
-const parseRecord = (raw: string | null): SessionInfo | null => {
-    if (raw === null) return null
-    try {
-        const info = JSON.parse(raw) as unknown
-        if (typeof info !== 'object' || info === null) return null
-        const { data } = info as { data?: unknown }
-        return typeof data === 'object' && data !== null ? (info as SessionInfo) : null
-    } catch {
-        return null
-    }
-}
+/** feat-318: the decoder of the session storage; a record it refuses is a dead member. */
+const parseRecord = (raw: string | null): SessionInfo | null =>
+    raw === null ? null : decodeSessionRecord(raw)
 
 // Cleanup only: the page is right without it, so a failure is logged.
 const dropDeadMembers = async (
