@@ -6,7 +6,7 @@ import { HttpError } from './http-error.js'
  * the Sentry transport skips it (redis-health reports one event per incident).
  */
 export class RedisUnavailableError extends HttpError {
-    readonly name = 'RedisUnavailableError'
+    override readonly name = 'RedisUnavailableError'
     readonly code = 'service_unavailable'
     readonly statusCode = 503
 

@@ -2,7 +2,7 @@ import type { PayloadTooLargeErrorDetails } from 'shared/errors'
 import { HttpError } from './http-error.js'
 
 export class PayloadTooLargeError extends HttpError {
-    readonly name = 'PayloadTooLargeError'
+    override readonly name = 'PayloadTooLargeError'
     readonly code = 'payload_too_large'
     readonly statusCode = 413
 

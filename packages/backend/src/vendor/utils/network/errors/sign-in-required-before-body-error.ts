@@ -6,7 +6,7 @@ import { HttpError } from './http-error.js'
  * connection is closed with the answer, so the upload stops.
  */
 export class SignInRequiredBeforeBodyError extends HttpError {
-    readonly name = 'SignInRequiredBeforeBodyError'
+    override readonly name = 'SignInRequiredBeforeBodyError'
     readonly code = 'unauthorized'
     readonly statusCode = 401
 

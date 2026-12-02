@@ -118,7 +118,7 @@ export const classifyLockFailure = (err: unknown): LockFailure => {
  * with Retry-After and the client repeats the request.
  */
 export class SessionDeletionDeferredError extends HttpError {
-    readonly name = 'SessionDeletionDeferredError'
+    override readonly name = 'SessionDeletionDeferredError'
     readonly code = 'service_unavailable'
     readonly statusCode = 503
 
