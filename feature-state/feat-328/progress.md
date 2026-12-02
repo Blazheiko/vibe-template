@@ -6,8 +6,7 @@ Spec: `docs/plan/typescript-hardening-2-spec.md` (feat-328). Branch
 
 ## State
 
-Implementation complete. The full `make check` is still owed: both attempts were cut short by
-the machine (see Evidence). Once it is green, the branch is ready for `review`.
+Complete and verified; ready for `review`.
 
 ## What changed
 
@@ -56,22 +55,23 @@ the machine (see Evidence). Once it is green, the branch is ready for `review`.
       Rerunning those 3 files plus `src/app/scheduler`, `src/app/services/ai`,
       `services/auth/one-time-token*` and `services/auth/sms*` gave `Test Files 25 passed (25)`,
       `Tests 485 passed (485)`.
-- **`make check`: NOT COMPLETED.** The baseline run (with the changes stashed) reached `eslint .`
-  and was then killed by the host for low memory. Five sibling worktrees were running
-  `make check` at the same time. To do: run `make check` on this branch and paste the tail here.
-- **PG / Redis** (`make test-pg` / `make test-redis`): not run here (the local DB is shared).
-  The coordinator runs them. Converted sites on DB/Redis paths:
-    - PG: `one-time-token.ts`, `sms-challenge.ts`, `push-subscription-statistics-service.ts`,
-      `prompt-service.ts` (`load`), the 4 retention/cleanup jobs (they compute the cut-off for a
-      PG purge), and `ws-coordinator.ts` (the duration passed to `userOnlineService`).
-    - Redis: `scheduler.ts` clock (the scheduler state and job lease).
-    - Pure: `auth-normalize.ts`.
+- **`make check`** (coordinator, 2026-12-02, merged with dev @ `0a076ee9`, i.e. with feat-329,
+  324 and 326): exit 0. `verify-makefile: 55 targets OK`; lint 0 errors (3 pre-existing frontend
+  warnings); `check-bundle-graph: 844 modules`; backend `Test Files 275 passed (275)`, `Tests
+4120 passed (4120)`; frontend `131 / 1862`; landing `6 / 103`; api-playground `11 / 115`;
+  shared `164 / 0 fail`; documentation `26`; scripts `69`.
+- **`make test-pg`** (`PG_TEST_URL` = local pgvector:pg16, `REDIS_TEST_URL` db 15): `Test Files
+72 passed (72)`, `Tests 731 passed (731)`, 0 skipped.
+- **`make test-redis`** (`REDIS_TEST_URL` db 15): `Test Files 22 passed (22)`, `Tests 257 passed
+(257)`, 0 skipped.
+- Converted sites on DB/Redis paths (covered by the runs above): PG — `one-time-token.ts`,
+  `sms-challenge.ts`, `push-subscription-statistics-service.ts`, `prompt-service.ts` (`load`),
+  the 4 retention/cleanup jobs, `ws-coordinator.ts`; Redis — `scheduler.ts` clock; pure —
+  `auth-normalize.ts`.
 - **Golden path**: there is no behaviour change. `nowUnixMs()` is `Date.now()` with a type, and
   every site computes the same values.
 
 ## Notes for Next Session
 
-- Run `make check` (then `make test-pg`, `make test-redis`) and record the output above before
-  `review`.
 - feat-330 brands `UserConnection.timeStart` as `UnixMs`. The `ws-coordinator.ts` subtraction
   can then become `diffMs`.
