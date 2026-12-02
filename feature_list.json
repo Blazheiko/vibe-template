@@ -3175,8 +3175,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-317-vue-template-checks",
             "dependencies": ["feat-316"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1002 (merge f9a96284), status #1001. CI on e18e1fc8 green: quality, e2e, e2e-live, security, csp, stale-build. vueCompilerOptions checkUnknownComponents and checkUnknownDirectives in frontend, landing and api-playground (0 diagnostics); mutation checks: an unknown component and directive fail vue-tsc --build in all three with the options and pass without. checkUnknownEvents deliberately not enabled: on vue-tsc 3.3.14 it reported nothing for an unknown listener (component with emits, with inheritAttrs: false, native element) while checkUnknownProps is off, so its 0 in the trial run was vacuous. Local: make check green (frontend 1862, backend 4076, landing 103, api-playground 115)."
         },
         {
             "id": "feat-318",
@@ -3185,7 +3185,7 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-318-ts-hardening-review",
             "dependencies": ["feat-315"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         }
     ]
