@@ -35,7 +35,7 @@ not fixed. Not ready for `review`.
 - **frontend globs:** `src/**/__tests__/*` → `src/**/__tests__/**` in `eslint.config.ts`
   (vitest plugin block), `tsconfig.vitest.json` (include) and `tsconfig.app.json` (exclude).
 - **landing e2e:** `e2e/tsconfig.json` gets the five strict flags (`tsc --noEmit -p
-  e2e/tsconfig.json` passes).
+e2e/tsconfig.json` passes).
 
 ## Evidence so far
 
