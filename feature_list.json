@@ -3145,8 +3145,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-314-contract-registry",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #996 (merge fff8cfc8), status #995. CI on 853f57a8 green: quality, e2e, e2e-live, build, test-pg, test-redis, security, csp, stale-build. contract-registry.ts: Same stays structural (mutual assignability) and is false when either side is any (IsAny), so a schema or a contract that lost its type no longer passes; AssertEqual rejected (identity comparison refuses intersection vs flat object and readonly vs mutable, pinned by positive checks). defineRoute refuses a WS contract (ContractMismatch at compile time; 'Route contract <key> is a WS contract: declare it with defineWsRoute' at start). WS handler wrapped in NoInfer for parity (a mutation check showed it changes no outcome: the handler is in non-inferable positions). define-route.spec.ts: negative compile checks for any in body/response schemas and contracts, a WS contract in defineRoute, a wrong WS reply and a WS handler for another payload; red first (4 unused @ts-expect-error + the runtime test). documentation/backend/routing.md (uk, en). Local: make check green (backend 4002, frontend 1859, landing 103, api-playground 115); docs:build + docs:verify passed."
         },
         {
             "id": "feat-315",
@@ -3155,7 +3155,7 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-315-redis-record-decoders",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
