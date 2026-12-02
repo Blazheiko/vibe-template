@@ -86,8 +86,9 @@ RUN rm -rf packages/backend/public && \
 
 # 5. Only what runs goes into the image (feat-332). Node resolves `shared` through the `import`
 # condition of its exports (.js) and never reads .d.ts; nothing consumes source maps (no
-# --enable-source-maps, no source-map-support, no Sentry upload); build info lives in
-# node_modules/.tmp. The known non-runtime kinds are deleted by name, so a .js is never
+# --enable-source-maps, no source-map-support, no Sentry upload); build info is for tsc only
+# (shared keeps its own in dist/ on purpose: a composite project is judged up to date by it,
+# so it must go when dist/ goes). The known non-runtime kinds are deleted by name, so a .js is never
 # dropped; the check then fails the build if any other kind of file appears, to be decided on.
 RUN find packages/shared/dist packages/backend/dist -type f \
         \( -name '*.d.ts' -o -name '*.map' -o -name '*.tsbuildinfo' \) -delete \

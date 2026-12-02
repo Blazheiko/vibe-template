@@ -6,7 +6,7 @@ of `shared/dist` and `backend/dist`; build info out of `dist`). Branch
 
 ## State
 
-Complete and verified by the agent; ready for coordinator verification and `review`.
+Complete; verified independently by the coordinator; ready for `review`.
 
 ## What changed
 
@@ -18,17 +18,22 @@ packages/backend/dist -type f \( -name '*.d.ts' -o -name '*.map' -o -name '*.tsb
    drop or a silent leak. Pruning in place is safe: nothing in the builder after step 4 reads
    `dist`, and the stage is discarded. The local build output is unchanged (maps and
    declarations stay for development and project references).
-2. **`packages/shared/tsconfig.json`:** `tsBuildInfoFile` → `./node_modules/.tmp/tsconfig.tsbuildinfo`.
-3. **`packages/shared/package.json`:** `build` / `dev` → `test -d dist || rm -f
-node_modules/.tmp/tsconfig.tsbuildinfo; tsc --build[ --watch]`; `clean` → `rm -rf dist
-node_modules/.tmp` (the old `.tsbuildinfo` at the package root never existed).
+2. **shared build info stays in `dist/` (coordinator decision, reverting the agent's move).**
+   shared is a composite project: `tsc --build` judges it up to date by its build info alone, so
+   with the file outside `dist/` a deleted `dist/` was not rebuilt. The agent added a guard to the
+   shared `build`/`dev` scripts, but every referencing build in build mode without `--force`
+   (`vue-tsc --build` in landing `build`, frontend / api-playground `type-check` and `build`) still
+   saw shared as up to date and failed (`TS2307 Cannot find module 'shared/product'`). Keeping the
+   file in `dist/` costs nothing for the image (step 5 deletes `*.tsbuildinfo`), so
+   `packages/shared/tsconfig.json`, `package.json` and `reference/scripts.md` are back to dev.
+3. (no longer applies)
 4. **`packages/backend/tsconfig.json`** (the typecheck config): `tsBuildInfoFile` →
    `./node_modules/.tmp/tsconfig.tsbuildinfo` (distinct from `tsconfig.build.tsbuildinfo`).
    `tsc --noEmit` on this composite config still writes build info: before, `pnpm typecheck`
    created `backend/dist/.tsbuildinfo` (a `dist/` with only that file); now
    `node_modules/.tmp/tsconfig.tsbuildinfo`. Backend `clean` already removed `node_modules/.tmp`.
 5. **Docs (both locales):** `backend/deployment.md` (builder step 6: what is deleted and why, the
-   `.js`-only check); `reference/scripts.md` (shared `build`, `dev`, `clean`).
+   `.js`-only check).
 
 ## Image before / after
 
@@ -76,33 +81,29 @@ If source-mapped server stack traces are wanted later: either keep the maps and 
 
 ## Build-info checks (TypeScript 6.0.3)
 
-- shared, fresh `tsc --build`: no `dist/.tsbuildinfo`; `node_modules/.tmp/tsconfig.tsbuildinfo`.
-- shared, second run: "up to date because newest input … is older than output
-  'node_modules/.tmp/tsconfig.tsbuildinfo'".
-- **Finding:** a composite project is judged up to date by its build info only, not by its outputs
-  (unlike the non-composite `tsconfig.build.json` of the backend, feat-331). With the file out of
-  `dist/`, plain `tsc --build` after `rm -rf dist` reported "up to date" and emitted nothing.
-  Before this change, deleting one output file was not rebuilt either (verified on `origin/dev`:
-  `rm dist/index.js` → "up to date … older than output 'dist/.tsbuildinfo'"); only deleting the
-  whole `dist/` worked, because it took the build info with it. Hence the guard in `build` / `dev`:
-  `pnpm build` with `dist/` deleted (build info kept) rebuilds all 512 files.
-- `pnpm clean` removes `dist` and `node_modules/.tmp`; `pnpm build` after it rebuilds.
-- backend: `pnpm typecheck` with no `dist/` writes `node_modules/.tmp/tsconfig.tsbuildinfo`, creates
-  no `dist/`; `pnpm build` then adds `tsconfig.build.tsbuildinfo` next to it; `find dist -name
-'*.tsbuildinfo'` → 0.
-- `backend/tsconfig.build.json` has no `references` (`extends` does not inherit them), so the backend
-  build never builds shared itself.
-- **Residual (documented, not fixed):** a referencing build in build mode without `--force`
-  (`vue-tsc --build` in landing `build`, frontend / api-playground `type-check`) after shared's
-  `dist/` was deleted by hand, without `pnpm --filter shared build` or `pnpm clean`, sees shared as up
-  to date: landing `vue-tsc --build` → `TS2307: Cannot find module 'shared/product'`. Every
-  documented entry point (`pnpm dev`, `build:shared`, `build:landing`, `pnpm build` (topological),
-  `make check`, Docker, `prod:local`) builds shared through its script first, and the `typecheck`
-  scripts use `--force`. The alternative, keeping shared's build info in `dist/` (it is now pruned
-  from the image anyway), would avoid this edge at the cost of the scope item.
-- `shared-source` export condition and `tsx watch --conditions=shared-source` untouched.
+- backend: `pnpm typecheck` with no `dist/` writes `node_modules/.tmp/tsconfig.tsbuildinfo` and
+  creates no `dist/`; `pnpm build` adds `tsconfig.build.tsbuildinfo` next to it; `find dist -name
+'*.tsbuildinfo'` → 0. `tsconfig.build.json` has no `references`, so the backend build never builds
+  shared itself.
+- shared (build info in `dist/`, as on dev), coordinator: `rm -rf packages/shared/dist`, then
+  landing `npx vue-tsc --build` (no `--force`) → exit 0 and shared rebuilt (the agent's variant
+  failed here with TS2307). Deleting one output file alone is not rebuilt — the same as on dev
+  before this feature (composite semantics), not a regression.
+- `shared-source` export condition untouched.
 
 ## Evidence of Completion
+
+- **Coordinator verification (2026-12-02), after the revert of the shared build-info move:**
+    - own listing of the images: before — shared/dist `.js 128, .d.ts 128, .map 256,
+.tsbuildinfo 1` (2.4M), backend/dist `.js 396, .map 396` (4.9M); final image
+      (`vibe-feat-332:final`) — shared/dist `.js 128`, nothing else (684K), backend/dist `.js
+396`, nothing else (2.8M).
+    - container from the final image: health `healthy`, `Listening http://0.0.0.0:3000`,
+      `/api/ready` → `{"status":"ok"}`; removed.
+    - `make check` exit 0: backend `275 / 4130`, frontend `131 / 1871`, landing `6 / 103`,
+      api-playground `11 / 122`, shared `tests 168, fail 0`, scripts `tests 133, pass 133`; lint 0
+      errors. `pnpm docs:build && pnpm docs:verify` passed.
+- The agent's runs below were made before that revert.
 
 - **`make check`** (2026-12-02, after the last code/doc edit): exit 0. `format:check` clean;
   lint 0 errors (3 pre-existing frontend warnings); `check-bundle-graph: 845 modules, no schema
@@ -122,5 +123,4 @@ and no validator library`; `/login max 131.2 KB (uk), budget 133.8 KB`; backend
 
 ## Notes for Next Session
 
-- Images `vibe-feat-332:before` and `vibe-feat-332:after` kept locally for the coordinator.
 - Not run: `make test-pg` / `make test-redis` (no DB/Redis code changed).

@@ -4,11 +4,7 @@
         "outDir": "./dist",
         "rootDir": "./src",
         "composite": true,
-        // feat-332: out of dist/, which the image ships (as feat-331 did for the backend build).
-        // A composite project is judged up to date by this file alone, not by its outputs, so the
-        // `build` and `dev` scripts delete it when dist/ is missing: a deleted dist/ is rebuilt,
-        // as when the file lived inside it. `pnpm clean` removes both.
-        "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo"
+        "tsBuildInfoFile": "./dist/.tsbuildinfo"
     },
     "include": ["src/**/*"],
     "exclude": ["node_modules", "dist", "**/__tests__/**", "**/*.test.ts", "**/*.examples.ts"]
