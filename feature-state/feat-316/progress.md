@@ -17,15 +17,15 @@ Done, ready for review.
   `eslint-disable no-unnecessary-condition` in `OnThisPage.vue` gone (`??=`); the casts in
   `useLoadTest.ts` and `vite.config.ts` (`loadEnv`) removed.
 - frontend app (the report's 23):
-  - `useAuditLogQuery.ts`: a missing query key is an explicit `undefined` of `firstOf`/`allOf`;
-  - `useModalDialog.ts`: the empty-list check is now the `first`/`last` check, which the
-    compiler can see (the old `length === 0` check was right, but not visible to it);
-  - `stores/notifications.ts`: the gap loop walks with a local `gap`; the head's lowest id with
-    the same reduce `mergeHead` uses (a merged head is never empty);
-  - `push-device.ts`: regex groups and bytes without unchecked indexing;
-  - `NotificationOpenView.vue`: a missing `:id` is `''` like an empty array;
-  - `App.vue`: `initializeApp` returns nothing on every path (its result is never used);
-  - `service-worker.ts`: the notification-click callback returns `undefined` explicitly.
+    - `useAuditLogQuery.ts`: a missing query key is an explicit `undefined` of `firstOf`/`allOf`;
+    - `useModalDialog.ts`: the empty-list check is now the `first`/`last` check, which the
+      compiler can see (the old `length === 0` check was right, but not visible to it);
+    - `stores/notifications.ts`: the gap loop walks with a local `gap`; the head's lowest id with
+      the same reduce `mergeHead` uses (a merged head is never empty);
+    - `push-device.ts`: regex groups and bytes without unchecked indexing;
+    - `NotificationOpenView.vue`: a missing `:id` is `''` like an empty array;
+    - `App.vue`: `initializeApp` returns nothing on every path (its result is never used);
+    - `service-worker.ts`: the notification-click callback returns `undefined` explicitly.
 - frontend build scripts: `vite.palette.ts` (regex groups, token lookup), `vite.product.ts`
   (a missing palette token is an explicit error).
 - frontend e2e (18): tuple `Promise.all` in `auth-look`, typed computed style in
@@ -50,6 +50,6 @@ Done, ready for review.
 - `make check` green locally (backend 4001, frontend 1862, landing 103, api-playground 115).
 - `pnpm --filter frontend test:e2e`: 267 passed, 5 failed. Four are the Firefox specs that cannot
   launch the browser on the dev machine (`browserType.launch: Failed to launch the browser
-  process`, as in the evidence of feat-311/312); the fifth,
+process`, as in the evidence of feat-311/312); the fifth,
   `e2e/mock/install-app-webkit.spec.ts`, timed out once under the full run and passed alone
   `--repeat-each 3` (18 passed). CI's `e2e` job is the authoritative run.
