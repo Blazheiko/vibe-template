@@ -63,6 +63,11 @@ const BROKEN: [string, unknown][] = [
     ['a numeric redirect', { ...TICKET, redirect: 5 }],
     ['an OAuth link of another shape', { ...TICKET, pendingOAuthLink: { proof: 'guess' } }],
     ['failures as text', { ...TICKET, failures: '1' }],
+    // feat-320: a count of failures is a whole number from zero; the lists a script keeps are there.
+    ['negative failures', { ...TICKET, failures: -1 }],
+    ['fractional failures', { ...TICKET, failures: 0.5 }],
+    ['no reservations', { ...TICKET, reservations: undefined }],
+    ['no settled list', { ...TICKET, settled: undefined }],
     ['a reservation without its time', { ...TICKET, reservations: [{ id: 'r1' }] }],
     ['a numeric settled id', { ...TICKET, settled: [1] }],
     ['unknown effects', { ...TICKET, effects: 'maybe' }],

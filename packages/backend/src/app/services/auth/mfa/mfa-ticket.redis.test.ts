@@ -440,3 +440,43 @@ describe.skipIf(!hasRedis)('MFA ticket store: user ids on load', () => {
         expect((await mfaTicketStore.read(id))?.plan).toEqual(plan)
     })
 })
+
+// feat-320: the Lua scripts check the fields they use before they count or write, so a ticket of
+// another shape is `invalid` (reserve) or `gone` (settle), never a script error, and stays as it
+// was: a reservation is never added to it.
+describe.skipIf(!hasRedis)('MFA ticket store: a ticket the scripts cannot use (feat-320)', () => {
+    it.each([
+        ['failures as text', { ...ticket(), failures: 'x' }],
+        ['negative failures', { ...ticket(), failures: -3 }],
+        ['fractional failures', { ...ticket(), failures: 0.5 }],
+        ['no failures', { ...ticket(), failures: undefined }],
+        ['no reservations', { ...ticket(), reservations: undefined }],
+        ['no settled list', { ...ticket(), settled: undefined }],
+        ['reservations as text', { ...ticket(), reservations: 'x' }],
+        ['a reservation without its time', { ...ticket(), reservations: [{ id: 'r0' }] }],
+        ['a reservation that is a number', { ...ticket(), reservations: [5] }],
+        [
+            'a reservation with a numeric attempt',
+            { ...ticket(), reservations: [{ id: 'r0', at: NOW, attempt: 5 }] },
+        ],
+        ['a numeric settled id', { ...ticket(), settled: [5] }],
+        ['failed attempts as text', { ...ticket(), failedAttempts: 'x' }],
+        ['a numeric failed attempt', { ...ticket(), failedAttempts: [5] }],
+    ])('%s: reserve is invalid, settle gone, and the ticket stays as it was', async (_, record) => {
+        const id = newTicketId()
+        await mfaTicketStore.create(id, record as unknown as Ticket, 300)
+        const stored = await admin.get(mfaTicketKey(id))
+
+        expect((await mfaTicketStore.reserve(id, 'browser-a', 'r', NOW, TTL_MS)).kind).toBe(
+            'invalid',
+        )
+        expect(await mfaTicketStore.settle(id, 'r0', 'failure')).toBe('gone')
+        expect(await admin.get(mfaTicketKey(id))).toBe(stored)
+    })
+
+    it('a ticket without failed attempts (before feat-256) still reserves', async () => {
+        const id = newTicketId()
+        await mfaTicketStore.create(id, ticket(), 300)
+        expect((await mfaTicketStore.reserve(id, 'browser-a', 'r', NOW, TTL_MS)).kind).toBe('ok')
+    })
+})

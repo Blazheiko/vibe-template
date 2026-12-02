@@ -101,15 +101,38 @@ export const mfaBinding = (bindValue: MfaBindValue): MfaBinding =>
 export const newBindValue = (): MfaBindValue => newMfaBindValue()
 
 // Lua: cjson turns an empty array into an empty object; the TS side normalizes both.
+// feat-320: load checks the fields the scripts count with and write back (the count of failures,
+// the reservations and the lists of ids) before any of them is used, so a ticket of another shape
+// is no ticket (the script answers invalid or gone and writes nothing), never a script error or a
+// reservation added to it. The rest of the shape is the TS decoder's (parseTicket).
 const LUA_COMMON = `
+local function isList(list, check)
+  if type(list) ~= 'table' then return false end
+  local count = 0
+  for _, item in pairs(list) do
+    count = count + 1
+    if not check(item) then return false end
+  end
+  return count == #list
+end
+local function isId(value) return type(value) == 'string' end
+local function isReservation(r)
+  return type(r) == 'table' and type(r.id) == 'string' and type(r.at) == 'number'
+    and (r.attempt == nil or type(r.attempt) == 'string')
+end
+local function usable(ticket)
+  local failures = ticket.failures
+  return type(failures) == 'number' and failures >= 0 and failures < math.huge
+    and math.floor(failures) == failures
+    and isList(ticket.reservations, isReservation) and isList(ticket.settled, isId)
+    and (ticket.failedAttempts == nil or isList(ticket.failedAttempts, isId))
+end
 local function load(key)
   local raw = redis.call('GET', key)
   if not raw then return nil end
   local ok, ticket = pcall(cjson.decode, raw)
-  if not ok or type(ticket) ~= 'table' then return nil end
-  if type(ticket.reservations) ~= 'table' then ticket.reservations = {} end
-  if type(ticket.settled) ~= 'table' then ticket.settled = {} end
-  if type(ticket.failedAttempts) ~= 'table' then ticket.failedAttempts = {} end
+  if not ok or type(ticket) ~= 'table' or not usable(ticket) then return nil end
+  if ticket.failedAttempts == nil then ticket.failedAttempts = {} end
   return ticket
 end
 local function save(key, ticket)
@@ -313,6 +336,9 @@ const isString = (value: unknown): value is string => typeof value === 'string'
 const isNullableString = (value: unknown): boolean => value === null || isString(value)
 const isNumber = (value: unknown): value is number =>
     typeof value === 'number' && Number.isFinite(value)
+/** feat-320: a count of failures: a whole number from zero, as the Lua load checks it. */
+const isCount = (value: unknown): value is number =>
+    Number.isSafeInteger(value) && Number(value) >= 0
 const isRowId = (value: unknown): boolean => isString(value) && isValidEntityId(value)
 
 /** Lua's cjson writes an empty array back as an empty object (see LUA_COMMON). */
@@ -321,6 +347,10 @@ const listOf = (value: unknown): unknown[] | null => {
     if (value === undefined) return []
     return isPlainObject(value) && Object.keys(value).length === 0 ? [] : null
 }
+
+/** feat-320: a list every ticket is created with: missing, it is a ticket of another shape. */
+const requiredListOf = (value: unknown): unknown[] | null =>
+    value === undefined ? null : listOf(value)
 
 const TICKET_STATES: readonly unknown[] = ['open', 'completing', 'activated']
 const ORIGIN_METHODS: readonly unknown[] = ['password', 'register', 'passkey']
@@ -379,7 +409,7 @@ const isMfaTicket = (
     (value['firstFactor'] === 'pwd' || value['firstFactor'] === 'oauth') &&
     isOptional(value['redirect'], isNullableString) &&
     isOptional(value['pendingOAuthLink'], (link) => link === null || isPendingOAuthLink(link)) &&
-    isNumber(value['failures']) &&
+    isCount(value['failures']) &&
     isListOf(value['reservations'], isReservation) &&
     isListOf(value['settled'], isString) &&
     isListOf(value['failedAttempts'], isString) &&
@@ -393,8 +423,8 @@ const ticketOf = (value: unknown): MfaTicket | null => {
     if (!isPlainObject(value)) return null
     const candidate: Record<string, unknown> = {
         ...value,
-        reservations: listOf(value['reservations']),
-        settled: listOf(value['settled']),
+        reservations: requiredListOf(value['reservations']),
+        settled: requiredListOf(value['settled']),
         failedAttempts: listOf(value['failedAttempts']),
     }
     if (isPlainObject(value['plan'])) {
