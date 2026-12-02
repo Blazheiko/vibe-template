@@ -32,3 +32,5 @@ Done, ready for review.
   the WS contract in `defineRoute`) and the runtime refusal test failed.
 - After: `tsc --noEmit` on backend clean (every real route still compiles);
   `vitest run src/app/routing/` 39 passed.
+- After merging main (feat-313 flags on): `make check` green locally (backend 4002, frontend
+  1859, landing 103, api-playground 115 tests); `pnpm docs:build && pnpm docs:verify` passed.
