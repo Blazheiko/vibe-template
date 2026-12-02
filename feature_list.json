@@ -3195,7 +3195,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-319-vitest-indexed-access",
             "dependencies": ["feat-316"],
-            "status": "not-started",
+            "status": "review",
             "evidence": ""
         }
     ]
