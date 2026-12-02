@@ -6,6 +6,7 @@ import { builtinModules } from 'node:module'
 
 import noBrandCast from './scripts/eslint-rules/no-brand-cast.mjs'
 import noFloatingResult from './scripts/eslint-rules/no-floating-result.mjs'
+import noJsonParseCast from './scripts/eslint-rules/no-json-parse-cast.mjs'
 
 // The local rules (scripts/eslint-rules) as one plugin: ESLint refuses two different objects
 // under the same plugin name for one file.
@@ -144,6 +145,15 @@ export default tseslint.config(
         ],
         plugins: { local: localRules },
         rules: { 'local/no-floating-result': 'error' },
+    },
+    {
+        // feat-325: external JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
+        // never cast: `JSON.parse(raw) as T` is banned outside tests. Its own rule, not an entry of
+        // no-restricted-syntax, so a block that sets that rule cannot drop it (see the rule).
+        files: ['**/*.{ts,mts,cts,tsx}'],
+        ignores: ['**/*.spec.ts', '**/*.test.ts', 'packages/backend/src/test-support/**'],
+        plugins: { 'json-boundary': { rules: { 'no-parse-cast': noJsonParseCast } } },
+        rules: { 'json-boundary/no-parse-cast': 'error' },
     },
     {
         // Plain JS (tests of `shared`, scripts, tool configs): the recommended rules, no type
