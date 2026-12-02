@@ -14,8 +14,11 @@ import {
     setWithTtlSeconds,
 } from '#vendor/utils/redis/redis-ttl.js'
 import { isPastMaxAge } from '#vendor/utils/session/session-age.js'
-import { decodeSessionRecord, decodeSessionRecordAt } from '#vendor/utils/session/session-record.js'
-import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-ttl.js'
+import {
+    decodeSessionRecordAt,
+    type SessionRecordKey,
+} from '#vendor/utils/session/session-record.js'
+import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-namespace.js'
 import {
     createIndexedSession,
     destroyIndexedSession,
@@ -167,7 +170,9 @@ export const destroySessionIfUnchanged = async (
 export const saveSession = async (sessionInfo: SessionInfo): Promise<void> => {
     // Authenticated sessions use the user's nanoid token; anonymous sessions use shared prefix
     const userToken =
-        typeof sessionInfo.data.userToken === 'string' ? sessionInfo.data.userToken : 'anon_session'
+        typeof sessionInfo.data.userToken === 'string'
+            ? sessionInfo.data.userToken
+            : ANON_SESSION_NAMESPACE
     const redisKey = sanitizeRedisKey(`session:${userToken}:${sessionInfo.id}`)
 
     const json = serializeSession(sessionInfo)
@@ -247,12 +252,14 @@ const serializeSession = (sessionInfo: SessionInfo): string =>
     JSON.stringify(sessionInfo, (_, v: unknown) => (typeof v === 'bigint' ? v.toString() : v))
 
 /**
- * What a compare-and-set just wrote, read back as the stored record (undefined fields dropped).
- * A record of another shape here is a bug of the caller that built it, not a gone session.
+ * What a compare-and-set is about to write, read back as the stored record (undefined fields
+ * dropped). A record of another shape, or not of its key, is a bug of the caller that built it,
+ * not a gone session; feat-320: it is refused before the write, since the next read would refuse
+ * and delete it (a silent sign-out).
  */
-const writtenSession = (json: string): SessionInfo => {
-    const session = decodeSessionRecord(json)
-    if (session === null) throw new Error('Session update wrote a record of another shape')
+const recordToWrite = (json: string, key: SessionRecordKey): SessionInfo => {
+    const session = decodeSessionRecordAt(json, key)
+    if (session === null) throw new Error('Session update would write a record of another shape')
     return session
 }
 
@@ -279,6 +286,7 @@ const writeSessionUpdate = async (
         // Normalized once, so the result handed back is what the record holds (undefined fields
         // dropped, as before).
         const updatedJson = serializeSession(updatedSession)
+        const written = recordToWrite(updatedJson, { sessionId, userToken })
         const outcome = Number(
             await withRedis(() =>
                 redis.eval(
@@ -292,7 +300,7 @@ const writeSessionUpdate = async (
             ),
         )
         if (outcome === -1) return null
-        if (outcome === 1) return writtenSession(updatedJson)
+        if (outcome === 1) return written
     }
 
     logger.warn({ attempts: MAX_UPDATE_ATTEMPTS }, 'Session update kept conflicting')
@@ -339,6 +347,7 @@ export const consumeSessionData = async (
             data,
             updatedAt: new Date().toISOString(),
         })
+        const written = recordToWrite(updatedJson, { sessionId, userToken })
         const outcome = Number(
             await withRedis(() =>
                 redis.eval(
@@ -352,7 +361,7 @@ export const consumeSessionData = async (
             ),
         )
         if (outcome === -1) return { kind: 'gone' }
-        if (outcome === 1) return { kind: 'consumed', session: writtenSession(updatedJson) }
+        if (outcome === 1) return { kind: 'consumed', session: written }
     }
 
     logger.warn({ attempts: MAX_UPDATE_ATTEMPTS }, 'Session consume kept conflicting')

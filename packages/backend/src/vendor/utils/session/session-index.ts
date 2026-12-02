@@ -8,8 +8,11 @@ import { storedSessionTtl } from '#vendor/utils/session/session-ttl.js'
 import { secondsArg } from '#vendor/utils/redis/redis-ttl.js'
 import { seconds, toMs, type Seconds } from 'shared/brand'
 import { isAfter, type IndexPosition } from '#vendor/utils/session/session-page-cursor.js'
-import { decodeSessionRecordAt } from '#vendor/utils/session/session-record.js'
-import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-ttl.js'
+import {
+    decodeSessionRecordAt,
+    type SessionRecordKey,
+} from '#vendor/utils/session/session-record.js'
+import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-namespace.js'
 
 // feat-233 (Р2): the sessions of a user, for the session list. Two keys per users.session_token,
 // changed together with the session record by the Lua scripts below:
@@ -220,7 +223,7 @@ export const destroyIndexedSession = async (
  * session); a member left behind is dropped by the list as dead. Answers whether it deleted.
  */
 export const destroyRecordIfUnchanged = async (
-    key: { sessionId: string; userToken: string },
+    key: SessionRecordKey,
     refused: string,
     publicId: string | undefined,
     sanitize: (key: string) => string,
@@ -421,10 +424,8 @@ export const listSessionPage = async (
  * feat-318: the decoder of the session storage; a record it refuses is a dead member. feat-320: it
  * must also be the record of the session the meta field names.
  */
-const parseRecord = (
-    raw: string | null,
-    key: { sessionId: string; userToken: string },
-): SessionInfo | null => (raw === null ? null : decodeSessionRecordAt(raw, key))
+const parseRecord = (raw: string | null, key: SessionRecordKey): SessionInfo | null =>
+    raw === null ? null : decodeSessionRecordAt(raw, key)
 
 // Cleanup only: the page is right without it, so a failure is logged.
 const dropDeadMembers = async (

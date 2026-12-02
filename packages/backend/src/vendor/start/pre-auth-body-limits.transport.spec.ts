@@ -172,7 +172,7 @@ beforeAll(async () => {
     })
     ;({ bodyBytesInFlight } = await import('#vendor/utils/network/body-budget.js'))
     const { createSignedToken } = await import('#vendor/utils/session/token-handler.js')
-    const { ANON_SESSION_NAMESPACE } = await import('#vendor/utils/session/session-ttl.js')
+    const { ANON_SESSION_NAMESPACE } = await import('#vendor/utils/session/session-namespace.js')
     const { default: sessionConfig } = await import('#config/session.js')
     cookieName = sessionConfig.cookieName
     signedIn = createSignedToken('user-token-1.session-1')

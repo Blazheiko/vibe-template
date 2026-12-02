@@ -336,7 +336,7 @@ const isString = (value: unknown): value is string => typeof value === 'string'
 const isNullableString = (value: unknown): boolean => value === null || isString(value)
 const isNumber = (value: unknown): value is number =>
     typeof value === 'number' && Number.isFinite(value)
-/** feat-320: a count of failures: a whole number from zero, as the Lua load checks it. */
+/** feat-320: a count of failures: a whole number from zero (a safe integer, stricter than the Lua load). */
 const isCount = (value: unknown): value is number =>
     Number.isSafeInteger(value) && Number(value) >= 0
 const isRowId = (value: unknown): boolean => isString(value) && isValidEntityId(value)

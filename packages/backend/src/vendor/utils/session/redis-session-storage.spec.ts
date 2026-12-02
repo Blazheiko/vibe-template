@@ -420,13 +420,25 @@ describe('a stored record of another shape', () => {
         await expect(storage.getSession('s1', USER_TOKEN)).resolves.toBeNull()
     })
 
-    // A caller that writes a record of another shape has a bug: it is not told "gone".
-    it('an update that wrote a record of another shape throws', async () => {
+    // A caller that builds a record of another shape has a bug: it is not told "gone".
+    // feat-320: the record is checked before the write, against its key too, so nothing is
+    // written that the next read would refuse (and delete: a silent sign-out).
+    it('an update that would write a record of another shape throws and writes nothing', async () => {
         redis.get.mockResolvedValue(JSON.stringify(VALID))
         redis.eval.mockResolvedValue(1)
         await expect(
             storage.updateSessionData('s1', { pending: 'x' } as never, USER_TOKEN),
-        ).rejects.toThrow('Session update wrote a record of another shape')
+        ).rejects.toThrow('Session update would write a record of another shape')
+        expect(redis.eval).not.toHaveBeenCalled()
+    })
+
+    it('a change that drops the user token of a signed-in record throws and writes nothing', async () => {
+        redis.get.mockResolvedValue(JSON.stringify(VALID))
+        redis.eval.mockResolvedValue(1)
+        await expect(
+            storage.changeSessionData('s1', { csrfToken: 'c' }, USER_TOKEN),
+        ).rejects.toThrow('Session update would write a record of another shape')
+        expect(redis.eval).not.toHaveBeenCalled()
     })
 
     it.each(BROKEN)('readStoredSession answers null for %s', async (_, raw) => {
