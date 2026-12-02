@@ -1,4 +1,5 @@
 import { Result } from 'better-result'
+import { nowUnixMs } from 'shared/brand'
 import { normalizePhoneNumber } from 'shared/utils'
 import { badRequest, type AppResult } from '#app/services/shared/errors.js'
 import type { SmsVerificationFlow } from './sms-verification-provider.js'
@@ -25,5 +26,5 @@ export function normalizePhone(input: string, defaultCountry?: string): AppResul
 
 /** A challenge is over at its expiry instant, not after it. */
 export function isChallengeExpired(expiresAt: Date): boolean {
-    return expiresAt.getTime() <= Date.now()
+    return expiresAt.getTime() <= nowUnixMs()
 }

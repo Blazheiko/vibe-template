@@ -274,6 +274,31 @@ export default tseslint.config(
         },
     },
     {
+        // feat-328: backend app invariants. Configuration is read in packages/backend/src/config
+        // only, and the current instant comes from nowUnixMs() (shared/brand), so it is a UnixMs
+        // and fake timers still apply. No other block sets no-restricted-properties for these
+        // files; a later one that does replaces these options (see the no-restricted-imports note).
+        files: ['packages/backend/src/app/**/*.ts'],
+        ignores: ['**/*.spec.ts', '**/*.test.ts'],
+        rules: {
+            'no-restricted-properties': [
+                'error',
+                {
+                    object: 'process',
+                    property: 'env',
+                    message:
+                        'Read configuration in packages/backend/src/config (#config/*) and import it here (feat-328).',
+                },
+                {
+                    object: 'Date',
+                    property: 'now',
+                    message:
+                        "Use nowUnixMs() from 'shared/brand': the current instant as a UnixMs (feat-328).",
+                },
+            ],
+        },
+    },
+    {
         files: ['**/*.spec.ts', '**/*.test.ts'],
         rules: {
             '@typescript-eslint/no-unsafe-assignment': 'off',
