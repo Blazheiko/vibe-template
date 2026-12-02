@@ -85,7 +85,7 @@
     - [`isValidEntityId`](../packages/shared/src/brand/index.ts) повертає `boolean` замість type predicate `value is EntityId`.
     - [`packages/frontend/src/env.d.ts`](../packages/frontend/src/env.d.ts) містить 57 рядків мертвих декларацій `SpeechRecognition` (не використовуються ніде й типізовані як обов'язкові на `Window`).
     - [`UserConnection`](../packages/backend/src/vendor/types/types.d.ts) наслідує `Record<string, unknown>` (відкриває довільні поля) і змішує `UnixMs` (`staffAccessDeadline`) з голими `number` (`timeStart`, `sessionTouchedAt`, `sessionTouchWarnedAt`); у `Cookie` поле `sameSite` типізоване як `string | undefined` замість `'Strict' | 'Lax' | 'None' | undefined`.
-    - У [`packages/shared/src/notifications/catalog.ts`](../packages/shared/src/notifications/catalog.ts) (рядок 19) коментар `eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type` вказує на неіснуюче правило — варто явно встановити `linterOptions.reportUnusedDisableDirectives: 'error'`.
+    - ~~У `catalog.ts` коментар `eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type` вказує на неіснуюче правило.~~ **Виправлено (feat-313):** правило існує у встановленому typescript-eslint і спрацьовує на цьому рядку; директива потрібна. `linterOptions.reportUnusedDisableDirectives: 'error'` увімкнено — невикористаних директив не знайдено.
     - Тести у [`packages/shared/test/`](../packages/shared/test/) написані на plain `.js` і виключені з type-checked ESLint (`disableTypeChecked`), хоча Node 24 нативно виконує `.ts` або можна підключити `checkJs` у `tsconfig.test.json`.
 
 ### 1.4. Вирівняти type-aware ESLint-правила між пакетами
