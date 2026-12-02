@@ -5,7 +5,7 @@ feat-321…330). Branch `fix/feat-331-stage-2-review-fixes` from `origin/dev` @ 
 
 ## State
 
-Complete and verified locally; PG / Redis suites pending (coordinator). Then ready for `review`.
+Complete and verified (agent + independent coordinator check); ready for `review`.
 
 ## What changed
 
@@ -77,8 +77,28 @@ errors with the stricter predicate rule, the wider frontend scope and the new
   `6 / 103`; api-playground `11 / 122`; shared `tests 168, fail 0`; scripts `tests 133, pass 133,
 fail 0`.
 - **`pnpm docs:build && pnpm docs:verify`**: build exit 0, `verify-dist: all checks passed`.
-- **`make test-pg`**: coordinator.
-- **`make test-redis`**: coordinator.
+- **Coordinator verification (2026-12-02), independent of the agent's runs:**
+    - Own probe file in `src/app` (reverted): `(v: RawToken): v is TokenHash`, a record with
+      `email: string` → `NormalizedEmail`, and `(v: string): v is TokenHash` each report
+      `brandPredicate`; `TokenHash | null` → `TokenHash` and a record already carrying every
+      brand do not. Before the fix the first two passed silently.
+    - `api-settings.ts` reverted to `e83dd69f`: the new array test fails (`expected { '0': 'foo',
+'1': 'bar' } to deeply equal {}`, `Tests 1 failed | 16 passed (17)`); with the fix 17/17.
+    - `make check` re-run by the coordinator: exit 0, the same counts as above.
+    - Fresh `pnpm --filter backend build`: 0 `*.tsbuildinfo` in `dist`;
+      `node_modules/.tmp/tsconfig.build.tsbuildinfo` present.
+- **`make test-redis`** (db 15): `Test Files 22 passed (22)`, `Tests 257 passed (257)`, 0
+  skipped.
+- **`make test-pg`** (local pgvector:pg16): two full runs, each with timing failures in files this
+  feature does not touch (it changes no backend runtime code):
+    - run 1, machine load average ~20: `Tests 4 failed | 727 passed (731)` — 3 in
+      `privileged-session-lock-timeout.pg.test.ts`, 1 in `mfa-sign-in-http.pg.test.ts`, each
+      timing out after 10–17 min of lock waits. Re-run in isolation: `Test Files 2 passed (2)`,
+      `Tests 71 passed (71)` in 24 s.
+    - run 2, lower load: those two files passed; `Tests 1 failed | 730 passed (731)` — the known
+      local flake `readiness-probe.pg.test.ts` (pool timing, also seen in feat-321). Re-run in
+      isolation 3×: `Tests 5 passed (5)` each time.
+    - So every one of the 731 PG tests passed on this branch, but not all within one run.
 - **Golden path:** no app behaviour change besides api-playground ignoring a stored array (unit
   tests above); the backend build/clean flow measured by hand (item 7).
 
