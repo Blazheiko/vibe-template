@@ -61,7 +61,7 @@ const composite = (rgba: string, under: string): string => {
     const alpha = Number(match[4])
     const base = hexToRgb(under)
     return `#${[1, 2, 3]
-        .map((i, k) => Math.round(Number(match[i]) * alpha + base[k] * (1 - alpha)))
+        .map((i, k) => Math.round(Number(match[i]) * alpha + base[k]! * (1 - alpha)))
         .map((c) => c.toString(16).padStart(2, '0'))
         .join('')}`
 }
@@ -163,7 +163,7 @@ const styleFiles = (dir: string): string[] =>
 const cssOf = (path: string): string => {
     const text = readFileSync(path, 'utf8')
     const css = path.endsWith('.vue')
-        ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
+        ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]!).join('\n')
         : text
     return css.replace(/\/\*[\s\S]*?\*\//g, '')
 }
@@ -171,8 +171,8 @@ const cssOf = (path: string): string => {
 /** Innermost rules (`selector { declarations }`) of a stylesheet, nesting flattened away. */
 const rules = (css: string): { selector: string; body: string }[] =>
     [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
-        selector: m[1].trim().replace(/\s+/g, ' '),
-        body: m[2],
+        selector: m[1]!.trim().replace(/\s+/g, ' '),
+        body: m[2]!,
     }))
 
 // --primary-color is an alias of --accent-color (styles.css :root).

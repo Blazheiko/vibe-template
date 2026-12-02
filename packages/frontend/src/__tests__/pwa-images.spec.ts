@@ -15,9 +15,9 @@ import { readPng, type Png } from './png'
  */
 
 const { light, dark } = readPalettes()
-const START = hexToRgb(dark[DEFAULT_COLOR_THEME]['--accent-color'])
-const END = hexToRgb(light[DEFAULT_COLOR_THEME]['--accent-hover'])
-const ACCENT = hexToRgb(light[DEFAULT_COLOR_THEME]['--accent-color'])
+const START = hexToRgb(dark[DEFAULT_COLOR_THEME]['--accent-color']!)
+const END = hexToRgb(light[DEFAULT_COLOR_THEME]['--accent-hover']!)
+const ACCENT = hexToRgb(light[DEFAULT_COLOR_THEME]['--accent-color']!)
 const WHITE: Rgb = [255, 255, 255]
 
 const png = (file: string): Png => readPng(new URL(`../../public/${file}`, import.meta.url))
@@ -25,7 +25,7 @@ const png = (file: string): Png => readPng(new URL(`../../public/${file}`, impor
 /** The diagonal gradient of the sources (x1=0 y1=0 x2=1 y2=1) at a point of its box (0…1). */
 const gradient = (u: number, v: number): Rgb => {
     const t = (u + v) / 2
-    return [0, 1, 2].map((i) => Math.round(START[i] + (END[i] - START[i]) * t)) as Rgb
+    return [0, 1, 2].map((i) => Math.round(START[i]! + (END[i]! - START[i]!) * t)) as Rgb
 }
 
 type Rgb = [number, number, number]
@@ -33,7 +33,7 @@ type Rgb = [number, number, number]
 /** `null` when the pixel is opaque and within ±2 per channel of `rgb`, else what differs. */
 const mismatch = (image: Png, [x, y]: [number, number], rgb: Rgb): string | null => {
     const [r, g, b, a] = image.pixel(x, y)
-    const close = a === 255 && [r, g, b].every((value, i) => Math.abs(value - rgb[i]) <= 2)
+    const close = a === 255 && [r, g, b].every((value, i) => Math.abs(value - rgb[i]!) <= 2)
     return close ? null : `pixel ${x},${y}: rgba(${r}, ${g}, ${b}, ${a}) vs rgb(${rgb.join(', ')})`
 }
 

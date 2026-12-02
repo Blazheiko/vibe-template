@@ -19,9 +19,9 @@ const MEDIA = /@media([^{]*)\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g
 const declarationsOf = (source: string, selector: string): Record<string, string> => {
     const tokens: Record<string, string> = {}
     for (const rule of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        if (!rule[1].split(',').some((part) => part.trim() === selector)) continue
-        for (const match of rule[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-            tokens[match[1]] = match[2].trim()
+        if (!rule[1]!.split(',').some((part) => part.trim() === selector)) continue
+        for (const match of rule[2]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+            tokens[match[1]!] = match[2]!.trim()
         }
     }
     return tokens
@@ -32,7 +32,7 @@ const root = declarationsOf(css.replace(MEDIA, ''), ':root')
 
 const mediaBody = (query: string): string => {
     for (const match of css.matchAll(MEDIA)) {
-        if (match[1].includes(query)) return match[2]
+        if (match[1]!.includes(query)) return match[2]!
     }
     throw new Error(`styles.css: no @media ${query}`)
 }
@@ -97,11 +97,12 @@ describe('design tokens (Р9)', () => {
         // `no-preference` and nowhere else.
         const transformsOf = (source: string): string[] =>
             [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-                .filter((rule) => rule[1].split(',').some((part) => /:active\b/.test(part)))
+                .filter((rule) => rule[1]!.split(',').some((part) => /:active\b/.test(part)))
                 .filter(
-                    (rule) => rule[1].includes('button') && /(^|[;\s])transform\s*:/.test(rule[2]),
+                    (rule) =>
+                        rule[1]!.includes('button') && /(^|[;\s])transform\s*:/.test(rule[2]!),
                 )
-                .map((rule) => rule[1].trim())
+                .map((rule) => rule[1]!.trim())
 
         expect(transformsOf(css.replace(MEDIA, ''))).toEqual([])
         expect(transformsOf(mediaBody('prefers-reduced-motion: no-preference'))).toEqual([

@@ -4,6 +4,7 @@ import { reactive } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import en from '@/locales/en'
+import { at } from '../../__tests__/at'
 
 // feat-236 (Р11): the history page counts as an open list while mounted, has the two tabs and
 // "show more", and shows the notice of an opening that failed.
@@ -33,8 +34,8 @@ const store = reactive({
         const rows: Record<string, unknown>[] = []
         let g = 0
         for (const item of this.items) {
-            while (g < this.gaps.length && Number(item.id) <= Number(this.gaps[g].floor)) {
-                const gap = this.gaps[g++]
+            while (g < this.gaps.length && Number(item.id) <= Number(at(this.gaps, g).floor)) {
+                const gap = at(this.gaps, g++)
                 rows.push({ kind: 'gap', key: `gap-${gap.floor}`, gap })
             }
             rows.push({ kind: 'item', key: item.id, item })
@@ -107,11 +108,11 @@ describe('NotificationsView', () => {
     // feat-309: the loaded list stays below a gap the read again did not close. feat-310: one list
     // of rows, so the rows below keep their DOM nodes when the gap appears.
     it('shows the gap between the segments and fills that gap through the store', async () => {
-        const at = (id: string) => ({ ...ITEMS[0], id })
-        store.items = [at('100'), at('99'), at('3')]
+        const withId = (id: string) => ({ ...at(ITEMS, 0), id })
+        store.items = [withId('100'), withId('99'), withId('3')]
         const wrapper = render()
         expect(wrapper.find('[data-testid="notifications-gap"]').exists()).toBe(false)
-        const kept = wrapper.findAll('.notification-item')[2].element
+        const kept = at(wrapper.findAll('.notification-item'), 2).element
 
         const gap = { next: '99', floor: '3' }
         store.gaps = [gap]
@@ -130,7 +131,7 @@ describe('NotificationsView', () => {
         const wrapper = render()
         const h1 = wrapper.findAll('h1')
         expect(h1).toHaveLength(1)
-        expect(h1[0].text()).toBe('Notifications')
+        expect(at(h1, 0).text()).toBe('Notifications')
         expect(
             wrapper.get('.ui-page-header [data-testid="notifications-page-mark-all"]').text(),
         ).toBe('Mark all as read')

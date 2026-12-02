@@ -58,7 +58,7 @@ function devServer() {
                     resolve(undefined)
                     return
                 }
-                handlers[index]({ url }, res, (error) => {
+                handlers[index]!({ url }, res, (error) => {
                     if (error !== undefined) reject(error)
                     else run(index + 1)
                 })
@@ -89,8 +89,8 @@ describe('/theme-boot.js in dev', () => {
             },
         }) as unknown as Hooks
         const dev = devServer()
-        plugin.configResolved({ command: 'serve' })
-        plugin.configureServer(dev.server)
+        plugin.configResolved!({ command: 'serve' })
+        plugin.configureServer!(dev.server)
         return { ...dev, builds: () => builds }
     }
 
@@ -128,7 +128,7 @@ describe('index.html colours in dev', () => {
             transformIndexHtml: { handler: (html: string) => string }
         }
         const dev = devServer()
-        plugin.configureServer(dev.server)
+        plugin.configureServer!(dev.server)
         const render = () => plugin.transformIndexHtml.handler('<html data-theme="%THEME_NAME%">')
 
         render()

@@ -11,6 +11,7 @@ import {
     supportContracts,
     supportWsContracts,
 } from 'shared/contracts'
+import { at } from '../../__tests__/at'
 
 // The typed client (docs/adr/0005-route-contracts.md) over the REAL transport: the fetch double
 // is the only fake. The transport's own tests (base-api-csrf.spec.ts) would stay green if this
@@ -322,7 +323,7 @@ describe('callApi: a multipart contract', () => {
             body: { fields: {}, files: { avatar: { blob: avatar, filename: 'avatar.webp' } } },
         })
 
-        const [request] = requests(server)
+        const request = at(requests(server), 0, 'request')
         expect(request).toMatchObject({
             url: '/api/avatar/upload',
             method: 'POST',

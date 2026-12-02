@@ -37,8 +37,8 @@ export function decodePng(bytes: Buffer): Png {
             width = chunk.readUInt32BE(0)
             height = chunk.readUInt32BE(4)
             const depth = chunk[8]
-            colorType = chunk[9]!
-            if (depth !== 8 || chunk[12] !== 0 || !CHANNELS[colorType]) {
+            colorType = chunk[9] ?? -1
+            if (depth !== 8 || chunk[12] !== 0 || CHANNELS[colorType] === undefined) {
                 throw new Error(`unsupported PNG: depth ${depth}, colour type ${colorType}`)
             }
         } else if (type === 'IDAT') {
@@ -47,19 +47,27 @@ export function decodePng(bytes: Buffer): Png {
         offset += 12 + length
     }
     const channels = CHANNELS[colorType]
+    if (channels === undefined) throw new Error('PNG without an IHDR chunk')
     const stride = width * channels
     const raw = inflateSync(Buffer.concat(data))
     const pixels = Buffer.alloc(stride * height)
+    /** A byte the loops below never read past the end of; a short buffer is a broken PNG. */
+    const byte = (buffer: Buffer, index: number): number => {
+        const value = buffer[index]
+        if (value === undefined) throw new Error(`truncated PNG data at byte ${index}`)
+        return value
+    }
     for (let y = 0; y < height; y++) {
-        const filter = raw[y * (stride + 1)]
+        const filter = byte(raw, y * (stride + 1))
         if (filter > 4) throw new Error(`unknown PNG filter ${filter}`)
         const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1))
         for (let i = 0; i < stride; i++) {
-            const left = i >= channels ? pixels[y * stride + i - channels] : 0
-            const up = y > 0 ? pixels[(y - 1) * stride + i] : 0
-            const upLeft = y > 0 && i >= channels ? pixels[(y - 1) * stride + i - channels] : 0
-            const predictor = [0, left, up, (left + up) >> 1, paeth(left, up, upLeft)][filter]
-            pixels[y * stride + i] = (line[i] + predictor) & 0xff
+            const left = i >= channels ? byte(pixels, y * stride + i - channels) : 0
+            const up = y > 0 ? byte(pixels, (y - 1) * stride + i) : 0
+            const upLeft =
+                y > 0 && i >= channels ? byte(pixels, (y - 1) * stride + i - channels) : 0
+            const predictor = [0, left, up, (left + up) >> 1, paeth(left, up, upLeft)][filter] ?? 0
+            pixels[y * stride + i] = (byte(line, i) + predictor) & 0xff
         }
     }
     return {
@@ -67,11 +75,11 @@ export function decodePng(bytes: Buffer): Png {
         height,
         pixel(x, y) {
             const at = (Math.round(y) * width + Math.round(x)) * channels
-            const v = [...pixels.subarray(at, at + channels)]
-            if (channels === 1) return [v[0], v[0], v[0], 255]
-            if (channels === 2) return [v[0], v[0], v[0], v[1]]
-            if (channels === 3) return [v[0], v[1], v[2], 255]
-            return [v[0], v[1], v[2], v[3]]
+            const v = (k: number): number => byte(pixels, at + k)
+            if (channels === 1) return [v(0), v(0), v(0), 255]
+            if (channels === 2) return [v(0), v(0), v(0), v(1)]
+            if (channels === 3) return [v(0), v(1), v(2), 255]
+            return [v(0), v(1), v(2), v(3)]
         },
     }
 }

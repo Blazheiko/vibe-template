@@ -130,7 +130,8 @@ const specific: Record<BroadcastEventName, [string, unknown][]> = {
 
 const cases = BROADCAST_EVENT_NAMES.flatMap((event) => {
     const payload = valid[event]
-    const [firstKey] = Object.keys(payload)
+    // An empty payload has no key to break: its "wrong type" case adds an undeclared one.
+    const [firstKey = 'undeclared'] = Object.keys(payload)
     const generic: [string, unknown][] = [
         ['valid payload', payload],
         ['extra key', { ...payload, isAdmin: true }],

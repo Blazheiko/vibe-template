@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick, ref } from 'vue'
+import { at } from '../../__tests__/at'
 
 // feat-236 (Р8, Р11): the unread count is the server's. A WS signal asks to read again, reads
 // close together are joined, a read asked for during one in flight runs once more after it, a
@@ -661,7 +662,7 @@ describe('notifications store', () => {
 
         it('"show missed" reads into the gap from above and closes it on reaching the list', async () => {
             const store = await loadAndReadAgainAbove()
-            const [gap] = store.gaps
+            const gap = at(store.gaps, 0, 'gap')
             const cursor = gap.next
 
             api.list.mockResolvedValueOnce(
@@ -672,7 +673,7 @@ describe('notifications store', () => {
             expect(store.gaps).toEqual([{ next: '50', floor: '40' }])
 
             api.list.mockResolvedValueOnce(ok({ items: ids(49, 39), next: '39', unreadCount: 2 }))
-            await store.fillGap(store.gaps[0])
+            await store.fillGap(at(store.gaps, 0, 'gap'))
             expect(store.gaps).toEqual([])
             expect(rowsOf(store)).toEqual(idsOf(ids(1000, 21)))
             expect(store.next).toBe('21')
@@ -693,8 +694,8 @@ describe('notifications store', () => {
             api.list.mockImplementation(() =>
                 Promise.resolve(
                     ok({
-                        items: [item('1001'), item(head[0]), item(head[1])],
-                        next: head[1],
+                        items: [item('1001'), item(at(head, 0)), item(at(head, 1))],
+                        next: at(head, 1),
                         unreadCount: 2,
                     }),
                 ),
@@ -709,7 +710,7 @@ describe('notifications store', () => {
         it('a second gap keeps every loaded segment, each gap with its own cursor', async () => {
             const store = await loadAndReadAgainAbove()
             const firstHead = headFrom(1000)
-            const firstGap = store.gaps[0]
+            const firstGap = at(store.gaps, 0, 'gap')
 
             await readAgainFrom(5000)
 
@@ -731,9 +732,9 @@ describe('notifications store', () => {
             api.list.mockResolvedValueOnce(
                 ok({ items: ids(Number(firstGap.next) - 1, 39), next: '39', unreadCount: 2 }),
             )
-            await store.fillGap(store.gaps[1])
+            await store.fillGap(at(store.gaps, 1, 'gap'))
             expect(store.gaps).toHaveLength(1)
-            expect(store.gaps[0].floor).toBe('1000')
+            expect(at(store.gaps, 0, 'gap').floor).toBe('1000')
             expect(rowsOf(store).slice(secondHead.length + 1)).toEqual(idsOf(ids(1000, 21)))
         })
 
@@ -741,7 +742,7 @@ describe('notifications store', () => {
             const store = await loadAndReadAgainAbove()
             const late = deferred<unknown>()
             api.list.mockReturnValueOnce(late.promise)
-            const fill = store.fillGap(store.gaps[0])
+            const fill = store.fillGap(at(store.gaps, 0, 'gap'))
             useEventBus().emit('notifications_changed', {})
             await tick()
             const before = idsOf(store.items)

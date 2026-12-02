@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import MenuGroup from '../MenuGroup.vue'
+import { at } from '../../../__tests__/at'
 
 // feat-311: one section of the app menu's accordion, controlled by the menu.
 const mountGroup = (open: boolean) =>
@@ -36,9 +37,9 @@ describe('MenuGroup', () => {
         )
         const headers = wrapper.findAll('.group-header')
         const items = wrapper.findAll('.group-items')
-        expect(headers[0].attributes('aria-controls')).toBe(items[0].attributes('id'))
-        expect(headers[1].attributes('aria-controls')).toBe(items[1].attributes('id'))
-        expect(items[0].attributes('id')).not.toBe(items[1].attributes('id'))
+        expect(at(headers, 0).attributes('aria-controls')).toBe(at(items, 0).attributes('id'))
+        expect(at(headers, 1).attributes('aria-controls')).toBe(at(items, 1).attributes('id'))
+        expect(at(items, 0).attributes('id')).not.toBe(at(items, 1).attributes('id'))
     })
 
     it('shows the label and the icon, and renders the items from the slot', () => {
