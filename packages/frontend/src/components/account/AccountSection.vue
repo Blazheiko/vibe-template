@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// feat-298 (stories 56–57): one section of the account page. From 1024px it is two columns —
-// the title and what the section is for on the left, the controls in a card on the right; below
-// that, one column. `id` is the anchor of the section navigation (account-sections.ts).
+// feat-298 (stories 56–57): one section of the account page. feat-334: one column on every
+// width — the title and what the section is for, then the controls in a card below them. The
+// two desktop columns are the page's (navigation | sections, UserAccount.vue). `id` is the
+// anchor of the section navigation (account-sections.ts).
 import { useId } from 'vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import type { AccountSectionId } from './account-sections'
@@ -56,13 +57,5 @@ const headingId = useId()
 /* The card's body is --text-secondary for card prose; the controls read as primary text. */
 .account-section__card :deep(.ui-card__body) {
     color: var(--text-primary);
-}
-
-@media (min-width: 1024px) {
-    .account-section {
-        grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
-        gap: var(--space-8);
-        align-items: start;
-    }
 }
 </style>

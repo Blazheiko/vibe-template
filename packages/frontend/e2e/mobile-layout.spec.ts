@@ -27,6 +27,13 @@ test.describe('mobile layout regression', () => {
         hasTouch: true,
     })
 
+    // feat-336: no request reaches the dev-server proxy. Whatever a test does not answer itself
+    // fails as if no backend listened; a local backend on port 3000 would answer 401 (no session)
+    // and sign the mocked user out. Routes registered later in a test take precedence.
+    test.beforeEach(async ({ page }) => {
+        await page.route('**/api/**', (route) => route.abort('connectionrefused'))
+    })
+
     test('registration submit button is not hidden behind bottom browser UI', async ({ page }) => {
         await page.goto('/')
         await page.getByRole('button', { name: 'Create Account' }).first().click()
