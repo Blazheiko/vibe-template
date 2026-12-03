@@ -20,14 +20,21 @@ RuleTester.describe = (_name, fn) => fn()
 const tester = new RuleTester({
     languageOptions: {
         parser: tseslint.parser,
-        parserOptions: { project: './tsconfig.json', tsconfigRootDir: fixtures },
+        parserOptions: {
+            project: './tsconfig.json',
+            tsconfigRootDir: fixtures,
+            // feat-333: see no-floating-result.test.mjs.
+            disallowAutomaticSingleRunInference: true,
+        },
     },
 })
 
 // The brand is declared in the tested code itself: importing it from a fixture module made the
 // TypeScript checker of the CI runner fail to resolve the import (errorNoModuleMemberSymbol), and
-// then throw while printing that error. A renamed import is the same symbol to the checker as an
-// alias chain, which the cases below cover.
+// then throw while printing that error. feat-333 found the cause (typescript-eslint's single-run
+// inference on CI, now turned off below); the declarations stay, they keep the cases
+// self-contained. A renamed import is the same symbol to the checker as an alias chain, which the
+// cases below cover.
 const header = [
     "declare const brandKey: ' brand'",
     'type Brand<T, Id> = T & { readonly [brandKey]: [T, Id] }',
@@ -54,7 +61,8 @@ const header = [
     // feat-271: containers declared here, not taken from the lib: the checker of the CI runner
     // does not load the default lib for this fixture (Array, Promise, Set, Map, Record resolve to
     // nothing there). A generic interface is the same type reference as Promise<X> or X[], an
-    // index signature the same as Record<string, X>.
+    // index signature the same as Record<string, X>. (The cause was the single-run inference,
+    // feat-333.)
     'interface Box<T> { value: T }',
     'interface Pair<A, B> { a: A; b: B }',
     'type Dict<T> = { [key: string]: T }',
@@ -248,7 +256,12 @@ test('a bare trailing -- is reported as missingReason', () => {
             plugins: { local: { rules: { 'no-brand-cast': rule } } },
             languageOptions: {
                 parser: tseslint.parser,
-                parserOptions: { project: './tsconfig.json', tsconfigRootDir: fixtures },
+                parserOptions: {
+                    project: './tsconfig.json',
+                    tsconfigRootDir: fixtures,
+                    // feat-333: see no-floating-result.test.mjs.
+                    disallowAutomaticSingleRunInference: true,
+                },
             },
             rules: { 'local/no-brand-cast': 'error' },
         },

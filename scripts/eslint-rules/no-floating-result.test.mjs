@@ -18,15 +18,23 @@ RuleTester.describe = (_name, fn) => fn()
 const tester = new RuleTester({
     languageOptions: {
         parser: tseslint.parser,
-        parserOptions: { project: './tsconfig.json', tsconfigRootDir: fixtures },
+        parserOptions: {
+            project: './tsconfig.json',
+            tsconfigRootDir: fixtures,
+            // feat-333: on CI (CI=true) typescript-eslint infers a single run and builds the program
+            // from the files on disk, not from the code RuleTester passes for fixtures/file.ts: the
+            // fixture's import and lib then do not resolve and the checker throws. Rule tests turn
+            // that inference off.
+            disallowAutomaticSingleRunInference: true,
+        },
     },
 })
 
 // better-result comes from the ambient module of fixtures/better-result.d.ts. AppResult is the
 // alias of packages/backend (services/shared/errors.ts) and Renamed a second step of aliases: the
 // rule finds the type by the declaration of Ok / Err, not by a name. Thenable stands in for
-// Promise: the checker of the CI runner does not load the default lib for the fixture (see
-// no-brand-cast.test.mjs), and `await` takes any object with `then`.
+// Promise (written before feat-333 found the single-run cause of the CI failures; `await` takes
+// any object with `then`).
 const header = [
     "import { Ok, type Result } from 'better-result'",
     'type AppError = { _tag: string }',
