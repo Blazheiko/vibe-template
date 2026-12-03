@@ -20,6 +20,7 @@
         "db:create": "tsx src/db/create-database.ts",
         "db:create:prod": "node dist/db/create-database.js",
         "db:generate": "drizzle-kit generate",
+        "db:check-drift": "tsx src/scripts/check-migration-drift.ts",
         "db:migrate": "drizzle-kit migrate",
         "db:studio": "drizzle-kit studio",
         "db:seed": "tsx src/db/seed.ts",

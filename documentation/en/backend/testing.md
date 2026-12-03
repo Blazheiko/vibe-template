@@ -66,6 +66,12 @@ docker stop vibe-pg-test
 
 A new pg test: a file `<name>.pg.test.ts` next to the code, `describe.skipIf(!hasPg)` from [pg-test-db.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/pg-test-db.ts), `#database/db.js` imported dynamically inside `describe`, and `pool.end()` in `afterAll`. Each file creates and cleans up its own test data: the database is shared for the whole run. A sample is [harness.pg.test.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/harness.pg.test.ts).
 
+## Schema and migrations
+
+`make check-migration-drift` (`pnpm --filter backend db:check-drift`, part of `make check`) checks that [`schema.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts) matches the migration snapshots ([check-migration-drift.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/check-migration-drift.ts), feat-340). The script copies `src/drizzle/migrations` to a temporary directory, writes a temporary drizzle-kit config with no `dbCredentials` and no imports (so neither a database nor `.env` is needed) and runs `drizzle-kit generate` on the copy. A new folder in the copy means the schema changed without a migration: the script prints its `migration.sql` and exits with code 1. The fix is `make db-generate` and a review of the SQL (see [Database](/en/backend/database)). A change drizzle-kit asks about (a renamed column or table) also fails the check instead of hanging: `generate` with no answer exits with a `missing_hints` error, and the script prints its output. The script does not write the working migrations directory: its hash is compared before and after the run, and the temporary directory is removed on failure too. A run takes about a second.
+
+Limits: only the declarative schema is checked. Hand-written SQL in migrations, such as the triggers and functions in `20261120113018_audit_events`, is invisible to `generate` and is not compared; the PG suite (`make test-pg`), which applies the real migrations, covers it.
+
 ## Coverage
 
 Backend and frontend have a `test:coverage` script (`vitest run --coverage` with the [`@vitest/coverage-v8`](https://vitest.dev/guide/coverage) provider, `text-summary` reports to the console and `html` in `coverage/`):
