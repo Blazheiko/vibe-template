@@ -6,6 +6,9 @@ import type { Locator, Page } from '@playwright/test'
 // description sit above the card on every width.
 
 const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const LONG_USER_AGENT =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) ' +
+    'Chrome/158.0.0.0 Safari/537.36'
 
 const main = (page: Page): Locator => page.getByTestId('app-main')
 const box = async (locator: Locator) => {
@@ -60,6 +63,48 @@ test.describe('/account layout', () => {
         expect(Math.abs(card.x - intro.x)).toBeLessThan(2)
         expect(await fitsWidth(main(page))).toBe(true)
     })
+
+    // feat-335: the user-agent line does not wrap; a long one stretched the sessions list past
+    // its card below ~820px. It is cut with an ellipsis instead.
+    for (const width of [375, 800]) {
+        test(`a long user agent stays inside the sessions card at ${String(width)}px`, async ({
+            page,
+            api,
+        }) => {
+            const session = (id: string, current: boolean) => ({
+                id,
+                current,
+                browser: 'Chrome',
+                os: 'macOS',
+                deviceType: 'desktop',
+                userAgent: LONG_USER_AGENT,
+                ip: '127.0.0.1',
+                method: 'password',
+                provider: null,
+                signedInAt: '2026-12-03T13:35:00.000Z',
+                lastSeenAt: '2026-12-03T13:35:00.000Z',
+                online: true,
+            })
+            await api.answer('account/sessions', 200, {
+                status: 'success',
+                current: session('aaaaaaaaaaaaaaaaaaaaaa', true),
+                others: [session('bbbbbbbbbbbbbbbbbbbbbb', false)],
+                nextCursor: null,
+            })
+            await page.setViewportSize({ width, height: 900 })
+            await page.goto('/account')
+
+            const section = page.locator('#sessions')
+            const cards = section.locator('.session-card')
+            await expect(cards).toHaveCount(2)
+            const container = await box(section.locator('.account-section__card'))
+            for (const card of await cards.all()) {
+                const value = await box(card)
+                expect(value.x + value.width).toBeLessThanOrEqual(container.x + container.width)
+            }
+            expect(await fitsWidth(main(page))).toBe(true)
+        })
+    }
 
     test('a navigation link scrolls to its section and keeps the fragment', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 })

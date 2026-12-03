@@ -255,6 +255,9 @@ const all = computed(() =>
     margin: 0 0 var(--space-4);
     padding: 0;
     display: grid;
+    /* feat-335: an implicit auto column grows to the min-content of a card, which is the whole
+       nowrap user agent; one shrinkable column keeps the cards inside and cuts it with ellipsis. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
 }
 
