@@ -3335,8 +3335,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-333-rule-tests-single-run",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1059 (merge a1578c06 into dev), registry/start #1058, review #1060; released in #1057 (merge 57aa1394 into main). Cause of the release PR's first quality failure (13 no-floating-result rule-test cases throwing in the checker): typescript-eslint's automatic single-run inference on CI (CI=true) builds the program from disk instead of the code RuleTester passes, so the fixture's import does not resolve; reproduced locally and in a fresh node:24 container with CI=true (120/133 before). Fix: disallowAutomaticSingleRunInference: true in both rule tests; comments that blamed the CI runner's lib corrected. Evidence: CI=true rule tests 133/133 locally and in the container; CI=true make check green (backend 4130, frontend 1871, landing 103, api-playground 122, shared 168, scripts 133); the release PR #1057 on a1578c06: all checks green (quality, e2e, e2e-live, test-pg, test-redis, docs build, e2e extra csp/security/stale-build), CI run 47044520310."
         }
     ]
 }
