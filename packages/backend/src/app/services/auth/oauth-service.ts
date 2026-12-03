@@ -67,6 +67,7 @@ import { notifySignInMethodAdded } from '#app/services/auth/sign-in-method-notic
 import { notifyNewSignIn } from '#app/services/auth/new-sign-in-notice.js'
 import { providerTitle } from '#app/services/auth/oauth-provider-titles.js'
 import { PRODUCT } from 'shared/product'
+import type { OAuthProvider } from 'shared/responses'
 import { toEntityId, type UserId } from '#app/domain/ids.js'
 
 type JsonObject = Record<string, unknown>
@@ -114,12 +115,17 @@ async function fetchJson<T>(url: string, headers?: Record<string, string>): Prom
         )
     }
 
-    const data = await (response as unknown as { json(): Promise<unknown> }).json()
+    const data: unknown = await response.json()
     return data as T
 }
 
-const SUPPORTED_PROVIDERS = ['google', 'facebook', 'github', 'gitlab'] as const
-type OAuthProvider = (typeof SUPPORTED_PROVIDERS)[number]
+// The providers of shared (the type of the stored identities, feat-323), each with a client here.
+const SUPPORTED_PROVIDERS = [
+    'google',
+    'facebook',
+    'github',
+    'gitlab',
+] as const satisfies readonly OAuthProvider[]
 
 function isValidProvider(provider: string): provider is OAuthProvider {
     return (SUPPORTED_PROVIDERS as readonly string[]).includes(provider)

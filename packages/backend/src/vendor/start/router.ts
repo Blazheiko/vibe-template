@@ -110,7 +110,7 @@ const routesHandler = (routeList: routeList): NormalizedRouteItem[] => {
 const parseGroups = (
     routeList: routeList,
     prefix: string,
-    middlewares: string[],
+    middlewares: readonly string[],
     groupRateLimit: RateLimit | undefined,
 ): RouteItem[] => {
     const parseRouteList: RouteItem[] = []

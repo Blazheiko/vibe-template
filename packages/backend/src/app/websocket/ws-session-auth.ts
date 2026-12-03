@@ -1,3 +1,5 @@
+import { parseJson } from 'shared/utils'
+
 import redis, { withRedis } from '#database/redis.js'
 import logger from '#logger'
 import { maskTokenForLogs } from '#vendor/utils/helpers/mask-sensitive.js'
@@ -35,12 +37,16 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
             return MISSING
         }
 
-        const parsed = JSON.parse(tokenData) as {
-            sessionId: unknown
-            userId: unknown
-            userToken: unknown
+        // feat-325: a record that is not a JSON object (broken, `null`, `42`) is the same as one
+        // with invalid fields below: a warning and no socket, not a TypeError logged as an error.
+        const parsed = parseJson(tokenData)
+        if (typeof parsed !== 'object' || parsed === null) {
+            logger.warn({}, 'verifyUpgradeToken: invalid token data')
+            return MISSING
         }
-        const { sessionId, userId, userToken } = parsed
+        const sessionId = 'sessionId' in parsed ? parsed.sessionId : undefined
+        const userId = 'userId' in parsed ? parsed.userId : undefined
+        const userToken = 'userToken' in parsed ? parsed.userToken : undefined
 
         // feat-270 (plan Р13, T15): the user id is read by its brand constructor, so a record
         // whose id is not a row id (a number, '0', '007', text) opens nothing and costs no

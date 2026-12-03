@@ -4,14 +4,15 @@ import type { InferSelectModel } from 'drizzle-orm'
 import { db } from '#database/db.js'
 import { notifications } from '#database/schema.js'
 import { NOTIFICATIONS_UNREAD_COUNT_CAP } from 'shared/notifications'
+import type { NotificationCategory, NotificationKind } from 'shared/notifications'
 import type { NotificationId, UserId } from '#app/domain/ids.js'
 
 export type NotificationRow = InferSelectModel<typeof notifications>
 
 export interface NotificationInsert {
     userId: UserId
-    category: string
-    kind: string
+    category: NotificationCategory
+    kind: NotificationKind
     params: Record<string, unknown>
     link: string | null
 }

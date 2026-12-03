@@ -5,6 +5,7 @@ import { db } from '#database/db.js'
 import { users, webauthnCredentials } from '#database/schema.js'
 import type { DbExecutor } from '../transaction.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
+import type { PasskeyDeviceType } from 'shared/responses'
 
 export type WebAuthnCredentialRow = InferSelectModel<typeof webauthnCredentials>
 
@@ -15,7 +16,7 @@ export interface NewWebAuthnCredential {
     signCount: bigint
     transports: string[] | null
     aaguid: string | null
-    deviceType: string
+    deviceType: PasskeyDeviceType
     backedUp: boolean
     name: string
     enrollmentId: string

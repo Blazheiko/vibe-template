@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from 'shared/access'
+import type { adminRedirect } from '@/views/admin/admin-pages'
 
 import { useUserStore } from '@/stores/user'
 import { asEntityId, testUser } from '../../__tests__/brands'
@@ -22,7 +23,7 @@ const deferred = () => {
 describe('access sync', () => {
     let path = { path: '/account', permission: undefined, staff: false } as {
         path: string
-        permission: Parameters<typeof import('@/views/admin/admin-pages').adminRedirect>[1]
+        permission: Parameters<typeof adminRedirect>[1]
         staff: boolean
     }
     const replace = vi.fn()

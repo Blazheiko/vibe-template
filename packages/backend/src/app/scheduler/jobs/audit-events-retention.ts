@@ -1,3 +1,4 @@
+import { nowUnixMs } from 'shared/brand'
 import auditEventsRetentionConfig from '#config/audit-events-retention.js'
 import {
     auditEventsRetentionService,
@@ -50,6 +51,6 @@ export const auditEventsRetentionJob = createAuditEventsRetentionJob({
     retentionDays: auditEventsRetentionConfig.retentionDays,
     batchSize: auditEventsRetentionConfig.batchSize,
     configError: auditEventsRetentionConfig.configError,
-    now: Date.now,
+    now: nowUnixMs,
     purge: (options) => auditEventsRetentionService.purge(options),
 })

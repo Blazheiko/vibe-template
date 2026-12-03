@@ -5,7 +5,7 @@ import type { ValidationIssue, ValidationResult, Validator } from '#vendor/contr
 export function arkValidator<T>(schema: Type<T>): Validator<T> {
     return {
         validate(input: unknown): ValidationResult<T> {
-            const result = (schema as unknown as (value: unknown) => unknown)(input)
+            const result: unknown = schema(input)
             if (result instanceof type.errors) {
                 const issues: ValidationIssue[] = [...result].map((error) => ({
                     path: error.propString,

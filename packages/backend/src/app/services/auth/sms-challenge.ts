@@ -35,7 +35,7 @@ export async function findPendingChallenge(
 ): Promise<AppResult<SmsAuthChallengeRow | undefined>> {
     const pending = await smsAuthChallengeRepository.findLatestPendingForPhoneFlow(phone, flow)
 
-    if (pending !== undefined && pending.resendAvailableAt.getTime() > Date.now()) {
+    if (pending !== undefined && pending.resendAvailableAt.getTime() > nowUnixMs()) {
         return Result.err(buildResendCooldownError(pending.resendAvailableAt))
     }
 
@@ -76,7 +76,7 @@ export async function openChallenge(options: {
             options.flow,
             tx,
         )
-        if (pending !== undefined && pending.resendAvailableAt.getTime() > Date.now()) {
+        if (pending !== undefined && pending.resendAvailableAt.getTime() > nowUnixMs()) {
             return Result.err(buildResendCooldownError(pending.resendAvailableAt))
         }
         if (options.spendBudget !== undefined) {

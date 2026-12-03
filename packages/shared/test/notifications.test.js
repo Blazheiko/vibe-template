@@ -184,6 +184,30 @@ test('a notification item matches its own kind only', () => {
     )
 })
 
+// feat-321: one valid item of every kind of the catalog passes the response schema. A kind with
+// no branch in NotificationItemSchema answered 500 on GET /notifications (the 7 MFA/passkey
+// kinds). A new kind needs its params here, so the test names it instead of passing silently.
+const VALID_PARAMS = {
+    'security.new_sign_in': { device: 'Firefox on Linux' },
+    'security.method_added': { provider: 'github' },
+    'security.method_removed': { provider: 'github' },
+    'security.session_revoked': { device: 'Safari on iOS' },
+}
+
+test('an item of every kind of the catalog passes the response schema', () => {
+    const base = { id: '7', link: '/account', createdAt: '2026-11-20T10:00:00.000Z', readAt: null }
+    for (const kind of NOTIFICATION_KIND_NAMES) {
+        const item = {
+            ...base,
+            kind,
+            category: NOTIFICATION_KINDS[kind].category,
+            params: VALID_PARAMS[kind] ?? {},
+        }
+        const result = NotificationItemSchema(item)
+        assert.ok(!isError(result), `${kind}: ${isError(result) ? result.summary : ''}`)
+    }
+})
+
 test('the notification signals carry no data', () => {
     assert.deepEqual(BroadcastEventSchemas.notifications_changed({}), {})
     assert.deepEqual(BroadcastEventSchemas.notification_preferences_changed({}), {})

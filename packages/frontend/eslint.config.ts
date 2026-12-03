@@ -10,6 +10,11 @@ import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import noBrandCast from '../../scripts/eslint-rules/no-brand-cast.mjs'
+import noJsonParseCast from '../../scripts/eslint-rules/no-json-parse-cast.mjs'
+
+// The local rules (scripts/eslint-rules) as one plugin: ESLint refuses two different objects
+// under the same plugin name for one file.
+const localRules = { rules: { 'no-brand-cast': noBrandCast } }
 
 // To allow more languages other than `ts` in `.vue` files, uncomment the following lines:
 // import { configureVueProject } from '@vue/eslint-config-typescript'
@@ -218,6 +223,21 @@ export default defineConfigWithVueTs(
     pluginVue.configs['flat/essential'],
     vueTsConfigs.strictTypeChecked,
     vueTsConfigs.stylisticTypeChecked,
+    {
+        // feat-322: the same type-import and exhaustiveness rules as the root eslint.config.ts.
+        files: ['**/*.{ts,mts,tsx,vue}'],
+        rules: {
+            '@typescript-eslint/switch-exhaustiveness-check': 'error',
+            '@typescript-eslint/consistent-type-imports': [
+                'error',
+                { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+            ],
+            '@typescript-eslint/consistent-type-exports': [
+                'error',
+                { fixMixedExportsWithInlineTypeSpecifier: true },
+            ],
+        },
+    },
 
     {
         // Tests: no-op mocks and assertions on fixtures the test has just created.
@@ -230,7 +250,7 @@ export default defineConfigWithVueTs(
 
     {
         ...pluginVitest.configs.recommended,
-        files: ['src/**/__tests__/*'],
+        files: ['src/**/__tests__/**'],
     },
 
     {
@@ -256,14 +276,21 @@ export default defineConfigWithVueTs(
     },
     {
         // ADR 0007 (feat-268): a branded value (EntityId, IsoDateTime…) comes from a guard, a
-        // schema or a constructor of shared/brand, never from a cast; the tests may cast.
-        // feat-271: .mts / .tsx too. A <template> expression has no type information, so the rule
-        // cannot tell a brand there: a template takes no `as` cast at all (vue/no-restricted-syntax).
-        files: ['src/**/*.{ts,mts,tsx,vue}'],
+        // schema or a constructor of shared/brand, never from a cast or a type predicate here
+        // (feat-327); `as unknown as` stays only with a reason. The tests may cast.
+        // feat-271: .mts / .tsx too. feat-331: the root-level files (vite.*.ts, the Playwright
+        // configs) too, as in landing and api-playground; the tests and e2e suites stay out.
+        files: ['**/*.{ts,mts,tsx,vue}'],
+        ignores: ['src/**/__tests__/**', 'e2e/**', 'e2e-*/**'],
+        plugins: { local: localRules },
+        rules: { 'local/no-brand-cast': 'error' },
+    },
+    {
+        // A <template> expression has no type information, so no-brand-cast cannot tell a brand
+        // there: a template takes no `as` cast at all.
+        files: ['src/**/*.vue'],
         ignores: ['src/**/__tests__/**'],
-        plugins: { local: { rules: { 'no-brand-cast': noBrandCast } } },
         rules: {
-            'local/no-brand-cast': 'error',
             'vue/no-restricted-syntax': [
                 'error',
                 {
@@ -288,6 +315,14 @@ export default defineConfigWithVueTs(
         rules: {
             '@typescript-eslint/no-empty-object-type': 'off',
         },
+    },
+    {
+        // feat-325: external JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
+        // never cast: `JSON.parse(raw) as T` is banned outside tests (scripts/eslint-rules).
+        files: ['**/*.{ts,mts,tsx,vue}'],
+        ignores: ['src/**/__tests__/**', 'e2e/**', 'e2e-*/**'],
+        plugins: { 'json-boundary': { rules: { 'no-parse-cast': noJsonParseCast } } },
+        rules: { 'json-boundary/no-parse-cast': 'error' },
     },
     skipFormatting,
 )

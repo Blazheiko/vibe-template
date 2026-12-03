@@ -13,7 +13,7 @@ export default (
     const requestLogger = logger.child({
         requestId,
         ...(userData?.userId !== undefined ? { userId: userData.userId } : {}),
-    }) as unknown as WsContext['logger']
+    })
 
     return {
         requestId,

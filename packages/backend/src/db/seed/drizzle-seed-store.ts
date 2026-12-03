@@ -62,6 +62,7 @@ export function createDrizzleSeedStore(db: SeedDb): SeedStore {
             }
             if (user.role !== 'admin') return []
             // feat-235: who holds the admin role, and since when; in the seed's own transaction.
+            // eslint-disable-next-line local/no-brand-cast -- a transaction of a schema-less db
             const tx = db as unknown as DbTransaction
             const stamp = await auditService.stamp(tx)
             return auditService.record(tx, stamp, systemActor('seed'), [

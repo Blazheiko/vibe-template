@@ -5,6 +5,7 @@ import {
     type NotificationParamsMap,
 } from '../../notifications/catalog.js'
 import { OAuthProviderSchema } from '../../responses/oauth-controller.js'
+import type { Same } from '../query/types.js'
 
 // feat-236 (Р2, Р9): what each kind of notification may carry. Only the keys named here, short
 // strings; the byte size of the whole is checked by the backend before the row is written.
@@ -34,7 +35,6 @@ export const NotificationParamsSchemas = {
 
 // Each schema infers exactly the params type of the catalog: a kind whose schema drifts from
 // `NotificationParamsMap` fails to compile here.
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
 type SchemaParams = {
     [K in NotificationKind]: (typeof NotificationParamsSchemas)[K]['infer']
 }

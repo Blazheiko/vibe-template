@@ -2,7 +2,11 @@ import { eq, sql } from 'drizzle-orm'
 
 import { db } from '#database/db.js'
 import { notificationPreferences } from '#database/schema.js'
-import type { NotificationPreferenceRow } from 'shared/notifications'
+import type {
+    NotificationCategory,
+    NotificationChannel,
+    NotificationPreferenceRow,
+} from 'shared/notifications'
 import type { UserId } from '#app/domain/ids.js'
 
 const t = notificationPreferences
@@ -19,8 +23,8 @@ export const notificationPreferenceRepository = {
 
     async upsert(
         userId: UserId,
-        category: string,
-        channel: string,
+        category: NotificationCategory,
+        channel: NotificationChannel,
         enabled: boolean,
     ): Promise<void> {
         await db

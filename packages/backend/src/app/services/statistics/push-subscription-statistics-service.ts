@@ -2,7 +2,7 @@ import {
     pushNotificationLogRepository,
     pushSubscriptionRepository,
 } from '#app/repositories/index.js'
-import { toIsoDateTime, toIsoDateTimeOrNull, type IsoDateTime } from 'shared/brand'
+import { nowUnixMs, toIsoDateTime, toIsoDateTimeOrNull, type IsoDateTime } from 'shared/brand'
 import { pushSubscriptionTransformer } from '#app/transformers/index.js'
 import type { SerializedPushSubscription } from '#app/transformers/push-subscription-transformer.js'
 import type { UserId, PushSubscriptionId } from '#app/domain/ids.js'
@@ -35,7 +35,7 @@ export async function getPushSubscriptionStatistics(
     }
 
     // The 7-day boundary comes from the app clock, as before, not from now() in SQL.
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    const sevenDaysAgo = new Date(nowUnixMs() - 7 * 24 * 60 * 60 * 1000)
     const counts = await pushNotificationLogRepository.countsBySubscription(
         userId,
         subscriptionId,

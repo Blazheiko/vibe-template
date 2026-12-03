@@ -14,7 +14,7 @@ export type Payload = Record<string, unknown> | string | Buffer | number | boole
 
 export type Params = Record<string, string>
 
-export interface UserConnection extends Record<string, unknown> {
+export interface UserConnection {
     ip: string
     userAgent: string
     ip2: string
@@ -44,7 +44,7 @@ export interface UserConnection extends Record<string, unknown> {
     sessionId: string | undefined
     userId: string | undefined
     userToken: string | undefined
-    timeStart: number
+    timeStart: UnixMs
     /**
      * Set synchronously when uWS runs the close handler: from then on the socket is dead and
      * every access to it throws. Work that awaited before touching the socket checks it (feat-107).
@@ -53,7 +53,7 @@ export interface UserConnection extends Record<string, unknown> {
     /** feat-197: the place among the connections of its user and address; freed on close. */
     connectionSlot?: { userId: string; ipKey: string } | undefined
     /** feat-233 (Р4): when this connection last wrote lastSeenAt of its session. */
-    sessionTouchedAt?: number
+    sessionTouchedAt?: UnixMs
     /** feat-233: a touch of this connection is in flight (one at a time). */
     sessionTouchInFlight?: boolean
     /** feat-233: when a failed touch was last logged (at most once a minute). */
@@ -72,6 +72,9 @@ export interface Header {
     name: string
     value: string
 }
+/** feat-330: the values of the SameSite cookie attribute. */
+export type CookieSameSite = 'Strict' | 'Lax' | 'None'
+
 export interface Cookie {
     name: string
     value: string
@@ -80,7 +83,7 @@ export interface Cookie {
     secure: boolean | undefined
     expires: Date | undefined
     maxAge: number | undefined
-    sameSite: string | undefined
+    sameSite: CookieSameSite | undefined
 }
 
 /**
@@ -387,7 +390,7 @@ export interface CookieOptions {
     httpOnly: boolean | undefined
     secure: boolean | undefined
     maxAge: number | undefined
-    sameSite: string | undefined
+    sameSite: CookieSameSite | undefined
     expires: Date | undefined
 }
 
@@ -403,7 +406,7 @@ export interface ResponseData {
         options?: {
             path?: string
             secure?: boolean
-            sameSite?: string
+            sameSite?: CookieSameSite
         },
     ) => void
     setCookie: {
@@ -433,16 +436,22 @@ type BivariantHandler<TContext> = {
 export type RouteHandler<TPayload = unknown, TQuery = null> = BivariantHandler<
     HttpContext<TPayload, TQuery> | WsContext<TPayload>
 >
-// Same bivariance trick as BivariantHandler, with a typed result for defineRoute, defineRawRoute /
-// defineWsRoute / defineRawWsRoute routes that declare a ResponseSchema.
+// Same bivariance trick as BivariantHandler, with a typed result, for the routes from schemas
+// (defineRawRoute / defineRawWsRoute), which are erased to RouteItem. The routes of a contract
+// (defineRoute / defineWsRoute) take a plain function of their context instead (feat-324).
 export type TypedHandler<TContext, TOut> = {
     bivarianceHack(context: TContext): TOut | Promise<TOut>
 }['bivarianceHack']
 
-// Base route configuration without handler (for defineRoute and defineRawRoute)
+/**
+ * Base route configuration without handler (for defineRoute and defineRawRoute). `TMiddleware`
+ * is the set of middleware names: the vendor layer knows none of them (`string`), the
+ * application narrows it to the names of its kernel (app/routing, feat-324).
+ */
 export interface RouteConfig<
     TValidator extends Validator<unknown> | undefined = undefined,
     TQueryValidator extends Validator<unknown> | undefined = undefined,
+    TMiddleware extends string = string,
 > {
     url: string
     method: Method
@@ -452,7 +461,7 @@ export interface RouteConfig<
      * takes the URL from here (docs/adr/0005-route-contracts.md).
      */
     contractPath?: string | undefined
-    middlewares?: string[] | undefined
+    middlewares?: readonly TMiddleware[] | undefined
     validator?: TValidator | undefined
     /**
      * Validator for the query string. When set, `httpData.query` becomes the
@@ -551,9 +560,10 @@ export interface SchemaField {
     items?: SchemaField // For arrays
     properties?: Record<string, SchemaField> // For objects
 }
-export interface groupRouteItem {
-    group: routeList
-    middlewares?: string[]
+/** A group of routes; `TMiddleware` as in RouteConfig. */
+export interface groupRouteItem<TMiddleware extends string = string> {
+    group: routeList<TMiddleware>
+    middlewares?: readonly TMiddleware[]
     rateLimit?: RateLimit
     description?: string
     prefix: string
@@ -576,4 +586,10 @@ export interface WebSocketDisconnectionEvent {
     code: number
     timestamp: number
 }
-export type routeList = (RouteItem | groupRouteItem)[]
+/**
+ * The route table. A route is erased to RouteItem by its definer, which checked its middleware
+ * names; the groups keep `TMiddleware`, so `satisfies routeList<Names>` checks theirs.
+ */
+export type routeList<TMiddleware extends string = string> = (
+    RouteItem | groupRouteItem<TMiddleware>
+)[]

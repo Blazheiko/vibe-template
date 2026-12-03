@@ -1,3 +1,12 @@
+import type {
+    AuditActionLabels,
+    AuditGroupLabels,
+    AuditProofLabels,
+    AuditTargetTypeLabels,
+    NotificationKindTexts,
+    PaletteNames,
+} from '@/types/locale-catalog-keys'
+
 export default {
     common: {
         loading: 'Loading...',
@@ -571,7 +580,7 @@ export default {
                 rose: 'Rose',
                 sunset: 'Sunset',
                 monochrome: 'Mono',
-            },
+            } satisfies PaletteNames,
             fontSize: 'Font size',
             pushNotifications: 'Push notifications',
             enablePushNotifications: 'Enable push notifications',
@@ -646,19 +655,19 @@ export default {
             passkey: 'passkey',
             recovery_code: 'recovery code',
             recent_sign_in: 'recent sign-in',
-        },
+        } satisfies AuditProofLabels,
         groups: {
             rights: 'Rights',
             sign_in: 'Sign-in',
             sessions: 'Sessions',
             kb: 'Knowledge base',
             ai: 'AI',
-        },
+        } satisfies AuditGroupLabels,
         targetTypes: {
             user: 'Account',
             kb_article: 'Article',
             llm_prompt: 'AI prompt',
-        },
+        } satisfies AuditTargetTypeLabels,
         actions: {
             user_admin_created: 'Administrator created',
             user_role_changed: 'Role changed',
@@ -686,7 +695,7 @@ export default {
             kb_screenshot_uploaded: 'Screenshot uploaded',
             kb_screenshot_removed: 'Screenshot removed',
             ai_prompt_updated: 'AI prompt updated',
-        },
+        } satisfies AuditActionLabels,
     },
 
     // feat-236: the notification center. Kind keys are those of shared/notifications with '_'
@@ -787,6 +796,6 @@ export default {
                 title: 'Support replied',
                 body: 'A new answer is waiting in the support chat.',
             },
-        },
+        } satisfies NotificationKindTexts,
     },
 }

@@ -5,6 +5,14 @@ import globals from 'globals'
 import { builtinModules } from 'node:module'
 
 import noBrandCast from './scripts/eslint-rules/no-brand-cast.mjs'
+import noFloatingResult from './scripts/eslint-rules/no-floating-result.mjs'
+import noJsonParseCast from './scripts/eslint-rules/no-json-parse-cast.mjs'
+
+// The local rules (scripts/eslint-rules) as one plugin: ESLint refuses two different objects
+// under the same plugin name for one file.
+const localRules = {
+    rules: { 'no-brand-cast': noBrandCast, 'no-floating-result': noFloatingResult },
+}
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
 // contract (`defineRoute` of app/routes/contract-schemas). The schema-only helper is for the
@@ -32,6 +40,13 @@ const NODE_BUILTIN_IMPORT_PATHS = builtinModules
         message: `Import Node built-ins with the node: prefix: 'node:${name}'.`,
     }))
 
+// feat-322: test-support is left out of the build (tsconfig.build.json), so production backend
+// code cannot import it.
+const TEST_SUPPORT_IMPORT_PATTERN = {
+    regex: '(^|/)test-support(/|$)',
+    message: 'test-support is for tests only and is not part of the build (feat-322).',
+}
+
 // packages/frontend, packages/api-playground and packages/landing have their own eslint.config.ts: ESLint 10
 // lints each file with the nearest config, so blocks for those packages do not belong here.
 export default tseslint.config(
@@ -53,10 +68,6 @@ export default tseslint.config(
             '**/generated/**',
             'documentation/.vitepress/cache/**',
             'eslint.config.ts',
-            'packages/backend/vitest.config.ts',
-            'packages/backend/vitest.redis.config.ts',
-            'packages/backend/vitest.pg.config.ts',
-            'packages/backend/drizzle.config.ts',
             // typed fixtures of the tests of the local rules (their own tsconfig)
             'scripts/eslint-rules/fixtures/**',
             // the type declaration of a local rule for the frontend's eslint.config.ts
@@ -110,19 +121,41 @@ export default tseslint.config(
     },
     {
         // ADR 0007 (feat-263): a branded type (UserId, PasskeyId, EntityId…) comes from its
-        // constructor module or a schema, never from a cast in the code that uses it. The
-        // constructor modules and the tests are the places that may cast.
+        // constructor module or a schema, never from a cast or a type predicate in the code that
+        // uses it; `as unknown as` stays only with a reason (feat-327). The constructor modules
+        // and the tests, the places that may cast, are listed in the rule (CONSTRUCTOR_MODULES,
+        // TEST_FILES); the tests are also left out here, so the rule does not run there.
         files: ['packages/backend/src/**/*.ts', 'packages/shared/src/**/*.ts'],
         ignores: [
-            'packages/shared/src/brand/**',
-            'packages/backend/src/database/ids.ts',
-            'packages/backend/src/app/domain/**',
             'packages/backend/src/test-support/**',
             'packages/backend/**/*.spec.ts',
             'packages/backend/**/*.test.ts',
         ],
-        plugins: { local: { rules: { 'no-brand-cast': noBrandCast } } },
+        plugins: { local: localRules },
         rules: { 'local/no-brand-cast': 'error' },
+    },
+    {
+        // ADR 0004 (feat-326): a better-result Result that is computed and dropped is an
+        // unhandled expected error. `shared` has no Results. Tests are out of scope: there a
+        // service call made only for its side effect (the "arrange" step) is deliberate, and a
+        // swallowed error fails the assertions that follow.
+        files: ['packages/backend/src/**/*.ts'],
+        ignores: [
+            'packages/backend/**/*.spec.ts',
+            'packages/backend/**/*.test.ts',
+            'packages/backend/src/test-support/**',
+        ],
+        plugins: { local: localRules },
+        rules: { 'local/no-floating-result': 'error' },
+    },
+    {
+        // feat-325: external JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
+        // never cast: `JSON.parse(raw) as T` is banned outside tests. Its own rule, not an entry of
+        // no-restricted-syntax, so a block that sets that rule cannot drop it (see the rule).
+        files: ['**/*.{ts,mts,cts,tsx}'],
+        ignores: ['**/*.spec.ts', '**/*.test.ts', 'packages/backend/src/test-support/**'],
+        plugins: { 'json-boundary': { rules: { 'no-parse-cast': noJsonParseCast } } },
+        rules: { 'json-boundary/no-parse-cast': 'error' },
     },
     {
         // Plain JS (tests of `shared`, scripts, tool configs): the recommended rules, no type
@@ -141,11 +174,18 @@ export default tseslint.config(
         },
     },
     {
-        files: ['eslint.config.ts', 'packages/backend/vitest.config.ts'],
+        // feat-322: the backend's tool configs are typed by their own tsconfig (part of the
+        // backend `typecheck`), which the project service does not find from the package root.
+        files: [
+            'packages/backend/drizzle.config.ts',
+            'packages/backend/vitest.config.ts',
+            'packages/backend/vitest.pg.config.ts',
+            'packages/backend/vitest.redis.config.ts',
+        ],
         languageOptions: {
             parserOptions: {
-                projectService: true,
-                allowDefaultProject: true,
+                projectService: false,
+                project: './packages/backend/tsconfig.tools.json',
                 tsconfigRootDir: import.meta.dirname,
             },
         },
@@ -171,22 +211,6 @@ export default tseslint.config(
             '@typescript-eslint/no-dynamic-delete': 'off',
         },
     },
-    {
-        files: ['packages/backend/src/app/controllers/types/index.d.ts'],
-        rules: {
-            '@typescript-eslint/consistent-type-imports': 'off',
-            '@typescript-eslint/no-explicit-any': 'off',
-        },
-    },
-    {
-        files: ['packages/backend/drizzle.config.ts'],
-        languageOptions: {
-            parserOptions: {
-                projectService: true,
-                allowDefaultProject: true,
-            },
-        },
-    },
     // no-restricted-imports: a later block that sets the rule for the same file replaces its
     // options, it does not add to them. So every block below repeats the lists that apply to its
     // files (feat-275), and a new restriction goes into each block that covers the file.
@@ -202,7 +226,10 @@ export default tseslint.config(
         rules: {
             'no-restricted-imports': [
                 'error',
-                { paths: [...ROUTE_CONTRACT_IMPORT_PATHS, ...NODE_BUILTIN_IMPORT_PATHS] },
+                {
+                    paths: [...ROUTE_CONTRACT_IMPORT_PATHS, ...NODE_BUILTIN_IMPORT_PATHS],
+                    patterns: [TEST_SUPPORT_IMPORT_PATTERN],
+                },
             ],
         },
     },
@@ -213,7 +240,10 @@ export default tseslint.config(
             'packages/backend/src/app/routing/define-ws-route.ts',
         ],
         rules: {
-            'no-restricted-imports': ['error', { paths: NODE_BUILTIN_IMPORT_PATHS }],
+            'no-restricted-imports': [
+                'error',
+                { paths: NODE_BUILTIN_IMPORT_PATHS, patterns: [TEST_SUPPORT_IMPORT_PATTERN] },
+            ],
         },
     },
     {
@@ -236,6 +266,7 @@ export default tseslint.config(
                         },
                     ],
                     patterns: [
+                        TEST_SUPPORT_IMPORT_PATTERN,
                         {
                             regex: '^\\.\\./',
                             message: 'Inside vendor import through #vendor/* instead of ../.',
@@ -269,6 +300,31 @@ export default tseslint.config(
                         "CallExpression[callee.property.name='set'] > Literal[value=/^(EX|PX|EXAT|PXAT)$/i]",
                     message:
                         'Set a Redis expiry through vendor/utils/redis/redis-ttl.ts: its helpers take Seconds or Milliseconds (plan Р7).',
+                },
+            ],
+        },
+    },
+    {
+        // feat-328: backend app invariants. Configuration is read in packages/backend/src/config
+        // only, and the current instant comes from nowUnixMs() (shared/brand), so it is a UnixMs
+        // and fake timers still apply. No other block sets no-restricted-properties for these
+        // files; a later one that does replaces these options (see the no-restricted-imports note).
+        files: ['packages/backend/src/app/**/*.ts'],
+        ignores: ['**/*.spec.ts', '**/*.test.ts'],
+        rules: {
+            'no-restricted-properties': [
+                'error',
+                {
+                    object: 'process',
+                    property: 'env',
+                    message:
+                        'Read configuration in packages/backend/src/config (#config/*) and import it here (feat-328).',
+                },
+                {
+                    object: 'Date',
+                    property: 'now',
+                    message:
+                        "Use nowUnixMs() from 'shared/brand': the current instant as a UnixMs (feat-328).",
                 },
             ],
         },

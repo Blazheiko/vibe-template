@@ -129,6 +129,63 @@ describe('the playground settings store', () => {
     })
 })
 
+// feat-325: an entry that is not a JSON object (broken, `null`, a number) is no entry: the
+// defaults stay, nothing is thrown or logged, and fields of another type are ignored.
+describe('the playground settings read from storage', () => {
+    it.each(['null', '42', '{not json', '"text"'])(
+        'reads a stored %s as no settings',
+        async (raw) => {
+            localStorage.setItem(STORAGE_KEY, raw)
+            sessionStorage.setItem(STORAGE_KEY, raw)
+            const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+            const store = await freshStore()
+
+            expect(store.pathPrefix).toBe('')
+            expect(store.enableGlobalHeaders).toBe(true)
+            expect(store.globalHeaders).toEqual({})
+            expect(error).not.toHaveBeenCalled()
+        },
+    )
+
+    // feat-331: a JSON array is an object too; its items became headers named '0', '1'.
+    it('reads a stored top-level array as no settings', async () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(['v2', false]))
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(['Bearer t', 'x']))
+
+        const store = await freshStore()
+
+        expect(store.pathPrefix).toBe('')
+        expect(store.enableGlobalHeaders).toBe(true)
+        expect(store.globalHeaders).toEqual({})
+    })
+
+    it('reads stored header values given as an array as no headers', async () => {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ globalHeaders: ['foo', 'bar'] }))
+
+        const store = await freshStore()
+
+        expect(store.globalHeaders).toEqual({})
+    })
+
+    it('ignores fields of another type', async () => {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ pathPrefix: 7, enableGlobalHeaders: 'no' }),
+        )
+        sessionStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ globalHeaders: { Authorization: 'Bearer t', 'X-Bad': 1 } }),
+        )
+
+        const store = await freshStore()
+
+        expect(store.pathPrefix).toBe('')
+        expect(store.enableGlobalHeaders).toBe(true)
+        expect(store.globalHeaders).toEqual({ Authorization: 'Bearer t' })
+    })
+})
+
 // feat-165 (review 2026-11-10): the store saved its base URL on every change of any setting, so
 // localStorage held a copy of VITE_API_BASE_URL as it was then, and that copy won over the
 // value of the current build.

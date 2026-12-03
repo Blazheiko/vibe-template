@@ -57,6 +57,7 @@ import type {
     RouteItem,
     Payload,
     UploadedFile,
+    UserConnection,
     routeList,
     WsRoutes,
 } from '#vendor/types/types.js'
@@ -83,7 +84,6 @@ export type {
     CompressOptions,
 } from 'uWebSockets.js'
 
-export type UserData = Record<string, unknown>
 const server: TemplatedApp = uWS.App()
 
 interface ServerRoutes {
@@ -114,25 +114,20 @@ const configureWebsockets = (
     server: TemplatedApp,
     wsRoutesByUrl: Readonly<WsRoutes>,
 ): TemplatedApp => {
-    return server.ws(`/${appConfig.pathPrefix}/websocket`, {
+    // feat-330: the behaviour is typed by the connection data, so a socket is a
+    // WebSocket<UserConnection> and only the `id` of MyWebSocket is asserted.
+    return server.ws<UserConnection>(`/${appConfig.pathPrefix}/websocket`, {
         compression: 0,
         idleTimeout: 120, // According to protocol
         maxPayloadLength: 1 * 1024 * 1024,
         maxBackpressure: 64 * 1024,
-        open: (ws: WebSocket<Record<string, unknown>>): void => {
+        open: (ws: WebSocket<UserConnection>): void => {
             onOpen(ws as MyWebSocket)
         },
-        message: (
-            ws: WebSocket<Record<string, unknown>>,
-            message: ArrayBuffer,
-            isBinary: boolean,
-        ) => onMessage(ws as MyWebSocket, message, isBinary, wsRoutesByUrl),
+        message: (ws: WebSocket<UserConnection>, message: ArrayBuffer, isBinary: boolean) =>
+            onMessage(ws as MyWebSocket, message, isBinary, wsRoutesByUrl),
         upgrade: handleUpgrade,
-        close: (
-            ws: WebSocket<Record<string, unknown>>,
-            code: number,
-            message: ArrayBuffer,
-        ): void => {
+        close: (ws: WebSocket<UserConnection>, code: number, message: ArrayBuffer): void => {
             onClose(ws as MyWebSocket, code, message).catch((error: unknown) => {
                 logger.error({ err: error }, 'WebSocket close handler failed')
             })

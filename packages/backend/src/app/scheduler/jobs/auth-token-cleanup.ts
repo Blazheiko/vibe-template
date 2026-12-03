@@ -1,3 +1,4 @@
+import { nowUnixMs } from 'shared/brand'
 import authTokenCleanupConfig from '#config/auth-token-cleanup.js'
 import {
     authTokenCleanupService,
@@ -45,6 +46,6 @@ export function createAuthTokenCleanupJob(deps: AuthTokenCleanupDeps): Job {
 export const authTokenCleanupJob = createAuthTokenCleanupJob({
     retentionMs: authTokenCleanupConfig.retentionMs,
     configError: authTokenCleanupConfig.configError,
-    now: Date.now,
+    now: nowUnixMs,
     purgeExpired: (options) => authTokenCleanupService.purgeExpired(options),
 })

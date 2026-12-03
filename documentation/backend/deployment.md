@@ -64,6 +64,7 @@ flowchart LR
 3. `COPY . .` копіює проєкт без того, що виключає [`.dockerignore`](https://github.com/Blazheiko/vibe-template/blob/main/.dockerignore): `.git`, `node_modules`, `dist`, `coverage`, звіти тестів, кеш VitePress і всі `.env`/`.env.*`, крім `.env.example`. Тому локальні секрети не потрапляють ні в build context, ні в шари builder-етапу, а локальний `packages/frontend/.env` не вшивається у фронтенд-бандл — Vite бачить лише `VITE_SENTRY_*` з build-аргументів.
 4. Build-аргументи `API_PATH_PREFIX`, `VITE_BASE_URL`, `VITE_AUTH_PHONE_ENABLED` і `VITE_SENTRY_*` (DSN, ENABLED, ENVIRONMENT, RELEASE, sample rates) стають `ENV`, бо Vite вшиває їх у бандл під час збірки. `VITE_API_PATH_PREFIX` Vite-конфіг виводить з `API_PATH_PREFIX` сам ([одне джерело](/backend/configuration#одне-джерело-адреси-и-префікса-api)).
 5. Збираються `shared`, `frontend` і `backend`, після цього `frontend/dist` копіюється в `backend/public`.
+6. У `shared/dist` і `backend/dist` лишається тільки те, що виконується: файли `.d.ts`, `.map` і `.tsbuildinfo` видаляються за іменем (Node знаходить `shared` через умову `import` у його `exports`, а source maps ніхто не читає: Node стартує без `--enable-source-maps`, у Sentry вони не завантажуються). Далі збірка падає, якщо там лишився файл не `.js`.
 
 **Етап `production`**
 

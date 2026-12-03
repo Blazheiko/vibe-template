@@ -3,6 +3,9 @@ import { join } from 'node:path'
 import process from 'node:process'
 import type { ConfigEnv, Plugin } from 'vite'
 
+// A Vite config reads `shared` by path, not through shared/dist (feat-193); json.ts has no imports.
+import { parseJson } from '../shared/src/utils/json'
+
 /**
  * The release mark of a build, `BUILD_TIMESTAMP` (feat-307).
  *
@@ -85,7 +88,18 @@ export const workerBuildTimestamp = ({ outDir }: WorkerBuildTimestampOptions): P
                 `service worker: no ${file}; build the app first (vite build), then the worker`,
             )
         }
-        const mark = (JSON.parse(text) as { buildTimestamp?: unknown }).buildTimestamp
+        // feat-325: read into `unknown`; a file that is not a JSON object with a string or number
+        // mark is the same as a missing app build.
+        const meta = parseJson(text)
+        const mark =
+            typeof meta === 'object' && meta !== null && 'buildTimestamp' in meta
+                ? meta.buildTimestamp
+                : undefined
+        if (typeof mark !== 'string' && typeof mark !== 'number') {
+            throw new Error(
+                `service worker: no buildTimestamp in ${file}; build the app first (vite build), then the worker`,
+            )
+        }
         return defineTimestamp(checkMsEpoch(String(mark), `buildTimestamp of ${file}`))
     },
 })

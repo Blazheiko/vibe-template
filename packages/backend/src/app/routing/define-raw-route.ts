@@ -45,7 +45,7 @@ type DefineRouteInput<
  * preserved while only the extra-key policy changes.
  */
 const applyStrictPolicy = <T>(schema: Type<T>, allowExtra: boolean): Type<T> =>
-    schema.onUndeclaredKey(allowExtra ? 'delete' : 'reject') as unknown as Type<T>
+    schema.onUndeclaredKey(allowExtra ? 'delete' : 'reject') as Type<T>
 
 /**
  * A route from schemas, without a contract. Not for the route table: every route of the

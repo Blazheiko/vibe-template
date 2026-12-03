@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { Milliseconds } from 'shared/brand'
+import { addMs, nowUnixMs, type Milliseconds } from 'shared/brand'
 import { userRepository, withTransaction, type ITokenRepository } from '#app/repositories/index.js'
 import type { DbTransaction } from '#app/repositories/transaction.js'
 import type { UserRow } from '#app/repositories/index.js'
@@ -71,11 +71,12 @@ export async function issueTokenLocked<TRow, TInsert extends { userId: UserId }>
         const extra = typeof options.extra === 'function' ? options.extra(user) : options.extra
         const rawToken = createToken()
         await repository.create(
+            // eslint-disable-next-line local/no-brand-cast -- TInsert holds these columns
             {
                 ...extra,
                 userId: options.userId,
                 tokenHash: hashToken(rawToken),
-                expiresAt: new Date(Date.now() + options.ttlMs),
+                expiresAt: new Date(addMs(nowUnixMs(), options.ttlMs)),
             } as unknown as TInsert,
             tx,
         )
@@ -108,7 +109,7 @@ export async function findUsableToken<TRow extends TokenRow, TInsert>(
         return Result.err(answers.used)
     }
 
-    if (token.expiresAt.getTime() < Date.now()) {
+    if (token.expiresAt.getTime() < nowUnixMs()) {
         await repository.burn(token.id)
 
         return Result.err(answers.expired)
@@ -159,7 +160,7 @@ export async function runTokenTransaction<TRow extends TokenRow, TInsert, TValue
 
         const unusable = (): TokenTransactionOutcome<TValue> => ({
             kind: 'unusable',
-            reason: token.expiresAt.getTime() <= Date.now() ? 'expired' : 'used',
+            reason: token.expiresAt.getTime() <= nowUnixMs() ? 'expired' : 'used',
         })
 
         if (steps.check !== undefined) {

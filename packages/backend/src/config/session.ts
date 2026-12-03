@@ -75,7 +75,7 @@ export default Object.freeze({
         // feat-206: a production-like start (APP_IS_PRODUCTION=true) is Secure whatever
         // APP_ENV says: the name of the environment is free text, the flag is the policy.
         secure: appConfig.isProductionLike || env['APP_ENV'] !== 'local',
-        sameSite: 'Lax', // 'Strict' || 'Lax' . 'None' is not secure use only for CSRF protection
+        sameSite: 'Lax' as const, // 'Strict' || 'Lax' . 'None' is not secure use only for CSRF protection
     },
 
     /** An unreadable SESSION_* flag, or `null`; `validateRuntimeConfig` throws on it. */

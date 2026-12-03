@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type * as Vite from 'vite'
 
 import appConfig from '../../vite.config'
 import workerConfig from '../../vite.sw.config'
@@ -28,7 +29,7 @@ describe('BROWSER_TARGETS', () => {
             })
             vi.resetModules()
             vi.doMock('vite', async (importOriginal) => ({
-                ...(await importOriginal<typeof import('vite')>()),
+                ...(await importOriginal<typeof Vite>()),
                 build,
             }))
             const { buildThemeBootModule } = await import('../../vite.theme-boot')

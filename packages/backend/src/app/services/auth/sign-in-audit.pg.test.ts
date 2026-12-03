@@ -488,7 +488,7 @@ describe.skipIf(!hasPg)('sign-in methods and sessions in the audit log', async (
         it('an unverified account: the reset and the claim with both providers, one stamp', async () => {
             const email = address('reset-claim')
             const user = await insertUser({ email, phone: nextPhone() })
-            for (const name of ['github', 'facebook']) {
+            for (const name of ['github', 'facebook'] as const) {
                 await oauthAccountRepository.create({
                     userId: user.id,
                     provider: name,

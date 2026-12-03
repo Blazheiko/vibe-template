@@ -39,7 +39,7 @@ export default (
 ): HttpContext => {
     const requestLogger = logger.child({
         requestId,
-    }) as unknown as HttpContext['logger']
+    })
 
     return {
         requestId,

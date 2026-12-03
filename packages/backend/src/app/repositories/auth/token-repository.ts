@@ -59,6 +59,7 @@ export function createTokenRepository<T extends TokenTable>(
     // The columns used below exist, with the same types, on all three tables; drizzle cannot
     // resolve a union of tables, so the factory looks at them as one. The types of what comes
     // out are those of the table that went in.
+    // eslint-disable-next-line local/no-brand-cast -- one drizzle type for a union of tables
     const t = table as unknown as typeof passwordResetTokens
     type Row = InferSelectModel<T>
 

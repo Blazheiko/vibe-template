@@ -7,7 +7,6 @@ import {
     redactQueryText,
     toSafeError,
 } from '#vendor/utils/errors/scrub-error.js'
-import { appErrorMessage, type AppError } from '../shared/errors.js'
 
 const MAX_REQUEST_DATA_BYTES = 10 * 1024
 const SENSITIVE_KEY_RE = /token|secret|password|cookie|auth|api[_-]?key|bearer/i
@@ -275,7 +274,12 @@ function isEnabled(): boolean {
     return active
 }
 
-function isAppError(value: unknown): value is AppError {
+/**
+ * A thrown value with a `_tag`, as an AppError has. Only the tag is known: the other fields are
+ * checked where they are read, so a value that only looks like an AppError (or a field of the
+ * wrong type) is not taken on trust (feat-327).
+ */
+function isTagged(value: unknown): value is { readonly _tag: unknown } & Record<string, unknown> {
     return typeof value === 'object' && value !== null && '_tag' in value
 }
 
@@ -284,22 +288,24 @@ function normalizeException(value: unknown): Error {
         return value
     }
 
-    if (isAppError(value)) {
-        const message = appErrorMessage(value)
-        const error = new Error(message) as Error & {
+    if (isTagged(value)) {
+        // AppError: the message of an Internal error is its public one (appErrorMessage).
+        const text = value._tag === 'Internal' ? value['publicMessage'] : value['message']
+        const error = new Error(typeof text === 'string' ? text : 'Unknown error') as Error & {
             cause?: unknown
             resource?: string
             reason?: string
         }
-        error.name = `AppError.${value._tag}`
-        if (value._tag === 'Internal' && value.cause !== undefined) {
-            error.cause = value.cause
+        error.name = `AppError.${String(value._tag)}`
+        if (value._tag === 'Internal' && value['cause'] !== undefined) {
+            error.cause = value['cause']
         }
-        if ('resource' in value && typeof value.resource === 'string') {
-            error.resource = value.resource
+        const { resource, reason } = value
+        if (typeof resource === 'string') {
+            error.resource = resource
         }
-        if ('reason' in value && typeof value.reason === 'string') {
-            error.reason = value.reason
+        if (typeof reason === 'string') {
+            error.reason = reason
         }
         return error
     }

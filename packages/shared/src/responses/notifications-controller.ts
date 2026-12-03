@@ -1,7 +1,14 @@
 import { type } from '@arktype/type'
 import { IsoDateTimeSchema } from '../brands/wire.js'
-import { NOTIFICATION_CATEGORIES, NOTIFICATION_CHANNELS } from '../notifications/catalog.js'
+import {
+    NOTIFICATION_CATEGORIES,
+    NOTIFICATION_CHANNELS,
+    type NOTIFICATION_KINDS,
+    type NotificationKind,
+    type NotificationParamsMap,
+} from '../notifications/catalog.js'
 import { NotificationParamsSchemas } from '../schemas/notifications/params.js'
+import type { AssertEqual, Expect, Same } from '../schemas/query/types.js'
 import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-response.js'
 import { EntityIdSchema } from '../brands/ids.js'
 
@@ -19,7 +26,8 @@ const P = NotificationParamsSchemas
 /**
  * One notification of the user (feat-236, Р1, Р3). The text is built by the client from `kind`
  * and `params` in the language of the interface; `link` is the page it opens (Р7). One branch per
- * kind of the catalog (checked in shared/test/notifications.test.js).
+ * kind of the catalog: `NotificationItemCatalogChecks` below stops the build when they drift
+ * (feat-321: the 7 MFA/passkey kinds were missing, so GET /notifications answered 500).
  */
 export const NotificationItemSchema = type.or(
     ItemBase.and({
@@ -63,12 +71,64 @@ export const NotificationItemSchema = type.or(
         params: P['security.account_claimed'],
     }),
     ItemBase.and({
+        kind: "'security.mfa_enabled'",
+        category: "'security'",
+        params: P['security.mfa_enabled'],
+    }),
+    ItemBase.and({
+        kind: "'security.mfa_disabled'",
+        category: "'security'",
+        params: P['security.mfa_disabled'],
+    }),
+    ItemBase.and({
+        kind: "'security.recovery_codes_regenerated'",
+        category: "'security'",
+        params: P['security.recovery_codes_regenerated'],
+    }),
+    ItemBase.and({
+        kind: "'security.recovery_code_used'",
+        category: "'security'",
+        params: P['security.recovery_code_used'],
+    }),
+    ItemBase.and({
+        kind: "'security.passkey_added'",
+        category: "'security'",
+        params: P['security.passkey_added'],
+    }),
+    ItemBase.and({
+        kind: "'security.passkey_removed'",
+        category: "'security'",
+        params: P['security.passkey_removed'],
+    }),
+    ItemBase.and({
+        kind: "'security.mfa_reset'",
+        category: "'security'",
+        params: P['security.mfa_reset'],
+    }),
+    ItemBase.and({
         kind: "'support.reply'",
         category: "'support'",
         params: P['support.reply'],
     }),
 )
 export type NotificationItem = typeof NotificationItemSchema.infer
+
+type ItemOf<K extends NotificationKind> = Extract<NotificationItem, { kind: K }>
+type ItemMatchesCatalog = {
+    [K in NotificationKind]: Same<
+        { category: ItemOf<K>['category']; params: ItemOf<K>['params'] },
+        { category: (typeof NOTIFICATION_KINDS)[K]['category']; params: NotificationParamsMap[K] }
+    >
+}
+/**
+ * The response schema has exactly the kinds of the catalog, each with its category and params.
+ * Nothing imports this type; a kind missing from the schema (or one the catalog does not know)
+ * fails to compile here.
+ */
+export type NotificationItemCatalogChecks = [
+    Expect<AssertEqual<NotificationItem['kind'], NotificationKind>>,
+    Expect<ItemMatchesCatalog[NotificationKind]>,
+]
 
 /** A page of the history, newest first (Р6). `next` is the `before` of the next page. */
 export const ListNotificationsResponseSchema = type.or(

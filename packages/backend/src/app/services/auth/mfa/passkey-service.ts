@@ -18,6 +18,7 @@ import {
     type SessionAuthState,
 } from 'shared/mfa'
 import type { RegistrationResponse } from 'shared/schemas'
+import type { PasskeyDeviceType } from 'shared/responses'
 
 import webauthnConfig from '#config/webauthn.js'
 import {
@@ -81,7 +82,7 @@ export interface PasskeyRequest {
 export interface PasskeyView {
     id: EntityId
     name: string
-    deviceType: string
+    deviceType: PasskeyDeviceType
     backedUp: boolean
     createdAt: IsoDateTime
     lastUsedAt: IsoDateTime | null

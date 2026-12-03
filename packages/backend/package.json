@@ -12,11 +12,11 @@
         "#drizzle/*": "./dist/drizzle/*"
     },
     "scripts": {
-        "build": "tsc --build",
+        "build": "tsc --build tsconfig.build.json",
         "dev": "tsx watch --conditions=shared-source src/index.ts",
         "start": "node dist/index.js",
-        "clean": "rm -rf dist .tsbuildinfo",
-        "typecheck": "tsc --noEmit",
+        "clean": "rm -rf dist node_modules/.tmp",
+        "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tools.json",
         "db:create": "tsx src/db/create-database.ts",
         "db:create:prod": "node dist/db/create-database.js",
         "db:generate": "drizzle-kit generate",

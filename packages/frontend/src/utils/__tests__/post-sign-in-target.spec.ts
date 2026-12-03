@@ -47,9 +47,14 @@ describe('post-sign-in target', () => {
         expect(takePostSignInTarget()).toBeNull()
     })
 
-    it('reads garbage in the storage as nothing', () => {
-        sessionStorage.setItem('post-sign-in-target', '{not json')
+    // feat-325: JSON that is not an object (`null`, a number) is garbage too, not a TypeError.
+    it.each(['{not json', 'null', '42', '"/support"', '[]'])(
+        'reads garbage in the storage as nothing: %s',
+        (raw) => {
+            sessionStorage.setItem('post-sign-in-target', raw)
 
-        expect(takePostSignInTarget()).toBeNull()
-    })
+            expect(takePostSignInTarget()).toBeNull()
+            expect(sessionStorage.getItem('post-sign-in-target')).toBeNull()
+        },
+    )
 })
