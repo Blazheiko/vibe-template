@@ -3355,8 +3355,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-335-session-card-overflow",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1067 (merge 07e03e34 into dev), registry #1066. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. Cause: .session-list was a grid with an implicit auto column and the nowrap user agent set a card min-content to the whole string, pushing it past the section card below ~820px. Fix: grid-template-columns: minmax(0, 1fr); the user agent ends with its ellipsis (full text in title). Regression e2e in account-layout.spec.ts at 375/800px with a long Chrome user agent, red before the fix (card right edge 852px). Local: make check green (backend 4130, frontend 1871, shared 168, landing 103, api-playground 122, scripts 133); pnpm --filter frontend test:e2e 267 passed, 7 failed, account-layout 7/7; the 7 fail on dev without the change: Firefox launch x4 (local install), mobile-layout support input on chromium/webkit/Mobile Safari (/support shows the sign-in modal). Screenshots at 375 and 800px checked."
         }
     ]
 }
