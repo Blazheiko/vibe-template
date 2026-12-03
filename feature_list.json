@@ -3347,6 +3347,16 @@
             "dependencies": [],
             "status": "done",
             "evidence": "PR #1064 (merge 75a82440 into dev), status #1063, registry #1062. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. AccountSection.vue drops the 1024px two-column media query: a section is one column on every width (title, description, card); the page grid (navigation | sections) is unchanged. account-layout e2e asserts the card below the intro at 1024/1280px; story 56 clarified in docs/plan/ui-polish-spec.md. Local: ./init.sh (make check) green (backend 4130, frontend 1871, shared 168, landing 103, api-playground 122, scripts 133); pnpm --filter frontend test:e2e 268 passed, 4 failed: Firefox launch (Could not find profile folder), the same firefox vue.spec.ts fails on dev without the change; account-layout 5/5. Screenshots at 1280 and 375px checked."
+        },
+        {
+            "id": "feat-335",
+            "name": "UI: active session card overflows its section card below ~820px",
+            "description": "On /account the Active sessions card (ActiveSessions.vue) sticks out of its section card when the viewport is narrower than the session's user-agent line (~820px with a desktop Chrome UA). Cause: .session-list is a grid with an implicit auto column; .session-ua is white-space: nowrap, so the min-content width of a .session-card is the whole user-agent and the grid item's automatic minimum stretches the column past the card (min-width: 0 on .session-body does not lower the flex item's min-content contribution). Fix: the list gets one minmax(0, 1fr) column, so the user agent is cut with its ellipsis. Regression e2e at 375 and 800px with a long user agent: each session card stays inside the section card, no horizontal overflow. Proof: make check, pnpm --filter frontend test:e2e, screenshots.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-335-session-card-overflow",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
