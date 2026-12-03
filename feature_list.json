@@ -3435,7 +3435,7 @@
             "owner": "Blazheiko",
             "branch": "perf/feat-343-frontend-node-env",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         }
     ]
