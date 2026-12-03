@@ -1,8 +1,9 @@
 import { expect, test } from './support.js'
 import type { Locator, Page } from '@playwright/test'
 
-// feat-298 (stories 56–57): from 1024px the account sections are two columns (title and
-// description | controls) next to a section navigation; on a phone one column, no navigation.
+// feat-298 (stories 56–57): from 1024px the page is two columns (section navigation |
+// sections); on a phone one column, no navigation. feat-334: inside a section the title and
+// description sit above the card on every width.
 
 const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
 
@@ -27,7 +28,9 @@ test.describe('/account layout', () => {
     })
 
     for (const width of [1024, 1280]) {
-        test(`two columns and a section navigation at ${String(width)}px`, async ({ page }) => {
+        test(`a section navigation and the description above the card at ${String(width)}px`, async ({
+            page,
+        }) => {
             await page.setViewportSize({ width, height: 800 })
             await page.goto('/account')
             const nav = page.getByRole('navigation', { name: 'Account sections' })
@@ -36,9 +39,10 @@ test.describe('/account layout', () => {
             const section = page.locator('#password')
             const intro = await box(section.locator('.account-section__intro'))
             const card = await box(section.locator('.account-section__card'))
-            expect(card.x).toBeGreaterThanOrEqual(intro.x + intro.width)
-            expect(Math.abs(card.y - intro.y)).toBeLessThan(2)
-            expect((await box(nav)).x + (await box(nav)).width).toBeLessThanOrEqual(intro.x)
+            expect(card.y).toBeGreaterThanOrEqual(intro.y + intro.height)
+            expect(Math.abs(card.x - intro.x)).toBeLessThan(2)
+            const navBox = await box(nav)
+            expect(navBox.x + navBox.width).toBeLessThanOrEqual(card.x)
             expect(await fitsWidth(main(page))).toBe(true)
         })
     }
