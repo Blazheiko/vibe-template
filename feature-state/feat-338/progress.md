@@ -37,21 +37,21 @@ Note: a plain `pnpm --filter api-playground test` (Vitest 5.0.5) in this environ
 
 Runs: `vitest run --silent=false` in `packages/api-playground` (11 files, 122 tests passed) and `packages/frontend` (131 files, 1871 tests passed). No `TypeError` / `Error` / `console.error` in either run (after the fix). `api-playground`: no `stderr` output at all. `frontend`: 61 `stderr` blocks, all one Vue warning in one file:
 
-| File | Test | Message |
-| --- | --- | --- |
-| `packages/frontend/src/views/admin/__tests__/AdminKnowledgeBaseView.spec.ts` | `AdminKnowledgeBaseView > says that "Delete" failed` (×8) | `[Vue warn]: Failed to resolve component: router-link` |
-| same | `> clears the message of a failed action when the next one succeeds` (×7) | same |
-| same | `> says that the screenshot of a saved article was not uploaded` (×6) | same |
-| same | `> reports a failed reindex of everything and the articles it could not embed` (×6) | same |
-| same | `> offers no Cancel while the article is saved` (×6) | same |
-| same | `> says that "Reindex" failed` (×5) | same |
-| same | `> says that "Del Screenshot" failed` (×5) | same |
-| same | `> starts no init polling once the page is gone` (×3) | same |
-| same | `> shows the error of a failed list and does not offer to initialise` (×3) | same |
-| same | `> offers to initialise an empty knowledge base` (×3) | same |
-| same | `> ignores the answer of an init started before the page went` (×3) | same |
-| same | `> by role (feat-240) > a support_operator only reads: no edit, delete, reindex or bulk action` (×3) | same |
-| same | `> by role (feat-240) > a kb_editor edits articles but runs no bulk provider call` (×3) | same |
+| File                                                                         | Test                                                                                                 | Message                                                |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `packages/frontend/src/views/admin/__tests__/AdminKnowledgeBaseView.spec.ts` | `AdminKnowledgeBaseView > says that "Delete" failed` (×8)                                            | `[Vue warn]: Failed to resolve component: router-link` |
+| same                                                                         | `> clears the message of a failed action when the next one succeeds` (×7)                            | same                                                   |
+| same                                                                         | `> says that the screenshot of a saved article was not uploaded` (×6)                                | same                                                   |
+| same                                                                         | `> reports a failed reindex of everything and the articles it could not embed` (×6)                  | same                                                   |
+| same                                                                         | `> offers no Cancel while the article is saved` (×6)                                                 | same                                                   |
+| same                                                                         | `> says that "Reindex" failed` (×5)                                                                  | same                                                   |
+| same                                                                         | `> says that "Del Screenshot" failed` (×5)                                                           | same                                                   |
+| same                                                                         | `> starts no init polling once the page is gone` (×3)                                                | same                                                   |
+| same                                                                         | `> shows the error of a failed list and does not offer to initialise` (×3)                           | same                                                   |
+| same                                                                         | `> offers to initialise an empty knowledge base` (×3)                                                | same                                                   |
+| same                                                                         | `> ignores the answer of an init started before the page went` (×3)                                  | same                                                   |
+| same                                                                         | `> by role (feat-240) > a support_operator only reads: no edit, delete, reindex or bulk action` (×3) | same                                                   |
+| same                                                                         | `> by role (feat-240) > a kb_editor edits articles but runs no bulk provider call` (×3)              | same                                                   |
 
 The tests mount the view without a router (or a `router-link` stub). `frontend` has no shared `setupFiles`, so nothing silences `console.*` globally; the list is the whole output.
 
