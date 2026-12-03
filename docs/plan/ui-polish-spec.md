@@ -180,7 +180,8 @@
 55. As a user sensitive to motion, I want transitions reduced when my system asks for it, so
     that the interface does not move needlessly.
 56. As a user on a desktop, I want the account settings in two columns with section navigation,
-    so that I can find a setting quickly.
+    so that I can find a setting quickly. (feat-334: the columns are the navigation and the
+    sections; inside a section the description sits above its card, as on a phone.)
 57. As a user on a phone, I want the account settings in one column, so that nothing is
     cramped.
 58. As a user, I want input fields with a neutral background and an accent focus, so that I can
