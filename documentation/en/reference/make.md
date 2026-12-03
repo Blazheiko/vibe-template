@@ -75,7 +75,7 @@ After `make env`, open `packages/backend/.env` and check the values: what is nee
 | `test-e2e-landing` | `build:landing`, `--filter landing test:e2e` | builds the landing and runs its Playwright smoke tests |
 | `test-pg`          | `--filter backend test:pg`                   | requires PostgreSQL: `make services-up`                |
 | `test-redis`       | `--filter backend test:redis`                | requires Redis: `make services-up`                     |
-| `coverage`         | `test:coverage` in backend and frontend      | like the Coverage step in CI                           |
+| `coverage`         | `test:coverage` in backend and frontend      | like the Coverage step in CI, checks the thresholds    |
 
 ## Services, database and Docker
 

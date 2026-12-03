@@ -68,14 +68,36 @@ A new pg test: a file `<name>.pg.test.ts` next to the code, `describe.skipIf(!ha
 
 ## Coverage
 
-Backend and frontend have a `test:coverage` script (`vitest run --coverage` with the [`@vitest/coverage-v8`](https://vitest.dev/guide/coverage) provider, `text-summary` reports to the console and `html` in `coverage/`):
+Backend and frontend have a `test:coverage` script (`vitest run --coverage` with the [`@vitest/coverage-v8`](https://vitest.dev/guide/coverage) provider, `text-summary` reports to the console and `html` in `coverage/`); `make coverage` runs both:
 
 ```bash
 pnpm --filter backend test:coverage
 pnpm --filter frontend test:coverage
 ```
 
-There is no threshold: CI only publishes the report. Coverage is counted over the files that tests loaded, not over all of `src/`. Starting values (lines, October 2026): backend ~74%, frontend ~51%.
+**Method.** The `test.coverage` block in [backend/vitest.config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/vitest.config.ts) and [frontend/vitest.config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vitest.config.ts) sets `include` (`src/**/*.ts` for the backend, `src/**/*.{ts,vue}` for the frontend), so every source file is in the report, even one no test loaded (Vitest 4+ has no `coverage.all` option). `exclude`: the tests themselves (`*.spec.ts`, `*.test.ts`, `__tests__/`), `src/test-support/`, `*.d.ts`, the Drizzle migrations and the barrel files that only re-export (`repositories/index.ts`, `transformers/index.ts`, `vendor/constants/index.ts`). The reporters are set by the CLI script, so the `coverage` artifact in CI is unchanged.
+
+Baselines as of 2026-12-03 (unit run):
+
+| Package  | Statements | Branches | Functions | Lines  |
+| -------- | ---------- | -------- | --------- | ------ |
+| backend  | 71.14%     | 68.15%   | 65.00%    | 72.75% |
+| frontend | 73.52%     | 68.17%   | 70.09%    | 74.12% |
+
+The previous method counted only the files that tests loaded: backend 73.68 / 69.28 / 67.66 / 75.39%, frontend 78.22 / 72.86 / 75.40 / 78.90% (same day). Numbers from the two methods are not comparable.
+
+**Thresholds.** `coverage.thresholds` sit 2–3 points below the baseline: backend 69 / 66 / 63 / 70, frontend 71 / 66 / 68 / 72 (statements / branches / functions / lines). This is a ratchet: a drop within the margin is allowed, and after a noticeable rise the baseline and the threshold are raised. Only a run with `--coverage` checks the thresholds, that is `test:coverage` / `make coverage` and the Coverage step of the CI `quality` job. The plain `vitest run` in `make check` does not, so they do not apply to PRs to `dev` (no CI) but do apply to the release PR `dev` → `main` (the owner's decision, feat-342).
+
+**PG and Redis.** The integration suites can be run with coverage separately; the reports go to `coverage-pg/` and `coverage-redis/` (no thresholds, the unit report in `coverage/` is not overwritten):
+
+```bash
+PG_TEST_URL=… REDIS_TEST_URL=redis://127.0.0.1:6379/15 pnpm --filter backend test:pg --coverage
+REDIS_TEST_URL=redis://127.0.0.1:6379/15 pnpm --filter backend test:redis --coverage
+```
+
+Baselines as of 2026-12-03 over all of backend `src/`: PG 61.71 / 52.71 / 64.92 / 64.08%, Redis 22.11 / 16.40 / 22.05 / 22.75%. The reports are not merged: the `mfa`, `rate-limit` and scheduler lease modules are tested mostly by these suites, so in the unit report some of them look less covered than they are.
+
+**shared.** `pnpm --filter shared test:coverage` runs `node --test --experimental-test-coverage` over the built `dist/` (only the files the tests loaded). Baseline as of 2026-12-03: lines 99.63%, branches 96.98%, functions 97.22%. There is no threshold: neither `make coverage` nor CI runs this script.
 
 ## Other packages
 
