@@ -3327,6 +3327,16 @@
             "dependencies": ["feat-331"],
             "status": "done",
             "evidence": "PR #1054 (merge d3410e73 into dev), status #1053 and #1055; registry #1052. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. Implemented by an agent, verified independently by the coordinator. Dockerfile builder step deletes *.d.ts, *.map, *.tsbuildinfo from shared/dist and backend/dist and fails the build on any other non-.js file. Inside the image: shared/dist .js 128, .d.ts 128, .map 256, .tsbuildinfo 1 (2.4M) → .js 128 only (684K); backend/dist .js 396, .map 396 (4.9M) → .js 396 only (2.8M). Backend .js.map dropped (no consumer: no --enable-source-maps, no source-map-support, no Sentry upload). Backend typecheck build info moved to node_modules/.tmp; shared build info kept in dist on purpose (coordinator decision: shared is composite, tsc --build judges it by its build info, so outside dist a deleted dist was not rebuilt by referencing vue-tsc --build; the image step deletes it anyway). Coordinator: own image listing; container from the final image healthy, /api/ready ok; rm -rf shared/dist + landing vue-tsc --build rebuilds shared; make check green (backend 4130, frontend 1871, landing 103, api-playground 122, shared 168, scripts 133); docs build + verify passed. PG/Redis not run: no DB or Redis code changed."
+        },
+        {
+            "id": "feat-333",
+            "name": "CI: ESLint rule tests turn off typescript-eslint single-run inference",
+            "description": "The release PR #1057 failed `quality`: 13 invalid cases of scripts/eslint-rules/no-floating-result.test.mjs throw inside the TypeScript checker (errorNoModuleMemberSymbol, then `Cannot read properties of undefined (reading 'includes')`). Cause, reproduced locally with CI=true: typescript-eslint infers a single run on CI and builds the program from the files on disk instead of the code RuleTester passes for fixtures/file.ts, so the fixture's imports and lib do not resolve. Fix: `disallowAutomaticSingleRunInference: true` in the RuleTester parserOptions of the rule tests (no-floating-result, no-brand-cast); correct the comments that blamed the CI runner's lib. Proof: the rule tests pass with CI=true locally and in a Linux container with a fresh install; make check; the release PR's quality job. No product code changes.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-333-rule-tests-single-run",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
