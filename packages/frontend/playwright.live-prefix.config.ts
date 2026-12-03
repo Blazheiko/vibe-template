@@ -2,7 +2,7 @@ import process from 'node:process'
 import { defineConfig } from '@playwright/test'
 
 import { DB_NAME_PREFIX } from './e2e-live/fixtures'
-import live from './playwright.live.config'
+import live, { liveReporter } from './playwright.live.config'
 
 /**
  * feat-257 (docs/plan/mfa-review-fixes-7-plan.md, item 2): the MFA continuation against a backend
@@ -24,6 +24,7 @@ export default defineConfig({
     ...live,
     testIgnore: undefined,
     testMatch: ['mfa-continuation.spec.ts'],
+    reporter: liveReporter('live-prefix'),
     outputDir: 'test-results/live-prefix',
     webServer: {
         ...server,
