@@ -3345,8 +3345,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-334-account-section-stacked",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1064 (merge 75a82440 into dev), status #1063, registry #1062. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. AccountSection.vue drops the 1024px two-column media query: a section is one column on every width (title, description, card); the page grid (navigation | sections) is unchanged. account-layout e2e asserts the card below the intro at 1024/1280px; story 56 clarified in docs/plan/ui-polish-spec.md. Local: ./init.sh (make check) green (backend 4130, frontend 1871, shared 168, landing 103, api-playground 122, scripts 133); pnpm --filter frontend test:e2e 268 passed, 4 failed: Firefox launch (Could not find profile folder), the same firefox vue.spec.ts fails on dev without the change; account-layout 5/5. Screenshots at 1280 and 375px checked."
         }
     ]
 }
