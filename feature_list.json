@@ -3335,7 +3335,7 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-333-rule-tests-single-run",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
