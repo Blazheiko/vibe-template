@@ -3367,6 +3367,16 @@
             "dependencies": [],
             "status": "done",
             "evidence": "PR #1070 (merge 59e68857 into dev), registry #1069. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. Cause: mobile-layout support test mocked three endpoints; the rest went through the dev-server proxy to port 3000, where a running backend answered GET /api/push-subscriptions 401, signed the mocked user out and /support showed the sign-in modal. Fix: beforeEach catch-all **/api/** aborts with connectionrefused; routes registered later in a test win. Local: with a backend on port 3000 mobile-layout on chromium/webkit/Mobile Safari 6/6 (3 failed before); request log shows only the three mocks (200) and aborted requests, none reaches the proxy; make check green (backend 4130, frontend 1871, shared 168, landing 103, api-playground 122, scripts 133); pnpm --filter frontend test:e2e 270 passed, 4 failed (Firefox launch of the local install, same on dev)."
+        },
+        {
+            "id": "feat-337",
+            "name": "Dependencies: patch transitive vulnerabilities (cross-spawn, minimatch, ws, glob)",
+            "description": "pnpm audit and Dependabot report 6 open advisories, all transitive in pnpm-lock.yaml: cross-spawn 7.0.6 (critical, command injection on Windows batch files; via eslint), minimatch 11.0.3 (high quadratic compile, 2x moderate escape/cache; via eslint), ws 8.22.0 (high, pong memory exhaustion; via openai and @mistralai/mistralai in backend), glob 14.0.3 (moderate, ignore braceExpandMax; via @sentry/bundler-plugins and js-beautify). Fix: refresh the lockfile to the patched versions inside the existing semver ranges (cross-spawn >=7.1.0, minimatch >=11.0.8, ws >=8.23.0, glob >=14.0.6); use pnpm.overrides only for a range that does not allow the patch. Proof: pnpm audit reports 0 vulnerabilities; make check; backend WebSocket-using code unaffected.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-337-audit-transitive",
+            "dependencies": [],
+            "status": "done",
+            "evidence": "PR #1074 (merge c999cdc9 into dev), registry #1073. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. Cause: 6 transitive advisories (cross-spawn 7.0.6 critical, minimatch 11.0.3 high + 2 moderate, ws 8.22.0 high, glob 14.0.3 moderate); minimatch and glob were held by old pnpm.overrides floors. Fix: overrides minimatch@<11.0.8 ^11.0.8, glob@>=9 <14.0.6 ^14.0.6, new cross-spawn@>=7 <7.1.0 ^7.1.0 and ws@>=8 <8.23.0 ^8.23.0; resolved 11.0.10, 14.0.7, 7.1.2, 8.23.1. Local: pnpm audit No known vulnerabilities found (was 6); make check green (backend 4130, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 133). Dependabot alerts close after the next release dev -> main."
         }
     ]
 }
