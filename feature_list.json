@@ -3365,8 +3365,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-336-mobile-support-e2e-isolation",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1070 (merge 59e68857 into dev), registry #1069. No CI on PRs to dev (AGENTS.md, Branches and CI): local evidence. Cause: mobile-layout support test mocked three endpoints; the rest went through the dev-server proxy to port 3000, where a running backend answered GET /api/push-subscriptions 401, signed the mocked user out and /support showed the sign-in modal. Fix: beforeEach catch-all **/api/** aborts with connectionrefused; routes registered later in a test win. Local: with a backend on port 3000 mobile-layout on chromium/webkit/Mobile Safari 6/6 (3 failed before); request log shows only the three mocks (200) and aborted requests, none reaches the proxy; make check green (backend 4130, frontend 1871, shared 168, landing 103, api-playground 122, scripts 133); pnpm --filter frontend test:e2e 270 passed, 4 failed (Firefox launch of the local install, same on dev)."
         }
     ]
 }
