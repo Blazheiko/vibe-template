@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 
 import { WS_RETRY_DELAY_MS, resolveWebSocketCloseAction } from '../websocket-close'

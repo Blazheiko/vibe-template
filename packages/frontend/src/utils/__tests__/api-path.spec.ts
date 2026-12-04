@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // HTTP paths follow VITE_API_PATH_PREFIX like WS events (code-issues item 73).
