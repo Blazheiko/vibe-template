@@ -65,6 +65,8 @@ export default tseslint.config(
             // the SPA copied into the backend by scripts/prod-local.sh and the Dockerfile
             'packages/backend/public/**',
             '**/coverage/**',
+            '**/coverage-pg/**',
+            '**/coverage-redis/**',
             '**/generated/**',
             'documentation/.vitepress/cache/**',
             'eslint.config.ts',

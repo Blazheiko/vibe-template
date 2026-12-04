@@ -76,7 +76,7 @@
 | `test-e2e-landing` | `build:landing`, `--filter landing test:e2e` | збирає лендінг і запускає його Playwright smoke |
 | `test-pg`          | `--filter backend test:pg`                   | потрібен PostgreSQL: `make services-up`         |
 | `test-redis`       | `--filter backend test:redis`                | потрібен Redis: `make services-up`              |
-| `coverage`         | `test:coverage` у backend і frontend         | як крок Coverage у CI                           |
+| `coverage`         | `test:coverage` у backend і frontend         | як крок Coverage у CI, перевіряє пороги         |
 
 ## Сервіси, база даних і Docker
 

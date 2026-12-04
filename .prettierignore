@@ -5,6 +5,8 @@
 **/dist-e2e-visual/
 **/dist-e2e-sentry/
 **/coverage/
+**/coverage-pg/
+**/coverage-redis/
 **/playwright-report/
 **/test-results/
 packages/backend/src/drizzle/migrations/
