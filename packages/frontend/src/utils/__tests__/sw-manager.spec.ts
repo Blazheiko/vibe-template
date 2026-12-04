@@ -204,11 +204,11 @@ describe('createUpdateNotifier', () => {
 })
 
 describe('startServiceWorker', () => {
-    function stubWorkerHost() {
+    function stubWorkerHost({ controller = {} }: { controller?: object | null } = {}) {
         const listeners = new Map<string, (event: unknown) => void>()
         vi.stubGlobal('navigator', {
             serviceWorker: {
-                controller: {},
+                controller,
                 addEventListener: (type: string, listener: (event: unknown) => void) => {
                     listeners.set(type, listener)
                 },
@@ -240,7 +240,9 @@ describe('startServiceWorker', () => {
 
     it('does not listen at all outside production', () => {
         vi.stubEnv('PROD', false)
-        const listeners = stubWorkerHost()
+        // feat-347: no controlling worker. With one, the dev clean-up reloads the page after the
+        // test has ended, and jsdom reports "Not implemented: navigation to another Document".
+        const listeners = stubWorkerHost({ controller: null })
         startServiceWorker({
             appBuildTimestamp: String(APP),
             reportError: vi.fn(),
