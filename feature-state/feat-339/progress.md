@@ -80,7 +80,7 @@ live-passkey skipped, build-prefix success, live-prefix success (3 passed)`, exi
 
 ## Evidence of Completion
 
-- make check: pending (coordinator)
+- `make check` (2026-12-04, coordinator): frontend 1871 passed, shared 168, landing 103, api-playground 122, documentation 26, scripts 133, lint/typecheck/format clean; backend 4129 passed + 1 load-sensitive failure (`upload-limits.transport.spec.ts`, 20 parallel 50 MiB uploads, under load average ~29 from a parallel lint run) that passes alone (7/7); no backend change in this branch.
 - `pnpm --filter frontend typecheck`: clean; eslint + prettier on changed files: clean.
 - `pnpm docs:build && pnpm docs:verify`: `verify-dist: all checks passed`.
 - `node --test scripts/live-e2e.test.mjs`: 5 passed.
