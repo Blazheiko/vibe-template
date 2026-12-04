@@ -85,10 +85,15 @@ live-passkey skipped, build-prefix success, live-prefix success (3 passed)`, exi
 - `pnpm docs:build && pnpm docs:verify`: `verify-dist: all checks passed`.
 - `node --test scripts/live-e2e.test.mjs`: 5 passed.
 - CI scenarios 1–3: links above.
-- Full green local `pnpm --filter frontend test:e2e:live`: pending — the attempt during this
-  session ran under load average 40–130 (other agents): base suite 8 failed / 39 passed in 1.9 h,
-  `live-passkey` and `live-prefix` `Timed out waiting 90000ms from config.webServer`. Environmental;
-  rerun on an idle machine.
+- Full green local `pnpm --filter frontend test:e2e:live` (coordinator, 2026-12-04, idle machine,
+  clean PostgreSQL 17 on `PGSQL_PORT=5433`): exit 0; `live` 47 passed (4.8m), `live-passkey` 3
+  passed, `live-prefix` 3 passed; summary all five steps `success`. A first attempt on a reused
+  database failed one test (`account-profile.spec.ts:174`: `USER_1` past the first 100 rows of
+  `/admin/users` after 146 accumulated users): the test needs a fresh database, as in CI.
+- Review fix (coordinator): the html reports now written locally under `playwright-report/<suite>/`
+  carry bundled trace-viewer scripts that `eslint .` linted (3000+ errors in `make check` after a
+  local live run); `**/playwright-report/**` and `**/test-results/**` added to the ignores of the
+  root and frontend ESLint configs.
 - Manual verification: the per-step summary of the runner and the three report folders checked
   in the local scenarios above.
 

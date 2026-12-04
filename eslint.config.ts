@@ -65,6 +65,9 @@ export default tseslint.config(
             // the SPA copied into the backend by scripts/prod-local.sh and the Dockerfile
             'packages/backend/public/**',
             '**/coverage/**',
+            // Playwright output: the html reports carry bundled trace-viewer scripts (feat-339)
+            '**/playwright-report/**',
+            '**/test-results/**',
             '**/generated/**',
             'documentation/.vitepress/cache/**',
             'eslint.config.ts',
