@@ -41,6 +41,7 @@
         "typecheck": "pnpm -r --workspace-concurrency=1 typecheck",
         "check:bundle-graph": "pnpm --filter frontend check:bundle-graph",
         "check:cold-start": "pnpm --filter frontend check:cold-start",
+        "check:migration-drift": "pnpm --filter backend db:check-drift",
         "test": "pnpm -r test && node --test 'scripts/eslint-rules/*.test.mjs' 'scripts/*.test.mjs'",
         "clean": "pnpm -r clean && rm -rf node_modules"
     },
