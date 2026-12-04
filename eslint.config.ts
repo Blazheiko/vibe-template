@@ -1,6 +1,7 @@
 import eslint from '@eslint/js'
 import tseslint from 'typescript-eslint'
 import globals from 'globals'
+import pluginVitest from '@vitest/eslint-plugin'
 
 import { builtinModules } from 'node:module'
 
@@ -211,6 +212,25 @@ export default tseslint.config(
             '@typescript-eslint/no-non-null-assertion': 'off',
             // Resetting env and mock registries between tests.
             '@typescript-eslint/no-dynamic-delete': 'off',
+        },
+    },
+    {
+        // feat-341: make check runs neither the PG nor the Redis suite, so lint is the only local
+        // guard against a forgotten .only there; the unit suite also fails on it (--allowOnly=false).
+        files: ['packages/backend/**/*.spec.ts', 'packages/backend/**/*.test.ts'],
+        plugins: { vitest: pluginVitest },
+        rules: {
+            'vitest/no-focused-tests': 'error',
+            // A .skip or .todo shows in the lint output without failing it; describe.skipIf (the
+            // PG and Redis suites without their service) is not reported.
+            'vitest/no-disabled-tests': 'warn',
+            // A helper named expect* (expectError, expect413) counts as an assertion.
+            'vitest/expect-expect': [
+                'error',
+                { assertFunctionNames: ['expect', 'expect*', 'expectTypeOf'] },
+            ],
+            'vitest/no-identical-title': 'error',
+            // no-conditional-expect stays off: 174 reports in 43 files (feat-341 progress.md).
         },
     },
     // no-restricted-imports: a later block that sets the rule for the same file replaces its

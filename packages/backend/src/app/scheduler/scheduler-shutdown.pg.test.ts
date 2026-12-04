@@ -102,7 +102,7 @@ describe.skipIf(!hasPg || !hasRedis)('scheduler shutdown with SQL in flight', as
         throw new Error(`timed out waiting for ${what}`)
     }
 
-    async function scenario(name: string, unlockEarly: boolean): Promise<void> {
+    async function expectShutdownScenario(name: string, unlockEarly: boolean): Promise<void> {
         // 1. A lock the query of A will wait on.
         const locker = new pg.Client(connectionOptions)
         await locker.connect()
@@ -282,10 +282,10 @@ describe.skipIf(!hasPg || !hasRedis)('scheduler shutdown with SQL in flight', as
     }
 
     it('abandons the lease while the query waits; B starts only after it was cancelled', async () => {
-        await scenario(freshName(), false)
+        await expectShutdownScenario(freshName(), false)
     }, 45_000)
 
     it('the same when the lock goes away and the query of A completes', async () => {
-        await scenario(freshName(), true)
+        await expectShutdownScenario(freshName(), true)
     }, 45_000)
 })

@@ -37,7 +37,6 @@
 | [database](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database)         | Підключення (`db.ts`, `redis.ts`), схема (`schema.ts`) і relations (`relations.ts`)                                                                                                                                                                                                                                                            |
 | [db](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db)                     | Скрипти `create-database.ts` і `seed.ts`                                                                                                                                                                                                                                                                                                       |
 | [drizzle](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle)           | Міграції (`migrations/`, по одній папці на міграцію)                                                                                                                                                                                                                                                                                           |
-| [openapi](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/openapi)           | Невикористані заготовки під OpenAPI (`spec.ts` порожній)                                                                                                                                                                                                                                                                                       |
 | [test-support](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support) | Хелпери для тестів: тимчасова база PostgreSQL, тестовий Redis, фікстури зображень                                                                                                                                                                                                                                                              |
 | [scripts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts)           | Службові скрипти, зокрема `send-test-email.ts`                                                                                                                                                                                                                                                                                                 |
 
@@ -97,8 +96,7 @@ packages/backend/src/
 │   └── migrations/           # згенеровані drizzle-kit, папка на міграцію
 ├── db/                       # create-database.ts, seed.ts, seed/
 ├── scripts/                  # службові скрипти (send-test-email.ts)
-├── test-support/             # тимчасова БД, тестовий Redis, фікстури
-└── openapi/                  # невикористані заготовки
+└── test-support/             # тимчасова БД, тестовий Redis, фікстури
 ```
 
 Новий домен додається однаково: файл у `repositories/<домен>/`, за потреби `transformers/`, сервіс у `services/<домен>/`, контролер у `controllers/http/<домен>/` і рядок у `routes/http-routes.ts`. Покроково — [Додавання фічі](/backend/adding-a-feature).
