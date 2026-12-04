@@ -6,6 +6,7 @@ import {
 } from '@vue/eslint-config-typescript'
 import pluginVue from 'eslint-plugin-vue'
 import pluginPlaywright from 'eslint-plugin-playwright'
+import pluginVitest from '@vitest/eslint-plugin'
 import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -144,6 +145,24 @@ export default defineConfigWithVueTs(
         ignores: ['src/**/__tests__/**', 'build/**/__tests__/**', 'e2e/**'],
         plugins: { local: localRules },
         rules: { 'local/no-brand-cast': 'error' },
+    },
+    {
+        // feat-341: a forgotten .only fails lint here too, not only the `test` script
+        // (--allowOnly=false).
+        files: ['src/**/__tests__/**', 'build/**/__tests__/**'],
+        plugins: { vitest: pluginVitest },
+        rules: {
+            'vitest/no-focused-tests': 'error',
+            // A .skip or .todo shows in the lint output without failing it.
+            'vitest/no-disabled-tests': 'warn',
+            // A helper named expect* counts as an assertion (the same option as the backend).
+            'vitest/expect-expect': [
+                'error',
+                { assertFunctionNames: ['expect', 'expect*', 'expectTypeOf'] },
+            ],
+            'vitest/no-identical-title': 'error',
+            'vitest/no-conditional-expect': 'error',
+        },
     },
     skipFormatting,
 )

@@ -464,7 +464,6 @@ src/
 │   └── seed/                # seed logic and tests
 ├── drizzle/
 │   └── migrations/          # generated SQL migrations
-├── openapi/                 # generated OpenAPI spec
 ├── scripts/                 # one-off utilities (mail test, VAPID keys, LLM prompt purge, ...)
 └── vendor/                  # framework internals (server, router, types)
 ```

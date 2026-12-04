@@ -14,7 +14,7 @@
         "lint": "eslint . --fix",
         "lint:check": "eslint .",
         "format": "prettier --write src/ build/ e2e/",
-        "test": "vitest run",
+        "test": "vitest run --allowOnly=false",
         "test:e2e": "playwright test"
     },
     "dependencies": {
