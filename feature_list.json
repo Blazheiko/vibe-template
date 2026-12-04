@@ -3385,8 +3385,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-338-api-doc-test",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1087 (merge 0e330fb8 into dev). No CI on PRs to dev: local evidence. Cause: the useApiSettingsStore mock had no setPathPrefix; fetchRoutes() caught 'TypeError: apiSettingsStore.setPathPrefix is not a function' into store.error, never asserted. Fix: shared setPathPrefix vi.fn() spy; asserts store.error null, setPathPrefix called once with 'api'. Control: without setPathPrefix in the mock the test fails at expect(store.error).toBeNull(). make check green 2026-12-04: backend 4130, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 133. Inventory for feat-341 (stderr of green runs with vitest run --silent=false; the default run hides console output of passing tests): api-playground (11 files, 122 tests) no stderr after the fix; frontend (131 files, 1871 tests) no TypeError/Error/console.error, only '[Vue warn]: Failed to resolve component: router-link' from packages/frontend/src/views/admin/__tests__/AdminKnowledgeBaseView.spec.ts (61 warnings in 13 tests: says that \"Delete\" failed x8; clears the message of a failed action when the next one succeeds x7; says that the screenshot of a saved article was not uploaded x6; reports a failed reindex of everything and the articles it could not embed x6; offers no Cancel while the article is saved x6; says that \"Reindex\" failed x5; says that \"Del Screenshot\" failed x5; starts no init polling once the page is gone x3; shows the error of a failed list and does not offer to initialise x3; offers to initialise an empty knowledge base x3; ignores the answer of an init started before the page went x3; by role (feat-240) a support_operator only reads x3; by role (feat-240) a kb_editor edits articles but runs no bulk provider call x3): the view is mounted without a router or a router-link stub."
         },
         {
             "id": "feat-339",
