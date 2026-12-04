@@ -69,14 +69,14 @@ After `make env`, open `packages/backend/.env` and check the values: what is nee
 
 ## Tests
 
-| Target             | pnpm script                                  | Note                                                   |
-| ------------------ | -------------------------------------------- | ------------------------------------------------------ |
-| `test`             | `test` (or `--filter <PKG> test`)            | unit tests of all packages or one                      |
-| `test-e2e`         | `--filter frontend test:e2e`                 | Playwright                                             |
-| `test-e2e-landing` | `build:landing`, `--filter landing test:e2e` | builds the landing and runs its Playwright smoke tests |
-| `test-pg`          | `--filter backend test:pg`                   | requires PostgreSQL: `make services-up`                |
-| `test-redis`       | `--filter backend test:redis`                | requires Redis: `make services-up`                     |
-| `coverage`         | `test:coverage` in backend and frontend      | like the Coverage step in CI, checks the thresholds    |
+| Target             | pnpm script                                     | Note                                                   |
+| ------------------ | ----------------------------------------------- | ------------------------------------------------------ |
+| `test`             | `test` (or `--filter <PKG> test`)               | unit tests of all packages or one                      |
+| `test-e2e`         | `--filter frontend test:e2e`                    | Playwright                                             |
+| `test-e2e-landing` | `build:landing`, `--filter landing test:e2e`    | builds the landing and runs its Playwright smoke tests |
+| `test-pg`          | `--filter backend test:pg`                      | requires PostgreSQL: `make services-up`                |
+| `test-redis`       | `--filter backend test:redis`                   | requires Redis: `make services-up`                     |
+| `coverage`         | `test:coverage` in backend, frontend and shared | like the Coverage steps in CI, checks the thresholds   |
 
 ## Services, database and Docker
 

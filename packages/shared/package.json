@@ -116,7 +116,7 @@
         "clean": "rm -rf dist .tsbuildinfo",
         "typecheck": "tsc --noEmit",
         "test": "pnpm build && node --test test/*.test.js",
-        "test:coverage": "pnpm build && node --test --experimental-test-coverage --test-coverage-include='dist/**/*.js' test/*.test.js"
+        "test:coverage": "pnpm build && node --test --experimental-test-coverage --test-coverage-include='dist/**/*.js' --test-coverage-lines=97 --test-coverage-branches=94 --test-coverage-functions=95 test/*.test.js"
     },
     "dependencies": {
         "@ark/util": "0.56.8",
