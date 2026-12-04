@@ -3477,6 +3477,16 @@
             "dependencies": ["feat-344"],
             "status": "done",
             "evidence": "PR #1100 (merge e4098f78 into dev). No CI on PRs to dev: local evidence. The console.error guard (feat-341/344) runs in packages/frontend through setupFiles (jsdom and node-annotated specs); it also replaces error on node:console, where jsdom writes its own errors (Not implemented: navigation), in both packages; only allowConsoleError() expects those. One copy per package (composite tsconfigs limited to own src/), kept identical by frontend console-error-guard-copies.spec.ts (fails on a one-line divergence). Cases fixed at the cause: DashboardView.spec.ts (flaky: real notifications unread-count request 300 ms after mount; mocked), sw-manager.spec.ts 'does not listen at all outside production' (dev clean-up called location.reload() after the test; controller: null); AdminKnowledgeBaseView.spec.ts stubs RouterLink (61 router-link warnings -> 0). Controls in jsdom and node: unexpected call, restoreAllMocks + unexpected, beforeAll, afterAll -> exit 1; allowed -> 0; jsdom location.reload() -> 1 unless allowConsoleError(). Full frontend run with --silent=false prints no console output. make check green 2026-12-04: backend 4140, frontend 1881, shared 168, landing 103, api-playground 129, documentation 26, scripts 140. docs:build + docs:verify pass."
+        },
+        {
+            "id": "feat-348",
+            "name": "Dependencies: patch dompurify in the documentation site (mermaid)",
+            "description": "pnpm audit reports 2 advisories in dompurify 3.4.17 (high GHSA-hrxw-jjj6-2g2j, SAFE_FOR_TEMPLATES bypass via nested <form>, fixed in 3.5.0; moderate GHSA-qm7q-q8h9-jg8q, nested <form> and orphaned end tags, fixed in 3.4.18). Transitive only: documentation > mermaid@12.2.0 (and vitepress-plugin-mermaid > mermaid) > dompurify; the app and the Docker image do not contain it, and the site's diagrams are authored by us, so the direct risk is low. Fix as in feat-337: refresh the lockfile to dompurify >=3.5.0 (mermaid declares ^3.4.12), pnpm.overrides only if the range does not allow it. Proof: pnpm audit reports no vulnerabilities, pnpm docs:build && pnpm docs:verify (mermaid diagrams still render), make check.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-348-dompurify",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
