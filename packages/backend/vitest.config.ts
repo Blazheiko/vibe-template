@@ -18,6 +18,27 @@ export default defineConfig({
         // *.redis.test.ts and *.pg.test.ts need a real Redis / PostgreSQL:
         // run them with `pnpm test:redis` / `pnpm test:pg`.
         exclude: [...configDefaults.exclude, 'dist/**', '**/*.redis.test.ts', '**/*.pg.test.ts'],
+        // Applies only with --coverage (`test:coverage`, `make coverage`, CI quality job); reporters
+        // stay in the CLI script. `include` puts every source file in the report, loaded by a test
+        // or not (Vitest 4+ has no `coverage.all`).
+        coverage: {
+            provider: 'v8',
+            include: ['src/**/*.ts'],
+            exclude: [
+                '**/*.{spec,test}.ts',
+                '**/__tests__/**',
+                'src/test-support/**',
+                '**/*.d.ts',
+                'src/drizzle/migrations/**',
+                // Barrels that only re-export.
+                'src/app/repositories/index.ts',
+                'src/app/transformers/index.ts',
+                'src/vendor/constants/index.ts',
+            ],
+            // A ratchet 2–3 points below the 2026-12-03 baseline (feat-342). Enforced only by the
+            // coverage run (CI on the release PR dev → main), not by `make check`.
+            thresholds: { statements: 69, branches: 66, functions: 63, lines: 70 },
+        },
     },
     resolve: {
         alias: {

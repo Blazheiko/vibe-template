@@ -14,5 +14,12 @@ export default defineConfig({
         exclude: [...configDefaults.exclude, 'dist/**'],
         globalSetup: ['./src/test-support/pg-global-setup.ts'],
         fileParallelism: false,
+        // Own report directory, so a --coverage run does not overwrite the unit report in
+        // coverage/; no thresholds: the global ones are for the unit run (feat-342).
+        coverage: {
+            ...baseConfig.test?.coverage,
+            reportsDirectory: 'coverage-pg',
+            thresholds: {},
+        },
     },
 })

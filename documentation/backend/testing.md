@@ -66,16 +66,44 @@ docker stop vibe-pg-test
 
 Новий pg-тест: файл `<name>.pg.test.ts` поруч із кодом, `describe.skipIf(!hasPg)` з [pg-test-db.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/pg-test-db.ts), `#database/db.js` імпортується динамічно всередині `describe`, а в `afterAll` — `pool.end()`. Тестові дані кожен файл створює й прибирає сам: база спільна для всього прогону. Зразок — [harness.pg.test.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/harness.pg.test.ts).
 
+## Схема і міграції
+
+`make check-migration-drift` (`pnpm --filter backend db:check-drift`, частина `make check`) перевіряє, що [`schema.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts) збігається зі знімками міграцій ([check-migration-drift.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/check-migration-drift.ts), feat-340). Скрипт копіює `src/drizzle/migrations` у тимчасову теку, пише тимчасовий конфіг drizzle-kit без `dbCredentials` і без імпортів (тож ні БД, ні `.env` не потрібні) і запускає `drizzle-kit generate` на копії. Якщо в копії з’явилася нова тека, схему змінено без міграції: скрипт друкує її `migration.sql` і завершується з кодом 1. Виправлення — `make db-generate` і перевірка SQL (див. [Базу даних](/backend/database)). Зміну, про яку drizzle-kit питає (перейменування колонки чи таблиці), перевірка теж провалює, а не зависає: `generate` без відповіді завершується з помилкою `missing_hints`, і скрипт друкує її вивід. Робочу теку міграцій скрипт не змінює: її хеш звіряється до і після прогону, а тимчасова тека видаляється й при помилці. Прогін триває близько секунди.
+
+Обмеження: перевіряється лише декларативна схема. Ручний SQL у міграціях — наприклад, тригери й функції в `20261120113018_audit_events` — `generate` не бачить і не порівнює; його покривають PG-тести (`make test-pg`), які накочують справжні міграції.
+
 ## Coverage
 
-Backend і frontend мають скрипт `test:coverage` (`vitest run --coverage` з провайдером [`@vitest/coverage-v8`](https://vitest.dev/guide/coverage), звіти `text-summary` у консоль і `html` у `coverage/`):
+Backend і frontend мають скрипт `test:coverage` (`vitest run --coverage` з провайдером [`@vitest/coverage-v8`](https://vitest.dev/guide/coverage), звіти `text-summary` у консоль і `html` у `coverage/`); `make coverage` запускає обидва:
 
 ```bash
 pnpm --filter backend test:coverage
 pnpm --filter frontend test:coverage
 ```
 
-Порогу немає: CI лише публікує звіт. Coverage рахується по файлах, які завантажили тести, а не по всьому `src/`. Стартові значення (рядки, жовтень 2026): backend ~74 %, frontend ~51 %.
+**Методика.** Блок `test.coverage` у [backend/vitest.config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/vitest.config.ts) і [frontend/vitest.config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vitest.config.ts) задає `include` (`src/**/*.ts` для backend, `src/**/*.{ts,vue}` для frontend), тож у звіт потрапляє кожен вихідний файл, навіть якщо жоден тест його не завантажив (опції `coverage.all` у Vitest 4+ немає). `exclude`: самі тести (`*.spec.ts`, `*.test.ts`, `__tests__/`), `src/test-support/`, `*.d.ts`, міграції Drizzle і barrel-файли, що лише реекспортують (`repositories/index.ts`, `transformers/index.ts`, `vendor/constants/index.ts`). Репортери задає CLI-скрипт, тож артефакт `coverage` у CI не змінився.
+
+Бази на 2026-12-03 (unit-прогін):
+
+| Пакет    | Statements | Branches | Functions | Lines   |
+| -------- | ---------- | -------- | --------- | ------- |
+| backend  | 71.14 %    | 68.15 %  | 65.00 %   | 72.75 % |
+| frontend | 73.52 %    | 68.17 %  | 70.09 %   | 74.12 % |
+
+Попередня методика рахувала лише файли, які завантажили тести: backend 73.68 / 69.28 / 67.66 / 75.39 %, frontend 78.22 / 72.86 / 75.40 / 78.90 % (той самий день). Числа різних методик між собою не порівнюються.
+
+**Пороги.** `coverage.thresholds` стоять на 2–3 пункти нижче бази: backend 69 / 66 / 63 / 70, frontend 71 / 66 / 68 / 72 (statements / branches / functions / lines). Це ratchet: падіння в межах запасу допустиме, а після помітного зростання базу й поріг піднімають. Пороги перевіряє лише прогін з `--coverage`, тобто `test:coverage` / `make coverage` і крок Coverage job `quality` у CI. Звичайний `vitest run` у `make check` їх не перевіряє, тож на PR у `dev` (без CI) вони не діють, а діють на релізному PR `dev` → `main` (рішення власника, feat-342).
+
+**PG і Redis.** Інтеграційні набори можна прогнати з coverage окремо; звіти лягають у `coverage-pg/` і `coverage-redis/` (без порогів, unit-звіт у `coverage/` не перезаписується):
+
+```bash
+PG_TEST_URL=… REDIS_TEST_URL=redis://127.0.0.1:6379/15 pnpm --filter backend test:pg --coverage
+REDIS_TEST_URL=redis://127.0.0.1:6379/15 pnpm --filter backend test:redis --coverage
+```
+
+Бази на 2026-12-03 по всьому `src/` backend: PG — 61.71 / 52.71 / 64.92 / 64.08 %, Redis — 22.11 / 16.40 / 22.05 / 22.75 %. Звіти не об'єднуються: модулі `mfa`, `rate-limit` і leases планувальника тестуються переважно цими наборами, тож у unit-звіті частина з них виглядає гірше покритою, ніж є.
+
+**shared.** `pnpm --filter shared test:coverage` — `node --test --experimental-test-coverage` по зібраному `dist/` (лише файли, які завантажили тести). База на 2026-12-03: рядки 99.63 %, гілки 96.98 %, функції 97.22 %. Порогу немає: `make coverage` і CI цей скрипт не запускають.
 
 ## Інші пакети
 
