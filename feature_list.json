@@ -3437,6 +3437,16 @@
             "dependencies": [],
             "status": "done",
             "evidence": "PR #1094 (merge 602851ba into dev). No CI on PRs to dev: local evidence. 47 of 131 frontend specs annotated // @vitest-environment node (vitest.config.ts unchanged); candidates filtered by grep, esbuild import graph searched for browser globals, each run alone in node and compared with jsdom output (identical). Excluded: menu-items.spec.ts, public-address.spec.ts (import @/router, fail to load in node), sentry-tracing.spec.ts (browser Sentry SDK), push-device.spec.ts (window.atob/btoa), useAccessSync.spec.ts (passes in node only by skipping its typeof document branch). Median Duration of 5 runs after a warm-up: before 13.12 s (12.65-13.63), after 13.94 s (12.53-16.03): no measurable gain, within noise; environment share 67-68 % -> 57-59 %; the 84 jsdom specs set the pace. Counts unchanged: 131 files, 1871 tests. projects not proposed (no measured gain). One outlier after-run of 604 s attributed to an outside stall (another project's vitest alive), not repeated in 9 runs. make check green 2026-12-04: backend 4140, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 138."
+        },
+        {
+            "id": "feat-344",
+            "name": "Tests: review fixes of the testing improvements (feat-339, 341, 342, 343)",
+            "description": "Review of feat-338…343 (dev 2b6ab582..a896554f), REQUEST CHANGES. (1) feat-339: a skipped live suite keeps the html report of a previous run in playwright-report/<suite>/, so the summary says skipped while the report shows an old result: scripts/live-e2e.mjs clears playwright-report/<suite>/ and test-results/<suite>/ of the three suites at start. (2) feat-339 CI: build-prefix runs on !cancelled() alone, so it also runs after a failed install/setup step: it runs only when the base build step itself ran (outcome success or failure). (3) feat-341: the api-playground console.error guard misses beforeAll (guard installed in beforeEach) and afterAll (calls buffered after the last check): cover suite-level hooks and keep a permanent regression test of the guard logic. (4) feat-342: backend and frontend coverage share one CI step, so a backend threshold failure skips the frontend run and its report: separate steps, each !cancelled(), the job still red if any threshold fails, the artifact uploaded with both reports. (5) feat-343: 7 specs already had // @vitest-environment node and got a duplicate line: remove the duplicates; the moved count is 40, not 47 (correct the feat-343 evidence). Workflow changes are verified by manual ci.yml runs on the branch (AGENTS.md). Proof: make check, the regression tests, the local live runner scenario, run links.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-344-testing-review-fixes",
+            "dependencies": ["feat-339", "feat-341", "feat-342", "feat-343"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
