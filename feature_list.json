@@ -3415,8 +3415,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-341-test-lint",
             "dependencies": ["feat-338"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1092 (merge 43bbcd9a into dev). No CI on PRs to dev: local evidence. --allowOnly=false in the test scripts of backend, frontend, landing, api-playground (vitest configs and watch scripts unchanged; watch still honours .only). @vitest/eslint-plugin ^1.6.28 (root devDependency) for backend tests incl. pg/redis, landing, api-playground: no-focused-tests, expect-expect (assertFunctionNames expect, expect*, expectTypeOf; 2 PG helpers renamed to expect*), no-identical-title as error; no-disabled-tests warn (0 reports, describe.skipIf in 95 files not flagged); no-conditional-expect error in landing/api-playground, off in backend (174 reports in 43 files, ~113 expect inside if over a Result: proposal, needs a narrowing helper). Playwright no-focused-test already covered all frontend and landing e2e dirs. Control: temporary it.only fails pnpm --filter <pkg> test in all four packages; one pnpm lint reported .only in backend unit, pg, redis, frontend e2e-live, landing e2e, landing Vitest and api-playground Vitest files. console.error guard pilot in api-playground (setupFiles, plain replacement, allowConsoleError() or own spy): unexpected call fails, allowed passes, vi.restoreAllMocks() in afterEach + unexpected still fails; real suite clean. Frontend extension proposal: same guard 1871/1871 with 0 unexpected console.error; the feat-338 router-link noise is console.warn (needs a RouterLink stub in AdminKnowledgeBaseView.spec.ts or a warn guard). Deleted dead packages/backend/src/openapi/. make check green 2026-12-04: backend 4140, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 138; PG renamed-helper files 2 files 59 executed 0 skipped. docs:build + docs:verify pass."
         },
         {
             "id": "feat-342",
