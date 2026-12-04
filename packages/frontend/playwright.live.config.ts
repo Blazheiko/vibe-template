@@ -1,6 +1,6 @@
 import { createECDH } from 'node:crypto'
 import process from 'node:process'
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig, devices, type ReporterDescription } from '@playwright/test'
 
 import { DB_NAME, ORIGIN, PORT, SMTP_PORT, USER_1, USER_2 } from './e2e-live/fixtures'
 
@@ -20,6 +20,15 @@ const REDIS_PREFIX = `e2e-live-${String(Date.now())}:`
 const vapid = createECDH('prime256v1')
 vapid.generateKeys()
 
+/**
+ * feat-339: each live suite writes an HTML report of its own (`playwright-report/<suite>/`, next to
+ * its `test-results/<suite>/`), locally and in CI: the three runs no longer overwrite one report,
+ * and the e2e-live job of ci.yml uploads one artifact per suite.
+ */
+export function liveReporter(suite: string): ReporterDescription[] {
+    return [['list'], ['html', { open: 'never', outputFolder: `playwright-report/${suite}` }]]
+}
+
 export default defineConfig({
     testDir: './e2e-live',
     // feat-248: run only under playwright.live-passkey.config.ts (MFA_STAFF_FACTOR=passkey and a
@@ -31,7 +40,7 @@ export default defineConfig({
     // One worker: the mail sink is one inbox and the tests share one backend.
     workers: 1,
     retries: 0,
-    reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+    reporter: liveReporter('live'),
     outputDir: 'test-results/live',
     use: {
         ...devices['Desktop Chrome'],

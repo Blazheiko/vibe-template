@@ -71,6 +71,9 @@ export default defineConfigWithVueTs(
             '**/dist-e2e-sentry/**',
             '**/dist-ssr/**',
             '**/coverage/**',
+            // Playwright output: the html reports carry bundled trace-viewer scripts (feat-339)
+            '**/playwright-report/**',
+            '**/test-results/**',
         ],
     },
 

@@ -68,6 +68,9 @@ export default tseslint.config(
             '**/coverage/**',
             '**/coverage-pg/**',
             '**/coverage-redis/**',
+            // Playwright output: the html reports carry bundled trace-viewer scripts (feat-339)
+            '**/playwright-report/**',
+            '**/test-results/**',
             '**/generated/**',
             'documentation/.vitepress/cache/**',
             'eslint.config.ts',
