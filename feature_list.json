@@ -3425,8 +3425,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-342-coverage-baseline",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1084 (merge 3c23154d into dev). No CI on PRs to dev: local evidence. Owner decision: coverage thresholds apply only to the coverage run (make coverage / test:coverage, CI quality job on the release PR dev -> main), not make check (make coverage ~73 s). Historical baselines 2026-12-03 (loaded files; stmts/branches/funcs/lines): backend 73.68/69.28/67.66/75.39, frontend 78.22/72.86/75.40/78.90. New baselines (whole src/): backend 71.14/68.15/65.00/72.75, frontend 73.52/68.17/70.09/74.12; backend PG run 61.71/52.71/64.92/64.08 (72 files, 731 executed, 0 skipped), Redis run 22.11/16.40/22.05/22.75 (22 files, 257 executed, 0 skipped); shared (node --test coverage, loaded files only) lines 99.63 branches 96.98 funcs 97.22, no threshold. Thresholds: backend 69/66/63/70, frontend 71/66/68/72. Branch coverage unit/PG/Redis: rate-limit 91.67/52.56/23.08, mfa 18.38/77.62/12.54, scheduler leases 95.83/45.83/83.33, csrf-guard 97.73/52.27/79.55; no per-directory thresholds (mfa is covered by PG, not unit). Control: lines 99 -> make coverage exit 2 for backend and frontend. make check green 2026-12-04: backend 4130, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 133. docs:build + docs:verify pass."
         },
         {
             "id": "feat-343",
