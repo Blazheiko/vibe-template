@@ -1,14 +1,14 @@
 import { defineConfig } from '@playwright/test'
 
 import { DB_NAME_PASSKEY, REAUTH_WINDOW_SECONDS_SHORT } from './e2e-live/fixtures'
-import live from './playwright.live.config'
+import live, { liveReporter } from './playwright.live.config'
 
 /**
  * feat-248 (docs/plan/passkeys-mfa-plan.md, Р10, Д11): the live run with MFA_STAFF_FACTOR=passkey.
  * The mode is a setting of the whole backend, and the other live specs sign the seeded admin in
  * with its authenticator app, so this spec gets a backend of its own: the same build and port,
- * started after the main run (`test:e2e:live` runs both configs in turn), with a database and a
- * Redis key prefix of its own.
+ * started after the main run (`test:e2e:live`, scripts/live-e2e.mjs, runs the configs in turn),
+ * with a database and a Redis key prefix of its own.
  *
  * The same backend also has the shortest step-up window (AUTH_REAUTH_WINDOW_SECONDS=30, tasks M13,
  * P5): reauth-step-up.spec.ts lets the proof of a sign-in age out and passes ReauthDialog with the
@@ -26,6 +26,7 @@ export default defineConfig({
     ...live,
     testIgnore: undefined,
     testMatch: ['staff-passkey-mode.spec.ts', 'reauth-step-up.spec.ts'],
+    reporter: liveReporter('live-passkey'),
     outputDir: 'test-results/live-passkey',
     webServer: {
         ...server,
