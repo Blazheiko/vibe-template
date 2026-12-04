@@ -71,7 +71,7 @@ After every run: `git status --short packages/backend/src/drizzle/migrations` em
 
 ## Evidence of Completion
 
-- make check: pending (coordinator).
+- make check (2026-12-04, coordinator): exit 0; `No schema drift`; backend 4140 passed, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 133.
 - Control runs: see above (3× clean pass, column / index fail with SQL, rename fails without hanging, migrations directory clean).
 - Manual verification: the control runs above are the golden path (no UI).
 
