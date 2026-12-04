@@ -10,11 +10,22 @@
 // feat-344: the guard is installed when this setup file loads, before any hook of the spec, and
 // a call outside a test (beforeAll, afterAll) fails the file in the afterAll below, which runs
 // after the spec's own afterAll hooks. The rules live in console-error-guard-state.ts.
+//
+// feat-347: the same guard runs in packages/frontend and packages/api-playground. The two copies
+// of this file and of console-error-guard-state.ts (src/__tests__/ in each package) are kept
+// identical by packages/frontend/src/__tests__/console-error-guard-copies.spec.ts: change both.
+//
+// Vitest gives the test its own console; jsdom writes its own errors ("Not implemented:
+// navigation to another Document") to the console of Node (node:console), which a spy on
+// `console` does not reach. The guard replaces error on both, so such a call fails the test too;
+// only allowConsoleError() expects it.
+import nodeConsole from 'node:console'
 import { afterAll, afterEach, beforeEach } from 'vitest'
 
 import { createConsoleErrorGuardState } from './console-error-guard-state'
 
-const originalConsoleError = console.error
+const consoles = nodeConsole === console ? [console] : [console, nodeConsole]
+const originals = consoles.map((target) => ({ target, error: target.error }))
 const state = createConsoleErrorGuardState()
 
 function guardedConsoleError(...args: unknown[]): void {
@@ -39,7 +50,7 @@ export function allowConsoleError(): readonly (readonly unknown[])[] {
     return state.allow()
 }
 
-console.error = guardedConsoleError
+for (const target of consoles) target.error = guardedConsoleError
 
 beforeEach(() => {
     state.startTest()
@@ -50,6 +61,6 @@ afterEach(() => {
 })
 
 afterAll(() => {
-    console.error = originalConsoleError
+    for (const { target, error } of originals) target.error = error
     fail('outside the tests (beforeAll / afterAll)', state.endFile())
 })

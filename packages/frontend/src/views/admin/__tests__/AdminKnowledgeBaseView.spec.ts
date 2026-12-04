@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Role } from 'shared/access'
@@ -40,7 +40,10 @@ const mountView = async () => {
     const { default: View } = await import('../AdminKnowledgeBaseView.vue')
     // feat-283: the delete confirmation is ConfirmDialog, with texts from i18n.
     const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
-    const wrapper = mount(View, { global: { plugins: [i18n] } })
+    // feat-347: the view is mounted without a router; the History link is a RouterLinkStub.
+    const wrapper = mount(View, {
+        global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
+    })
     await flushPromises()
     return wrapper
 }
