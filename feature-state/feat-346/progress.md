@@ -51,5 +51,5 @@ restored): 2 failed — "takes each guard rule from the real config, switched on
 
 ## Evidence of Completion
 
-- `make check`: pending (coordinator).
+- `make check` (2026-12-04, coordinator): exit 0; backend 4140 passed, frontend 1882, shared 168, landing 103, api-playground 129, documentation 26, scripts 140. Control rerun after the typing fix: `no-restricted-globals` off → 2 failed | 14 passed.
 - Spec: 16 passed; eslint, prettier, frontend `vue-tsc --build` clean.
