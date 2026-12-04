@@ -62,7 +62,7 @@ The tests mount the view without a router (or a `router-link` stub). `frontend` 
 - `pnpm --filter api-playground typecheck`: exit 0.
 - `eslint` and `prettier --check` on `api-doc.spec.ts`: exit 0, clean.
 - Readiness criterion (removing `setPathPrefix` from the mock fails the test): met, see T4.
-- make check: pending (coordinator)
+- `make check` (2026-12-04, coordinator): exit 0; backend 4130 passed, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 133. (Two earlier runs under load average 30–40 / machine sleep timed out in auth-service.contract.spec.ts and oauth-service.spec.ts; both files pass alone, 229/229, and on the idle rerun.)
 - Manual verification: not applicable (test-only change).
 
 ## Notes for Next Session
