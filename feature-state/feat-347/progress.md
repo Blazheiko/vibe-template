@@ -73,7 +73,7 @@ passed. The wait was removed.
 
 ## Evidence of Completion
 
-- `make check`: pending (coordinator).
+- `make check` (2026-12-04, coordinator): exit 0; backend 4140 passed, frontend 1881, shared 168, landing 103, api-playground 129, documentation 26, scripts 140.
 - `pnpm --filter frontend test`: exit 0, 133 files, 1881 passed (10 new: 7 state cases, 3 copies).
 - `vitest run --allowOnly=false --silent=false` in `packages/frontend`: exit 0, 133 files, 1881
   passed, no `stderr |` / `stdout |` block, no `[Vue warn]`, no `Not implemented`.
