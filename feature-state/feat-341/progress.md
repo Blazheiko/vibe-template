@@ -121,7 +121,7 @@ Existing cases: the feat-338 inventory lists none in api-playground (clean after
 - The PG files with renamed helpers were not run (no `PG_TEST_URL` here); the change is a rename covered by typecheck and lint.
 - `pnpm docs:build && pnpm docs:verify`: `verify-dist: all checks passed`.
 - `prettier --check` on the changed files: clean.
-- `make check`: pending (coordinator).
+- `make check` (2026-12-04, coordinator, after merging origin/dev): exit 0; backend 4140 passed, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 138. PG files with the renamed helpers (`scheduler-shutdown.pg.test.ts`, `mfa-sign-in-http.pg.test.ts`): 2 files, 59 executed, 0 skipped.
 - Manual verification: not applicable (tooling and test-only change).
 
 ## Notes for Next Session
