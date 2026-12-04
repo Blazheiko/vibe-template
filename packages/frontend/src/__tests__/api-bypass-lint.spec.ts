@@ -1,24 +1,69 @@
 // @vitest-environment node
 import { fileURLToPath } from 'node:url'
 
-import { ESLint } from 'eslint'
+import { ESLint, type Linter } from 'eslint'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 // feat-186: the frontend calls the API only through its contracts (ADR 0005, 0006). The ESLint
-// rules in eslint.config.ts are what keeps it so; this runs them, with the package's real config,
+// rules in eslint.config.ts are what keeps it so; this runs them, with the package's real options,
 // on code that goes around the clients, and on code that does not. The samples are linted as if
 // they were src/utils/api-path.ts: a file of the package that no rule exempts.
 
 const packageDir = fileURLToPath(new URL('../..', import.meta.url))
 const sampleFile = fileURLToPath(new URL('../utils/api-path.ts', import.meta.url))
 
+// The rules that keep API calls on their contracts. All four look at the syntax only.
+const GUARD_RULES = [
+    'no-restricted-imports',
+    'no-restricted-globals',
+    'no-restricted-properties',
+    'no-restricted-syntax',
+]
+
+interface ResolvedConfig {
+    languageOptions: { parser: unknown; parserOptions?: Record<string, unknown> }
+    rules: Record<string, unknown[]>
+}
+
+let guardRules: Record<string, unknown[]>
 let eslint: ESLint
-// The first lint builds the TypeScript program of the package (type-aware rules): seconds on a
-// busy machine. Done once here, with its own timeout, so the cases below stay quick.
+// feat-346: the samples are linted with exactly these rules, with the options the package's real
+// config gives them for the sample file, and without type information. Linting with the whole
+// config first built the type-aware TypeScript program of the package (seconds, the longest file
+// of the run) for rules that never need it. A rule the real config drops is missing here too, so
+// the cases below fail; the first case checks that each one is on.
 beforeAll(async () => {
-    eslint = new ESLint({ cwd: packageDir })
-    await eslint.lintText('export {}\n', { filePath: sampleFile })
+    const real = (await new ESLint({ cwd: packageDir }).calculateConfigForFile(
+        sampleFile,
+    )) as ResolvedConfig
+    guardRules = Object.fromEntries(
+        GUARD_RULES.flatMap((rule) => (rule in real.rules ? [[rule, real.rules[rule]]] : [])),
+    )
+    eslint = new ESLint({
+        cwd: packageDir,
+        overrideConfigFile: true,
+        overrideConfig: [
+            {
+                files: ['**/*.ts'],
+                languageOptions: {
+                    parser: real.languageOptions.parser as Linter.Parser,
+                    parserOptions: {
+                        ...real.languageOptions.parserOptions,
+                        projectService: false,
+                        project: null,
+                    },
+                },
+                rules: guardRules as Linter.RulesRecord,
+            },
+        ],
+    })
 }, 60_000)
+
+it('takes each guard rule from the real config, switched on as an error', () => {
+    for (const rule of GUARD_RULES) {
+        expect(guardRules[rule]?.[0], rule).toBe(2)
+    }
+})
 
 /** The ids of the rules a sample breaks. */
 const brokenRules = async (code: string): Promise<string[]> => {
