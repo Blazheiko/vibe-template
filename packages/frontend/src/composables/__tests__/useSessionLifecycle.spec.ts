@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // feat-148, feat-254: a sign-out names this browser's push endpoint in its request (the server

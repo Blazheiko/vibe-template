@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from 'shared/limits'
 import { PASSWORD_PROBLEM_MESSAGE_KEY, passwordLengthProblem } from '../validate-password'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const VALID_CSRF_TOKEN = 'a'.repeat(43)

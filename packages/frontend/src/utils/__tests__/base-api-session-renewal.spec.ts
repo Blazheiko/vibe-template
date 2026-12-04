@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // feat-233 (Р9): a request that renews the session (password change, "end all other sessions")

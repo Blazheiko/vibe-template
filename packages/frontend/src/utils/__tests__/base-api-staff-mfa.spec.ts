@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // feat-247 (docs/plan/passkeys-mfa-plan.md, Р10): a 403 of the staff MFA rule from the admin area

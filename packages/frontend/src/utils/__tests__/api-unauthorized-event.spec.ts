@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // feat-162 (review 2026-11-10): every 401 used to raise `unauthorized`, and App.vue answers
