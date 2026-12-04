@@ -3405,8 +3405,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-340-drizzle-drift-check",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1083 (merge c7546707 into dev). No CI on PRs to dev: local evidence. make check-migration-drift (in make check) runs drizzle-kit generate against a temp copy of src/drizzle/migrations with a temp config (no dbCredentials/.env); a new migration folder fails the check and prints its SQL; the real dir is hashed before/after. Control: 3 clean runs pass (~1 s); a temporary column (ALTER TABLE users ADD COLUMN drift_probe) and index fail with SQL printed; a rename fails (drizzle-kit missing_hints, exit 2) instead of hanging; migrations dir unchanged every time. Manual SQL (audit_events triggers) is out of reach, covered by the PG suite. make check green 2026-12-04: backend 4140, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 133. docs:build + docs:verify pass."
         },
         {
             "id": "feat-341",
