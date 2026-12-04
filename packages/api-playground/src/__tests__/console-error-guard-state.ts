@@ -7,6 +7,10 @@ import { format } from 'node:util'
 // test, in a beforeAll, an afterAll or between tests, belongs to the file and is reported by
 // endFile: the first test must not swallow a call of beforeAll, and a call of afterAll comes after
 // the last test has been checked.
+//
+// feat-347: a copy of this file lives in packages/frontend and packages/api-playground
+// (src/__tests__/); packages/frontend/src/__tests__/console-error-guard-copies.spec.ts keeps them
+// identical: change both.
 
 export interface ConsoleErrorGuardState {
     /** Records one console.error call. */

@@ -14,7 +14,7 @@ According to [`package.json`](https://github.com/Blazheiko/vibe-template/blob/ma
 - TypeScript `6.0.3`, type checking via `vue-tsc`;
 - the workspace dependency `shared`.
 
-Scripts: `dev`, `build` (`type-check` together with `vite build`), `preview`, `typecheck`, `lint`, `lint:check`, `format`, `test` (`vitest run --allowOnly=false`; a `.only` fails the run, an unexpected `console.error` fails the test, see [Testing](/en/backend/testing#unexpected-console-error-in-api-playground)).
+Scripts: `dev`, `build` (`type-check` together with `vite build`), `preview`, `typecheck`, `lint`, `lint:check`, `format`, `test` (`vitest run --allowOnly=false`; a `.only` fails the run, an unexpected `console.error` fails the test, see [Testing](/en/backend/testing#unexpected-console-error-in-the-frontend-and-api-playground-tests)).
 
 ## Running
 

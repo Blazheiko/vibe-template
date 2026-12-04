@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from 'shared/access'
 
 import { asEntityId, asIsoDateTime, testUser } from '@/__tests__/brands'
@@ -9,11 +9,21 @@ import en from '@/locales/en'
 import pl from '@/locales/pl'
 import uk from '@/locales/uk'
 import { useNotificationsStore } from '@/stores/notifications'
+import type * as Api from '@/utils/api'
 import { useUserStore, type User } from '@/stores/user'
 import { adminPagesFor } from '@/views/admin/admin-pages'
 import DashboardView from '../DashboardView.vue'
 
 // feat-296 (Р13): the first version of the dashboard — only what the client already knows.
+
+// feat-347: with a signed-in user the notifications store reads the count 300 ms later
+// (refreshSoon). Through the real API that fetch fails in jsdom ("Network error" on
+// console.error), and a slow run caught it in a later test; the count here is set by hand, so the
+// read never answers.
+vi.mock('@/utils/api', async (importOriginal) => ({
+    ...(await importOriginal<typeof Api>()),
+    notificationsApi: { unreadCount: () => new Promise(() => {}) },
+}))
 
 const RouterLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
 
