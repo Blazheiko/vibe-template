@@ -90,4 +90,4 @@ Supplementary, to separate the effect from noise: 3 interleaved pairs (patch rev
 - `pnpm --filter frontend typecheck`: exit 0.
 - `eslint` and `prettier --check` on the 47 changed specs: exit 0, "All matched files use Prettier code style!".
 - Manual verification of the golden path: not applicable (test-environment change only, no runtime code changed).
-- `make check`: pending (coordinator).
+- `make check` (2026-12-04, coordinator): exit 0; backend 4140 passed, frontend 1871 (131 files), shared 168, landing 103, api-playground 122, documentation 26, scripts 138.
