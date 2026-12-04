@@ -3,7 +3,7 @@
 ## State
 
 Implementation done (T3–T5, T7 docs). T2 and T6 local scenarios 1 and 2 recorded; CI scenarios 1
-and 2 recorded; CI scenario 3 dispatched on the clean branch head (see below). Open: a full green
+and 2 recorded; CI scenario 3 green on the clean branch head. Open: a full green
 local `test:e2e:live` (the machine was overloaded, see Notes), `make check` (coordinator).
 
 ## Files modified
@@ -73,8 +73,7 @@ live-passkey skipped, build-prefix success, live-prefix success (3 passed)`, exi
   `playwright-live-prefix-report` only (+ `coverage`). Job e2e-live: failure.
 - Scenario 3 — https://github.com/Blazheiko/vibe-template/actions/runs/47230656581 (head
   `447cbba4`, clean). Artifacts: `playwright-live-report`, `playwright-live-passkey-report`,
-  `playwright-live-prefix-report` (+ `coverage`). Job conclusion: see Evidence (to confirm;
-  GitHub API was unreachable when this file was written).
+  `playwright-live-prefix-report` (+ `coverage`). Steps Build, Live suite, Live passkey suite, Build with API prefix, Live prefix suite: all success; 3× upload success. Job e2e-live: success; run: success (quality, e2e, e2e-live).
 - Run https://github.com/Blazheiko/vibe-template/actions/runs/47230580263 was cancelled: a
   dispatch that started on the temp commit after a failed push; not evidence.
 - Temporary commits removed: branch history is `447cbba4` on top of `origin/dev` plus this file.
@@ -95,7 +94,6 @@ live-passkey skipped, build-prefix success, live-prefix success (3 passed)`, exi
 
 ## Notes for Next Session
 
-- Confirm scenario 3 job conclusion (`gh run view 47230656581 --json jobs`).
 - Rerun the full local `test:e2e:live` on an idle machine; the shared local `vibe_e2e_live` DB on
   5432 is migrated by another project — use a clean PG (e.g. `PGSQL_PORT=5433`) or recreate it.
 - Follow-up candidates: flaky 503 on the first registration of `live-prefix`; `webServer` hides the
