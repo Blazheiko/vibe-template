@@ -12,6 +12,13 @@ export default defineConfig({
         include: ['src/**/*.redis.test.ts'],
         exclude: [...configDefaults.exclude, 'dist/**'],
         fileParallelism: false,
+        // Own report directory, so a --coverage run does not overwrite the unit report in
+        // coverage/; no thresholds: the global ones are for the unit run (feat-342).
+        coverage: {
+            ...baseConfig.test?.coverage,
+            reportsDirectory: 'coverage-redis',
+            thresholds: {},
+        },
         testTimeout: 15_000,
     },
 })

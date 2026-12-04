@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { NOTIFICATION_CATEGORIES, NOTIFICATION_KIND_NAMES } from 'shared/notifications'
 

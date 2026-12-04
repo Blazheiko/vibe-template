@@ -19,7 +19,7 @@
         "lint": "eslint . --fix",
         "format": "prettier --write src/",
         "lint:check": "eslint .",
-        "test": "vitest run"
+        "test": "vitest run --allowOnly=false"
     },
     "dependencies": {
         "@vue/devtools-api": "^8.2.1",

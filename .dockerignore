@@ -17,6 +17,8 @@ docs/security
 **/node_modules
 **/dist
 **/coverage
+**/coverage-pg
+**/coverage-redis
 **/playwright-report
 **/test-results
 **/.env

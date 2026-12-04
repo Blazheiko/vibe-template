@@ -20,7 +20,7 @@ ENV_FILE := packages/backend/.env
 
 .PHONY: help setup init doctor install env build-shared \
 	dev dev-backend dev-frontend dev-landing dev-playground prod-local prod-smoke start \
-	check verify-makefile verify-compose check-bundle-graph check-cold-start typecheck lint lint-fix format format-check \
+	check verify-makefile verify-compose check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
 	db-create db-migrate db-generate db-seed db-studio user-role user-mfa-reset mfa-keys \
@@ -86,7 +86,7 @@ start: ## Start the built backend
 
 ##@ Quality
 
-check: build-shared verify-makefile verify-compose format-check typecheck lint check-bundle-graph check-cold-start test ## Everything the CI quality job checks
+check: build-shared verify-makefile verify-compose format-check typecheck lint check-bundle-graph check-cold-start check-migration-drift test ## Everything the CI quality job checks
 
 verify-makefile: ## Check that Makefile targets are described and call existing scripts
 	@node scripts/verify-makefile.mjs
@@ -99,6 +99,9 @@ check-bundle-graph: ## Frontend bundle carries no validation schema (ADR 0005)
 
 check-cold-start: ## Frontend /login cold start stays within its gzip budget
 	$(PNPM) check:cold-start
+
+check-migration-drift: ## Drizzle schema matches the migration snapshots (no DB needed)
+	$(PNPM) check:migration-drift
 
 typecheck: ## TypeScript checks in every package
 	$(PNPM) typecheck
@@ -133,9 +136,10 @@ test-pg: ## Backend PostgreSQL integration tests (needs services-up)
 test-redis: ## Backend Redis integration tests (needs services-up)
 	$(PNPM) --filter backend test:redis $(ARGS)
 
-coverage: ## Backend and frontend tests with coverage, as in CI
+coverage: ## Backend, frontend and shared tests with coverage thresholds, as in CI
 	$(PNPM) --filter backend test:coverage
 	$(PNPM) --filter frontend test:coverage
+	$(PNPM) --filter shared test:coverage
 
 ##@ Services (Docker Compose)
 

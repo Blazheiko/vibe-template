@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+// The three live E2E suites of the frontend (feat-339, docs/testing-analysis-2026-12-03.md 3.2):
+// `pnpm --filter frontend test:e2e:live` runs this from packages/frontend. Each step is a pnpm
+// script of that package. A suite runs when the build it needs succeeded, even if an earlier
+// suite failed, so one failure does not hide the state of the others; the exit code is 1 when
+// any step failed. CI (.github/workflows/ci.yml, job e2e-live) runs the same scripts as separate
+// steps with the same conditions.
+//
+// The database and the backend are started by each config's Playwright webServer, so a failure
+// to prepare the database or start the server shows up as a failed suite, not as a failed build.
+import { spawnSync } from 'node:child_process'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+
+// `needs`: the build whose success the step requires. The prefix build does not depend on the
+// base build: it builds everything again with API_PATH_PREFIX=v2/api.
+export const STEPS = [
+    { id: 'build', script: 'test:e2e:live:build' },
+    { id: 'live', script: 'test:e2e:live:base', needs: 'build' },
+    { id: 'live-passkey', script: 'test:e2e:live:passkey', needs: 'build' },
+    { id: 'build-prefix', script: 'test:e2e:live:build-prefix' },
+    { id: 'live-prefix', script: 'test:e2e:live:prefix', needs: 'build-prefix' },
+]
+
+// The suite steps; each writes playwright-report/<suite>/ and test-results/<suite>/.
+export const SUITES = STEPS.filter((step) => step.needs !== undefined).map((step) => step.id)
+
+/**
+ * Removes the report and results of every live suite under `frontendRoot` (feat-344): a suite
+ * that is skipped in this run would otherwise leave the html report of an earlier run, which
+ * reads as this run's result. Other suites' output (the mock e2e report) is left alone.
+ */
+export function clearSuiteOutput(frontendRoot) {
+    for (const suite of SUITES) {
+        rmSync(join(frontendRoot, 'playwright-report', suite), { recursive: true, force: true })
+        rmSync(join(frontendRoot, 'test-results', suite), { recursive: true, force: true })
+    }
+}
+
+/**
+ * Runs the steps in order. `run(step)` returns true when the step succeeded.
+ * Returns the outcome of every step ('success', 'failure' or 'skipped') and the exit code.
+ */
+export function runSteps(steps, run) {
+    const outcomes = {}
+    for (const step of steps) {
+        if (step.needs !== undefined && outcomes[step.needs] !== 'success') {
+            outcomes[step.id] = 'skipped'
+            continue
+        }
+        outcomes[step.id] = run(step) ? 'success' : 'failure'
+    }
+    const failed = Object.values(outcomes).some((outcome) => outcome !== 'success')
+    return { outcomes, code: failed ? 1 : 0 }
+}
+
+function runScript(step) {
+    console.log(`\n[live-e2e] ${step.id}: pnpm run ${step.script}`)
+    const result = spawnSync('pnpm', ['run', step.script], { stdio: 'inherit' })
+    if (result.error) console.error(`[live-e2e] ${step.id}: ${result.error.message}`)
+    return result.status === 0
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    clearSuiteOutput(fileURLToPath(new URL('../packages/frontend/', import.meta.url)))
+    const { outcomes, code } = runSteps(STEPS, runScript)
+    console.log('\n[live-e2e] summary')
+    for (const step of STEPS) console.log(`  ${step.id.padEnd(13)} ${outcomes[step.id]}`)
+    process.exit(code)
+}

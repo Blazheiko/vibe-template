@@ -12,6 +12,8 @@ export default defineConfig((env) =>
                     new URL('./node_modules/.vitest-cache', import.meta.url),
                 ),
                 environment: 'node',
+                // feat-341: an unexpected console.error fails the test.
+                setupFiles: ['./src/__tests__/console-error-guard.ts'],
                 root: fileURLToPath(new URL('./', import.meta.url)),
             },
         }),

@@ -586,7 +586,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
     // activation stopped by a Redis failure. B then finds the token rotated (the revoked branch):
     // the ticket is A's, and the browser still finishes A's sign-in by `continue` with the same
     // cookies, whether deleting B's ticket failed (503) or found it captured (401 mfa_ticket_used).
-    const confirmedParallelSignIn = async (name: string, deleteFails: boolean) => {
+    const expectConfirmedParallelSignIn = async (name: string, deleteFails: boolean) => {
         const { RedisUnavailableError } =
             await import('#vendor/utils/network/errors/redis-unavailable-error.js')
         const user = await mfaUser(name)
@@ -657,11 +657,11 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
     }
 
     it("a confirmed parallel sign-in survives a Redis failure deleting the revoked attempt's ticket: continue finishes it", async () => {
-        await confirmedParallelSignIn('mfa-parallel-delete-down', true)
+        await expectConfirmedParallelSignIn('mfa-parallel-delete-down', true)
     })
 
     it('a confirmed parallel sign-in: the revoked attempt gets mfa_ticket_used, continue finishes it', async () => {
-        await confirmedParallelSignIn('mfa-parallel-revoked', false)
+        await expectConfirmedParallelSignIn('mfa-parallel-revoked', false)
     })
 
     it('two right proofs at once: one session; the proof of the other is given back', async () => {

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { COLOR_THEMES, SHIPPED_LOCALE_CODES } from 'shared/enums'
 import en from '@/locales/en'

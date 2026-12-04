@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // feat-174: main/* and the support chat history go through their contracts (ADR 0005). The

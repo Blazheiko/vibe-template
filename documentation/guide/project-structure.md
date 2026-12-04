@@ -34,7 +34,6 @@ packages:
 │   │   │   ├── database/   # db.ts, redis.ts, schema.ts, relations.ts
 │   │   │   ├── db/         # create-database.ts, seed.ts
 │   │   │   ├── drizzle/    # migrations/ (згенеровані drizzle-kit)
-│   │   │   ├── openapi/    # невикористані заготовки (OpenAPI не генерується)
 │   │   │   ├── scripts/    # службові скрипти (send-test-email.ts тощо)
 │   │   │   ├── vendor/     # «ядро»: start/ (server, router), utils/, contracts/, types/
 │   │   │   └── index.ts    # точка входу

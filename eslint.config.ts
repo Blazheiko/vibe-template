@@ -1,6 +1,7 @@
 import eslint from '@eslint/js'
 import tseslint from 'typescript-eslint'
 import globals from 'globals'
+import pluginVitest from '@vitest/eslint-plugin'
 
 import { builtinModules } from 'node:module'
 
@@ -65,6 +66,11 @@ export default tseslint.config(
             // the SPA copied into the backend by scripts/prod-local.sh and the Dockerfile
             'packages/backend/public/**',
             '**/coverage/**',
+            '**/coverage-pg/**',
+            '**/coverage-redis/**',
+            // Playwright output: the html reports carry bundled trace-viewer scripts (feat-339)
+            '**/playwright-report/**',
+            '**/test-results/**',
             '**/generated/**',
             'documentation/.vitepress/cache/**',
             'eslint.config.ts',
@@ -209,6 +215,80 @@ export default tseslint.config(
             '@typescript-eslint/no-non-null-assertion': 'off',
             // Resetting env and mock registries between tests.
             '@typescript-eslint/no-dynamic-delete': 'off',
+        },
+    },
+    {
+        // feat-341: make check runs neither the PG nor the Redis suite, so lint is the only local
+        // guard against a forgotten .only there; the unit suite also fails on it (--allowOnly=false).
+        files: ['packages/backend/**/*.spec.ts', 'packages/backend/**/*.test.ts'],
+        plugins: { vitest: pluginVitest },
+        rules: {
+            'vitest/no-focused-tests': 'error',
+            // A .skip or .todo shows in the lint output without failing it; describe.skipIf (the
+            // PG and Redis suites without their service) is not reported.
+            'vitest/no-disabled-tests': 'warn',
+            // A helper named expect* (expectError, expect413) counts as an assertion.
+            'vitest/expect-expect': [
+                'error',
+                { assertFunctionNames: ['expect', 'expect*', 'expectTypeOf'] },
+            ],
+            'vitest/no-identical-title': 'error',
+        },
+    },
+    {
+        // feat-345: an expect inside if/catch/&& silently does not run when the branch is not taken.
+        // Error for every backend test except the files that had reports when the rule was enabled
+        // (2026-12-04). This list only shrinks: fix a file and remove it, never add one.
+        files: ['packages/backend/**/*.spec.ts', 'packages/backend/**/*.test.ts'],
+        // Sorted; 174 reports in 43 files on 2026-12-04.
+        ignores: [
+            'packages/backend/src/app/middlewares/permission-guard.spec.ts',
+            'packages/backend/src/app/middlewares/ws-permission-guard.spec.ts',
+            'packages/backend/src/app/routes/recovery-routes.spec.ts',
+            'packages/backend/src/app/services/admin/admin-ws-channel-service.spec.ts',
+            'packages/backend/src/app/services/ai/prompt-test-service.spec.ts',
+            'packages/backend/src/app/services/auth/auth-phone-foundation.spec.ts',
+            'packages/backend/src/app/services/auth/auth-service.contract.spec.ts',
+            'packages/backend/src/app/services/auth/auth-service.regression.spec.ts',
+            'packages/backend/src/app/services/auth/auth-service.spec.ts',
+            'packages/backend/src/app/services/auth/auth-service.throttle-contract.spec.ts',
+            'packages/backend/src/app/services/auth/email-verification-service.contract.spec.ts',
+            'packages/backend/src/app/services/auth/email-verification-service.spec.ts',
+            'packages/backend/src/app/services/auth/email-verification-service.throttle-contract.spec.ts',
+            'packages/backend/src/app/services/auth/mfa/mfa-oauth.pg.test.ts',
+            'packages/backend/src/app/services/auth/mfa/mfa-sign-in-http.pg.test.ts',
+            'packages/backend/src/app/services/auth/mfa/mfa-ticket.redis.test.ts',
+            'packages/backend/src/app/services/auth/mfa/passkey-service.pg.test.ts',
+            'packages/backend/src/app/services/auth/mfa/staff-factor-removal.pg.test.ts',
+            'packages/backend/src/app/services/auth/mfa/totp-service.pg.test.ts',
+            'packages/backend/src/app/services/auth/oauth-service.spec.ts',
+            'packages/backend/src/app/services/auth/one-time-token-race.pg.test.ts',
+            'packages/backend/src/app/services/auth/password-reset-service.contract.spec.ts',
+            'packages/backend/src/app/services/auth/password-reset-service.spec.ts',
+            'packages/backend/src/app/services/auth/password-reset-service.throttle-contract.spec.ts',
+            'packages/backend/src/app/services/auth/session-revocation.pg.test.ts',
+            'packages/backend/src/app/services/notifications/email-service.spec.ts',
+            'packages/backend/src/app/services/notifications/push-subscription-service.spec.ts',
+            'packages/backend/src/app/services/notifications/security-mail-independence.spec.ts',
+            'packages/backend/src/app/services/shared/app-error-payload.spec.ts',
+            'packages/backend/src/app/services/support/knowledge-base-service.spec.ts',
+            'packages/backend/src/app/services/support/support-service.spec.ts',
+            'packages/backend/src/app/services/user/account-sessions-http.pg.test.ts',
+            'packages/backend/src/app/services/user/avatar-service.spec.ts',
+            'packages/backend/src/app/websocket/ws-role-sync.spec.ts',
+            'packages/backend/src/database/redis-rate-limit.redis.test.ts',
+            'packages/backend/src/scripts/mfa-keys-env.spec.ts',
+            'packages/backend/src/vendor/start/rate-limit.transport.spec.ts',
+            'packages/backend/src/vendor/start/server-csp.spec.ts',
+            'packages/backend/src/vendor/start/static-server-csp.spec.ts',
+            'packages/backend/src/vendor/start/upload-limits.transport.spec.ts',
+            'packages/backend/src/vendor/utils/rate-limit/redis-sliding-log.redis.test.ts',
+            'packages/backend/src/vendor/utils/session/session-store.redis.test.ts',
+            'packages/backend/src/vendor/utils/validation/flatten-query.spec.ts',
+        ],
+        plugins: { vitest: pluginVitest },
+        rules: {
+            'vitest/no-conditional-expect': 'error',
         },
     },
     // no-restricted-imports: a later block that sets the rule for the same file replaces its

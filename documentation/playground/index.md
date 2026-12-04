@@ -14,7 +14,7 @@
 - TypeScript `6.0.3`, перевірка типів через `vue-tsc`;
 - workspace-залежність `shared`.
 
-Скрипти: `dev`, `build` (`type-check` разом із `vite build`), `preview`, `typecheck`, `lint`, `lint:check`, `format`, `test` (`vitest run`).
+Скрипти: `dev`, `build` (`type-check` разом із `vite build`), `preview`, `typecheck`, `lint`, `lint:check`, `format`, `test` (`vitest run --allowOnly=false`; `.only` валить прогін, неочікуваний `console.error` валить тест, див. [Тестування](/backend/testing#неочікувании-console-error-у-тестах-frontend-і-api-playground)).
 
 ## Запуск
 

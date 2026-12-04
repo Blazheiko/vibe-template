@@ -38,11 +38,23 @@ jobs:
             # The same checks as a local `make check`: build shared (typecheck and the
             # backend/frontend tests import it), verify the Makefile, format, typecheck, lint, test.
             - run: make check
+              id: check
 
-            - name: Coverage
-              run: |
-                  pnpm --filter backend test:coverage
-                  pnpm --filter frontend test:coverage
+            # One step per package (feat-344): a backend threshold failure must not skip the
+            # frontend run and its report. Each runs after a green make check; any failed
+            # threshold still fails the job.
+            - name: Coverage (backend)
+              run: pnpm --filter backend test:coverage
+
+            - name: Coverage (frontend)
+              if: ${{ !cancelled() && steps.check.outcome == 'success' }}
+              run: pnpm --filter frontend test:coverage
+
+            # node --test thresholds (feat-345); writes no report file, so the artifact below
+            # stays backend + frontend.
+            - name: Coverage (shared)
+              if: ${{ !cancelled() && steps.check.outcome == 'success' }}
+              run: pnpm --filter shared test:coverage
 
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: always()
@@ -150,6 +162,13 @@ jobs:
     # The SPA served by the real backend with PostgreSQL (pgvector), Redis and a mail sink:
     # what the mocks of the `e2e` job cannot show, e.g. that a password reset in one browser signs
     # another one out (feat-069, G3). The run uses a database and a Redis key prefix of its own.
+    # Three suites (feat-339): `live`, `live-passkey` (another backend mode) and `live-prefix` (a
+    # build with API_PATH_PREFIX=v2/api). Each suite runs when the build it needs succeeded, even if
+    # an earlier suite failed, and uploads a report of its own; any failed step fails the job. The
+    # database (create, migrate, seed) and the backend start in each config's Playwright
+    # `webServer`, so here a server that does not start is not told apart from failing tests: both
+    # fail the suite's step. `pnpm --filter frontend test:e2e:live` runs the same steps locally
+    # (scripts/live-e2e.mjs).
     e2e-live:
         runs-on: ubuntu-24.04
         # 20 + room for retried browser dependencies (feat-179).
@@ -244,15 +263,61 @@ jobs:
                   path: ~/apt-cache/*.deb
                   key: ${{ steps.apt-cache.outputs.cache-primary-key }}
 
-            # Builds shared, the SPA (phone auth off, API at http://localhost:3100) and the backend,
-            # then Playwright starts the backend with the database made first.
-            - run: pnpm --filter frontend test:e2e:live
+            # Builds shared, the SPA (phone auth off, API at http://localhost:3100) and the backend.
+            - name: Build
+              id: build
+              run: pnpm --filter frontend test:e2e:live:build
 
+            - name: Live suite
+              id: live
+              if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+              run: pnpm --filter frontend test:e2e:live:base
+
+            - name: Live passkey suite
+              id: live-passkey
+              if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+              run: pnpm --filter frontend test:e2e:live:passkey
+
+            # Builds everything again with API_PATH_PREFIX=v2/api: independent of the outcome of the
+            # first build, but only when that build ran, i.e. the shared setup above (install,
+            # browsers) succeeded (feat-344); after a failed setup it would only add a second error.
+            - name: Build with API prefix
+              id: build-prefix
+              if: ${{ !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
+              run: pnpm --filter frontend test:e2e:live:build-prefix
+
+            - name: Live prefix suite
+              id: live-prefix
+              if: ${{ !cancelled() && steps.build-prefix.outcome == 'success' }}
+              run: pnpm --filter frontend test:e2e:live:prefix
+
+            # One artifact per suite; a skipped suite leaves no files and so no artifact.
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              if: failure()
+              if: ${{ !cancelled() }}
               with:
                   name: playwright-live-report
                   path: |
-                      packages/frontend/playwright-report/
+                      packages/frontend/playwright-report/live/
                       packages/frontend/test-results/live/
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: ${{ !cancelled() }}
+              with:
+                  name: playwright-live-passkey-report
+                  path: |
+                      packages/frontend/playwright-report/live-passkey/
+                      packages/frontend/test-results/live-passkey/
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              if: ${{ !cancelled() }}
+              with:
+                  name: playwright-live-prefix-report
+                  path: |
+                      packages/frontend/playwright-report/live-prefix/
+                      packages/frontend/test-results/live-prefix/
+                  if-no-files-found: ignore
                   retention-days: 14
