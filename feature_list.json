@@ -3395,8 +3395,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-339-live-e2e-diagnostics",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1090 (merge 5db8d13b into dev). No CI on PRs to dev except the manual ci.yml runs required for workflow changes. scripts/live-e2e.mjs (pnpm --filter frontend test:e2e:live): build -> live -> live-passkey -> build-prefix (API_PATH_PREFIX=v2/api) -> live-prefix; a suite runs when its build succeeded even if an earlier suite failed; exit 1 if any step failed; html report per suite in playwright-report/<suite>/. ci.yml e2e-live: steps build, live, live-passkey, build-prefix, live-prefix gated by !cancelled() and own build outcome, no continue-on-error, artifacts playwright-live-report, playwright-live-passkey-report, playwright-live-prefix-report (if-no-files-found: ignore). Manual ci.yml runs on the branch: scenario 1 failing base test https://github.com/Blazheiko/vibe-template/actions/runs/47192799130 (live failed, passkey 3 + prefix 3 ran, 3 artifacts, job red); scenario 2 exit 1 in build https://github.com/Blazheiko/vibe-template/actions/runs/47195067547 (live + passkey skipped, prefix build + suite ran, 1 artifact, job red); scenario 3 clean https://github.com/Blazheiko/vibe-template/actions/runs/47230656581 (all green, 3 artifacts). Local: test:e2e:live on a fresh DB exit 0 (47 + 3 + 3 passed; a reused DB with 146 accumulated users fails account-profile.spec.ts:174, USER_1 past the first 100 admin rows). Review fix: playwright-report/ and test-results/ ignored by the root and frontend ESLint configs (local html reports carry trace-viewer bundles). make check 2026-12-04: all green except one load-sensitive backend test (upload-limits.transport.spec.ts, 20 parallel 50 MiB uploads, load ~29), passes alone 7/7; no backend change. Follow-ups: flaky 503 on the first live-prefix registration; webServer hides drizzle-kit migrate stdout."
         },
         {
             "id": "feat-340",
