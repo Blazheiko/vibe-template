@@ -37,7 +37,7 @@ rules, CI table), `reference/make.md` (`coverage` row), `reference/scripts.md` (
 
 ## Evidence of Completion
 
-- `make check`: pending (coordinator).
+- `make check` (2026-12-04, coordinator, after merging origin/dev with feat-346/347): exit 0; backend 4140 passed, frontend 1882, shared 168, landing 103, api-playground 129, documentation 26, scripts 140. An earlier run before the merge failed only the load-sensitive `upload-limits.transport.spec.ts`; the backend suite rerun alone: 4140 passed. `make coverage`: exit 0 (backend 72.47 % lines, frontend 74.1 %, shared 99.63 %). `docs:build` + `docs:verify` pass.
 - `make coverage` (2026-12-04): exit 0; backend 276 files, 4140 passed (70.89 / 68.01 / 65 /
   72.47), frontend 131 files, 1871 passed (73.52 / 68.15 / 70.09 / 74.12), shared 168 passed, all
   files 99.63 / 96.98 / 97.22.
