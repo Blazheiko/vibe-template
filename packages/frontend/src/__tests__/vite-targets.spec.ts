@@ -1,5 +1,4 @@
 // @vitest-environment node
-// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Vite from 'vite'
 

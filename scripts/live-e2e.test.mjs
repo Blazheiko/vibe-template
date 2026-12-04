@@ -1,7 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
-import { STEPS, runSteps } from './live-e2e.mjs'
+import { STEPS, SUITES, clearSuiteOutput, runSteps } from './live-e2e.mjs'
 
 // Runs the real step list with the given steps failing; returns the outcomes, the exit code and
 // the order in which the steps ran.
@@ -52,4 +55,39 @@ test('a failed prefix build skips only the prefix suite', () => {
 
 test('a failed last suite fails the run', () => {
     assert.equal(runWith(['live-prefix']).code, 1)
+})
+
+// feat-344: a suite skipped in this run must not leave the report of an earlier run behind, where
+// it would read as this run's result.
+test('clearSuiteOutput removes the old report and results of every live suite, nothing else', () => {
+    const root = mkdtempSync(join(tmpdir(), 'live-e2e-'))
+    try {
+        for (const suite of SUITES) {
+            mkdirSync(join(root, 'playwright-report', suite), { recursive: true })
+            writeFileSync(join(root, 'playwright-report', suite, 'index.html'), 'old')
+            mkdirSync(join(root, 'test-results', suite), { recursive: true })
+            writeFileSync(join(root, 'test-results', suite, 'trace.zip'), 'old')
+        }
+        writeFileSync(join(root, 'playwright-report', 'index.html'), 'mock suite')
+        mkdirSync(join(root, 'test-results', 'mock'), { recursive: true })
+
+        clearSuiteOutput(root)
+
+        for (const suite of SUITES) {
+            assert.equal(existsSync(join(root, 'playwright-report', suite)), false)
+            assert.equal(existsSync(join(root, 'test-results', suite)), false)
+        }
+        assert.equal(existsSync(join(root, 'playwright-report', 'index.html')), true)
+        assert.equal(existsSync(join(root, 'test-results', 'mock')), true)
+        clearSuiteOutput(root) // nothing left to remove: no error
+    } finally {
+        rmSync(root, { recursive: true, force: true })
+    }
+})
+
+test('SUITES names every suite step', () => {
+    assert.deepEqual(
+        SUITES,
+        STEPS.filter((step) => step.needs !== undefined).map((step) => step.id),
+    )
 })

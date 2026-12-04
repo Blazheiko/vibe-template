@@ -38,11 +38,17 @@ jobs:
             # The same checks as a local `make check`: build shared (typecheck and the
             # backend/frontend tests import it), verify the Makefile, format, typecheck, lint, test.
             - run: make check
+              id: check
 
-            - name: Coverage
-              run: |
-                  pnpm --filter backend test:coverage
-                  pnpm --filter frontend test:coverage
+            # One step per package (feat-344): a backend threshold failure must not skip the
+            # frontend run and its report. Each runs after a green make check; any failed
+            # threshold still fails the job.
+            - name: Coverage (backend)
+              run: pnpm --filter backend test:coverage
+
+            - name: Coverage (frontend)
+              if: ${{ !cancelled() && steps.check.outcome == 'success' }}
+              run: pnpm --filter frontend test:coverage
 
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: always()
@@ -266,10 +272,12 @@ jobs:
               if: ${{ !cancelled() && steps.build.outcome == 'success' }}
               run: pnpm --filter frontend test:e2e:live:passkey
 
-            # Builds everything again with API_PATH_PREFIX=v2/api: independent of the first build.
+            # Builds everything again with API_PATH_PREFIX=v2/api: independent of the outcome of the
+            # first build, but only when that build ran, i.e. the shared setup above (install,
+            # browsers) succeeded (feat-344); after a failed setup it would only add a second error.
             - name: Build with API prefix
               id: build-prefix
-              if: ${{ !cancelled() }}
+              if: ${{ !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
               run: pnpm --filter frontend test:e2e:live:build-prefix
 
             - name: Live prefix suite
