@@ -22,7 +22,7 @@ const GUARD_RULES = [
 
 interface ResolvedConfig {
     languageOptions: { parser: unknown; parserOptions?: Record<string, unknown> }
-    rules: Record<string, unknown[]>
+    rules: Partial<Record<string, unknown[]>>
 }
 
 let guardRules: Record<string, unknown[]>
@@ -36,9 +36,11 @@ beforeAll(async () => {
     const real = (await new ESLint({ cwd: packageDir }).calculateConfigForFile(
         sampleFile,
     )) as ResolvedConfig
-    guardRules = Object.fromEntries(
-        GUARD_RULES.flatMap((rule) => (rule in real.rules ? [[rule, real.rules[rule]]] : [])),
-    )
+    guardRules = {}
+    for (const rule of GUARD_RULES) {
+        const entry = real.rules[rule]
+        if (entry !== undefined) guardRules[rule] = entry
+    }
     eslint = new ESLint({
         cwd: packageDir,
         overrideConfigFile: true,
@@ -60,9 +62,9 @@ beforeAll(async () => {
 }, 60_000)
 
 it('takes each guard rule from the real config, switched on as an error', () => {
-    for (const rule of GUARD_RULES) {
-        expect(guardRules[rule]?.[0], rule).toBe(2)
-    }
+    expect(GUARD_RULES.map((rule) => [rule, guardRules[rule]?.[0]])).toEqual(
+        GUARD_RULES.map((rule) => [rule, 2]),
+    )
 })
 
 /** The ids of the rules a sample breaks. */
