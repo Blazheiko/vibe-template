@@ -77,7 +77,7 @@ Control:
 
 ## Evidence of Completion
 
-- `make check`: pending (coordinator).
+- `make check` (2026-12-04, coordinator): exit 0; backend 4130 passed, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 133.
 - `make coverage`: exit 0 (numbers above).
 - `make test-pg` equivalent with coverage: 731 executed, 0 skipped; `make test-redis` equivalent with coverage: 257 executed, 0 skipped (commands above).
 - `pnpm --filter backend typecheck`, `pnpm --filter frontend typecheck`: exit 0. ESLint on the changed configs: clean. Prettier on changed files: clean.
