@@ -3447,6 +3447,36 @@
             "dependencies": ["feat-339", "feat-341", "feat-342", "feat-343"],
             "status": "done",
             "evidence": "PR #1097 (merge 7940e666 into dev), registry #1096. Review of feat-338…343 (REQUEST CHANGES), all five findings fixed. (1) scripts/live-e2e.mjs clearSuiteOutput removes playwright-report/<suite>/ and test-results/<suite>/ of the three live suites at start; fake-pnpm run with an old playwright-report/live: all suites skipped, exit 1, old report gone. (2) ci.yml build-prefix: !cancelled() && base build outcome success or failure. (3) api-playground console.error guard installed at setup load; calls in spec beforeAll/afterAll fail the file in the setup afterAll (control: beforeAll -> exit 1, afterAll -> exit 1, allowed in beforeAll -> exit 0); rules in console-error-guard-state.ts with 7 permanent tests. (4) ci.yml Coverage (backend) and Coverage (frontend) separate steps, frontend on !cancelled() && make check success. (5) duplicate @vitest-environment line removed from 7 frontend specs; feat-343 evidence corrected to 40 moved. Manual ci.yml runs: backend threshold 99 + failing e2e-live setup https://github.com/Blazheiko/vibe-template/actions/runs/47294217015 (frontend coverage ran, artifact with both reports, build-prefix skipped, jobs red); failing base build https://github.com/Blazheiko/vibe-template/actions/runs/47296076885 (build-prefix + prefix suite ran, job red); clean https://github.com/Blazheiko/vibe-template/actions/runs/47297402197 (all green, 4 artifacts). make check green 2026-12-04: backend 4140, frontend 1871, shared 168, landing 103, api-playground 129, documentation 26, scripts 140."
+        },
+        {
+            "id": "feat-345",
+            "name": "Tests: close the tails of the testing improvements",
+            "description": "Re-audit after feat-338…344. (1) documentation/backend/testing.md:15 and its en twin still say the backend Vitest config has no setupFiles and no coverage section, which contradicts the Coverage section (feat-342): fix both locales. (2) shared coverage (test:coverage, ~1 s, lines 99.63 / branches 96.98 / functions 97.22 over loaded files) runs neither in make coverage nor in CI: add it to make coverage and to the CI quality job as its own step, with thresholds 2-3 points under the baseline through node --test coverage threshold flags; control: a raised threshold exits non-zero. (3) --allowOnly=false is in the test scripts only: add it to test:pg, test:redis (backend) and test:coverage (backend, frontend); control: a temporary .only fails each. (4) vitest/no-conditional-expect is off in the backend (174 reports in 43 files): enable it as error for backend tests except a frozen list of the files that have reports today, so new test files cannot add conditional expects; the list only shrinks. Proof: make check, the control runs, docs:build and docs:verify.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-345-testing-tails",
+            "dependencies": ["feat-344"],
+            "status": "in_progress",
+            "evidence": ""
+        },
+        {
+            "id": "feat-346",
+            "name": "Tests: api-bypass-lint spec without the type-aware program",
+            "description": "Re-audit after feat-343: the frontend unit run's wall clock is set by one file, src/__tests__/api-bypass-lint.spec.ts (~15.5 s of ~19 s): its beforeAll builds new ESLint({ cwd }) with the package's full config, so the first lint builds the type-aware TypeScript program (projectService) of the whole package, while the spec asserts only syntactic rules (no-restricted-imports, no-restricted-globals, no-restricted-properties, no-restricted-syntax). Lint the samples with the package's real config but without type information (e.g. overrideConfig turning off parserOptions.projectService/project and the type-aware rules, or a config that keeps exactly the asserted rules from the real config), so the spec still fails when eslint.config.ts drops or weakens one of those rules. Control: removing a guarded rule from the config fails the spec. Measure: the spec's duration and the median Duration of 5 pnpm --filter frontend test runs before and after, file and test counts unchanged. A pool: 'vmThreads' experiment for the remaining jsdom specs is out of scope (a proposal only). Proof: make check, the control run, the before/after table.",
+            "owner": "Blazheiko",
+            "branch": "perf/feat-346-api-bypass-lint-untyped",
+            "dependencies": ["feat-343"],
+            "status": "in_progress",
+            "evidence": ""
+        },
+        {
+            "id": "feat-347",
+            "name": "Tests: console.error guard in the frontend unit tests",
+            "description": "feat-341 piloted a console.error guard in api-playground and feat-344 extended it to suite-level hooks with a tested state module. Extend it to packages/frontend (Vitest setupFiles): an unexpected console.error in a test or in a beforeAll/afterAll fails it; explicit allowance via allowConsoleError() or the test's own vi.spyOn(console, 'error').mockImplementation(). Reuse the api-playground state module rather than diverge (a shared location both packages can import, or a copy with a pointer, decided in the feature). Fix or explicitly allow every case the full frontend run reveals. Also remove the feat-338 noise: AdminKnowledgeBaseView.spec.ts mounts the view without a router (61 [Vue warn] Failed to resolve component: router-link): stub RouterLink. Controls: unexpected call fails, allowed passes, vi.restoreAllMocks() in afterEach does not hide it, beforeAll/afterAll calls fail the file. Proof: make check, control runs, docs (testing page, both locales), docs:build and docs:verify.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-347-frontend-console-guard",
+            "dependencies": ["feat-344"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
