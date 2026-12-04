@@ -3435,8 +3435,8 @@
             "owner": "Blazheiko",
             "branch": "perf/feat-343-frontend-node-env",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1094 (merge 602851ba into dev). No CI on PRs to dev: local evidence. 47 of 131 frontend specs annotated // @vitest-environment node (vitest.config.ts unchanged); candidates filtered by grep, esbuild import graph searched for browser globals, each run alone in node and compared with jsdom output (identical). Excluded: menu-items.spec.ts, public-address.spec.ts (import @/router, fail to load in node), sentry-tracing.spec.ts (browser Sentry SDK), push-device.spec.ts (window.atob/btoa), useAccessSync.spec.ts (passes in node only by skipping its typeof document branch). Median Duration of 5 runs after a warm-up: before 13.12 s (12.65-13.63), after 13.94 s (12.53-16.03): no measurable gain, within noise; environment share 67-68 % -> 57-59 %; the 84 jsdom specs set the pace. Counts unchanged: 131 files, 1871 tests. projects not proposed (no measured gain). One outlier after-run of 604 s attributed to an outside stall (another project's vitest alive), not repeated in 9 runs. make check green 2026-12-04: backend 4140, frontend 1871, shared 168, landing 103, api-playground 122, documentation 26, scripts 138."
         }
     ]
 }
