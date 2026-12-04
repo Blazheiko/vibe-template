@@ -136,9 +136,10 @@ test-pg: ## Backend PostgreSQL integration tests (needs services-up)
 test-redis: ## Backend Redis integration tests (needs services-up)
 	$(PNPM) --filter backend test:redis $(ARGS)
 
-coverage: ## Backend and frontend tests with coverage, as in CI
+coverage: ## Backend, frontend and shared tests with coverage thresholds, as in CI
 	$(PNPM) --filter backend test:coverage
 	$(PNPM) --filter frontend test:coverage
+	$(PNPM) --filter shared test:coverage
 
 ##@ Services (Docker Compose)
 

@@ -34,10 +34,10 @@
         "user:mfa-reset": "tsx src/scripts/user-mfa-reset.ts",
         "bench:response": "tsx src/scripts/bench-response-check.ts",
         "test": "vitest run --allowOnly=false",
-        "test:coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=html",
+        "test:coverage": "vitest run --allowOnly=false --coverage --coverage.reporter=text-summary --coverage.reporter=html",
         "test:watch": "vitest",
-        "test:redis": "vitest run --config vitest.redis.config.ts",
-        "test:pg": "vitest run --config vitest.pg.config.ts"
+        "test:redis": "vitest run --allowOnly=false --config vitest.redis.config.ts",
+        "test:pg": "vitest run --allowOnly=false --config vitest.pg.config.ts"
     },
     "dependencies": {
         "@ai-sdk/xai": "5.0.35",

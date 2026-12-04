@@ -29,7 +29,7 @@
         "format": "prettier --write src/",
         "typecheck": "vue-tsc --build --force && tsc --noEmit -p e2e/tsconfig.json && tsc --noEmit -p e2e-csp/tsconfig.json && tsc --noEmit -p e2e-security/tsconfig.json && tsc --noEmit -p e2e-live/tsconfig.json && tsc --noEmit -p e2e-stale-build/tsconfig.json && tsc --noEmit -p e2e-visual/tsconfig.json",
         "test": "vitest run --allowOnly=false",
-        "test:coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=html",
+        "test:coverage": "vitest run --allowOnly=false --coverage --coverage.reporter=text-summary --coverage.reporter=html",
         "lint:check": "eslint ."
     },
     "dependencies": {

@@ -50,6 +50,12 @@ jobs:
               if: ${{ !cancelled() && steps.check.outcome == 'success' }}
               run: pnpm --filter frontend test:coverage
 
+            # node --test thresholds (feat-345); writes no report file, so the artifact below
+            # stays backend + frontend.
+            - name: Coverage (shared)
+              if: ${{ !cancelled() && steps.check.outcome == 'success' }}
+              run: pnpm --filter shared test:coverage
+
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: always()
               with:
