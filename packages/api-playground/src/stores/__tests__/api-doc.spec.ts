@@ -6,8 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // The playground put the group prefix in front of it once more, so its forms sent requests of
 // those routes to `/api/admin/admin/users` and the WS event `api/support/support/…`.
 
+// feat-338: one shared spy, so the test can check the call. Without `setPathPrefix` in the mock,
+// `fetchRoutes()` threw a TypeError after building the routes, caught it into `store.error`, and
+// the test stayed green.
+const setPathPrefix = vi.fn()
+
 vi.mock('@/stores/api-settings', () => ({
-    useApiSettingsStore: () => ({ settings: { baseUrl: 'http://api.test', globalHeaders: {} } }),
+    useApiSettingsStore: () => ({
+        settings: { baseUrl: 'http://api.test', globalHeaders: {} },
+        setPathPrefix,
+    }),
 }))
 
 const doc = {
@@ -43,6 +51,7 @@ const doc = {
 
 beforeEach(() => {
     setActivePinia(createPinia())
+    setPathPrefix.mockClear()
     vi.spyOn(console, 'log').mockImplementation(() => undefined)
     vi.stubGlobal(
         'fetch',
@@ -62,6 +71,9 @@ describe('the full URL of a route in the playground', () => {
 
         await store.fetchRoutes()
 
+        expect(store.error).toBeNull()
+        expect(setPathPrefix).toHaveBeenCalledTimes(1)
+        expect(setPathPrefix).toHaveBeenCalledWith('api')
         expect(store.flatHttpRoute.map((route) => route.fullUrl)).toEqual([
             'api/admin/users',
             'api/admin/raw',
