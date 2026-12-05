@@ -2,7 +2,7 @@
 // The account page. feat-286: a container of its sections (components/account/Account*.vue);
 // each section owns its state, its requests and its messages. feat-298: the profile head, then
 // the sections next to a section navigation (from 1024px; one column below).
-import { computed, nextTick, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/stores/user'
@@ -30,16 +30,11 @@ const route = useRoute()
 const router = useRouter()
 
 // feat-247 (Р10): the admin area sends a staff session it refused for the staff MFA rule to
-// `?section=security&reason=…`; the security section explains the reason and is scrolled to.
+// `/account?reason=…#security`; the security section explains the reason. feat-350 (Р5): the
+// router scrolls to the fragment, like any section link.
 const staffMfaReason = computed(() => {
     const reason = route.query.reason
     return isStaffMfaReason(reason) ? reason : null
-})
-onMounted(() => {
-    if (route.query.section !== 'security') return
-    void nextTick(() => {
-        document.querySelector('[data-testid="mfa-settings"]')?.scrollIntoView({ block: 'start' })
-    })
 })
 
 // feat-298: a section link goes through the router, which scrolls `.app-main` to the fragment
@@ -129,7 +124,8 @@ const inRecovery = computed(() => (userStore.recovery ?? null) !== null)
     .account-nav {
         display: block;
         position: sticky;
-        top: var(--space-4);
+        /* feat-350 (Р5): pinned under the sticky header, where a section's anchor lands. */
+        top: calc(var(--app-header-offset) + var(--space-4));
     }
 }
 

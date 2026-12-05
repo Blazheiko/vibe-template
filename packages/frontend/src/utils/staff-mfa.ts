@@ -11,7 +11,7 @@ export const isStaffMfaReason = (value: unknown): value is StaffMfaReason =>
 
 /** The security section of the account page, with the reason it explains. */
 export const staffMfaTarget = (reason: StaffMfaReason): string =>
-    `/account?section=security&reason=${reason}`
+    `/account?reason=${reason}#security`
 
 /** A request of the admin area (`can:` guards exactly these). */
 export const isStaffApiRoute = (route: string): boolean =>

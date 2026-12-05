@@ -106,7 +106,7 @@ vi.mock('@/stores/user', () => ({
         isStaff: () => false,
     }),
 }))
-// feat-247: `?section=security&reason=…` of the admin area; none here.
+// feat-247: `?reason=…#security` of the admin area; none here.
 const routerPush = vi.hoisted(() => vi.fn())
 vi.mock('vue-router', () => ({
     useRoute: () => ({ path: '/account', fullPath: '/account', query: {}, hash: '' }),

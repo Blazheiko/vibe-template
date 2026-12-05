@@ -32,3 +32,22 @@ export const windowOverflows = (page: Page): Promise<boolean> =>
 /** Whether the engine keeps the visible content in place when rows are inserted above it. */
 export const hasScrollAnchoring = (page: Page): Promise<boolean> =>
     page.evaluate<boolean>("CSS.supports('overflow-anchor', 'auto')")
+
+/**
+ * Where an anchor lands and where a pinned element sits, in px from the top of the window:
+ * `--app-header-offset + --space-4` (Р5), measured with a probe inside `.app-container`.
+ */
+export const anchorTop = (page: Page): Promise<number> =>
+    page.evaluate<number>(
+        '(() => { const probe = document.createElement("div"); ' +
+            'probe.style.cssText = "position: absolute; visibility: hidden; ' +
+            'height: calc(var(--app-header-offset) + var(--space-4))"; ' +
+            'document.querySelector(".app-container").appendChild(probe); ' +
+            'const height = probe.getBoundingClientRect().height; probe.remove(); return height })()',
+    )
+
+/** The top of the element in px from the top of the window. */
+export const topOf = (page: Page, selector: string): Promise<number> =>
+    page.evaluate<number>(
+        `document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().top`,
+    )

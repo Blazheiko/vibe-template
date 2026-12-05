@@ -5,10 +5,10 @@ Plan: `docs/plan/window-scroll-plan.md`; task list: `docs/plan/window-scroll-tas
 
 ## Current state
 
-T0–T5 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`; CSS switched to the
+T0–T6 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`; CSS switched to the
 window; the router wired to `scroll-restore.ts`, `main-scroll.ts` deleted, the scroll e2e on the
-window and green in three engines). Next: T6 (pinned elements, MFA jump to `#security`); T7 and T8
-are independent of T6.
+window and green in three engines; the account navigation pinned under the header, the staff MFA
+refusal goes to `/account?reason=…#security`). Next: T7 (modals); T8 is independent of T7.
 
 | Task | Status |
 | ---- | ------ |
@@ -18,7 +18,7 @@ are independent of T6.
 | T3   | done   |
 | T4   | done   |
 | T5   | done   |
-| T6   | —      |
+| T6   | done   |
 | T7   | —      |
 | T8   | —      |
 | T9   | —      |
@@ -316,6 +316,49 @@ are independent of T6.
           run **exit 0**: backend 276 files / 4140, frontend 134 / 1912, landing 6 / 103,
           api-playground 129, shared 140 pass / 0 fail; `check-cold-start` `/login` 133.3 KB of
           133.8 KB.
+
+- T6 (pinned elements, MFA jump; Р5). Files: `src/views/UserAccount.vue`,
+  `src/utils/staff-mfa.ts`, `src/components/account/account-sections.ts` (comment only),
+  unit tests `src/utils/__tests__/{staff-mfa,navigation-target}.spec.ts`,
+  `src/composables/__tests__/useAccessSync.spec.ts`, `src/views/admin/__tests__/admin-pages.spec.ts`,
+  `src/views/__tests__/UserAccount.spec.ts` (comment), e2e `e2e/mock/{admin-staff-mfa,account-layout}.spec.ts`,
+  `e2e/mock/scroll-helpers.ts` (+ `anchorTop` — a probe of
+  `calc(var(--app-header-offset) + var(--space-4))` in `.app-container` — and `topOf`),
+  `documentation/{,en/}backend/mfa.md`.
+    - `grep -rn "position: sticky" src`: `AppHeader.vue:139` — the header itself (`top: 0`), not a
+      pinned element under it, unchanged; `UserAccount.vue:131` `.account-nav` → `top:
+calc(var(--app-header-offset) + var(--space-4))` (was `var(--space-4)`, i.e. under the
+      header); `assets/admin.css:42` — inside an `ownScroll` table container, unchanged as the task
+      says. Nothing else.
+    - `staffMfaTarget` → `/account?reason=${reason}#security`; `UserAccount.vue` lost the
+      `route.query.section` branch with `onMounted` + `nextTick` + `scrollIntoView` (and the
+      `nextTick`/`onMounted` imports); `staffMfaReason` reads only `reason`. The router's fragment
+      rule now scrolls to `#security`.
+    - Red first (`mock`, 11 tests): 4 failed — admin-staff-mfa ×3 (URL still
+      `?section=security&reason=…`), account-layout "a navigation link scrolls…" (nav top 56 px off
+      the expected 68: it sat at 16 under the header). Already green before the code change, as T5
+      made them so: the new admin-staff-mfa "the address of the explanation opens at the security
+      section" (`/account?reason=mfa_required#security`, section top at `anchorTop` ±2 px) and
+      account-layout "the link of the current section scrolls to it again" (now: `/account#sessions`
+      by URL lands at `anchorTop` ±2, `scrollTo(0)`, click "Active sessions" → same top ±2).
+    - `grep -rn "section=security\|section: 'security'" src e2e ../../documentation ../backend/src
+--exclude-dir=dist --exclude-dir=node_modules`: empty. Outside the scope, left as history
+      (plans of finished features): `docs/plan/ui-polish-plan.md:422`,
+      `docs/plan/passkeys-mfa-tasks.md:546`, `docs/plan/passkeys-mfa-plan.md:741`, and this
+      feature's own `window-scroll-{plan,tasks}.md`. The backend has no reference.
+    - Runs (load average ~19–25):
+        - `pnpm --filter frontend test`: 134 files, **1912 passed** (URL expectations changed, no
+          tests added or removed).
+        - `pnpm --filter frontend typecheck`: exit 0. eslint on the changed files: exit 0, no
+          warnings. Prettier clean.
+        - `account-layout`, `admin-staff-mfa`, `page-scroll` in `mock` + `mock-webkit` (local,
+          `--workers=2`): **54 passed** (27 per engine: 7 + 4 + 16).
+        - The same three files in `mock-firefox` (Docker helper): **27 passed**.
+        - `pnpm docs:build && pnpm docs:verify`: exit 0, "verify-dist: all checks passed".
+        - `make check` (alone, from the repo root; two files beyond the task list changed — the
+          `account-sections.ts` comment and `scroll-helpers.ts`): **exit 0**; backend 276 files /
+          4140, frontend 134 / 1912, landing 6 / 103, api-playground 129, shared 140 pass / 0
+          fail; `check-cold-start` `/login` 133.3 KB of 133.8 KB.
 
 ## Evidence of Completion
 
