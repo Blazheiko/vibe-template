@@ -169,7 +169,6 @@ onBeforeUnmount(() => {
     box-sizing: border-box;
     width: 100%;
     max-width: 50rem;
-    min-height: 100%;
     margin: 0 auto;
     padding: var(--space-8) var(--space-6) var(--space-12);
 }

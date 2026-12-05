@@ -92,8 +92,8 @@ const header = computed(() =>
     }),
 )
 
-// feat-293 (Р1): every page scrolls in `.app-main` under the header, except a page with its own
-// scroll container (route meta `ownScroll`).
+// feat-350 (Р1, Р3): every page scrolls in the window under the sticky header, except a page with
+// its own scroll areas (route meta `ownScroll`), which gets the height under the header.
 const hasOwnScroll = computed(() => route.meta.ownScroll === true)
 
 const systemDark =
@@ -208,7 +208,7 @@ const initializeApp = async () => {
 </script>
 
 <template>
-    <div class="app-container">
+    <div :class="['app-container', { 'app-container--no-header': header === null }]">
         <div v-if="isLoading" class="loader-container">
             <div class="loader"></div>
             <p>{{ t('app.loading') }}</p>
@@ -236,37 +236,41 @@ const initializeApp = async () => {
 <style>
 /* feat-297: the page and element defaults live in styles.css; here only the app shell. */
 #app {
-    height: 100dvh;
+    min-height: 100dvh;
     width: 100%;
     position: relative;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
 }
 
+/* feat-350 (Р1, Р2): no overflow here; a scroll container on an ancestor would break the sticky
+   header. --app-header-offset is the one source of the room under the header: the height of an
+   ownScroll page, the scroll margin of anchors, the top of pinned elements. */
 .app-container {
+    --app-header-offset: var(--header-height);
     flex: 1;
-    min-height: 0;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
 }
 
-/* feat-293 (Р1): the one scroll container of a page; the header above it stays in place. */
+.app-container--no-header {
+    --app-header-offset: 0px;
+}
+
+/* feat-350 (Р1): a plain wrapper of the page; the window scrolls. */
 .app-main {
     flex: 1;
-    min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
 }
 
-/* The page scrolls itself (meta.ownScroll) and takes the height of the area under the header. */
+/* Р3: a page with its own scroll (meta.ownScroll) takes the height under the header and scrolls
+   its own areas; the window does not scroll. `flex: none`: with `flex: 1` of `.app-main` the
+   container would take its content's height (#app has only a min-height) instead of this one. */
 .app-main--own-scroll {
+    flex: none;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    height: calc(100dvh - var(--app-header-offset));
 }
 
 /* An anchor (`/account#sessions`) is not pressed against the top edge of the area. */

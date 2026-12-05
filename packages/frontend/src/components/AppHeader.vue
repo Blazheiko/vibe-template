@@ -132,10 +132,12 @@ const indicatorText = computed(() =>
 </template>
 
 <style scoped>
-/* Р8: a neutral surface; the palette's accent only on the active item and the focus. */
+/* Р8: a neutral surface; the palette's accent only on the active item and the focus. feat-350
+   (Р2): sticky at the top of the window, the page passes under its translucent background. */
 .app-header {
     flex-shrink: 0;
-    position: relative;
+    position: sticky;
+    top: 0;
     z-index: 300;
     width: 100%;
     height: var(--header-height);

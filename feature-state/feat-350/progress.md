@@ -5,8 +5,9 @@ Plan: `docs/plan/window-scroll-plan.md`; task list: `docs/plan/window-scroll-tas
 
 ## Current state
 
-T0–T3 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`, not wired yet). Next:
-T4 (CSS switch to the window).
+T0–T4 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`, not wired yet; CSS
+switched to the window). Next: T5 (router wiring, anchor offset, delete `main-scroll.ts`, e2e on the
+window). Until T5 the scroll e2e specs listed under T4 are red, by design.
 
 | Task | Status |
 | ---- | ------ |
@@ -14,7 +15,7 @@ T4 (CSS switch to the window).
 | T1   | done   |
 | T2   | done   |
 | T3   | done   |
-| T4   | —      |
+| T4   | done   |
 | T5   | —      |
 | T6   | —      |
 | T7   | —      |
@@ -136,6 +137,61 @@ T4 (CSS switch to the window).
     - `pnpm --filter frontend typecheck` clean; eslint on `src/router/` clean (one
       `no-deprecated` disable for `scrollBehavior` in the spec's real-router test, reason
       given); prettier clean.
+- T4 (CSS switch, Р1–Р3, Р8). Files: `src/styles.css`, `src/App.vue`,
+  `src/components/AppHeader.vue`, `src/components/ui/UiReadingPage.vue`, `src/views/Login.vue`,
+  `src/views/NotificationsView.vue`, `src/views/DashboardView.vue`.
+    - `html, body`: only `width: 100%` left (dropped `height: 100dvh`, `overflow: hidden`,
+      `overscroll-behavior: none` **and also `position: fixed; inset: 0`**, which the task list did
+      not name but which pins the body and would keep the window from scrolling);
+      `html { scrollbar-gutter: stable }`. `#app`: `min-height: 100dvh`, no overflow.
+      `.app-container`: no overflow, no `min-height: 0`; `--app-header-offset` =
+      `var(--header-height)`, `.app-container--no-header` (App.vue, `header === null`: `/`, `/login`)
+      sets it to **`0px`, not `0`**: a unitless `0` is invalid in `calc(100dvh - …)`. `.app-main`:
+      only `flex: 1`, `data-testid="app-main"` kept. `.app-header`: `position: sticky; top: 0`.
+    - **Addition to the task list:** `.app-main--own-scroll` also gets `flex: none`. Without it the
+      `flex: 1` of `.app-main` (basis 0%) wins over `height`, and since `#app` has only a
+      min-height the container grows to its content: `/support` 1280×800 gave a 2000 px document,
+      `scrollY` 1200 after `scrollTo`; `/admin/users` at 375 gave 942 px. With `flex: none` both
+      are exactly the viewport.
+    - No horizontal overflow seen (`scrollWidth === clientWidth` on `/account`, `/support`,
+      `/admin/users`, `/terms`, `/login` at 1280 and 375, chromium and WebKit), so no
+      `overflow-x: clip`.
+    - `grep -rn "height: 100%" src --include='*.vue'` (incl. `min-height: 100%`), each checked:
+      `App.vue:282` `.loader-container` (fixed, of the viewport) — unchanged;
+      `AppHeader.vue:154` `.header-content` (of the header's fixed height) — unchanged;
+      `AccountAvatarSection.vue:255`, `DashboardView.vue:156` (avatar image in a fixed box),
+      `AdminKnowledgeBaseView.vue:384` (progress fill in a 10 px bar) — unchanged;
+      `SupportView.vue:251` — inside `ownScroll` (now a definite height) — unchanged;
+      `UiReadingPage.vue:31` → `min-height: calc(100dvh - var(--app-header-offset, 0px))` (it has
+      its own `--surface-0` background, so a short page still fills the window; `/terms` does not
+      scroll: document 800/800 and 667/667); `Login.vue:290` (`.login-page`, `/` and `/login`,
+      centred card on `--surface-0`) → the same calc (offset 0 there; did rely on `.app-main`);
+      `NotificationsView.vue:172` and `DashboardView.vue:135` `min-height: 100%` removed (no
+      background, nothing aligned to the bottom, so it had no visible effect and now would resolve
+      to `auto` anyway).
+    - Check instead of the manual `pnpm dev` run: a throwaway spec (kept outside the repo,
+      scratchpad `t4-window-check.spec.ts`; run as `e2e/mock/query-scroll.spec.ts`, a name in
+      `SCROLL_SPECS` that does not exist yet, so it ran in `mock` and `mock-webkit`, then removed),
+      viewports 1280×800 and 375×667: `/account` — document 2327/800 (2761/667), wheel in `toPass`
+      gives `scrollY > 0`, after `scrollTo` `scrollY` 1527 (2094), the last section in the
+      viewport, `.app-header` `boundingBox().y === 0` both times; `/support` (30 messages) and
+      `/admin/users` (40 rows) — `scrollTo(0, 100000)` leaves `scrollY === 0`, document height
+      equal to the viewport, the support input inside the viewport, `.support-messages` overflows;
+      `/terms`, `/login` — document equals the viewport. Result: **20 passed** (10 × 2 engines).
+      Firefox not run for this check.
+    - Scroll specs after T4, `mock` + `mock-webkit` (local, 1.3 min): **94 passed, 24 failed** —
+      the same 12 in each engine: page-scroll ×10 (`/account scrolls to its last section…` ×4 and
+      `/account#sessions…` set or read `.app-main` `scrollTop`; the notification-history ×5 —
+      "`.app-main` scrolls…", "Back from a notification…", "Back below the first page…" ×3 —
+      scroll `.app-main` and the router still restores `.app-main` through `main-scroll.ts`),
+      app-header › "Back (Р6) › /dashboard → /notifications → a notification → Back restores the
+      position", account-layout › "the link of the current section scrolls to it again". Cause in
+      all: `.app-main` is no longer a scroll container while the tests and the router binding
+      (`main-scroll.ts`) still use it; T5 switches both to the window. `/support`, `/terms`,
+      admin-tables, admin-staff-mfa and the rest stay green.
+    - `make check` (alone, from the repo root): exit 0; backend 276 files / 4140 tests, frontend
+      134 / 1926, landing 6 / 103, api-playground 129, shared 140 pass / 0 fail;
+      `check-cold-start` `/login` 133.4 KB of 133.8 KB.
 - `e2e/mock/notifications.spec.ts:176` uses the same single `mouse.wheel(0, 5000)`; it is
   chromium-only (`mock`), so it is left as is.
 

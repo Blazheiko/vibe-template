@@ -287,7 +287,9 @@ onMounted(() => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 100%;
+    /* feat-350: the window scrolls, so the card is centred in the window under the header (none on
+       `/` and `/login`: --app-header-offset is 0 there). */
+    min-height: calc(100dvh - var(--app-header-offset, 0px));
     width: 100%;
     background-color: var(--surface-0);
     padding: var(--space-5) var(--space-4);
