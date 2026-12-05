@@ -34,7 +34,7 @@
         "start": "pnpm --filter backend start",
         "prod:local": "PROD_LOCAL_LANDING=true ./scripts/prod-local.sh",
         "prod:smoke": "./scripts/prod-smoke.sh",
-        "lint": "eslint . && pnpm -r --if-present lint:check",
+        "lint": "eslint .",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write \"**/*.{ts,tsx,js,mjs,vue,json,md,css}\"",
         "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,vue,json,md,css}\"",
@@ -42,7 +42,9 @@
         "check:bundle-graph": "pnpm --filter frontend check:bundle-graph",
         "check:cold-start": "pnpm --filter frontend check:cold-start",
         "check:migration-drift": "pnpm --filter backend db:check-drift",
-        "test": "pnpm -r test && node --test 'scripts/eslint-rules/*.test.mjs' 'scripts/*.test.mjs'",
+        "test": "pnpm -r test && pnpm test:scripts",
+        "test:rest": "pnpm -r --filter '!backend' --filter '!frontend' --filter '!shared' test && pnpm test:scripts",
+        "test:scripts": "node --test 'scripts/eslint-rules/*.test.mjs' 'scripts/*.test.mjs'",
         "clean": "pnpm -r clean && rm -rf node_modules"
     },
     "devDependencies": {

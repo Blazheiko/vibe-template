@@ -20,7 +20,7 @@ ENV_FILE := packages/backend/.env
 
 .PHONY: help setup init doctor install env build-shared \
 	dev dev-backend dev-frontend dev-landing dev-playground prod-local prod-smoke start \
-	check verify-makefile verify-compose check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
+	check check-static verify-makefile verify-compose check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
 	db-create db-migrate db-generate db-seed db-studio user-role user-mfa-reset mfa-keys \
@@ -86,7 +86,9 @@ start: ## Start the built backend
 
 ##@ Quality
 
-check: build-shared verify-makefile verify-compose format-check typecheck lint check-bundle-graph check-cold-start check-migration-drift test ## Everything the CI quality job checks
+check: check-static test ## Everything the CI quality job checks: check-static and the unit tests
+
+check-static: build-shared verify-makefile verify-compose format-check typecheck lint check-bundle-graph check-cold-start check-migration-drift ## make check without the unit tests (CI runs them with coverage)
 
 verify-makefile: ## Check that Makefile targets are described and call existing scripts
 	@node scripts/verify-makefile.mjs

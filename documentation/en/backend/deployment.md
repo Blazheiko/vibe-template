@@ -230,7 +230,7 @@ The [scheduler](/en/backend/scheduler) runs inside the `app` process; it has no 
 
 There are six workflows in `.github/workflows`:
 
-- [`ci.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/ci.yml) — on every PR and push to `main`: the `quality` job (`make check` and coverage), `e2e` (Playwright) and `e2e-live` (the SPA against the real backend, PostgreSQL and Redis).
+- [`ci.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/ci.yml) — on every PR and push to `main`: the `quality` job (`make check-static` and the unit tests, backend, frontend and shared with coverage), `e2e` (Playwright) and `e2e-live` (the SPA against the real backend, PostgreSQL and Redis).
 - [`e2e-extra.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/e2e-extra.yml) — the Playwright suites on the production build served by the backend: `test:e2e:security` (CSRF and the service worker), `test:e2e:csp` (the CSP in enforce and report-only modes) and `test:e2e:stale-build` (a deploy under an open tab); on PRs that change the frontend, `shared`, the backend or `scripts/`, nightly and on demand. Not a required check.
 - [`pg-tests.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/pg-tests.yml) — the `*.pg.test.ts` integration tests against PostgreSQL with pgvector (`pnpm --filter backend test:pg`), when the backend or `shared` changes.
 - [`redis-tests.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/redis-tests.yml) — the `*.redis.test.ts` integration tests against Redis (`pnpm --filter backend test:redis`), on the same paths.
