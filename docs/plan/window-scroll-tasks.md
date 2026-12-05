@@ -22,22 +22,22 @@
 
 ## Порядок
 
-| #   | Задача                                                      | Рішення плану | Залежить від |
-| --- | ----------------------------------------------------------- | ------------- | ------------ |
-| T0  | Старт: реєстр, гілка, базова лінія                          | —             | —            |
-| T1  | e2e у трьох рушіях: проєкти `mock-firefox`, `mock-webkit`   | «Тести»       | T0           |
-| T2  | `findHashTarget`: id, декодований один раз                  | Р5            | T0           |
-| T3  | `scroll-restore.ts`: очікування й скасування (без обв'язки) | Р4            | T2           |
-| T4  | Перемикання CSS: вікно, `sticky`-шапка, `ownScroll`         | Р1–Р3, Р8     | T0           |
-| T5  | Обв'язка роутера; видалення `main-scroll.ts`; e2e на вікно  | Р4            | T1, T3, T4   |
-| T6  | Якорі, закріплені елементи, MFA-перехід на `#security`      | Р5            | T5           |
-| T7  | Модальні вікна: `Teleport` і блокування за стеком           | Р6            | T5           |
-| T8  | Друк                                                        | Р7            | T4           |
-| T9  | Нові e2e: query-записи, сповіщення, reload, смуга прокрутки | Р4, Р5        | T5, T6       |
-| T10 | `e2e-visual`                                                | —             | T4–T8        |
-| T11 | Документація й коментарі                                    | усі           | T5–T9        |
-| T12 | Фінальні перевірки, evidence, `review`                      | —             | усі          |
-| T13 | Після мерджу: «Mark feat-350 done»                          | —             | T12          |
+| #   | Задача                                                                                           | Рішення плану | Залежить від |
+| --- | ------------------------------------------------------------------------------------------------ | ------------- | ------------ |
+| T0  | Старт: реєстр, гілка, базова лінія                                                               | —             | —            |
+| T1  | e2e у трьох рушіях: проєкти `mock-firefox`, `mock-webkit`                                        | «Тести»       | T0           |
+| T2  | `findHashTarget`: id, декодований один раз                                                       | Р5            | T0           |
+| T3  | `scroll-restore.ts`: очікування й скасування (без обв'язки)                                      | Р4            | T2           |
+| T4  | Перемикання CSS: вікно, `sticky`-шапка, `ownScroll`                                              | Р1–Р3, Р8     | T0           |
+| T5  | Обв'язка роутера, відступ якоря, інтеграційні регресії, видалення `main-scroll.ts`, e2e на вікно | Р4, Р5        | T1, T3, T4   |
+| T6  | Закріплені елементи, MFA-перехід на `#security`                                                  | Р5            | T5           |
+| T7  | Модальні вікна: `Teleport` і блокування за стеком                                                | Р6            | T5           |
+| T8  | Друк                                                                                             | Р7            | T4           |
+| T9  | Нові e2e: query-записи, сповіщення, reload, смуга прокрутки                                      | Р4, Р5        | T5, T6       |
+| T10 | `e2e-visual`                                                                                     | —             | T4–T8        |
+| T11 | Документація й коментарі                                                                         | усі           | T5–T9        |
+| T12 | Фінальні перевірки, evidence, `review`                                                           | —             | усі          |
+| T13 | Після мерджу: «Mark feat-350 done»                                                               | —             | T12          |
 
 T1, T2 і T4 незалежні між собою (T3 — після T2). Після T5 задачі T6, T7 і T8 незалежні між собою (T8 потребує лише T4).
 
@@ -55,11 +55,13 @@ T1, T2 і T4 незалежні між собою (T3 — після T2). Піс
 - [ ] Базова лінія в `progress.md`:
     - кількість тестів `pnpm --filter frontend test` і `pnpm --filter frontend test:e2e`
       (по проєктах) і тривалість `test:e2e`;
-    - `pnpm --filter frontend exec playwright test --list --project mock | grep -E
-"page-scroll|app-header|account-layout|admin-tables|admin-staff-mfa"` — скільки сценаріїв
-      у кожному файлі.
+    - `pnpm --filter frontend exec playwright test --list --project mock` — скільки сценаріїв
+      у `page-scroll`, `app-header`, `account-layout`, `admin-tables`, `admin-staff-mfa`;
+- [ ] Еталони `e2e-visual` на базовому коміті: `pnpm --filter frontend test:visual
+--update-snapshots`. Знімки локальні (`e2e-visual/__screenshots__/` у `.gitignore`), тож
+      T10 порівнює **на тій самій машині**; машину й ОС записати в `progress.md`.
 
-**Перевірка:** `init.sh` зелений, базова лінія записана.
+**Перевірка:** `init.sh` зелений, базова лінія й еталони `e2e-visual` записані.
 
 ## T1 · e2e у трьох рушіях
 
@@ -79,8 +81,10 @@ T1, T2 і T4 незалежні між собою (T3 — після T2). Піс
 - [ ] Переконатися, що `webServer` проєкту `mock` спільний для трьох проєктів (один порт, одна
       збірка `dist-e2e-mock`).
 
-**Перевірка:** `playwright test --list` показує кожен файл `SCROLL_SPECS` у `mock`,
-`mock-firefox` і `mock-webkit`; решта `mock/**` — лише в `mock`.
+**Перевірка:** `playwright test --list` показує кожен **наявний** файл `SCROLL_SPECS`
+(`page-scroll`, `app-header`, `account-layout`, `admin-tables`, `admin-staff-mfa`) у `mock`,
+`mock-firefox` і `mock-webkit`; решта `mock/**` — лише в `mock`. Повний список, разом з
+`modal-scroll-lock` і `query-scroll`, перевіряється в T9.
 
 ## T2 · `findHashTarget`
 
@@ -98,9 +102,13 @@ T1, T2 і T4 незалежні між собою (T3 — після T2). Піс
 - [ ] `scrollToHash` приймає id (або hash і сам знімає `#`), шукає через `findHashTarget`;
       чекання з `cancelled` лишається. Оновити виклики: `router/index.ts`,
       `UserAccount.vue:51` (`route.hash.slice(1)`).
+- [ ] Старі тести: стаб `root` у `scroll-to-hash.spec.ts` і в `main-scroll.spec.ts` має лише
+      `querySelector` — замінити на `getElementById` (або справжній `document` jsdom).
+      `main-scroll.spec.ts` ще живий до T5 і має лишатися зеленим.
 
-**Перевірка:** `pnpm --filter frontend test -- scroll-to-hash`; `/account#sessions` у
-`page-scroll.spec.ts` (проєкт `mock`) зелений — прокрутка ще в `.app-main`, змінився лише пошук.
+**Перевірка:** `pnpm --filter frontend test -- scroll-to-hash main-scroll` (обидва набори);
+`/account#sessions` у `page-scroll.spec.ts` (проєкт `mock`) зелений — прокрутка ще в
+`.app-main`, змінився лише пошук.
 
 ## T3 · `scroll-restore.ts`
 
@@ -122,13 +130,29 @@ T1, T2 і T4 незалежні між собою (T3 — після T2). Піс
     - намір користувача: `wheel`, `touchstart`, клавіша прокрутки поза полем → скасовує;
       клавіша в `input`/`textarea`/`contenteditable` → ні; `pointerdown` поза
       `clientWidth`/`clientHeight` `documentElement` → скасовує, усередині → ні;
-    - подія `scroll` без вводу (anchoring, фокус) → **не** скасовує.
+    - подія `scroll` без вводу (anchoring, фокус) → **не** скасовує;
+    - **очікування якоря** скасовується так само, як очікування позиції (новою навігацією й
+      наміром користувача) — перенесення `main-scroll.spec.ts:242`;
+    - **прибирання:** після успіху, тайм-ауту й скасування не лишається таймерів
+      (`vi.getTimerCount() === 0`) і спостерігачів (`disconnect` викликано для
+      `ResizeObserver` і `MutationObserver`);
+    - **зростання вмісту відновлює позицію до тайм-ауту:** документ спершу нижчий за
+      `savedPosition.top + innerHeight`, потім вміст росте → позиція застосована до 3000 мс
+      (фейкові таймери; висоти — через інжектовану функцію діапазону).
 - [ ] API модуля (орієнтир):
       `createScrollRestore({ win, doc, watchContent, waitMs })` →
       `{ behavior(to, from, savedPosition), cancel(), listenUserIntent(): () => void }`.
       `behavior` — функція для `scrollBehavior`, порядок перевірок — Р4 (1–5).
-- [ ] Логіку поколінь і `watchContentOf` перенести з `main-scroll.ts` (спостерігати `#app`
-      замість `.app-main`); `backForwardTracker` і карту позицій — не переносити.
+- [ ] Логіку поколінь і спостерігач вмісту перенести з `main-scroll.ts`;
+      `backForwardTracker` і карту позицій — не переносити.
+- [ ] **Що вимірює спостерігач.** Нинішній `watchContentOf` порівнює
+      `main.scrollHeight - main.clientHeight` самого контейнера. Просто замінити `.app-main` на
+      `#app` не можна: з `min-height: 100dvh` висота й `scrollHeight` `#app` ростуть разом, а
+      різниця лишається нулем. Вимірювати **діапазон прокрутки документа**:
+      `document.documentElement.scrollHeight - window.innerHeight` (функція `scrollRange()`, у
+      тестах — інжектована). Спостерігати: `ResizeObserver` на `#app` і його дочірніх коренях
+      (як зараз) + `MutationObserver` на піддереві `#app`; на кожен сигнал порівнювати
+      `scrollRange()` з попереднім.
 
 **Перевірка:** `pnpm --filter frontend test -- scroll-restore`; `pnpm typecheck`, `pnpm lint`.
 
@@ -168,28 +192,49 @@ T1, T2 і T4 незалежні між собою (T3 — після T2). Піс
       `redirectWithoutUrlToken` і guard'ом авторизації), щоб скасування не чекало `waitForApp()`.
 - [ ] `restore.listenUserIntent()` один раз при створенні роутера (як зараз
       `listenUserScroll`).
-- [ ] Прибрати `createMainScroll`, `backForwardTracker`, `listenUserScroll`, `beforeEach` /
-      `afterEach` прокрутки; видалити `main-scroll.ts` і `main-scroll.spec.ts` (регресії вже в
-      T3).
+- [ ] Відступ якоря (перенесено з T6, бо чинний e2e `/account#sessions` уже перевіряє, що
+      секція не під шапкою): для `.app-main [id]` —
+      `scroll-margin-top: calc(var(--app-header-offset) + var(--space-4))`.
+- [ ] **Інтеграційні регресії — умова видалення старого набору.** До видалення
+      `main-scroll.spec.ts` у `src/router/__tests__/scroll-integration.spec.ts` (справжній
+      `createRouter` + `createWebHistory`, jsdom, `scrollBehavior` з `scroll-restore.ts`,
+      `history.back()` / `forward()` з очікуванням `popstate`) мають бути зелені:
+    - **query-записи:** `/q?page=1` (позиція 400) → `push /q?page=2` (позиція 900) → «Назад» —
+      адаптер отримує `savedPosition.top === 400`; «Вперед» — `900`;
+    - **«Назад» із редиректом:** guard перенаправляє popstate-навігацію → `savedPosition`
+      немає, сторінка згори (з `main-scroll.spec.ts:510`);
+    - **«Назад» під час незавершеного `push`:** `push` стоїть в асинхронному guard, «Назад»
+      його скасовує → «Назад» отримує свій `savedPosition` (з `main-scroll.spec.ts:524`);
+    - **межа guard'ів:** навігація, що стоїть у глобальному `beforeEach`, скасовує старе
+      очікування; навігація, заблокована в `beforeRouteLeave` компонента, — **ні** (фіксує
+      задокументовану межу Р4);
+    - **ручна прокрутка до появи даних:** `wheel` під час очікування → позиція не
+      застосовується, коли вміст виріс.
+- [ ] Лише після цього: прибрати `createMainScroll`, `backForwardTracker`,
+      `listenUserScroll`, `beforeEach` / `afterEach` прокрутки; видалити `main-scroll.ts` і
+      `main-scroll.spec.ts`. Перед видаленням — звірити кожен `it(` старого набору з T3 або
+      інтеграційним набором (таблиця «старий тест → новий» у `progress.md`).
 - [ ] e2e: хелпер `main(page)` → функції вікна в спільному `e2e/mock/scroll-helpers.ts`:
       `scrollY(page)`, `scrollTo(page, y)`, `wheel(page, dy)`. Замінити в
       `page-scroll.spec.ts`, `app-header.spec.ts`, `account-layout.spec.ts`,
       `notifications.spec.ts:172`. Зміст сценаріїв не змінювати.
-- [ ] `page-scroll.spec.ts`: `/support` і `/admin/users` — додати `window.scrollY === 0`
-      після прокрутки їхніх областей; `/account` — шапка `boundingBox().y === 0` після
-      прокрутки.
+- [ ] `page-scroll.spec.ts`: `/support` — `window.scrollY === 0` після прокрутки чату;
+      `/account` — шапка `boundingBox().y === 0` після прокрутки.
+- [ ] `admin-tables.spec.ts` (сценарій заголовків колонок, який уже прокручує таблицю) —
+      додати `window.scrollY === 0` після прокрутки.
 
-**Перевірка:** `pnpm --filter frontend test`; `pnpm --filter frontend exec playwright test
---project mock --project mock-firefox --project mock-webkit` зелений (крім сценаріїв T6–T9, яких
-ще немає); `grep -rn "main-scroll\|createMainScroll\|backForwardTracker" src` порожній.
+**Перевірка:** `pnpm --filter frontend test` (зокрема `scroll-integration`); `pnpm --filter
+frontend exec playwright test --project mock --project mock-firefox --project mock-webkit`
+зелений для наявних файлів `SCROLL_SPECS`, зокрема `/account#sessions` під шапкою;
+`grep -rn "main-scroll\|createMainScroll\|backForwardTracker" src` порожній.
 
-## T6 · Якорі, закріплені елементи, MFA-перехід
+## T6 · Закріплені елементи, MFA-перехід
 
-Файли: `src/App.vue` (`.app-main [id]`), `src/views/UserAccount.vue`, `src/utils/staff-mfa.ts`,
+Файли: `src/views/UserAccount.vue`, `src/utils/staff-mfa.ts`, unit-тести нижче,
 `e2e/mock/admin-staff-mfa.spec.ts`, `e2e/mock/account-layout.spec.ts`,
-`documentation/backend/mfa.md:98`, `documentation/en/backend/mfa.md:98`.
+`documentation/backend/mfa.md:98`, `documentation/en/backend/mfa.md:98`. Відступ якоря вже
+зроблено в T5.
 
-- [ ] `.app-main [id] { scroll-margin-top: calc(var(--app-header-offset) + var(--space-4)) }`.
 - [ ] `.account-nav`: `top: calc(var(--app-header-offset) + var(--space-4))`.
 - [ ] `grep -rn "position: sticky" src` — кожен поза `ownScroll`-контейнером перевести на
       `--app-header-offset`; `admin.css:42` не чіпати.
@@ -199,12 +244,19 @@ T1, T2 і T4 незалежні між собою (T3 — після T2). Піс
       прибрати `section`-гілку з `scrollIntoView`; `staffMfaReason` читає лише `reason`.
 - [ ] `admin-staff-mfa.spec.ts`: очікувані адреси `/\/account\?reason=…#security$/` і
       перевірка, що секція під шапкою.
+- [ ] Unit-тести зі старою адресою: `src/utils/__tests__/staff-mfa.spec.ts`,
+      `src/views/admin/__tests__/admin-pages.spec.ts`,
+      `src/composables/__tests__/useAccessSync.spec.ts` — очікувані URL;
+      `src/utils/__tests__/navigation-target.spec.ts:157` (довільна адреса `back`, оновити для
+      узгодженості); коментар `src/views/__tests__/UserAccount.spec.ts:109`. Після правки
+      `grep -rn "section=security\|section: 'security'" src e2e ../../documentation --exclude-dir=dist`
+      порожній.
 - [ ] `account-layout.spec.ts`: повторний клік на поточну секцію — та сама позиція верху
       секції, що й перехід за адресою.
 - [ ] `mfa.md` (обидві мови): `/account?section=security` → `/account#security`.
 
-**Перевірка:** три mock-проєкти для `account-layout`, `admin-staff-mfa`, `page-scroll`;
-`pnpm docs:build && pnpm docs:verify`.
+**Перевірка:** `pnpm --filter frontend test`; три mock-проєкти для `account-layout`,
+`admin-staff-mfa`, `page-scroll`; `pnpm docs:build && pnpm docs:verify`.
 
 ## T7 · Модальні вікна
 
@@ -258,8 +310,8 @@ mock-проєктах; `notifications.spec.ts` і auth-сценарії mock —
 `src/env.d.ts`, `playwright.config.ts` (`webServer` mock), `e2e/mock/query-scroll.spec.ts`,
 `e2e/mock/page-scroll.spec.ts`.
 
-- [ ] Тестова сторінка: довгий список (≥ 3 висоти вікна) з `id="results"` посередині й
-      `id="filters"`; кнопки `push ?page=N`, `replace ?page=N`, `push ?sort=X#results`,
+- [ ] Тестова сторінка: довгий список (≥ 3 висоти вікна) з `id="results"` посередині,
+      `id="filters"` і секцією `id="1abc"` нижче першого екрана; кнопки `push ?page=N`, `replace ?page=N`, `push ?sort=X#results`,
       `push #filters`. Маршрут `/__e2e/scroll` додається лише коли
       `import.meta.env.VITE_E2E_SCROLL_FIXTURE === 'true'`, сторінка — лінивий імпорт.
       Прапорець — у команді `webServer` mock (поруч з `vite build --outDir dist-e2e-mock`) і в
@@ -271,7 +323,9 @@ mock-проєктах; `notifications.spec.ts` і auth-сценарії mock —
       «Назад» → ≈ 400 → «Вперед» → ≈ 900 (±10px);
     - `replace ?page=3` → `scrollY` не змінився;
     - прокрутити повз `#results` → `push ?sort=date#results` → `scrollY` не змінився;
-    - `push #filters` → `#filters` під шапкою.
+    - `push #filters` → `#filters` під шапкою;
+    - пряме відкриття `/__e2e/scroll#1abc` (`page.goto`) → секція `1abc` у вікні, її верх на
+      `--app-header-offset + --space-4` від верху (±2px).
 - [ ] Сповіщення «Назад» (`page-scroll.spec.ts:227-378`), розділити гарантії:
     - координата, три рушії: без нових рядків `scrollY` після «Назад» = збережений ±10px;
     - видимий рядок (`notification-N` і його відстань від верху вікна ±10px після вставки
@@ -285,11 +339,13 @@ mock-проєктах; `notifications.spec.ts` і auth-сценарії mock —
 - [ ] Смуга прокрутки вікна: `page.mouse.down()` на смузі прокрутки під час очікування — чи
       скасовує в кожному рушії. Результат по рушіях — у `progress.md` і в документацію (T11).
 
-**Перевірка:** три mock-проєкти зелені для всіх `SCROLL_SPECS`.
+**Перевірка:** `playwright test --list` показує **всі** сім файлів `SCROLL_SPECS` у `mock`,
+`mock-firefox` і `mock-webkit`; три mock-проєкти зелені.
 
 ## T10 · `e2e-visual`
 
-- [ ] `pnpm --filter frontend test:visual` (`playwright.visual.config.ts`).
+- [ ] `pnpm --filter frontend test:visual` (`playwright.visual.config.ts`) на тій самій машині,
+      що знімала еталони в T0.
 - [ ] Різниця, що пояснюється зміною (смуга прокрутки через `scrollbar-gutter`, шапка, друк),
       — оновити бази; кожну оновлену базу з причиною — у `progress.md`. Непояснена різниця —
       дефект, виправити.
