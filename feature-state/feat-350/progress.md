@@ -5,14 +5,15 @@ Plan: `docs/plan/window-scroll-plan.md`; task list: `docs/plan/window-scroll-tas
 
 ## Current state
 
-T0, T1, T2 done (three-engine e2e projects; `findHashTarget`). Next: T3 (`scroll-restore.ts`).
+T0–T3 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`, not wired yet). Next:
+T4 (CSS switch to the window).
 
 | Task | Status |
 | ---- | ------ |
 | T0   | done   |
 | T1   | done   |
 | T2   | done   |
-| T3   | —      |
+| T3   | done   |
 | T4   | —      |
 | T5   | —      |
 | T6   | —      |
@@ -85,6 +86,56 @@ T0, T1, T2 done (three-engine e2e projects; `findHashTarget`). Next: T3 (`scroll
     - `pnpm --filter frontend typecheck` clean; eslint and prettier clean on changed files.
     - e2e `mock`: `page-scroll.spec.ts` 16 passed (incl. `/account#sessions`);
       `account-layout.spec.ts` 7 passed (section links, `UserAccount.vue` changed).
+- T3 (`src/router/scroll-restore.ts`, Р4/Р5; not wired anywhere until T5).
+  `createScrollRestore({ win, doc, watchContent, scrollRange?, waitMs? })` →
+  `{ behavior, cancel, listenUserIntent }`; `behavior` is assignable to `RouterScrollBehavior`
+  (checked in the spec) and returns a position, `false`, or a promise while it waits. Also
+  exported: `watchContentOf(app, callback)`, `SCROLL_RESTORE_WAIT_MS` (3000).
+    - Rules in Р4 order: `ownScroll` → `false`; `savedPosition` → wait for the position; same path
+      and hash → `false`; hash → wait for the element (`top` in the document minus its
+      `scroll-margin-top`); else `{ top: 0 }`. Rule 3 skips the first navigation (`from` is
+      `START_LOCATION`, whose path is `/` too), otherwise a first load of `/` would get `false`.
+    - Deviations from the task text, on purpose: (1) the generation counter of `main-scroll.ts` is
+      replaced by one pending-wait handle: `cancel()` (and the next `behavior` call) settles the
+      old promise with `false` and removes its watcher and timer, same semantics, nothing to
+      compare later. (2) `watchContentOf` calls back on every signal (mutation or resize of
+      `#app` and its child roots) and does **not** compare a range itself: the position wait
+      compares the document range (`scrollHeight - innerHeight`, injectable `scrollRange()`) with
+      the saved `top` (+1 px for a fractional position) on each signal, and the fragment wait
+      looks for its element on each signal, since an element can replace a skeleton of the same
+      height without changing the range.
+    - `pointerdown` counts as the scrollbar when `clientX >= documentElement.clientWidth` or
+      `clientY >= documentElement.clientHeight`, whatever the target. wheel/touchstart count
+      anywhere in the document (no longer only inside `.app-main`).
+    - Red first: the spec failed on the missing module; then 35/35 green. Mutation check (14
+      mutations of the module: each rule, the START guard, the 1 px fit, the clamp at the limit,
+      scroll-margin, cancel in `behavior`, unwatch, clearTimeout, field keys, scrollbar x,
+      touchstart, ResizeObserver on `#app`, MutationObserver disconnect, ownScroll): every one
+      turned at least one test red.
+    - Ported from `src/utils/__tests__/main-scroll.spec.ts` (`it(` → scroll-restore.spec.ts):
+      "a new page starts at the top" → "a new page starts at the top"; "Back brings the position
+      of that entry back" → "a page tall enough gets the position at once"; "waits for a page
+      that loads its data…" → "a page that loads its data gets the position once the content has
+      grown"; "stops waiting after the limit, and when another navigation comes" → "after the
+      limit the position is the furthest…" + "cancel() … ends the old wait with false" + "a newer
+      scrollBehavior call ends the older wait too"; "a restored position wins over the fragment"
+      → "Back wins over the fragment"; "the user scrolling stops the wait for the position" →
+      the `listenUserIntent` describe; "waits for the content to grow without polling…" and "a
+      position reached stops watching the content" → the timer/watcher counts in those tests and
+      the "with the restore" describe (real `watchContentOf`, ResizeObserver and
+      MutationObserver disconnected after success, limit and cancel); "a newer navigation or the
+      user scrolling cancels the wait for a fragment" (`:242`) → same name; `listenUserScroll` ×3
+      → `listenUserIntent` describe (wheel/touch, keys incl. textarea and contenteditable,
+      pointerdown on the window scrollbar); `watchContentOf` ×4 → `watchContentOf` describe (+
+      `#app` itself observed). Not ported here: "an entry with no saved position (a reload)…"
+      (reload is the router's `history.state.scroll`, T5/Р4 check), "no container yet…" (no
+      container any more), `backForwardTracker` ×3 (→ T5 `scroll-integration.spec.ts`: Back
+      redirected, Back cancelling a pending push). T5 completes the full table.
+    - `pnpm --filter frontend test -- scroll-restore`: 1 file, 35 passed.
+    - `pnpm --filter frontend test`: 134 files, 1926 passed (1891 + 35).
+    - `pnpm --filter frontend typecheck` clean; eslint on `src/router/` clean (one
+      `no-deprecated` disable for `scrollBehavior` in the spec's real-router test, reason
+      given); prettier clean.
 - `e2e/mock/notifications.spec.ts:176` uses the same single `mouse.wheel(0, 5000)`; it is
   chromium-only (`mock`), so it is left as is.
 
