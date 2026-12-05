@@ -5,9 +5,10 @@ Plan: `docs/plan/window-scroll-plan.md`; task list: `docs/plan/window-scroll-tas
 
 ## Current state
 
-T0–T4 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`, not wired yet; CSS
-switched to the window). Next: T5 (router wiring, anchor offset, delete `main-scroll.ts`, e2e on the
-window). Until T5 the scroll e2e specs listed under T4 are red, by design.
+T0–T5 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`; CSS switched to the
+window; the router wired to `scroll-restore.ts`, `main-scroll.ts` deleted, the scroll e2e on the
+window and green in three engines). Next: T6 (pinned elements, MFA jump to `#security`); T7 and T8
+are independent of T6.
 
 | Task | Status |
 | ---- | ------ |
@@ -16,7 +17,7 @@ window). Until T5 the scroll e2e specs listed under T4 are red, by design.
 | T2   | done   |
 | T3   | done   |
 | T4   | done   |
-| T5   | —      |
+| T5   | done   |
 | T6   | —      |
 | T7   | —      |
 | T8   | —      |
@@ -194,6 +195,127 @@ window). Until T5 the scroll e2e specs listed under T4 are red, by design.
       `check-cold-start` `/login` 133.4 KB of 133.8 KB.
 - `e2e/mock/notifications.spec.ts:176` uses the same single `mouse.wheel(0, 5000)`; it is
   chromium-only (`mock`), so it is left as is.
+- T5 (router wiring, anchor offset, integration regressions, `main-scroll.ts` removed, e2e on the
+  window; Р4, Р5). Files: `src/router/index.ts`, `src/router/scroll-restore.ts`, `src/App.vue`,
+  `src/router/__tests__/{scroll-integration,scroll-restore}.spec.ts`, deleted
+  `src/utils/main-scroll.ts` and `src/utils/__tests__/main-scroll.spec.ts`, new
+  `e2e/mock/scroll-helpers.ts`, `e2e/mock/{page-scroll,app-header,account-layout,notifications,admin-tables}.spec.ts`.
+    - Router: `createRouter({ history, routes, scrollBehavior: restore.behavior })` (one
+      `no-deprecated` disable with the reason); `router.beforeEach(() => restore.cancel())` is the
+      first global guard, before `redirectWithoutUrlToken` and the auth guard (which awaits
+      `waitForApp()`); `restore.listenUserIntent()` once at creation; `watchContent` resolves
+      `#app` lazily (`getElementById('app')` on each wait) and watches it with `watchContentOf`.
+    - **Deviation from the task list (anchor offset), on purpose.** The checkbox asks for
+      `.app-main [id] { scroll-margin-top: calc(var(--app-header-offset) + var(--space-4)) }`.
+      With it the mandatory e2e "`/account#sessions` … its top not under the header" was red in
+      `mock` and `mock-webkit` (section at y = −5 instead of 68): the router lands the section at
+      68 px, then the section above (`SignInSecurity`) shrinks by 73 px when its data loads, and
+      scroll anchoring does not hold the position. Cause, measured: the window's scrollport
+      includes the strip under the sticky header, so anchor selection picks a node in the tail of
+      the section above (hidden under the header), the very part that shrinks. With
+      `html { scroll-padding-top: 52px }` anchoring counts the window from below the header and
+      holds the section at 68 (Chromium and WebKit, measured with a throwaway spec; the
+      section-at-16 variant confirmed anchoring works once the section above is out of the
+      scrollport). So: `html { scroll-padding-top: var(--header-height) }`,
+      `html:has(.app-container--no-header) { scroll-padding-top: 0px }` (`/`, `/login`; an engine
+      without `:has()` keeps the padding there, where nothing has an anchor), and
+      `.app-main [id] { scroll-margin-top: var(--space-4) }` (unchanged from before T4). The
+      router's jump (`fragment()` in `scroll-restore.ts`) subtracts the document's
+      `scroll-padding-top` plus the element's `scroll-margin-top`, exactly what `scrollIntoView`
+      uses, so the offset is the same for the router, a repeated click and any page's
+      `scrollIntoView` (it was not: before, a page's own `scrollIntoView` ignored the header).
+      Red first: new unit test "the scroll-padding-top of the document (the header) is taken off
+      too" failed (384 ≠ 332), then green. Plan Р5 ("одне CSS-джерело відступу") and the docs (T11)
+      must describe padding (header) + margin (space-4); T6 pinned elements are unaffected
+      (`top: calc(var(--app-header-offset) + var(--space-4))`).
+    - Integration regressions first (`src/router/__tests__/scroll-integration.spec.ts`, real
+      `createRouter` + `createWebHistory` mounted with a `RouterView` in jsdom, `scrollBehavior` =
+      the scroll-restore adapter, `cancel()` the first global guard, `listenUserIntent()`,
+      `watchContentOf` on a real `#app`; `history.scrollRestoration` defined as writable `'manual'`
+      before `createRouter`, `scrollY`/`pageYOffset` driven by the test, `window.scrollTo` stubbed to
+      move them; all removed in `afterEach`; Back/Forward await `popstate`). 6 tests, green:
+      query entries 400/900 Back/Forward; Back redirected by a guard → no `savedPosition`, `{ top: 0
+}`, no call for the blocked `/c`; Back while a push is held in an async guard → `/a` gets
+      its saved 400, `/c` never scrolls; guard bound: a push held in a global `beforeEach` ends the
+      old wait (`false`, nothing scrolls when the content grows), a push held in a component's
+      `beforeRouteLeave` does **not** (the old wait still scrolls to 900 when the content grows —
+      the documented Р4 bound); a wheel before the data → `false`, the position is not applied
+      after the content grows. Mutation check: without the cancelling guard, without
+      `listenUserIntent`, or with rules 2 and 3 swapped in `scroll-restore.ts`, exactly the
+      matching test goes red.
+    - Old `src/utils/__tests__/main-scroll.spec.ts` → new (every `it(`, 21):
+
+| Old `it(` (main-scroll.spec.ts)                                                                     | New test                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| main scroll › a new page starts at the top                                                          | scroll-restore › "a new page starts at the top"                                                                                                                                                                                                    |
+| main scroll › Back brings the position of that entry back                                           | scroll-restore › "a page tall enough gets the position at once"; integration › "Back and Forward between query entries…"                                                                                                                           |
+| main scroll › waits for a page that loads its data before the position fits                         | scroll-restore › "a page that loads its data gets the position once the content has grown"                                                                                                                                                         |
+| main scroll › stops waiting after the limit, and when another navigation comes                      | scroll-restore › "after the limit the position is the furthest…", "cancel() … ends the old wait with false", "a newer scrollBehavior call ends the older wait too"; integration › "a navigation standing in a global beforeEach ends the old wait" |
+| main scroll › an entry with no saved position (a reload) starts at the top and goes to the fragment | scroll-restore › "a new path with a fragment goes to it" (no `savedPosition` + hash → the fragment). Reload itself: the router's `history.state.scroll` on the first navigation (rule 2), checked as an e2e in T9 (Р4)                             |
+| main scroll › a restored position wins over the fragment                                            | scroll-restore › "Back wins over the fragment"                                                                                                                                                                                                     |
+| main scroll › no container yet (the app is still loading): nothing breaks                           | No container any more (the window); `index.ts` resolves `#app` lazily and returns a no-op watcher without it                                                                                                                                       |
+| main scroll › the user scrolling stops the wait for the position                                    | scroll-restore › `listenUserIntent` describe; integration › "the user scrolling before the data has loaded…"                                                                                                                                       |
+| main scroll › waits for the content to grow without polling, and stops watching at the limit        | scroll-restore › timer/watcher counts in "after the limit…" and `watchContentOf` › "with the restore" › "the limit leaves nothing"                                                                                                                 |
+| main scroll › a position reached stops watching the content                                         | scroll-restore › `watchContentOf` › "with the restore" › "content growth brings the position before the limit; then nothing is left"                                                                                                               |
+| main scroll › a newer navigation or the user scrolling cancels the wait for a fragment              | scroll-restore › same name                                                                                                                                                                                                                         |
+| listenUserScroll › a wheel or a touch inside the scroll container is the user scrolling             | scroll-restore › "a wheel or a touch anywhere in the document"                                                                                                                                                                                     |
+| listenUserScroll › a pointerdown on the scrollbar is the user scrolling, one on the content is not  | scroll-restore › "a pointerdown on the window scrollbar; not one on the page"                                                                                                                                                                      |
+| listenUserScroll › a scroll key is the user scrolling, other keys and keys in a field are not       | scroll-restore › "a scroll key outside a field; not other keys, not keys in a field"                                                                                                                                                               |
+| watchContentOf › sees a v-if root appear with its content                                           | scroll-restore › `watchContentOf` › same name                                                                                                                                                                                                      |
+| watchContentOf › watches the size of a root that replaced the first one                             | scroll-restore › `watchContentOf` › same name                                                                                                                                                                                                      |
+| watchContentOf › sees content added deep inside a root of fixed height                              | scroll-restore › `watchContentOf` › same name                                                                                                                                                                                                      |
+| watchContentOf › stops watching when stopped                                                        | scroll-restore › `watchContentOf` › same name                                                                                                                                                                                                      |
+| backForwardTracker › Back is the navigation that restores; a push is not                            | integration › "Back and Forward between query entries…" (a push gets `saved: null`, Back gets 400)                                                                                                                                                 |
+| backForwardTracker › a Back redirected by a guard lands without a restore                           | integration › "a Back redirected by a guard gets no saved position: the page opens at the top"                                                                                                                                                     |
+| backForwardTracker › a Back that cancels a pending push still restores                              | integration › "a Back that cancels a push still in its guard gets its own saved position"                                                                                                                                                          |
+
+    - e2e: `e2e/mock/scroll-helpers.ts` (`scrollY`, `scrollTo` (instant), `wheel`, plus
+      `windowOverflows` and `hasScrollAnchoring`; string expressions, the e2e tsconfig has no DOM
+      lib). `main(page)` scroll uses replaced in page-scroll, app-header (Back restores — `scrollY`;
+      the `main(page)` visibility check on `/`, `/login` kept: it is not about scrolling),
+      account-layout (`fitsWidth` now on the document; "current section again" scrolls the window to
+      0), notifications.spec (phone history: document overflows, `wheel`, `scrollY > 0`).
+      page-scroll: `/account` last section — `scrollTo(100000)`, `scrollY > 0`, header `y === 0`;
+      `/account#sessions` — `scrollY > 0`, section below the header; `/support` — the chat
+      overflows, the document does not, a wheel over the chat moves the chat (in `toPass`), then
+      `scrollY === 0`, also after `scrollTo(100000)`, the input still in the viewport; `/terms` — the
+      document does not overflow. admin-tables (column headers): `scrollY === 0` after scrolling the
+      table.
+    - Notifications Back, split (Р5): coordinate — "Back from a notification restores the position
+      within the first page" (no new rows), `scrollY` ±10 px, all engines; the visible row — the
+      three "Back below the first page…" tests (new rows inserted above) measure
+      `notification-68`'s distance from the top of the window ±10 px and `test.skip` when
+      `CSS.supports('overflow-anchor', 'auto')` is false in the page (reason names Р5). Result:
+      **anchoring is supported and the row tests run and pass in all three engines** (`mock`,
+      `mock-webkit` Playwright 1.64 WebKit, `mock-firefox`): 0 skipped anywhere.
+    - Runs (load average 30–62 on this machine during the runs, other sessions):
+        - `pnpm --filter frontend test`: 134 files, **1912 passed** (1926 − 21 removed
+          main-scroll + 6 integration + 1 scroll-padding).
+        - `pnpm exec vitest run src/router`: 2 files, 42 passed.
+        - `pnpm --filter frontend typecheck`: clean. eslint on `src/router`, `src/App.vue`,
+          `e2e/mock`: 0 errors, 3 warnings (pre-existing: page-scroll `/login` conditional ×2,
+          notifications `waitForTimeout`). Prettier clean.
+        - SCROLL_SPECS (existing files: page-scroll, app-header, account-layout, admin-tables,
+          admin-staff-mfa), `mock` + `mock-webkit` local, 5 workers: 117 passed, 1 failed
+          (`mock-webkit` admin-tables "statuses are badges…", element not found — data under
+          load); that file alone in `mock-webkit` `--repeat-each=3`: 15/15. Second full run: 117
+          passed, 1 failed (`mock-webkit` app-header "/admin/users (admin, 1280px): 56px").
+          `mock-webkit` `--repeat-each=3`, 5 workers: 174 passed, 3 failed, all "element not
+          found"/timeouts in non-scroll steps (header variants, admin density, "Unread only");
+          the same with `--workers=2` (load average 62): **177/177 passed**. Conclusion: WebKit
+          timeouts under load, not the scroll change; `mock` (chromium) 59/59 in every run,
+          including `/account#sessions` under the header.
+        - `mock-firefox` (Docker helper, all SCROLL_SPECS): **59 passed**, 0 skipped.
+        - `notifications.spec.ts` in `mock`: **8 passed**.
+        - `grep -rn "main-scroll\|createMainScroll\|backForwardTracker" packages/frontend/src`:
+          empty (comments in `scroll-restore.ts` and the specs reworded to "the former `.app-main`
+          scroll module").
+        - `make check` (alone, from the repo root): first run exit 2 on one backend test,
+          `upload-limits.transport.spec.ts` › "does not buffer 20 parallel 50 MiB uploads" (the
+          load-sensitive test of the baseline; load average 77), the file alone 7/7 green; second
+          run **exit 0**: backend 276 files / 4140, frontend 134 / 1912, landing 6 / 103,
+          api-playground 129, shared 140 pass / 0 fail; `check-cold-start` `/login` 133.3 KB of
+          133.8 KB.
 
 ## Evidence of Completion
 

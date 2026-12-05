@@ -12,8 +12,8 @@
 //   touch, a scroll key, the scrollbar) ends the wait with `false`. A `scroll` event does not:
 //   scroll anchoring, focus and a page's own scrollIntoView move the window too.
 //
-// Ported from `src/utils/main-scroll.ts` (feat-293, feat-306) without its position map and
-// Back/Forward tracker: the router passes `savedPosition` for a popstate only, and not to a Back
+// Ported from the former `.app-main` scroll module (feat-293, feat-306) without its position map
+// and Back/Forward tracker: the router passes `savedPosition` for a popstate only, and not to a Back
 // that a guard redirected.
 
 import { START_LOCATION, type RouteLocationNormalized } from 'vue-router'
@@ -30,14 +30,15 @@ type Route = Pick<RouteLocationNormalized, 'path' | 'hash' | 'meta'>
 export interface ScrollWindow {
     readonly scrollY: number
     readonly innerHeight: number
-    getComputedStyle: (element: Element) => { scrollMarginTop: string }
+    getComputedStyle: (element: Element) => { scrollMarginTop: string; scrollPaddingTop: string }
 }
 
 export interface ScrollDocument extends Pick<
     Document,
     'getElementById' | 'addEventListener' | 'removeEventListener'
 > {
-    readonly documentElement: Pick<HTMLElement, 'clientWidth' | 'clientHeight' | 'scrollHeight'>
+    readonly documentElement: Element &
+        Pick<HTMLElement, 'clientWidth' | 'clientHeight' | 'scrollHeight'>
 }
 
 export interface ScrollRestoreOptions {
@@ -74,7 +75,7 @@ export function createScrollRestore(options: ScrollRestoreOptions): ScrollRestor
         options.scrollRange ?? (() => doc.documentElement.scrollHeight - win.innerHeight)
 
     // The wait in progress, if any: ending it settles its promise. This replaces the generation
-    // counter of main-scroll.ts: a newer navigation ends the older wait instead of outliving it.
+    // counter of the former `.app-main` module: a newer navigation ends the older wait instead of outliving it.
     let pending: ((result: ScrollTarget) => void) | null = null
     const cancel = (): void => {
         pending?.(false)
@@ -105,14 +106,20 @@ export function createScrollRestore(options: ScrollRestoreOptions): ScrollRestor
         })
     }
 
-    // Р5: the router decoded the fragment once; the id is looked up as is. The offset is the
-    // element's scroll-margin-top, the same one its scrollIntoView uses.
+    // Р5: the router decoded the fragment once; the id is looked up as is. The offset is what its
+    // scrollIntoView uses too: the document's scroll-padding-top (the sticky header) plus the
+    // element's scroll-margin-top.
     const fragment = (id: string): ScrollTarget | null => {
         const element = findHashTarget(id, doc)
         if (element === null) return null
-        const margin = Number.parseFloat(win.getComputedStyle(element).scrollMarginTop)
+        const px = (value: string): number => {
+            const parsed = Number.parseFloat(value)
+            return Number.isFinite(parsed) ? parsed : 0
+        }
+        const margin = px(win.getComputedStyle(element).scrollMarginTop)
+        const padding = px(win.getComputedStyle(doc.documentElement).scrollPaddingTop)
         const top = element.getBoundingClientRect().top + win.scrollY
-        return { top: top - (Number.isFinite(margin) ? margin : 0) }
+        return { top: top - padding - margin }
     }
 
     return {

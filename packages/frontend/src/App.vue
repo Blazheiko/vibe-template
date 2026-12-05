@@ -273,7 +273,23 @@ const initializeApp = async () => {
     height: calc(100dvh - var(--app-header-offset));
 }
 
-/* An anchor (`/account#sessions`) is not pressed against the top edge of the area. */
+/* Р5: the sticky header is the scroll padding of the window, so an anchor (`/account#sessions`)
+   lands below it, not under it, and a page's own scrollIntoView does too. Scroll anchoring also
+   counts the window from below the padding: with the offset on the anchor alone (scroll-margin), it
+   picked its anchor in the tail of the section above, hidden under the header, and a section above
+   that shrank once its data loaded moved the anchor under the header. The router's jump
+   (scroll-restore.ts) reads both values, as scrollIntoView does. A page without the header
+   (`/`, `/login`) has no padding; an engine without `:has()` keeps it there, where nothing has an
+   anchor to scroll to. */
+html {
+    scroll-padding-top: var(--header-height);
+}
+
+html:has(.app-container--no-header) {
+    scroll-padding-top: 0px;
+}
+
+/* An anchor is not pressed against the header. */
 .app-main [id] {
     scroll-margin-top: var(--space-4);
 }

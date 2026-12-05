@@ -1,13 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { nextTick } from 'vue'
 import { redirectWithoutUrlToken } from '@/utils/one-time-url-token'
-import {
-    backForwardTracker,
-    createMainScroll,
-    listenUserScroll,
-    watchContentOf,
-} from '@/utils/main-scroll'
-import { scrollToHash } from '@/utils/scroll-to-hash'
+import { createScrollRestore, watchContentOf } from '@/router/scroll-restore'
 import type { RouteRecordRaw } from 'vue-router'
 import Login from '@/views/Login.vue'
 import { adminRedirect } from '@/views/admin/admin-pages'
@@ -171,49 +164,36 @@ const routes: RouteRecordRaw[] = [
     },
 ]
 
-// feat-293 (Р1): the page scrolls in `.app-main` (App.vue), not in the window. A new page starts at
-// the top, or at its fragment: feat-236 (Р7), `/account#sessions` from a notification opens the
-// page at that section. Back and Forward bring the position of that history entry back. The
-// router's scrollBehavior scrolls the window (and is deprecated), so it is not used.
-const mainScroll = createMainScroll({
-    container: () => document.querySelector<HTMLElement>('.app-main'),
-    key: () => {
-        const position: unknown = (window.history.state as { position?: unknown } | null)?.position
-        return typeof position === 'number' ? position : null
-    },
-    // feat-350 (Р5): vue-router decodes the fragment once; the id is `to.hash` without `#`.
-    scrollToHash: (hash, options) => scrollToHash(hash.slice(1), options),
-    // feat-306: the page inside `.app-main` growing (its data has loaded) is what the wait for a
-    // position waits for.
+// feat-350 (Р4): the page scrolls in the window. A new page starts at the top, or at its fragment
+// (feat-236 Р7: `/account#sessions` from a notification opens the page at that section, below the
+// sticky header through the anchor's scroll-margin-top, Р5); Back and Forward bring the position
+// of that history entry back, waiting for a page that loads its data (feat-306). scroll-restore.ts
+// decides and waits; `scrollBehavior` is only the adapter to it (deprecated in vue-router 5.4).
+const restore = createScrollRestore({
+    win: window,
+    doc: document,
+    // The page in `#app` growing (its data has loaded) is what a wait for a position waits for.
     watchContent: (callback) => {
-        const main = document.querySelector<HTMLElement>('.app-main')
-        return main === null ? () => undefined : watchContentOf(main, callback)
+        const app = document.getElementById('app')
+        return app === null ? () => undefined : watchContentOf(app, callback)
     },
 })
 
 const history = createWebHistory(import.meta.env.BASE_URL)
-const router = createRouter({ history, routes })
-// Back/Forward restores, unless a guard redirects it: the page it lands on opens at the top.
-const isBackOrForward = backForwardTracker(history, (to) => router.resolve(to))
-// The user scrolling while a position or a fragment is still waited for takes over.
-listenUserScroll(
-    document,
-    () => document.querySelector('.app-main'),
-    () => {
-        mainScroll.interrupt()
-    },
-)
-
-router.beforeEach(() => {
-    mainScroll.leave()
+const router = createRouter({
+    history,
+    routes,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- feat-350 Р4: a temporary adapter; the guarantees are tested in scroll-integration.spec.ts, not the API
+    scrollBehavior: restore.behavior,
 })
-router.afterEach((to, _from, failure) => {
-    const restore = isBackOrForward(to, failure)
-    if (failure !== undefined) return
-    // After the new page has rendered, as the router's own scrolling does.
-    void nextTick(() => {
-        mainScroll.arrive({ restore, hash: to.hash })
-    })
+// The user scrolling while a position or a fragment is still waited for takes over.
+restore.listenUserIntent()
+
+// The first global guard: a newer navigation ends the old wait before it waits for anything
+// (waitForApp below). A navigation blocked in a component's beforeRouteLeave, which runs earlier,
+// does not (the documented bound of Р4).
+router.beforeEach(() => {
+    restore.cancel()
 })
 
 // feat-205: the one-time token of a mailed link does not stay in the address. main.ts takes it

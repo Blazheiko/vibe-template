@@ -1,5 +1,6 @@
 import type { Locator, Page, Route } from '@playwright/test'
 
+import { scrollY } from './scroll-helpers.js'
 import { CSRF_TOKEN, expect, NO_PREFERENCES, test } from './support.js'
 
 // feat-295 (Р4, Р6, Р10, Р11): one header on every page but the sign-in page, its height the
@@ -15,8 +16,6 @@ const VIEWPORTS = [
 
 const header = (page: Page): Locator => page.getByTestId('app-header')
 const main = (page: Page): Locator => page.getByTestId('app-main')
-const scrollTopOf = (locator: Locator): Promise<number> =>
-    locator.evaluate((element) => element.scrollTop)
 
 /** The token as the page computes it, in px. */
 const headerToken = (page: Page): Promise<number> =>
@@ -229,7 +228,7 @@ test.describe('Back (Р6)', () => {
         await target.evaluate((element) => {
             element.scrollIntoView({ block: 'center' })
         })
-        const saved = await scrollTopOf(main(page))
+        const saved = await scrollY(page)
         expect(saved).toBeGreaterThan(100)
 
         await target.click()
@@ -237,7 +236,7 @@ test.describe('Back (Р6)', () => {
         await page.getByTestId('header-back').click()
         await page.waitForURL((url) => url.pathname === '/notifications')
         await expect
-            .poll(async () => Math.abs((await scrollTopOf(main(page))) - saved))
+            .poll(async () => Math.abs((await scrollY(page)) - saved))
             .toBeLessThanOrEqual(10)
     })
 })

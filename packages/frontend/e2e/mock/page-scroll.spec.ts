@@ -1,8 +1,17 @@
 import { expect, NO_PREFERENCES, test } from './support.js'
 import type { Locator, Page, Route } from '@playwright/test'
 
-// feat-293 (Р1): every page scrolls in `.app-main` under the header; the support chat and the
-// admin area scroll themselves. Back and Forward bring the position of `.app-main` back.
+import { hasScrollAnchoring, scrollTo, scrollY, wheel, windowOverflows } from './scroll-helpers.js'
+
+// feat-293, feat-350 (Р1): every page scrolls in the window under a sticky header; the support
+// chat and the admin area scroll themselves. Back and Forward bring the position of the window
+// back (Р4): the coordinate in every engine; the same row on screen after rows were inserted above
+// it only where the engine has scroll anchoring (Р5).
+
+/** Р5: the visible row is scroll anchoring's job, not the router's; recorded as a limitation. */
+const NO_ANCHORING =
+    'no scroll anchoring in this engine: the router guarantees the coordinate, not the row ' +
+    '(docs/plan/window-scroll-plan.md, Р5)'
 
 const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
 const withFont = (fontSize: number | null) => ({
@@ -16,9 +25,6 @@ const VIEWPORTS = [
 ]
 const FONTS = [16, 20]
 
-const main = (page: Page): Locator => page.getByTestId('app-main')
-const scrollTopOf = (locator: Locator): Promise<number> =>
-    locator.evaluate((element) => element.scrollTop)
 const overflows = (locator: Locator): Promise<boolean> =>
     locator.evaluate((element) => element.scrollHeight - element.clientHeight > 1)
 
@@ -64,10 +70,9 @@ test.describe('page scrolling', () => {
                 const last = page.getByTestId('notification-preferences')
                 await expect(last).toBeAttached()
 
-                await main(page).evaluate((element) => {
-                    element.scrollTop = element.scrollHeight
-                })
+                await scrollTo(page, 100_000)
                 await expect(last).toBeInViewport()
+                expect(await scrollY(page)).toBeGreaterThan(0)
                 const header = await page.locator('.app-header').boundingBox()
                 expect(header?.y).toBe(0)
             })
@@ -84,7 +89,7 @@ test.describe('page scrolling', () => {
 
         const section = page.locator('#sessions')
         await expect(section).toBeInViewport()
-        await expect.poll(() => scrollTopOf(main(page))).toBeGreaterThan(0)
+        await expect.poll(() => scrollY(page)).toBeGreaterThan(0)
         const header = await page.locator('.app-header').boundingBox()
         const box = await section.boundingBox()
         expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height)
@@ -113,8 +118,22 @@ test.describe('page scrolling', () => {
             expect(box).not.toBeNull()
             expect(box!.y).toBeGreaterThanOrEqual(0)
             expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
-            expect(await overflows(main(page))).toBe(false)
-            expect(await overflows(page.locator('.support-messages'))).toBe(true)
+            const chat = page.locator('.support-messages')
+            expect(await overflows(chat)).toBe(true)
+            expect(await windowOverflows(page)).toBe(false)
+
+            // Scrolling the chat moves the chat, not the window.
+            const scrollTopOf = () => chat.evaluate((element) => element.scrollTop)
+            const start = await scrollTopOf()
+            await chat.hover()
+            await expect(async () => {
+                await wheel(page, -600)
+                expect(await scrollTopOf()).toBeLessThan(start)
+            }).toPass()
+            expect(await scrollY(page)).toBe(0)
+            await scrollTo(page, 100_000)
+            expect(await scrollY(page)).toBe(0)
+            await expect(input).toBeInViewport()
         })
     }
 
@@ -122,11 +141,7 @@ test.describe('page scrolling', () => {
         await page.setViewportSize({ width: 1280, height: 800 })
         await page.goto('/terms')
         await expect(page.locator('.static-view')).toBeVisible()
-        const sizes = await main(page).evaluate((element) => ({
-            scroll: element.scrollHeight,
-            client: element.clientHeight,
-        }))
-        expect(sizes.scroll).toBe(sizes.client)
+        expect(await windowOverflows(page)).toBe(false)
     })
 
     for (const path of ['/', '/login']) {
@@ -204,30 +219,31 @@ test.describe('the notification history scrolls with the page', () => {
         })
     })
 
-    test('`.app-main` scrolls, "show more" is reachable and keeps the position', async ({
+    test('the window scrolls, "show more" is reachable and keeps the position', async ({
         page,
     }) => {
         await serve(page, { head: range(100, 81) })
         await page.goto('/notifications')
         await expect(page.getByTestId('notification-81')).toBeAttached()
-        expect(await overflows(main(page))).toBe(true)
+        expect(await windowOverflows(page)).toBe(true)
 
         await page.getByTestId('notifications-list').hover()
         const more = page.getByTestId('notifications-more')
         // Firefox moves a few hundred pixels per wheel event, however large the delta, and
         // scrolls smoothly: wheel until the button shows, as a person would.
         await expect(async () => {
-            await page.mouse.wheel(0, 5000)
+            await wheel(page, 5000)
             await expect(more).toBeInViewport({ timeout: 1000 })
         }).toPass()
-        const before = await scrollTopOf(main(page))
+        const before = await scrollY(page)
         expect(before).toBeGreaterThan(0)
 
         await more.click()
         await expect(page.getByTestId('notification-61')).toBeAttached()
-        expect(Math.abs((await scrollTopOf(main(page))) - before)).toBeLessThanOrEqual(10)
+        expect(Math.abs((await scrollY(page)) - before)).toBeLessThanOrEqual(10)
     })
 
+    // The coordinate, in every engine: no rows are inserted meanwhile.
     test('Back from a notification restores the position within the first page', async ({
         page,
     }) => {
@@ -239,7 +255,7 @@ test.describe('the notification history scrolls with the page', () => {
         await target.evaluate((element) => {
             element.scrollIntoView({ block: 'center' })
         })
-        const saved = await scrollTopOf(main(page))
+        const saved = await scrollY(page)
         expect(saved).toBeGreaterThan(100)
 
         await target.click()
@@ -248,7 +264,7 @@ test.describe('the notification history scrolls with the page', () => {
         await page.waitForURL((url) => url.pathname === '/notifications')
 
         await expect
-            .poll(async () => Math.abs((await scrollTopOf(main(page))) - saved))
+            .poll(async () => Math.abs((await scrollY(page)) - saved))
             .toBeLessThanOrEqual(10)
     })
 
@@ -258,13 +274,14 @@ test.describe('the notification history scrolls with the page', () => {
         const state = { head: range(100, 81) }
         await serve(page, state)
         await page.goto('/notifications')
+        // The same row on screen after rows were inserted above it (Р5).
+        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
+        test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')
         await target.scrollIntoViewIfNeeded()
-        const offset = async () => {
-            const [box, area] = await Promise.all([target.boundingBox(), main(page).boundingBox()])
-            return box!.y - area!.y
-        }
+        // The distance of the row from the top of the window.
+        const offset = async () => (await target.boundingBox())!.y
         const before = await offset()
 
         // Meanwhile a new notification arrives.
@@ -303,13 +320,14 @@ test.describe('the notification history scrolls with the page', () => {
             await json(route, { status: 'success', items, next, unreadCount: 3 })
         })
         await page.goto('/notifications')
+        // The same row on screen after rows were inserted above it (Р5).
+        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
+        test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')
         await target.scrollIntoViewIfNeeded()
-        const offset = async () => {
-            const [box, area] = await Promise.all([target.boundingBox(), main(page).boundingBox()])
-            return box!.y - area!.y
-        }
+        // The distance of the row from the top of the window.
+        const offset = async () => (await target.boundingBox())!.y
         const before = await offset()
 
         // Meanwhile 20 new notifications arrive: the first page is all new.
@@ -349,13 +367,14 @@ test.describe('the notification history scrolls with the page', () => {
             await json(route, { status: 'success', items, next, unreadCount: 3 })
         })
         await page.goto('/notifications')
+        // The same row on screen after rows were inserted above it (Р5).
+        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
+        test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')
         await target.scrollIntoViewIfNeeded()
-        const offset = async () => {
-            const [box, area] = await Promise.all([target.boundingBox(), main(page).boundingBox()])
-            return box!.y - area!.y
-        }
+        // The distance of the row from the top of the window.
+        const offset = async () => (await target.boundingBox())!.y
         const before = await offset()
 
         // 230..101 arrive; a read again fetches 230..111 and leaves 110..101 as a gap.

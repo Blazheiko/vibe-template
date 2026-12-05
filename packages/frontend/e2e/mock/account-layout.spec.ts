@@ -1,6 +1,8 @@
 import { expect, test } from './support.js'
 import type { Locator, Page } from '@playwright/test'
 
+import { scrollTo } from './scroll-helpers.js'
+
 // feat-298 (stories 56–57): from 1024px the page is two columns (section navigation |
 // sections); on a phone one column, no navigation. feat-334: inside a section the title and
 // description sit above the card on every width.
@@ -10,14 +12,16 @@ const LONG_USER_AGENT =
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) ' +
     'Chrome/158.0.0.0 Safari/537.36'
 
-const main = (page: Page): Locator => page.getByTestId('app-main')
 const box = async (locator: Locator) => {
     const value = await locator.boundingBox()
     expect(value).not.toBeNull()
     return value!
 }
-const fitsWidth = (locator: Locator): Promise<boolean> =>
-    locator.evaluate((element) => element.scrollWidth <= element.clientWidth)
+/** feat-350 (Р1): the window scrolls, so the page fits when the document does not overflow it. */
+const fitsWidth = (page: Page): Promise<boolean> =>
+    page.evaluate<boolean>(
+        'document.documentElement.scrollWidth <= document.documentElement.clientWidth',
+    )
 
 test.describe('/account layout', () => {
     test.use({ locale: 'en-GB' })
@@ -46,7 +50,7 @@ test.describe('/account layout', () => {
             expect(Math.abs(card.x - intro.x)).toBeLessThan(2)
             const navBox = await box(nav)
             expect(navBox.x + navBox.width).toBeLessThanOrEqual(card.x)
-            expect(await fitsWidth(main(page))).toBe(true)
+            expect(await fitsWidth(page)).toBe(true)
         })
     }
 
@@ -61,7 +65,7 @@ test.describe('/account layout', () => {
         const card = await box(section.locator('.account-section__card'))
         expect(card.y).toBeGreaterThanOrEqual(intro.y + intro.height)
         expect(Math.abs(card.x - intro.x)).toBeLessThan(2)
-        expect(await fitsWidth(main(page))).toBe(true)
+        expect(await fitsWidth(page)).toBe(true)
     })
 
     // feat-335: the user-agent line does not wrap; a long one stretched the sessions list past
@@ -102,7 +106,7 @@ test.describe('/account layout', () => {
                 const value = await box(card)
                 expect(value.x + value.width).toBeLessThanOrEqual(container.x + container.width)
             }
-            expect(await fitsWidth(main(page))).toBe(true)
+            expect(await fitsWidth(page)).toBe(true)
         })
     }
 
@@ -134,9 +138,7 @@ test.describe('/account layout', () => {
         await link.click()
         await expect(section).toBeInViewport()
 
-        await main(page).evaluate((element) => {
-            element.scrollTop = 0
-        })
+        await scrollTo(page, 0)
         await expect(section).not.toBeInViewport()
         await link.click()
         await expect(section).toBeInViewport()

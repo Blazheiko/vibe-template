@@ -17,8 +17,8 @@ import {
 
 // feat-350 (Р4, Р5): the window scrolls, and the router's scrollBehavior is a thin adapter to this
 // module. Window, document, the content watcher and the scroll range are injected, so nothing here
-// depends on the jsdom layout (jsdom lays nothing out). Ported from the `.app-main` suite
-// `src/utils/__tests__/main-scroll.spec.ts` (feat-293, feat-306).
+// depends on the jsdom layout (jsdom lays nothing out). Ported from the suite of the former
+// `.app-main` scroll module (feat-293, feat-306).
 
 const view = { render: () => null }
 const router = createRouter({
@@ -48,10 +48,14 @@ const signal = (): void => {
 }
 
 const margins = new Map<Element, string>()
+const paddings = new Map<Element, string>()
 const win = {
     scrollY: 0,
     innerHeight: 500,
-    getComputedStyle: (element: Element) => ({ scrollMarginTop: margins.get(element) ?? '0px' }),
+    getComputedStyle: (element: Element) => ({
+        scrollMarginTop: margins.get(element) ?? '0px',
+        scrollPaddingTop: paddings.get(element) ?? '0px',
+    }),
     // Never called: the router scrolls once with what `behavior` resolves to (no partial tries).
     scrollTo: vi.fn(),
 }
@@ -101,6 +105,7 @@ afterEach(() => {
     vi.clearAllMocks()
     watchers.clear()
     margins.clear()
+    paddings.clear()
 })
 
 describe('the rules, in the order of Р4', () => {
@@ -165,7 +170,7 @@ describe('the rules, in the order of Р4', () => {
         expect(restore.behavior(at('/q?page=2'), at('/q?page=1'), saved(900))).toEqual(saved(900))
     })
 
-    // From main-scroll.spec.ts: "a restored position wins over the fragment".
+    // From the `.app-main` suite: "a restored position wins over the fragment".
     it('Back wins over the fragment', () => {
         section('sessions', 2000)
         expect(make().behavior(at('/account#sessions'), at('/a'), saved(1200))).toEqual(saved(1200))
@@ -237,6 +242,15 @@ describe('a fragment: the wait for its element', () => {
         expect(make().behavior(at('/account#sessions'), at('/a'), null)).toEqual({ top: 320 })
     })
 
+    // T5 (Р5): the sticky header is the document's scroll-padding-top, so that scroll anchoring
+    // picks its anchor below the header, not in the tail of the section above hidden under it.
+    it('the scroll-padding-top of the document (the header) is taken off too', () => {
+        win.scrollY = 100
+        paddings.set(document.documentElement, '52px')
+        section('sessions', 300, '16px')
+        expect(make().behavior(at('/account#sessions'), at('/a'), null)).toEqual({ top: 332 })
+    })
+
     // T2 (Р5): the router decodes the fragment once; the id is looked up as it is.
     it('finds the id the router decoded, never decoding it again', () => {
         section('100%', 400)
@@ -304,7 +318,7 @@ describe('cancelling a wait', () => {
         expect(restore.behavior(at('/a'), at('/b'), saved(900))).toEqual(saved(900))
     })
 
-    // Port of main-scroll.spec.ts "a newer navigation or the user scrolling cancels the wait for a
+    // Port of the `.app-main` suite's "a newer navigation or the user scrolling cancels the wait for a
     // fragment": the wait for a fragment is cancelled like the wait for a position.
     it('a newer navigation or the user scrolling cancels the wait for a fragment', async () => {
         const restore = make()
