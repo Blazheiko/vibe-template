@@ -5,12 +5,12 @@ Plan: `docs/plan/window-scroll-plan.md`; task list: `docs/plan/window-scroll-tas
 
 ## Current state
 
-T0 done (registry, branch, baseline). Next: T1 (three-engine e2e projects).
+T0, T1 done (three-engine e2e projects). Next: T2 (`findHashTarget`).
 
 | Task | Status |
 | ---- | ------ |
 | T0   | done   |
-| T1   | —      |
+| T1   | done   |
 | T2   | —      |
 | T3   | —      |
 | T4   | —      |
@@ -57,7 +57,24 @@ T0 done (registry, branch, baseline). Next: T1 (three-engine e2e projects).
 
 ## Findings to keep (engines, reload, anchoring)
 
-—
+- T1, projects `mock-firefox` / `mock-webkit` (`SCROLL_SPECS` in `playwright.config.ts`, same
+  webServer, port 4174 and `dist-e2e-mock` as `mock`). `--list`: 59 tests each (page-scroll 16,
+  app-header 28, account-layout 7, admin-tables 5, admin-staff-mfa 3); `mock` unchanged, 253
+  tests in 38 files.
+- Existing scroll specs before any scroll change (still `.app-main`):
+    - `mock-webkit` (local): 59 passed, 0 failed.
+    - `mock-firefox` (Docker): 58 passed, 1 failed: page-scroll › "`.app-main` scrolls, "show
+      more" is reachable…": `toBeInViewport` of `notifications-more` after one
+      `mouse.wheel(0, 5000)`. **Engine, not `.app-main`:** Firefox moves `.app-main` only ~577 px
+      per wheel event whatever the delta, and scrolls smoothly (`scrollTop` 1161 → 1161 right
+      after the event, 1738 after 1.5 s; max 2241). Fix in the test: wheel inside
+      `expect(...).toPass()` until the button is in the viewport (no `skip`).
+    - After the fix: `mock-firefox` 59 passed (Docker); `mock` + `mock-webkit` 118 passed
+      (local).
+    - No failures caused by `.app-main` itself: the specs still assert `.app-main` scrolling;
+      they are switched to the window in T5.
+- `e2e/mock/notifications.spec.ts:176` uses the same single `mouse.wheel(0, 5000)`; it is
+  chromium-only (`mock`), so it is left as is.
 
 ## Evidence of Completion
 

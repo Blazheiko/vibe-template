@@ -213,9 +213,13 @@ test.describe('the notification history scrolls with the page', () => {
         expect(await overflows(main(page))).toBe(true)
 
         await page.getByTestId('notifications-list').hover()
-        await page.mouse.wheel(0, 5000)
         const more = page.getByTestId('notifications-more')
-        await expect(more).toBeInViewport()
+        // Firefox moves a few hundred pixels per wheel event, however large the delta, and
+        // scrolls smoothly: wheel until the button shows, as a person would.
+        await expect(async () => {
+            await page.mouse.wheel(0, 5000)
+            await expect(more).toBeInViewport({ timeout: 1000 })
+        }).toPass()
         const before = await scrollTopOf(main(page))
         expect(before).toBeGreaterThan(0)
 
