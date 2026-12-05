@@ -570,3 +570,27 @@ button:active {
 .dark-theme * {
     scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
+
+/* ═══════════════════════════════════════
+   Print (feat-350, Р7)
+   ═══════════════════════════════════════ */
+
+/* A long page prints to its end: it already scrolls in the window, so only the header and the
+   floating banners go. An ownScroll page (Р3) gets its window-high box lifted here; the areas inside
+   it are the page's own print rules (the admin area: AdminLayout.vue and assets/admin.css). The
+   doubled class outranks the rule of App.vue whatever the order of the stylesheets; `!important`
+   outranks the scoped rules of the components. */
+@media print {
+    .app-header,
+    .update-notification,
+    .chunk-load-notice,
+    .ai-disclosure-banner {
+        display: none !important;
+    }
+
+    .app-main.app-main--own-scroll {
+        display: block;
+        height: auto;
+        overflow: visible;
+    }
+}

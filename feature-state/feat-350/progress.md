@@ -5,11 +5,12 @@ Plan: `docs/plan/window-scroll-plan.md`; task list: `docs/plan/window-scroll-tas
 
 ## Current state
 
-T0–T7 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`; CSS switched to the
+T0–T8 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`; CSS switched to the
 window; the router wired to `scroll-restore.ts`, `main-scroll.ts` deleted, the scroll e2e on the
 window and green in three engines; the account navigation pinned under the header, the staff MFA
 refusal goes to `/account?reason=…#security`; modals teleported to `<body>` and locking the
-window). Next: T8 (print).
+window; print: the header and banners hidden, ownScroll and the admin area lifted for print).
+Next: T9 (new e2e scenarios).
 
 | Task | Status |
 | ---- | ------ |
@@ -21,7 +22,7 @@ window). Next: T8 (print).
 | T5   | done   |
 | T6   | done   |
 | T7   | done   |
-| T8   | —      |
+| T8   | done   |
 | T9   | —      |
 | T10  | —      |
 | T11  | —      |
@@ -434,6 +435,52 @@ calc(var(--app-header-offset) + var(--space-4))` (was `var(--space-4)`, i.e. und
         - `make check` (alone, from the repo root, load average ~30): **exit 0**; backend 276
           files / 4140, frontend 134 / 1919, landing 103, api-playground 129, shared 140 pass / 0
           fail; `check-cold-start` `/login` 133.4 KB of 133.8 KB.
+
+- T8 (print, Р7). Files: `src/styles.css` (`@media print`: `.app-header`, `.update-notification`,
+  `.chunk-load-notice`, `.ai-disclosure-banner` → `display: none !important` — `!important`
+  because the header and banners are scoped rules of their components;
+  `.app-main.app-main--own-scroll` → `display: block; height: auto; overflow: visible` — the
+  doubled class outranks the rule in `App.vue` whatever the stylesheet order),
+  `src/views/admin/AdminLayout.vue` (`@media print`: `.admin-shell`, `.admin-body`,
+  `.admin-content` → `height: auto; overflow: visible`; `.admin-sidebar` → `display: none`),
+  `src/assets/admin.css` (`@media print`: `.table-wrap` → `flex: none; height: auto; overflow:
+visible`), new `e2e/mock/print.spec.ts`, `playwright.config.ts` (`mock/print.spec.ts` in
+  `SCROLL_SPECS`).
+    - e2e (`page.emulateMedia({ media: 'print' })`, 1280×800): `/account` — `.app-header` hidden,
+      the AI disclosure banner visible on screen and hidden in print, no ancestor of `#notifications`
+      (the last section, `account-sections.ts`) — so none of `.app-main` either — has `overflow` ≠
+      `visible` while shorter than its content (`scrollHeight - clientHeight > 1`), `#notifications`
+      has a non-zero size and its bottom lies within `document.scrollingElement.scrollHeight`;
+      `/admin/users` (40 rows) — the same for the last row (`user-40`), header and `.admin-sidebar`
+      hidden. "Bounded height" is read as "clips its content" (`scrollHeight > clientHeight`).
+    - Red first (`mock` + `mock-webkit`): 4 failed (header visible). Mutation check (`mock`,
+      admin test): without the `.table-wrap` print rule → red (`div.table-wrap` clips); without the
+      `.app-main--own-scroll` print rule → red (`div.app-main app-main--own-scroll` clips). Not
+      caught, and correct: `overflow: visible` alone dropped from `.table-wrap` or from the admin
+      shell — with `height: auto` those boxes no longer clip anything; kept as belt and braces.
+    - Sticky column headers (`admin.css:42`) in print: harmless. In the Chromium PDF the column
+      header row repeats at the top of every page (y 16 pt) and the first row of the page starts
+      below it (y 43 pt): no overlap, no row lost between pages (page 1 ends with row 13, page 2
+      starts with 14, page 3 ends with 40).
+    - Instead of the manual "Друк у Chrome": PDFs from Playwright Chromium headless
+      (`page.pdf({ format: 'A4', printBackground: true })`, a throwaway spec in the scratchpad,
+      copied into `e2e/mock/` for the run and removed; nothing committed), text extracted with
+      `pdfjs-dist` 4.10.38 (installed in the scratchpad) — positions from `getTextContent()`.
+      `/account`: 3 pages; page 2 holds the last section "Notification settings … Choose where else
+      they reach you." (its matrix is empty with the mock API); page 3 has no text — the bottom
+      padding of the last card spills over at A4 width (document 2271 px at 1280 wide), not lost
+      content. `/admin/users`: 3 pages, all 40 rows, `user-40@example.test` on page 3; no header,
+      no sidebar text in either PDF.
+    - Runs (load average ~20–30):
+        - `print.spec.ts`, `mock` + `mock-webkit` (local, `--workers=2`): **4 passed**;
+          `mock-firefox` (Docker helper): **2 passed** (run before a type-only cast in the spec's
+          evaluate callback, no runtime change).
+        - `playwright test --list` for the three mock projects: `print.spec.ts` 2 tests in each of
+          `mock`, `mock-webkit`, `mock-firefox`.
+        - `pnpm --filter frontend test`: 134 files, **1919 passed** (no unit tests added).
+        - `pnpm --filter frontend typecheck`: exit 0. eslint on the changed TS/Vue files: exit 0.
+          `pnpm format:check`: clean.
+        - `make check` not run (T12); no TS outside the listed files touched.
 
 ## Evidence of Completion
 

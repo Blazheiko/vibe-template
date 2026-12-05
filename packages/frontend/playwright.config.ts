@@ -41,6 +41,7 @@ const SCROLL_SPECS = [
     'mock/admin-staff-mfa.spec.ts',
     'mock/modal-scroll-lock.spec.ts',
     'mock/query-scroll.spec.ts',
+    'mock/print.spec.ts',
 ]
 
 /** What the three mock projects share: the faked-API build on its own port. */
