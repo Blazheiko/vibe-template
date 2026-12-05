@@ -54,7 +54,7 @@ Path aliases бекенду в [`packages/backend/tsconfig.json`](https://github
 - `packages/frontend` і `packages/api-playground` мають власні `eslint.config.ts`. ESLint 10 бере для кожного файлу найближчий конфіг, тож їхні файли (і `.ts`, і `.vue`) кореневий конфіг не перевіряє — навіть під час кореневого `eslint .`;
 - frontend: `vueTsConfigs.strictTypeChecked` + `stylisticTypeChecked` для `.ts` і `.vue`; `configureVueProject({ rootDir })` прив'язує пошук `.vue` до пакета, щоб кореневий запуск бачив ті самі файли. Послаблено з поясненням у конфігу: `restrict-template-expressions` дозволяє числа, `prefer-nullish-coalescing` не чіпає рядки (`||` свідомо вважає `''` відсутнім значенням); у тестах вимкнено `no-empty-function` і `no-non-null-assertion`. Проєктні правила кореня (`explicit-function-return-type`, `strict-boolean-expressions` тощо) на frontend не поширюються;
 - api-playground — так само, як frontend; `prefer-nullish-coalescing` додатково не чіпає числа й булеві (`status || 200`, `includes() || …` — свідомий `||`). `testResult` у `TestForm.vue` лишається `any` з поясненням: він тримає дві різні форми результату;
-- кореневий `pnpm lint` запускає `eslint .` і потім `pnpm -r --if-present lint:check` у пакетах.
+- кореневий `pnpm lint` запускає лише `eslint .`: файли frontend, landing і api-playground він уже перевіряє з їхнім найближчим конфігом. Пакетний `lint:check` (`eslint .` у пакеті) лишається для окремого запуску, наприклад `pnpm --filter frontend lint:check`, і кореневим `lint` не викликається (feat-349).
 
 ::: info
 Повний профіль кореня (зі своїми проєктними правилами) діє для `packages/shared`, бекенду та кореневих файлів. Frontend і api-playground мають `strictTypeChecked` + `stylisticTypeChecked` без проєктних правил кореня.
