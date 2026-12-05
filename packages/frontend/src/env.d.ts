@@ -52,6 +52,8 @@ declare global {
         readonly VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE?: string
         /** feat-280: the e2e Sentry build only; see utils/e2e-mount-error.ts. */
         readonly VITE_E2E_SENTRY_MOUNT_ERROR?: string
+        /** feat-350: the mock e2e build only; adds the scroll fixture route (router/index.ts). */
+        readonly VITE_E2E_SCROLL_FIXTURE?: string
     }
 
     interface ImportMeta {

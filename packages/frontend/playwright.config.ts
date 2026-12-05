@@ -191,6 +191,8 @@ export default defineConfig({
                 VITE_AUTH_PHONE_ENABLED: 'true',
                 VITE_BASE_URL: MOCK_ORIGIN,
                 VITE_SENTRY_ENABLED: 'false',
+                // feat-350: the scroll fixture page `/__e2e/scroll` (e2e/mock/query-scroll.spec.ts).
+                VITE_E2E_SCROLL_FIXTURE: 'true',
             },
             reuseExistingServer: false,
             timeout: 180 * 1000,

@@ -1,7 +1,14 @@
 import { expect, NO_PREFERENCES, test } from './support.js'
 import type { Locator, Page, Route } from '@playwright/test'
 
-import { hasScrollAnchoring, scrollTo, scrollY, wheel, windowOverflows } from './scroll-helpers.js'
+import {
+    hasScrollAnchoring,
+    scrollTo,
+    scrollY,
+    settle,
+    wheel,
+    windowOverflows,
+} from './scroll-helpers.js'
 
 // feat-293, feat-350 (Р1): every page scrolls in the window under a sticky header; the support
 // chat and the admin area scroll themselves. Back and Forward bring the position of the window
@@ -18,6 +25,9 @@ const withFont = (fontSize: number | null) => ({
     ...USER,
     preferences: { ...NO_PREFERENCES, fontSize },
 })
+
+/** T9, measured: where `/account` scrolled to 800 is after `page.reload()`, per engine. */
+const AFTER_RELOAD = { chromium: 0, firefox: 0, webkit: 800 }
 
 const VIEWPORTS = [
     { width: 1280, height: 800 },
@@ -93,6 +103,29 @@ test.describe('page scrolling', () => {
         const header = await page.locator('.app-header').boundingBox()
         const box = await section.boundingBox()
         expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height)
+    })
+
+    // Р4 (T9): a reload brings the position back only where the engine keeps what vue-router
+    // writes into history.state on `pagehide` (WebKit); Chromium and Firefox in Playwright drop
+    // it, and the page starts at the top. Measured, not a guarantee of the template: recorded in
+    // feature-state/feat-350/progress.md and the scroll documentation.
+    test('/account after a reload: WebKit brings the position back, Chromium and Firefox start at the top', async ({
+        page,
+        api,
+        browserName,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 800 })
+        api.setSession(USER)
+        await page.goto('/account')
+        const last = page.getByTestId('notification-preferences')
+        await expect(last).toBeAttached()
+        await scrollTo(page, 800)
+        await expect.poll(() => scrollY(page)).toBe(800)
+
+        await page.reload()
+        await expect(last).toBeAttached()
+        await settle(page)
+        await expect.poll(() => scrollY(page)).toBe(AFTER_RELOAD[browserName])
     })
 
     for (const viewport of VIEWPORTS) {
@@ -266,6 +299,57 @@ test.describe('the notification history scrolls with the page', () => {
         await expect
             .poll(async () => Math.abs((await scrollY(page)) - saved))
             .toBeLessThanOrEqual(10)
+    })
+
+    // Р4: the user scrolling while Back still waits for the data takes over; the data coming
+    // later does not move the window to the saved position.
+    test('Back with the data late: scrolling by hand before it comes, the window stays', async ({
+        page,
+    }) => {
+        const state = { hold: false }
+        let release: () => void = () => undefined
+        const late = new Promise<void>((done) => {
+            release = done
+        })
+        await page.route('**/api/notifications?**', async (route) => {
+            if (state.hold) await late
+            await json(route, {
+                status: 'success',
+                items: range(100, 81),
+                next: null,
+                unreadCount: 3,
+            })
+        })
+        await page.goto('/notifications')
+        await expect(page.getByTestId('notification-81')).toBeAttached()
+        const target = page.getByTestId('notification-90')
+        await target.evaluate((element) => {
+            element.scrollIntoView({ block: 'center' })
+        })
+        const saved = await scrollY(page)
+        expect(saved).toBeGreaterThan(300)
+
+        await target.click()
+        await page.waitForURL((url) => url.pathname === '/account')
+        // A reload empties the list kept in memory, so Back has to wait for the data; the
+        // position of the entry is still in history.state.
+        await page.reload()
+        await expect(page.getByTestId('notification-preferences')).toBeAttached()
+        state.hold = true
+        await page.goBack()
+        await page.waitForURL((url) => url.pathname === '/notifications')
+        await expect(page.getByTestId('notifications-loading')).toBeAttached()
+
+        await page.mouse.move(187, 300)
+        await wheel(page, 100)
+        await settle(page)
+        const byHand = await scrollY(page)
+        release()
+        await expect(page.getByTestId('notification-81')).toBeAttached()
+        await settle(page)
+
+        expect(Math.abs((await scrollY(page)) - byHand)).toBeLessThanOrEqual(10)
+        expect(saved - (await scrollY(page))).toBeGreaterThan(200)
     })
 
     test('Back below the first page: the second page stays, a new one comes on top', async ({

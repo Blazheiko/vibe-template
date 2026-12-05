@@ -5,12 +5,13 @@ Plan: `docs/plan/window-scroll-plan.md`; task list: `docs/plan/window-scroll-tas
 
 ## Current state
 
-T0–T8 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`; CSS switched to the
+T0–T9 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`; CSS switched to the
 window; the router wired to `scroll-restore.ts`, `main-scroll.ts` deleted, the scroll e2e on the
 window and green in three engines; the account navigation pinned under the header, the staff MFA
 refusal goes to `/account?reason=…#security`; modals teleported to `<body>` and locking the
 window; print: the header and banners hidden, ownScroll and the admin area lifted for print).
-Next: T9 (new e2e scenarios).
+T9: the e2e scroll fixture `/__e2e/scroll` (mock build only) and `query-scroll.spec.ts`; Back with late data, reload and the window scrollbar measured per engine.
+Next: T10 (`e2e-visual`).
 
 | Task | Status |
 | ---- | ------ |
@@ -23,7 +24,7 @@ Next: T9 (new e2e scenarios).
 | T6   | done   |
 | T7   | done   |
 | T8   | done   |
-| T9   | —      |
+| T9   | done   |
 | T10  | —      |
 | T11  | —      |
 | T12  | —      |
@@ -481,6 +482,62 @@ visible`), new `e2e/mock/print.spec.ts`, `playwright.config.ts` (`mock/print.spe
         - `pnpm --filter frontend typecheck`: exit 0. eslint on the changed TS/Vue files: exit 0.
           `pnpm format:check`: clean.
         - `make check` not run (T12); no TS outside the listed files touched.
+- T9 (new e2e scenarios; Р4, Р5). Files: `src/views/e2e/ScrollFixtureView.vue` (new),
+  `src/router/index.ts`, `src/env.d.ts`, `playwright.config.ts`, `e2e/mock/query-scroll.spec.ts`
+  (new), `e2e/mock/page-scroll.spec.ts`, `e2e/mock/scroll-helpers.ts` (+ `settle`: two frames).
+    - Fixture: four blocks of 25 rows (48 px) with `#1abc` after the first block (below the first
+      screen), `#results` in the middle, `#filters` below it; the buttons (`push ?page=2`,
+      `replace ?page=3`, `push ?sort=date#results`, `push #filters`) sit in a `position: fixed`
+      bar, so a Playwright click never scrolls the window to the button. The route is spread into
+      `routes` under `import.meta.env.VITE_E2E_SCROLL_FIXTURE === 'true'` (lazy import), meta
+      `public: true` (no auth guard, no redirect to /login, public header, a normal non-ownScroll
+      page). The flag is in the env of the `mock` webServer (shared by `mock-firefox`,
+      `mock-webkit`) and in `ImportMetaEnv`. N in `?page=N` is fixed per button (2, 3).
+    - Normal build excludes it: `pnpm --filter frontend build`, then
+      `grep -rl "ScrollFixture\|__e2e/scroll\|Scroll fixture\|push-sort-date" packages/frontend/dist`
+      → nothing (exit 1); the mock build has `dist-e2e-mock/assets/ScrollFixtureView-*.js`.
+    - Red first: `query-scroll.spec.ts` in `mock` before the route: 5 failed. Mutation: rule 3 of
+      `scroll-restore.ts` comparing `fullPath` instead of `path` → 3 of 5 red (push ?page=2,
+      replace, query-only with the same hash); restored.
+    - "Back with the data late, scrolling by hand": `/notifications` → a row → `/account`,
+      `page.reload()` (empties the list kept in memory; the entry's position stays in
+      history.state), hold the notifications API, Back, wheel on the skeleton, release → the
+      window stays where the hand left it (±10) and away from the saved position. **Deviation:**
+      the task says just "Back with a delayed answer"; without the reload the store still holds
+      the list on Back, the page is tall at once and nothing waits. Mutation: `listenUserIntent()`
+      not called → red in `mock` and `mock-webkit` (window jumped to 1227).
+    - **Reload (`page.reload()` of `/account` scrolled to 800), per engine:** WebKit — restored to
+      800 (vue-router writes `scroll` into history.state on `pagehide`; WebKit keeps it, our wait
+      restores it after the data); Chromium and Firefox — `history.state.scroll` is `null` after
+      the reload (the `pagehide` replaceState is dropped), the page starts at 0. Scenario kept,
+      asserting the measured value per engine (`AFTER_RELOAD` in page-scroll.spec.ts). Docs (T11):
+      a reload restoring the position is not a guarantee; only WebKit did in Playwright.
+    - **Window scrollbar (`mouse.down` at the right edge during a pending wait), per engine:** in
+      all three Playwright engines (Chromium, WebKit locally; Firefox in the Linux image) the
+      window has no classic scrollbar: `documentElement.clientWidth === innerWidth` (1280) while
+      the document overflows (595 > 400). The `pointerdown` at x = 1276 hits page content (a DIV),
+      is not taken for the scrollbar, and does not cancel the wait (the window went to the saved
+      position, the same as without the press). Not testable in Playwright: no test kept, no skip.
+      The scrollbar branch stays covered by the unit test in `scroll-restore.spec.ts`. Docs (T11):
+      cancel by dragging the window scrollbar is unverified in e2e in every engine.
+    - Runs (machine loaded):
+        - `playwright test --list` (three mock projects, the eight SCROLL_SPECS files): 72 tests in
+          each of `mock`, `mock-firefox`, `mock-webkit` (page-scroll 18, app-header 28,
+          account-layout 7, admin-tables 5, admin-staff-mfa 4, modal-scroll-lock 3,
+          query-scroll 5, print 2); 144 in 8 files for `mock-firefox` + `mock-webkit`.
+        - All SCROLL_SPECS, `mock` + `mock-webkit` (local, `--workers=2`): **144 passed**.
+        - All SCROLL_SPECS, `mock-firefox` (Docker helper): **72 passed** (twice, before and
+          after a lint-only refactor of `settle`).
+        - page-scroll + query-scroll, `mock` + `mock-webkit` after that refactor: **46 passed**.
+        - `pnpm --filter frontend test`: 134 files, **1919 passed**.
+        - `pnpm --filter frontend typecheck`: exit 0. eslint on the changed files: 0 errors (2
+          pre-existing warnings in page-scroll.spec.ts). Prettier clean.
+        - `make check` (alone): first run exit 2 — only the known load-sensitive backend test
+          `upload-limits.transport.spec.ts` › "does not buffer 20 parallel 50 MiB uploads" (load
+          average ~30; the file alone 7/7 green, as in the baseline); second run **exit 0**:
+          `check-bundle-graph` 848 modules, no schema; `check-cold-start` `/login` 133.4 KB of
+          133.8 KB; backend 4140, frontend 1919, landing 103, api-playground 129, shared 168,
+          documentation 26, 140 pass / 0 fail.
 
 ## Evidence of Completion
 

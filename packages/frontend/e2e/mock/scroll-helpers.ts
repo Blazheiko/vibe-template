@@ -23,6 +23,13 @@ export const scrollTo = (page: Page, y: number): Promise<void> =>
  */
 export const wheel = (page: Page, dy: number): Promise<void> => page.mouse.wheel(0, dy)
 
+/** Two animation frames: time for the router's scroll behaviour to act on what just happened. */
+export const settle = async (page: Page): Promise<void> => {
+    await page.evaluate(
+        'new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))',
+    )
+}
+
 /** Whether the document is taller than the window, so that the window can scroll. */
 export const windowOverflows = (page: Page): Promise<boolean> =>
     page.evaluate<boolean>(

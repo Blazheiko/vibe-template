@@ -154,6 +154,18 @@ const routes: RouteRecordRaw[] = [
             },
         ],
     },
+    // feat-350 (T9): the e2e scroll fixture, only in the mock e2e build (playwright.config.ts).
+    // The condition is a build-time constant, so the normal build drops the route and its chunk.
+    ...(import.meta.env.VITE_E2E_SCROLL_FIXTURE === 'true'
+        ? [
+              {
+                  path: '/__e2e/scroll',
+                  name: 'E2eScrollFixture',
+                  component: () => import('@/views/e2e/ScrollFixtureView.vue'),
+                  meta: { public: true },
+              },
+          ]
+        : []),
     {
         // feat-284: an address no route has. Public, so App.vue does not send an anonymous
         // visitor from it to /login; the server still answers the SPA shell with 200.
