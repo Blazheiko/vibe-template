@@ -11,7 +11,9 @@ window and green in three engines; the account navigation pinned under the heade
 refusal goes to `/account?reason=…#security`; modals teleported to `<body>` and locking the
 window; print: the header and banners hidden, ownScroll and the admin area lifted for print).
 T9: the e2e scroll fixture `/__e2e/scroll` (mock build only) and `query-scroll.spec.ts`; Back with late data, reload and the window scrollbar measured per engine.
-Next: T10 (`e2e-visual`).
+T10: `e2e-visual` compared with the T0 baselines, 8 of 64 differ only because the full-page
+screenshot now captures the whole document; those baselines updated, 64 passed.
+Next: T11 (documentation and comments).
 
 | Task | Status |
 | ---- | ------ |
@@ -25,7 +27,7 @@ Next: T10 (`e2e-visual`).
 | T7   | done   |
 | T8   | done   |
 | T9   | done   |
-| T10  | —      |
+| T10  | done   |
 | T11  | —      |
 | T12  | —      |
 
@@ -482,6 +484,33 @@ visible`), new `e2e/mock/print.spec.ts`, `playwright.config.ts` (`mock/print.spe
         - `pnpm --filter frontend typecheck`: exit 0. eslint on the changed TS/Vue files: exit 0.
           `pnpm format:check`: clean.
         - `make check` not run (T12); no TS outside the listed files touched.
+- T10 (`e2e-visual`). No code change. `pnpm --filter frontend test:visual` on this machine
+  against the T0 baselines (9a197809; backed up to the session scratchpad before the run): 64
+  compared, **56 identical** (`maxDiffPixelRatio: 0`), **8 differ**. All 8 differ for one reason
+  and are explained by Р1: the screenshot is `fullPage: true`, and before the change the document
+  was one viewport high (`.app-main` scrolled inside it), so it captured 1280×800 / 390×844; now
+  the window scrolls and the full page is the whole document. Check per diff: the top
+  viewport-sized crop of the new image against the old baseline differs by at most 5/255 per
+  channel (anti-aliasing of text and rounded corners, which are no longer painted in the
+  `.app-main` scroller layer); 0 pixels differ at a 2 % fuzz. Below the first screen: the rest of
+  the page, as expected. The fixed AI disclosure banner sits at the original viewport position in a
+  Chromium full-page capture and covers that strip of the page; it was fixed (and covered the
+  bottom of `.app-main`) before the change too, so not a feat-350 defect.
+  The other 56 are pixel-identical: no layout shift from `scrollbar-gutter: stable` (headless
+  Chromium on macOS uses overlay scrollbars, so the gutter is 0 there), the header, the modals
+  (`menu`, `admin-kb-form`) and the short pages (Login, terms, notifications) unchanged.
+  Updated baselines (`--update-snapshots -g "(dashboard|account)$"`, 8 passed), each because the
+  full-page capture now includes the content below the first screen:
+    - `dashboard-light-desktop.png`: 1280×800 → 1280×829.
+    - `dashboard-dark-desktop.png`: 1280×800 → 1280×829.
+    - `dashboard-light-phone.png`: 390×844 → 390×1248.
+    - `dashboard-dark-phone.png`: 390×844 → 390×1248.
+    - `account-light-desktop.png`: 1280×800 → 1280×2401.
+    - `account-dark-desktop.png`: 1280×800 → 1280×2401.
+    - `account-light-phone.png`: 390×844 → 390×2762.
+    - `account-dark-phone.png`: 390×844 → 390×2762.
+    - Final run: `pnpm test:visual`: **64 passed** (1.1 min). `diff -rq` against the T0 backup:
+      exactly these 8 files changed. No defect found; no code fixed.
 - T9 (new e2e scenarios; Р4, Р5). Files: `src/views/e2e/ScrollFixtureView.vue` (new),
   `src/router/index.ts`, `src/env.d.ts`, `playwright.config.ts`, `e2e/mock/query-scroll.spec.ts`
   (new), `e2e/mock/page-scroll.spec.ts`, `e2e/mock/scroll-helpers.ts` (+ `settle`: two frames).
