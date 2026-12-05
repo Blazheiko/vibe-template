@@ -15,8 +15,10 @@ import type { Ref } from 'vue'
  * sets `overflow: hidden` on `<html>` and the last one to close gives back the inline value it
  * had. A dialog over a dialog, or one replacing another in the same tick (sign-in ->
  * registration), keeps the lock: unlocking waits a tick and is skipped if a dialog is open by
- * then. The components render their overlay in `<Teleport to="body">`, so no container of the
- * page is an ancestor that a wheel over the overlay could scroll.
+ * then. The components render their overlay in `<Teleport to="body">`: no container of the page
+ * (`.admin-content`) is its ancestor. A wheel over a fixed overlay did not scroll that container
+ * in Chromium, Firefox or WebKit even before the Teleport (e2e modal-scroll-lock); the Teleport
+ * keeps it so by construction and takes the overlay out of the page's stacking contexts.
  */
 export interface ModalDialogOptions {
     panel: Ref<HTMLElement | null>

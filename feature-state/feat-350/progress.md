@@ -13,7 +13,9 @@ window; print: the header and banners hidden, ownScroll and the admin area lifte
 T9: the e2e scroll fixture `/__e2e/scroll` (mock build only) and `query-scroll.spec.ts`; Back with late data, reload and the window scrollbar measured per engine.
 T10: `e2e-visual` compared with the T0 baselines, 8 of 64 differ only because the full-page
 screenshot now captures the whole document; those baselines updated, 64 passed.
-Next: T11 (documentation and comments).
+T11: the «Прокрутка» / «Scrolling» section of the frontend docs (both locales), comments, the UI
+README, plan notes.
+Next: T12 (final checks, evidence, `review`).
 
 | Task | Status |
 | ---- | ------ |
@@ -28,7 +30,7 @@ Next: T11 (documentation and comments).
 | T8   | done   |
 | T9   | done   |
 | T10  | done   |
-| T11  | —      |
+| T11  | done   |
 | T12  | —      |
 
 ## Environment
@@ -567,6 +569,36 @@ visible`), new `e2e/mock/print.spec.ts`, `playwright.config.ts` (`mock/print.spe
           `check-bundle-graph` 848 modules, no schema; `check-cold-start` `/login` 133.4 KB of
           133.8 KB; backend 4140, frontend 1919, landing 103, api-playground 129, shared 168,
           documentation 26, 140 pass / 0 fail.
+
+- T11 (docs and comments). Files: `documentation/{,en/}frontend/index.md` (the `.app-main` /
+  `main-scroll.ts` sentences of "Router and guard" replaced by a pointer; new `### Прокрутка` /
+  `### Scrolling` before "Lazy pages": the seven guarantees, the URL-change table in priority
+  order, the anchor lookup and cancel rules, the offset (scroll-padding-top of `html` + the
+  anchor's scroll-margin-top, and why), the Р3 `ownScroll` table, modals, page-author rules,
+  limits (cancel from the global `beforeEach` not `beforeRouteLeave`; coordinate not row; Safari
+  `safari14` target vs scroll anchoring; reload restored only in WebKit; scrollbar `pointerdown`
+  unit-tested only), `::: warning Не перевірено` / `Not verified` for physical mobile Safari,
+  `scrollBehavior` as a temporary adapter with `::: warning План` / `Plan` for
+  `ScrollRestoration`; the `composables/` row links the scroll lock), `src/env.d.ts` (`ownScroll`:
+  Р3 contract), comments in `App.vue` (`--app-header-offset` is no longer the anchor margin),
+  `router/index.ts` (padding + margin), `router/scroll-restore.ts` (no `.app-main` mention),
+  `UserAccount.vue` (`goToSection`), `NotificationsView.vue`, `SupportView.vue`,
+  `stores/notifications.ts`, `useModalDialog.ts` and `UiModal.vue` (the Р6 Teleport reason as
+  found in T7), `components/ui/README.md` (UiModal into `<body>`, the lock; UiReadingPage height),
+  `docs/plan/ui-polish-plan.md` Р1 (replaced by feat-350), `docs/plan/window-scroll-plan.md`
+  (dated «Уточнено під час реалізації» notes in Р2, Р3, Р4 reload/scrollbar, Р5 offset and
+  anchoring in WebKit, Р6). `UiReadingPage.vue` and `styles.css:344` already had window wording
+  (T4). Other docs pages: no `.app-main`, `?section=security` or modal statements left
+  (`backend/notifications.md` "scrolls to the section once it appears" is still true).
+    - `grep -rn "app-main" packages/frontend/src` outside tests: `App.vue` (markup, styles,
+      comments) and `styles.css:591` — the print rule `.app-main.app-main--own-scroll` (CSS, not a
+      comment about the scroll container; it must outrank the App.vue rule).
+    - Runs: `pnpm docs:build && pnpm docs:verify`: exit 0, "verify-dist: all checks passed" (both
+      anchors rendered); `pnpm format:check`: clean; eslint on the 10 changed TS/Vue files: exit 0;
+      `pnpm --filter frontend typecheck`: exit 0; `pnpm --filter frontend test`: 134 files, **1919
+      passed**.
+    - Out of scope, reported only: `KnowledgeBaseArticleForm` uses `--accent-primary` and
+      `--color-danger`, defined nowhere, without a fallback (pre-existing).
 
 ## Evidence of Completion
 

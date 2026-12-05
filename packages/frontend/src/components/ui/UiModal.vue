@@ -3,8 +3,8 @@
 // dialog and its keyboard (useModalDialog: focus trap, Escape, the stack of dialogs, the focus
 // returned on close). Mounted while it is shown, like the dialogs it replaces. feat-350 (Р6): the
 // overlay is teleported to <body>, so no container of the page (`.admin-content`) is its
-// ancestor and a wheel over it reaches only the document, which useModalDialog locks; it is
-// fixed and above the page (--z-modal).
+// ancestor or its stacking context; useModalDialog locks the scroll of the document. It is fixed
+// and above the page (--z-modal).
 import { ref, useId } from 'vue'
 import { useModalDialog } from '@/composables/useModalDialog'
 

@@ -62,7 +62,8 @@ export interface NotificationGap {
 /**
  * One row of the history list, in order: a notification, or the marker of a gap (feat-310: one
  * list with stable keys, so a row keeps its DOM node when a gap appears above it and the browser's
- * scroll anchoring keeps the position on Back).
+ * scroll anchoring of the window keeps that row in place on Back; feat-350, Р5: the router brings
+ * back only the coordinate).
  */
 export type NotificationRow =
     | { kind: 'item'; key: string; item: NotificationItem }

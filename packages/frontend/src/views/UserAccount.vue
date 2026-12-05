@@ -37,8 +37,9 @@ const staffMfaReason = computed(() => {
     return isStaffMfaReason(reason) ? reason : null
 })
 
-// feat-298: a section link goes through the router, which scrolls `.app-main` to the fragment
-// (router/index.ts, scroll-to-hash.ts) and keeps the address shareable (`/account#sessions`).
+// feat-298: a section link goes through the router, which scrolls the window to the fragment
+// (router/scroll-restore.ts, scroll-to-hash.ts) and keeps the address shareable
+// (`/account#sessions`).
 // The fragment already in the address: a push of it is a duplicated navigation that scrolls
 // nothing, so the section is scrolled to here.
 function goToSection(id: AccountSectionId): void {

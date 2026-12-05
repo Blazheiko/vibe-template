@@ -178,9 +178,10 @@ const routes: RouteRecordRaw[] = [
 
 // feat-350 (Р4): the page scrolls in the window. A new page starts at the top, or at its fragment
 // (feat-236 Р7: `/account#sessions` from a notification opens the page at that section, below the
-// sticky header through the anchor's scroll-margin-top, Р5); Back and Forward bring the position
-// of that history entry back, waiting for a page that loads its data (feat-306). scroll-restore.ts
-// decides and waits; `scrollBehavior` is only the adapter to it (deprecated in vue-router 5.4).
+// sticky header: the document's scroll-padding-top plus the anchor's scroll-margin-top, Р5);
+// Back and Forward bring the position of that history entry back, waiting for a page that loads
+// its data (feat-306). scroll-restore.ts decides and waits; `scrollBehavior` is only the adapter to
+// it (deprecated in vue-router 5.4).
 const restore = createScrollRestore({
     win: window,
     doc: document,

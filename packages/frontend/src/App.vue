@@ -244,8 +244,9 @@ const initializeApp = async () => {
 }
 
 /* feat-350 (Р1, Р2): no overflow here; a scroll container on an ancestor would break the sticky
-   header. --app-header-offset is the one source of the room under the header: the height of an
-   ownScroll page, the scroll margin of anchors, the top of pinned elements. */
+   header. --app-header-offset is the room under the header for the height of an ownScroll page
+   and the top of pinned elements; anchors land below the header through the scroll-padding-top
+   of html (below). */
 .app-container {
     --app-header-offset: var(--header-height);
     flex: 1;

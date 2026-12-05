@@ -12,9 +12,9 @@
 //   touch, a scroll key, the scrollbar) ends the wait with `false`. A `scroll` event does not:
 //   scroll anchoring, focus and a page's own scrollIntoView move the window too.
 //
-// Ported from the former `.app-main` scroll module (feat-293, feat-306) without its position map
-// and Back/Forward tracker: the router passes `savedPosition` for a popstate only, and not to a Back
-// that a guard redirected.
+// Ported from the former scroll module of the page container (feat-293, feat-306) without its
+// position map and Back/Forward tracker: the router passes `savedPosition` for a popstate only, and
+// not to a Back that a guard redirected.
 
 import { START_LOCATION, type RouteLocationNormalized } from 'vue-router'
 
@@ -75,7 +75,8 @@ export function createScrollRestore(options: ScrollRestoreOptions): ScrollRestor
         options.scrollRange ?? (() => doc.documentElement.scrollHeight - win.innerHeight)
 
     // The wait in progress, if any: ending it settles its promise. This replaces the generation
-    // counter of the former `.app-main` module: a newer navigation ends the older wait instead of outliving it.
+    // counter of the former container module: a newer navigation ends the older wait instead of
+    // outliving it.
     let pending: ((result: ScrollTarget) => void) | null = null
     const cancel = (): void => {
         pending?.(false)
