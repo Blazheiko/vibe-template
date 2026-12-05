@@ -1,8 +1,8 @@
 name: CI
 
-# Definition of Done checks for every PR: format, typecheck, lint, unit tests with
-# coverage, Playwright e2e on all projects, and the live e2e (the SPA against the real backend,
-# PostgreSQL and Redis). No paths filter, so the jobs can be required checks. Redis integration tests stay in redis-tests.yml: vitest.config.ts
+# Definition of Done checks for every PR: format, typecheck, lint, unit tests (with coverage
+# where it is measured), Playwright e2e on all projects, and the live e2e (the SPA against the
+# real backend, PostgreSQL and Redis). No paths filter, so the jobs can be required checks. Redis integration tests stay in redis-tests.yml: vitest.config.ts
 # excludes *.redis.test.ts from `pnpm test`.
 on:
     # PRs to dev run no CI (AGENTS.md, "Branches and CI"): checks run on the release PR to main.
@@ -35,15 +35,19 @@ jobs:
 
             - run: pnpm install --frozen-lockfile
 
-            # The same checks as a local `make check`: build shared (typecheck and the
-            # backend/frontend tests import it), verify the Makefile, format, typecheck, lint, test.
-            - run: make check
+            # A local `make check` is check-static + the unit tests. CI runs check-static here
+            # (build shared, verify the Makefile and compose, format, typecheck, lint, bundle graph,
+            # cold start, migration drift) and the unit tests once below: backend, frontend and
+            # shared with coverage, the other suites without (feat-349; before, make check ran them
+            # all and the coverage steps ran the three again).
+            - run: make check-static
               id: check
 
-            # One step per package (feat-344): a backend threshold failure must not skip the
-            # frontend run and its report. Each runs after a green make check; any failed
-            # threshold still fails the job.
+            # One step per package (feat-344): a failure in one suite must not skip the others and
+            # their reports. Each runs after a green check-static; any failed step still fails the
+            # job.
             - name: Coverage (backend)
+              if: ${{ !cancelled() && steps.check.outcome == 'success' }}
               run: pnpm --filter backend test:coverage
 
             - name: Coverage (frontend)
@@ -55,6 +59,12 @@ jobs:
             - name: Coverage (shared)
               if: ${{ !cancelled() && steps.check.outcome == 'success' }}
               run: pnpm --filter shared test:coverage
+
+            # The suites with no coverage step: landing, api-playground, documentation and
+            # scripts/*.test.mjs (`pnpm test` minus backend, frontend and shared).
+            - name: Tests (other packages)
+              if: ${{ !cancelled() && steps.check.outcome == 'success' }}
+              run: pnpm test:rest
 
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: always()

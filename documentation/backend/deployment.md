@@ -230,7 +230,7 @@ done
 
 У `.github/workflows` шість workflow:
 
-- [`ci.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/ci.yml) — на кожен PR і push у `main`: job `quality` (`make check` і coverage), `e2e` (Playwright) і `e2e-live` (SPA проти справжнього бекенду, PostgreSQL і Redis).
+- [`ci.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/ci.yml) — на кожен PR і push у `main`: job `quality` (`make check-static` і юніт-тести, backend, frontend і shared з coverage), `e2e` (Playwright) і `e2e-live` (SPA проти справжнього бекенду, PostgreSQL і Redis).
 - [`e2e-extra.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/e2e-extra.yml) — Playwright-набори на production-збірці, яку віддає бекенд: `test:e2e:security` (CSRF і service worker), `test:e2e:csp` (CSP у режимах enforce і report-only) і `test:e2e:stale-build` (деплой під відкритою вкладкою); на PR зі змінами фронтенду, `shared`, бекенду чи `scripts/`, щоночі і вручну. Не required check.
 - [`pg-tests.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/pg-tests.yml) — інтеграційні тести `*.pg.test.ts` проти PostgreSQL з pgvector (`pnpm --filter backend test:pg`), коли змінюється бекенд або `shared`.
 - [`redis-tests.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/redis-tests.yml) — інтеграційні тести `*.redis.test.ts` проти Redis (`pnpm --filter backend test:redis`), за тими самими шляхами.
