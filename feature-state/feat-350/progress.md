@@ -15,23 +15,25 @@ T10: `e2e-visual` compared with the T0 baselines, 8 of 64 differ only because th
 screenshot now captures the whole document; those baselines updated, 64 passed.
 T11: the «Прокрутка» / «Scrolling» section of the frontend docs (both locales), comments, the UI
 README, plan notes.
-Next: T12 (final checks, evidence, `review`).
+T12: checks done (see Evidence of Completion). **Open for the owner before `review`:** the Back
+drift on `/account` (finding below). Pending: physical iPhone (owner), the implementation PR
+and the `review` coordination PR.
 
-| Task | Status |
-| ---- | ------ |
-| T0   | done   |
-| T1   | done   |
-| T2   | done   |
-| T3   | done   |
-| T4   | done   |
-| T5   | done   |
-| T6   | done   |
-| T7   | done   |
-| T8   | done   |
-| T9   | done   |
-| T10  | done   |
-| T11  | done   |
-| T12  | —      |
+| Task | Status                                            |
+| ---- | ------------------------------------------------- |
+| T0   | done                                              |
+| T1   | done                                              |
+| T2   | done                                              |
+| T3   | done                                              |
+| T4   | done                                              |
+| T5   | done                                              |
+| T6   | done                                              |
+| T7   | done                                              |
+| T8   | done                                              |
+| T9   | done                                              |
+| T10  | done                                              |
+| T11  | done                                              |
+| T12  | checks done; pending: physical iPhone (owner), PR |
 
 ## Environment
 
@@ -602,4 +604,105 @@ visible`), new `e2e/mock/print.spec.ts`, `playwright.config.ts` (`mock/print.spe
 
 ## Evidence of Completion
 
-—
+T12, on `54ee40f0` (branch head before this evidence commit), 2026-12-05, this machine (Apple M1
+Pro, macOS 27.2.1, Playwright 1.64.1), load average 7–15 during the runs. Logs:
+`<scratchpad>/t12-*.log` (session scratchpad, not in the repo).
+
+- `make check` (alone, repo root): **exit 0 on the first run**, 3 min 27 s.
+  `check-bundle-graph` 848 modules; `check-cold-start` `/login` 133.4 KB of 133.8 KB; backend
+  276 files / **4140** passed, frontend 134 / **1919**, landing 6 / **103**, api-playground 12 /
+  **129**, shared **168** pass / 0 fail, documentation **26** / 0 fail, final suite **140** pass /
+  0 fail / 0 skipped. The load-sensitive `upload-limits.transport.spec.ts` did not fail this time.
+- `pnpm --filter frontend test:e2e`, every project, **431 executed, 431 passed, 0 skipped** at the
+  end (after the reruns below):
+
+    | Project       | Tests | Passed | Failed | Skipped | Where                                    |
+    | ------------- | ----- | ------ | ------ | ------- | ---------------------------------------- |
+    | chromium      | 3     | 3      | 0      | 0       | local, preview on 4173 (see below)       |
+    | firefox       | 3     | 3      | 0      | 0       | Docker helper (dev server in container)  |
+    | webkit        | 3     | 3      | 0      | 0       | local, preview on 4173                   |
+    | Mobile Safari | 3     | 3      | 0      | 0       | local, preview on 4173                   |
+    | mock          | 266   | 266    | 0      | 0       | local 265 + `install-app-firefox` Docker |
+    | mock-webkit   | 72    | 72     | 0      | 0       | local                                    |
+    | mock-firefox  | 72    | 72     | 0      | 0       | Docker helper                            |
+    | sentry        | 9     | 9      | 0      | 0       | local                                    |
+    - `mock` 253 → 266 (+13: modal-scroll-lock 3, query-scroll 5, print 2, page-scroll +2,
+      admin-staff-mfa +1); `mock-webkit` and `mock-firefox` are new (72 each, the eight
+      SCROLL_SPECS). The three `skip`-guarded anchoring tests ran in all three engines.
+    - Run 1, local, every project but Firefox, default workers: 1 min 44 s wall (Playwright
+      1.7 m), **348 passed, 8 failed**. 6 failures: `mobile-layout` ×2 in `chromium`, `webkit`,
+      `Mobile Safari` — **environment**: port 5173 is held by another project's Vite dev server
+      (`amamixbox-shop/packages/admin`), and `reuseExistingServer` sent these projects to that app
+      ("Page not found"); not killed (not ours). 1: `[mock] install-app-firefox` — the known local
+      Firefox launch failure. 1: `[mock-webkit] modal-scroll-lock` › `/admin/users` dialog — the
+      table had not rendered in 5 s (page snapshot: only the AI banner), the WebKit-under-load
+      timeout seen in T5; the file alone in `mock-webkit` `--repeat-each=3`: **9/9 passed**.
+    - Run 2, local, `--workers=2 --project=mock --project=mock-webkit --project=sentry`: 2 min 05
+      s wall, **346 passed, 1 failed** (only `install-app-firefox`, Firefox launch): mock 265,
+      mock-webkit 72, sentry 9.
+    - Docker helper `--project=firefox --project=mock-firefox`: **75 passed** (firefox 3,
+      mock-firefox 72), 1.1 m (1 min 31 s with the container); `--project=mock
+e2e/mock/install-app-firefox.spec.ts`: **1 passed**.
+    - `chromium`, `webkit`, `Mobile Safari` through the CI path because of the foreign server on
+      5173: `pnpm --filter frontend build` (exit 0), then `CI=1 playwright test --retries=0
+--workers=3` (preview of `dist/` on 4173): **9 passed** (18.6 s).
+    - Time against T0 (1 min 17 s wall for 274 tests, local, default workers): run 1 took 1 min
+      44 s for 356 tests (+27 s, +82 tests, two of the 6 foreign-server failures were 30 s
+      timeouts); the Firefox projects add ~1.1 m in Docker. Per test the time is about the same.
+
+- `pnpm --filter frontend test:visual`: **64 passed** (1.1 m), against the T10 baselines.
+- `pnpm docs:build && pnpm docs:verify`: exit 0, "verify-dist: all checks passed".
+- `grep -rn "main-scroll\|createMainScroll\|backForwardTracker" packages/frontend/src`: empty
+  (exit 1).
+- **Automated browser walk-through** (instead of a hand check; not a manual check): a throwaway
+  spec (`<scratchpad>/t12-walk/zz-walk*.ts`, copied into `e2e/mock/` for the run, removed, nothing
+  committed) against the mock build, project `mock`, Chromium and WebKit (`test.use({ browserName
+})`), 1280×800, **12 passed**. Screenshots and PDFs:
+  `/private/tmp/claude-501/-Users-aleksandrblazheiko-NodeJs-itvibe-template/e1b41cfc-ec53-4cb1-9b06-0c5c1bdc84cf/scratchpad/t12-walk/out/`
+  (`{chromium,webkit}-01…17-*.png`, `print-account.pdf`, `print-admin-users.pdf`). Seen:
+    - `/account`: the wheel scrolls the window (1200 / 600), header at y 0; the link "Active
+      sessions" puts the section at 72 / 73 px under the 56 px header, the navigation pinned at 72
+      and highlighting the section (screenshot 03); `/account#security` by URL lands "Sign-in
+      security" at 72 / 73 (06).
+    - `/notifications`: "show more" keeps the position (1530 → 1532 / 1529 → 1529); a row of the
+      second page → `/account` → Back: 3380 = saved 3380 (WebKit 3379 = 3379), the row at the same
+      377 px, the visited row grey (10).
+    - `/support` 1280 and 375: document = viewport (800 / 667), `scrollY` 0 after a wheel and
+      `scrollTo(100000)`, the input fully in view (11), the chat scrolls.
+    - `/admin/users`, user dialog over a table scrolled to 643 / 631: two wheels over the overlay,
+      then Escape — `.table-wrap`, `.admin-content` and the window unchanged (13, 14).
+    - Print (emulated `print` full-page screenshots in both engines; `page.pdf` A4 in Chromium):
+      `/account` — no header, every section through "Notification settings" (PDF 3 pages, the
+      last section on page 2, page 3 empty: the bottom padding, as in T8); `/admin/users` — no
+      header, no sidebar, rows 1…40 (PDF 3 pages, `user-40` on page 3).
+- **Finding, open for the owner (not fixed): Back to `/account` does not keep the coordinate.**
+  `/account` scrolled to 1000 → `/support` → Back: the router applies 1000 (history.state.scroll
+  1000), then the window ends at **927** in Chromium and WebKit; `/account#notifications` at the
+  bottom (1527) → `/support` → Back: ends at **1368** (−159) in both (screenshot
+  `webkit-05-account-back.png`: the navigation highlights "Notification settings", the view
+  stops at "Push notifications"). Measured (`<scratchpad>/t12-walk/zz-probe*.ts`): right after
+  Back the document range is 1686, not 1527 — the sections still loading their data are taller,
+  the wait for the position ends at once (the page is tall enough), then the sections above
+  shrink when their data comes (73 px is `SignInSecurity`, as in T5) and scroll anchoring keeps
+  the visible content, moving the window up. Guarantee 4 of the docs says Back brings back the
+  coordinate "for a page that loads its data after it mounts"; the limit "the coordinate, not
+  the row" does not cover a drift of the coordinate itself. `/notifications` (list in the store)
+  is not affected. A decision for the owner: accept and document, or a fix (for example, section
+  placeholders of the final height, or waiting for the data rather than for the height).
+- Walk-through artefact, not a defect: Playwright's `locator.click()` on the sticky header link
+  `/support` first scrolls the window (Chromium 1000 → 600, WebKit → 953), so vue-router saves
+  the moved position; the walk-through clicks by coordinates instead.
+- Out of scope, reported only: the `/admin/users` user dialog shows its title twice ("User
+  Details" at the panel's top edge and in its header): `AdminUserDetailModal.vue` passes an empty
+  `<template #header />`, so `UiModal`'s fallback `<h3>` renders; unchanged since before
+  feat-350 (`git diff 9a197809` of the file is empty), nothing hid it before the Teleport.
+- T9 findings (kept): reload restores the position only in WebKit (Chromium and Firefox 0);
+  cancelling by the window scrollbar is unit-tested only (overlay scrollbars in all three
+  Playwright engines); scroll anchoring present and the row tests run in all three engines.
+- T10: 64 `e2e-visual` baselines, 8 updated (dashboard and account full-page, light/dark,
+  desktop/phone), 56 identical.
+- **Pending: physical iPhone (owner)** — Safari: the address bar hides on `/account`; a tap on
+  the status bar goes to the top; `/support` with the on-screen keyboard; a modal on a scrolled
+  page; pull-to-refresh. Model and iOS version to be recorded here.
+- Pending: the implementation PR into `dev` and the coordination PR `feat-350` → `review` (not
+  opened in this session).
