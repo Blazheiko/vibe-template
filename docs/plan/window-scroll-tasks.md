@@ -33,7 +33,7 @@
 | T6  | Закріплені елементи, MFA-перехід на `#security`                                                  | Р5            | T5           |
 | T7  | Модальні вікна: `Teleport` і блокування за стеком                                                | Р6            | T5           |
 | T8  | Друк                                                                                             | Р7            | T4           |
-| T9  | Нові e2e: query-записи, сповіщення, reload, смуга прокрутки                                      | Р4, Р5        | T5, T6       |
+| T9  | Нові e2e: query-записи, `#1abc`, ручна прокрутка, reload, смуга прокрутки                        | Р4, Р5        | T5, T6, T7   |
 | T10 | `e2e-visual`                                                                                     | —             | T4–T8        |
 | T11 | Документація й коментарі                                                                         | усі           | T5–T9        |
 | T12 | Фінальні перевірки, evidence, `review`                                                           | —             | усі          |
@@ -198,7 +198,20 @@ T1, T2 і T4 незалежні між собою (T3 — після T2). Піс
 - [ ] **Інтеграційні регресії — умова видалення старого набору.** До видалення
       `main-scroll.spec.ts` у `src/router/__tests__/scroll-integration.spec.ts` (справжній
       `createRouter` + `createWebHistory`, jsdom, `scrollBehavior` з `scroll-restore.ts`,
-      `history.back()` / `forward()` з очікуванням `popstate`) мають бути зелені:
+      `history.back()` / `forward()` з очікуванням `popstate`) мають бути зелені.
+
+    **Підготовка jsdom** (інакше тест падає через середовище за правильної реалізації):
+    `window.history` у jsdom не має `scrollRestoration`, а vue-router зберігає координати
+    лише при `history.scrollRestoration === 'manual'` (`computeScrollPosition`) і сам ставить
+    `manual` тільки якщо властивість існує (`vue-router.js:1177`). Тому в `beforeEach` тесту:
+    - **до** `createRouter` визначити `history.scrollRestoration` як записувану властивість
+      зі значенням `'manual'` (`Object.defineProperty`, `configurable: true`);
+    - jsdom сам не змінює `scrollY` / `pageYOffset`: тест задає їх перед кожною навігацією
+      (`Object.defineProperty` на `window` або стаб `window.scrollTo`, що їх оновлює), щоб
+      записи мали 400 і 900;
+    - в `afterEach` прибрати обидва визначення.
+
+    Сценарії:
     - **query-записи:** `/q?page=1` (позиція 400) → `push /q?page=2` (позиція 900) → «Назад» —
       адаптер отримує `savedPosition.top === 400`; «Вперед» — `900`;
     - **«Назад» із редиректом:** guard перенаправляє popstate-навігацію → `savedPosition`
@@ -210,6 +223,7 @@ T1, T2 і T4 незалежні між собою (T3 — після T2). Піс
       задокументовану межу Р4);
     - **ручна прокрутка до появи даних:** `wheel` під час очікування → позиція не
       застосовується, коли вміст виріс.
+
 - [ ] Лише після цього: прибрати `createMainScroll`, `backForwardTracker`,
       `listenUserScroll`, `beforeEach` / `afterEach` прокрутки; видалити `main-scroll.ts` і
       `main-scroll.spec.ts`. Перед видаленням — звірити кожен `it(` старого набору з T3 або
@@ -220,6 +234,14 @@ T1, T2 і T4 незалежні між собою (T3 — після T2). Піс
       `notifications.spec.ts:172`. Зміст сценаріїв не змінювати.
 - [ ] `page-scroll.spec.ts`: `/support` — `window.scrollY === 0` після прокрутки чату;
       `/account` — шапка `boundingBox().y === 0` після прокрутки.
+- [ ] Сповіщення «Назад» (`page-scroll.spec.ts:227-378`) — розділити гарантії **тут**, а не в
+      T9, бо T5 вимагає зеленого `page-scroll.spec.ts` у трьох рушіях:
+    - координата, три рушії: без нових рядків `scrollY` після «Назад» = збережений ±10px;
+    - видимий рядок (`notification-N` і його відстань від верху вікна ±10px після вставки
+      нових рядків) — лише там, де рушій має scroll anchoring: перевірка
+      `CSS.supports('overflow-anchor', 'auto')` у сторінці, інакше `test.skip` **саме цих**
+      сценаріїв з посиланням на задокументоване обмеження. Результат по рушіях — у
+      `progress.md`.
 - [ ] `admin-tables.spec.ts` (сценарій заголовків колонок, який уже прокручує таблицю) —
       додати `window.scrollY === 0` після прокрутки.
 
@@ -322,16 +344,14 @@ mock-проєктах; `notifications.spec.ts` і auth-сценарії mock —
     - `?page=1`, прокрутити до 400 → `push ?page=2` → `scrollY` ≈ 400 → прокрутити до 900 →
       «Назад» → ≈ 400 → «Вперед» → ≈ 900 (±10px);
     - `replace ?page=3` → `scrollY` не змінився;
-    - прокрутити повз `#results` → `push ?sort=date#results` → `scrollY` не змінився;
+    - **лише query з незмінним hash:** `page.goto('/__e2e/scroll?sort=name#results')` →
+      дочекатися секції `#results` під шапкою → прокрутити повз неї (наприклад, +600) і
+      запам'ятати `scrollY` → `push ?sort=date#results` → `page.waitForURL(/\?sort=date#results$/)`
+      → `scrollY` той самий (±2px). Початковий URL уже має `#results`, тож тест перевіряє саме
+      зміну query, а не зміну якоря;
     - `push #filters` → `#filters` під шапкою;
     - пряме відкриття `/__e2e/scroll#1abc` (`page.goto`) → секція `1abc` у вікні, її верх на
       `--app-header-offset + --space-4` від верху (±2px).
-- [ ] Сповіщення «Назад» (`page-scroll.spec.ts:227-378`), розділити гарантії:
-    - координата, три рушії: без нових рядків `scrollY` після «Назад» = збережений ±10px;
-    - видимий рядок (`notification-N` і його відстань від верху вікна ±10px після вставки
-      нових рядків) — Chromium і Firefox; у WebKit — лише якщо Playwright-WebKit має scroll
-      anchoring (перевірити `CSS.supports('overflow-anchor', 'auto')` і записати в
-      `progress.md`), інакше `test.skip` з посиланням на задокументоване обмеження.
 - [ ] Ручна прокрутка до появи даних: «Назад» на `/notifications` з затриманою відповіддю
       API → `wheel` до появи даних → після появи позиція не перескакує.
 - [ ] Reload: прокрутити `/account`, `page.reload()` — чи повертається позиція. Записати
@@ -340,7 +360,8 @@ mock-проєктах; `notifications.spec.ts` і auth-сценарії mock —
       скасовує в кожному рушії. Результат по рушіях — у `progress.md` і в документацію (T11).
 
 **Перевірка:** `playwright test --list` показує **всі** сім файлів `SCROLL_SPECS` у `mock`,
-`mock-firefox` і `mock-webkit`; три mock-проєкти зелені.
+`mock-firefox` і `mock-webkit` (`modal-scroll-lock.spec.ts` з'являється в T7, тож T9 закривається
+після T7); три mock-проєкти зелені.
 
 ## T10 · `e2e-visual`
 
