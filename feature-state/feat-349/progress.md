@@ -55,6 +55,12 @@ Implemented; local checks and both Actions runs of the changed `ci.yml` done. St
       (frontend), Coverage (shared), Tests (other packages) success. The run was cancelled after the
       quality job (e2e jobs not needed for this scenario).
 
+- Review (COMMENT, 2 x P3, docs only): `reference/toolchain.md` and the frontend `lint:check` row of
+  `reference/scripts.md` still described the removed second pass; the `ci.yml` row of
+  `backend/testing.md` still showed `test` then `test:coverage`. Fixed in both locales.
+  `pnpm docs:build` + `pnpm docs:verify` (verify-dist: all checks passed) and `pnpm format:check`
+  green 2026-12-05.
+
 ## Golden path
 
 `make check` locally unchanged in steps and order; `make check-static` runs all but the unit tests.
