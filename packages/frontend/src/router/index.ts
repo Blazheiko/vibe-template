@@ -181,7 +181,8 @@ const mainScroll = createMainScroll({
         const position: unknown = (window.history.state as { position?: unknown } | null)?.position
         return typeof position === 'number' ? position : null
     },
-    scrollToHash,
+    // feat-350 (Р5): vue-router decodes the fragment once; the id is `to.hash` without `#`.
+    scrollToHash: (hash, options) => scrollToHash(hash.slice(1), options),
     // feat-306: the page inside `.app-main` growing (its data has loaded) is what the wait for a
     // position waits for.
     watchContent: (callback) => {

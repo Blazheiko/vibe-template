@@ -47,9 +47,8 @@ onMounted(() => {
 // The fragment already in the address: a push of it is a duplicated navigation that scrolls
 // nothing, so the section is scrolled to here.
 function goToSection(id: AccountSectionId): void {
-    const hash = `#${id}`
-    if (route.hash === hash) void scrollToHash(hash)
-    else void router.push({ hash })
+    if (route.hash.slice(1) === id) void scrollToHash(route.hash.slice(1))
+    else void router.push({ hash: `#${id}` })
 }
 
 // feat-245 (Р8): a recovery session may use only the recovery routes.

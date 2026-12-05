@@ -5,13 +5,13 @@ Plan: `docs/plan/window-scroll-plan.md`; task list: `docs/plan/window-scroll-tas
 
 ## Current state
 
-T0, T1 done (three-engine e2e projects). Next: T2 (`findHashTarget`).
+T0, T1, T2 done (three-engine e2e projects; `findHashTarget`). Next: T3 (`scroll-restore.ts`).
 
 | Task | Status |
 | ---- | ------ |
 | T0   | done   |
 | T1   | done   |
-| T2   | —      |
+| T2   | done   |
 | T3   | —      |
 | T4   | —      |
 | T5   | —      |
@@ -73,6 +73,18 @@ T0, T1 done (three-engine e2e projects). Next: T2 (`findHashTarget`).
       (local).
     - No failures caused by `.app-main` itself: the specs still assert `.app-main` scrolling;
       they are switched to the window in T5.
+- T2 (`findHashTarget`, Р5): the id is `route.hash.slice(1)` (vue-router decodes the fragment
+  once) and is looked up with `getElementById`, no selector, no second decode. `scrollToHash` takes
+  the id or the hash (strips `#`). Callers: `router/index.ts` passes `to.hash.slice(1)` through
+  the `createMainScroll` binding (`main-scroll.ts` still hands over the hash until T5);
+  `UserAccount.vue` `goToSection` compares and passes `route.hash.slice(1)`. Stubs with only
+  `querySelector` in `main-scroll.spec.ts` switched to `getElementById`.
+    - Red first: `scroll-to-hash.spec.ts` 8 failed / 4 passed; green 12/12.
+    - `pnpm --filter frontend test -- scroll-to-hash main-scroll`: 2 files, 33 passed.
+    - `pnpm --filter frontend test`: 133 files, 1891 passed (baseline 1882 + 9 new).
+    - `pnpm --filter frontend typecheck` clean; eslint and prettier clean on changed files.
+    - e2e `mock`: `page-scroll.spec.ts` 16 passed (incl. `/account#sessions`);
+      `account-layout.spec.ts` 7 passed (section links, `UserAccount.vue` changed).
 - `e2e/mock/notifications.spec.ts:176` uses the same single `mouse.wheel(0, 5000)`; it is
   chromium-only (`mock`), so it is left as is.
 

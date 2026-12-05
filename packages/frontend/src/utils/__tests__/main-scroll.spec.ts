@@ -242,7 +242,10 @@ describe('main scroll', () => {
     it('a newer navigation or the user scrolling cancels the wait for a fragment', async () => {
         const scrollIntoView = vi.fn()
         let section: { scrollIntoView: () => void } | null = null
-        const root = { querySelector: () => section } as unknown as Pick<Document, 'querySelector'>
+        const root = { getElementById: () => section } as unknown as Pick<
+            Document,
+            'getElementById'
+        >
         const scroll = createMainScroll({
             container: () => box,
             key: () => key,
