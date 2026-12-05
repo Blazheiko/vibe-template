@@ -10,6 +10,13 @@ import type { Ref } from 'vue'
  * Initial focus: the element marked `data-modal-initial-focus`, else the first focusable one
  * that is not marked `data-modal-close`, else the panel itself. Focus that is already inside
  * the panel (a form that focuses its own field) is left alone.
+ *
+ * The page behind (feat-350, Р6): the page scrolls in the window, so the first dialog to open
+ * sets `overflow: hidden` on `<html>` and the last one to close gives back the inline value it
+ * had. A dialog over a dialog, or one replacing another in the same tick (sign-in ->
+ * registration), keeps the lock: unlocking waits a tick and is skipped if a dialog is open by
+ * then. The components render their overlay in `<Teleport to="body">`, so no container of the
+ * page is an ancestor that a wheel over the overlay could scroll.
  */
 export interface ModalDialogOptions {
     panel: Ref<HTMLElement | null>
@@ -32,6 +39,22 @@ const openDialogs: symbol[] = []
 // (sign-in -> registration) keeps it: the element that opened the second one is inside the
 // first and is hidden by the time the second closes.
 let pageFocus: HTMLElement | null = null
+
+// The inline `overflow` of <html> before the lock; null while the page is not locked.
+let pageOverflow: string | null = null
+
+const lockPage = (): void => {
+    if (pageOverflow !== null) return
+    const root = document.documentElement
+    pageOverflow = root.style.overflow
+    root.style.overflow = 'hidden'
+}
+
+const unlockPage = (): void => {
+    if (pageOverflow === null || openDialogs.length > 0) return
+    document.documentElement.style.overflow = pageOverflow
+    pageOverflow = null
+}
 
 const focusedElement = (): HTMLElement | null =>
     document.activeElement instanceof HTMLElement && document.activeElement !== document.body
@@ -79,6 +102,7 @@ export function useModalDialog({ panel, isOpen, close }: ModalDialogOptions): vo
         returnTo = focusedElement()
         if (openDialogs.length === 0 && pageFocus === null) pageFocus = returnTo
         openDialogs.push(id)
+        lockPage()
         document.addEventListener('keydown', onKeydown)
 
         await nextTick()
@@ -107,6 +131,7 @@ export function useModalDialog({ panel, isOpen, close }: ModalDialogOptions): vo
         // Wait a tick: another dialog may be opening in place of this one.
         void nextTick(() => {
             if (openDialogs.length > 0) return
+            unlockPage()
             const target = pageFocus
             pageFocus = null
             if (target?.isConnected === true) target.focus()

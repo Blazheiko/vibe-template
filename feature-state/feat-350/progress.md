@@ -5,10 +5,11 @@ Plan: `docs/plan/window-scroll-plan.md`; task list: `docs/plan/window-scroll-tas
 
 ## Current state
 
-T0–T6 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`; CSS switched to the
+T0–T7 done (three-engine e2e projects; `findHashTarget`; `scroll-restore.ts`; CSS switched to the
 window; the router wired to `scroll-restore.ts`, `main-scroll.ts` deleted, the scroll e2e on the
 window and green in three engines; the account navigation pinned under the header, the staff MFA
-refusal goes to `/account?reason=…#security`). Next: T7 (modals); T8 is independent of T7.
+refusal goes to `/account?reason=…#security`; modals teleported to `<body>` and locking the
+window). Next: T8 (print).
 
 | Task | Status |
 | ---- | ------ |
@@ -19,7 +20,7 @@ refusal goes to `/account?reason=…#security`). Next: T7 (modals); T8 is indepe
 | T4   | done   |
 | T5   | done   |
 | T6   | done   |
-| T7   | —      |
+| T7   | done   |
 | T8   | —      |
 | T9   | —      |
 | T10  | —      |
@@ -359,6 +360,80 @@ calc(var(--app-header-offset) + var(--space-4))` (was `var(--space-4)`, i.e. und
           `account-sections.ts` comment and `scroll-helpers.ts`): **exit 0**; backend 276 files /
           4140, frontend 134 / 1912, landing 6 / 103, api-playground 129, shared 140 pass / 0
           fail; `check-cold-start` `/login` 133.3 KB of 133.8 KB.
+
+- T7 (modals, Р6). Files: `src/composables/useModalDialog.ts` (+ its spec),
+  `src/components/ui/UiModal.vue`, `src/components/auth/AuthModalShell.vue`, new
+  `e2e/mock/modal-scroll-lock.spec.ts`; component specs updated for the Teleport:
+  `src/components/ui/__tests__/{UiModal,UiConfirmDialog}.spec.ts`,
+  `src/components/__tests__/{AuthModals,modal-dialogs}.spec.ts`,
+  `src/components/admin/__tests__/RoleChangeDialog.spec.ts`,
+  `src/components/account/__tests__/SignInSecurity.spec.ts`,
+  `src/views/admin/__tests__/AdminKnowledgeBaseView.spec.ts`.
+    - `useModalDialog`: the first dialog of the `openDialogs` stack saves the inline `overflow` of
+      `<html>` and sets `hidden`; unlocking runs in the same deferred tick as the page-focus return
+      and only when the stack is still empty, then gives back the saved inline value. A dialog
+      over a dialog and a replacement in one tick never touch the style.
+    - Red first: 5 new unit tests failed (lock, stack, swap, previous inline value, unmount), then
+      green. The swap test runs in both watcher orders (`secondFirst`: the opening dialog's watcher
+      first, or the closing one's) and counts `<html>` style mutations through a
+      `MutationObserver` callback (not `takeRecords()`, which misses records already delivered).
+      Mutation check: unlocking synchronously in `closed()` turns "the closing dialog first" red.
+    - `UiModal` and `AuthModalShell` render the overlay in `<Teleport to="body">`.
+      `overscroll-behavior: contain` on `.ui-modal-panel`, the auth `.modal-overlay` (it scrolls
+      itself on a short window) and `.modal-content`.
+    - Dialogs checked for styles that relied on a page ancestor (scoped styles survive the Teleport:
+      the slot content keeps the parent's `data-v`; the theme is on `<html>`: `data-theme`,
+      `.dark-theme`; the only ancestor-defined variable, `--app-header-offset` on `.app-container`,
+      is used by no dialog; `assets/admin.css` is under `.admin-content` but no dialog uses its
+      classes; no `:deep` targets a dialog; the inherited `color` of `.admin-shell`
+      (`--text-primary`) equals the body's `--text-color`, and `.ui-modal-panel` sets its own):
+        - `UiConfirmDialog` — no change needed (own scoped classes, global tokens).
+        - `AvatarEditorModal` — no change (`.dark-theme .x` scoped rules match `<html>`); opened in
+          the new e2e.
+        - `AppleInstallDialog` — no change (`.apple-install-fallback` is inside the dialog).
+        - `RoleChangeDialog`, `MfaResetDialog` — no change (`--error-color` has a fallback,
+          defined nowhere, as before).
+        - `AdminUserDetailModal` — no change (`--success` has a fallback); opened in the new e2e.
+        - `KnowledgeBaseArticleForm` — no change from the Teleport. Pre-existing, out of scope:
+          `--accent-primary` and `--color-danger` are defined nowhere (no fallback), so the focus
+          border and the error colour fall back to the inherited/initial value — on any parent.
+        - `ReauthDialog` (`layer="top"`, also on `UiModal`) — no change.
+        - Sign-in / registration (`AuthModals` → `AuthModalShell`, `assets/auth-forms.css` under
+          `.auth-modal`, the panel) — no change; `.dark-theme .modal-overlay` matches `<html>`.
+    - e2e `modal-scroll-lock.spec.ts`: `/account` scrolled to 600 → the avatar editor (a 1×1 PNG
+      through the file input) → `<html>` `overflow: hidden` → 3 wheel events over the overlay
+      (left of the panel), settled over 20 frames → `scrollY` unchanged → Escape → inline overflow
+      empty, `scrollY` unchanged; `/login` → "Register": no `<html>` style mutation during the
+      switch, still `hidden`, the wheel does not move the window, Escape unlocks;
+      `/admin/users` at 1280×420 (`.admin-content` overflows), the user dialog (answer for
+      `admin/users-online/*` added: the lenient default crashed the modal render on
+      `user.isOnline`), `.admin-content` set midway after opening (the row click itself scrolls it
+      to bring the row into view), 3 wheel events over the overlay → `scrollTop` and `scrollY`
+      unchanged, also after Escape.
+    - **Finding (Р6 premise):** against the pre-T7 code (overlay inside `.admin-content`, no lock)
+      the admin scenario **already passes in all three engines** (mock, mock-webkit locally,
+      mock-firefox in Docker): a wheel over a `position: fixed` overlay does not chain to its DOM
+      ancestor `.admin-content`. So the Teleport is not what keeps `.admin-content` still in these
+      engines; it stays (the plan's decision, harmless, and it frees the overlay from page
+      stacking contexts), and the test guards the behaviour. The other two scenarios were red on
+      the old code in all three engines (`<html>` overflow `''` where `hidden` is expected).
+    - Runs (load average high, other sessions):
+        - `pnpm --filter frontend test`: 134 files, **1919 passed** (1912 + 6 lock tests + 1
+          Teleport placement test in `UiModal.spec.ts`).
+        - `pnpm --filter frontend typecheck`: exit 0. eslint on the changed files: exit 0.
+          Prettier clean.
+        - `modal-scroll-lock.spec.ts`, `mock` + `mock-webkit` (local, `--workers=2`): **6 passed**;
+          `mock-firefox` (Docker helper): **3 passed**.
+        - `mock`, `--workers=2`: login, register, forgot-password, modal-keyboard, modal-state,
+          auth-contrast, auth-look, mfa, passkeys, oauth-link, logout-kept, unauthorized,
+          admin-mfa-reset, admin-roles, admin-knowledge-base, admin-users, admin-audit-log,
+          admin-tables, admin-staff-mfa, account-profile, notifications, modal-scroll-lock:
+          **138 passed**; install-app-chromium, install-app-webkit, header-keyboard, support,
+          dashboard: **33 passed**; locale: **8 passed**.
+        - `e2e-visual` not run here (T10 covers it).
+        - `make check` (alone, from the repo root, load average ~30): **exit 0**; backend 276
+          files / 4140, frontend 134 / 1919, landing 103, api-playground 129, shared 140 pass / 0
+          fail; `check-cold-start` `/login` 133.4 KB of 133.8 KB.
 
 ## Evidence of Completion
 

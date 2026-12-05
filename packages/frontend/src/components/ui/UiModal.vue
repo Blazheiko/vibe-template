@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // feat-285: the frame every modal of the app shares — the backdrop, the panel, the ARIA of a
 // dialog and its keyboard (useModalDialog: focus trap, Escape, the stack of dialogs, the focus
-// returned on close). Mounted while it is shown, like the dialogs it replaces; it is not
-// teleported: the overlay is fixed and above the page (--z-modal).
+// returned on close). Mounted while it is shown, like the dialogs it replaces. feat-350 (Р6): the
+// overlay is teleported to <body>, so no container of the page (`.admin-content`) is its
+// ancestor and a wheel over it reaches only the document, which useModalDialog locks; it is
+// fixed and above the page (--z-modal).
 import { ref, useId } from 'vue'
 import { useModalDialog } from '@/composables/useModalDialog'
 
@@ -37,32 +39,34 @@ useModalDialog({ panel, isOpen: () => true, close: requestClose })
 </script>
 
 <template>
-    <div
-        class="ui-modal-overlay"
-        :class="{ 'ui-modal-top': layer === 'top' }"
-        @click.self="requestClose"
-    >
+    <Teleport to="body">
         <div
-            ref="panel"
-            class="ui-modal-panel"
-            :class="`ui-modal-${size}`"
-            :role="role"
-            aria-modal="true"
-            :aria-labelledby="titleId"
-            :aria-describedby="describedBy"
-            :aria-busy="busy"
-            :data-testid="testid"
-            tabindex="-1"
+            class="ui-modal-overlay"
+            :class="{ 'ui-modal-top': layer === 'top' }"
+            @click.self="requestClose"
         >
-            <slot name="header" :title-id="titleId">
-                <h3 :id="titleId" class="ui-modal-title">{{ title }}</h3>
-            </slot>
-            <slot :title-id="titleId" />
-            <div v-if="$slots.footer" class="ui-modal-footer">
-                <slot name="footer" />
+            <div
+                ref="panel"
+                class="ui-modal-panel"
+                :class="`ui-modal-${size}`"
+                :role="role"
+                aria-modal="true"
+                :aria-labelledby="titleId"
+                :aria-describedby="describedBy"
+                :aria-busy="busy"
+                :data-testid="testid"
+                tabindex="-1"
+            >
+                <slot name="header" :title-id="titleId">
+                    <h3 :id="titleId" class="ui-modal-title">{{ title }}</h3>
+                </slot>
+                <slot :title-id="titleId" />
+                <div v-if="$slots.footer" class="ui-modal-footer">
+                    <slot name="footer" />
+                </div>
             </div>
         </div>
-    </div>
+    </Teleport>
 </template>
 
 <style scoped>
@@ -85,6 +89,8 @@ useModalDialog({ panel, isOpen: () => true, close: requestClose })
     width: 100%;
     max-height: 90vh;
     overflow-y: auto;
+    /* The end of the panel's own scroll does not pass the wheel on to the page. */
+    overscroll-behavior: contain;
     background: var(--bg-secondary);
     color: var(--text-primary);
     border: 1px solid var(--border-color);

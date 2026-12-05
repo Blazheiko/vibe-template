@@ -1,6 +1,6 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AuthModals from '../AuthModals.vue'
 import en from '../../locales/en'
 
@@ -68,6 +68,8 @@ vi.mock('vue-router', () => ({
     }),
 }))
 
+const mounted: { unmount: () => void }[] = []
+
 function createWrapper(props: Record<string, unknown>) {
     const i18n = createI18n({
         legacy: false,
@@ -75,13 +77,20 @@ function createWrapper(props: Record<string, unknown>) {
         messages: { en },
     })
 
-    return mount(AuthModals, {
+    const wrapper = mount(AuthModals, {
         props,
         global: {
             plugins: [i18n],
         },
+        attachTo: document.body,
     })
+    mounted.push(wrapper)
+    return wrapper
 }
+
+afterEach(() => {
+    while (mounted.length > 0) mounted.pop()?.unmount()
+})
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -89,8 +98,8 @@ beforeEach(() => {
 })
 
 describe('AuthModals', () => {
-    const visibleModal = (wrapper: ReturnType<typeof createWrapper>) =>
-        wrapper.get('.modal-overlay.show')
+    // feat-350 (Р6): the overlays are teleported to <body>, so the shown one is looked up there.
+    const visibleModal = () => new DOMWrapper(document.body).get('.modal-overlay.show')
 
     it('keeps the legacy email registration screen when phone auth is disabled', async () => {
         vi.stubEnv('VITE_AUTH_PHONE_ENABLED', 'false')
@@ -103,9 +112,9 @@ describe('AuthModals', () => {
             error: null,
         })
 
-        const wrapper = createWrapper({ showLogin: false, showRegister: true })
+        createWrapper({ showLogin: false, showRegister: true })
 
-        const modal = visibleModal(wrapper)
+        const modal = visibleModal()
 
         await modal.get('#register-name').setValue('Jane')
         await modal.get('#register-email').setValue('jane@example.com')
@@ -140,8 +149,8 @@ describe('AuthModals', () => {
             error: null,
         })
 
-        const wrapper = createWrapper({ showLogin: false, showRegister: true })
-        const modal = visibleModal(wrapper)
+        createWrapper({ showLogin: false, showRegister: true })
+        const modal = visibleModal()
 
         await modal.get('#register-name').setValue('Jane')
         await modal.get('#register-email').setValue('jane@example.com')
@@ -177,7 +186,7 @@ describe('AuthModals', () => {
         })
 
         const wrapper = createWrapper({ showLogin: false, showRegister: true })
-        const modal = visibleModal(wrapper)
+        const modal = visibleModal()
 
         await modal.get('#register-name').setValue('Jane')
         await modal.get('#register-email').setValue('jane@example.com')
@@ -213,9 +222,9 @@ describe('AuthModals', () => {
             error: null,
         })
 
-        const wrapper = createWrapper({ showLogin: true, showRegister: false })
+        createWrapper({ showLogin: true, showRegister: false })
 
-        const modal = visibleModal(wrapper)
+        const modal = visibleModal()
 
         await modal.get('#login-identifier').setValue('jane@example.com')
         await modal.get('#login-password').setValue('secret123')
@@ -265,7 +274,7 @@ describe('AuthModals', () => {
 
         const wrapper = createWrapper({ showLogin: false, showRegister: true })
 
-        const modal = visibleModal(wrapper)
+        const modal = visibleModal()
 
         await modal.get('button.auth-button.secondary').trigger('click')
         await flushPromises()
@@ -326,9 +335,9 @@ describe('AuthModals', () => {
             error: null,
         })
 
-        const wrapper = createWrapper({ showLogin: true, showRegister: false })
+        createWrapper({ showLogin: true, showRegister: false })
 
-        const modal = visibleModal(wrapper)
+        const modal = visibleModal()
 
         await modal.get('a.forgot-password').trigger('click')
         await modal.get('#forgot-identifier').setValue('+15551234567')

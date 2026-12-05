@@ -14,7 +14,12 @@ const pressEscape = async (): Promise<void> => {
 }
 
 function open(extra: Record<string, unknown> = {}) {
-    const wrapper = mount(ConfirmDialog, { props: { ...props, ...extra }, attachTo: document.body })
+    const wrapper = mount(ConfirmDialog, {
+        props: { ...props, ...extra },
+        // feat-350 (Р6): the modal overlay is teleported to <body>; kept in the wrapper here.
+        global: { stubs: { teleport: true } },
+        attachTo: document.body,
+    })
     mounted.push(wrapper)
     return wrapper
 }

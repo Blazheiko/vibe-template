@@ -1,10 +1,13 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 
 import UiModal from '../UiModal.vue'
 
 // feat-285: the shared frame of the modals. The keyboard itself is useModalDialog's (its spec).
+// feat-350 (Р6): the overlay is teleported to <body>, so the dialog is looked up there.
+
+const body = () => new DOMWrapper(document.body)
 
 const mounted: { unmount: () => void }[] = []
 const pressEscape = async (): Promise<void> => {
@@ -31,8 +34,8 @@ describe('UiModal', () => {
     })
 
     it('is a modal dialog named by its title, described when asked', () => {
-        const wrapper = open({ describedBy: 'help-text', testid: 'settings' })
-        const panel = wrapper.get('[data-testid="settings"]')
+        open({ describedBy: 'help-text', testid: 'settings' })
+        const panel = body().get('[data-testid="settings"]')
         expect(panel.attributes('role')).toBe('dialog')
         expect(panel.attributes('aria-modal')).toBe('true')
         expect(panel.attributes('aria-describedby')).toBe('help-text')
@@ -41,15 +44,15 @@ describe('UiModal', () => {
     })
 
     it('an alertdialog of a given size', () => {
-        const wrapper = open({ role: 'alertdialog', size: 'lg' })
-        const panel = wrapper.get('[role="alertdialog"]')
+        open({ role: 'alertdialog', size: 'lg' })
+        const panel = body().get('[role="alertdialog"]')
         expect(panel.classes()).toContain('ui-modal-lg')
     })
 
     it('Escape and the backdrop close it; not when it is not dismissible or busy', async () => {
         const closing = open()
         await pressEscape()
-        await closing.get('.ui-modal-overlay').trigger('click')
+        await body().get('.ui-modal-overlay').trigger('click')
         expect(closing.emitted('close')).toHaveLength(2)
         closing.unmount()
         mounted.pop()
@@ -57,7 +60,7 @@ describe('UiModal', () => {
         for (const props of [{ dismissible: false }, { busy: true }]) {
             const kept = open(props)
             await pressEscape()
-            await kept.get('.ui-modal-overlay').trigger('click')
+            await body().get('.ui-modal-overlay').trigger('click')
             expect(kept.emitted('close')).toBeUndefined()
             kept.unmount()
             mounted.pop()
@@ -65,17 +68,24 @@ describe('UiModal', () => {
     })
 
     it('a header slot keeps the dialog named through the id it is given', () => {
-        const wrapper = open(
+        open(
             {},
             {
                 header: ({ titleId }: { titleId: string }) =>
                     h('h2', { id: titleId }, 'Own header'),
             },
         )
-        const panel = wrapper.get('[role="dialog"]')
+        const panel = body().get('[role="dialog"]')
         expect(
             document.getElementById(panel.attributes('aria-labelledby') ?? '')?.textContent,
         ).toBe('Own header')
+    })
+
+    it('the overlay is rendered in <body>, outside the element it is mounted in', () => {
+        const wrapper = open()
+        const overlay = body().get('.ui-modal-overlay').element
+        expect(overlay.parentElement).toBe(document.body)
+        expect(wrapper.element.parentElement?.contains(overlay)).toBe(false)
     })
 
     it('returns the focus to what had it before it opened', async () => {
