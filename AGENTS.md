@@ -85,12 +85,7 @@ This applies only to implementation sessions, and only to your own changes withi
 
 This is a pnpm workspace with packages under `packages/*`: `frontend`, `backend`, `shared`, `landing`, `api-playground`.
 
-- `packages/frontend`: Vue 3 + Vite app. Source lives in `src/`, static assets in `public/`, unit tests near code in `src/**/__tests__`, and Playwright tests in `e2e/`.
-- `packages/backend`: TypeScript uWebSockets.js API/WebSocket server. Source is in `src/`, with app logic in `src/app`, configuration in `src/config`, the Drizzle schema and relations in `src/database`, database create/seed scripts in `src/db`, migrations in `src/drizzle/migrations`, and scripts in `src/scripts`.
-- `packages/shared`: workspace package for shared schemas, enums, guards, responses, utilities, and tests in `test/`.
 - `packages/landing`: the static landing page (Vue 3 + Vite, prerendered at build time, no client JavaScript). Pages and texts in `src/`, build-time logic (address contract, prerender, `dist/` checks) in `build/`, the nginx image in `Dockerfile` and `nginx/`, Playwright smoke in `e2e/`. It must stay on a different origin from the app; see `documentation/landing/index.md`.
-
-- `packages/api-playground`: Vue dev tool for exercising the backend API and WebSocket by hand (`make dev-playground`). Documented in `documentation/playground/`.
 
 Generated output such as `dist/`, `node_modules/`, Playwright reports, and coverage should not be edited by hand.
 
@@ -107,12 +102,6 @@ The pnpm scripts below remain the implementation and can be run directly:
 
 - `pnpm install`: install workspace dependencies. Requires Node `^24.22.2` (Node 24 LTS; see `.nvmrc`) and pnpm `>=9`.
 - `pnpm dev`: build `shared`, build `backend`, then run backend, frontend and landing dev servers in parallel (`pnpm dev:manual_test` runs backend with `api-playground`). Both dev servers read `shared` from `src/` through the `shared-source` export condition, so a change there needs no rebuild; typecheck, tests, `vite build`, `start` and Docker read `dist/`.
-- `pnpm dev:frontend` / `pnpm dev:backend` / `pnpm dev:landing`: run one package locally.
-- `pnpm build`: build all packages recursively.
-- `pnpm typecheck`: run TypeScript checks across packages.
-- `pnpm lint`: lint the full repository with ESLint.
-- `pnpm format:check` / `pnpm format`: check or write Prettier formatting.
-- `pnpm test`: run all package test suites.
 - `pnpm --filter frontend test:e2e`: run frontend Playwright tests; `pnpm build:landing && pnpm --filter landing test:e2e` for the landing smoke tests.
 - `pnpm docs:build` / `pnpm docs:verify`: build and check the VitePress site.
 
@@ -125,7 +114,7 @@ The pnpm scripts below remain the implementation and can be run directly:
 
 ## Coding Style & Naming Conventions
 
-Use TypeScript ES modules. Follow existing package style: 4-space indentation, single quotes, no semicolons, and a 100-character print width where Prettier is configured. Prefer explicit types in shared/backend public boundaries, `type` imports, and small focused modules. Vue components use PascalCase filenames; composables use `useName.ts`; tests use `*.spec.ts` or `*.test.js`.
+Use TypeScript ES modules. Formatting is Prettier's (`.prettierrc`). Prefer explicit types in shared/backend public boundaries, `type` imports, and small focused modules. Vue components use PascalCase filenames; composables use `useName.ts`; tests use `*.spec.ts` or `*.test.js`.
 
 ## Testing Guidelines
 
