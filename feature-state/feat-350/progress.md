@@ -15,25 +15,25 @@ T10: `e2e-visual` compared with the T0 baselines, 8 of 64 differ only because th
 screenshot now captures the whole document; those baselines updated, 64 passed.
 T11: the «Прокрутка» / «Scrolling» section of the frontend docs (both locales), comments, the UI
 README, plan notes.
-T12: checks done (see Evidence of Completion). **Open for the owner before `review`:** the Back
-drift on `/account` (finding below). Pending: physical iPhone (owner), the implementation PR
-and the `review` coordination PR.
+T12: checks done (see Evidence of Completion). The Back drift on `/account` found in T12 is
+fixed (owner decision 2026-12-05, fix-up below). Pending: physical iPhone (owner), the
+implementation PR and the `review` coordination PR.
 
-| Task | Status                                            |
-| ---- | ------------------------------------------------- |
-| T0   | done                                              |
-| T1   | done                                              |
-| T2   | done                                              |
-| T3   | done                                              |
-| T4   | done                                              |
-| T5   | done                                              |
-| T6   | done                                              |
-| T7   | done                                              |
-| T8   | done                                              |
-| T9   | done                                              |
-| T10  | done                                              |
-| T11  | done                                              |
-| T12  | checks done; pending: physical iPhone (owner), PR |
+| Task | Status                                             |
+| ---- | -------------------------------------------------- |
+| T0   | done                                               |
+| T1   | done                                               |
+| T2   | done                                               |
+| T3   | done                                               |
+| T4   | done                                               |
+| T5   | done                                               |
+| T6   | done                                               |
+| T7   | done                                               |
+| T8   | done                                               |
+| T9   | done                                               |
+| T10  | done                                               |
+| T11  | done                                               |
+| T12  | checks done; Back drift fixed; pending: iPhone, PR |
 
 ## Environment
 
@@ -613,6 +613,25 @@ Pro, macOS 27.2.1, Playwright 1.64.1), load average 7–15 during the runs. Logs
   276 files / **4140** passed, frontend 134 / **1919**, landing 6 / **103**, api-playground 12 /
   **129**, shared **168** pass / 0 fail, documentation **26** / 0 fail, final suite **140** pass /
   0 fail / 0 skipped. The load-sensitive `upload-limits.transport.spec.ts` did not fail this time.
+- **Fix-up (Back to `/account`), on top of `05db3c95`, 2026-12-06:** +2 tests in
+  `page-scroll.spec.ts`, so the totals below become **mock 268, mock-webkit 74, mock-firefox 74
+  (437 in all)**; only the scroll specs and the unit/visual suites were re-run, not the other
+  `mock` files (no shared code changed for them).
+    - SCROLL_SPECS, `mock` + `mock-webkit` (local, `--workers=2`): **148 passed** (twice: before
+      and after the CSS change of the card row).
+    - SCROLL_SPECS, `mock-firefox` (Docker helper): **74 passed** (run 2 and run 4); run 1 had 73
+      passed + 1 failed (`query-scroll` › "push ?page=2…", scrollTo(400) read 456; the file
+      alone `--repeat-each=5`: 25/25 passed), run 3 had 73 + 1 failed (the pre-existing
+      `/account#sessions` Firefox flake above).
+    - `pnpm --filter frontend test`: 135 files, **1921 passed**. `pnpm --filter frontend
+typecheck`: exit 0. eslint on the changed files: 0 errors, 2 pre-existing warnings.
+      `pnpm format:check`: clean. `pnpm docs:build && pnpm docs:verify`: exit 0.
+    - `pnpm --filter frontend test:visual`: **64 passed** (after the card-row change; see the
+      fix-up finding).
+    - `make check` (alone): **exit 0** (after the last code change; also exit 0 once
+      before it): `check-bundle-graph` 849 modules; `check-cold-start` `/login` 133.5 KB of 133.8
+      KB; backend **4140**, frontend **1921**, landing **103**, api-playground **129**, shared
+      **168** / 0 fail, documentation **26** / 0 fail, final suite **140** / 0 fail / 0 skipped.
 - `pnpm --filter frontend test:e2e`, every project, **431 executed, 431 passed, 0 skipped** at the
   end (after the reruns below):
 
@@ -675,7 +694,7 @@ e2e/mock/install-app-firefox.spec.ts`: **1 passed**.
       `/account` — no header, every section through "Notification settings" (PDF 3 pages, the
       last section on page 2, page 3 empty: the bottom padding, as in T8); `/admin/users` — no
       header, no sidebar, rows 1…40 (PDF 3 pages, `user-40` on page 3).
-- **Finding, open for the owner (not fixed): Back to `/account` does not keep the coordinate.**
+- **Finding (fixed in the fix-up below): Back to `/account` did not keep the coordinate.**
   `/account` scrolled to 1000 → `/support` → Back: the router applies 1000 (history.state.scroll
   1000), then the window ends at **927** in Chromium and WebKit; `/account#notifications` at the
   bottom (1527) → `/support` → Back: ends at **1368** (−159) in both (screenshot
@@ -689,6 +708,48 @@ e2e/mock/install-app-firefox.spec.ts`: **1 passed**.
   the row" does not cover a drift of the coordinate itself. `/notifications` (list in the store)
   is not affected. A decision for the owner: accept and document, or a fix (for example, section
   placeholders of the final height, or waiting for the data rather than for the height).
+- **Fix-up, Back to `/account` (owner decision 2026-12-05): fixed.** Back lands at the saved
+  coordinate (±10 px) once every section has its data.
+    - Re-measured with realistic fakes (TOTP + 1 passkey, 3 sessions, 1 Google sign-in method,
+      the preference matrix), 1280×800: the T12 numbers (927, 1368) came from the lenient
+      `{ status: 'success' }` fakes, under which `SignInSecurity` throws in render (no `totp`) and
+      ends _shorter_ than its "Loading…" state. With real data the sections **grow** when the
+      data comes, which drifts the other way (anchoring pushes the window down). Height of each
+      section, loading → loaded, before the fix (first visit and Back alike), 1280 px:
+      `security` 119 → 355, `sessions` 131 → 516, `sign-in-methods` 100 → 148, `notifications`
+      100 → 179; `profile` 434, `password` 219, `contacts` 363, `appearance` 304, `push` 200
+      unchanged; document range 1686 → 2433. At 375 px: 119 → 558, 170 → 798, 119 → 196, 119 → 198. Minimal data (TOTP off, no passkey, one session, no method), 1280: 119 → 299, 131 →
+      263, 100 → 119, 100 → 179. So no fixed skeleton fits: the final height depends on the
+      account's data.
+    - Fix: `AccountSection` takes `busy` (the section's first data has not come or failed;
+      `aria-busy` while so). When the page is left, every section that is not busy remembers its
+      height at its width (`components/account/section-heights.ts`, in memory for the app's run);
+      a busy section mounted at the same width keeps that height as `min-height` (the card's row
+      takes it: `grid-template-rows: auto; grid-auto-rows: 1fr`). `busy` per section:
+      `SignInSecurity` until the MFA status and then the passkey list have settled (`PasskeyList`
+      emits `settled`), `ActiveSessions` `!loaded && error === null`, `AccountSignInMethods`
+      `!loaded && message === ''`, `NotificationPreferences` `!loaded && error === null`. The
+      other sections do not change height. After the fix, on Back, every section has its final
+      height while still loading (rich data, 1280: 355 / 516 / 148 / 179, document 2433, the
+      same as loaded).
+    - Red first: `page-scroll.spec.ts` › "Back to /account (mid-page, scrolled to 1000)" failed
+      in `mock` and `mock-webkit` by **236 px**; "(at the bottom through #notifications)"
+      **passed already** on the old code with real data (the saved bottom, document range 2433, is
+      beyond the loading document's 1686, so the router waited for the height); it stays as a guard. Both answers late
+      (600 ms) on every visit. After the fix both green in all three engines.
+    - Residual: no reserve on a first visit or after a reload (memory only), at another width,
+      or when the data changed between the visits (a session ended elsewhere): then the window
+      moves by the change in height of the sections above. Documented in «Прокрутка» /
+      «Scrolling» (page-author rule + limit).
+    - Unit: `AccountSection.spec.ts` (2 tests: reserve, no reserve on first visit / other width
+      / left busy). `e2e-visual`: first run 4 `account` diffs (+12 px) from an empty grid track
+      in the lenient-fake security section whose card does not render; changed to an implicit
+      card row, then **64 passed** against the T10 baselines, none updated.
+    - Pre-existing Firefox flake, not fixed (out of this fix-up): `page-scroll` ›
+      "`/account#sessions` opens at the section, its top not under the header" (375 px, lenient
+      fakes) fails in `mock-firefox` with the section at −5.5 px: **2 of 10 at `05db3c95`**
+      (before this fix-up), 3 of 10 with it. The cause is the T5 shrink of the crashing security
+      section under the lenient fakes, which Firefox's anchoring sometimes does not compensate.
 - Walk-through artefact, not a defect: Playwright's `locator.click()` on the sticky header link
   `/support` first scrolls the window (Chromium 1000 → 600, WebKit → 953), so vue-router saves
   the moved position; the walk-through clicks by coordinates instead.

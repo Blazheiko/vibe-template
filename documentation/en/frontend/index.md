@@ -128,12 +128,14 @@ The anchor element is found by `findHashTarget` in [`scroll-to-hash.ts`](https:/
 - no `overflow: hidden` (or `auto`) on the page wrappers: a scroll container on an ancestor breaks the sticky header and the window scroll; against horizontal overflow use `overflow-x: clip`;
 - pagination or another query-only change that should go to the top calls `window.scrollTo` itself;
 - a modal goes through `UiModal` or an own component with `useModalDialog` and `<Teleport to="body">`;
-- a page with its own scroll areas sets `meta.ownScroll: true` and has its own `@media print`.
+- a page with its own scroll areas sets `meta.ownScroll: true` and has its own `@media print`;
+- a page that loads its data after it mounts keeps its final height in the loading state. Otherwise Back drifts: the router puts the saved coordinate while the sections are still loading, and when the data comes and the sections above change height, scroll anchoring moves the window with the content. On `/account` this is [`AccountSection`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/account/AccountSection.vue) with `busy`: a section still waiting for its first data keeps a `min-height` — the height it had when the page was left, at the same width ([`section-heights.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/account/section-heights.ts)).
 
 **Limits of the guarantees:**
 
 - The wait is cancelled by the first global `beforeEach`, and vue-router calls the components' `beforeRouteLeave` [earlier](https://router.vuejs.org/guide/advanced/navigation-guards.html#the-full-navigation-resolution-flow). If an application asks in `beforeRouteLeave` to confirm leaving, the old wait may still scroll the page before the answer (`scroll-integration.spec.ts` pins this limit).
 - Back brings back the coordinate, not the visible row. The same row after entries are inserted above is kept by the browser's scroll anchoring together with stable row keys (the notifications page). Playwright has it in all three engines, and the e2e check it. The build targets `safari14`, and scroll anchoring came to WebKit late (Safari 27, per the plan review): an older Safari may show a neighbouring entry.
+- On `/account` the remembered section heights hold the coordinate after Back only within one run of the app and at the same width. A first visit and a reload have none; if the data changed between the visits (a session ended in another tab, say), the window moves by the change in height of the sections above the position.
 - The template does not guarantee the position after a page reload. vue-router writes it into `history.state` on `pagehide`; in Playwright only WebKit kept it (the position was restored), while in Chromium and Firefox `history.state.scroll` is empty after the reload and the page opens at the top.
 - Cancelling by a press on the window scrollbar (`pointerdown` outside the `clientWidth` / `clientHeight` of `<html>`) is checked by a unit test only: in headless Playwright all three engines have overlay scrollbars (`clientWidth === innerWidth`), and a press near the edge lands in the content.
 

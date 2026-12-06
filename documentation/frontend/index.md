@@ -128,12 +128,14 @@ build, щоб їх підхопили pnpm -r typecheck і pnpm -r test.
 - без `overflow: hidden` (чи `auto`) на обгортках сторінки: контейнер прокрутки на предку ламає `sticky`-шапку й прокрутку вікна; від горизонтального переповнення — `overflow-x: clip`;
 - пагінація чи інша зміна лише query, після якої потрібно нагору, сама викликає `window.scrollTo`;
 - модальне вікно — через `UiModal` або власний компонент з `useModalDialog` і `<Teleport to="body">`;
-- сторінка з власними областями прокрутки ставить `meta.ownScroll: true` і має власний `@media print`.
+- сторінка з власними областями прокрутки ставить `meta.ownScroll: true` і має власний `@media print`;
+- сторінка, що вантажить дані після монтування, у стані завантаження тримає свою остаточну висоту. Інакше «Назад» зсувається: роутер ставить збережену координату, поки секції ще вантажаться, а коли дані приходять і секції вище змінюють висоту, scroll anchoring рухає вікно разом із вмістом. На `/account` так робить [`AccountSection`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/account/AccountSection.vue) з `busy`: секція, що ще чекає перших даних, тримає `min-height` — висоту, яку вона мала, коли сторінку покинули, за тієї самої ширини ([`section-heights.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/account/section-heights.ts)).
 
 **Межі гарантій:**
 
 - Очікування скасовує перший глобальний `beforeEach`, а `beforeRouteLeave` компонентів vue-router викликає [раніше](https://router.vuejs.org/guide/advanced/navigation-guards.html#the-full-navigation-resolution-flow). Якщо похідний застосунок у `beforeRouteLeave` питає підтвердження виходу, старе очікування до відповіді ще може прокрутити сторінку (межу фіксує `scroll-integration.spec.ts`).
 - «Назад» повертає координату, а не видимий рядок. Той самий рядок після вставки записів вище тримає scroll anchoring браузера разом зі стабільними ключами рядків (сторінка сповіщень). У Playwright він є в усіх трьох рушіях, e2e це перевіряють. Збірка цілиться в `safari14`, а в WebKit scroll anchoring з'явився пізно (за рев'ю плану — Safari 27): старіший Safari може показати сусідній запис.
+- Координату після «Назад» на `/account` тримає збережена висота секцій лише в межах одного запуску застосунку і за тієї самої ширини. Перший візит і перезавантаження її не мають; якщо дані змінилися між візитами (наприклад, завершено сесію в іншій вкладці), вікно зсувається на різницю висот секцій вище позиції.
 - Позицію після перезавантаження сторінки шаблон не гарантує. vue-router пише її в `history.state` на `pagehide`; у Playwright її зберіг лише WebKit (позицію відновлено), у Chromium і Firefox після reload `history.state.scroll` порожній, і сторінка відкривається згори.
 - Скасування натисканням на смугу прокрутки вікна (`pointerdown` поза `clientWidth` / `clientHeight` елемента `<html>`) перевірено лише unit-тестом: у headless Playwright усі три рушії мають накладні смуги прокрутки (`clientWidth === innerWidth`), і натискання біля краю потрапляє у вміст.
 

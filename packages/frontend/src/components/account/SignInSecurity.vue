@@ -102,8 +102,18 @@ const signInAgain = (): void => {
     eventBus.emit('sign_in_again', '/account')
 }
 
+// feat-350: the section is busy until its first status and passkey list have come (or failed);
+// AccountSection keeps its last height meanwhile, so Back to /account does not drift.
+const statusSettled = ref(false)
+const passkeysSettled = ref(false)
+const loading = computed(
+    () => !statusSettled.value || (status.value !== null && !passkeysSettled.value),
+)
+
 async function load(): Promise<void> {
-    const { data } = await mfaApi.status()
+    const { data } = await mfaApi.status().finally(() => {
+        statusSettled.value = true
+    })
     if (data?.status === 'success') {
         status.value = {
             totp: data.totp,
@@ -264,6 +274,7 @@ onMounted(() => {
         :title="t('account.mfa.title')"
         :description="t('account.sections.security')"
         data-testid="mfa-settings"
+        :busy="loading"
     >
         <div v-if="inRecovery" class="mfa-recovery" role="status" data-testid="mfa-recovery">
             <p>{{ t('account.mfa.recoveryIntro') }}</p>
@@ -363,6 +374,7 @@ onMounted(() => {
                 :recovery-replaced="status.recovery?.replaced === true"
                 @changed="load"
                 @codes="showCodes"
+                @settled="passkeysSettled = true"
             />
 
             <p v-if="mfaEnabled" class="form-message" data-testid="mfa-codes-left">
