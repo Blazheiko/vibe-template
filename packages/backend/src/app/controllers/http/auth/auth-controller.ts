@@ -8,6 +8,7 @@ import {
 } from '#app/services/auth/mfa/mfa-sign-in.js'
 import { passkeySignIn } from '#app/services/auth/mfa/passkey-sign-in.js'
 import type { HttpContext } from '#vendor/types/types.js'
+import { authConfig } from '#config/auth.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { auditActorFrom, proofHolderActor } from '#app/controllers/shared/audit-actor.js'
@@ -15,6 +16,7 @@ import { requireUserId } from '#app/controllers/shared/require-user-id.js'
 import { authService } from '#app/services/auth/auth-service.js'
 import { Result } from 'better-result'
 import type {
+    AuthMethodsResponse,
     ChangePasswordResponse,
     ForgotPasswordResponse,
     LoginResponse,
@@ -93,6 +95,15 @@ function getSessionIdForPhoneBoundFlow(
 }
 
 export default {
+    // feat-351 (Р1): what the forms may offer; no session, nothing about the caller.
+    methods(): AuthMethodsResponse {
+        return {
+            status: 'success',
+            phonePasswordLogin: authConfig.phonePasswordLogin,
+            phoneSms: authConfig.phoneSms,
+        }
+    },
+
     async registerByEmail(
         context: HttpContext<RegisterEmailInput>,
     ): Promise<RegisterEmailResponse> {

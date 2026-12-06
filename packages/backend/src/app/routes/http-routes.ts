@@ -56,6 +56,20 @@ export default [
         description: 'Readiness: 200 when PostgreSQL and Redis answer, 503 otherwise',
     }),
     {
+        // feat-351 (Р1): read by the sign-in page before any session exists. Without session_web
+        // and csrf_guard no cookie is created; the answer does not depend on the caller.
+        group: [
+            defineRoute({
+                contract: authContracts.methods,
+                handler: AuthController.methods.bind(AuthController),
+                description: 'Phone capabilities of this backend (feat-351)',
+            }),
+        ],
+        description: 'Public auth capabilities',
+        prefix: 'auth',
+        rateLimit: { windowMs: 60_000, maxRequests: 60 },
+    },
+    {
         group: [
             defineRoute({
                 contract: authContracts.registerEmail,
