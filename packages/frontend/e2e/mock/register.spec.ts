@@ -10,8 +10,8 @@ import {
 import type { Locator, Page } from '@playwright/test'
 import type { Api } from './support.js'
 
-// feat-069 (G2): the register modal on faked API answers. The build behind these specs has
-// phone auth on (playwright.config.ts), so the modal opens on the choice step. See support.ts.
+// feat-069 (G2): the register modal on faked API answers. GET /auth/methods answers with SMS
+// available (support.ts, feat-351), so the modal opens on the choice step.
 
 const STRICT_ANSWER = {
     status: 'success',
