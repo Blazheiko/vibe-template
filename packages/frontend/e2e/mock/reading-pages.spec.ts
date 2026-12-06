@@ -37,7 +37,10 @@ test.describe('legal and service pages', () => {
             expect(box).not.toBeNull()
             expect(box!.width).toBeLessThanOrEqual(720)
             expect(box!.width).toBeGreaterThan(600)
-            expect(Math.abs(box!.x + box!.width / 2 - 640)).toBeLessThanOrEqual(1)
+            // Centred in the layout width: html keeps the scrollbar's room (scrollbar-gutter:
+            // stable, feat-350), which a classic scrollbar (Linux) takes from the 1280px viewport.
+            const layoutWidth = await page.evaluate<number>('document.documentElement.clientWidth')
+            expect(Math.abs(box!.x + box!.width / 2 - layoutWidth / 2)).toBeLessThanOrEqual(1)
 
             const text = page.locator('main p').first()
             const style = await text.evaluate((element) => {
