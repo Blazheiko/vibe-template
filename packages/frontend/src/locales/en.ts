@@ -188,6 +188,16 @@ export default {
         phoneInternationalHint:
             'Enter the number in the international format, with + and the country code, for example +380…',
         phoneConfirmationExpired: 'The phone confirmation is no longer valid. Send a new code.',
+        sendNewCode: 'Send a new code',
+        phoneCodeUnverified: 'We could not check the code. Enter it again or ask for a new one.',
+        phoneRegisterRetry:
+            'The account could not be created because of a connection problem. Try again.',
+        retry: 'Try again',
+        phoneRegisterUnknown: 'We could not find out whether the account was created. Check again.',
+        checkAgain: 'Check again',
+        phoneRegisterOtherAccount:
+            'This browser is signed in to another account. Sign out of it to register this number.',
+        phoneAccountExists: 'An account with this number already exists. Sign in.',
         errorEmail: 'Email is required',
         errorEmailInvalid: 'Enter a valid email',
         errorPassword: 'Password is required',

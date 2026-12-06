@@ -187,6 +187,17 @@ const pl: typeof en = {
         phoneInternationalHint:
             'Wpisz numer w formacie międzynarodowym, z + i kodem kraju, na przykład +48…',
         phoneConfirmationExpired: 'Potwierdzenie numeru wygasło. Wyślij nowy kod.',
+        sendNewCode: 'Wyślij nowy kod',
+        phoneCodeUnverified: 'Nie udało się sprawdzić kodu. Wpisz go ponownie lub poproś o nowy.',
+        phoneRegisterRetry:
+            'Nie udało się utworzyć konta z powodu problemu z połączeniem. Spróbuj ponownie.',
+        retry: 'Spróbuj ponownie',
+        phoneRegisterUnknown:
+            'Nie udało się ustalić, czy konto zostało utworzone. Sprawdź ponownie.',
+        checkAgain: 'Sprawdź ponownie',
+        phoneRegisterOtherAccount:
+            'W tej przeglądarce zalogowano się na inne konto. Wyloguj się z niego, aby zarejestrować ten numer.',
+        phoneAccountExists: 'Konto z tym numerem już istnieje. Zaloguj się.',
         errorEmail: 'Podaj adres e-mail',
         errorEmailInvalid: 'Wpisz prawidłowy adres e-mail',
         errorPassword: 'Podaj hasło',
