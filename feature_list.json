@@ -3525,7 +3525,7 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-352-register-form",
             "dependencies": ["feat-351"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
