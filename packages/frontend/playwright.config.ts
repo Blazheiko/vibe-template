@@ -134,11 +134,16 @@ export default defineConfig({
             timeout: MOCK_PROJECT.timeout,
             use: { ...devices['Desktop Firefox'], ...MOCK_PROJECT.use },
         },
+        // feat-356: no service worker in WebKit. Its registration fails on http://localhost
+        // (SecurityError), and after that a second page.goto in the same test can leave the lazy
+        // route chunk, CSS and service-worker.js without an answer: the page never renders (Linux
+        // image, admin-tables x10: 15 of 50 failed with the worker, none without). No scroll spec
+        // uses the worker.
         {
             name: 'mock-webkit',
             testMatch: SCROLL_SPECS,
             timeout: MOCK_PROJECT.timeout,
-            use: { ...devices['Desktop Safari'], ...MOCK_PROJECT.use },
+            use: { ...devices['Desktop Safari'], ...MOCK_PROJECT.use, serviceWorkers: 'block' },
         },
 
         // What Sentry Session Replay sends (feat-205). One browser: the point is the SDK.
