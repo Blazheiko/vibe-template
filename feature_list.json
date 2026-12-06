@@ -3565,8 +3565,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-356-webkit-block-sw",
             "dependencies": ["feat-350"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1148 (merge 0a1344cb into dev), registry #1147. Cause (CI trace, run 47693108569): WebKit's service-worker registration fails on http://localhost (SecurityError) and a second page.goto in the same test leaves the lazy route chunk, CSS and service-worker.js unanswered, so the page never renders. playwright.config.ts: mock-webkit uses serviceWorkers: 'block'. Linux Playwright image (Docker), WebKit: admin-tables x10 15/50 failed before, 50/50 after; the seven scroll specs x5 365 passed. Local: make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140). ci.yml on the branch https://github.com/Blazheiko/vibe-template/actions/runs/47700953194 green, no mock-webkit failure or retry (none in run 47699999784 either)."
         }
     ]
 }
