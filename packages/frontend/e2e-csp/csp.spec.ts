@@ -96,11 +96,9 @@ test('registration, WebSocket and fonts work without violations', async ({ page 
 
     await page.getByRole('button', { name: 'Create Account' }).first().click()
     const modal = page.locator('.modal-overlay.show')
-    await modal.getByRole('button', { name: /email/i }).click()
-
     const email = `csp-e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`
     await modal.locator('#register-name').fill('CSP E2E')
-    await modal.locator('#register-email').fill(email)
+    await modal.locator('#register-identifier').fill(email)
     await modal.locator('#register-password').fill('CspE2e-Password-123')
     await modal.locator('#register-password-confirm').fill('CspE2e-Password-123')
     // The checkbox input is visually hidden behind a custom control: click its label.

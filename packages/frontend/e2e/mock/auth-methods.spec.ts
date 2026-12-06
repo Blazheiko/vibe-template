@@ -19,7 +19,7 @@ test.describe('a direct /register before the capabilities are known', () => {
         const modal = registerModal(page)
 
         await expect(modal.getByTestId('register-loading')).toBeVisible()
-        await expect(modal.getByRole('button', { name: 'Continue with phone' })).toBeVisible()
+        await expect(modal.locator('label[for="register-identifier"]')).toHaveText('Email or phone')
         await expect(modal.getByTestId('register-loading')).toHaveCount(0)
     })
 
@@ -28,8 +28,8 @@ test.describe('a direct /register before the capabilities are known', () => {
         await page.goto('/register')
         const modal = registerModal(page)
 
-        await expect(modal.locator('#register-email')).toBeVisible()
-        await expect(modal.getByRole('button', { name: 'Continue with phone' })).toHaveCount(0)
+        await expect(modal.locator('label[for="register-identifier"]')).toHaveText('Email')
+        await expect(modal.locator('#register-identifier')).toHaveAttribute('type', 'email')
     })
 })
 
@@ -40,10 +40,9 @@ test.describe('without phone sign-in and SMS', () => {
     }) => {
         await methods(api, false, false)
         await page.goto('/register')
-        await expect(registerModal(page).locator('#register-email')).toBeVisible()
-        await expect(
-            registerModal(page).getByRole('button', { name: 'Continue with phone' }),
-        ).toHaveCount(0)
+        const register = registerModal(page)
+        await expect(register.locator('label[for="register-identifier"]')).toHaveText('Email')
+        await expect(register.locator('#register-identifier')).toHaveAttribute('type', 'email')
 
         await page.goto('/login')
         const login = loginModal(page)

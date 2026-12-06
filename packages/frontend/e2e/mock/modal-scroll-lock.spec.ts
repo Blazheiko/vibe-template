@@ -114,7 +114,7 @@ test.describe('a modal keeps the page behind it still', () => {
 
         await login.getByRole('link', { name: 'Register' }).click()
         const register = registerModal(page)
-        await expect(register.getByRole('button', { name: 'Continue with email' })).toBeVisible()
+        await expect(register.locator('#register-identifier')).toBeVisible()
         await expect(login).toBeHidden()
 
         expect(await rootStyleChanges(page)).toBe(0)

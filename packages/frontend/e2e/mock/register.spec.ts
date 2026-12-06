@@ -3,6 +3,7 @@ import {
     expect,
     fieldError,
     formError,
+    loginModal,
     openRegister,
     SIGNED_IN,
     test,
@@ -11,7 +12,8 @@ import type { Locator, Page } from '@playwright/test'
 import type { Api } from './support.js'
 
 // feat-069 (G2): the register modal on faked API answers. GET /auth/methods answers with SMS
-// available (support.ts, feat-351), so the modal opens on the choice step.
+// available (support.ts, feat-351). feat-352 (Р2): one form; what is typed in the identifier field
+// decides between the email and the phone registration.
 
 const STRICT_ANSWER = {
     status: 'success',
@@ -38,18 +40,13 @@ async function fillEmailForm(
         ...values,
     }
     await modal.locator('#register-name').fill(v.name)
-    await modal.locator('#register-email').fill(v.email)
+    await modal.locator('#register-identifier').fill(v.email)
     await modal.locator('#register-password').fill(v.password)
     await modal.locator('#register-password-confirm').fill(v.confirm)
     if (v.terms) await acceptTerms(modal)
 }
 
-async function openEmailForm(page: Page): Promise<Locator> {
-    const modal = await openRegister(page)
-    await modal.getByRole('button', { name: 'Continue with email' }).click()
-    await expect(modal.locator('#register-name')).toBeVisible()
-    return modal
-}
+const openEmailForm = (page: Page): Promise<Locator> => openRegister(page)
 
 // A user clicks the label, as most do (feat-299: the checkbox is native, no styled mark).
 async function acceptTerms(modal: Locator): Promise<void> {
@@ -63,12 +60,14 @@ const submit = (modal: Locator): Locator =>
     modal.getByRole('button', { name: 'Create Account', exact: true })
 
 test.describe('register by e-mail', () => {
-    test('the modal opens on the choice of e-mail or phone', async ({ page }) => {
+    test('the modal opens on the form, whose field takes an email or a phone', async ({ page }) => {
         const modal = await openRegister(page)
-        await expect(modal.getByRole('button', { name: 'Continue with phone' })).toBeVisible()
-        await expect(
-            modal.getByText('Choose the account creation path you want to use.'),
-        ).toBeVisible()
+        await expect(modal.getByLabel('Email or phone')).toBeVisible()
+        await expect(modal.getByRole('button', { name: /^Continue with/ })).toHaveCount(0)
+        await modal.locator('#register-identifier').fill('jane@example.com')
+        await expect(submit(modal)).toBeVisible()
+        await modal.locator('#register-identifier').fill('+15551234567')
+        await expect(modal.getByRole('button', { name: 'Send verification code' })).toBeVisible()
     })
 
     test('strict answer (verify first): the server text is shown in the form-error slot, no sign-in', async ({
@@ -131,7 +130,7 @@ test.describe('register by e-mail', () => {
         await expect(formError(modal)).toHaveText(
             'Too many registration attempts. Please try again later.',
         )
-        await expect(modal.locator('#register-email')).toHaveValue('jane@example.com')
+        await expect(modal.locator('#register-identifier')).toHaveValue('jane@example.com')
         await expect(submit(modal)).toBeEnabled()
     })
 
@@ -168,7 +167,9 @@ test.describe('register by e-mail', () => {
             await submit(modal).click()
 
             await expect(fieldError(modal, 'register-name')).toHaveText('Name is required')
-            await expect(fieldError(modal, 'register-email')).toHaveText('Email is required')
+            await expect(fieldError(modal, 'register-identifier')).toHaveText(
+                'Email or phone is required',
+            )
             await expect(fieldError(modal, 'register-password')).toHaveText('Password is required')
             await expect(
                 modal.getByText('You must accept the terms of service to create an account'),
@@ -186,7 +187,9 @@ test.describe('register by e-mail', () => {
             })
             await submit(modal).click()
 
-            await expect(fieldError(modal, 'register-email')).toHaveText('Enter a valid email')
+            await expect(fieldError(modal, 'register-identifier')).toHaveText(
+                'Enter a valid email address or phone number',
+            )
             await expect(fieldError(modal, 'register-password')).toHaveText(
                 'Password must be at least 8 characters long',
             )
@@ -235,53 +238,47 @@ test.describe('register by phone', () => {
         expiresAt: '2030-01-01T00:10:00.000Z',
         resendAvailableAt: '2030-01-01T00:01:00.000Z',
     }
+    const sendCode = (modal: Locator): Locator =>
+        modal.getByRole('button', { name: 'Send verification code' })
 
-    async function openPhoneStart(page: Page): Promise<Locator> {
-        const modal = await openRegister(page)
-        await modal.getByRole('button', { name: 'Continue with phone' }).click()
-        await expect(modal.locator('#register-phone')).toBeVisible()
-        return modal
+    async function fillPhoneForm(modal: Locator, phone = '+15551234567'): Promise<void> {
+        await modal.locator('#register-identifier').fill(phone)
+        await modal.locator('#register-name').fill('Jane Doe')
+        await modal.locator('#register-password').fill('correct-horse')
+        await modal.locator('#register-password-confirm').fill('correct-horse')
+        await acceptTerms(modal)
     }
 
     async function toConfirm(page: Page, api: Api) {
         await api.answer(START, 200, STARTED)
-        const modal = await openPhoneStart(page)
-        await modal.locator('#register-phone').fill(' +15551234567 ')
-        await modal.getByRole('button', { name: 'Send verification code' }).click()
+        const modal = await openRegister(page)
+        await fillPhoneForm(modal, ' +15551234567 ')
+        await sendCode(modal).click()
         await expect(modal.locator('#register-phone-code')).toBeVisible()
         return modal
     }
 
-    test('start: the number goes out trimmed, with an optional country, and the code step shows the challenge', async ({
-        page,
-        api,
-    }) => {
-        await api.answer(START, 200, STARTED)
-        const modal = await openPhoneStart(page)
-        await modal.locator('#register-phone').fill(' 5551234567 ')
-        await modal.locator('#register-phone-country').fill('US')
-        await modal.getByRole('button', { name: 'Send verification code' }).click()
-
-        await expect(modal.locator('#register-phone-code')).toBeVisible()
-        // The step prints the raw challenge id and the raw ISO times; there is no timer.
-        await expect(modal.getByText('Challenge ID: ch-1')).toBeVisible()
-        await expect(modal.getByText('Expires at: 2030-01-01T00:10:00.000Z')).toBeVisible()
-        await expect(modal.getByText('Resend available at: 2030-01-01T00:01:00.000Z')).toBeVisible()
+    test('start: the number goes out trimmed and the code is asked for', async ({ page, api }) => {
+        await toConfirm(page, api)
         expect(api.callsTo(START)).toEqual([
-            {
-                method: 'POST',
-                path: `/api/${START}`,
-                body: { phone: '5551234567', defaultCountry: 'US' },
-            },
+            { method: 'POST', path: `/api/${START}`, body: { phone: '+15551234567' } },
         ])
     })
 
-    test('start without a country sends none', async ({ page, api }) => {
-        await toConfirm(page, api)
-        expect(api.callsTo(START)[0]?.body).toEqual({ phone: '+15551234567' })
+    test('a number without "+" gets the hint and sends nothing', async ({ page, api }) => {
+        const modal = await openRegister(page)
+        await fillPhoneForm(modal, '5551234567')
+        await sendCode(modal).click()
+        await expect(fieldError(modal, 'register-identifier')).toHaveText(
+            'Enter the number in the international format, with + and the country code, for example +380…',
+        )
+        expect(api.calls).toEqual([])
     })
 
-    test('start: a resend cooldown (429) shows the server message', async ({ page, api }) => {
+    test('start: a resend cooldown (429) shows the server message on the form', async ({
+        page,
+        api,
+    }) => {
         await api.answer(START, 429, {
             status: 'error',
             code: 'rate_limited',
@@ -289,28 +286,17 @@ test.describe('register by phone', () => {
             message:
                 'A verification code was already sent recently. Please wait before requesting another one.',
         })
-        const modal = await openPhoneStart(page)
-        await modal.locator('#register-phone').fill('+15551234567')
-        await modal.getByRole('button', { name: 'Send verification code' }).click()
+        const modal = await openRegister(page)
+        await fillPhoneForm(modal)
+        await sendCode(modal).click()
 
         await expect(formError(modal)).toHaveText(
             'A verification code was already sent recently. Please wait before requesting another one.',
         )
-        await expect(modal.locator('#register-phone')).toBeVisible()
+        await expect(modal.locator('#register-identifier')).toHaveValue('+15551234567')
     })
 
-    test('start: validation sends no request', async ({ page, api }) => {
-        const modal = await openPhoneStart(page)
-        await modal.getByRole('button', { name: 'Send verification code' }).click()
-        await expect(fieldError(modal, 'register-phone')).toHaveText('Phone is required')
-
-        await modal.locator('#register-phone').fill('abc')
-        await modal.getByRole('button', { name: 'Send verification code' }).click()
-        await expect(fieldError(modal, 'register-phone')).toHaveText('Enter a valid phone number')
-        expect(api.calls).toEqual([])
-    })
-
-    test('confirm: a wrong code shows the server message and keeps the step', async ({
+    test('confirm: a wrong code shows the server message at the field and keeps the step', async ({
         page,
         api,
     }) => {
@@ -323,8 +309,11 @@ test.describe('register by phone', () => {
         await modal.locator('#register-phone-code').fill('000000')
         await modal.getByRole('button', { name: 'Verify code' }).click()
 
-        await expect(formError(modal)).toHaveText('Invalid verification code')
+        await expect(fieldError(modal, 'register-phone-code')).toHaveText(
+            'Invalid verification code',
+        )
         await expect(modal.locator('#register-phone-code')).toHaveValue('000000')
+        expect(api.callsTo(COMPLETE)).toEqual([])
     })
 
     test('confirm: an empty code sends no request', async ({ page, api }) => {
@@ -336,28 +325,12 @@ test.describe('register by phone', () => {
         expect(api.callsTo(CONFIRM)).toEqual([])
     })
 
-    test('confirm: a second click while the request is in flight sends nothing: one request', async ({
+    test('the whole path: the form, the code, signed in on the dashboard', async ({
         page,
         api,
     }) => {
         const modal = await toConfirm(page, api)
-        await api.answer(CONFIRM, 200, { status: 'success' }, { delayMs: 600 })
-        await modal.locator('#register-phone-code').fill('123456')
-        await modal.getByRole('button', { name: 'Verify code' }).click()
-        const busy = modal.getByRole('button', { name: 'Verifying code...' })
-        await expect(busy).toBeDisabled()
-        await clickWhereItIs(page, busy)
-
-        await expect(modal.locator('#register-phone-name')).toBeVisible()
-        expect(api.callsTo(CONFIRM)).toHaveLength(1)
-    })
-
-    test('the whole path: start, confirm, complete — signed in on the account page', async ({
-        page,
-        api,
-    }) => {
-        const modal = await toConfirm(page, api)
-        await api.answer(CONFIRM, 200, { status: 'success' })
+        await api.answer(CONFIRM, 200, { status: 'success' }, { delayMs: 300 })
         await api.answer(COMPLETE, 200, SIGNED_IN, {
             onRequest: () => {
                 api.setSession(SIGNED_IN.user)
@@ -367,16 +340,19 @@ test.describe('register by phone', () => {
 
         await modal.locator('#register-phone-code').fill(' 123456 ')
         await modal.getByRole('button', { name: 'Verify code' }).click()
-        await expect(modal.locator('#register-phone-name')).toBeVisible()
-
-        await modal.locator('#register-phone-name').fill('Jane Doe')
-        await modal.locator('#register-phone-password').fill('correct-horse')
-        await modal.locator('#register-phone-password-confirm').fill('correct-horse')
-        await acceptTerms(modal)
-        await modal.getByRole('button', { name: 'Create Account', exact: true }).click()
+        // A second click while the code is checked sends nothing.
+        const busy = modal.getByRole('button', { name: 'Verifying code...' })
+        await expect(busy).toBeDisabled()
+        await clickWhereItIs(page, busy)
 
         await expect(page).toHaveURL(/\/dashboard$/)
-        expect(api.callsTo(CONFIRM)[0]?.body).toEqual({ challengeId: 'ch-1', code: '123456' })
+        expect(api.callsTo(CONFIRM)).toEqual([
+            {
+                method: 'POST',
+                path: `/api/${CONFIRM}`,
+                body: { challengeId: 'ch-1', code: '123456' },
+            },
+        ])
         expect(api.callsTo(COMPLETE)[0]?.body).toEqual({
             challengeId: 'ch-1',
             name: 'Jane Doe',
@@ -384,35 +360,79 @@ test.describe('register by phone', () => {
         })
     })
 
-    test('complete: validation sends no request', async ({ page, api }) => {
+    test('422 on complete: the error at the password; fixing it sends only complete', async ({
+        page,
+        api,
+    }) => {
         const modal = await toConfirm(page, api)
         await api.answer(CONFIRM, 200, { status: 'success' })
+        await api.answer(COMPLETE, 422, {
+            status: 'error',
+            code: 'validation_failed',
+            message: 'Validation failed',
+            details: {
+                kind: 'validation',
+                messages: ['password is too common'],
+                issues: [{ path: 'password', message: 'password is too common' }],
+            },
+        })
         await modal.locator('#register-phone-code').fill('123456')
         await modal.getByRole('button', { name: 'Verify code' }).click()
-        await expect(modal.locator('#register-phone-name')).toBeVisible()
 
-        await modal.locator('#register-phone-password').fill('1234567')
-        await modal.locator('#register-phone-password-confirm').fill('different')
-        await modal.getByRole('button', { name: 'Create Account', exact: true }).click()
+        await expect(fieldError(modal, 'register-password')).toHaveText('password is too common')
+        await expect(modal.locator('#register-identifier')).toHaveValue(' +15551234567 ')
 
-        await expect(fieldError(modal, 'register-phone-name')).toHaveText('Name is required')
-        await expect(fieldError(modal, 'register-phone-password')).toHaveText(
-            'Password must be at least 8 characters long',
-        )
-        await expect(fieldError(modal, 'register-phone-password-confirm')).toHaveText(
-            'Passwords do not match',
-        )
-        await expect(
-            modal.getByText('You must accept the terms of service to create an account'),
-        ).toBeVisible()
-        expect(api.callsTo(COMPLETE)).toEqual([])
+        await api.answer(COMPLETE, 200, SIGNED_IN, {
+            onRequest: () => {
+                api.setSession(SIGNED_IN.user)
+            },
+        })
+        api.ignoreOtherRequests()
+        await modal.locator('#register-password').fill('a-much-better-one')
+        await modal.locator('#register-password-confirm').fill('a-much-better-one')
+        await sendCode(modal).click()
+
+        await expect(page).toHaveURL(/\/dashboard$/)
+        expect(api.callsTo(START)).toHaveLength(1)
+        expect(api.callsTo(CONFIRM)).toHaveLength(1)
+        expect(api.callsTo(COMPLETE)).toHaveLength(2)
+        expect(api.callsTo(COMPLETE)[1]?.body).toEqual({
+            challengeId: 'ch-1',
+            name: 'Jane Doe',
+            password: 'a-much-better-one',
+        })
     })
 
-    test('the back links walk the steps backwards', async ({ page, api }) => {
+    test('409 on complete: the sign-in opens with the number', async ({ page, api }) => {
+        const modal = await toConfirm(page, api)
+        await api.answer(CONFIRM, 200, { status: 'success' })
+        await api.answer(COMPLETE, 409, {
+            status: 'error',
+            code: 'conflict',
+            message: 'Phone already exist',
+        })
+        await modal.locator('#register-phone-code').fill('123456')
+        await modal.getByRole('button', { name: 'Verify code' }).click()
+
+        const login = loginModal(page)
+        await expect(login.locator('#login-identifier')).toHaveValue('+15551234567')
+        await expect(
+            login.getByText('An account with this number already exists. Sign in.'),
+        ).toBeVisible()
+        await expect(page).toHaveURL(/\/login$/)
+    })
+
+    test('back from the code keeps the form; the same number asks for the code without a new SMS', async ({
+        page,
+        api,
+    }) => {
         const modal = await toConfirm(page, api)
         await modal.getByText('Back').click()
-        await expect(modal.locator('#register-phone')).toBeVisible()
-        await modal.getByText('Back').click()
-        await expect(modal.getByRole('button', { name: 'Continue with email' })).toBeVisible()
+        await expect(modal.locator('#register-identifier')).toHaveValue(' +15551234567 ')
+        await expect(modal.locator('#register-name')).toHaveValue('Jane Doe')
+
+        await sendCode(modal).click()
+        await expect(modal.locator('#register-phone-code')).toBeVisible()
+        expect(api.callsTo(START)).toHaveLength(1)
     })
 })

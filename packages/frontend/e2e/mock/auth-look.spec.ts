@@ -105,10 +105,9 @@ for (const mode of ['light', 'dark'] as const) {
             api.ignoreOtherRequests()
             const modal = await openRegister(page)
             await expect(modal.locator('.modal-header')).toHaveCSS('border-bottom-width', '0px')
-            await modal.getByRole('button', { name: 'Continue with email' }).click()
             for (const id of [
+                'register-identifier',
                 'register-name',
-                'register-email',
                 'register-password',
                 'register-password-confirm',
             ]) {
@@ -132,7 +131,6 @@ test.describe('auth modal, no stale global styles', () => {
         const modal = await openRegister(page)
         await expect(modal).toHaveCSS('padding-top', '0px')
         await expect(modal).toHaveCSS('padding-left', '0px')
-        await modal.getByRole('button', { name: 'Continue with email' }).click()
         const checkbox = modal.locator('.terms-agreement input[type="checkbox"]')
         await expect(checkbox).toBeVisible()
         await expect(checkbox).toHaveCSS('border-top-width', '0px')
