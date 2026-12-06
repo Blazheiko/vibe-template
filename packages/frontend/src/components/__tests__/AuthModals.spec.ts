@@ -3,6 +3,7 @@ import { createI18n } from 'vue-i18n'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AuthModals from '../AuthModals.vue'
 import en from '../../locales/en'
+import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
 
 const {
     loginMock,
@@ -94,7 +95,7 @@ afterEach(() => {
 
 beforeEach(() => {
     vi.clearAllMocks()
-    vi.stubEnv('VITE_AUTH_PHONE_ENABLED', 'true')
+    setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: true })
 })
 
 describe('AuthModals', () => {
@@ -102,7 +103,7 @@ describe('AuthModals', () => {
     const visibleModal = () => new DOMWrapper(document.body).get('.modal-overlay.show')
 
     it('keeps the legacy email registration screen when phone auth is disabled', async () => {
-        vi.stubEnv('VITE_AUTH_PHONE_ENABLED', 'false')
+        setAuthMethodsForTest({ phonePasswordLogin: false, phoneSms: false })
         registerEmailMock.mockResolvedValue({
             data: {
                 status: 'success',
@@ -139,7 +140,7 @@ describe('AuthModals', () => {
     })
 
     it('shows the backend generic registration message when email signup succeeds without logging in', async () => {
-        vi.stubEnv('VITE_AUTH_PHONE_ENABLED', 'false')
+        setAuthMethodsForTest({ phonePasswordLogin: false, phoneSms: false })
         registerEmailMock.mockResolvedValue({
             data: {
                 status: 'success',
@@ -167,7 +168,7 @@ describe('AuthModals', () => {
     })
 
     it('authenticates immediately when email signup returns an auth payload', async () => {
-        vi.stubEnv('VITE_AUTH_PHONE_ENABLED', 'false')
+        setAuthMethodsForTest({ phonePasswordLogin: false, phoneSms: false })
         const user = {
             id: '7',
             name: 'Jane',

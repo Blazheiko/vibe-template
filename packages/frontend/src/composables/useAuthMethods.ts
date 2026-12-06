@@ -127,3 +127,11 @@ export function resetAuthMethods(): void {
     status.value = 'idle'
     inFlight = null
 }
+
+/** Test helper: the answer is known and is `value`; no request is made. */
+export function setAuthMethodsForTest(value: AuthMethods): void {
+    stopRetrying()
+    inFlight = null
+    methods.value = { ...value }
+    status.value = 'ready'
+}

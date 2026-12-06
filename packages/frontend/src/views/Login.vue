@@ -7,6 +7,7 @@ import { useUserStore } from '@/stores/user'
 import { useRouter, useRoute } from 'vue-router'
 import { useEventBus } from '@/utils/event-bus'
 import { PRODUCT } from 'shared/product'
+import { useAuthMethods } from '@/composables/useAuthMethods'
 
 defineComponent({
     name: 'LoginView',
@@ -18,6 +19,9 @@ const userStore = useUserStore()
 const router = useRouter()
 const route = useRoute()
 const eventBus = useEventBus()
+// feat-351 (Р1): ask for the phone capabilities first, before the route watcher below opens a
+// modal (a direct /register opens one at once).
+useAuthMethods()
 
 const isLoginModalVisible = ref(false)
 const oauthError = ref('')

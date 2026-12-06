@@ -18,13 +18,13 @@ export function resetPageLoadAsk(path = '/login'): void {
 </script>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ErrorCode } from 'shared/errors'
 import { authApi } from '@/utils/api'
 import { getResponseMessage, hasResponseError } from '@/utils/response-normalizer'
 import { isEmail, looksLikeIdentifierPhone } from '@/utils/auth-identifiers'
-import { isPhoneAuthEnabled } from '@/utils/phone-auth'
+import { useAuthMethods } from '@/composables/useAuthMethods'
 import { passwordLengthProblem } from '@/utils/validate-password'
 import { useAuthRequest } from '@/composables/useAuthRequest'
 import { useCompleteSignIn } from '@/composables/useCompleteSignIn'
@@ -58,7 +58,10 @@ const completeSignIn = useCompleteSignIn(() => {
     emit('signed-in')
 })
 
-const phoneAuthEnabled = isPhoneAuthEnabled()
+// feat-351 (Р1): a number is offered and accepted where the backend signs in by number and
+// password; that needs no SMS provider. The label follows the answer once it comes.
+const { methods: authMethods } = useAuthMethods()
+const phoneLogin = computed(() => authMethods.value.phonePasswordLogin)
 
 const loginIdentifierError = ref('')
 const loginPasswordError = ref('')
@@ -125,18 +128,18 @@ function validateLoginIdentifier(): boolean {
     loginIdentifierError.value = ''
 
     if (value === '') {
-        loginIdentifierError.value = phoneAuthEnabled
+        loginIdentifierError.value = phoneLogin.value
             ? t('auth.errorIdentifier')
             : t('auth.errorEmail')
         return false
     }
 
-    if (!phoneAuthEnabled && !isEmail(value)) {
+    if (!phoneLogin.value && !isEmail(value)) {
         loginIdentifierError.value = t('auth.errorEmailInvalid')
         return false
     }
 
-    if (phoneAuthEnabled && !isEmail(value) && !looksLikeIdentifierPhone(value)) {
+    if (phoneLogin.value && !isEmail(value) && !looksLikeIdentifierPhone(value)) {
         loginIdentifierError.value = t('auth.errorIdentifierInvalid')
         return false
     }
@@ -259,19 +262,19 @@ async function handleLogin(): Promise<void> {
     />
     <template v-else>
         <p class="auth-description">
-            {{ phoneAuthEnabled ? t('auth.identifierLoginHelp') : t('auth.emailLoginHelp') }}
+            {{ phoneLogin ? t('auth.identifierLoginHelp') : t('auth.emailLoginHelp') }}
         </p>
         <div v-if="loginError" class="error-message form-error" role="alert">{{ loginError }}</div>
         <div class="form-group">
             <label for="login-identifier">
-                {{ phoneAuthEnabled ? t('auth.identifier') : t('auth.email') }}
+                {{ phoneLogin ? t('auth.identifier') : t('auth.email') }}
             </label>
             <UiInput
                 id="login-identifier"
                 v-model="loginIdentifier"
                 type="text"
                 :placeholder="
-                    phoneAuthEnabled ? t('auth.identifierPlaceholder') : t('auth.emailPlaceholder')
+                    phoneLogin ? t('auth.identifierPlaceholder') : t('auth.emailPlaceholder')
                 "
                 autocomplete="username webauthn"
                 @pointerdown="startAutofill"

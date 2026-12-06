@@ -176,6 +176,8 @@ const uk: typeof en = {
         resendAvailableAt: 'Повторно надіслати можна о',
         errorIdentifier: 'Вкажіть пошту або телефон',
         errorIdentifierInvalid: 'Введіть дійсну адресу пошти або номер телефону',
+        phoneResetUnavailable:
+            'Відновлення пароля за телефоном тут недоступне. Скористайтеся поштою або зверніться в підтримку.',
         errorEmail: 'Вкажіть пошту',
         errorEmailInvalid: 'Введіть дійсну адресу пошти',
         errorPassword: 'Вкажіть пароль',

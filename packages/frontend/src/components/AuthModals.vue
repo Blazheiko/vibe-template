@@ -6,7 +6,7 @@ import ForgotPasswordFlow from './auth/ForgotPasswordFlow.vue'
 import LoginForm from './auth/LoginForm.vue'
 import RegisterEmailForm from './auth/RegisterEmailForm.vue'
 import RegisterPhoneFlow from './auth/RegisterPhoneFlow.vue'
-import { isPhoneAuthEnabled } from '@/utils/phone-auth'
+import { useAuthMethods } from '@/composables/useAuthMethods'
 
 // The two auth modals (sign in, create an account) and what is shared between their steps. Each
 // step is a component of its own in ./auth; this one decides which is shown, keeps what must
@@ -30,7 +30,10 @@ const emit = defineEmits(['close', 'show-login', 'show-register', 'auth-success'
 type ForgotStep = 'email' | 'phone' | 'sent'
 type RegisterMode = 'choice' | 'email' | 'phone'
 
-const firstRegisterMode = (): RegisterMode => (isPhoneAuthEnabled() ? 'choice' : 'email')
+// feat-351 (Р1): phone registration sends a code, so it is offered only with an SMS provider.
+// The mode is read when the modal opens; a later answer does not switch an open form.
+const { methods: authMethods } = useAuthMethods()
+const firstRegisterMode = (): RegisterMode => (authMethods.value.phoneSms ? 'choice' : 'email')
 
 const loginView = ref<'login' | 'forgot'>('login')
 const forgotStep = ref<ForgotStep>('email')

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import UserAccount from '../UserAccount.vue'
 import en from '../../locales/en'
 import { at } from '../../__tests__/at'
+import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
 
 const {
     currentUser,
@@ -152,6 +153,8 @@ const methodsAnswer = (methods: Record<string, unknown>[], hasPassword = true) =
 })
 
 beforeEach(() => {
+    // feat-351: the backend signs in by number and sends SMS.
+    setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: true })
     profileState.profile.value = structuredClone(JANE)
     signInMethodsMock.mockReset()
     unlinkSignInMethodMock.mockReset()
@@ -200,6 +203,16 @@ describe('UserAccount password fields', () => {
         expect(wrapper.find('input[type="email"]').attributes('autocomplete')).toBe('email')
         expect(wrapper.find('input[type="email"]').attributes('name')).toBeTruthy()
         expect(wrapper.find('input[autocomplete="tel"]').exists()).toBe(true)
+    })
+
+    // feat-351 (Р1): linking a phone sends a code; without an SMS provider it is not offered.
+    it('offers no phone linking without SMS, the email linking stays', () => {
+        setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: false })
+        const wrapper = mountAccount()
+
+        expect(wrapper.find('input[autocomplete="tel"]').exists()).toBe(false)
+        expect(wrapper.find('input[name="phone-country"]').exists()).toBe(false)
+        expect(wrapper.find('input[type="email"]').exists()).toBe(true)
     })
 })
 

@@ -30,7 +30,10 @@ import { classicScripts, coldStartFiles, forbiddenModules, heaviest } from './co
 // en 133 141, uk 143 195, pl 142 124 (max uk).
 // feat-307, shared-components.css removed: before (main 8306f1e2) en 124 044, uk 134 679,
 // pl 133 503; after en 123 541, uk 134 176, pl 133 000 (max uk).
-const BUDGET_BYTES = 137_000
+// feat-351, GET /auth/methods on the sign-in page (useAuthMethods, needed before the modal opens,
+// so not lazy): before (dev 704901c7) en 125 880, uk 136 543, pl 135 359; after en 126 534,
+// uk 137 233, pl 136 051 (max uk), budget raised with the same 2 % headroom.
+const BUDGET_BYTES = 140_000
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
