@@ -12,8 +12,6 @@ export interface ProductInfo {
     readonly name: string
     /** Up to 12 characters: the PWA name under the home-screen icon. */
     readonly shortName: string
-    /** The word the sign-in page types out as its logo. */
-    readonly logoText: string
     /** Follows the name in the page title: `<name> — <tagline>`. */
     readonly tagline: string
     /** One sentence for the meta description, social cards, the manifest and the install prompt. */
@@ -27,7 +25,6 @@ export interface ProductInfo {
 export const PRODUCT: ProductInfo = Object.freeze({
     name: 'Vibe Template',
     shortName: 'Vibe',
-    logoText: 'VIBE',
     tagline: 'Educational Vue 3 and TypeScript Template',
     description:
         'An educational Vue 3 and TypeScript project template with frontend, backend, shared packages, tests, and build tooling.',
