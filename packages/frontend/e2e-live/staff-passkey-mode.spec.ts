@@ -89,8 +89,9 @@ test('passkey mode: the admin area opens for a passkey sign-in, not for a TOTP o
 
         // This session was signed in with the app: the admin area refuses it and the security
         // section asks for a sign-in with the passkey.
+        // feat-350 T6: the section is the fragment of the account page.
         await page.goto('/admin/users')
-        await expect(page).toHaveURL(/\/account\?section=security&reason=mfa_session_required$/)
+        await expect(page).toHaveURL(/\/account\?reason=mfa_session_required#security$/)
         await expect(page.getByTestId('staff-mfa-notice')).toContainText(
             'recent sign-in with your passkey',
         )

@@ -47,8 +47,9 @@ test('an MFA reset by the admin closes the open admin tab of the staff member', 
 
     // feat-247 S5: the password session of the setup does not meet the staff rule; the admin
     // area sends it to the security section, which asks for a sign-in with the app.
+    // feat-350 T6: the section is the fragment of the account page, as staffMfaTarget builds it.
     await staff.page.goto('/admin/users')
-    await expect(staff.page).toHaveURL(/\/account\?section=security&reason=mfa_session_required$/)
+    await expect(staff.page).toHaveURL(/\/account\?reason=mfa_session_required#security$/)
     await expect(staff.page.getByTestId('staff-mfa-notice')).toContainText('Sign in again')
     await staff.context.close()
 
