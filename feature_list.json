@@ -3545,8 +3545,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-354-login-feature-icons",
             "dependencies": ["feat-353"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1141 (merge 9f5013fb into dev), registry #1140. UiIcon gets headset, user-cog and smartphone-notification on the 24px stroke grid; the sign-in feature cards (Support, Account, Notifications) render them instead of leftover inline Material icons (translate, feedback, the old Voice pin); login.featureVoice* renamed featureNotifications* in en, uk and pl; Login.spec.ts pins each card to its icon. Local: make check exit 0 (backend 279 files/4171 tests, frontend 141/2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140; /login uk 136.4 KB, budget 136.7 KB); CI=1 playwright --project=mock 274 passed, 1 failed = install-app-firefox (Firefox cannot launch on this machine). Manual: the sign-in card in Chromium on the mock build at 1280x900."
         }
     ]
 }
