@@ -94,5 +94,6 @@ await callWs(adminWsContracts.subscribeOnlineUsers)
 | `useModalDialog.ts`          | клавиатура модального окна: фокус внутрь, Tab в пределах панели, Escape закрывает, возврат фокуса              |
 | `useOAuthProviders.ts`       | список OAuth-провайдеров с бэкенда, загружается один раз на страницу                                           |
 | `useAuthMethods.ts`          | возможности телефона с бэкенда (`GET /auth/methods`), закрыто до ответа, таймаут и повторы (feat-351)          |
+| `useRegisterPhone.ts`        | регистрация по телефону: код, затем создание аккаунта; частичный успех и поздние ответы (feat-352)             |
 | `usePwaInstallButton.ts`     | пункт меню «Install App»: системный prompt браузера или инструкция для Safari (`AppleInstallDialog`, feat-292) |
 | `useSessionLifecycle.ts`     | реакция на окончание сессии (`redirectToLogin`)                                                                |
