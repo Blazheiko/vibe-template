@@ -240,9 +240,10 @@ const isEditable = (target: EventTarget | null): boolean =>
 
 /**
  * Calls `onUser` when the user starts scrolling the window: a wheel or a touch, a scroll key
- * outside a text field, or a pointerdown on the window scrollbar, which lies outside the client
- * area of the root element (feat-306; whether an engine delivers it is recorded in progress.md).
- * Returns the function that stops listening.
+ * outside a text field, Tab (anywhere: the browser scrolls the newly focused element into view,
+ * and scrolling back would leave the focus off screen), or a pointerdown on the window scrollbar,
+ * which lies outside the client area of the root element (feat-306; whether an engine delivers it
+ * is recorded in progress.md). Returns the function that stops listening.
  */
 function listenUserIntent(doc: ScrollDocument, onUser: () => void): () => void {
     const scrollbar = (event: Event): void => {
@@ -252,7 +253,8 @@ function listenUserIntent(doc: ScrollDocument, onUser: () => void): () => void {
     }
     const key = (event: Event): void => {
         if (!(event instanceof KeyboardEvent)) return
-        if (SCROLL_KEYS.has(event.key) && !isEditable(event.target)) onUser()
+        if (event.key === 'Tab') onUser()
+        else if (SCROLL_KEYS.has(event.key) && !isEditable(event.target)) onUser()
     }
     const passive = { capture: true, passive: true }
     doc.addEventListener('wheel', onUser, passive)

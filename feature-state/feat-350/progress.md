@@ -604,6 +604,18 @@ visible`), new `e2e/mock/print.spec.ts`, `playwright.config.ts` (`mock/print.spe
     - Out of scope, reported only: `KnowledgeBaseArticleForm` uses `--accent-primary` and
       `--color-danger`, defined nowhere, without a fallback (pre-existing).
 
+- Review of the fragment hold (f633f6ee), 2026-12-06: Tab was not user input, so a Tab within
+  3000 ms of a fragment landing (or during a wait) moved the focus, the browser scrolled the
+  focused element into view, and the hold pulled the window back with the focus off screen. Tab
+  (and Shift+Tab), in a field too, now cancels like a scroll key (`listenUserIntent`); unit test
+  "Tab and Shift+Tab, in a field too" red first, then green; docs (both locales) list Tab with
+  the inputs that cancel. `vitest src/router`: 2 files, 56 passed; `pnpm --filter frontend test`: 135 files,
+  **1935 passed**; page-scroll, account-layout, query-scroll, modal-scroll-lock in `mock` +
+  `mock-webkit`: **78 passed**; page-scroll, account-layout, query-scroll in `mock-firefox` (Docker):
+  **36 passed**; `pnpm docs:build && pnpm docs:verify`: exit 0; `make check` (alone): **exit 0**
+  (bundle graph 849 modules, `/login` 133.7 KB of 133.8 KB, backend 4140, frontend 1935, landing
+  103, api-playground 129).
+
 ## Evidence of Completion
 
 T12, on `54ee40f0` (branch head before this evidence commit), 2026-12-05, this machine (Apple M1

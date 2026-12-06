@@ -618,6 +618,22 @@ describe('the user scrolling cancels a wait (listenUserIntent)', () => {
         }
     })
 
+    // Tab moves the focus, and the browser scrolls the focused element into view: a hold or a wait
+    // that scrolled back would leave the focus off screen. In a field too.
+    it('Tab and Shift+Tab, in a field too', async () => {
+        document.body.innerHTML = '<input id="field">'
+        for (const [target, shiftKey] of [
+            [document.body, false],
+            [byId('field'), true],
+        ] as const) {
+            const { stop, result } = waiting()
+            fire(target, new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true }))
+            await vi.advanceTimersByTimeAsync(0)
+            expect(result.value).toBe(false)
+            stop()
+        }
+    })
+
     // The window scrollbar lies outside the client area of the root element; a press inside it is
     // a click on the page.
     it('a pointerdown on the window scrollbar; not one on the page', async () => {
