@@ -2,6 +2,7 @@
 import { ref, onMounted, defineComponent, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AuthModals from '../components/AuthModals.vue'
+import UiIcon from '@/components/ui/UiIcon.vue'
 import { useStateStore } from '@/stores/state'
 import { useUserStore } from '@/stores/user'
 import { useRouter, useRoute } from 'vue-router'
@@ -146,17 +147,7 @@ onMounted(() => {
             <div class="features">
                 <div class="feature-item">
                     <div class="feature-icon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            width="24"
-                            height="24"
-                        >
-                            <path
-                                d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"
-                                fill="currentColor"
-                            />
-                        </svg>
+                        <UiIcon name="headset" />
                     </div>
                     <div class="feature-text">
                         <h3>{{ t('login.featureSupportTitle') }}</h3>
@@ -166,17 +157,7 @@ onMounted(() => {
 
                 <div class="feature-item">
                     <div class="feature-icon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            width="24"
-                            height="24"
-                        >
-                            <path
-                                d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 9h-2V5h2v6zm0 4h-2v-2h2v2z"
-                                fill="currentColor"
-                            />
-                        </svg>
+                        <UiIcon name="user-cog" />
                     </div>
                     <div class="feature-text">
                         <h3>{{ t('login.featureAccountTitle') }}</h3>
@@ -186,21 +167,11 @@ onMounted(() => {
 
                 <div class="feature-item">
                     <div class="feature-icon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            width="24"
-                            height="24"
-                        >
-                            <path
-                                d="M12 1a9 9 0 0 1 9 9c0 4.17-2.84 7.67-6.7 8.67L12 21l-2.3-2.33C5.84 17.67 3 14.17 3 10a9 9 0 0 1 9-9zm0 2a7 7 0 0 0-7 7c0 3.31 2.24 6.1 5.37 6.93L12 18.53l1.63-1.6C16.76 16.1 19 13.31 19 10a7 7 0 0 0-7-7zm1 3v4h3l-4 5v-4H9l4-5z"
-                                fill="currentColor"
-                            />
-                        </svg>
+                        <UiIcon name="smartphone-notification" />
                     </div>
                     <div class="feature-text">
-                        <h3>{{ t('login.featureVoiceTitle') }}</h3>
-                        <p>{{ t('login.featureVoiceDesc') }}</p>
+                        <h3>{{ t('login.featureNotificationsTitle') }}</h3>
+                        <p>{{ t('login.featureNotificationsDesc') }}</p>
                     </div>
                 </div>
             </div>

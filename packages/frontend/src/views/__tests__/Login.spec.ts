@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PRODUCT } from 'shared/product'
 import en from '../../locales/en'
 import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
+import UiIcon from '@/components/ui/UiIcon.vue'
 
 // feat-352 (Р3), feat-353: the sign-in card has no logo text: it starts with the product name,
 // and nothing is typed out.
@@ -49,5 +50,20 @@ describe('Login card', () => {
         await vi.advanceTimersByTimeAsync(5000)
 
         expect(wrapper.find('.logo').exists()).toBe(false)
+    })
+})
+
+// feat-354: each feature card carries the UiIcon that matches its title.
+describe('Login feature cards', () => {
+    it('draw a headset for Support, a user with a gear for Account, a phone for Notifications', () => {
+        const cards = mountLogin().findAll('.feature-item')
+
+        expect(
+            cards.map((card) => [card.get('h3').text(), card.getComponent(UiIcon).props('name')]),
+        ).toEqual([
+            [en.login.featureSupportTitle, 'headset'],
+            [en.login.featureAccountTitle, 'user-cog'],
+            [en.login.featureNotificationsTitle, 'smartphone-notification'],
+        ])
     })
 })
