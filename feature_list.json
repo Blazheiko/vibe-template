@@ -3537,6 +3537,16 @@
             "dependencies": ["feat-352"],
             "status": "done",
             "evidence": "PR #1138 (merge f54e6421 into dev), registry #1137. Login.vue drops the .logo element and style; PRODUCT.logoText removed (no other reader) with its docs row. Local: ./init.sh / make check exit 0 (backend 279 files/4171 tests, frontend 141/2016, api-playground 129, landing 103, shared 168, docs 26, scripts 140; /login uk 135.4 KB, budget 136.7 KB); CI=1 playwright --project=mock 274 passed, 1 failed = install-app-firefox (Firefox cannot launch on this machine)."
+        },
+        {
+            "id": "feat-354",
+            "name": "Frontend: sign-in feature icons that match their cards",
+            "description": "The three feature cards on the sign-in page carry leftover icons (translate on Support, feedback on Account, a pin with a bolt from the old Voice card on Notifications). The user chose option B: three new UiIcon icons drawn on the 24px stroke grid (headset for Support, user-cog for Account, a smartphone with a notification badge for Notifications); Login.vue renders them through UiIcon instead of inline filled Material paths; the login.featureVoice* keys are renamed featureNotifications* in en, uk and pl.",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-354-login-feature-icons",
+            "dependencies": ["feat-353"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
