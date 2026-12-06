@@ -47,7 +47,6 @@
 | -------------- | ---------------------------------------------------------------------------------------------------- |
 | `name`         | `<title>`, `meta`, JSON-LD, PWA manifest, кнопка встановлення PWA, сторінка входу, листи, AI-промпти |
 | `shortName`    | підпис під іконкою PWA (до 12 символів)                                                              |
-| `logoText`     | логотип на сторінці входу                                                                            |
 | `tagline`      | `<title>`: `<name> — <tagline>`                                                                      |
 | `description`  | `meta description`, Open Graph, Twitter, manifest, кнопка встановлення PWA, сторінка About           |
 | `siteUrl`      | `canonical`, `og:url`, JSON-LD, `Sitemap` у `robots.txt`                                             |

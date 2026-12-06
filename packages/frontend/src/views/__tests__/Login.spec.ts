@@ -5,8 +5,8 @@ import { PRODUCT } from 'shared/product'
 import en from '../../locales/en'
 import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
 
-// feat-352 (Р3): the logo of the sign-in page is shown whole on the first render, without the
-// typewriter and its cursor.
+// feat-352 (Р3), feat-353: the sign-in card has no logo text: it starts with the product name,
+// and nothing is typed out.
 vi.mock('@/stores/state', () => ({ useStateStore: () => ({ isMobile: false, isPWAMode: false }) }))
 vi.mock('@/stores/user', () => ({ useUserStore: () => ({ hasUser: () => false }) }))
 vi.mock('@/utils/event-bus', () => ({ useEventBus: () => ({ emit: vi.fn() }) }))
@@ -34,19 +34,20 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
-describe('Login logo', () => {
-    it('shows the whole logo text at once, without a cursor', () => {
+describe('Login card', () => {
+    it('starts with the product name: no logo text, no cursor', () => {
         const wrapper = mountLogin()
+        const card = wrapper.get('[data-testid="login-card"]')
 
-        expect(wrapper.get('.logo').text()).toBe(PRODUCT.logoText)
-        expect(wrapper.find('.cursor').exists()).toBe(false)
-        expect(wrapper.get('.logo').classes()).not.toContain('typing-complete')
+        expect(card.get('h1').text()).toBe(PRODUCT.name)
+        expect(card.find('.logo').exists()).toBe(false)
+        expect(card.find('.cursor').exists()).toBe(false)
     })
 
-    it('does not change it later', async () => {
+    it('stays so later', async () => {
         const wrapper = mountLogin()
         await vi.advanceTimersByTimeAsync(5000)
 
-        expect(wrapper.get('.logo').text()).toBe(PRODUCT.logoText)
+        expect(wrapper.find('.logo').exists()).toBe(false)
     })
 })

@@ -139,16 +139,17 @@ test.describe('auth modal, no stale global styles', () => {
     })
 })
 
-// feat-352 (Р3): the logo is static: its whole text at once, no cursor, with or without less motion.
-test.describe('sign-in page logo', () => {
+// feat-353: the sign-in card has no logo text above the product name.
+test.describe('sign-in page, no logo text', () => {
     test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 } })
 
-    test('the logo shows its whole text at once, without a cursor', async ({ page, api }) => {
+    test('the card starts with the product name', async ({ page, api }) => {
         api.ignoreOtherRequests()
         await page.goto('/')
-        const logo = page.getByTestId('login-card').locator('.logo')
-        await expect(logo).toHaveText('VIBE', { timeout: 500 })
-        await expect(logo.locator('.cursor')).toHaveCount(0)
+        const card = page.getByTestId('login-card')
+        await expect(card.getByRole('heading', { level: 1 })).toHaveText('Vibe Template')
+        await expect(card.locator('.logo')).toHaveCount(0)
+        await expect(card.getByText('VIBE', { exact: true })).toHaveCount(0)
     })
 })
 

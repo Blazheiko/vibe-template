@@ -138,9 +138,6 @@ onMounted(() => {
             class="auth-container auth-container-desktop"
             data-testid="login-card"
         >
-            <!-- feat-352 (Р3): the logo is shown at once, without the typewriter. -->
-            <div class="logo">{{ PRODUCT.logoText }}</div>
-
             <div class="welcome-message">
                 <h1>{{ PRODUCT.name }}</h1>
                 <p>{{ t('login.heroSubtitle') }}</p>
@@ -295,14 +292,6 @@ onMounted(() => {
     padding: var(--space-6) var(--space-5);
 }
 
-.logo {
-    font-size: 2.625rem;
-    font-weight: 800;
-    color: var(--accent-text);
-    margin-bottom: var(--space-6);
-    letter-spacing: -0.02em;
-    display: inline-block;
-}
 .welcome-message {
     text-align: center;
     margin-bottom: var(--space-6);
