@@ -214,7 +214,7 @@ export const passwordResetService = {
             resendAvailableAt?: IsoDateTime
         }>
     > {
-        if (!authConfig.phoneAuthEnabled) {
+        if (!authConfig.phoneSms) {
             return Result.err(badRequest('Phone authentication is disabled'))
         }
 
@@ -475,7 +475,7 @@ export const passwordResetService = {
         /** feat-235: the holder of the SMS code, in its request. */
         actor: ProofHolderAuditActor,
     ): Promise<AppResult<{ status: 'success'; signInMethods: string[] }>> {
-        if (!authConfig.phoneAuthEnabled) {
+        if (!authConfig.phoneSms) {
             return Result.err(badRequest('Phone authentication is disabled'))
         }
 

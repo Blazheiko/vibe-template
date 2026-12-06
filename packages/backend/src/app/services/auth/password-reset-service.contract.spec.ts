@@ -139,6 +139,8 @@ beforeEach(() => {
             : { ...found, attemptCount: (found.attemptCount ?? 0) + 1 }
     })
     process.env['AUTH_PHONE_ENABLED'] = 'true'
+    // feat-351: SMS flows need a provider; the provider module itself is mocked below.
+    process.env['AUTH_SMS_PROVIDER'] = 'fake'
     process.env['APP_KEY'] = SECRET
     process.env['AUTH_SMS_MAX_INVALID_ATTEMPTS'] = '3'
     process.env['FRONTEND_URL'] = 'https://app.example.com'
@@ -749,6 +751,15 @@ const ROWS: readonly Row[] = [
         name: 'startPhonePasswordReset · phone login disabled',
         arrange: () => {
             process.env['AUTH_PHONE_ENABLED'] = 'false'
+        },
+        call: startPhone(),
+        error: badRequest('Phone authentication is disabled'),
+    },
+    {
+        // feat-351 (Р1): sign-in by number is on, but there is no provider to send the code.
+        name: 'startPhonePasswordReset · no SMS provider',
+        arrange: () => {
+            process.env['AUTH_SMS_PROVIDER'] = 'unsupported'
         },
         call: startPhone(),
         error: badRequest('Phone authentication is disabled'),

@@ -43,8 +43,6 @@ declare global {
         readonly VITE_BASE_URL?: string
         /** Set by vite.config.ts from the backend API_PATH_PREFIX (default `api`), not by hand. */
         readonly VITE_API_PATH_PREFIX?: string
-        /** `'true'` enables sign-in and registration by phone. */
-        readonly VITE_AUTH_PHONE_ENABLED?: string
         readonly VITE_SENTRY_ENABLED?: string
         readonly VITE_SENTRY_DSN?: string
         readonly VITE_SENTRY_ENVIRONMENT?: string

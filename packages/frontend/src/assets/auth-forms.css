@@ -26,6 +26,16 @@
     margin: var(--space-4) 0;
 }
 
+/* feat-351 (Р1): the register modal waiting for the phone capabilities, about the height of the
+   choice step it usually becomes. */
+.auth-modal .auth-loading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-height: 9rem;
+    margin: var(--space-2) 0 var(--space-4);
+}
+
 .auth-modal .form-group {
     margin-bottom: var(--space-4);
 }

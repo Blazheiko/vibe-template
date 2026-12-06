@@ -27,7 +27,47 @@ afterEach(() => {
     restoreEnv()
 })
 
+// feat-351 (Р1): SMS flows, and the OTP key they need, are on only with a provider.
+function enableFakeSms(): void {
+    process.env['AUTH_SMS_PROVIDER'] = 'fake'
+    process.env['AUTH_SMS_PROVIDER_ALLOW_FAKE'] = 'true'
+    process.env['AUTH_FAKE_SMS_CODE'] = '123456'
+}
+
 describe('validateRuntimeConfig', () => {
+    it.each(['twilo', 'Fake', 'FAKE'])('refuses the unknown SMS provider %s', async (name) => {
+        process.env['AUTH_SMS_PROVIDER'] = name
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+        expect(() => {
+            validateRuntimeConfig()
+        }).toThrow(`AUTH_SMS_PROVIDER=${name} is not a known provider: fake, unsupported`)
+    })
+
+    it('phone without a provider needs no OTP key and warns that SMS is off', async () => {
+        process.env['AUTH_PHONE_ENABLED'] = 'true'
+        process.env['AUTH_SMS_PROVIDER'] = 'unsupported'
+        delete process.env['AUTH_OTP_HMAC_KEY']
+        delete process.env['APP_KEY']
+        const { default: logger } = await import('#logger')
+        const warn = vi.spyOn(logger, 'warn')
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+        expect(() => {
+            validateRuntimeConfig()
+        }).not.toThrow()
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('phone sign-in by password only'))
+    })
+
+    it('phone with the fake provider still needs the OTP key', async () => {
+        process.env['AUTH_PHONE_ENABLED'] = 'true'
+        enableFakeSms()
+        delete process.env['AUTH_OTP_HMAC_KEY']
+        delete process.env['APP_KEY']
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+        expect(() => {
+            validateRuntimeConfig()
+        }).toThrow('Phone authentication requires AUTH_OTP_HMAC_KEY or APP_KEY for OTP hashing')
+    })
+
     it('allows unsupported provider by default', async () => {
         delete process.env['AUTH_SMS_PROVIDER']
         const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
@@ -38,6 +78,7 @@ describe('validateRuntimeConfig', () => {
 
     it('rejects phone auth when neither AUTH_OTP_HMAC_KEY nor APP_KEY is configured', async () => {
         process.env['AUTH_PHONE_ENABLED'] = 'true'
+        enableFakeSms()
         delete process.env['AUTH_OTP_HMAC_KEY']
         delete process.env['APP_KEY']
 
@@ -49,6 +90,7 @@ describe('validateRuntimeConfig', () => {
 
     it('rejects short OTP hashing secrets for phone auth', async () => {
         process.env['AUTH_PHONE_ENABLED'] = 'true'
+        enableFakeSms()
         process.env['AUTH_OTP_HMAC_KEY'] = 'short-secret'
 
         const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
@@ -61,6 +103,7 @@ describe('validateRuntimeConfig', () => {
 
     it('allows phone auth when AUTH_OTP_HMAC_KEY is explicitly configured', async () => {
         process.env['AUTH_PHONE_ENABLED'] = 'true'
+        enableFakeSms()
         process.env['AUTH_OTP_HMAC_KEY'] = 'c'.repeat(32)
 
         const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
@@ -591,14 +634,17 @@ describe('env parsing contract', () => {
     it.each(['yes', 'YES', 'on', '1', 'True'])('AUTH_PHONE_ENABLED=%s is true', async (value) => {
         process.env['AUTH_PHONE_ENABLED'] = value
         const { authConfig } = await import('#config/auth.js')
-        expect(authConfig.phoneAuthEnabled).toBe(true)
+        expect(authConfig.phonePasswordLogin).toBe(true)
+        // No provider in this environment: sign-in by number only, no SMS.
+        expect(authConfig.phoneSms).toBe(false)
         expect(authConfig.configError).toBeNull()
     })
 
     it.each(['no', 'NO', 'off', '0', 'False'])('AUTH_PHONE_ENABLED=%s is false', async (value) => {
         process.env['AUTH_PHONE_ENABLED'] = value
         const { authConfig } = await import('#config/auth.js')
-        expect(authConfig.phoneAuthEnabled).toBe(false)
+        expect(authConfig.phonePasswordLogin).toBe(false)
+        expect(authConfig.phoneSms).toBe(false)
     })
 
     it.each([['AUTH_STRICT_REGISTRATION'], ['AUTH_PHONE_ENABLED']])(

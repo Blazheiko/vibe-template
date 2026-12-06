@@ -1,4 +1,5 @@
 import { authConfig } from '#config/auth.js'
+import type { SmsProviderName } from '#app/services/auth/sms-providers.js'
 
 export type SmsVerificationFlow = 'register_phone' | 'reset_phone' | 'link_phone'
 
@@ -56,7 +57,21 @@ class UnsupportedSmsVerificationProvider implements SmsVerificationProvider {
         return Promise.reject(new Error('Unsupported SMS verification provider configuration'))
     }
 }
-export const smsVerificationProvider: SmsVerificationProvider =
-    authConfig.smsProvider === 'fake'
-        ? fakeSmsVerificationProvider
-        : new UnsupportedSmsVerificationProvider()
+/**
+ * feat-351 (Р1): the implementation for a provider of the registry in sms-providers.ts; `null`
+ * (no provider, AUTH_SMS_PROVIDER=unsupported) fails every send closed.
+ */
+export function createSmsVerificationProvider(
+    name: SmsProviderName | null,
+): SmsVerificationProvider {
+    switch (name) {
+        case 'fake':
+            return fakeSmsVerificationProvider
+        case null:
+            return new UnsupportedSmsVerificationProvider()
+    }
+}
+
+export const smsVerificationProvider: SmsVerificationProvider = createSmsVerificationProvider(
+    authConfig.smsProviderName,
+)

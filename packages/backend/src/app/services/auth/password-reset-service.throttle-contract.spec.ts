@@ -104,6 +104,8 @@ beforeEach(() => {
     // feat-212: the number is looked up before its SMS budget is spent (under the lock).
     userRepositoryMock.findByPhone.mockResolvedValue(undefined)
     process.env['AUTH_PHONE_ENABLED'] = 'true'
+    // feat-351: SMS flows need a provider; the provider module itself is mocked below.
+    process.env['AUTH_SMS_PROVIDER'] = 'fake'
     process.env['APP_KEY'] = 'a'.repeat(32)
     process.env['FRONTEND_URL'] = 'https://app.example.com'
     process.env['APP_URL'] = 'https://app.example.com'

@@ -90,11 +90,13 @@ describe('web routes in http-routes.ts', () => {
         }
     })
 
-    it('only the health checks are outside the web groups', () => {
+    // feat-351 (Р1): GET /auth/methods joins them: the sign-in page reads it before any session,
+    // and it must not create one.
+    it('only the health checks and the auth capabilities are outside the web groups', () => {
         const outside = routes
             .filter((route) => !(route.middlewares ?? []).includes('session_web'))
             .map((route) => `${route.method} ${route.url}`)
-        expect(outside.sort()).toEqual(['get api/ping', 'get api/ready'])
+        expect(outside.sort()).toEqual(['get api/auth/methods', 'get api/ping', 'get api/ready'])
     })
 })
 

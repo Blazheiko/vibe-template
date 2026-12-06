@@ -188,7 +188,6 @@ export default defineConfig({
                 `pnpm exec vite preview --outDir dist-e2e-mock --port ${String(MOCK_PORT)} --strictPort`,
             port: MOCK_PORT,
             env: {
-                VITE_AUTH_PHONE_ENABLED: 'true',
                 VITE_BASE_URL: MOCK_ORIGIN,
                 VITE_SENTRY_ENABLED: 'false',
                 // feat-350: the scroll fixture page `/__e2e/scroll` (e2e/mock/query-scroll.spec.ts).

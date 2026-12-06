@@ -85,6 +85,23 @@ describe('route access matrix (code-issues items 48, 67)', () => {
         }
     })
 
+    // feat-351 (Р1): the sign-in page reads the phone capabilities before any session exists.
+    // Without session_web no session cookie is created; without csrf_guard no token is asked.
+    it('GET /auth/methods is public, sessionless and rate limited', async () => {
+        const methods = http.filter((route) => route.url === 'api/auth/methods')
+        expect(methods.map((route) => route.method)).toEqual(['get'])
+        const [route] = methods
+        for (const middleware of ['session_web', 'csrf_guard', 'auth_guard']) {
+            expect(route?.middlewares?.includes(middleware) ?? false, middleware).toBe(false)
+        }
+        expect(route?.rateLimit).toEqual({ windowMs: 60_000, maxRequests: 60 })
+
+        const context = anonymousContext()
+        const passed = await executeMiddlewares(route?.middlewares ?? [], context)
+        expect(passed).toBe(true)
+        expect(context.responseData.cookies).toEqual([])
+    })
+
     // feat-236 (Р4, Р6): the notification center is the signed-in user's own.
     it('every /notifications route declares session, CSRF and auth guards', () => {
         const notificationRoutes = http.filter((route) => route.url.startsWith('api/notifications'))

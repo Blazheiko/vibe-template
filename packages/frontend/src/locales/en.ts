@@ -183,6 +183,8 @@ export default {
         resendAvailableAt: 'Resend available at',
         errorIdentifier: 'Email or phone is required',
         errorIdentifierInvalid: 'Enter a valid email address or phone number',
+        phoneResetUnavailable:
+            'Password recovery by phone is not available here. Use your email or contact support.',
         errorEmail: 'Email is required',
         errorEmailInvalid: 'Enter a valid email',
         errorPassword: 'Password is required',

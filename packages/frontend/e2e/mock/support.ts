@@ -63,7 +63,25 @@ const recordOf = (request: Request): Recorded => {
  * token. Everything else under /api is the test's to answer; whatever it leaves unanswered is
  * collected, answered with a refused connection, and fails the test when it ends.
  */
-export const test = base.extend<{ api: Api }>({
+const METHODS_DEFAULT = { status: 'success', phonePasswordLogin: true, phoneSms: true }
+
+export const test = base.extend<{ api: Api; authMethods: undefined }>({
+    // feat-351 (Р1): every sign-in page asks GET /auth/methods. Fixtures are lazy, so a test that
+    // does not use `api` would get the preview server's 404 for it: this one is automatic. With
+    // `api`, its own handler (registered after its catch-all) answers first.
+    authMethods: [
+        async ({ page }, use) => {
+            await page.route('**/api/auth/methods', async (route: Route) => {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify(METHODS_DEFAULT),
+                })
+            })
+            await use(undefined)
+        },
+        { auto: true },
+    ],
     api: async ({ page }, use) => {
         const calls: Recorded[] = []
         const unanswered: string[] = []
@@ -138,6 +156,19 @@ export const test = base.extend<{ api: Api }>({
                 status: 200,
                 contentType: 'application/json',
                 body: JSON.stringify({ status: 'none' }),
+            })
+        })
+        // feat-351 (Р1): the phone capabilities of the backend: sign-in by number and SMS. A test
+        // that needs others (or a slow answer) answers the path itself; its handler runs first.
+        await page.route('**/api/auth/methods', async (route: Route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    status: 'success',
+                    phonePasswordLogin: true,
+                    phoneSms: true,
+                }),
             })
         })
         // Which social buttons the page shows: none.

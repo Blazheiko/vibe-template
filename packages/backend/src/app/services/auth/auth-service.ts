@@ -111,8 +111,9 @@ const REGISTRATION_TAKEN = conflict('Registration identifier already taken')
 
 const isRegistrationTaken = (error: unknown): boolean => error === REGISTRATION_TAKEN
 
-function assertPhoneAuthEnabled(): AppResult<never> | undefined {
-    if (authConfig.phoneAuthEnabled) {
+// feat-351 (Р1): registration and linking send a code, so they need an SMS provider.
+function assertPhoneSmsEnabled(): AppResult<never> | undefined {
+    if (authConfig.phoneSms) {
         return undefined
     }
 
@@ -131,7 +132,7 @@ export function resolveLoginKey(identifier: string): LoginKey | null {
     if (trimmed.includes('@')) {
         return { kind: 'email', value: normalizeEmail(trimmed) }
     }
-    if (!looksLikePhoneNumber(trimmed) || !authConfig.phoneAuthEnabled) {
+    if (!looksLikePhoneNumber(trimmed) || !authConfig.phonePasswordLogin) {
         return null
     }
     const phone = normalizePhone(trimmed)
@@ -462,7 +463,7 @@ export const authService = {
             resendAvailableAt: IsoDateTime
         }>
     > {
-        const gateResult = assertPhoneAuthEnabled()
+        const gateResult = assertPhoneSmsEnabled()
         if (gateResult !== undefined) {
             return gateResult
         }
@@ -537,7 +538,7 @@ export const authService = {
             verified: true
         }>
     > {
-        const gateResult = assertPhoneAuthEnabled()
+        const gateResult = assertPhoneSmsEnabled()
         if (gateResult !== undefined) {
             return gateResult
         }
@@ -591,7 +592,7 @@ export const authService = {
         _loggerInstance: Logger,
         requestMeta: { sessionId: string | null },
     ): Promise<AppResult<AuthSuccessPayload>> {
-        const gateResult = assertPhoneAuthEnabled()
+        const gateResult = assertPhoneSmsEnabled()
         if (gateResult !== undefined) {
             return gateResult
         }
@@ -672,7 +673,7 @@ export const authService = {
             resendAvailableAt: IsoDateTime
         }>
     > {
-        const gateResult = assertPhoneAuthEnabled()
+        const gateResult = assertPhoneSmsEnabled()
         if (gateResult !== undefined) {
             return gateResult
         }
@@ -783,7 +784,7 @@ export const authService = {
             user: ReturnType<typeof userTransformer.serialize>
         }>
     > {
-        const gateResult = assertPhoneAuthEnabled()
+        const gateResult = assertPhoneSmsEnabled()
         if (gateResult !== undefined) {
             return gateResult
         }

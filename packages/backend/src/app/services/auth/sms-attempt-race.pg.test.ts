@@ -65,7 +65,8 @@ describe.skipIf(!hasPg)('SMS attempt budget on PostgreSQL', async () => {
     }
 
     const saved = {
-        phoneAuthEnabled: authConfig.phoneAuthEnabled,
+        phonePasswordLogin: authConfig.phonePasswordLogin,
+        phoneSms: authConfig.phoneSms,
         otpHmacKey: authConfig.otpHmacKey,
         smsMaxInvalidAttempts: authConfig.smsMaxInvalidAttempts,
     }
@@ -79,7 +80,8 @@ describe.skipIf(!hasPg)('SMS attempt budget on PostgreSQL', async () => {
     }
 
     beforeEach(() => {
-        authConfig.phoneAuthEnabled = true
+        authConfig.phonePasswordLogin = true
+        authConfig.phoneSms = true
         authConfig.otpHmacKey = 'sms-attempt-race-otp-key-0123456789abcdef'
         authConfig.smsMaxInvalidAttempts = MAX
         comparisons.count = 0

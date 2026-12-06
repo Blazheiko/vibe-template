@@ -59,7 +59,8 @@ describe.skipIf(!hasPg)('SMS budget of register and link phone starts on Postgre
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]
     }
     const saved = {
-        phoneAuthEnabled: authConfig.phoneAuthEnabled,
+        phonePasswordLogin: authConfig.phonePasswordLogin,
+        phoneSms: authConfig.phoneSms,
         otpHmacKey: authConfig.otpHmacKey,
     }
 
@@ -74,7 +75,8 @@ describe.skipIf(!hasPg)('SMS budget of register and link phone starts on Postgre
     }
 
     beforeEach(() => {
-        authConfig.phoneAuthEnabled = true
+        authConfig.phonePasswordLogin = true
+        authConfig.phoneSms = true
         authConfig.otpHmacKey = 'register-link-sms-budget-otp-key-0123456789'
         throttle.spent.clear()
         throttle.smsLimit = Number.POSITIVE_INFINITY

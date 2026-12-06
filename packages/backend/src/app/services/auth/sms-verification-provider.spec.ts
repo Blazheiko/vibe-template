@@ -41,3 +41,26 @@ describe('fakeSmsVerificationProvider', () => {
         expect(smsVerificationProvider).toBe(fakeSmsVerificationProvider)
     })
 })
+
+// feat-351 (Р1): the implementation comes from the provider registry.
+describe('createSmsVerificationProvider', () => {
+    afterEach(() => {
+        vi.resetModules()
+    })
+
+    it('fails every send closed without a provider', async () => {
+        const { createSmsVerificationProvider } = await loadSmsProviderModule()
+        await expect(
+            createSmsVerificationProvider(null).issueVerificationCode({
+                phone: '+14155550123',
+                flow: 'register_phone',
+            }),
+        ).rejects.toThrow('Unsupported SMS verification provider configuration')
+    })
+
+    it('gives the fake provider for its name', async () => {
+        const { createSmsVerificationProvider, fakeSmsVerificationProvider } =
+            await loadSmsProviderModule()
+        expect(createSmsVerificationProvider('fake')).toBe(fakeSmsVerificationProvider)
+    })
+})

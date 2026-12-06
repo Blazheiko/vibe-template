@@ -2,6 +2,7 @@ import type { ApiResponse } from './api-error'
 import type { Role } from 'shared/access'
 import { callApi } from './api-client'
 import type {
+    AuthMethodsResponse,
     OAuthProvidersResponse,
     OAuthLinkConfirmResponse,
     EmailLinkResendResponse,
@@ -108,6 +109,12 @@ const isSuccessfulResponse = <T extends Record<string, unknown>>(
 export const authApi = {
     getOAuthProviders: (): Promise<ApiResponse<OAuthProvidersResponse>> =>
         callApi(oauthContracts.providers),
+
+    /** feat-351 (Р1): the phone capabilities of the backend; no session needed. */
+    getAuthMethods: (options?: {
+        signal?: AbortSignal
+    }): Promise<ApiResponse<AuthMethodsResponse>> =>
+        callApi(authContracts.methods, undefined, options),
 
     /**
      * feat-097: the mailed link that confirms an OAuth link. It works only in the browser

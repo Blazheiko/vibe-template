@@ -41,12 +41,11 @@ test.describe('mobile layout regression', () => {
         // The open modal; the page header has its own "Create Account" button.
         const modal = page.getByRole('dialog')
         const submitButton = modal.getByRole('button', { name: 'Create Account', exact: true })
-        // With phone auth enabled (VITE_AUTH_PHONE_ENABLED) the modal opens on a
-        // choice step first; the email form holds the submit button.
+        // With SMS available (GET /auth/methods, feat-351) the modal opens on a choice step
+        // first; the email form holds the submit button. The API is refused here, so the
+        // modal shows the email form; one spec covers both answers.
         const emailChoice = modal.getByRole('button', { name: 'Continue with email' })
         await expect(submitButton.or(emailChoice)).toBeVisible()
-        // The step depends on the build-time env of the dev server, not on the
-        // test: one spec covers both configurations.
         // eslint-disable-next-line playwright/no-conditional-in-test
         if (await emailChoice.isVisible()) {
             await emailChoice.click()

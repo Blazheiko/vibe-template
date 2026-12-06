@@ -182,6 +182,8 @@ const pl: typeof en = {
         resendAvailableAt: 'Ponowne wysłanie możliwe o',
         errorIdentifier: 'Podaj adres e-mail lub telefon',
         errorIdentifierInvalid: 'Wpisz prawidłowy adres e-mail lub numer telefonu',
+        phoneResetUnavailable:
+            'Odzyskiwanie hasła przez telefon nie jest tu dostępne. Użyj adresu e-mail lub skontaktuj się z pomocą techniczną.',
         errorEmail: 'Podaj adres e-mail',
         errorEmailInvalid: 'Wpisz prawidłowy adres e-mail',
         errorPassword: 'Podaj hasło',

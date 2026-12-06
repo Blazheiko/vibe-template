@@ -83,7 +83,7 @@ The session keeps `auth`: the level of the sign-in (`aal` 1 or 2, never raised),
 
 For an account with MFA the password alone confirms nothing. Linking a phone or an email is confirmed at its start; the SMS code or the link finish it without another step-up, but any change of the MFA state voids the links still pending.
 
-The first factor needs a verified email (or a phone with `AUTH_PHONE_ENABLED`): through it the user sets a password again after losing access.
+The first factor needs a verified email (or a phone when the backend sends SMS: `AUTH_PHONE_ENABLED` and an SMS provider, feat-351): through it the user sets a password again after losing access.
 
 ## Recovery
 
