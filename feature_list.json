@@ -3527,6 +3527,16 @@
             "dependencies": ["feat-351"],
             "status": "done",
             "evidence": "PR #1133 (merge 14ac3d80 into dev), registry #1132, #1134. One registration form (RegisterForm.vue): classifyIdentifier decides email or phone from the whole field; the email/phone choice step, RegisterEmailForm.vue, RegisterPhoneFlow.vue and their keys and styles removed. Numbers only with + in registration, sign-in and reset. useRegisterPhone: code then the account at once; confirmation bound to the number and expiry; 422 maps details.issues and repeats only complete; 409 opens the sign-in with the number; 400 drops the confirmation; a lost complete checks GET /main/init (own, anonymous retry, other account, unknown recheck); a lost confirm allows a new code after the resend time; an epoch drops late answers after Back or closing. Static logo on the sign-in page. Local: make check exit 0 (backend 279 files/4171 tests, frontend 141/2016, api-playground 129, landing 103, shared 168, docs 26, scripts 140; /login uk 138 721 B gzip, budget 140 000 B); CI=1 test:e2e 370 passed, 82 failed = Firefox projects that cannot launch locally; e2e-extra.yml on the branch https://github.com/Blazheiko/vibe-template/actions/runs/47670468784 (csp, security, stale-build green); live suite on a database of its own: registration 5/5, base 46 passed + staff-mfa.spec.ts failing identically on baseline aad0e3d6; e2e-visual: only register x4 and home x2 differ, as intended; docs:build && docs:verify green. Manual in a real browser on the real backend with the fake provider: static logo, one form, hint for a number without +, phone registration with Back and no second SMS, 409 opens the sign-in with the number, sign-in by number, email registration."
+        },
+        {
+            "id": "feat-353",
+            "name": "Frontend: no logo text on the sign-in card",
+            "description": "Follow-up of feat-352 Р3 (open question 4 of docs/plan/register-identifier-plan.md): the user asked to remove the \"VIBE\" text above the sign-in card altogether, not only its animation. Login.vue drops the .logo element and its style; PRODUCT.logoText (shared/product) has no other reader and goes too; tests and the your-project docs table (both locales) follow.",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-353-no-logo-text",
+            "dependencies": ["feat-352"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
