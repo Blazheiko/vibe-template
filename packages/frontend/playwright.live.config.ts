@@ -97,7 +97,8 @@ export default defineConfig({
             AUTH_MFA_VERIFY_MAX_ATTEMPTS_PER_USER: '10000',
             // account-profile.spec.ts changes the two seeded profiles many times in one run.
             AUTH_PROFILE_MAX_UPDATES_PER_USER_PER_10_MIN: '10000',
-            // Not left to a developer's .env: the production default, and the SPA is built without phone.
+            // Not left to a developer's .env: the production default, and no phone (GET /auth/methods
+            // tells the SPA, feat-351).
             AUTH_STRICT_REGISTRATION: 'true',
             AUTH_PHONE_ENABLED: 'false',
             // feat-257: mfa-continuation.spec.ts starts an OAuth sign-in (its state moves the
