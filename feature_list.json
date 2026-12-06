@@ -3515,8 +3515,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-351-auth-methods",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1129 (merge cb6c7280 into dev), registry #1128, #1130. SMS provider registry (sms-providers.ts); unknown AUTH_SMS_PROVIDER stops the start; authConfig.phonePasswordLogin (AUTH_PHONE_ENABLED) and phoneSms (+ provider) for registration, linking, SMS reset, MFA recovery contact; OTP key only with phoneSms; public GET /auth/methods without session_web/csrf_guard, 60/min. Frontend useAuthMethods (fail closed, 8 s request bound, retry 3 s then focus/online) replaces VITE_AUTH_PHONE_ENABLED; register modal loading state on a direct /register (1.5 s window, a shown form is not switched). /login cold start uk 137 737 B gzip, budget 140 000 B. Local: make check exit 0 (backend 279 files/4171 tests, frontend 137/1955, api-playground 129, landing 103, shared 168, docs 26, scripts 140); test:pg 731/731 after A4, final head 730 passed + readiness-probe.pg.test.ts timing failure that fails identically on baseline 704901c7 (local PostgreSQL 17); CI=1 test:e2e 371 passed, 82 failed = Firefox projects that cannot launch locally (\"Could not find profile folder\"); e2e-extra.yml by hand on the branch https://github.com/Blazheiko/vibe-template/actions/runs/47665660434 (csp with fake provider, security, stale-build green); docs:build && docs:verify green. Manual against the real backend: fake (phone registration start/confirm/complete, sign-in by number, reset start), unsupported (warning, methods sms false, registration and reset 400, phone-only account signs in), twilo (exit 1 with the error). Not clicked in a browser by hand."
         },
         {
             "id": "feat-352",
