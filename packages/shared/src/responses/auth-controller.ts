@@ -137,6 +137,15 @@ export type LoginResponse = typeof LoginResponseSchema.infer
  * memory. `completing`: a confirmed attempt is finishing; `{ method: 'continue' }` finishes it.
  * A missing, expired or foreign ticket is `none`, with nothing more.
  */
+// feat-351 (Р1): which phone capabilities the backend offers; the sign-in and registration forms
+// show a phone only for what it can do.
+export const AuthMethodsResponseSchema = type({
+    status: "'success'",
+    phonePasswordLogin: 'boolean',
+    phoneSms: 'boolean',
+})
+export type AuthMethodsResponse = typeof AuthMethodsResponseSchema.infer
+
 export const MfaStateResponseSchema = type.or(
     {
         status: "'mfa_required'",

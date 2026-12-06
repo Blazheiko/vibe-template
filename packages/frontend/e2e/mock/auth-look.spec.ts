@@ -105,10 +105,9 @@ for (const mode of ['light', 'dark'] as const) {
             api.ignoreOtherRequests()
             const modal = await openRegister(page)
             await expect(modal.locator('.modal-header')).toHaveCSS('border-bottom-width', '0px')
-            await modal.getByRole('button', { name: 'Continue with email' }).click()
             for (const id of [
+                'register-identifier',
                 'register-name',
-                'register-email',
                 'register-password',
                 'register-password-confirm',
             ]) {
@@ -132,7 +131,6 @@ test.describe('auth modal, no stale global styles', () => {
         const modal = await openRegister(page)
         await expect(modal).toHaveCSS('padding-top', '0px')
         await expect(modal).toHaveCSS('padding-left', '0px')
-        await modal.getByRole('button', { name: 'Continue with email' }).click()
         const checkbox = modal.locator('.terms-agreement input[type="checkbox"]')
         await expect(checkbox).toBeVisible()
         await expect(checkbox).toHaveCSS('border-top-width', '0px')
@@ -141,17 +139,17 @@ test.describe('auth modal, no stale global styles', () => {
     })
 })
 
-// feat-306: with less motion asked for, the logo is written at once and its cursor does not
-// blink.
-test.describe('sign-in page, reduced motion', () => {
-    test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+// feat-353: the sign-in card has no logo text above the product name.
+test.describe('sign-in page, no logo text', () => {
+    test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 } })
 
-    test('the logo shows its whole text without the typewriter', async ({ page, api }) => {
+    test('the card starts with the product name', async ({ page, api }) => {
         api.ignoreOtherRequests()
         await page.goto('/')
-        const logo = page.getByTestId('login-card').locator('.logo')
-        await expect(logo).toHaveClass(/typing-complete/, { timeout: 500 })
-        await expect(logo.locator('.cursor')).toHaveCSS('animation-name', 'none')
+        const card = page.getByTestId('login-card')
+        await expect(card.getByRole('heading', { level: 1 })).toHaveText('Vibe Template')
+        await expect(card.locator('.logo')).toHaveCount(0)
+        await expect(card.getByText('VIBE', { exact: true })).toHaveCount(0)
     })
 })
 

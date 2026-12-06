@@ -83,7 +83,7 @@ The session keeps `auth`: the level of the sign-in (`aal` 1 or 2, never raised),
 
 For an account with MFA the password alone confirms nothing. Linking a phone or an email is confirmed at its start; the SMS code or the link finish it without another step-up, but any change of the MFA state voids the links still pending.
 
-The first factor needs a verified email (or a phone with `AUTH_PHONE_ENABLED`): through it the user sets a password again after losing access.
+The first factor needs a verified email (or a phone when the backend sends SMS: `AUTH_PHONE_ENABLED` and an SMS provider, feat-351): through it the user sets a password again after losing access.
 
 ## Recovery
 
@@ -95,7 +95,7 @@ The first factor needs a verified email (or a phone with `AUTH_PHONE_ENABLED`): 
 With `MFA_REQUIRED_FOR_STAFF=true` (the default) a staff role (any role with permissions) works only with a second factor. One policy, [`staffMfaPolicy`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/mfa/staff-mfa-policy.ts) (mode `MFA_STAFF_FACTOR=any`: TOTP or a passkey), answers three questions, and every consumer asks it ([`staff-policy.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/staff-policy.ts)):
 
 - **Giving a role** (the admin area and the CLI `user:set-role`): only to an account with a factor, otherwise `409 mfa_not_enrolled`. A first administrator made by the CLI sets up TOTP as an ordinary user first; the `db:seed` demo admin gets TOTP from `SEED_ADMIN_TOTP_SECRET`.
-- **`can:` and `ws_can:`**: a level-2 session with a fresh (`MFA_STAFF_FACTOR_MAX_AGE_HOURS`, 12 h by default) factor proof, not a recovery session. Otherwise `403 mfa_required` (no factor) or `403 mfa_session_required`; the frontend goes to `/account?section=security` with an explanation.
+- **`can:` and `ws_can:`**: a level-2 session with a fresh (`MFA_STAFF_FACTOR_MAX_AGE_HOURS`, 12 h by default) factor proof, not a recovery session. Otherwise `403 mfa_required` (no factor) or `403 mfa_session_required`; the frontend goes to `/account#security` with an explanation.
 - **Confirming staff actions** (a role change, an MFA reset): a fresh factor; for an account without MFA, the password.
 
 The admin WebSocket channel keeps its subscribers in the order of their deadline and **drops the expired ones synchronously before every publish**, so an event published at `t` never reaches a socket whose deadline is `≤ t`, whenever its timer runs. The timer sends `access_changed { reason: 'mfa_session_required' }` and an open admin page goes to the sign-in. A step-up updates the `auth` of the session's connections on every instance (the bus event `session_auth_changed`).

@@ -340,20 +340,19 @@ body,
    Base Layout
    ═══════════════════════════════════════ */
 
-/* feat-297: one definition of the page and element defaults (App.vue had a second one). The
-   page itself never scrolls: .app-main (App.vue) does (feat-293, Р1). */
+/* feat-297: one definition of the page and element defaults (App.vue had a second one).
+   feat-350 (Р1, Р8): the page scrolls in the window, with the browser's own overscroll
+   (pull-to-refresh); a page with meta.ownScroll keeps its own scroll areas (App.vue). */
 html,
 body {
     width: 100%;
-    height: 100dvh;
-    overflow: hidden;
-    overscroll-behavior: none;
-    position: fixed;
-    inset: 0;
 }
 
+/* The scrollbar's room is kept on a page that does not scroll, so going between a short and a
+   long page does not shift the layout sideways. */
 html {
     font-size: var(--app-font-size);
+    scrollbar-gutter: stable;
 }
 
 body {
@@ -570,4 +569,28 @@ button:active {
 
 .dark-theme * {
     scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+/* ═══════════════════════════════════════
+   Print (feat-350, Р7)
+   ═══════════════════════════════════════ */
+
+/* A long page prints to its end: it already scrolls in the window, so only the header and the
+   floating banners go. An ownScroll page (Р3) gets its window-high box lifted here; the areas inside
+   it are the page's own print rules (the admin area: AdminLayout.vue and assets/admin.css). The
+   doubled class outranks the rule of App.vue whatever the order of the stylesheets; `!important`
+   outranks the scoped rules of the components. */
+@media print {
+    .app-header,
+    .update-notification,
+    .chunk-load-notice,
+    .ai-disclosure-banner {
+        display: none !important;
+    }
+
+    .app-main.app-main--own-scroll {
+        display: block;
+        height: auto;
+        overflow: visible;
+    }
 }

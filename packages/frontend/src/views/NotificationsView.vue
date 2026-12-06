@@ -13,7 +13,7 @@ import { useNotificationsStore } from '@/stores/notifications'
 // feat-236 (Р11): the history of the user's notifications, all or the unread ones, with "show
 // more". While it is mounted the list counts as open, so every recovery point reads it again.
 // feat-300 (story 61): a card with skeleton rows while the first page loads and an empty state.
-// The page scrolls in `.app-main` like any other (Р1), so it has no scroll box of its own.
+// The page scrolls in the window like any other (feat-350), so it has no scroll box of its own.
 const { t } = useI18n()
 const route = useRoute()
 const store = useNotificationsStore()
@@ -169,7 +169,6 @@ onBeforeUnmount(() => {
     box-sizing: border-box;
     width: 100%;
     max-width: 50rem;
-    min-height: 100%;
     margin: 0 auto;
     padding: var(--space-8) var(--space-6) var(--space-12);
 }

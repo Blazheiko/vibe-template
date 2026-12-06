@@ -2,11 +2,13 @@
 import { ref, onMounted, defineComponent, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AuthModals from '../components/AuthModals.vue'
+import UiIcon from '@/components/ui/UiIcon.vue'
 import { useStateStore } from '@/stores/state'
 import { useUserStore } from '@/stores/user'
 import { useRouter, useRoute } from 'vue-router'
 import { useEventBus } from '@/utils/event-bus'
 import { PRODUCT } from 'shared/product'
+import { useAuthMethods } from '@/composables/useAuthMethods'
 
 defineComponent({
     name: 'LoginView',
@@ -18,6 +20,9 @@ const userStore = useUserStore()
 const router = useRouter()
 const route = useRoute()
 const eventBus = useEventBus()
+// feat-351 (Р1): ask for the phone capabilities first, before the route watcher below opens a
+// modal (a direct /register opens one at once).
+useAuthMethods()
 
 const isLoginModalVisible = ref(false)
 const oauthError = ref('')
@@ -30,8 +35,6 @@ const OAUTH_ERROR_REASONS = {
     too_many_attempts: 'login.socialLoginTooManyAttempts',
 } as const
 const isRegisterModalVisible = ref(false)
-const logoText = ref(PRODUCT.logoText)
-const typingComplete = ref(false)
 // const showAuthModals = ref(false)
 const showLoginModal = () => {
     isLoginModalVisible.value = true
@@ -123,31 +126,8 @@ onMounted(() => {
         void router.replace({ query: {} })
     }
 
-    // Проверяем PWA и маршрут сразу, не дожидаясь анимации
+    // Проверяем PWA и маршрут сразу
     checkAndShowModal()
-
-    // feat-306: with less motion asked for, the logo is written at once.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        typingComplete.value = true
-        return
-    }
-
-    const text = PRODUCT.logoText
-    let i = 0
-    logoText.value = ' '
-
-    const typeWriter = () => {
-        if (i < text.length) {
-            logoText.value += text.charAt(i)
-            i++
-            setTimeout(typeWriter, 150)
-        } else {
-            typingComplete.value = true
-        }
-    }
-
-    // Запускаем анимацию печати с небольшой задержкой
-    setTimeout(typeWriter, 1000)
 })
 </script>
 
@@ -159,10 +139,6 @@ onMounted(() => {
             class="auth-container auth-container-desktop"
             data-testid="login-card"
         >
-            <div class="logo" :class="{ 'typing-complete': typingComplete }">
-                {{ logoText }}<span class="cursor"></span>
-            </div>
-
             <div class="welcome-message">
                 <h1>{{ PRODUCT.name }}</h1>
                 <p>{{ t('login.heroSubtitle') }}</p>
@@ -171,17 +147,7 @@ onMounted(() => {
             <div class="features">
                 <div class="feature-item">
                     <div class="feature-icon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            width="24"
-                            height="24"
-                        >
-                            <path
-                                d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"
-                                fill="currentColor"
-                            />
-                        </svg>
+                        <UiIcon name="headset" />
                     </div>
                     <div class="feature-text">
                         <h3>{{ t('login.featureSupportTitle') }}</h3>
@@ -191,17 +157,7 @@ onMounted(() => {
 
                 <div class="feature-item">
                     <div class="feature-icon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            width="24"
-                            height="24"
-                        >
-                            <path
-                                d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 9h-2V5h2v6zm0 4h-2v-2h2v2z"
-                                fill="currentColor"
-                            />
-                        </svg>
+                        <UiIcon name="user-cog" />
                     </div>
                     <div class="feature-text">
                         <h3>{{ t('login.featureAccountTitle') }}</h3>
@@ -211,21 +167,11 @@ onMounted(() => {
 
                 <div class="feature-item">
                     <div class="feature-icon">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            width="24"
-                            height="24"
-                        >
-                            <path
-                                d="M12 1a9 9 0 0 1 9 9c0 4.17-2.84 7.67-6.7 8.67L12 21l-2.3-2.33C5.84 17.67 3 14.17 3 10a9 9 0 0 1 9-9zm0 2a7 7 0 0 0-7 7c0 3.31 2.24 6.1 5.37 6.93L12 18.53l1.63-1.6C16.76 16.1 19 13.31 19 10a7 7 0 0 0-7-7zm1 3v4h3l-4 5v-4H9l4-5z"
-                                fill="currentColor"
-                            />
-                        </svg>
+                        <UiIcon name="smartphone-notification" />
                     </div>
                     <div class="feature-text">
-                        <h3>{{ t('login.featureVoiceTitle') }}</h3>
-                        <p>{{ t('login.featureVoiceDesc') }}</p>
+                        <h3>{{ t('login.featureNotificationsTitle') }}</h3>
+                        <p>{{ t('login.featureNotificationsDesc') }}</p>
                     </div>
                 </div>
             </div>
@@ -287,7 +233,9 @@ onMounted(() => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 100%;
+    /* feat-350: the window scrolls, so the card is centred in the window under the header (none on
+       `/` and `/login`: --app-header-offset is 0 there). */
+    min-height: calc(100dvh - var(--app-header-offset, 0px));
     width: 100%;
     background-color: var(--surface-0);
     padding: var(--space-5) var(--space-4);
@@ -313,58 +261,6 @@ onMounted(() => {
 .auth-container-mobile {
     max-width: 100%;
     padding: var(--space-6) var(--space-5);
-}
-
-.logo {
-    font-size: 2.625rem;
-    font-weight: 800;
-    color: var(--accent-text);
-    margin-bottom: var(--space-6);
-    letter-spacing: -0.02em;
-    position: relative;
-    display: inline-block;
-}
-
-.cursor {
-    position: absolute;
-    right: -12px;
-    top: 5%;
-    height: 90%;
-    width: 3px;
-    background-color: var(--accent-text);
-    animation: blink 1s infinite;
-}
-
-.typing-complete .cursor {
-    animation: fadeOut 0.5s forwards;
-}
-
-@keyframes blink {
-    0%,
-    100% {
-        opacity: 0;
-    }
-    50% {
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cursor,
-    .typing-complete .cursor {
-        animation: none;
-        opacity: 0;
-    }
-}
-
-@keyframes fadeOut {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-        visibility: hidden;
-    }
 }
 
 .welcome-message {

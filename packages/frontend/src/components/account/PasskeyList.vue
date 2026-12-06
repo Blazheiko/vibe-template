@@ -27,7 +27,8 @@ const props = defineProps<{
     /** The replacement factor was installed in this recovery session (R+). */
     recoveryReplaced: boolean
 }>()
-const emit = defineEmits<{ changed: []; codes: [codes: string[]] }>()
+// `settled`: the first list has come or failed (feat-350, the section's busy state).
+const emit = defineEmits<{ changed: []; codes: [codes: string[]]; settled: [] }>()
 
 const { t } = useI18n()
 const eventBus = useEventBus()
@@ -171,8 +172,12 @@ async function remove(): Promise<void> {
 }
 
 onMounted(async () => {
-    supported.value = await passkeysSupported()
-    await load()
+    try {
+        supported.value = await passkeysSupported()
+        await load()
+    } finally {
+        emit('settled')
+    }
 })
 
 defineExpose({ load })

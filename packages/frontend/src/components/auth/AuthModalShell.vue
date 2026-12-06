@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useModalDialog } from '@/composables/useModalDialog'
 
 // The frame of an auth modal: the dimmed overlay, the panel, the title and the close button. What
-// is inside is the slot's; the forms' styles are in assets/auth-forms.css.
+// is inside is the slot's; the forms' styles are in assets/auth-forms.css. feat-350 (Р6): the
+// overlay is teleported to <body> (no page container is its ancestor) and useModalDialog locks
+// the scroll of the document while it is shown.
 const props = defineProps<{
     show: boolean
     title: string
@@ -27,33 +29,35 @@ useModalDialog({
 </script>
 
 <template>
-    <div class="modal-overlay" :class="{ show }">
-        <div
-            ref="panel"
-            class="modal auth-modal"
-            role="dialog"
-            aria-modal="true"
-            :aria-labelledby="titleId"
-            tabindex="-1"
-        >
-            <div class="modal-header">
-                <h3 :id="titleId">{{ title }}</h3>
-                <button
-                    class="close-modal"
-                    type="button"
-                    data-modal-close
-                    @click="emit('close')"
-                    :aria-label="t('auth.closeModal')"
-                >
-                    ×
-                </button>
-            </div>
+    <Teleport to="body">
+        <div class="modal-overlay" :class="{ show }">
+            <div
+                ref="panel"
+                class="modal auth-modal"
+                role="dialog"
+                aria-modal="true"
+                :aria-labelledby="titleId"
+                tabindex="-1"
+            >
+                <div class="modal-header">
+                    <h3 :id="titleId">{{ title }}</h3>
+                    <button
+                        class="close-modal"
+                        type="button"
+                        data-modal-close
+                        @click="emit('close')"
+                        :aria-label="t('auth.closeModal')"
+                    >
+                        ×
+                    </button>
+                </div>
 
-            <div class="modal-content">
-                <slot />
+                <div class="modal-content">
+                    <slot />
+                </div>
             </div>
         </div>
-    </div>
+    </Teleport>
 </template>
 
 <style scoped>
@@ -79,6 +83,8 @@ useModalDialog({
     padding-top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
     padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
+    /* Its own scroll (and the panel's) does not pass the wheel on to the page. */
+    overscroll-behavior: contain;
 }
 
 .dark-theme .modal-overlay {
@@ -170,6 +176,7 @@ useModalDialog({
     flex-direction: column;
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
 }
 

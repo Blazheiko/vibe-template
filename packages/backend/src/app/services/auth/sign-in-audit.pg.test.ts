@@ -118,7 +118,8 @@ describe.skipIf(!hasPg)('sign-in methods and sessions in the audit log', async (
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]
     }
     const savedAuthConfig = {
-        phoneAuthEnabled: authConfig.phoneAuthEnabled,
+        phonePasswordLogin: authConfig.phonePasswordLogin,
+        phoneSms: authConfig.phoneSms,
         otpHmacKey: authConfig.otpHmacKey,
     }
 
@@ -254,7 +255,8 @@ describe.skipIf(!hasPg)('sign-in methods and sessions in the audit log', async (
 
     beforeEach(() => {
         mail.sent.length = 0
-        authConfig.phoneAuthEnabled = true
+        authConfig.phonePasswordLogin = true
+        authConfig.phoneSms = true
         authConfig.otpHmacKey = 'sign-in-audit-otp-key-0123456789abcdef'
     })
 

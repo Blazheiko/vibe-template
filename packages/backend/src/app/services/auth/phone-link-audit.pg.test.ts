@@ -47,7 +47,8 @@ describe.skipIf(!hasPg)('phone link and its audit event on PostgreSQL', async ()
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]
     }
     const saved = {
-        phoneAuthEnabled: authConfig.phoneAuthEnabled,
+        phonePasswordLogin: authConfig.phonePasswordLogin,
+        phoneSms: authConfig.phoneSms,
         otpHmacKey: authConfig.otpHmacKey,
         smsMaxInvalidAttempts: authConfig.smsMaxInvalidAttempts,
     }
@@ -62,7 +63,8 @@ describe.skipIf(!hasPg)('phone link and its audit event on PostgreSQL', async ()
     }
 
     beforeEach(() => {
-        authConfig.phoneAuthEnabled = true
+        authConfig.phonePasswordLogin = true
+        authConfig.phoneSms = true
         authConfig.otpHmacKey = 'phone-link-audit-otp-key-0123456789abcdef'
         authConfig.smsMaxInvalidAttempts = 5
     })

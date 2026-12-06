@@ -154,7 +154,9 @@ describe('resolveBackTarget', () => {
         expect(resolveBackTarget({ back: '/notifications', signedIn: true })).toEqual({
             kind: 'back',
         })
-        expect(resolveBackTarget({ back: '/account?section=security', signedIn: true })).toEqual({
+        expect(
+            resolveBackTarget({ back: '/account?reason=mfa_required#security', signedIn: true }),
+        ).toEqual({
             kind: 'back',
         })
         expect(resolveBackTarget({ back: '/terms', signedIn: false })).toEqual({ kind: 'back' })

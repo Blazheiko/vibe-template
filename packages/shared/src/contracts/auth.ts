@@ -27,6 +27,7 @@ import type {
     ChangePasswordResponse,
     ForgotPasswordResponse,
     GetSignInMethodsResponse,
+    AuthMethodsResponse,
     LinkEmailStartResponse,
     LinkPhoneConfirmResponse,
     LinkPhoneStartResponse,
@@ -52,6 +53,8 @@ type EmptyBody = typeof EmptyFormInputSchema.inferIn
 // Which session a call runs in (csrfRecovery, sessionAfter) is the caller's: utils/api.ts on the
 // frontend. A contract says what is sent and what comes back.
 export const authContracts = {
+    // feat-351 (Р1): public, without a session; served by a group of its own (http-routes.ts).
+    methods: contract<undefined, undefined, AuthMethodsResponse>()('get', '/auth/methods'),
     login: contract<typeof LoginInputSchema.inferIn, undefined, LoginResponse>()(
         'post',
         '/auth/login',

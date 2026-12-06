@@ -2,6 +2,7 @@ import type { ApiResponse } from './api-error'
 import type { Role } from 'shared/access'
 import { callApi } from './api-client'
 import type {
+    AuthMethodsResponse,
     OAuthProvidersResponse,
     OAuthLinkConfirmResponse,
     EmailLinkResendResponse,
@@ -108,6 +109,20 @@ const isSuccessfulResponse = <T extends Record<string, unknown>>(
 export const authApi = {
     getOAuthProviders: (): Promise<ApiResponse<OAuthProvidersResponse>> =>
         callApi(oauthContracts.providers),
+
+    /**
+     * feat-352 (Р2): GET /main/init to learn whose session this is after a registration whose
+     * answer was lost. `public`: a 401 is the answer (an anonymous session), not a lost session
+     * for the app to recover.
+     */
+    sessionCheck: (): Promise<ApiResponse<InitResponse>> =>
+        callApi(mainContracts.init, undefined, { csrfRecovery: 'public' }),
+
+    /** feat-351 (Р1): the phone capabilities of the backend; no session needed. */
+    getAuthMethods: (options?: {
+        signal?: AbortSignal
+    }): Promise<ApiResponse<AuthMethodsResponse>> =>
+        callApi(authContracts.methods, undefined, options),
 
     /**
      * feat-097: the mailed link that confirms an OAuth link. It works only in the browser

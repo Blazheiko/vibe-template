@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import en from '@/locales/en'
@@ -29,6 +29,9 @@ const pressEscape = async (): Promise<void> => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
 }
+
+// feat-350 (Р6): the overlays are teleported to <body>, so the dialogs are looked up there.
+const body = () => new DOMWrapper(document.body)
 
 const labelOf = (dialog: Element): string | undefined => {
     const id = dialog.getAttribute('aria-labelledby')
@@ -62,7 +65,7 @@ describe('modal dialogs', () => {
                 attachTo: document.body,
             }),
         )
-        const dialog = wrapper.find('[role="dialog"]')
+        const dialog = body().find('[role="dialog"]')
 
         expect(dialog.attributes('aria-modal')).toBe('true')
         expect(labelOf(dialog.element)).toBe('Sign In')
@@ -86,11 +89,11 @@ describe('modal dialogs', () => {
             }),
         )
         await flushPromises()
-        const dialog = wrapper.find('[role="dialog"]')
+        const dialog = body().find('[role="dialog"]')
 
         expect(dialog.attributes('aria-modal')).toBe('true')
         expect(labelOf(dialog.element)).toBe('User Details')
-        expect(wrapper.find('.online-modal__close').attributes('aria-label')).toBe('Close')
+        expect(body().find('.online-modal__close').attributes('aria-label')).toBe('Close')
         // Nothing but the close button can take focus while the details load.
         expect(document.activeElement).toBe(dialog.element)
 
@@ -108,11 +111,11 @@ describe('modal dialogs', () => {
             }),
         )
         await flushPromises()
-        const dialog = wrapper.find('[role="dialog"]')
+        const dialog = body().find('[role="dialog"]')
 
         expect(dialog.attributes('aria-modal')).toBe('true')
         expect(labelOf(dialog.element)).toBe('Edit Avatar')
-        expect(wrapper.find('.close-btn').attributes('aria-label')).toBe(
+        expect(body().find('.close-btn').attributes('aria-label')).toBe(
             en.account.avatar.closeEditor,
         )
         expect(dialog.element.contains(document.activeElement)).toBe(true)

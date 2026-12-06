@@ -27,6 +27,7 @@ import notificationsRetentionConfig from '#config/notifications-retention.js'
 import logger from '#logger'
 import type { StaffFactorMode } from 'shared/mfa'
 import { nonEmpty } from '#vendor/utils/env/non-empty.js'
+import { NO_SMS_PROVIDER, SMS_PROVIDER_NAMES } from '#app/services/auth/sms-providers.js'
 
 /** Per-IP limits are only as good as the client IP: warn when it is the proxy's. */
 export function getProxyWarning(): string | null {
@@ -198,7 +199,21 @@ export function validateRuntimeConfig(): void {
         }
     }
 
-    if (authConfig.phoneAuthEnabled) {
+    // feat-351 (Р1): a misspelt provider is refused here, not turned into "no SMS" in silence.
+    if (authConfig.smsProviderName === null && authConfig.smsProvider !== NO_SMS_PROVIDER) {
+        throw new Error(
+            `AUTH_SMS_PROVIDER=${authConfig.smsProvider} is not a known provider: ${[...SMS_PROVIDER_NAMES, NO_SMS_PROVIDER].join(', ')}`,
+        )
+    }
+
+    if (authConfig.phonePasswordLogin && !authConfig.phoneSms) {
+        logger.warn(
+            'AUTH_PHONE_ENABLED=true but AUTH_SMS_PROVIDER is unsupported: phone sign-in by password only; no SMS: phone registration, linking and reset are off',
+        )
+    }
+
+    // SMS codes are hashed at rest: the key is needed only where codes are sent.
+    if (authConfig.phoneSms) {
         const otpHashSecret = nonEmpty(authConfig.otpHmacKey?.trim()) ?? appConfig.key?.trim() ?? ''
 
         if (otpHashSecret === '') {
@@ -234,7 +249,7 @@ export function validateRuntimeConfig(): void {
         throw new Error(`Invalid WebAuthn configuration: ${webauthnConfig.configError}`)
     }
 
-    if (authConfig.smsProvider !== 'fake') {
+    if (authConfig.smsProviderName !== 'fake') {
         return
     }
 

@@ -104,8 +104,13 @@ jobs:
                     --health-timeout 3s
                     --health-retries 10
         env:
-            VITE_AUTH_PHONE_ENABLED: ${{ matrix.phone-auth }}
             AUTH_PHONE_ENABLED: ${{ matrix.phone-auth }}
+            # feat-351: the frontend offers the phone only when GET /auth/methods says the
+            # backend can send SMS. The fake provider is allowed here: prod-local.sh runs with
+            # APP_ENV=local.
+            AUTH_SMS_PROVIDER: ${{ matrix.phone-auth == 'true' && 'fake' || 'unsupported' }}
+            AUTH_SMS_PROVIDER_ALLOW_FAKE: ${{ matrix.phone-auth }}
+            AUTH_FAKE_SMS_CODE: '123456'
             AUTH_STRICT_REGISTRATION: ${{ matrix.strict-registration }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

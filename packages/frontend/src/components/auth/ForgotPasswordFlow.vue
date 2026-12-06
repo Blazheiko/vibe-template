@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { authApi } from '@/utils/api'
 import { getResponseMessage, hasResponseError } from '@/utils/response-normalizer'
-import { isEmail, looksLikeIdentifierPhone } from '@/utils/auth-identifiers'
-import { isPhoneAuthEnabled } from '@/utils/phone-auth'
+import { classifyIdentifier, isInternationalPhone } from '@/utils/auth-identifiers'
+import { useAuthMethods } from '@/composables/useAuthMethods'
 import { passwordLengthProblem } from '@/utils/validate-password'
 import UiInput from '@/components/ui/UiInput.vue'
 import { useAuthRequest } from '@/composables/useAuthRequest'
@@ -23,7 +23,11 @@ const step = defineModel<'email' | 'phone' | 'sent'>('step', { required: true })
 
 const { t } = useI18n()
 const { runAuthRequest } = useAuthRequest()
-const phoneAuthEnabled = isPhoneAuthEnabled()
+// feat-351 (Р1): the reset by SMS needs an SMS provider. Sign-in by number may work without one;
+// such a number is told the reset is not available here instead of failing on the server.
+const { methods: authMethods } = useAuthMethods()
+const phoneSms = computed(() => authMethods.value.phoneSms)
+const phoneLogin = computed(() => authMethods.value.phonePasswordLogin)
 
 const forgotIdentifier = ref(props.identifier.trim())
 const forgotIdentifierError = ref('')
@@ -42,22 +46,32 @@ function validateForgotIdentifier(): boolean {
     forgotIdentifierError.value = ''
 
     if (value === '') {
-        forgotIdentifierError.value = phoneAuthEnabled
+        forgotIdentifierError.value = phoneSms.value
             ? t('auth.errorIdentifier')
             : t('auth.errorEmail')
         return false
     }
 
-    if (!isEmail(value)) {
-        if (!phoneAuthEnabled) {
-            forgotIdentifierError.value = t('auth.errorEmailInvalid')
-            return false
-        }
+    const kind = classifyIdentifier(value)
+    if (kind === 'email') return true
 
-        if (!looksLikeIdentifierPhone(value)) {
-            forgotIdentifierError.value = t('auth.errorIdentifierInvalid')
-            return false
-        }
+    if (!phoneSms.value) {
+        forgotIdentifierError.value =
+            phoneLogin.value && kind === 'phone'
+                ? t('auth.phoneResetUnavailable')
+                : t('auth.errorEmailInvalid')
+        return false
+    }
+
+    if (kind === 'invalid') {
+        forgotIdentifierError.value = t('auth.errorIdentifierInvalid')
+        return false
+    }
+
+    // feat-352: a number only with "+" and the country code, as it was registered.
+    if (!isInternationalPhone(value)) {
+        forgotIdentifierError.value = t('auth.phoneInternationalHint')
+        return false
     }
 
     return true
@@ -69,7 +83,7 @@ async function handleForgotPassword(): Promise<void> {
 
     if (!validateForgotIdentifier()) return
 
-    if (looksLikeIdentifierPhone(forgotIdentifier.value)) {
+    if (classifyIdentifier(forgotIdentifier.value) === 'phone') {
         await runAuthRequest(forgotLoading, forgotError, 'Phone password recovery', async () => {
             const { data, error } = await authApi.startPhonePasswordReset({
                 phone: forgotIdentifier.value.trim(),
@@ -195,14 +209,14 @@ async function handleForgotPhoneReset(): Promise<void> {
         </div>
         <div class="form-group">
             <label for="forgot-identifier">
-                {{ phoneAuthEnabled ? t('auth.identifier') : t('auth.email') }}
+                {{ phoneSms ? t('auth.identifier') : t('auth.email') }}
             </label>
             <UiInput
                 id="forgot-identifier"
                 v-model="forgotIdentifier"
                 type="text"
                 :placeholder="
-                    phoneAuthEnabled ? t('auth.identifierPlaceholder') : t('auth.emailPlaceholder')
+                    phoneSms ? t('auth.identifierPlaceholder') : t('auth.emailPlaceholder')
                 "
                 autocomplete="username"
                 :invalid="Boolean(forgotIdentifierError)"

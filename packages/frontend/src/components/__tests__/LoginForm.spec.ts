@@ -3,6 +3,7 @@ import { createI18n } from 'vue-i18n'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LoginForm, { resetPageLoadAsk } from '../auth/LoginForm.vue'
 import en from '../../locales/en'
+import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
 
 // feat-245 (docs/plan/passkeys-mfa-plan.md, Р4): the second step of a password sign-in lives only
 // in memory. After a reload the form asks POST /auth/mfa/state before a new sign-in and, for a
@@ -40,6 +41,8 @@ const mountForm = (active = true) =>
     })
 
 beforeEach(() => {
+    // feat-351: the backend signs in by number and sends SMS.
+    setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: true })
     // Each test is a new page load of the sign-in page.
     resetPageLoadAsk('/login')
     route.query = {}
@@ -156,5 +159,85 @@ describe('LoginForm on an OAuth return (?mfa=required)', () => {
         expect(mfaStateMock).toHaveBeenCalledTimes(1)
         expect(mfaVerifyMock).not.toHaveBeenCalled()
         expect(wrapper.find('[data-testid="mfa-challenge"]').exists()).toBe(true)
+    })
+})
+
+// feat-351 (Р1): the identifier field follows the backend's sign-in by number, not its SMS.
+describe('LoginForm and the phone capabilities', () => {
+    const label = (wrapper: ReturnType<typeof mountForm>) =>
+        wrapper.get('label[for="login-identifier"]').text()
+    const submitWith = async (wrapper: ReturnType<typeof mountForm>, identifier: string) => {
+        await wrapper.setProps({ identifier, password: 'secret-password-1' })
+        await wrapper.get('button.auth-button').trigger('click')
+        await flushPromises()
+    }
+
+    beforeEach(() => {
+        mfaStateMock.mockResolvedValue({ data: { status: 'none' }, error: null })
+        loginMock.mockResolvedValue({ data: null, error: { message: 'nope', transportCode: 401 } })
+    })
+
+    it.each([
+        [{ phonePasswordLogin: true, phoneSms: true }, true],
+        [{ phonePasswordLogin: true, phoneSms: false }, true],
+        [{ phonePasswordLogin: false, phoneSms: false }, false],
+    ])('%j: a number is offered and accepted: %s', async (methods, accepted) => {
+        setAuthMethodsForTest(methods)
+        const wrapper = mountForm()
+        await flushPromises()
+
+        expect(label(wrapper)).toBe(accepted ? en.auth.identifier : en.auth.email)
+        await submitWith(wrapper, '+380671234567')
+        expect(loginMock).toHaveBeenCalledTimes(accepted ? 1 : 0)
+        const error = wrapper.find('#login-identifier-error')
+        expect(error.exists() ? error.text() : null).toBe(
+            accepted ? null : en.auth.errorEmailInvalid,
+        )
+    })
+
+    it('updates the label when the answer comes, keeping what was typed', async () => {
+        setAuthMethodsForTest({ phonePasswordLogin: false, phoneSms: false })
+        const wrapper = mountForm()
+        await wrapper.setProps({ identifier: 'typed@example.com' })
+        expect(label(wrapper)).toBe(en.auth.email)
+
+        setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: false })
+        await flushPromises()
+
+        expect(label(wrapper)).toBe(en.auth.identifier)
+        expect((wrapper.get('#login-identifier').element as HTMLInputElement).value).toBe(
+            'typed@example.com',
+        )
+    })
+})
+
+// feat-352 (Р2): a number only in the international format, as registration takes it.
+describe('LoginForm and the number format', () => {
+    beforeEach(() => {
+        mfaStateMock.mockResolvedValue({ data: { status: 'none' }, error: null })
+        loginMock.mockResolvedValue({ data: null, error: { message: 'nope', transportCode: 401 } })
+        setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: true })
+    })
+
+    it('a number without "+" gets the hint and is not sent', async () => {
+        const wrapper = mountForm()
+        await flushPromises()
+        await wrapper.setProps({ identifier: '0671234567', password: 'secret-password-1' })
+        await wrapper.get('button.auth-button').trigger('click')
+        await flushPromises()
+
+        expect(loginMock).not.toHaveBeenCalled()
+        expect(wrapper.get('#login-identifier-error').text()).toBe(en.auth.phoneInternationalHint)
+    })
+
+    it('a text with a number in it is not a number', async () => {
+        const wrapper = mountForm()
+        await flushPromises()
+        await wrapper.setProps({ identifier: 'call 0671234567', password: 'secret-password-1' })
+        await wrapper.get('button.auth-button').trigger('click')
+        await flushPromises()
+
+        expect(loginMock).not.toHaveBeenCalled()
+        expect(wrapper.get('#login-identifier-error').text()).toBe(en.auth.errorIdentifierInvalid)
     })
 })

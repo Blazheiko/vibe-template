@@ -13,7 +13,6 @@ const indexHtml = readFileSync(new URL('../../index.html', import.meta.url), 'ut
 const OTHER: ProductInfo = {
     name: 'Acme <Notes> & "Co"',
     shortName: 'Acme',
-    logoText: 'ACME',
     tagline: 'Notes for teams',
     description: 'Shared notes </script> for teams.',
     siteUrl: 'https://notes.acme.test/',

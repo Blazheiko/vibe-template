@@ -1,3 +1,4 @@
+import { scrollY, wheel, windowOverflows } from './scroll-helpers.js'
 import { expect, test } from './support.js'
 
 // feat-236 T8: the notification center against faked answers. The signals over the socket and
@@ -168,13 +169,12 @@ test.describe('notification center', () => {
             await page.goto('/notifications')
             const more = page.getByTestId('notifications-more')
             await expect(more).toBeAttached()
-            // feat-293 (Р1): the page area scrolls, the history has no container of its own.
-            const scroller = page.getByTestId('app-main')
-            expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+            // feat-293, feat-350 (Р1): the window scrolls, the history has no container of its own.
+            expect(await windowOverflows(page)).toBe(true)
 
             await page.getByTestId('notifications-list').hover()
-            await page.mouse.wheel(0, 5000)
-            await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+            await wheel(page, 5000)
+            await expect.poll(() => scrollY(page)).toBeGreaterThan(0)
             await expect(more).toBeInViewport()
         })
     })

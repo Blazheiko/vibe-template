@@ -42,7 +42,8 @@ const mountView = async () => {
     const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
     // feat-347: the view is mounted without a router; the History link is a RouterLinkStub.
     const wrapper = mount(View, {
-        global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
+        // feat-350 (Р6): the modal overlay is teleported to <body>; kept in the wrapper here.
+        global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub, teleport: true } },
     })
     await flushPromises()
     return wrapper

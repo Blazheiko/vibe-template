@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // feat-286: linking a phone or an email to the account.
 import { ref } from 'vue'
+import { useAuthMethods } from '@/composables/useAuthMethods'
 import { useI18n } from 'vue-i18n'
 import AccountSection from './AccountSection.vue'
 import UiInput from '@/components/ui/UiInput.vue'
@@ -15,6 +16,9 @@ import { getResponseMessage, hasResponseError } from '@/utils/response-normalize
 const { t } = useI18n()
 const userStore = useUserStore()
 const signInAgain = useSignInAgain()
+
+// feat-351 (Р1): linking a phone sends a code, so it needs the backend's SMS provider.
+const { methods: authMethods } = useAuthMethods()
 
 const linkPhone = ref('')
 const linkPhoneCountry = ref('')
@@ -139,43 +143,45 @@ async function startEmailLink(): Promise<void> {
         :title="t('account.contactMethods.title')"
         :description="t('account.sections.contacts')"
     >
-        <div class="form-grid">
-            <UiField class="field" :label="t('account.contactMethods.phone')">
-                <UiInput v-model="linkPhone" type="tel" name="phone" autocomplete="tel" />
-            </UiField>
-            <UiField class="field" :label="t('account.contactMethods.country')">
-                <UiInput
-                    v-model="linkPhoneCountry"
-                    name="phone-country"
-                    autocomplete="country"
-                    placeholder="US"
-                />
-            </UiField>
-            <UiField
-                v-if="linkPhoneStep === 'confirm'"
-                class="field"
-                :label="t('account.contactMethods.code')"
+        <template v-if="authMethods.phoneSms">
+            <div class="form-grid">
+                <UiField class="field" :label="t('account.contactMethods.phone')">
+                    <UiInput v-model="linkPhone" type="tel" name="phone" autocomplete="tel" />
+                </UiField>
+                <UiField class="field" :label="t('account.contactMethods.country')">
+                    <UiInput
+                        v-model="linkPhoneCountry"
+                        name="phone-country"
+                        autocomplete="country"
+                        placeholder="US"
+                    />
+                </UiField>
+                <UiField
+                    v-if="linkPhoneStep === 'confirm'"
+                    class="field"
+                    :label="t('account.contactMethods.code')"
+                >
+                    <UiInput
+                        v-model="linkPhoneCode"
+                        name="phone-code"
+                        autocomplete="one-time-code"
+                        inputmode="numeric"
+                    />
+                </UiField>
+            </div>
+            <UiButton
+                variant="primary"
+                :disabled="isLinkingPhone"
+                @click="linkPhoneStep === 'start' ? startPhoneLink() : confirmPhoneLink()"
             >
-                <UiInput
-                    v-model="linkPhoneCode"
-                    name="phone-code"
-                    autocomplete="one-time-code"
-                    inputmode="numeric"
-                />
-            </UiField>
-        </div>
-        <UiButton
-            variant="primary"
-            :disabled="isLinkingPhone"
-            @click="linkPhoneStep === 'start' ? startPhoneLink() : confirmPhoneLink()"
-        >
-            {{
-                linkPhoneStep === 'start'
-                    ? t('account.contactMethods.linkPhone')
-                    : t('account.contactMethods.confirmPhone')
-            }}
-        </UiButton>
-        <p v-if="linkPhoneMessage" class="form-message">{{ linkPhoneMessage }}</p>
+                {{
+                    linkPhoneStep === 'start'
+                        ? t('account.contactMethods.linkPhone')
+                        : t('account.contactMethods.confirmPhone')
+                }}
+            </UiButton>
+            <p v-if="linkPhoneMessage" class="form-message">{{ linkPhoneMessage }}</p>
+        </template>
 
         <div class="form-grid form-grid--spaced">
             <UiField class="field" :label="t('account.contactMethods.email')">

@@ -50,7 +50,8 @@ describe.skipIf(!hasPg)('SMS budget of a phone reset start on PostgreSQL', async
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]
     }
     const saved = {
-        phoneAuthEnabled: authConfig.phoneAuthEnabled,
+        phonePasswordLogin: authConfig.phonePasswordLogin,
+        phoneSms: authConfig.phoneSms,
         otpHmacKey: authConfig.otpHmacKey,
     }
 
@@ -66,7 +67,8 @@ describe.skipIf(!hasPg)('SMS budget of a phone reset start on PostgreSQL', async
     }
 
     beforeEach(() => {
-        authConfig.phoneAuthEnabled = true
+        authConfig.phonePasswordLogin = true
+        authConfig.phoneSms = true
         authConfig.otpHmacKey = 'reset-sms-budget-otp-key-0123456789abcdef'
         throttle.spent.clear()
         throttle.smsLimit = Number.POSITIVE_INFINITY

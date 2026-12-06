@@ -63,11 +63,9 @@ test.describe('state is reset on reopening', () => {
         await expect(modal.locator('#forgot-identifier')).toHaveCount(0)
     })
 
-    test('register: closing in the middle of the e-mail form reopens on the choice step, empty', async ({
-        page,
-    }) => {
+    test('register: closing in the middle of the form reopens it empty', async ({ page }) => {
         const modal = await openRegister(page)
-        await modal.getByRole('button', { name: 'Continue with email' }).click()
+        await modal.locator('#register-identifier').fill('jane@example.com')
         await modal.locator('#register-name').fill('Jane')
         await modal
             .locator('.checkbox-container', { hasText: 'I agree to the terms of service' })
@@ -77,24 +75,21 @@ test.describe('state is reset on reopening', () => {
         await expect(page.getByRole('dialog')).toHaveCount(0)
         await page.getByRole('button', { name: 'Create Account' }).first().click()
 
-        await expect(modal.getByRole('button', { name: 'Continue with email' })).toBeVisible()
-        await modal.getByRole('button', { name: 'Continue with email' }).click()
+        await expect(modal.locator('#register-identifier')).toHaveValue('')
         await expect(modal.locator('#register-name')).toHaveValue('')
         await expect(modal.getByLabel('I agree to the terms of service')).not.toBeChecked()
     })
 })
 
 test.describe('switching between the modals', () => {
-    test('"Register" in the login modal opens the register modal on its choice step', async ({
-        page,
-    }) => {
+    test('"Register" in the login modal opens the register modal on its form', async ({ page }) => {
         const login = await openLogin(page)
         await login.getByRole('link', { name: 'Register' }).click()
 
         const register = registerModal(page)
         await expect(register).toBeVisible()
         await expect(login).toBeHidden()
-        await expect(register.getByRole('button', { name: 'Continue with email' })).toBeVisible()
+        await expect(register.locator('#register-identifier')).toBeVisible()
         await expect(page).toHaveURL(/\/register$/)
     })
 
@@ -114,13 +109,11 @@ test.describe('switching between the modals', () => {
         await login.getByRole('link', { name: 'Register' }).click()
 
         const register = registerModal(page)
-        await register.getByRole('button', { name: 'Continue with email' }).click()
         await register.locator('#register-name').fill('Jane')
         await register.getByRole('link', { name: 'Sign In' }).click()
 
         await expect(login.locator('#login-identifier')).toHaveValue('')
         await login.getByRole('link', { name: 'Register' }).click()
-        await register.getByRole('button', { name: 'Continue with email' }).click()
         await expect(register.locator('#register-name')).toHaveValue('')
     })
 })

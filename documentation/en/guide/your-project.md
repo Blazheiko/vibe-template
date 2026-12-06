@@ -47,7 +47,6 @@ The product name and the texts about it live in one file: [`packages/shared/src/
 | -------------- | ---------------------------------------------------------------------------------------------------------- |
 | `name`         | `<title>`, `meta`, JSON-LD, the PWA manifest, the PWA install button, the sign-in page, emails, AI prompts |
 | `shortName`    | the label under the PWA icon (up to 12 characters)                                                         |
-| `logoText`     | the logo the sign-in page types out                                                                        |
 | `tagline`      | `<title>`: `<name> — <tagline>`                                                                            |
 | `description`  | `meta description`, Open Graph, Twitter, the manifest, the PWA install button, the About page              |
 | `siteUrl`      | `canonical`, `og:url`, JSON-LD, `Sitemap` in `robots.txt`                                                  |
