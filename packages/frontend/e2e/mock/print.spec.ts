@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 
+import { accountLoaded, serveAccount } from './account-fakes.js'
 import { expect, test, type Api } from './support.js'
 
 // feat-350 (Р7): a long page prints to its end. The header and the floating banners are not
@@ -92,7 +93,9 @@ test.describe('print', () => {
     }) => {
         api.setSession(USER)
         api.ignoreOtherRequests()
+        await serveAccount(api)
         await page.goto('/account')
+        await accountLoaded(page)
         // Not accepted: the AI disclosure banner is on screen, and must not be printed.
         const banner = page.locator('.ai-disclosure-banner')
         await expect(banner).toBeVisible()

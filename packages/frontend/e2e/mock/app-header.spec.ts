@@ -1,5 +1,6 @@
 import type { Locator, Page, Route } from '@playwright/test'
 
+import { serveAccount } from './account-fakes.js'
 import { scrollY } from './scroll-helpers.js'
 import { CSRF_TOKEN, expect, NO_PREFERENCES, test } from './support.js'
 
@@ -56,6 +57,7 @@ test.describe('the header height is the token', () => {
                 await page.setViewportSize(viewport)
                 api.ignoreOtherRequests()
                 api.setSession(session)
+                await serveAccount(api)
                 await page.goto(path)
 
                 await expect(header(page)).toBeVisible()
@@ -113,6 +115,7 @@ test.describe('header variants', () => {
     }) => {
         api.ignoreOtherRequests()
         api.setSession(USER)
+        await serveAccount(api)
         await page.goto('/account')
         await expect(page.getByTestId('notification-bell')).toBeVisible()
         // The faked socket address refuses every connection: it never opened.
@@ -132,6 +135,8 @@ test.describe('header variants', () => {
                 recovery: { expiresAt: '2026-11-22T12:15:00.000Z', replaced: false },
             }),
         )
+        await serveAccount(api)
+        await api.answer('account/passkeys', 200, { status: 'success', passkeys: [] })
         // The account page reads the recovery state again from the MFA status.
         await api.answer('account/mfa', 200, {
             status: 'success',
@@ -164,6 +169,7 @@ test.describe('Back (Р6)', () => {
         await acceptAiDisclosure(page)
         api.ignoreOtherRequests()
         api.setSession(USER)
+        await serveAccount(api)
     })
 
     test('opened straight from outside, /support goes to /dashboard by replace', async ({

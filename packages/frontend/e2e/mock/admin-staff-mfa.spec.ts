@@ -1,6 +1,7 @@
 import { expect, test } from './support.js'
 import type { Page } from '@playwright/test'
 
+import { serveAccount } from './account-fakes.js'
 import { anchorTop, topOf } from './scroll-helpers.js'
 
 // feat-247 (docs/plan/passkeys-mfa-plan.md, Р10; tasks S5) against faked answers: the admin area
@@ -40,6 +41,9 @@ const expectSecurityUnderHeader = async (page: Page): Promise<void> => {
 test.describe('the staff MFA rule in the admin area', () => {
     test.beforeEach(async ({ api }) => {
         api.setSession(ADMIN)
+        await serveAccount(api)
+        // MFA_STATUS has no passkey.
+        await api.answer('account/passkeys', 200, { status: 'success', passkeys: [] })
         await api.answer('auth/sign-in-methods', 200, {
             status: 'success',
             hasPassword: true,

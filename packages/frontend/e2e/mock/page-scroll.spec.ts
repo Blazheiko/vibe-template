@@ -1,6 +1,7 @@
-import { clickWhereItIs, expect, NO_PREFERENCES, test, type Api } from './support.js'
+import { clickWhereItIs, expect, NO_PREFERENCES, test } from './support.js'
 import type { Locator, Page, Route } from '@playwright/test'
 
+import { ACCOUNT_DATA_DELAY_MS, accountLoaded, serveAccount } from './account-fakes.js'
 import {
     hasScrollAnchoring,
     scrollTo,
@@ -57,115 +58,6 @@ const acceptAiDisclosure = (page: Page) =>
         localStorage.setItem(`ai_disclosure_accepted:${id}`, 'true')
     }, USER.id)
 
-const sessionView = (id: string, current: boolean) => ({
-    id,
-    current,
-    browser: 'Chrome',
-    os: 'macOS',
-    deviceType: 'desktop',
-    userAgent: 'Mozilla/5.0',
-    ip: '127.0.0.1',
-    method: 'password',
-    provider: null,
-    signedInAt: '2026-12-03T13:35:00.000Z',
-    lastSeenAt: '2026-12-03T13:35:00.000Z',
-    online: true,
-})
-
-/** How late every answer of the account sections comes, on every visit. */
-const ACCOUNT_DATA_DELAY_MS = 600
-
-/** The account sections' data: TOTP and a passkey, three sessions, a linked Google account. */
-const serveAccount = async (api: Api): Promise<void> => {
-    const late = { delayMs: ACCOUNT_DATA_DELAY_MS }
-    await api.answer(
-        'account/mfa',
-        200,
-        {
-            status: 'success',
-            totp: { enabled: true, createdAt: '2026-11-01T10:00:00.000Z' },
-            passkeys: 1,
-            recoveryCodesRemaining: 8,
-            recoveryContact: true,
-            stepUpProofs: ['totp'],
-            recovery: null,
-            staffFactor: null,
-        },
-        late,
-    )
-    await api.answer(
-        'account/passkeys',
-        200,
-        {
-            status: 'success',
-            passkeys: [
-                {
-                    id: '1',
-                    name: 'Laptop',
-                    deviceType: 'multiDevice',
-                    createdAt: '2026-11-01T10:00:00.000Z',
-                    lastUsedAt: null,
-                    backedUp: true,
-                },
-            ],
-        },
-        late,
-    )
-    await api.answer(
-        'account/sessions',
-        200,
-        {
-            status: 'success',
-            current: sessionView('aaaaaaaaaaaaaaaaaaaaaa', true),
-            others: [
-                sessionView('bbbbbbbbbbbbbbbbbbbbbb', false),
-                sessionView('cccccccccccccccccccccc', false),
-            ],
-            nextCursor: null,
-        },
-        late,
-    )
-    await api.answer(
-        'auth/sign-in-methods',
-        200,
-        {
-            status: 'success',
-            hasPassword: true,
-            methods: [
-                {
-                    id: '1',
-                    provider: 'google',
-                    name: 'jane@gmail.com',
-                    linkedAt: '2026-11-01T10:00:00.000Z',
-                },
-            ],
-        },
-        late,
-    )
-    await api.answer(
-        'notifications/preferences',
-        200,
-        {
-            status: 'success',
-            preferences: [
-                { category: 'security', channel: 'push', enabled: true, locked: false },
-                { category: 'security', channel: 'email', enabled: true, locked: true },
-                { category: 'support', channel: 'push', enabled: true, locked: false },
-            ],
-        },
-        late,
-    )
-}
-
-/** Every section of `/account` shows the data of `serveAccount`. */
-const accountLoaded = async (page: Page): Promise<void> => {
-    await expect(page.getByTestId('mfa-totp-state')).toBeVisible()
-    await expect(page.locator('#security .passkey-list li')).toHaveCount(1)
-    await expect(page.getByTestId('session-other')).toHaveCount(2)
-    await expect(page.locator('.sign-in-method')).toHaveCount(1)
-    await expect(page.locator('#notifications .matrix')).toBeVisible()
-}
-
 /** How far the window can scroll. */
 const scrollRange = (page: Page): Promise<number> =>
     page.evaluate<number>('document.documentElement.scrollHeight - innerHeight')
@@ -179,6 +71,7 @@ test.describe('page scrolling', () => {
     test.beforeEach(async ({ page, api }) => {
         await acceptAiDisclosure(page)
         api.ignoreOtherRequests()
+        await serveAccount(api)
     })
 
     for (const viewport of VIEWPORTS) {
@@ -191,7 +84,7 @@ test.describe('page scrolling', () => {
                 api.setSession(withFont(fontSize))
                 await page.goto('/account')
                 const last = page.getByTestId('notification-preferences')
-                await expect(last).toBeAttached()
+                await accountLoaded(page)
 
                 await scrollTo(page, 100_000)
                 await expect(last).toBeInViewport()
@@ -208,7 +101,10 @@ test.describe('page scrolling', () => {
     }) => {
         await page.setViewportSize({ width: 375, height: 667 })
         api.setSession(USER)
+        // The sections above grow after the landing, as they do on a real network.
+        await serveAccount(api, { delayMs: ACCOUNT_DATA_DELAY_MS })
         await page.goto('/account#sessions')
+        await accountLoaded(page)
 
         const section = page.locator('#sessions')
         await expect(section).toBeInViewport()
@@ -230,13 +126,12 @@ test.describe('page scrolling', () => {
         await page.setViewportSize({ width: 1280, height: 800 })
         api.setSession(USER)
         await page.goto('/account')
-        const last = page.getByTestId('notification-preferences')
-        await expect(last).toBeAttached()
+        await accountLoaded(page)
         await scrollTo(page, 800)
         await expect.poll(() => scrollY(page)).toBe(800)
 
         await page.reload()
-        await expect(last).toBeAttached()
+        await accountLoaded(page)
         await settle(page)
         await expect.poll(() => scrollY(page)).toBe(AFTER_RELOAD[browserName])
     })
@@ -268,7 +163,7 @@ test.describe('page scrolling', () => {
         }) => {
             await page.setViewportSize({ width: 1280, height: 800 })
             api.setSession(USER)
-            await serveAccount(api)
+            await serveAccount(api, { delayMs: ACCOUNT_DATA_DELAY_MS })
             await api.answer('support/chat/history**', 200, {
                 status: 'ok',
                 data: [],
@@ -409,6 +304,7 @@ test.describe('the notification history scrolls with the page', () => {
         await acceptAiDisclosure(page)
         api.ignoreOtherRequests()
         api.setSession(USER)
+        await serveAccount(api)
         await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 3 })
         await api.answer('notifications/*/read', 200, {
             status: 'success',
@@ -496,10 +392,12 @@ test.describe('the notification history scrolls with the page', () => {
 
         await target.click()
         await page.waitForURL((url) => url.pathname === '/account')
+        // Not reloaded while its sections still load (WebKit: "Frame load interrupted").
+        await accountLoaded(page)
         // A reload empties the list kept in memory, so Back has to wait for the data; the
         // position of the entry is still in history.state.
         await page.reload()
-        await expect(page.getByTestId('notification-preferences')).toBeAttached()
+        await accountLoaded(page)
         state.hold = true
         await page.goBack()
         await page.waitForURL((url) => url.pathname === '/notifications')

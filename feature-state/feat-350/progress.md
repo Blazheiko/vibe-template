@@ -16,8 +16,9 @@ screenshot now captures the whole document; those baselines updated, 64 passed.
 T11: the «Прокрутка» / «Scrolling» section of the frontend docs (both locales), comments, the UI
 README, plan notes.
 T12: checks done (see Evidence of Completion). The Back drift on `/account` found in T12 is
-fixed (owner decision 2026-12-05, fix-up below). Pending: physical iPhone (owner), the
-implementation PR and the `review` coordination PR.
+fixed (owner decision 2026-12-05, fix-up below). The two Firefox e2e flakes are fixed in the
+tests (stabilization below). Pending: physical iPhone (owner), the implementation PR and the
+`review` coordination PR.
 
 | Task | Status                                             |
 | ---- | -------------------------------------------------- |
@@ -745,11 +746,51 @@ e2e/mock/install-app-firefox.spec.ts`: **1 passed**.
       / left busy). `e2e-visual`: first run 4 `account` diffs (+12 px) from an empty grid track
       in the lenient-fake security section whose card does not render; changed to an implicit
       card row, then **64 passed** against the T10 baselines, none updated.
-    - Pre-existing Firefox flake, not fixed (out of this fix-up): `page-scroll` ›
+    - Pre-existing Firefox flake (fixed in the stabilization below): `page-scroll` ›
       "`/account#sessions` opens at the section, its top not under the header" (375 px, lenient
       fakes) fails in `mock-firefox` with the section at −5.5 px: **2 of 10 at `05db3c95`**
       (before this fix-up), 3 of 10 with it. The cause is the T5 shrink of the crashing security
       section under the lenient fakes, which Firefox's anchoring sometimes does not compensate.
+- **Stabilization: the two Firefox flakes fixed (tests only, no `src/` change), 2026-12-06.**
+    - `query-scroll` › "push ?page=2…" read 456 for 400: the header is its own async chunk
+      (`App.vue`, `defineAsyncComponent`) and can arrive after the fixture is visible; inserted
+      above a window scrolled to 400 it moves the content by its 56 px and scroll anchoring moves
+      the window with it. Reproduced on purpose in Chromium by delaying `AppHeader-*.js` 1.5 s:
+      400 → 456. Fix: the spec opens the fixture through `open()`, which also waits for
+      `app-header` (all five tests). Tolerances unchanged.
+    - `/account` specs: shared realistic fakes in `e2e/mock/account-fakes.ts` (`serveAccount`,
+      `accountLoaded`, `sessionView`, `ACCOUNT_DATA_DELAY_MS`; moved out of `page-scroll`), used
+      by `page-scroll`, `account-layout`, `app-header`, `admin-staff-mfa` (+ an empty passkey list,
+      as its MFA status says), `modal-scroll-lock`, `print`. Before, under the lenient
+      `{ status: 'success' }` answers, four `/account` sections threw in render (console,
+      Chromium): `TypeError … reading 'enabled'` (security, no `totp`), `… reading 'length'`
+      (sign-in methods), pageerror `… reading 'id'` (sessions); the notification
+      preferences card stayed empty. After: no render error on `/account` in any of the three engines (fixture
+      temporarily logging console errors and page errors, whole SCROLL_SPECS run; not committed).
+      Remaining render errors under lenient fakes are on admin pages only (`/admin/users`
+      `… reading 'length'`, `/admin/user-online` `e.data.items is not iterable`), out of scope.
+      Not an app defect: the MFA status contract (`MfaStatusResponseSchema`) always has `totp`;
+      only a contract-breaking answer crashes the section (the client does not validate).
+    - New finding with realistic data (reported, app not changed): a fragment is landed on once,
+      when its element exists; the sections above then grow when their data comes. When the
+      answers arrive in the same frame as the router's scroll, Firefox's scroll anchoring
+      sometimes does not compensate: probe `/account#sessions`, answers at once, Firefox (Docker)
+      `--repeat-each=10`: 1280 px 1 of 10 lands **236 px** low (security 119 → 355), 375 px 2 of
+      10 **439 px** low (119 → 558); answers 600 ms late: 0 of 20. Chromium and WebKit
+      (`--repeat-each=5`) 0 of 40 either way (≤ 1.3 px). The target stays below the header, never under it. The tests of
+      the landing (`page-scroll` `#sessions`, `account-layout` "the link of the current section")
+      therefore get the data 600 ms late (`ACCOUNT_DATA_DELAY_MS`) and check the top again once
+      it has come; the other `/account` tests wait for `accountLoaded` before they scroll,
+      reload or click (the WebKit `page.reload` of "Back with the data late" was interrupted,
+      "Frame load interrupted", 5 of 10, while the sections still loaded; 10 of 10 after).
+    - Repeats: the two fixed tests (+ `account-layout` "the link of the current section" and "a
+      navigation link scrolls…") `--repeat-each=10 --workers=2`: `mock-firefox` (Docker) **40
+      passed**, `mock` + `mock-webkit` (local) **80 passed**; the two fixed tests alone before
+      that: `mock-firefox` 20 passed, `mock` + `mock-webkit` 40 passed.
+    - SCROLL_SPECS once: `mock` + `mock-webkit` **148 passed**, `mock-firefox` **74 passed**.
+      `pnpm --filter frontend test` 135 files, **1921 passed**; `pnpm --filter frontend
+typecheck` exit 0; eslint on the changed e2e files 0 errors, 2 pre-existing warnings;
+      `pnpm format:check` clean. Test counts unchanged (437 in all).
 - Walk-through artefact, not a defect: Playwright's `locator.click()` on the sticky header link
   `/support` first scrolls the window (Chromium 1000 → 600, WebKit → 953), so vue-router saves
   the moved position; the walk-through clicks by coordinates instead.

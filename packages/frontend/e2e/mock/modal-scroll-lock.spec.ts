@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 
+import { accountLoaded, serveAccount } from './account-fakes.js'
 import { scrollTo, scrollY, wheel } from './scroll-helpers.js'
 import { expect, openLogin, registerModal, test } from './support.js'
 
@@ -75,8 +76,9 @@ test.describe('a modal keeps the page behind it still', () => {
         await acceptAiDisclosure(page)
         api.ignoreOtherRequests()
         api.setSession(USER)
+        await serveAccount(api)
         await page.goto('/account')
-        await expect(page.locator('#sessions')).toBeAttached()
+        await accountLoaded(page)
 
         await scrollTo(page, 600)
         await expect.poll(() => scrollY(page)).toBeGreaterThan(0)
