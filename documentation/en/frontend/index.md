@@ -52,10 +52,18 @@ The `ImportMetaEnv` type in [`src/env.d.ts`](https://github.com/Blazheiko/vibe-t
 | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `VITE_BASE_URL`                                                                                                         | the prefix for all HTTP requests in [`utils/base-api.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/base-api.ts)                                                                                                                                             |
 | `VITE_API_PATH_PREFIX`                                                                                                  | the prefix of WS event names (`<prefix>/<route>`) in [`utils/ws-event.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/ws-event.ts); not set by hand: `vite.config.ts` takes the backend `API_PATH_PREFIX`, and a different value set by hand fails the config |
-| `VITE_AUTH_PHONE_ENABLED`                                                                                               | `'true'` enables sign-in and registration by phone in [`AuthModals.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/AuthModals.vue)                                                                                                                      |
 | `VITE_SENTRY_ENABLED`, `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE`, `VITE_SENTRY_*_SAMPLE_RATE` | Sentry configuration, see [/en/backend/observability](/en/backend/observability)                                                                                                                                                                                                                    |
 
 Without `VITE_BASE_URL` (and with an empty value, as in `.env.example`) `base-api.ts` makes requests relative to the current origin: in dev through the Vite proxy, in production to the backend that serves the SPA. Set the variable only when the API lives on a different origin (the backend CORS must allow it).
+
+### The phone in the sign-in and registration forms
+
+Whether to offer a phone is the backend's decision, not the build's (feat-351). [`useAuthMethods`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAuthMethods.ts) asks [`GET /auth/methods`](/en/backend/auth#sign-in-methods) once per page; `Login.vue` calls it in `setup`, before the route watcher that opens a modal. Until the answer and after an error the phone is closed. The request itself is bounded by 8 s: a hanging request becomes an error. After an error: one retry in 3 s, then a retry on the window's `focus` and `online` while the answer is unknown; a screen already open updates without a new call.
+
+- `phonePasswordLogin` — the "Email or phone" sign-in field and accepting a number.
+- `phoneSms` — phone registration, the password reset by SMS (without it a number in "Forgot password" is told the phone recovery is not available here), linking a phone in the account.
+
+A register modal opened before the answer (a direct visit to `/register`) shows a loading state for up to 1.5 s, then the form for the answer, and the email form after an error or the timeout. A later answer does not switch a shown form, what is typed stays; the new value applies from the next opening.
 
 ## Structure of `src/`
 

@@ -52,10 +52,18 @@ build, щоб їх підхопили pnpm -r typecheck і pnpm -r test.
 | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `VITE_BASE_URL`                                                                                                         | префікс для всіх HTTP-запитів у [`utils/base-api.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/base-api.ts)                                                                                                                                        |
 | `VITE_API_PATH_PREFIX`                                                                                                  | префікс назв WS-подій (`<prefix>/<route>`) у [`utils/ws-event.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/ws-event.ts); не задається вручну: `vite.config.ts` бере бекендовий `API_PATH_PREFIX`, інше значення, задане вручну, — помилка конфігу |
-| `VITE_AUTH_PHONE_ENABLED`                                                                                               | `'true'` вмикає вхід і реєстрацію за телефоном у [`AuthModals.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/AuthModals.vue)                                                                                                                  |
 | `VITE_SENTRY_ENABLED`, `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE`, `VITE_SENTRY_*_SAMPLE_RATE` | конфігурація Sentry, див. [/backend/observability](/backend/observability)                                                                                                                                                                                                                 |
 
 Без `VITE_BASE_URL` (і з порожнім значенням, як у `.env.example`) `base-api.ts` робить запити відносно поточного origin: у dev — через Vite-проксі, у production — до бекенду, що віддає SPA. Задавайте змінну, лише коли API живе на іншому origin (його має дозволяти CORS бекенду).
+
+### Телефон у формах входу й реєстрації
+
+Чи пропонувати телефон, вирішує бекенд, а не збірка (feat-351). [`useAuthMethods`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAuthMethods.ts) питає [`GET /auth/methods`](/backend/auth#способи-входу) один раз на сторінку; `Login.vue` викликає його в `setup`, до спостерігача маршруту, що відкриває модалку. До відповіді й після помилки телефон закритий. Сам запит обмежений 8 с: запит, що завис, стає помилкою. Після помилки — один повтор через 3 с, далі повтор на `focus` і `online` вікна, доки відповідь невідома; відкритий екран оновлюється без нового виклику.
+
+- `phonePasswordLogin` — поле входу «Email або телефон» і прийом номера.
+- `phoneSms` — реєстрація телефоном, скидання пароля за SMS (без нього номер у «Забули пароль» отримує повідомлення, що відновлення за телефоном тут недоступне), привʼязка телефону в акаунті.
+
+Модалка реєстрації, відкрита до відповіді (прямий перехід на `/register`), до 1,5 с показує стан завантаження, потім форму за відповіддю, а при помилці чи таймауті — форму email. Показану форму пізня відповідь не перемикає, введене лишається; нове значення діє з наступного відкриття.
 
 ## Структура `src/`
 
