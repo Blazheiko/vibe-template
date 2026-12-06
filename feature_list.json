@@ -3557,6 +3557,16 @@
             "dependencies": ["feat-350"],
             "status": "done",
             "evidence": "PR #1145 (merge 8ff5c2df into dev), registry #1144. reading-pages.spec.ts centres against document.body.clientWidth: on Linux Chromium scrollbar-gutter: stable keeps 10px without a scrollbar while html.clientWidth still reports 1280 (macOS overlay scrollbars hid it). e2e-live staff-mfa and staff-passkey-mode expect /account?reason=mfa_session_required#security (feat-350 T6). Linux Playwright image (Docker): reading-pages 8 failed before, 9 passed after; ci.yml on the branch https://github.com/Blazheiko/vibe-template/actions/runs/47692051244 green (quality, e2e 448 passed + 4 webkit flaky on retry, e2e-live)."
+        },
+        {
+            "id": "feat-356",
+            "name": "e2e: block the service worker in the mock-webkit project",
+            "description": "The mock-webkit specs (feat-350 SCROLL_SPECS) are flaky in every CI run and failed all three tries once in release #1143. The CI trace shows the cause: on a second page.goto in one test WebKit leaves the lazy route chunk, several CSS files and service-worker.js without an answer, so the page never renders. The failed service-worker registration (SecurityError on http://localhost) wedges WebKit's loader. In the Linux Playwright image: admin-tables x10 15 failed of 50 with the worker, 50 of 50 passed with serviceWorkers: 'block'. The mock-webkit project blocks service workers; no scroll spec uses one.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-356-webkit-block-sw",
+            "dependencies": ["feat-350"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
