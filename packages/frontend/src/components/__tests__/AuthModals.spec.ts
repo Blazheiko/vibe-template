@@ -18,6 +18,7 @@ const {
     pushMock,
     eventBusEmitMock,
     getAuthMethodsMock,
+    sessionCheckMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     forgotPasswordMock: vi.fn(),
@@ -31,12 +32,14 @@ const {
     pushMock: vi.fn(),
     eventBusEmitMock: vi.fn(),
     getAuthMethodsMock: vi.fn(),
+    sessionCheckMock: vi.fn(),
 }))
 
 vi.mock('@/utils/api', () => ({
     authApi: {
         getOAuthProviders: vi.fn().mockResolvedValue({ data: null, error: null }),
         getAuthMethods: getAuthMethodsMock,
+        sessionCheck: sessionCheckMock,
         login: loginMock,
         // feat-245: the sign-in page asks for a second step a reload took out of memory.
         mfaState: vi.fn().mockResolvedValue({ data: { status: 'none' }, error: null }),
@@ -121,7 +124,7 @@ describe('AuthModals', () => {
         const modal = visibleModal()
 
         await modal.get('#register-name').setValue('Jane')
-        await modal.get('#register-email').setValue('jane@example.com')
+        await modal.get('#register-identifier').setValue('jane@example.com')
         await modal.get('#register-password').setValue('secret123')
         await modal.get('#register-password-confirm').setValue('secret123')
         await modal.get('input[type="checkbox"]').setValue(true)
@@ -157,7 +160,7 @@ describe('AuthModals', () => {
         const modal = visibleModal()
 
         await modal.get('#register-name').setValue('Jane')
-        await modal.get('#register-email').setValue('jane@example.com')
+        await modal.get('#register-identifier').setValue('jane@example.com')
         await modal.get('#register-password').setValue('secret123')
         await modal.get('#register-password-confirm').setValue('secret123')
         await modal.get('input[type="checkbox"]').setValue(true)
@@ -193,7 +196,7 @@ describe('AuthModals', () => {
         const modal = visibleModal()
 
         await modal.get('#register-name').setValue('Jane')
-        await modal.get('#register-email').setValue('jane@example.com')
+        await modal.get('#register-identifier').setValue('jane@example.com')
         await modal.get('#register-password').setValue('secret123')
         await modal.get('#register-password-confirm').setValue('secret123')
         await modal.get('input[type="checkbox"]').setValue(true)
@@ -280,17 +283,16 @@ describe('AuthModals', () => {
 
         const modal = visibleModal()
 
-        await modal.get('button.auth-button.secondary').trigger('click')
-        await flushPromises()
-        await modal.get('#register-phone').setValue('+15551234567')
-        await modal.get('#register-phone-country').setValue('US')
+        // feat-352: one form: the number, name, password and consent first, then the code.
+        await modal.get('#register-identifier').setValue('+15551234567')
+        await modal.get('#register-name').setValue('Jane')
+        await modal.get('#register-password').setValue('secret123')
+        await modal.get('#register-password-confirm').setValue('secret123')
+        await modal.get('input[type="checkbox"]').setValue(true)
         await modal.get('button.auth-button').trigger('click')
         await flushPromises()
 
-        expect(registerPhoneStartMock).toHaveBeenCalledWith({
-            phone: '+15551234567',
-            defaultCountry: 'US',
-        })
+        expect(registerPhoneStartMock).toHaveBeenCalledWith({ phone: '+15551234567' })
 
         await modal.get('#register-phone-code').setValue('123456')
         await modal.get('button.auth-button').trigger('click')
@@ -300,14 +302,6 @@ describe('AuthModals', () => {
             challengeId: 'challenge-1',
             code: '123456',
         })
-
-        await modal.get('#register-phone-name').setValue('Jane')
-        await modal.get('#register-phone-password').setValue('secret123')
-        await modal.get('#register-phone-password-confirm').setValue('secret123')
-        await modal.get('input[type="checkbox"]').setValue(true)
-        await modal.get('button.auth-button').trigger('click')
-        await flushPromises()
-
         expect(registerPhoneCompleteMock).toHaveBeenCalledWith(
             expect.objectContaining({
                 challengeId: 'challenge-1',
@@ -394,7 +388,7 @@ describe('AuthModals while the phone capabilities load', () => {
         vi.useRealTimers()
     })
 
-    it('shows a loading state, then the choice when SMS is available', async () => {
+    it('shows a loading state, then the form with a phone when SMS is available', async () => {
         const pending = deferred()
         getAuthMethodsMock.mockReturnValueOnce(pending.promise)
         createWrapper({ showLogin: false, showRegister: true })
@@ -407,7 +401,9 @@ describe('AuthModals while the phone capabilities load', () => {
         await flushPromises()
 
         expect(visibleModal().find('[data-testid="register-loading"]').exists()).toBe(false)
-        expect(visibleModal().text()).toContain(en.auth.continueWithPhone)
+        expect(visibleModal().get('label[for="register-identifier"]').text()).toBe(
+            en.auth.identifier,
+        )
     })
 
     it('shows the email form when the answer does not come within the window', async () => {
@@ -418,7 +414,7 @@ describe('AuthModals while the phone capabilities load', () => {
         await vi.advanceTimersByTimeAsync(1500)
         await flushPromises()
 
-        expect(visibleModal().find('#register-email').exists()).toBe(true)
+        expect(visibleModal().find('#register-identifier').exists()).toBe(true)
     })
 
     it('shows the email form after an error', async () => {
@@ -426,7 +422,7 @@ describe('AuthModals while the phone capabilities load', () => {
         createWrapper({ showLogin: false, showRegister: true })
         await flushPromises()
 
-        expect(visibleModal().find('#register-email').exists()).toBe(true)
+        expect(visibleModal().find('#register-identifier').exists()).toBe(true)
     })
 
     it('keeps an open email form when the answer comes late, and uses it on the next opening', async () => {
@@ -439,7 +435,7 @@ describe('AuthModals while the phone capabilities load', () => {
 
         const modal = visibleModal()
         await modal.get('#register-name').setValue('Jane')
-        await modal.get('#register-email').setValue('jane@example.com')
+        await modal.get('#register-identifier').setValue('jane@example.com')
         await modal.get('#register-password').setValue('secret123')
         await modal.get('input[type="checkbox"]').setValue(true)
 
@@ -447,16 +443,225 @@ describe('AuthModals while the phone capabilities load', () => {
         await flushPromises()
 
         expect((modal.get('#register-name').element as HTMLInputElement).value).toBe('Jane')
-        expect((modal.get('#register-email').element as HTMLInputElement).value).toBe(
+        expect((modal.get('#register-identifier').element as HTMLInputElement).value).toBe(
             'jane@example.com',
         )
         expect((modal.get('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
-        expect(modal.text()).not.toContain(en.auth.continueWithPhone)
+        expect(modal.get('label[for="register-identifier"]').text()).toBe(en.auth.email)
 
         await wrapper.setProps({ showRegister: false })
         await wrapper.setProps({ showRegister: true })
         await flushPromises()
 
-        expect(visibleModal().text()).toContain(en.auth.continueWithPhone)
+        expect(visibleModal().get('label[for="register-identifier"]').text()).toBe(
+            en.auth.identifier,
+        )
+    })
+})
+
+// feat-352 (Р2, Р5 of the tasks): one registration form in the modal, and answers that come after
+// the modal was closed and opened again change nothing in the new one.
+describe('AuthModals and the registration form', () => {
+    const visibleModal = () => new DOMWrapper(document.body).get('.modal-overlay.show')
+    const deferred = () => {
+        let resolve: (value: unknown) => void = () => undefined
+        const promise = new Promise((r) => {
+            resolve = r
+        })
+        return { promise, resolve }
+    }
+    const started = {
+        data: {
+            status: 'success',
+            challengeId: 'challenge-1',
+            expiresAt: new Date(Date.now() + 600_000).toISOString(),
+            resendAvailableAt: new Date(Date.now() + 60_000).toISOString(),
+        },
+        error: null,
+    }
+    const signedUp = {
+        data: { status: 'success', user: { id: '3', name: 'Jane', phone: '+15551234567' } },
+        error: null,
+    }
+
+    async function fillForm(identifier: string) {
+        const modal = visibleModal()
+        await modal.get('#register-identifier').setValue(identifier)
+        await modal.get('#register-name').setValue('Jane')
+        await modal.get('#register-password').setValue('secret123')
+        await modal.get('#register-password-confirm').setValue('secret123')
+        await modal.get('input[type="checkbox"]').setValue(true)
+        await modal.get('.register-form > button.auth-button').trigger('click')
+        await flushPromises()
+    }
+
+    async function reopen(wrapper: ReturnType<typeof createWrapper>) {
+        await wrapper.setProps({ showRegister: false })
+        await wrapper.setProps({ showRegister: true })
+        await flushPromises()
+    }
+
+    const untouched = (wrapper: ReturnType<typeof createWrapper>) => {
+        expect(visibleModal().find('#register-identifier').exists()).toBe(true)
+        expect((visibleModal().get('#register-identifier').element as HTMLInputElement).value).toBe(
+            '',
+        )
+        expect(visibleModal().find('.form-error').exists()).toBe(false)
+        expect(wrapper.emitted('auth-success')).toBeUndefined()
+        expect(wrapper.emitted('close')).toBeUndefined()
+        expect(setUserMock).not.toHaveBeenCalled()
+        expect(pushMock).not.toHaveBeenCalled()
+    }
+
+    it('opens on the form itself: no step to choose email or phone', () => {
+        createWrapper({ showLogin: false, showRegister: true })
+        const modal = visibleModal()
+        expect(modal.find('#register-identifier').exists()).toBe(true)
+        expect(modal.text()).not.toContain('Continue with')
+    })
+
+    it('a late answer to start after reopening does not open the code step', async () => {
+        const pending = deferred()
+        registerPhoneStartMock.mockReturnValue(pending.promise)
+        const wrapper = createWrapper({ showLogin: false, showRegister: true })
+        await fillForm('+15551234567')
+
+        await reopen(wrapper)
+        pending.resolve(started)
+        await flushPromises()
+
+        expect(visibleModal().find('#register-phone-code').exists()).toBe(false)
+        untouched(wrapper)
+    })
+
+    it.each([
+        [
+            'a signed-in user',
+            { data: { status: 'success', user: { id: '3', name: 'Jane' } }, error: null },
+        ],
+        [
+            'the strict message',
+            { data: { status: 'success', message: 'Check your inbox' }, error: null },
+        ],
+        ['an error', { data: null, error: { transportCode: 500, message: 'boom' } }],
+    ])('a late registerEmail answer (%s) after reopening changes nothing', async (_l, answer) => {
+        const pending = deferred()
+        registerEmailMock.mockReturnValue(pending.promise)
+        const wrapper = createWrapper({ showLogin: false, showRegister: true })
+        await fillForm('jane@example.com')
+
+        await reopen(wrapper)
+        pending.resolve(answer)
+        await flushPromises()
+
+        expect(registerEmailMock).toHaveBeenCalledOnce()
+        untouched(wrapper)
+    })
+
+    it.each([
+        ['a success', signedUp],
+        [
+            'a 409',
+            {
+                data: { status: 'error', message: 'Phone already exist' },
+                error: { transportCode: 409, message: 'x' },
+            },
+        ],
+        ['a network error', { data: null, error: { transportCode: 0, message: 'offline' } }],
+    ])('a late complete answer (%s) after reopening changes nothing', async (_l, answer) => {
+        registerPhoneStartMock.mockResolvedValue(started)
+        registerPhoneConfirmMock.mockResolvedValue({ data: { status: 'success' }, error: null })
+        const pending = deferred()
+        registerPhoneCompleteMock.mockReturnValue(pending.promise)
+        sessionCheckMock.mockResolvedValue({
+            data: null,
+            error: { transportCode: 401, message: '' },
+        })
+        const wrapper = createWrapper({ showLogin: false, showRegister: true })
+        await fillForm('+15551234567')
+        await visibleModal().get('#register-phone-code').setValue('123456')
+        await visibleModal().get('button.auth-button').trigger('click')
+        await flushPromises()
+        expect(registerPhoneCompleteMock).toHaveBeenCalled()
+
+        await reopen(wrapper)
+        pending.resolve(answer)
+        await flushPromises()
+
+        expect(sessionCheckMock).not.toHaveBeenCalled()
+        untouched(wrapper)
+    })
+
+    it('a late session check after reopening changes nothing', async () => {
+        registerPhoneStartMock.mockResolvedValue(started)
+        registerPhoneConfirmMock.mockResolvedValue({ data: { status: 'success' }, error: null })
+        registerPhoneCompleteMock.mockResolvedValue({
+            data: null,
+            error: { transportCode: 0, message: 'offline' },
+        })
+        const pending = deferred()
+        sessionCheckMock.mockReturnValue(pending.promise)
+        const wrapper = createWrapper({ showLogin: false, showRegister: true })
+        await fillForm('+15551234567')
+        await visibleModal().get('#register-phone-code').setValue('123456')
+        await visibleModal().get('button.auth-button').trigger('click')
+        await flushPromises()
+        expect(sessionCheckMock).toHaveBeenCalled()
+
+        await reopen(wrapper)
+        pending.resolve({
+            data: { status: 'ok', user: { id: '3', name: 'Jane', phone: '+15551234567' } },
+            error: null,
+        })
+        await flushPromises()
+
+        untouched(wrapper)
+    })
+
+    it('back while the code is checked: complete never runs', async () => {
+        registerPhoneStartMock.mockResolvedValue(started)
+        const pending = deferred()
+        registerPhoneConfirmMock.mockReturnValue(pending.promise)
+        createWrapper({ showLogin: false, showRegister: true })
+        await fillForm('+15551234567')
+        await visibleModal().get('#register-phone-code').setValue('123456')
+        await visibleModal().get('button.auth-button').trigger('click')
+
+        await visibleModal().get('.auth-switch a').trigger('click')
+        pending.resolve({ data: { status: 'success' }, error: null })
+        await flushPromises()
+
+        expect(registerPhoneCompleteMock).not.toHaveBeenCalled()
+        expect((visibleModal().get('#register-identifier').element as HTMLInputElement).value).toBe(
+            '+15551234567',
+        )
+    })
+
+    it('a taken number (409, anonymous) opens the sign-in with the number and a note', async () => {
+        registerPhoneStartMock.mockResolvedValue(started)
+        registerPhoneConfirmMock.mockResolvedValue({ data: { status: 'success' }, error: null })
+        registerPhoneCompleteMock.mockResolvedValue({
+            data: { status: 'error', message: 'Phone already exist' },
+            error: { transportCode: 409, message: 'Phone already exist' },
+        })
+        sessionCheckMock.mockResolvedValue({
+            data: null,
+            error: { transportCode: 401, message: '' },
+        })
+        const wrapper = createWrapper({ showLogin: false, showRegister: true })
+        await fillForm('+15551234567')
+        await visibleModal().get('#register-phone-code').setValue('123456')
+        await visibleModal().get('button.auth-button').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.emitted('show-login')).toHaveLength(1)
+        await wrapper.setProps({ showRegister: false, showLogin: true })
+        await flushPromises()
+
+        const login = visibleModal()
+        expect((login.get('#login-identifier').element as HTMLInputElement).value).toBe(
+            '+15551234567',
+        )
+        expect(login.text()).toContain(en.auth.phoneAccountExists)
     })
 })
