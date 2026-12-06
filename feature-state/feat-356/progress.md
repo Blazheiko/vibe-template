@@ -34,3 +34,9 @@ Done; ready for review.
 - `ci.yml` on the branch, run 47699999784: `e2e` 451 passed, no `mock-webkit` failure or retry;
   1 flaky outside this project (`[webkit] mobile-layout.spec.ts` against the preview server);
   `e2e-live` green; `quality` red only on Prettier in this file, fixed in the next commit.
+- `make check` exit 0: backend 4171 tests, frontend 2017, api-playground 129, landing 103,
+  shared 168, documentation 26, scripts 140; `/login` 136.4 KB (uk), budget 136.7 KB.
+- `ci.yml` on the branch, run https://github.com/Blazheiko/vibe-template/actions/runs/47700953194
+  green: `quality`, `e2e` 451 passed with no `mock-webkit` failure or retry (1 flaky outside it:
+  `[mock] install-app-webkit.spec.ts`, a Chromium test of the Safari install dialog),
+  `e2e-live`.
