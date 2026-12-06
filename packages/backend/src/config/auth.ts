@@ -1,13 +1,29 @@
 import { seconds } from 'shared/brand'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { NO_SMS_PROVIDER, isSmsProviderName } from '#app/services/auth/sms-providers.js'
 
 const reader = createEnvReader()
 
 const rawFakeSmsCode = process.env['AUTH_FAKE_SMS_CODE']
 
+// feat-351 (Р1): AUTH_SMS_PROVIDER as written (blank is "no provider"); an unknown name is kept
+// so validateRuntimeConfig can refuse it, and is never a provider.
+const rawSmsProvider = process.env['AUTH_SMS_PROVIDER']
+const smsProvider =
+    rawSmsProvider === undefined || rawSmsProvider === '' ? NO_SMS_PROVIDER : rawSmsProvider
+const smsProviderName = isSmsProviderName(smsProvider) ? smsProvider : null
+
+// Sign-in by number and password: no SMS is sent, the flag alone enables it.
+const phonePasswordLogin = reader.bool('AUTH_PHONE_ENABLED', false)
+
 export const authConfig = {
     strictRegistration: reader.bool('AUTH_STRICT_REGISTRATION', true),
-    phoneAuthEnabled: reader.bool('AUTH_PHONE_ENABLED', false),
+    phonePasswordLogin,
+    // Everything that sends a code: phone registration, linking, reset by SMS, the phone as the
+    // MFA recovery contact. Needs the flag and an implemented provider.
+    phoneSms: phonePasswordLogin && smsProviderName !== null,
+    // TODO(feat-351, A4): the readers move to phonePasswordLogin / phoneSms, then this goes.
+    phoneAuthEnabled: phonePasswordLogin,
     otpHmacKey: process.env['AUTH_OTP_HMAC_KEY'],
     smsChallengeTtlSeconds: seconds(
         reader.int('AUTH_SMS_CHALLENGE_TTL_SECONDS', 10 * 60, { min: 1 }),
@@ -55,7 +71,8 @@ export const authConfig = {
         3,
         { min: 0 },
     ),
-    smsProvider: process.env['AUTH_SMS_PROVIDER'] ?? 'unsupported',
+    smsProvider,
+    smsProviderName,
     allowFakeSmsProvider: reader.bool('AUTH_SMS_PROVIDER_ALLOW_FAKE', false),
     fakeSmsCode: rawFakeSmsCode ?? '123456',
     fakeSmsCodeExplicitlySet: rawFakeSmsCode !== undefined && rawFakeSmsCode.trim() !== '',
