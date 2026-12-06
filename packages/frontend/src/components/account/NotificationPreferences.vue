@@ -86,6 +86,7 @@ onBeforeUnmount(() => {
         :title="t('notifications.preferences.title')"
         :description="t('notifications.preferences.hint')"
         data-testid="notification-preferences"
+        :busy="!loaded && error === null"
     >
         <p v-if="error === 'load'" class="form-message status-warning" role="alert">
             {{ t('notifications.preferences.errorLoad') }}

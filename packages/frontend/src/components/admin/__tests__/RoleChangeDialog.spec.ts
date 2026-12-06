@@ -12,6 +12,8 @@ const target = { id: '9', name: 'Ann', role: 'user' as const, emailVerified: tru
 const mountDialog = (actorRole: 'admin' | 'user_admin' = 'user_admin') =>
     mount(RoleChangeDialog, {
         props: { open: true, actorRole, target },
+        // feat-350 (Р6): the modal overlay is teleported to <body>; kept in the wrapper here.
+        global: { stubs: { teleport: true } },
         attachTo: document.body,
     })
 

@@ -124,9 +124,7 @@ describe('access sync', () => {
         make(() => Promise.resolve(null)).staffMfaRefused('mfa_session_required')
 
         expect(store.staffMfaRefusal).toBe('mfa_session_required')
-        expect(replace).toHaveBeenCalledWith(
-            '/account?section=security&reason=mfa_session_required',
-        )
+        expect(replace).toHaveBeenCalledWith('/account?reason=mfa_session_required#security')
 
         // A new sign-in sets the user again: the admin area is tried again.
         store.setUser(testUser({ id: asEntityId('1'), role: 'admin' }))

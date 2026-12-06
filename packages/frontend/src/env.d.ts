@@ -14,9 +14,11 @@ declare module 'vue-router' {
         /** feat-284: open without a session; App.vue sends nobody from it to /login. */
         public?: boolean
         /**
-         * feat-293 (Р1): the page has its own scroll container (the support chat, the admin area);
-         * `.app-main` then does not scroll and hands the page its height. Every other page
-         * scrolls in `.app-main`.
+         * feat-350 (Р3): the page scrolls its own areas (the support chat, the admin area) instead
+         * of the window. The template gives it the height under the header and keeps the window
+         * still, does not restore its position on Back/Forward or anchors (`scrollBehavior` returns
+         * `false`) and locks it behind a modal; the page restores its areas if it needs to and lifts
+         * their height limit in its own `@media print`. Every other page scrolls in the window.
          */
         ownScroll?: boolean
         /** feat-295 (Р4): no header — only the sign-in page (`/`, `/login`, `/register`). */
@@ -52,6 +54,8 @@ declare global {
         readonly VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE?: string
         /** feat-280: the e2e Sentry build only; see utils/e2e-mount-error.ts. */
         readonly VITE_E2E_SENTRY_MOUNT_ERROR?: string
+        /** feat-350: the mock e2e build only; adds the scroll fixture route (router/index.ts). */
+        readonly VITE_E2E_SCROLL_FIXTURE?: string
     }
 
     interface ImportMeta {

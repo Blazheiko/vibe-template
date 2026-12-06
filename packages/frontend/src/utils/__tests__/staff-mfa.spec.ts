@@ -14,9 +14,9 @@ describe('staff MFA helpers', () => {
     })
 
     it('leads to the security section of the account with the reason', () => {
-        expect(staffMfaTarget('mfa_required')).toBe('/account?section=security&reason=mfa_required')
+        expect(staffMfaTarget('mfa_required')).toBe('/account?reason=mfa_required#security')
         expect(staffMfaTarget('mfa_session_required')).toBe(
-            '/account?section=security&reason=mfa_session_required',
+            '/account?reason=mfa_session_required#security',
         )
     })
 

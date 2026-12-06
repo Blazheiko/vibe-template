@@ -99,6 +99,7 @@ const all = computed(() =>
         :title="t('account.sessions.title')"
         :description="t('account.sessions.help')"
         data-testid="active-sessions"
+        :busy="!sessions.loaded.value && sessions.error.value === null"
     >
         <p v-if="!sessions.loaded.value && sessions.loading.value" class="form-message">
             {{ t('account.sessions.loading') }}

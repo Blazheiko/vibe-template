@@ -174,6 +174,8 @@
 
 ### Р1. Хто прокручує вміст
 
+> **Замінено feat-350**, див. [`window-scroll-plan.md`](./window-scroll-plan.md): сторінка прокручується у вікні, `.app-main` — звичайна обгортка, `meta.ownScroll` лишається винятком.
+
 `<router-view>` обгортається в `.app-main` (`flex: 1; min-height: 0`), `.app-container` не
 прокручується, `AppHeader` завжди закріплений зверху.
 

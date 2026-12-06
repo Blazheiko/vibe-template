@@ -28,6 +28,32 @@ const SENTRY_ORIGIN = `http://localhost:${String(SENTRY_PORT)}`
 /** Specs that run against a build of their own, not the dev/preview server. */
 const OWN_BUILD_SPECS = ['mock/**', 'sentry/**']
 
+/**
+ * feat-350: the page scrolls in the window. What scrolls, what the header does and where a
+ * history entry lands differ between engines, so these mock specs also run in Firefox and WebKit
+ * (projects `mock-firefox`, `mock-webkit`). A file that does not exist yet matches nothing.
+ */
+const SCROLL_SPECS = [
+    'mock/page-scroll.spec.ts',
+    'mock/app-header.spec.ts',
+    'mock/account-layout.spec.ts',
+    'mock/admin-tables.spec.ts',
+    'mock/admin-staff-mfa.spec.ts',
+    'mock/modal-scroll-lock.spec.ts',
+    'mock/query-scroll.spec.ts',
+    'mock/print.spec.ts',
+]
+
+/** What the three mock projects share: the faked-API build on its own port. */
+const MOCK_PROJECT = {
+    // Everything is faked and local: a step that takes seconds is stuck, not slow.
+    timeout: 15 * 1000,
+    use: {
+        baseURL: MOCK_ORIGIN,
+        actionTimeout: 5 * 1000,
+    },
+}
+
 export default defineConfig({
     testDir: './e2e',
     /* Maximum time one test can run for. */
@@ -93,18 +119,26 @@ export default defineConfig({
             },
         },
 
-        // Auth UI states against faked API answers (feat-069, G2). One browser: the point is
-        // what the modals do, not how three engines render them.
+        // Auth UI states against faked API answers (feat-069, G2). Chromium: the point is what
+        // the modals do, not how three engines render them. The scroll specs are the exception.
         {
             name: 'mock',
             testMatch: 'mock/**/*.spec.ts',
-            // Everything is faked and local: a step that takes seconds is stuck, not slow.
-            timeout: 15 * 1000,
-            use: {
-                ...devices['Desktop Chrome'],
-                baseURL: MOCK_ORIGIN,
-                actionTimeout: 5 * 1000,
-            },
+            timeout: MOCK_PROJECT.timeout,
+            use: { ...devices['Desktop Chrome'], ...MOCK_PROJECT.use },
+        },
+        // The scroll specs in the other two engines (feat-350), against the same build and port.
+        {
+            name: 'mock-firefox',
+            testMatch: SCROLL_SPECS,
+            timeout: MOCK_PROJECT.timeout,
+            use: { ...devices['Desktop Firefox'], ...MOCK_PROJECT.use },
+        },
+        {
+            name: 'mock-webkit',
+            testMatch: SCROLL_SPECS,
+            timeout: MOCK_PROJECT.timeout,
+            use: { ...devices['Desktop Safari'], ...MOCK_PROJECT.use },
         },
 
         // What Sentry Session Replay sends (feat-205). One browser: the point is the SDK.
@@ -157,6 +191,8 @@ export default defineConfig({
                 VITE_AUTH_PHONE_ENABLED: 'true',
                 VITE_BASE_URL: MOCK_ORIGIN,
                 VITE_SENTRY_ENABLED: 'false',
+                // feat-350: the scroll fixture page `/__e2e/scroll` (e2e/mock/query-scroll.spec.ts).
+                VITE_E2E_SCROLL_FIXTURE: 'true',
             },
             reuseExistingServer: false,
             timeout: 180 * 1000,

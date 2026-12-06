@@ -45,11 +45,28 @@ const Dialog = defineComponent({
 })
 
 const Page = defineComponent({
-    props: { second: { type: Boolean, default: false }, empty: Boolean, initial: Boolean },
+    props: {
+        second: { type: Boolean, default: false },
+        empty: Boolean,
+        initial: Boolean,
+        // The second dialog before the first in the tree: on a swap, its watcher runs first.
+        secondFirst: Boolean,
+    },
     setup(props) {
         const open = ref(false)
         const openSecond = ref(false)
+        const secondDialog = () =>
+            props.second
+                ? h(Dialog, {
+                      open: openSecond.value,
+                      name: 'b',
+                      onClose: () => {
+                          openSecond.value = false
+                      },
+                  })
+                : null
         return () => [
+            props.secondFirst ? secondDialog() : null,
             h('button', {
                 id: 'opener',
                 onClick: () => {
@@ -77,15 +94,7 @@ const Page = defineComponent({
                     openSecond.value = true
                 },
             }),
-            props.second
-                ? h(Dialog, {
-                      open: openSecond.value,
-                      name: 'b',
-                      onClose: () => {
-                          openSecond.value = false
-                      },
-                  })
-                : null,
+            props.secondFirst ? null : secondDialog(),
         ]
     },
 })
@@ -260,5 +269,99 @@ describe('useModalDialog', () => {
 
         expect(document.activeElement).toBe(wrapper.find('#first-a').element)
         expect(opener.isConnected).toBe(true)
+    })
+
+    // feat-350 (Р6): the page scrolls in the window, so an open dialog locks the window: the
+    // wheel over the overlay must not move the page behind it.
+    describe('the page behind', () => {
+        const root = document.documentElement
+        const observers: MutationObserver[] = []
+        // How many times the style of <html> has changed since the call.
+        const watchStyle = (): (() => number) => {
+            let count = 0
+            const observer = new MutationObserver((records) => {
+                count += records.length
+            })
+            observer.observe(root, { attributes: true, attributeFilter: ['style'] })
+            observers.push(observer)
+            return () => count + observer.takeRecords().length
+        }
+        afterEach(() => {
+            while (observers.length > 0) observers.pop()?.disconnect()
+            root.style.removeProperty('overflow')
+        })
+
+        it('the first dialog locks the scroll of the document, closing it unlocks', async () => {
+            const wrapper = mountPage()
+            expect(root.style.overflow).toBe('')
+
+            await open(wrapper)
+            expect(root.style.overflow).toBe('hidden')
+
+            await press('Escape')
+            expect(root.style.overflow).toBe('')
+        })
+
+        it('a dialog over a dialog: the lock stays until the last one closes', async () => {
+            const wrapper = mountPage({ second: true })
+            await open(wrapper)
+            const changes = watchStyle()
+
+            await wrapper.find('#stack').trigger('click')
+            await flushPromises()
+            expect(changes()).toBe(0)
+            expect(root.style.overflow).toBe('hidden')
+
+            await press('Escape')
+            expect(wrapper.find('#panel-b').exists()).toBe(false)
+            expect(changes()).toBe(0)
+            expect(root.style.overflow).toBe('hidden')
+
+            await press('Escape')
+            expect(wrapper.find('#panel-a').exists()).toBe(false)
+            expect(root.style.overflow).toBe('')
+        })
+
+        it.each([
+            ['the closing dialog first', false],
+            ['the opening dialog first', true],
+        ])(
+            'one dialog replacing another in the same tick (%s): the lock does not blink',
+            async (_, secondFirst) => {
+                const wrapper = mountPage({ second: true, secondFirst })
+                await open(wrapper)
+                const changes = watchStyle()
+
+                await wrapper.find('#swap').trigger('click')
+                await flushPromises()
+
+                expect(wrapper.find('#panel-a').exists()).toBe(false)
+                expect(wrapper.find('#panel-b').exists()).toBe(true)
+                expect(changes()).toBe(0)
+                expect(root.style.overflow).toBe('hidden')
+            },
+        )
+
+        it('unlocking gives back the inline overflow the page had before', async () => {
+            root.style.overflow = 'clip'
+            const wrapper = mountPage()
+
+            await open(wrapper)
+            expect(root.style.overflow).toBe('hidden')
+
+            await press('Escape')
+            expect(root.style.overflow).toBe('clip')
+        })
+
+        it('a dialog unmounted while open unlocks too', async () => {
+            const wrapper = mountPage()
+            await open(wrapper)
+            expect(root.style.overflow).toBe('hidden')
+
+            mounted.pop()?.unmount()
+            await flushPromises()
+
+            expect(root.style.overflow).toBe('')
+        })
     })
 })

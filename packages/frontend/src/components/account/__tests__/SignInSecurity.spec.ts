@@ -56,7 +56,11 @@ const status = (over: Record<string, unknown> = {}) => ({
 })
 
 const mountSection = async (props: Record<string, unknown> = {}) => {
-    const wrapper = mount(SignInSecurity, { props, global: { plugins: [i18n] } })
+    // feat-350 (Р6): the modal overlay is teleported to <body>; kept in the wrapper here.
+    const wrapper = mount(SignInSecurity, {
+        props,
+        global: { plugins: [i18n], stubs: { teleport: true } },
+    })
     await flushPromises()
     return wrapper
 }

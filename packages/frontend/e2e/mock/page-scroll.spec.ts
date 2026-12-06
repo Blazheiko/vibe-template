@@ -1,8 +1,27 @@
-import { expect, NO_PREFERENCES, test } from './support.js'
+import { clickWhereItIs, expect, NO_PREFERENCES, test } from './support.js'
 import type { Locator, Page, Route } from '@playwright/test'
 
-// feat-293 (Р1): every page scrolls in `.app-main` under the header; the support chat and the
-// admin area scroll themselves. Back and Forward bring the position of `.app-main` back.
+import { ACCOUNT_DATA_DELAY_MS, accountLoaded, LANDINGS, serveAccount } from './account-fakes.js'
+import {
+    anchorTop,
+    hasScrollAnchoring,
+    scrollTo,
+    scrollY,
+    settle,
+    topOf,
+    wheel,
+    windowOverflows,
+} from './scroll-helpers.js'
+
+// feat-293, feat-350 (Р1): every page scrolls in the window under a sticky header; the support
+// chat and the admin area scroll themselves. Back and Forward bring the position of the window
+// back (Р4): the coordinate in every engine; the same row on screen after rows were inserted above
+// it only where the engine has scroll anchoring (Р5).
+
+/** Р5: the visible row is scroll anchoring's job, not the router's; recorded as a limitation. */
+const NO_ANCHORING =
+    'no scroll anchoring in this engine: the router guarantees the coordinate, not the row ' +
+    '(docs/plan/window-scroll-plan.md, Р5)'
 
 const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
 const withFont = (fontSize: number | null) => ({
@@ -10,15 +29,15 @@ const withFont = (fontSize: number | null) => ({
     preferences: { ...NO_PREFERENCES, fontSize },
 })
 
+/** T9, measured: where `/account` scrolled to 800 is after `page.reload()`, per engine. */
+const AFTER_RELOAD = { chromium: 0, firefox: 0, webkit: 800 }
+
 const VIEWPORTS = [
     { width: 1280, height: 800 },
     { width: 375, height: 667 },
 ]
 const FONTS = [16, 20]
 
-const main = (page: Page): Locator => page.getByTestId('app-main')
-const scrollTopOf = (locator: Locator): Promise<number> =>
-    locator.evaluate((element) => element.scrollTop)
 const overflows = (locator: Locator): Promise<boolean> =>
     locator.evaluate((element) => element.scrollHeight - element.clientHeight > 1)
 
@@ -41,6 +60,10 @@ const acceptAiDisclosure = (page: Page) =>
         localStorage.setItem(`ai_disclosure_accepted:${id}`, 'true')
     }, USER.id)
 
+/** How far the window can scroll. */
+const scrollRange = (page: Page): Promise<number> =>
+    page.evaluate<number>('document.documentElement.scrollHeight - innerHeight')
+
 const json = (route: Route, body: unknown) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
 
@@ -50,6 +73,7 @@ test.describe('page scrolling', () => {
     test.beforeEach(async ({ page, api }) => {
         await acceptAiDisclosure(page)
         api.ignoreOtherRequests()
+        await serveAccount(api)
     })
 
     for (const viewport of VIEWPORTS) {
@@ -62,33 +86,119 @@ test.describe('page scrolling', () => {
                 api.setSession(withFont(fontSize))
                 await page.goto('/account')
                 const last = page.getByTestId('notification-preferences')
-                await expect(last).toBeAttached()
+                await accountLoaded(page)
 
-                await main(page).evaluate((element) => {
-                    element.scrollTop = element.scrollHeight
-                })
+                await scrollTo(page, 100_000)
                 await expect(last).toBeInViewport()
+                expect(await scrollY(page)).toBeGreaterThan(0)
                 const header = await page.locator('.app-header').boundingBox()
                 expect(header?.y).toBe(0)
             })
         }
     }
 
-    test('/account#sessions opens at the section, its top not under the header', async ({
+    // feat-350 (Р5): the router lands on the fragment once and holds it there while the sections
+    // above it grow with their data: with the answers at once (the same frame as the landing,
+    // where Firefox's scroll anchoring does not always compensate) and 600 ms late.
+    for (const viewport of VIEWPORTS) {
+        for (const { when, delayMs } of LANDINGS) {
+            test(`/account#sessions opens at the section, its top under the header (${String(viewport.width)}, ${when})`, async ({
+                page,
+                api,
+            }) => {
+                await page.setViewportSize(viewport)
+                api.setSession(USER)
+                await serveAccount(api, { delayMs })
+                await page.goto('/account#sessions')
+                const section = page.locator('#sessions')
+                await expect(section).toBeInViewport()
+                await accountLoaded(page)
+
+                await expect.poll(() => scrollY(page)).toBeGreaterThan(0)
+                const top = await anchorTop(page)
+                await expect
+                    .poll(async () => Math.abs((await topOf(page, '#sessions')) - top))
+                    .toBeLessThanOrEqual(2)
+                const header = await page.locator('.app-header').boundingBox()
+                const box = await section.boundingBox()
+                expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height)
+            })
+        }
+    }
+
+    // Р4 (T9): a reload brings the position back only where the engine keeps what vue-router
+    // writes into history.state on `pagehide` (WebKit); Chromium and Firefox in Playwright drop
+    // it, and the page starts at the top. Measured, not a guarantee of the template: recorded in
+    // feature-state/feat-350/progress.md and the scroll documentation.
+    test('/account after a reload: WebKit brings the position back, Chromium and Firefox start at the top', async ({
         page,
         api,
+        browserName,
     }) => {
-        await page.setViewportSize({ width: 375, height: 667 })
+        await page.setViewportSize({ width: 1280, height: 800 })
         api.setSession(USER)
-        await page.goto('/account#sessions')
+        await page.goto('/account')
+        await accountLoaded(page)
+        await scrollTo(page, 800)
+        await expect.poll(() => scrollY(page)).toBe(800)
 
-        const section = page.locator('#sessions')
-        await expect(section).toBeInViewport()
-        await expect.poll(() => scrollTopOf(main(page))).toBeGreaterThan(0)
-        const header = await page.locator('.app-header').boundingBox()
-        const box = await section.boundingBox()
-        expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height)
+        await page.reload()
+        await accountLoaded(page)
+        await settle(page)
+        await expect.poll(() => scrollY(page)).toBe(AFTER_RELOAD[browserName])
     })
+
+    // feat-350 (owner decision 2026-12-05): Back to `/account` lands at the saved coordinate
+    // after every section has its data, not where scroll anchoring leaves it when the sections
+    // above change height. The data comes late on every visit, so after Back the sections are
+    // still loading when the router restores the position (AccountSection `busy`).
+    const SCROLLED = [
+        {
+            name: 'mid-page, scrolled to 1000',
+            scroll: (page: Page) => scrollTo(page, 1000),
+        },
+        {
+            name: 'at the bottom through #notifications',
+            scroll: async (page: Page) => {
+                await page.locator('.account-nav__link[href="#notifications"]').click()
+                await expect(page).toHaveURL(/#notifications$/)
+                await expect
+                    .poll(async () => (await scrollRange(page)) - (await scrollY(page)))
+                    .toBe(0)
+            },
+        },
+    ]
+    for (const { name, scroll } of SCROLLED) {
+        test(`Back to /account (${name}): the saved position once the late data has come`, async ({
+            page,
+            api,
+        }) => {
+            await page.setViewportSize({ width: 1280, height: 800 })
+            api.setSession(USER)
+            await serveAccount(api, { delayMs: ACCOUNT_DATA_DELAY_MS })
+            await api.answer('support/chat/history**', 200, {
+                status: 'ok',
+                data: [],
+                hasMore: false,
+            })
+            await page.goto('/account')
+            await accountLoaded(page)
+            await scroll(page)
+            await settle(page)
+            const saved = await scrollY(page)
+            expect(saved).toBeGreaterThan(800)
+
+            // A real click where the link is: `locator.click()` scrolls the window first.
+            await clickWhereItIs(page, page.locator('.app-header a[href="/support"]').first())
+            await page.waitForURL((url) => url.pathname === '/support')
+            await page.goBack()
+            await page.waitForURL((url) => url.pathname === '/account')
+            await accountLoaded(page)
+            await settle(page)
+
+            expect(Math.abs((await scrollY(page)) - saved)).toBeLessThanOrEqual(10)
+        })
+    }
 
     for (const viewport of VIEWPORTS) {
         test(`/support: the input stays in the window, only the chat scrolls (${String(viewport.width)})`, async ({
@@ -113,8 +223,22 @@ test.describe('page scrolling', () => {
             expect(box).not.toBeNull()
             expect(box!.y).toBeGreaterThanOrEqual(0)
             expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
-            expect(await overflows(main(page))).toBe(false)
-            expect(await overflows(page.locator('.support-messages'))).toBe(true)
+            const chat = page.locator('.support-messages')
+            expect(await overflows(chat)).toBe(true)
+            expect(await windowOverflows(page)).toBe(false)
+
+            // Scrolling the chat moves the chat, not the window.
+            const scrollTopOf = () => chat.evaluate((element) => element.scrollTop)
+            const start = await scrollTopOf()
+            await chat.hover()
+            await expect(async () => {
+                await wheel(page, -600)
+                expect(await scrollTopOf()).toBeLessThan(start)
+            }).toPass()
+            expect(await scrollY(page)).toBe(0)
+            await scrollTo(page, 100_000)
+            expect(await scrollY(page)).toBe(0)
+            await expect(input).toBeInViewport()
         })
     }
 
@@ -122,11 +246,7 @@ test.describe('page scrolling', () => {
         await page.setViewportSize({ width: 1280, height: 800 })
         await page.goto('/terms')
         await expect(page.locator('.static-view')).toBeVisible()
-        const sizes = await main(page).evaluate((element) => ({
-            scroll: element.scrollHeight,
-            client: element.clientHeight,
-        }))
-        expect(sizes.scroll).toBe(sizes.client)
+        expect(await windowOverflows(page)).toBe(false)
     })
 
     for (const path of ['/', '/login']) {
@@ -196,6 +316,7 @@ test.describe('the notification history scrolls with the page', () => {
         await acceptAiDisclosure(page)
         api.ignoreOtherRequests()
         api.setSession(USER)
+        await serveAccount(api)
         await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 3 })
         await api.answer('notifications/*/read', 200, {
             status: 'success',
@@ -204,26 +325,31 @@ test.describe('the notification history scrolls with the page', () => {
         })
     })
 
-    test('`.app-main` scrolls, "show more" is reachable and keeps the position', async ({
+    test('the window scrolls, "show more" is reachable and keeps the position', async ({
         page,
     }) => {
         await serve(page, { head: range(100, 81) })
         await page.goto('/notifications')
         await expect(page.getByTestId('notification-81')).toBeAttached()
-        expect(await overflows(main(page))).toBe(true)
+        expect(await windowOverflows(page)).toBe(true)
 
         await page.getByTestId('notifications-list').hover()
-        await page.mouse.wheel(0, 5000)
         const more = page.getByTestId('notifications-more')
-        await expect(more).toBeInViewport()
-        const before = await scrollTopOf(main(page))
+        // Firefox moves a few hundred pixels per wheel event, however large the delta, and
+        // scrolls smoothly: wheel until the button shows, as a person would.
+        await expect(async () => {
+            await wheel(page, 5000)
+            await expect(more).toBeInViewport({ timeout: 1000 })
+        }).toPass()
+        const before = await scrollY(page)
         expect(before).toBeGreaterThan(0)
 
         await more.click()
         await expect(page.getByTestId('notification-61')).toBeAttached()
-        expect(Math.abs((await scrollTopOf(main(page))) - before)).toBeLessThanOrEqual(10)
+        expect(Math.abs((await scrollY(page)) - before)).toBeLessThanOrEqual(10)
     })
 
+    // The coordinate, in every engine: no rows are inserted meanwhile.
     test('Back from a notification restores the position within the first page', async ({
         page,
     }) => {
@@ -235,7 +361,7 @@ test.describe('the notification history scrolls with the page', () => {
         await target.evaluate((element) => {
             element.scrollIntoView({ block: 'center' })
         })
-        const saved = await scrollTopOf(main(page))
+        const saved = await scrollY(page)
         expect(saved).toBeGreaterThan(100)
 
         await target.click()
@@ -244,8 +370,61 @@ test.describe('the notification history scrolls with the page', () => {
         await page.waitForURL((url) => url.pathname === '/notifications')
 
         await expect
-            .poll(async () => Math.abs((await scrollTopOf(main(page))) - saved))
+            .poll(async () => Math.abs((await scrollY(page)) - saved))
             .toBeLessThanOrEqual(10)
+    })
+
+    // Р4: the user scrolling while Back still waits for the data takes over; the data coming
+    // later does not move the window to the saved position.
+    test('Back with the data late: scrolling by hand before it comes, the window stays', async ({
+        page,
+    }) => {
+        const state = { hold: false }
+        let release: () => void = () => undefined
+        const late = new Promise<void>((done) => {
+            release = done
+        })
+        await page.route('**/api/notifications?**', async (route) => {
+            if (state.hold) await late
+            await json(route, {
+                status: 'success',
+                items: range(100, 81),
+                next: null,
+                unreadCount: 3,
+            })
+        })
+        await page.goto('/notifications')
+        await expect(page.getByTestId('notification-81')).toBeAttached()
+        const target = page.getByTestId('notification-90')
+        await target.evaluate((element) => {
+            element.scrollIntoView({ block: 'center' })
+        })
+        const saved = await scrollY(page)
+        expect(saved).toBeGreaterThan(300)
+
+        await target.click()
+        await page.waitForURL((url) => url.pathname === '/account')
+        // Not reloaded while its sections still load (WebKit: "Frame load interrupted").
+        await accountLoaded(page)
+        // A reload empties the list kept in memory, so Back has to wait for the data; the
+        // position of the entry is still in history.state.
+        await page.reload()
+        await accountLoaded(page)
+        state.hold = true
+        await page.goBack()
+        await page.waitForURL((url) => url.pathname === '/notifications')
+        await expect(page.getByTestId('notifications-loading')).toBeAttached()
+
+        await page.mouse.move(187, 300)
+        await wheel(page, 100)
+        await settle(page)
+        const byHand = await scrollY(page)
+        release()
+        await expect(page.getByTestId('notification-81')).toBeAttached()
+        await settle(page)
+
+        expect(Math.abs((await scrollY(page)) - byHand)).toBeLessThanOrEqual(10)
+        expect(saved - (await scrollY(page))).toBeGreaterThan(200)
     })
 
     test('Back below the first page: the second page stays, a new one comes on top', async ({
@@ -254,13 +433,14 @@ test.describe('the notification history scrolls with the page', () => {
         const state = { head: range(100, 81) }
         await serve(page, state)
         await page.goto('/notifications')
+        // The same row on screen after rows were inserted above it (Р5).
+        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
+        test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')
         await target.scrollIntoViewIfNeeded()
-        const offset = async () => {
-            const [box, area] = await Promise.all([target.boundingBox(), main(page).boundingBox()])
-            return box!.y - area!.y
-        }
+        // The distance of the row from the top of the window.
+        const offset = async () => (await target.boundingBox())!.y
         const before = await offset()
 
         // Meanwhile a new notification arrives.
@@ -299,13 +479,14 @@ test.describe('the notification history scrolls with the page', () => {
             await json(route, { status: 'success', items, next, unreadCount: 3 })
         })
         await page.goto('/notifications')
+        // The same row on screen after rows were inserted above it (Р5).
+        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
+        test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')
         await target.scrollIntoViewIfNeeded()
-        const offset = async () => {
-            const [box, area] = await Promise.all([target.boundingBox(), main(page).boundingBox()])
-            return box!.y - area!.y
-        }
+        // The distance of the row from the top of the window.
+        const offset = async () => (await target.boundingBox())!.y
         const before = await offset()
 
         // Meanwhile 20 new notifications arrive: the first page is all new.
@@ -345,13 +526,14 @@ test.describe('the notification history scrolls with the page', () => {
             await json(route, { status: 'success', items, next, unreadCount: 3 })
         })
         await page.goto('/notifications')
+        // The same row on screen after rows were inserted above it (Р5).
+        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
+        test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')
         await target.scrollIntoViewIfNeeded()
-        const offset = async () => {
-            const [box, area] = await Promise.all([target.boundingBox(), main(page).boundingBox()])
-            return box!.y - area!.y
-        }
+        // The distance of the row from the top of the window.
+        const offset = async () => (await target.boundingBox())!.y
         const before = await offset()
 
         // 230..101 arrive; a read again fetches 230..111 and leaves 110..101 as a gap.

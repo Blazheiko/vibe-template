@@ -245,6 +245,22 @@ useAdminChannel(() => {
         white-space: nowrap;
     }
 }
+
+/* feat-350 (Р7): the admin area is an ownScroll page, so its print is its own. The shell and the
+   main area drop their window-high box and their scrolling, so the page prints to its end; the
+   side navigation is not printed. The table card is in assets/admin.css. */
+@media print {
+    .admin-shell,
+    .admin-body,
+    .admin-content {
+        height: auto;
+        overflow: visible;
+    }
+
+    .admin-sidebar {
+        display: none;
+    }
+}
 </style>
 
 <style src="../../assets/admin.css"></style>

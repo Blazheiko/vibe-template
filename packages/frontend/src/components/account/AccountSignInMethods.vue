@@ -91,6 +91,7 @@ onMounted(() => {
         :title="t('account.signInMethods.title')"
         :description="t('account.signInMethods.help')"
         data-testid="sign-in-methods"
+        :busy="!signInMethodsLoaded && signInMethodsMessage === ''"
     >
         <p v-if="signInMethodsLoaded && signInMethods.length === 0" class="form-message">
             {{ t('account.signInMethods.empty') }}

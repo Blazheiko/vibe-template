@@ -2,8 +2,8 @@
 // feat-301 (story 63): the frame of a legal or service page — one centred column of at most
 // 720px under the page's UiPageHeader, with text set for long reading (16px+, line height 1.7,
 // spaced paragraphs and headings). The page's own content goes in the default slot, its buttons
-// in `actions` (below the text). `min-height: 100%` (Р1): a short page fills `.app-main` and does
-// not scroll.
+// in `actions` (below the text). feat-350 (Р1): a short page fills the window under the header
+// (`--app-header-offset`, App.vue) and does not scroll.
 import UiPageHeader from './UiPageHeader.vue'
 
 withDefaults(defineProps<{ title?: string; subtitle?: string }>(), {
@@ -28,7 +28,7 @@ withDefaults(defineProps<{ title?: string; subtitle?: string }>(), {
 
 <style scoped>
 .ui-reading-page {
-    min-height: 100%;
+    min-height: calc(100dvh - var(--app-header-offset, 0px));
     padding: var(--space-8) var(--space-4) var(--space-12);
     background-color: var(--surface-0);
     color: var(--text-primary);

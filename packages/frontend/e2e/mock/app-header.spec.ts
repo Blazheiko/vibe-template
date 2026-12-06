@@ -1,5 +1,7 @@
 import type { Locator, Page, Route } from '@playwright/test'
 
+import { serveAccount } from './account-fakes.js'
+import { scrollY } from './scroll-helpers.js'
 import { CSRF_TOKEN, expect, NO_PREFERENCES, test } from './support.js'
 
 // feat-295 (Р4, Р6, Р10, Р11): one header on every page but the sign-in page, its height the
@@ -15,8 +17,6 @@ const VIEWPORTS = [
 
 const header = (page: Page): Locator => page.getByTestId('app-header')
 const main = (page: Page): Locator => page.getByTestId('app-main')
-const scrollTopOf = (locator: Locator): Promise<number> =>
-    locator.evaluate((element) => element.scrollTop)
 
 /** The token as the page computes it, in px. */
 const headerToken = (page: Page): Promise<number> =>
@@ -57,6 +57,7 @@ test.describe('the header height is the token', () => {
                 await page.setViewportSize(viewport)
                 api.ignoreOtherRequests()
                 api.setSession(session)
+                await serveAccount(api)
                 await page.goto(path)
 
                 await expect(header(page)).toBeVisible()
@@ -114,6 +115,7 @@ test.describe('header variants', () => {
     }) => {
         api.ignoreOtherRequests()
         api.setSession(USER)
+        await serveAccount(api)
         await page.goto('/account')
         await expect(page.getByTestId('notification-bell')).toBeVisible()
         // The faked socket address refuses every connection: it never opened.
@@ -133,6 +135,8 @@ test.describe('header variants', () => {
                 recovery: { expiresAt: '2026-11-22T12:15:00.000Z', replaced: false },
             }),
         )
+        await serveAccount(api)
+        await api.answer('account/passkeys', 200, { status: 'success', passkeys: [] })
         // The account page reads the recovery state again from the MFA status.
         await api.answer('account/mfa', 200, {
             status: 'success',
@@ -165,6 +169,7 @@ test.describe('Back (Р6)', () => {
         await acceptAiDisclosure(page)
         api.ignoreOtherRequests()
         api.setSession(USER)
+        await serveAccount(api)
     })
 
     test('opened straight from outside, /support goes to /dashboard by replace', async ({
@@ -229,7 +234,7 @@ test.describe('Back (Р6)', () => {
         await target.evaluate((element) => {
             element.scrollIntoView({ block: 'center' })
         })
-        const saved = await scrollTopOf(main(page))
+        const saved = await scrollY(page)
         expect(saved).toBeGreaterThan(100)
 
         await target.click()
@@ -237,7 +242,7 @@ test.describe('Back (Р6)', () => {
         await page.getByTestId('header-back').click()
         await page.waitForURL((url) => url.pathname === '/notifications')
         await expect
-            .poll(async () => Math.abs((await scrollTopOf(main(page))) - saved))
+            .poll(async () => Math.abs((await scrollY(page)) - saved))
             .toBeLessThanOrEqual(10)
     })
 })
