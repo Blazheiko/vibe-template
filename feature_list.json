@@ -3535,8 +3535,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-353-no-logo-text",
             "dependencies": ["feat-352"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1138 (merge f54e6421 into dev), registry #1137. Login.vue drops the .logo element and style; PRODUCT.logoText removed (no other reader) with its docs row. Local: ./init.sh / make check exit 0 (backend 279 files/4171 tests, frontend 141/2016, api-playground 129, landing 103, shared 168, docs 26, scripts 140; /login uk 135.4 KB, budget 136.7 KB); CI=1 playwright --project=mock 274 passed, 1 failed = install-app-firefox (Firefox cannot launch on this machine)."
         }
     ]
 }
