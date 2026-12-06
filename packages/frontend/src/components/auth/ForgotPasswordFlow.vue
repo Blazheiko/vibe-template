@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { authApi } from '@/utils/api'
 import { getResponseMessage, hasResponseError } from '@/utils/response-normalizer'
-import { isEmail, looksLikeIdentifierPhone } from '@/utils/auth-identifiers'
+import { classifyIdentifier, isInternationalPhone } from '@/utils/auth-identifiers'
 import { useAuthMethods } from '@/composables/useAuthMethods'
 import { passwordLengthProblem } from '@/utils/validate-password'
 import UiInput from '@/components/ui/UiInput.vue'
@@ -52,19 +52,26 @@ function validateForgotIdentifier(): boolean {
         return false
     }
 
-    if (!isEmail(value)) {
-        if (!phoneSms.value) {
-            forgotIdentifierError.value =
-                phoneLogin.value && looksLikeIdentifierPhone(value)
-                    ? t('auth.phoneResetUnavailable')
-                    : t('auth.errorEmailInvalid')
-            return false
-        }
+    const kind = classifyIdentifier(value)
+    if (kind === 'email') return true
 
-        if (!looksLikeIdentifierPhone(value)) {
-            forgotIdentifierError.value = t('auth.errorIdentifierInvalid')
-            return false
-        }
+    if (!phoneSms.value) {
+        forgotIdentifierError.value =
+            phoneLogin.value && kind === 'phone'
+                ? t('auth.phoneResetUnavailable')
+                : t('auth.errorEmailInvalid')
+        return false
+    }
+
+    if (kind === 'invalid') {
+        forgotIdentifierError.value = t('auth.errorIdentifierInvalid')
+        return false
+    }
+
+    // feat-352: a number only with "+" and the country code, as it was registered.
+    if (!isInternationalPhone(value)) {
+        forgotIdentifierError.value = t('auth.phoneInternationalHint')
+        return false
     }
 
     return true
@@ -76,7 +83,7 @@ async function handleForgotPassword(): Promise<void> {
 
     if (!validateForgotIdentifier()) return
 
-    if (looksLikeIdentifierPhone(forgotIdentifier.value)) {
+    if (classifyIdentifier(forgotIdentifier.value) === 'phone') {
         await runAuthRequest(forgotLoading, forgotError, 'Phone password recovery', async () => {
             const { data, error } = await authApi.startPhonePasswordReset({
                 phone: forgotIdentifier.value.trim(),

@@ -23,7 +23,7 @@ import { useI18n } from 'vue-i18n'
 import { ErrorCode } from 'shared/errors'
 import { authApi } from '@/utils/api'
 import { getResponseMessage, hasResponseError } from '@/utils/response-normalizer'
-import { isEmail, looksLikeIdentifierPhone } from '@/utils/auth-identifiers'
+import { classifyIdentifier, isInternationalPhone } from '@/utils/auth-identifiers'
 import { useAuthMethods } from '@/composables/useAuthMethods'
 import { passwordLengthProblem } from '@/utils/validate-password'
 import { useAuthRequest } from '@/composables/useAuthRequest'
@@ -134,13 +134,22 @@ function validateLoginIdentifier(): boolean {
         return false
     }
 
-    if (!phoneLogin.value && !isEmail(value)) {
+    const kind = classifyIdentifier(value)
+    if (kind === 'email') return true
+
+    if (!phoneLogin.value) {
         loginIdentifierError.value = t('auth.errorEmailInvalid')
         return false
     }
 
-    if (phoneLogin.value && !isEmail(value) && !looksLikeIdentifierPhone(value)) {
+    if (kind === 'invalid') {
         loginIdentifierError.value = t('auth.errorIdentifierInvalid')
+        return false
+    }
+
+    // feat-352: a number only with "+" and the country code, as it was registered.
+    if (!isInternationalPhone(value)) {
+        loginIdentifierError.value = t('auth.phoneInternationalHint')
         return false
     }
 

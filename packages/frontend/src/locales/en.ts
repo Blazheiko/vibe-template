@@ -185,6 +185,8 @@ export default {
         errorIdentifierInvalid: 'Enter a valid email address or phone number',
         phoneResetUnavailable:
             'Password recovery by phone is not available here. Use your email or contact support.',
+        phoneInternationalHint:
+            'Enter the number in the international format, with + and the country code, for example +380…',
         errorEmail: 'Email is required',
         errorEmailInvalid: 'Enter a valid email',
         errorPassword: 'Password is required',
