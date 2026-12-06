@@ -35,9 +35,25 @@ for (const mode of ['light', 'dark'] as const) {
             // feat-306: which colour --accent-text is (dark: --accent-hover; light ocean: a darker
             // one of its own) is src/__tests__/contrast.spec.ts.
 
-            const primary = modal.getByRole('button', { name: 'Continue with email' })
-            const secondary = modal.getByRole('button', { name: 'Continue with phone' })
+            const primary = modal.getByRole('button', { name: 'Create Account', exact: true })
             await expect(primary).toHaveCSS('color', rgb(onAccent))
+
+            // feat-352: the outlined button of the register modal is "Send a new code" on the
+            // code step (the email/phone choice is gone); the resend time has passed here.
+            await api.answer('auth/register/phone/start', 200, {
+                status: 'success',
+                challengeId: 'ch-1',
+                expiresAt: '2099-01-01T00:10:00.000Z',
+                resendAvailableAt: '2000-01-01T00:00:00.000Z',
+            })
+            await modal.locator('#register-identifier').fill('+15551234567')
+            await modal.locator('#register-name').fill('Jane')
+            await modal.locator('#register-password').fill('correct-horse')
+            await modal.locator('#register-password-confirm').fill('correct-horse')
+            await modal.locator('.checkbox-container').click()
+            await modal.getByRole('button', { name: 'Send verification code' }).click()
+            const secondary = modal.getByRole('button', { name: 'Send a new code' })
+            await expect(secondary).toBeEnabled()
             await expect(secondary).toHaveCSS('color', rgb(accentText))
             await secondary.hover()
             await expect(secondary).toHaveCSS('color', rgb(accentText))

@@ -235,7 +235,7 @@ export async function openRegister(page: Page): Promise<Locator> {
     await page.goto('/')
     await page.getByRole('button', { name: 'Create Account' }).first().click()
     const modal = registerModal(page)
-    await expect(modal.getByRole('button', { name: 'Continue with email' })).toBeVisible()
+    await expect(modal.locator('#register-identifier')).toBeVisible()
     return modal
 }
 

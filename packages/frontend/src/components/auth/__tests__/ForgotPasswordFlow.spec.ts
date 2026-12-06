@@ -62,3 +62,14 @@ describe('ForgotPasswordFlow and the phone capabilities', () => {
         expect(wrapper.get('#forgot-identifier-error').text()).toBe(en.auth.errorEmailInvalid)
     })
 })
+
+// feat-352 (Р2): the reset by SMS takes a number only in the international format.
+describe('ForgotPasswordFlow and the number format', () => {
+    it('a number without "+" gets the hint and starts nothing', async () => {
+        setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: true })
+        const wrapper = mountFlow('0671234567')
+        await submit(wrapper)
+        expect(startPhonePasswordResetMock).not.toHaveBeenCalled()
+        expect(wrapper.get('#forgot-identifier-error').text()).toBe(en.auth.phoneInternationalHint)
+    })
+})

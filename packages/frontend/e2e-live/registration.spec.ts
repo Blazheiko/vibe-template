@@ -21,7 +21,7 @@ test('register by e-mail, confirm the link, sign in', async ({ browser, sink }) 
     await page.getByRole('button', { name: 'Create Account' }).first().click()
     const modal = page.getByRole('dialog')
     await modal.locator('#register-name').fill('Live E2E')
-    await modal.locator('#register-email').fill(account.email)
+    await modal.locator('#register-identifier').fill(account.email)
     await modal.locator('#register-password').fill(account.password)
     await modal.locator('#register-password-confirm').fill(account.password)
     await modal

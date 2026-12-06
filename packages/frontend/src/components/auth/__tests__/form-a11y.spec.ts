@@ -11,8 +11,8 @@ import { describe, expect, it } from 'vitest'
 const FORMS = [
     'LoginForm.vue',
     'ForgotPasswordFlow.vue',
-    'RegisterEmailForm.vue',
-    'RegisterPhoneFlow.vue',
+    'RegisterForm.vue',
+    'RegisterPhoneCode.vue',
 ]
 
 interface Attr {

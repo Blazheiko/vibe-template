@@ -19,15 +19,7 @@
     text-align: center;
 }
 
-.auth-modal .auth-choice-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-    margin: var(--space-4) 0;
-}
-
-/* feat-351 (Р1): the register modal waiting for the phone capabilities, about the height of the
-   choice step it usually becomes. */
+/* feat-351 (Р1): the register modal waiting for the phone capabilities. */
 .auth-modal .auth-loading {
     display: flex;
     flex-direction: column;
@@ -155,13 +147,9 @@
     cursor: not-allowed;
 }
 
-/* feat-293: two buttons in a row do not touch; in the choice grid its gap spaces them. */
+/* feat-293: two buttons in a row do not touch. */
 .auth-modal .auth-button + .auth-button {
     margin-top: var(--space-3);
-}
-
-.auth-modal .auth-choice-grid > .auth-button + .auth-button {
-    margin-top: 0;
 }
 
 /* The second action: outlined in the palette, text --accent-text (feat-305). */
@@ -193,23 +181,4 @@
 
 .auth-modal .auth-switch a:hover {
     text-decoration: underline;
-}
-
-.auth-modal .callout {
-    border-radius: var(--radius-control);
-    padding: var(--space-3) var(--space-4);
-    margin-bottom: var(--space-4);
-    font-size: var(--font-size-base);
-    line-height: var(--line-height-base);
-}
-
-.auth-modal .callout--info {
-    background: var(--accent-light);
-    color: var(--text-primary);
-}
-
-@media (max-width: 640px) {
-    .auth-modal .auth-choice-grid {
-        grid-template-columns: 1fr;
-    }
 }

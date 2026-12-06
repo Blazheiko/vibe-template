@@ -4,8 +4,7 @@ import { useI18n } from 'vue-i18n'
 import AuthModalShell from './auth/AuthModalShell.vue'
 import ForgotPasswordFlow from './auth/ForgotPasswordFlow.vue'
 import LoginForm from './auth/LoginForm.vue'
-import RegisterEmailForm from './auth/RegisterEmailForm.vue'
-import RegisterPhoneFlow from './auth/RegisterPhoneFlow.vue'
+import RegisterForm from './auth/RegisterForm.vue'
 import UiSkeleton from './ui/UiSkeleton.vue'
 import { useAuthMethods } from '@/composables/useAuthMethods'
 
@@ -29,16 +28,18 @@ const props = defineProps({
 const emit = defineEmits(['close', 'show-login', 'show-register', 'auth-success'])
 
 type ForgotStep = 'email' | 'phone' | 'sent'
-type RegisterMode = 'loading' | 'choice' | 'email' | 'phone'
+type RegisterMode = 'loading' | 'form'
 
 // feat-351 (Р1): phone registration sends a code, so it is offered only with an SMS provider.
 // A modal opened before the answer (a direct /register) waits for it a short while, then shows
-// a form; once shown, the form is not switched by a later answer (what is typed stays), the next
-// opening uses it.
+// the form; once shown, the form is not switched by a later answer (what is typed stays), the
+// next opening uses it. feat-352 (Р2): one form, the way follows what is typed.
 const REGISTER_MODE_WINDOW_MS = 1500
 const authMethods = useAuthMethods()
-const firstRegisterMode = (): RegisterMode =>
-    authMethods.methods.value.phoneSms ? 'choice' : 'email'
+// Whether the shown registration form offers a number: read when the form appears.
+const registerPhoneSms = ref(false)
+// feat-352: a registration that found the number taken opens the sign-in with it.
+let loginPrefill: { identifier: string; notice: string } | null = null
 
 const loginView = ref<'login' | 'forgot'>('login')
 const forgotStep = ref<ForgotStep>('email')
@@ -59,13 +60,17 @@ function chooseRegisterMode(): void {
     registerModeChoice += 1
     const choice = registerModeChoice
     const known = authMethods.status.value
+    const showForm = (): void => {
+        registerPhoneSms.value = authMethods.methods.value.phoneSms
+        registerMode.value = 'form'
+    }
     if (known === 'ready' || known === 'failed') {
-        registerMode.value = firstRegisterMode()
+        showForm()
         return
     }
     registerMode.value = 'loading'
     void authMethods.whenSettled(REGISTER_MODE_WINDOW_MS).then(() => {
-        if (choice === registerModeChoice) registerMode.value = firstRegisterMode()
+        if (choice === registerModeChoice) showForm()
     })
 }
 
@@ -86,6 +91,11 @@ function clearLoginState(): void {
     loginPassword.value = ''
     loginNotice.value = ''
     forgotStart.value = ''
+    if (loginPrefill !== null) {
+        loginIdentifier.value = loginPrefill.identifier
+        loginNotice.value = loginPrefill.notice
+        loginPrefill = null
+    }
     loginEpoch.value += 1
 }
 
@@ -113,6 +123,12 @@ function switchToRegister(): void {
 function switchToLogin(): void {
     clearRegisterState()
     emit('show-login')
+}
+
+// feat-352 (Р2): the number is registered already (409): the sign-in, with the number in it.
+function switchToLoginWithPhone(phone: string): void {
+    loginPrefill = { identifier: phone, notice: t('auth.phoneAccountExists') }
+    switchToLogin()
 }
 
 function showForgotPasswordStep(): void {
@@ -200,36 +216,13 @@ watch(
             <UiSkeleton shape="block" />
         </div>
 
-        <template v-else-if="registerMode === 'choice'">
-            <p class="auth-description">
-                {{ t('auth.registerChoiceDescription') }}
-            </p>
-            <div class="auth-choice-grid">
-                <button class="auth-button" @click="registerMode = 'email'">
-                    {{ t('auth.continueWithEmail') }}
-                </button>
-                <button class="auth-button secondary" @click="registerMode = 'phone'">
-                    {{ t('auth.continueWithPhone') }}
-                </button>
-            </div>
-            <p class="auth-switch">
-                {{ t('auth.alreadyHaveAccount') }}
-                <a href="#" @click.prevent="switchToLogin">{{ t('auth.signIn') }}</a>
-            </p>
-        </template>
-
-        <RegisterEmailForm
-            v-else-if="registerMode === 'email'"
-            :key="registerEpoch"
-            @login="switchToLogin"
-            @signed-in="finishSignIn"
-        />
-
-        <RegisterPhoneFlow
+        <RegisterForm
             v-else
             :key="registerEpoch"
-            @back="registerMode = 'choice'"
+            :phone-sms="registerPhoneSms"
+            @login="switchToLogin"
             @signed-in="finishSignIn"
+            @account-exists="switchToLoginWithPhone"
         />
     </AuthModalShell>
 </template>

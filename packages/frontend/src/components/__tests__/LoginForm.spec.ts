@@ -210,3 +210,34 @@ describe('LoginForm and the phone capabilities', () => {
         )
     })
 })
+
+// feat-352 (Р2): a number only in the international format, as registration takes it.
+describe('LoginForm and the number format', () => {
+    beforeEach(() => {
+        mfaStateMock.mockResolvedValue({ data: { status: 'none' }, error: null })
+        loginMock.mockResolvedValue({ data: null, error: { message: 'nope', transportCode: 401 } })
+        setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: true })
+    })
+
+    it('a number without "+" gets the hint and is not sent', async () => {
+        const wrapper = mountForm()
+        await flushPromises()
+        await wrapper.setProps({ identifier: '0671234567', password: 'secret-password-1' })
+        await wrapper.get('button.auth-button').trigger('click')
+        await flushPromises()
+
+        expect(loginMock).not.toHaveBeenCalled()
+        expect(wrapper.get('#login-identifier-error').text()).toBe(en.auth.phoneInternationalHint)
+    })
+
+    it('a text with a number in it is not a number', async () => {
+        const wrapper = mountForm()
+        await flushPromises()
+        await wrapper.setProps({ identifier: 'call 0671234567', password: 'secret-password-1' })
+        await wrapper.get('button.auth-button').trigger('click')
+        await flushPromises()
+
+        expect(loginMock).not.toHaveBeenCalled()
+        expect(wrapper.get('#login-identifier-error').text()).toBe(en.auth.errorIdentifierInvalid)
+    })
+})

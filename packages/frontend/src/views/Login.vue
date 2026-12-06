@@ -34,8 +34,6 @@ const OAUTH_ERROR_REASONS = {
     too_many_attempts: 'login.socialLoginTooManyAttempts',
 } as const
 const isRegisterModalVisible = ref(false)
-const logoText = ref(PRODUCT.logoText)
-const typingComplete = ref(false)
 // const showAuthModals = ref(false)
 const showLoginModal = () => {
     isLoginModalVisible.value = true
@@ -127,31 +125,8 @@ onMounted(() => {
         void router.replace({ query: {} })
     }
 
-    // Проверяем PWA и маршрут сразу, не дожидаясь анимации
+    // Проверяем PWA и маршрут сразу
     checkAndShowModal()
-
-    // feat-306: with less motion asked for, the logo is written at once.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        typingComplete.value = true
-        return
-    }
-
-    const text = PRODUCT.logoText
-    let i = 0
-    logoText.value = ' '
-
-    const typeWriter = () => {
-        if (i < text.length) {
-            logoText.value += text.charAt(i)
-            i++
-            setTimeout(typeWriter, 150)
-        } else {
-            typingComplete.value = true
-        }
-    }
-
-    // Запускаем анимацию печати с небольшой задержкой
-    setTimeout(typeWriter, 1000)
 })
 </script>
 
@@ -163,9 +138,8 @@ onMounted(() => {
             class="auth-container auth-container-desktop"
             data-testid="login-card"
         >
-            <div class="logo" :class="{ 'typing-complete': typingComplete }">
-                {{ logoText }}<span class="cursor"></span>
-            </div>
+            <!-- feat-352 (Р3): the logo is shown at once, without the typewriter. -->
+            <div class="logo">{{ PRODUCT.logoText }}</div>
 
             <div class="welcome-message">
                 <h1>{{ PRODUCT.name }}</h1>
@@ -327,52 +301,8 @@ onMounted(() => {
     color: var(--accent-text);
     margin-bottom: var(--space-6);
     letter-spacing: -0.02em;
-    position: relative;
     display: inline-block;
 }
-
-.cursor {
-    position: absolute;
-    right: -12px;
-    top: 5%;
-    height: 90%;
-    width: 3px;
-    background-color: var(--accent-text);
-    animation: blink 1s infinite;
-}
-
-.typing-complete .cursor {
-    animation: fadeOut 0.5s forwards;
-}
-
-@keyframes blink {
-    0%,
-    100% {
-        opacity: 0;
-    }
-    50% {
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cursor,
-    .typing-complete .cursor {
-        animation: none;
-        opacity: 0;
-    }
-}
-
-@keyframes fadeOut {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-        visibility: hidden;
-    }
-}
-
 .welcome-message {
     text-align: center;
     margin-bottom: var(--space-6);
