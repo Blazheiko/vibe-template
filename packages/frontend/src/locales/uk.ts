@@ -65,8 +65,9 @@ const uk: typeof en = {
         featureSupportDesc: 'Відкрийте розмову з підтримкою та отримайте допомогу з акаунтом.',
         featureAccountTitle: 'Акаунт',
         featureAccountDesc: 'Змінюйте профіль, безпеку, сповіщення та налаштування застосунку.',
-        featureVoiceTitle: 'Сповіщення',
-        featureVoiceDesc: 'Користуйтеся push-сповіщеннями та встановленням PWA на своїх пристроях.',
+        featureNotificationsTitle: 'Сповіщення',
+        featureNotificationsDesc:
+            'Користуйтеся push-сповіщеннями та встановленням PWA на своїх пристроях.',
         signIn: 'Увійти',
         createAccount: 'Створити акаунт',
         about: 'Про проєкт',

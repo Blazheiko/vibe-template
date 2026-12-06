@@ -67,8 +67,9 @@ const pl: typeof en = {
         featureAccountTitle: 'Konto',
         featureAccountDesc:
             'Zmieniaj profil, zabezpieczenia, powiadomienia i ustawienia aplikacji.',
-        featureVoiceTitle: 'Powiadomienia',
-        featureVoiceDesc: 'Korzystaj z powiadomień push i instalacji PWA na swoich urządzeniach.',
+        featureNotificationsTitle: 'Powiadomienia',
+        featureNotificationsDesc:
+            'Korzystaj z powiadomień push i instalacji PWA na swoich urządzeniach.',
         signIn: 'Zaloguj się',
         createAccount: 'Utwórz konto',
         about: 'O projekcie',
