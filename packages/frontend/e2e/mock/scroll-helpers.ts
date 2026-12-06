@@ -18,6 +18,17 @@ export const scrollTo = (page: Page, y: number): Promise<void> =>
     }, y)
 
 /**
+ * Scrolls the window to `y` at once as the user would: a wheel event first (it does not move the
+ * window itself), which the router takes as the user's input. After a fragment landing the router
+ * holds the target for up to 3 s (Р5) and would put it back on the next change of the content,
+ * as it does to any scroll the user did not make.
+ */
+export const userScrollTo = async (page: Page, y: number): Promise<void> => {
+    await page.evaluate("document.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))")
+    await scrollTo(page, y)
+}
+
+/**
  * One wheel event at the mouse position. Firefox moves ~577 px per event whatever `dy`, and
  * smoothly: to reach something, wheel inside `expect(...).toPass()`.
  */

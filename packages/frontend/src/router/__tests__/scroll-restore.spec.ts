@@ -56,8 +56,28 @@ const win = {
         scrollMarginTop: margins.get(element) ?? '0px',
         scrollPaddingTop: paddings.get(element) ?? '0px',
     }),
-    // Never called: the router scrolls once with what `behavior` resolves to (no partial tries).
-    scrollTo: vi.fn(),
+    // While a wait is on, never called: the router scrolls once with what `behavior` resolves to
+    // (no partial tries). Only the hold of a fragment target calls it, after the router's scroll.
+    scrollTo: vi.fn((options: ScrollToOptions) => {
+        if (options.top !== undefined) win.scrollY = options.top
+    }),
+    requestAnimationFrame: (callback: FrameRequestCallback): number => {
+        frameId += 1
+        frames.set(frameId, callback)
+        return frameId
+    },
+    cancelAnimationFrame: (id: number): void => {
+        frames.delete(id)
+    },
+}
+
+/** The animation frames asked for and not yet run: `frame()` runs them, as the browser would. */
+const frames = new Map<number, FrameRequestCallback>()
+let frameId = 0
+const frame = (): void => {
+    const due = [...frames.values()]
+    frames.clear()
+    for (const callback of due) callback(0)
 }
 
 const make = (options: Partial<ScrollRestoreOptions> = {}) =>
@@ -98,6 +118,7 @@ beforeEach(() => {
     vi.useFakeTimers()
     range = 3000
     win.scrollY = 0
+    frames.clear()
     document.body.innerHTML = ''
 })
 afterEach(() => {
@@ -270,8 +291,11 @@ describe('a fragment: the wait for its element', () => {
         signal() // the same scroll range: an element can replace a skeleton of its height
         await vi.advanceTimersByTimeAsync(0)
         expect(result).toEqual({ settled: true, value: { top: 1100 } })
+        // The wait is over; what is left is the hold of the target (below): its first frame and
+        // its limit.
         expect(watchers.size).toBe(0)
-        expect(vi.getTimerCount()).toBe(0)
+        expect(frames.size).toBe(1)
+        expect(vi.getTimerCount()).toBe(1)
     })
 
     it('no element within the limit: the top', async () => {
@@ -283,6 +307,208 @@ describe('a fragment: the wait for its element', () => {
         expect(result).toEqual({ settled: true, value: { top: 0 } })
         expect(watchers.size).toBe(0)
         expect(vi.getTimerCount()).toBe(0)
+    })
+})
+
+// feat-350 (Р5, owner decision 2026-12-06): the router lands on a fragment once; the sections
+// above it can then grow when their data comes, and Firefox's scroll anchoring does not always
+// compensate. So, after the landing, the target is held where the router put it: for at most the
+// same limit, on each content change and on the frame after it, an instant scroll puts it back.
+describe('a fragment: the target is held while the content above it settles', () => {
+    /** An element `top` px from the top of the document, below the scrolled window. */
+    const placed = (id: string, top: number, margin = '0px') => {
+        const element = document.createElement('section')
+        element.id = id
+        const at = { top }
+        element.getBoundingClientRect = () => new DOMRect(0, at.top - win.scrollY, 800, 200)
+        margins.set(element, margin)
+        document.body.append(element)
+        return { element, at }
+    }
+    /** What vue-router does with the result: it scrolls the window, after `behavior` has returned. */
+    const land = async (result: ScrollTarget | Promise<ScrollTarget>): Promise<void> => {
+        const target = await result
+        if (target !== false) win.scrollTo({ top: target.top })
+        win.scrollTo.mockClear()
+    }
+    const released = () => {
+        expect(watchers.size).toBe(0)
+        expect(frames.size).toBe(0)
+        expect(vi.getTimerCount()).toBe(0)
+    }
+
+    it('content that grows above the target after the landing: the target is put back', async () => {
+        paddings.set(document.documentElement, '52px')
+        const sessions = placed('sessions', 1100, '16px')
+        await land(make().behavior(at('/account#sessions'), at('/a'), null))
+        expect(win.scrollY).toBe(1032)
+
+        // The first check runs on the next frame, after the router's own scroll.
+        expect(watchers.size).toBe(0)
+        frame()
+        expect(win.scrollTo).not.toHaveBeenCalled()
+        expect(watchers.size).toBe(1)
+
+        sessions.at.top = 1336 // the security section above has its data: 119 -> 355
+        signal()
+        expect(win.scrollTo).toHaveBeenLastCalledWith({ top: 1268, behavior: 'instant' })
+        expect(win.scrollY).toBe(1268)
+
+        sessions.at.top = 1336.5 // within 1 px: left alone
+        signal()
+        frame()
+        expect(win.scrollTo).toHaveBeenCalledTimes(1)
+    })
+
+    // Firefox: the data came in the frame of the router's scroll, no change is signalled after it.
+    it('a drift already there on the first frame is put back', async () => {
+        const sessions = placed('sessions', 1100)
+        await land(make().behavior(at('/account#sessions'), at('/a'), null))
+        sessions.at.top = 1539
+        frame()
+        expect(win.scrollTo).toHaveBeenCalledWith({ top: 1539, behavior: 'instant' })
+    })
+
+    it('a change is checked again on the next frame (scroll anchoring acts after layout)', async () => {
+        const sessions = placed('sessions', 1100)
+        await land(make().behavior(at('/account#sessions'), at('/a'), null))
+        frame()
+        signal()
+        expect(win.scrollTo).not.toHaveBeenCalled()
+        sessions.at.top = 1200 // moved after the signal, before the frame
+        frame()
+        expect(win.scrollTo).toHaveBeenCalledWith({ top: 1200, behavior: 'instant' })
+    })
+
+    it('a target the page cannot scroll to any more is not chased', async () => {
+        const sessions = placed('sessions', 1100)
+        await land(make().behavior(at('/account#sessions'), at('/a'), null))
+        frame()
+        range = 1100
+        sessions.at.top = 1300
+        signal()
+        frame()
+        expect(win.scrollTo).not.toHaveBeenCalled()
+    })
+
+    it('an element that appears late is held too', async () => {
+        const result = make().behavior(at('/account#sessions'), at('/a'), null)
+        await vi.advanceTimersByTimeAsync(500)
+        const sessions = placed('sessions', 1100)
+        signal()
+        await land(result)
+        frame()
+        sessions.at.top = 1400
+        signal()
+        expect(win.scrollY).toBe(1400)
+    })
+
+    it('ends at the limit, counted from the landing, and leaves nothing behind', async () => {
+        const sessions = placed('sessions', 1100)
+        await land(make().behavior(at('/account#sessions'), at('/a'), null))
+        frame()
+        await vi.advanceTimersByTimeAsync(SCROLL_RESTORE_WAIT_MS - 1)
+        sessions.at.top = 1200
+        signal()
+        expect(win.scrollTo).toHaveBeenCalledTimes(1)
+        await vi.advanceTimersByTimeAsync(1)
+        released()
+        sessions.at.top = 1300
+        signal()
+        frame()
+        expect(win.scrollTo).toHaveBeenCalledTimes(1)
+    })
+
+    it('ends on the user scrolling, also before its first frame', async () => {
+        const restore = make()
+        const stop = restore.listenUserIntent()
+        const sessions = placed('sessions', 1100)
+        await land(restore.behavior(at('/account#sessions'), at('/a'), null))
+        frame()
+        document.body.dispatchEvent(new Event('wheel', { bubbles: true }))
+        released()
+        sessions.at.top = 1300
+        signal()
+        frame()
+        expect(win.scrollTo).not.toHaveBeenCalled()
+
+        win.scrollY = 0
+        await land(restore.behavior(at('/account#sessions'), at('/a'), null))
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+        released()
+        stop()
+    })
+
+    it('ends on a newer navigation: cancel() and the next scrollBehavior call', async () => {
+        const restore = make()
+        const sessions = placed('sessions', 1100)
+        await land(restore.behavior(at('/account#sessions'), at('/a'), null))
+        frame()
+        restore.cancel()
+        released()
+        sessions.at.top = 1300
+        signal()
+        expect(win.scrollTo).not.toHaveBeenCalled()
+
+        await land(restore.behavior(at('/account#sessions'), at('/a'), null))
+        frame()
+        expect(restore.behavior(at('/b'), at('/account'), null)).toEqual({ top: 0 })
+        released()
+    })
+
+    // Firefox (measured 2026-12-06): after the hold had put the target back, the engine moved the
+    // window up by a growth it had already been compensated for; the element did not move in the
+    // document. That is put back too: only the user's input (above) ends the hold.
+    it('a window moved by something other than the user is put back too', async () => {
+        placed('sessions', 1100)
+        await land(make().behavior(at('/account#sessions'), at('/a'), null))
+        frame()
+        win.scrollY = 917
+        signal()
+        expect(win.scrollTo).toHaveBeenCalledWith({ top: 1100, behavior: 'instant' })
+        expect(watchers.size).toBe(1)
+    })
+
+    // Chromium and WebKit: scroll anchoring has already moved the window with the content.
+    it('the content moved it and scroll anchoring followed: nothing to undo, still held', async () => {
+        const sessions = placed('sessions', 1100)
+        await land(make().behavior(at('/account#sessions'), at('/a'), null))
+        frame()
+        sessions.at.top = 1336
+        win.scrollY = 1336
+        signal()
+        expect(win.scrollTo).not.toHaveBeenCalled()
+        expect(watchers.size).toBe(1)
+        sessions.at.top = 1500 // later, uncompensated
+        signal()
+        expect(win.scrollY).toBe(1500)
+    })
+
+    it('ends when the element is removed', async () => {
+        const sessions = placed('sessions', 1100)
+        await land(make().behavior(at('/account#sessions'), at('/a'), null))
+        frame()
+        sessions.element.remove()
+        signal()
+        expect(win.scrollTo).not.toHaveBeenCalled()
+        released()
+    })
+
+    // Back and Forward wait for the height instead (Р4 rule 2); the owner asked for fragments.
+    it('Back and Forward, a new page and a missing fragment are not held', async () => {
+        const restore = make()
+        await land(restore.behavior(at('/a'), at('/b'), saved(900)))
+        await land(restore.behavior(at('/b'), at('/a'), null))
+        await land(restore.behavior(at('/account#sessions'), at('/a'), saved(400)))
+        frame()
+        released()
+
+        const missing = restore.behavior(at('/account#nowhere'), at('/a'), null)
+        await vi.advanceTimersByTimeAsync(SCROLL_RESTORE_WAIT_MS)
+        await land(missing)
+        frame()
+        released()
+        expect(win.scrollTo).not.toHaveBeenCalled()
     })
 })
 

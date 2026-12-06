@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from './support.js'
 
-import { anchorTop, scrollTo, scrollY, settle, topOf } from './scroll-helpers.js'
+import { anchorTop, scrollTo, scrollY, settle, topOf, userScrollTo } from './scroll-helpers.js'
 
 // feat-350 (Р4, Р5): a change of the query alone keeps the window where it is; Back and Forward
 // bring each entry's position back; a fragment lands below the sticky header. The page is the e2e
@@ -89,7 +89,8 @@ test.describe('a fragment in the address', () => {
             .poll(async () => Math.abs((await topOf(page, '#results')) - top))
             .toBeLessThanOrEqual(2)
 
-        await scrollTo(page, (await scrollY(page)) + 600)
+        // The user's scroll: it ends the hold of the fragment landing (Р5).
+        await userScrollTo(page, (await scrollY(page)) + 600)
         const scrolled = await scrollY(page)
 
         await page.getByTestId('push-sort-date').click()

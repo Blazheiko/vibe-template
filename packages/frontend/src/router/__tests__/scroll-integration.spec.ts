@@ -311,6 +311,30 @@ describe('the router wiring of scroll-restore', () => {
         })
     })
 
+    // Р5 (2026-12-06): the hold of a fragment target starts after the router's own scroll, and
+    // puts the target back when the content above it grows.
+    it('a fragment: the router scrolls first, then the target is held as the content grows', async () => {
+        const target = document.createElement('section')
+        target.id = 'target'
+        let top = 1100
+        target.getBoundingClientRect = () => new DOMRect(0, top - y, 800, 200)
+        document.body.append(target)
+        scrollTo.mockClear() // the first navigation's top
+        try {
+            await push('/a#target')
+            await new Promise((resolve) => requestAnimationFrame(resolve))
+            expect(scrollTo.mock.calls).toEqual([[{ top: 1100 }]])
+            expect(window.scrollY).toBe(1100)
+
+            top = 1336
+            await grow(3000)
+            expect(scrollTo).toHaveBeenLastCalledWith({ top: 1336, behavior: 'instant' })
+            expect(window.scrollY).toBe(1336)
+        } finally {
+            target.remove()
+        }
+    })
+
     it('the user scrolling before the data has loaded: the position is not applied', async () => {
         await push('/a')
         y = 900

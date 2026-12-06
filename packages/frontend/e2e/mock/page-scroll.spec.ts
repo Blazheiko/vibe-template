@@ -1,12 +1,14 @@
 import { clickWhereItIs, expect, NO_PREFERENCES, test } from './support.js'
 import type { Locator, Page, Route } from '@playwright/test'
 
-import { ACCOUNT_DATA_DELAY_MS, accountLoaded, serveAccount } from './account-fakes.js'
+import { ACCOUNT_DATA_DELAY_MS, accountLoaded, LANDINGS, serveAccount } from './account-fakes.js'
 import {
+    anchorTop,
     hasScrollAnchoring,
     scrollTo,
     scrollY,
     settle,
+    topOf,
     wheel,
     windowOverflows,
 } from './scroll-helpers.js'
@@ -95,24 +97,34 @@ test.describe('page scrolling', () => {
         }
     }
 
-    test('/account#sessions opens at the section, its top not under the header', async ({
-        page,
-        api,
-    }) => {
-        await page.setViewportSize({ width: 375, height: 667 })
-        api.setSession(USER)
-        // The sections above grow after the landing, as they do on a real network.
-        await serveAccount(api, { delayMs: ACCOUNT_DATA_DELAY_MS })
-        await page.goto('/account#sessions')
-        await accountLoaded(page)
+    // feat-350 (Р5): the router lands on the fragment once and holds it there while the sections
+    // above it grow with their data: with the answers at once (the same frame as the landing,
+    // where Firefox's scroll anchoring does not always compensate) and 600 ms late.
+    for (const viewport of VIEWPORTS) {
+        for (const { when, delayMs } of LANDINGS) {
+            test(`/account#sessions opens at the section, its top under the header (${String(viewport.width)}, ${when})`, async ({
+                page,
+                api,
+            }) => {
+                await page.setViewportSize(viewport)
+                api.setSession(USER)
+                await serveAccount(api, { delayMs })
+                await page.goto('/account#sessions')
+                const section = page.locator('#sessions')
+                await expect(section).toBeInViewport()
+                await accountLoaded(page)
 
-        const section = page.locator('#sessions')
-        await expect(section).toBeInViewport()
-        await expect.poll(() => scrollY(page)).toBeGreaterThan(0)
-        const header = await page.locator('.app-header').boundingBox()
-        const box = await section.boundingBox()
-        expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height)
-    })
+                await expect.poll(() => scrollY(page)).toBeGreaterThan(0)
+                const top = await anchorTop(page)
+                await expect
+                    .poll(async () => Math.abs((await topOf(page, '#sessions')) - top))
+                    .toBeLessThanOrEqual(2)
+                const header = await page.locator('.app-header').boundingBox()
+                const box = await section.boundingBox()
+                expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height)
+            })
+        }
+    }
 
     // Р4 (T9): a reload brings the position back only where the engine keeps what vue-router
     // writes into history.state on `pagehide` (WebKit); Chromium and Firefox in Playwright drop

@@ -17,8 +17,9 @@ T11: the «Прокрутка» / «Scrolling» section of the frontend docs (bo
 README, plan notes.
 T12: checks done (see Evidence of Completion). The Back drift on `/account` found in T12 is
 fixed (owner decision 2026-12-05, fix-up below). The two Firefox e2e flakes are fixed in the
-tests (stabilization below). Pending: physical iPhone (owner), the implementation PR and the
-`review` coordination PR.
+tests (stabilization below). The fragment drift found in the stabilization is fixed in
+`scroll-restore.ts` (owner decision 2026-12-06: the fragment target is held, below). Pending:
+physical iPhone (owner), the implementation PR and the `review` coordination PR.
 
 | Task | Status                                             |
 | ---- | -------------------------------------------------- |
@@ -791,6 +792,54 @@ e2e/mock/install-app-firefox.spec.ts`: **1 passed**.
       `pnpm --filter frontend test` 135 files, **1921 passed**; `pnpm --filter frontend
 typecheck` exit 0; eslint on the changed e2e files 0 errors, 2 pre-existing warnings;
       `pnpm format:check` clean. Test counts unchanged (437 in all).
+- **Fragment hold (owner decision 2026-12-06, inside feat-350): fixed.** The stabilization
+  finding (a fragment landed once, the sections above then grow; Firefox's anchoring sometimes
+  does not compensate) is fixed in `scroll-restore.ts`, no page-specific code.
+    - Design: when rule 4 lands on an element, `hold(element)` starts. Its first check is on the
+      next animation frame (the router scrolls in a microtask after `behavior` returns or its
+      promise settles; the integration test pins the order: the router's `scrollTo` first). From
+      then, on each `watchContent` signal and on the frame after it, if the element's top is more
+      than 1 px off its landing offset (scroll-padding-top + scroll-margin-top, the same
+      `offsetOf` the landing uses), an instant `win.scrollTo` puts it back, clamped to the scroll
+      range (a target below the range is not chased). It ends after `waitMs` (3000 ms) from the
+      landing, on `cancel()` (a newer navigation, the next `behavior`, user intent through
+      `listenUserIntent`), or when the element is disconnected; it leaves no timer, frame or
+      observer. `requestAnimationFrame`/`cancelAnimationFrame`/`scrollTo` come through `win`.
+    - Back/Forward with `savedPosition` is **not** held (owner asked for fragments only); it keeps
+      the wait for the height plus the remembered section heights. Not added; no Back drift was
+      measured with the section-height fix-up.
+    - Tried and dropped: ending the hold when the window moved while the element stayed put in
+      the document (to leave a page's own script scroll alone). Probe in Firefox (Docker, 40
+      runs): once, ~100 ms after the hold had put `#sessions` back (1244), Firefox moved the
+      window up by exactly the first growth (183 px, 1244 → 1061) with the element unmoved in
+      the document; that rule took it for a foreign scroll and released, leaving the section 183
+      px low (the `account-layout` flake: 2 of 60). So every displacement is undone; only user
+      input ends the hold. Consequence (documented as a limit): a script scroll within 3 s of a
+      fragment landing is undone on the next content change. Two e2e steps that stood for a user
+      scroll with `window.scrollTo` now go through `userScrollTo` (a wheel event, then
+      `scrollTo`): `query-scroll` "only the query changes…" (it failed in `mock` and
+      `mock-webkit` with the hold) and `account-layout` "the link of the current section…".
+    - Red first. Unit: 12 new hold tests in `scroll-restore.spec.ts` (10 written first; +1 adjusted: the wait's
+      end now leaves the hold's frame and timer), 6 of the first set failed before the code (the 2 on a foreign window move came with the redesign); integration test
+      (router order + correction) failed without the code. e2e: `page-scroll` `#sessions` now at
+      1280 and 375, data at once and 600 ms late (4 tests, asserts the top within 2 px of the
+      anchor offset, not only "below the header"); `account-layout` "the link of the current
+      section…" at once and late (2 tests); `LANDINGS` in `account-fakes.ts`. Before the fix,
+      `mock-firefox` `--repeat-each=10 --workers=2`: **58 passed, 2 failed** (`#sessions` 1280
+      data at once, 236.2 px off).
+    - After the fix: `mock-firefox` (Docker) the 6 tests `--repeat-each=20 --workers=2`: **120
+      passed**; the 3 "data at once" tests `--repeat-each=40`: **120 passed**; `mock` +
+      `mock-webkit` (local) the 6 tests `--repeat-each=10 --workers=2`: **120 passed**.
+    - SCROLL_SPECS once: `mock` + `mock-webkit` **156 passed**, `mock-firefox` **78 passed**.
+      Unit: `pnpm --filter frontend test` 135 files, **1934 passed**. Typecheck exit 0. eslint on
+      the changed files 0 errors, 2 pre-existing warnings (`page-scroll` conditionals in an older
+      test). `pnpm format:check` clean. Test counts: +4 per scroll engine (`page-scroll` +3,
+      `account-layout` +1): mock 272, mock-webkit 78, mock-firefox 78 (449 in all).
+    - `make check` (alone): **exit 0**; `check-bundle-graph` 849 modules; `check-cold-start`
+      `/login` 133.7 KB of 133.8 KB; backend 276 / **4140**, frontend 135 / **1934**, landing
+      **103**, api-playground **129**, shared **168** / 0 fail, documentation **26** / 0 fail,
+      final suite **140** / 0 fail / 0 skipped. `pnpm --filter frontend test:visual`: **64
+      passed**. `pnpm docs:build && pnpm docs:verify`: exit 0, "all checks passed".
 - Walk-through artefact, not a defect: Playwright's `locator.click()` on the sticky header link
   `/support` first scrolls the window (Chromium 1000 → 600, WebKit → 953), so vue-router saves
   the moved position; the walk-through clicks by coordinates instead.

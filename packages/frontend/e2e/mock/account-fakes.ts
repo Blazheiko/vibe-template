@@ -10,11 +10,21 @@ import type { Page } from '@playwright/test'
 
 /**
  * How late the answers come when a test needs them after the router has scrolled: a fragment is
- * landed on at once, and the sections above it grow later (scroll anchoring keeps the target in
- * place). Answers that come within the same frame as that scroll are not always compensated by
- * Firefox (feature-state/feat-350/progress.md), so a test of the landing does not race them.
+ * landed on at once, and the sections above it grow later. The router holds the target while they
+ * do (Р5, 2026-12-06); answers that came in the frame of the landing were not always compensated
+ * by Firefox's scroll anchoring before that (feature-state/feat-350/progress.md).
  */
 export const ACCOUNT_DATA_DELAY_MS = 600
+
+/**
+ * A fragment landing on `/account` with the answers at once (0 ms: in the frame of the router's
+ * scroll, where Firefox's scroll anchoring does not always compensate the sections growing above
+ * the target) and late (`ACCOUNT_DATA_DELAY_MS`). The router holds the target either way (Р5).
+ */
+export const LANDINGS = [
+    { when: 'data at once', delayMs: 0 },
+    { when: `data ${String(ACCOUNT_DATA_DELAY_MS)} ms late`, delayMs: ACCOUNT_DATA_DELAY_MS },
+]
 
 /** One row of `GET /api/account/sessions`. */
 export const sessionView = (id: string, current: boolean) => ({

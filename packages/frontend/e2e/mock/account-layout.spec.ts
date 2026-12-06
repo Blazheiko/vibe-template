@@ -1,8 +1,8 @@
 import { expect, test } from './support.js'
 import type { Locator, Page } from '@playwright/test'
 
-import { ACCOUNT_DATA_DELAY_MS, accountLoaded, serveAccount } from './account-fakes.js'
-import { anchorTop, scrollTo, topOf } from './scroll-helpers.js'
+import { accountLoaded, LANDINGS, serveAccount } from './account-fakes.js'
+import { anchorTop, topOf, userScrollTo } from './scroll-helpers.js'
 
 // feat-298 (stories 56–57): from 1024px the page is two columns (section navigation |
 // sections); on a phone one column, no navigation. feat-334: inside a section the title and
@@ -140,26 +140,32 @@ test.describe('/account layout', () => {
 
     // Review fix: the link of the fragment already in the address scrolls to it again (a push of
     // the same address is a duplicated navigation, which scrolls nothing). feat-350 (Р5): it lands
-    // where the address itself lands, the section's top under the header.
-    test('the link of the current section scrolls to it again', async ({ page, api }) => {
-        await page.setViewportSize({ width: 1280, height: 800 })
-        // The sections above grow after the landing, as they do on a real network.
-        await serveAccount(api, { delayMs: ACCOUNT_DATA_DELAY_MS })
-        await page.goto('/account#sessions')
-        const nav = page.getByRole('navigation', { name: 'Account sections' })
-        const link = nav.getByRole('link', { name: 'Active sessions' })
-        const section = page.locator('#sessions')
-        await expect(section).toBeInViewport()
-        const top = await anchorTop(page)
-        await expectTopAt(page, '#sessions', top)
-        await accountLoaded(page)
-        await expectTopAt(page, '#sessions', top)
+    // where the address itself lands, the section's top under the header, and stays there while
+    // the sections above grow with their data: at once (the frame of the landing) or late.
+    for (const { when, delayMs } of LANDINGS) {
+        test(`the link of the current section scrolls to it again (${when})`, async ({
+            page,
+            api,
+        }) => {
+            await page.setViewportSize({ width: 1280, height: 800 })
+            await serveAccount(api, { delayMs })
+            await page.goto('/account#sessions')
+            const nav = page.getByRole('navigation', { name: 'Account sections' })
+            const link = nav.getByRole('link', { name: 'Active sessions' })
+            const section = page.locator('#sessions')
+            await expect(section).toBeInViewport()
+            const top = await anchorTop(page)
+            await expectTopAt(page, '#sessions', top)
+            await accountLoaded(page)
+            await expectTopAt(page, '#sessions', top)
 
-        await scrollTo(page, 0)
-        await expect(section).not.toBeInViewport()
-        await link.click()
-        await expect(section).toBeInViewport()
-        await expectTopAt(page, '#sessions', top)
-        await expect(page).toHaveURL(/\/account#sessions$/)
-    })
+            // The user's scroll: it ends the hold of the landing (Р5).
+            await userScrollTo(page, 0)
+            await expect(section).not.toBeInViewport()
+            await link.click()
+            await expect(section).toBeInViewport()
+            await expectTopAt(page, '#sessions', top)
+            await expect(page).toHaveURL(/\/account#sessions$/)
+        })
+    }
 })
