@@ -3555,8 +3555,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-355-e2e-after-window-scroll",
             "dependencies": ["feat-350"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1145 (merge 8ff5c2df into dev), registry #1144. reading-pages.spec.ts centres against document.body.clientWidth: on Linux Chromium scrollbar-gutter: stable keeps 10px without a scrollbar while html.clientWidth still reports 1280 (macOS overlay scrollbars hid it). e2e-live staff-mfa and staff-passkey-mode expect /account?reason=mfa_session_required#security (feat-350 T6). Linux Playwright image (Docker): reading-pages 8 failed before, 9 passed after; ci.yml on the branch https://github.com/Blazheiko/vibe-template/actions/runs/47692051244 green (quality, e2e 448 passed + 4 webkit flaky on retry, e2e-live)."
         }
     ]
 }
