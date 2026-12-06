@@ -65,7 +65,7 @@ const recordOf = (request: Request): Recorded => {
  */
 const METHODS_DEFAULT = { status: 'success', phonePasswordLogin: true, phoneSms: true }
 
-export const test = base.extend<{ api: Api; authMethods: void }>({
+export const test = base.extend<{ api: Api; authMethods: undefined }>({
     // feat-351 (Р1): every sign-in page asks GET /auth/methods. Fixtures are lazy, so a test that
     // does not use `api` would get the preview server's 404 for it: this one is automatic. With
     // `api`, its own handler (registered after its catch-all) answers first.
@@ -78,7 +78,7 @@ export const test = base.extend<{ api: Api; authMethods: void }>({
                     body: JSON.stringify(METHODS_DEFAULT),
                 })
             })
-            await use()
+            await use(undefined)
         },
         { auto: true },
     ],
