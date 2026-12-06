@@ -141,17 +141,16 @@ test.describe('auth modal, no stale global styles', () => {
     })
 })
 
-// feat-306: with less motion asked for, the logo is written at once and its cursor does not
-// blink.
-test.describe('sign-in page, reduced motion', () => {
-    test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+// feat-352 (Р3): the logo is static: its whole text at once, no cursor, with or without less motion.
+test.describe('sign-in page logo', () => {
+    test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 } })
 
-    test('the logo shows its whole text without the typewriter', async ({ page, api }) => {
+    test('the logo shows its whole text at once, without a cursor', async ({ page, api }) => {
         api.ignoreOtherRequests()
         await page.goto('/')
         const logo = page.getByTestId('login-card').locator('.logo')
-        await expect(logo).toHaveClass(/typing-complete/, { timeout: 500 })
-        await expect(logo.locator('.cursor')).toHaveCSS('animation-name', 'none')
+        await expect(logo).toHaveText('VIBE', { timeout: 500 })
+        await expect(logo.locator('.cursor')).toHaveCount(0)
     })
 })
 
