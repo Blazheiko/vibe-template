@@ -22,8 +22,6 @@ export const authConfig = {
     // Everything that sends a code: phone registration, linking, reset by SMS, the phone as the
     // MFA recovery contact. Needs the flag and an implemented provider.
     phoneSms: phonePasswordLogin && smsProviderName !== null,
-    // TODO(feat-351, A4): the readers move to phonePasswordLogin / phoneSms, then this goes.
-    phoneAuthEnabled: phonePasswordLogin,
     otpHmacKey: process.env['AUTH_OTP_HMAC_KEY'],
     smsChallengeTtlSeconds: seconds(
         reader.int('AUTH_SMS_CHALLENGE_TTL_SECONDS', 10 * 60, { min: 1 }),

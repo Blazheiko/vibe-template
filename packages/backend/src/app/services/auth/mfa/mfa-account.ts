@@ -41,7 +41,7 @@ export const hasRecoveryContactOf = (
     user: Pick<MfaUserFields, 'email' | 'emailVerifiedAt' | 'phone'>,
 ): boolean =>
     (user.email !== null && user.emailVerifiedAt !== null) ||
-    (authConfig.phoneAuthEnabled && user.phone !== null && user.phone !== '')
+    (authConfig.phoneSms && user.phone !== null && user.phone !== '')
 
 export async function loadMfaAccount(
     user: MfaUserFields,

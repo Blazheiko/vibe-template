@@ -634,14 +634,17 @@ describe('env parsing contract', () => {
     it.each(['yes', 'YES', 'on', '1', 'True'])('AUTH_PHONE_ENABLED=%s is true', async (value) => {
         process.env['AUTH_PHONE_ENABLED'] = value
         const { authConfig } = await import('#config/auth.js')
-        expect(authConfig.phoneAuthEnabled).toBe(true)
+        expect(authConfig.phonePasswordLogin).toBe(true)
+        // No provider in this environment: sign-in by number only, no SMS.
+        expect(authConfig.phoneSms).toBe(false)
         expect(authConfig.configError).toBeNull()
     })
 
     it.each(['no', 'NO', 'off', '0', 'False'])('AUTH_PHONE_ENABLED=%s is false', async (value) => {
         process.env['AUTH_PHONE_ENABLED'] = value
         const { authConfig } = await import('#config/auth.js')
-        expect(authConfig.phoneAuthEnabled).toBe(false)
+        expect(authConfig.phonePasswordLogin).toBe(false)
+        expect(authConfig.phoneSms).toBe(false)
     })
 
     it.each([['AUTH_STRICT_REGISTRATION'], ['AUTH_PHONE_ENABLED']])(

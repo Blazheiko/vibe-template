@@ -64,7 +64,8 @@ describe.skipIf(!hasPg)('registration races on PostgreSQL', async () => {
     const run = `${String(Date.now())}-${String(process.pid)}`
     const saved = {
         strictRegistration: authConfig.strictRegistration,
-        phoneAuthEnabled: authConfig.phoneAuthEnabled,
+        phonePasswordLogin: authConfig.phonePasswordLogin,
+        phoneSms: authConfig.phoneSms,
         otpHmacKey: authConfig.otpHmacKey,
     }
     const emails: string[] = []
@@ -123,7 +124,8 @@ describe.skipIf(!hasPg)('registration races on PostgreSQL', async () => {
     }
 
     beforeEach(() => {
-        authConfig.phoneAuthEnabled = true
+        authConfig.phonePasswordLogin = true
+        authConfig.phoneSms = true
         authConfig.otpHmacKey = 'register-race-otp-key-0123456789abcdef'
     })
 

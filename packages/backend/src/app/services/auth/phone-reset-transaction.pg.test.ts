@@ -54,7 +54,8 @@ describe.skipIf(!hasPg)('phone password reset transaction on PostgreSQL', async 
     }
 
     const saved = {
-        phoneAuthEnabled: authConfig.phoneAuthEnabled,
+        phonePasswordLogin: authConfig.phonePasswordLogin,
+        phoneSms: authConfig.phoneSms,
         otpHmacKey: authConfig.otpHmacKey,
         smsMaxInvalidAttempts: authConfig.smsMaxInvalidAttempts,
     }
@@ -64,7 +65,8 @@ describe.skipIf(!hasPg)('phone password reset transaction on PostgreSQL', async 
     let counter = 0
 
     beforeEach(() => {
-        authConfig.phoneAuthEnabled = true
+        authConfig.phonePasswordLogin = true
+        authConfig.phoneSms = true
         authConfig.otpHmacKey = 'phone-reset-tx-otp-key-0123456789abcdef'
         authConfig.smsMaxInvalidAttempts = 5
     })

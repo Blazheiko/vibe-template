@@ -1530,3 +1530,75 @@ describe('phone writes losing the race to the unique index', () => {
         await expect(confirmLink()).rejects.toThrow('connection lost')
     })
 })
+
+// feat-351 (Р1): AUTH_PHONE_ENABLED without an SMS provider. An account with only a phone still
+// signs in by number and password; nothing that sends a code is available, and the phone is no
+// MFA recovery contact.
+describe('a phone account without an SMS provider (feat-351)', () => {
+    const phoneUser = {
+        id: 7n,
+        email: null,
+        emailVerifiedAt: null,
+        phone: '+14155550123',
+        name: 'Jane',
+        password: 'hashed-password',
+        sessionToken: 'session-token' as SessionToken,
+    }
+
+    beforeEach(() => {
+        process.env['AUTH_SMS_PROVIDER'] = 'unsupported'
+    })
+
+    it('signs in by number and password', async () => {
+        userRepositoryMock.findByPhone.mockResolvedValue(phoneUser)
+        validatePasswordMock.mockResolvedValue(true)
+        authMock.login.mockResolvedValue(true)
+        generateWsTokenMock.mockResolvedValue('ws-token')
+
+        const { authService } = await loadAuthService()
+        const result = await authService.login(
+            { identifier: '+1 415 555 0123', password: 'secret123' },
+            authMock as any,
+            sessionMock as any,
+            { ipAddress: '127.0.0.1' },
+        )
+
+        expect(userRepositoryMock.findByPhone).toHaveBeenCalledWith('+14155550123')
+        expect(Result.isOk(result)).toBe(true)
+    })
+
+    it('refuses phone registration and linking before any code is issued', async () => {
+        const { authService } = await loadAuthService()
+        const registration = await authService.startPhoneRegistration(
+            { phone: '+1 415 555 0123' },
+            { ipAddress: '127.0.0.1', sessionId: 'session-id' },
+        )
+        const link = await authService.startPhoneLink(uid(7), { phone: '+1 415 555 0124' }, {
+            ipAddress: '127.0.0.1',
+            sessionId: 'session-id',
+            presentedSessionToken: 'session-token' as SessionToken,
+            sessionStored: sessionStillStored,
+        } as any)
+
+        for (const result of [registration, link]) {
+            expect(Result.isError(result)).toBe(true)
+            if (Result.isError(result)) {
+                expect(result.error).toEqual({
+                    _tag: 'BadRequest',
+                    message: 'Phone authentication is disabled',
+                })
+            }
+        }
+        expect(issueVerificationCodeMock).not.toHaveBeenCalled()
+    })
+
+    it('does not count the phone as an MFA recovery contact', async () => {
+        const { hasRecoveryContactOf } = await import('./mfa/mfa-account.js')
+        expect(hasRecoveryContactOf(phoneUser)).toBe(false)
+
+        vi.resetModules()
+        process.env['AUTH_SMS_PROVIDER'] = 'fake'
+        const withSms = await import('./mfa/mfa-account.js')
+        expect(withSms.hasRecoveryContactOf(phoneUser)).toBe(true)
+    })
+})

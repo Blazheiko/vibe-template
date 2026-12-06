@@ -172,6 +172,8 @@ beforeEach(() => {
             : { ...found, attemptCount: (found.attemptCount ?? 0) + 1 }
     })
     process.env['AUTH_PHONE_ENABLED'] = 'true'
+    // feat-351: SMS flows need a provider; the provider module itself is mocked below.
+    process.env['AUTH_SMS_PROVIDER'] = 'fake'
     process.env['APP_KEY'] = SECRET
     process.env['AUTH_SMS_MAX_INVALID_ATTEMPTS'] = '3'
     consumeAuthThrottleMock.mockResolvedValue({ allowed: true, count: 1 })
