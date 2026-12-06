@@ -6,6 +6,7 @@ import ForgotPasswordFlow from './auth/ForgotPasswordFlow.vue'
 import LoginForm from './auth/LoginForm.vue'
 import RegisterEmailForm from './auth/RegisterEmailForm.vue'
 import RegisterPhoneFlow from './auth/RegisterPhoneFlow.vue'
+import UiSkeleton from './ui/UiSkeleton.vue'
 import { useAuthMethods } from '@/composables/useAuthMethods'
 
 // The two auth modals (sign in, create an account) and what is shared between their steps. Each
@@ -28,12 +29,16 @@ const props = defineProps({
 const emit = defineEmits(['close', 'show-login', 'show-register', 'auth-success'])
 
 type ForgotStep = 'email' | 'phone' | 'sent'
-type RegisterMode = 'choice' | 'email' | 'phone'
+type RegisterMode = 'loading' | 'choice' | 'email' | 'phone'
 
 // feat-351 (Р1): phone registration sends a code, so it is offered only with an SMS provider.
-// The mode is read when the modal opens; a later answer does not switch an open form.
-const { methods: authMethods } = useAuthMethods()
-const firstRegisterMode = (): RegisterMode => (authMethods.value.phoneSms ? 'choice' : 'email')
+// A modal opened before the answer (a direct /register) waits for it a short while, then shows
+// a form; once shown, the form is not switched by a later answer (what is typed stays), the next
+// opening uses it.
+const REGISTER_MODE_WINDOW_MS = 1500
+const authMethods = useAuthMethods()
+const firstRegisterMode = (): RegisterMode =>
+    authMethods.methods.value.phoneSms ? 'choice' : 'email'
 
 const loginView = ref<'login' | 'forgot'>('login')
 const forgotStep = ref<ForgotStep>('email')
@@ -46,7 +51,26 @@ const forgotStart = ref('')
 const loginEpoch = ref(0)
 const registerEpoch = ref(0)
 
-const registerMode = ref<RegisterMode>(firstRegisterMode())
+const registerMode = ref<RegisterMode>('loading')
+// Bumped by every choice of the mode: the wait of an older one ends without effect.
+let registerModeChoice = 0
+
+function chooseRegisterMode(): void {
+    registerModeChoice += 1
+    const choice = registerModeChoice
+    const known = authMethods.status.value
+    if (known === 'ready' || known === 'failed') {
+        registerMode.value = firstRegisterMode()
+        return
+    }
+    registerMode.value = 'loading'
+    void authMethods.whenSettled(REGISTER_MODE_WINDOW_MS).then(() => {
+        if (choice === registerModeChoice) registerMode.value = firstRegisterMode()
+    })
+}
+
+// The modal may be mounted already open (a direct /register): no watcher change announces it.
+chooseRegisterMode()
 
 const loginTitle = computed(() => {
     if (loginView.value === 'login') return t('auth.signIn')
@@ -66,7 +90,7 @@ function clearLoginState(): void {
 }
 
 function clearRegisterState(): void {
-    registerMode.value = firstRegisterMode()
+    chooseRegisterMode()
     registerEpoch.value += 1
 }
 
@@ -163,7 +187,20 @@ watch(
         :title="t('auth.createAccount')"
         @close="closeRegisterModal"
     >
-        <template v-if="registerMode === 'choice'">
+        <div
+            v-if="registerMode === 'loading'"
+            class="auth-loading"
+            role="status"
+            aria-busy="true"
+            data-testid="register-loading"
+        >
+            <span class="visually-hidden">{{ t('common.loading') }}</span>
+            <UiSkeleton shape="line" width="80%" />
+            <UiSkeleton shape="block" />
+            <UiSkeleton shape="block" />
+        </div>
+
+        <template v-else-if="registerMode === 'choice'">
             <p class="auth-description">
                 {{ t('auth.registerChoiceDescription') }}
             </p>

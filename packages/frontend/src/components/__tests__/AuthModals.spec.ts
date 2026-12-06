@@ -3,7 +3,7 @@ import { createI18n } from 'vue-i18n'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AuthModals from '../AuthModals.vue'
 import en from '../../locales/en'
-import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
+import { resetAuthMethods, setAuthMethodsForTest } from '@/composables/useAuthMethods'
 
 const {
     loginMock,
@@ -17,6 +17,7 @@ const {
     setUserMock,
     pushMock,
     eventBusEmitMock,
+    getAuthMethodsMock,
 } = vi.hoisted(() => ({
     loginMock: vi.fn(),
     forgotPasswordMock: vi.fn(),
@@ -29,11 +30,13 @@ const {
     setUserMock: vi.fn(),
     pushMock: vi.fn(),
     eventBusEmitMock: vi.fn(),
+    getAuthMethodsMock: vi.fn(),
 }))
 
 vi.mock('@/utils/api', () => ({
     authApi: {
         getOAuthProviders: vi.fn().mockResolvedValue({ data: null, error: null }),
+        getAuthMethods: getAuthMethodsMock,
         login: loginMock,
         // feat-245: the sign-in page asks for a second step a reload took out of memory.
         mfaState: vi.fn().mockResolvedValue({ data: { status: 'none' }, error: null }),
@@ -363,5 +366,97 @@ describe('AuthModals', () => {
             password: 'new-password',
             passwordConfirm: 'new-password',
         })
+    })
+})
+
+// feat-351 (Р1): a register modal opened before GET /auth/methods answers (a direct /register).
+describe('AuthModals while the phone capabilities load', () => {
+    const visibleModal = () => new DOMWrapper(document.body).get('.modal-overlay.show')
+    const deferred = () => {
+        let resolve: (value: unknown) => void = () => undefined
+        const promise = new Promise((r) => {
+            resolve = r
+        })
+        return { promise, resolve }
+    }
+    const answer = (phoneSms: boolean) => ({
+        data: { status: 'success', phonePasswordLogin: phoneSms, phoneSms },
+        error: null,
+    })
+
+    beforeEach(() => {
+        vi.useFakeTimers()
+        resetAuthMethods()
+    })
+
+    afterEach(() => {
+        resetAuthMethods()
+        vi.useRealTimers()
+    })
+
+    it('shows a loading state, then the choice when SMS is available', async () => {
+        const pending = deferred()
+        getAuthMethodsMock.mockReturnValueOnce(pending.promise)
+        createWrapper({ showLogin: false, showRegister: true })
+        await flushPromises()
+
+        expect(visibleModal().find('[data-testid="register-loading"]').exists()).toBe(true)
+        expect(visibleModal().find('input').exists()).toBe(false)
+
+        pending.resolve(answer(true))
+        await flushPromises()
+
+        expect(visibleModal().find('[data-testid="register-loading"]').exists()).toBe(false)
+        expect(visibleModal().text()).toContain(en.auth.continueWithPhone)
+    })
+
+    it('shows the email form when the answer does not come within the window', async () => {
+        getAuthMethodsMock.mockReturnValueOnce(deferred().promise)
+        createWrapper({ showLogin: false, showRegister: true })
+        await flushPromises()
+
+        await vi.advanceTimersByTimeAsync(1500)
+        await flushPromises()
+
+        expect(visibleModal().find('#register-email').exists()).toBe(true)
+    })
+
+    it('shows the email form after an error', async () => {
+        getAuthMethodsMock.mockResolvedValueOnce({ data: null, error: { message: 'boom' } })
+        createWrapper({ showLogin: false, showRegister: true })
+        await flushPromises()
+
+        expect(visibleModal().find('#register-email').exists()).toBe(true)
+    })
+
+    it('keeps an open email form when the answer comes late, and uses it on the next opening', async () => {
+        const pending = deferred()
+        getAuthMethodsMock.mockReturnValueOnce(pending.promise)
+        const wrapper = createWrapper({ showLogin: false, showRegister: true })
+        await flushPromises()
+        await vi.advanceTimersByTimeAsync(1500)
+        await flushPromises()
+
+        const modal = visibleModal()
+        await modal.get('#register-name').setValue('Jane')
+        await modal.get('#register-email').setValue('jane@example.com')
+        await modal.get('#register-password').setValue('secret123')
+        await modal.get('input[type="checkbox"]').setValue(true)
+
+        pending.resolve(answer(true))
+        await flushPromises()
+
+        expect((modal.get('#register-name').element as HTMLInputElement).value).toBe('Jane')
+        expect((modal.get('#register-email').element as HTMLInputElement).value).toBe(
+            'jane@example.com',
+        )
+        expect((modal.get('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
+        expect(modal.text()).not.toContain(en.auth.continueWithPhone)
+
+        await wrapper.setProps({ showRegister: false })
+        await wrapper.setProps({ showRegister: true })
+        await flushPromises()
+
+        expect(visibleModal().text()).toContain(en.auth.continueWithPhone)
     })
 })
