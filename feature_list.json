@@ -3507,6 +3507,26 @@
             "dependencies": [],
             "status": "done",
             "evidence": "PR #1126 (merge 852da9d3 into dev), registry #1125. Window scrolling with a sticky header; scroll-restore.ts behind scrollBehavior (order ownScroll, savedPosition, query-only same path+hash, fragment, top; waits <= 3000 ms cancelled by the first global beforeEach and user input incl. Tab; fragment target held up to 3000 ms after landing); main-scroll.ts removed (21 old tests mapped). Anchor offset: html scroll-padding-top + scroll-margin-top; findHashTarget decodes once; staff MFA -> /account?reason=...#security (mfa.md both locales). Account sections reserve their last height while loading (Back to /account within 10 px). Modals teleported to body, html locked by the useModalDialog stack. Print: header/banners hidden, ownScroll and admin print in full. Local evidence on 134206aa: make check exit 0 (backend 4140, frontend 1935, landing 103, api-playground 129; bundle graph 849 modules; /login 133.7 of 133.8 KB); test:e2e 431/431 before the last two fixes (mock 266, mock-webkit 72, mock-firefox 72, chromium/firefox/webkit/Mobile Safari 3 each, sentry 9, 0 skipped), now 449 tests; scroll specs after the fragment hold: mock + mock-webkit 156 passed, mock-firefox 78 passed, data-at-once landings 120/120 in Firefox; Firefox via the Playwright Linux image (local Playwright-Firefox does not start on macOS 27). e2e-visual 64/64 (8 full-page baselines updated, explained). docs:build + docs:verify pass. Findings: reload restores only in WebKit; window-scrollbar press untestable in headless Playwright (overlay scrollbars), unit-tested only; scroll anchoring present in all three Playwright engines. Physical iPhone check not done (docs keep the 'Not verified' warning). Out of scope, not changed: KnowledgeBaseArticleForm undefined CSS vars; admin user modal title twice; admin pages throw under lenient e2e fakes."
+        },
+        {
+            "id": "feat-351",
+            "name": "Auth: phone only with a working SMS provider, GET /auth/methods",
+            "description": "docs/plan/register-identifier-plan.md Р1, tasks A0–A12 in docs/plan/register-identifier-tasks.md. SMS provider registry without config imports (unknown AUTH_SMS_PROVIDER fails start); two capabilities: phonePasswordLogin (AUTH_PHONE_ENABLED) and phoneSms (plus an implemented provider) for registration, linking, SMS reset and the MFA recovery contact. Public GET /auth/methods without session/CSRF, explicit rate limit. Frontend useAuthMethods (fail closed, HTTP timeout, retries, a loading state of the register modal on a direct /register) replaces the build flag VITE_AUTH_PHONE_ENABLED (Dockerfile, Playwright, e2e-extra.yml, docs).",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-351-auth-methods",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
+        },
+        {
+            "id": "feat-352",
+            "name": "Frontend: one registration form, the branch follows the identifier; a static logo",
+            "description": "docs/plan/register-identifier-plan.md Р2, Р3, tasks B0–B10. The email/phone choice step goes away: one form (identifier, name, password, consent, OAuth); classifyIdentifier decides email or phone, numbers only in the international + format in registration, sign-in and reset. Phone: start, code, then confirm and complete in one step with a state machine for partial success (stored challenge bound to the number, 422/409/400 transitions, a session check through /main/init, epoch against late answers). Login.vue logo rendered at once, without the typewriter.",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-352-register-form",
+            "dependencies": ["feat-351"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
