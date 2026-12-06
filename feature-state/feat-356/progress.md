@@ -11,7 +11,7 @@ The `mock-webkit` specs (feat-350 `SCROLL_SPECS`) are flaky in every CI run; in 
   in ~1 ms but leaves `AdminHistoryOnlineView-*.js`, five CSS files and `service-worker.js`
   without a response (`-1`); the route component never loads, `main table td` never appears.
   The console shows `[SW] Registration failed: SecurityError: Script
-  http://localhost:4174/service-worker.js load failed` on the first page.
+http://localhost:4174/service-worker.js load failed` on the first page.
 - Other failures of the same shape across runs 47689772050, 47690908358, 47693108569: no
   `app-header`, `page.evaluate` timing out, no `#sessions`, no `mfa-totp-state`: a page that never
   renders, always after a second navigation.
@@ -31,3 +31,6 @@ Done; ready for review.
 - Linux Playwright image, WebKit, service worker blocked: page-scroll, app-header,
   account-layout, admin-tables, admin-staff-mfa, modal-scroll-lock, print `--repeat-each 5`:
   365 passed, 0 failed, 0 flaky.
+- `ci.yml` on the branch, run 47699999784: `e2e` 451 passed, no `mock-webkit` failure or retry;
+  1 flaky outside this project (`[webkit] mobile-layout.spec.ts` against the preview server);
+  `e2e-live` green; `quality` red only on Prettier in this file, fixed in the next commit.
