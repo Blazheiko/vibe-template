@@ -12,16 +12,16 @@ import {
     countMermaidBlocks,
     deriveMarkers,
     extractIncludes,
-    frontmatterText,
-    keyPagesOf,
     markdownToDist,
     missingTwins,
+    stripInlineMarkdown,
     normalizeText,
     resolveInternalUrl,
     srcsetUrls,
     uncoveredPaths,
     workflowPaths,
 } from './verify/lib.mjs'
+import { allPages, SECOND_LOCALES } from '../.vitepress/sidebar.ts'
 
 const BASE = '/vibe-template/'
 const MIN_ARTICLE_CHARS = 300
@@ -36,7 +36,6 @@ const SKIP_DIRS = new Set(['.vitepress', 'node_modules', 'public', 'scripts'])
  * step), 'warn', or 'off' for a site in one language. An app built on the template sets it here.
  */
 const TWINS = 'error'
-const SECOND_LOCALE = 'en'
 
 /** Home page (layout: home) checks (T2.3a), one per locale. */
 const HOMES = [
@@ -158,36 +157,42 @@ function checkSources() {
     }
 }
 
-/** Every page of the site: [{ file, markdown }], file relative to the docs root. */
-function sitePages() {
-    return walk(ROOT, (name) => name.endsWith('.md')).map((abs) => ({
-        file: path.relative(ROOT, abs).split(path.sep).join('/'),
-        markdown: readFileSync(abs, 'utf8'),
-    }))
-}
-
-// Every article page (all but the home pages) is built, starts with the h1 of its source and has
-// enough text; it is in a sidebar unless its frontmatter says `sidebar: false`.
+// Every article page (all but the home pages, `layout: home`) is built, starts with the h1 of its
+// source and has enough text, and is placed in a sidebar or opts out with `sidebar: false`. The
+// pages are read by the same parser the sidebar build uses (.vitepress/sidebar.ts).
 function checkKeyPages() {
-    const pages = sitePages()
-    for (const { page, h1 } of keyPagesOf(pages)) {
-        if (h1 === null) {
-            fail(page, 'no `# ` heading')
+    let pages
+    try {
+        pages = allPages(ROOT)
+    } catch (error) {
+        fail('sidebar', error instanceof Error ? error.message : String(error))
+        return
+    }
+    for (const page of pages) {
+        if (page.frontmatter.layout === 'home') continue
+        if (page.heading === null) {
+            fail(page.file, 'no `# ` heading')
             continue
         }
-        const article = articleOf(markdownToDist(page, BASE).html, page)
+        const h1 = stripInlineMarkdown(page.heading)
+        if (page.entries.length === 0 && !page.optOut) {
+            fail(
+                page.file,
+                'no `sidebar` entry in the frontmatter (group and order, or `sidebar: false`)',
+            )
+        }
+        const article = articleOf(markdownToDist(page.file, BASE).html, page.file)
         if (article === null) continue
         const firstH1 = article.querySelector('h1')
         if (firstH1 === null || normalizeText(firstH1.textContent) !== h1) {
-            fail(page, `expected h1 "${h1}"`)
+            fail(page.file, `expected h1 "${h1}"`)
         }
         const chars = textWithoutHeadings(article).length
         if (chars < MIN_ARTICLE_CHARS) {
-            fail(page, `article has ${chars} chars without headings, need ≥ ${MIN_ARTICLE_CHARS}`)
-        }
-        const markdown = pages.find((p) => p.file === page)?.markdown ?? ''
-        if (!/^sidebar:/m.test(frontmatterText(markdown))) {
-            fail(page, 'no `sidebar` in the frontmatter (group and order, or `sidebar: false`)')
+            fail(
+                page.file,
+                `article has ${chars} chars without headings, need ≥ ${MIN_ARTICLE_CHARS}`,
+            )
         }
     }
 }
@@ -212,15 +217,18 @@ function checkHomePage(HOME) {
     // Action hrefs are validated by checkUrls like every other link.
 }
 
-// i18n: every page of the root locale has a twin under en/ and vice versa (TWINS above).
+// i18n: every page of the root locale has a twin in each SECOND_LOCALES folder and vice versa
+// (TWINS above).
 function checkTranslations() {
     if (TWINS === 'off') return
-    for (const { page, message } of missingTwins(
-        sitePages().map((p) => p.file),
-        SECOND_LOCALE,
-    )) {
-        if (TWINS === 'error') fail(page, message)
-        else console.warn(`verify-dist: warning: ${page}: ${message}`)
+    const files = walk(ROOT, (name) => name.endsWith('.md')).map((abs) =>
+        path.relative(ROOT, abs).split(path.sep).join('/'),
+    )
+    for (const locale of SECOND_LOCALES) {
+        for (const { page, message } of missingTwins(files, locale, SECOND_LOCALES)) {
+            if (TWINS === 'error') fail(page, message)
+            else console.warn(`verify-dist: warning: ${page}: ${message}`)
+        }
     }
 }
 

@@ -11,16 +11,17 @@ commits. Never start a `not-started` feature on your own initiative.
 
 ## The registry
 
-`feature_list.json` lists the features that are planned or in progress; `dev` holds the merged
-state. Fields: `id` (`feat-XXX`), `name`, `description`, `owner`, `branch`, `dependencies`,
+`feature_list.json` lists only the features that are planned or in progress; `dev` holds the
+merged state. A finished feature leaves it (see Finishing). Fields: `id` (`feat-XXX`), `name`, `description`, `owner`, `branch`, `dependencies`,
 `status` (`not-started` | `in_progress` | `blocked` | `review` | `done` | `cancelled`),
 `evidence`.
 
-- Features finished before 2026-12-07 are indexed in `docs/history/features-archive.json` (full
-  rows at the git tag `history-2026-12`). They count as `done` for `dependencies`, and their ids
-  stay reserved: a new id is the next after the highest in both files and in open PRs.
-- A `cancelled` feature is not built; the reason is in `evidence`. It is never deleted, so its id
-  stays valid.
+- Finished features are indexed in `docs/history/features-archive.json`: id, name, status, PRs
+  and one line of evidence (rows finished before 2026-12-07 in full at the git tag
+  `history-2026-12`). They count as `done` for `dependencies`, and their ids stay reserved: a new
+  id is the next after the highest in both files and in open PRs.
+- A `cancelled` feature is not built; the reason is its `evidence`. It moves to the archive like a
+  finished one, so its id stays valid.
 - A plan in `docs/plan/` may register several features at once (`not-started`) through a PR to
   `dev`; the description points at the plan.
 
@@ -72,8 +73,11 @@ Recorded under **Evidence of Completion** in `progress.md` and repeated in the P
 ## Finishing
 
 1. Open the PR to `dev` (`gh pr create --base dev`) with the evidence in its description.
-2. The last commit of the branch sets the row to `done`, writes short `evidence` (the PR number,
-   one line of check results with counts) and deletes `feature-state/<feat-id>/`.
+2. The last commit of the branch moves the row out of `feature_list.json` into
+   `docs/history/features-archive.json` as `{ id, name, status: "done", prs, evidence }`
+   (`evidence`: the PR and one line of check results with counts) and deletes
+   `feature-state/<feat-id>/`. The full evidence stays in the PR and in the history of
+   `progress.md`.
 3. If someone reviews, they review before that commit; the row may say `review` meanwhile.
    Review comments are addressed on the branch, no new scope.
 4. Merge into `dev` with a merge commit. Nothing else: no status PR, no "Mark done" PR.

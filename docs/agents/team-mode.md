@@ -19,9 +19,9 @@ session reads it.
   means two owners of one feature: fix the ownership, not the conflict.
 - **Visible transitions:** `not-started` → `in_progress` (PR to `dev`, then create the branch and
   `progress.md`) → `review` (PR to `dev` when the evidence is in `progress.md`) → merge of the
-  implementation PR → a separate "Mark feat-XXX done" PR that sets `done`, writes short `evidence`
-  (PRs, merge commit on `dev`, one line of check results) and deletes only that feature's
-  `feature-state/<feat-id>/`. `blocked` is a PR too, with the blocker in `progress.md`.
+  implementation PR → a separate "Mark feat-XXX done" PR that moves the row into
+  `docs/history/features-archive.json` with short `evidence` (PRs, merge commit on `dev`, one line
+  of check results) and deletes only that feature's `feature-state/<feat-id>/`. `blocked` is a PR too, with the blocker in `progress.md`.
 - **State files may sit on `dev` briefly** between the implementation merge and the "Mark done"
   PR; reviewers read them on the branch before the merge.
 - **Dependencies are enforced:** do not start a feature whose `dependencies` are not `done`;

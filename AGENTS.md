@@ -7,10 +7,10 @@ A pnpm workspace template for business apps: `packages/backend` (uWebSockets.js,
 This repository works in **solo mode**: one feature per owner at a time, one PR per feature that carries its registry row, code and evidence. Read [`docs/agents/workflow.md`](docs/agents/workflow.md) before an implementation session; with several owners in parallel, use [`docs/agents/team-mode.md`](docs/agents/team-mode.md).
 
 - Analysis, review and questions only read: no feature, status, branch or commit. Never start a `not-started` feature on your own initiative.
-- Registry: `feature_list.json` (read `origin/dev` and open PRs); finished features before 2026-12-07 in `docs/history/features-archive.json`. Plans: `docs/plan/`.
+- Registry: `feature_list.json`, open features only (read `origin/dev` and open PRs); a finished feature's last commit moves its row to `docs/history/features-archive.json`. Plans: `docs/plan/`.
 - Never discard, stash or overwrite changes you did not make; use a `git worktree` when the tree is dirty.
 - Run `./init.sh` before changing code; do not build on a red baseline.
-- State files: `feature-state/<feat-id>/progress.md` on the feature branch, removed in its last commit.
+- State files: `feature-state/<feat-id>/progress.md` on the feature branch, removed in its last commit (together with the archive move).
 - Done = `make check` clean, plus by scope `pnpm --filter frontend test:e2e` (UI), `make test-e2e-landing`, `make test-pg` / `make test-redis` (with executed and skipped counts: the suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`), `pnpm docs:build && pnpm docs:verify`; the golden path checked by hand. Evidence goes in `progress.md` and the PR description.
 
 ## Branches and CI

@@ -46,9 +46,9 @@ sidebar:
 | `status`       | `not-started`, `in_progress`, `blocked`, `review`, `done`, `cancelled` |
 | `evidence`     | PR і один рядок результатів перевірок, що підтверджують завершення     |
 
-Рядок фічі редагує тільки її owner. План у `docs/plan/` може зареєструвати кілька фіч одразу (`not-started`) через PR у `dev`. Фіча, яку не будуватимуть, отримує `cancelled` з причиною в `evidence` і не видаляється.
+Рядок фічі редагує тільки її owner. План у `docs/plan/` може зареєструвати кілька фіч одразу (`not-started`) через PR у `dev`. Фіча, яку не будуватимуть, отримує `cancelled` з причиною в `evidence` і йде в архів, а не видаляється.
 
-Фічі, завершені до 2026-12-07, у живому реєстрі не лежать: їх перелічує [`docs/history/features-archive.json`](https://github.com/Blazheiko/vibe-template/blob/main/docs/history/features-archive.json) (id, назва, статус, PR), а повні рядки — у [`feature_list.json` на тезі `history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json). Для `dependencies` вони вважаються `done`, а їхні id зарезервовані: новий id — наступний після найбільшого в обох файлах і у відкритих PR.
+Реєстр містить лише відкриті фічі. Завершена або скасована фіча виходить з нього в останньому коміті свого PR: рядок переїжджає в [`docs/history/features-archive.json`](https://github.com/Blazheiko/vibe-template/blob/main/docs/history/features-archive.json) як id, назва, статус, PR і один рядок evidence; повні докази лишаються в PR. Архів також перелічує фічі, завершені до 2026-12-07, повні рядки яких — у [`feature_list.json` на тезі `history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json). Для `dependencies` архівні фічі вважаються `done`, а їхні id зарезервовані: новий id — наступний після найбільшого в обох файлах і у відкритих PR.
 
 ## Статуси
 
@@ -80,7 +80,7 @@ stateDiagram-v2
 - для PG і Redis — локальний вивід тестів із кількістю виконаних і пропущених (CI на PR у `dev` не запускається): набори пропускаються без `PG_TEST_URL` / `REDIS_TEST_URL`, тож запущений сервіс чи зелений `pnpm test` нічого не доводять;
 - описано ручну перевірку golden path.
 
-**Закриття фічі (solo mode).** Останній коміт гілки ставить рядку `done`, записує стислі `evidence` (PR, один рядок результатів перевірок) і видаляє `feature-state/<feat-id>/`; потім PR зливається в `dev` merge-комітом. Якщо PR хтось рев'юїть, то до цього коміту. У team mode те саме робить окремий PR «Mark feat-XXX done» після merge.
+**Закриття фічі (solo mode).** Останній коміт гілки переносить рядок із `feature_list.json` в архів зі `status: "done"` і стислими `evidence` (PR, один рядок результатів перевірок) і видаляє `feature-state/<feat-id>/`; потім PR зливається в `dev` merge-комітом. Якщо PR хтось рев'юїть, то до цього коміту. У team mode те саме робить окремий PR «Mark feat-XXX done» після merge.
 
 Команди описано в розділі [Скрипти](/reference/scripts), тести — у розділі [Тестування](/backend/testing).
 

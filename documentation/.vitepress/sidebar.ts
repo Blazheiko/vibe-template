@@ -32,10 +32,24 @@ export interface SidebarEntry {
 export interface SidebarPage {
     /** Path relative to the docs root, e.g. `en/backend/architecture.md`. */
     file: string
+    /** '' for the root locale, else one of SECOND_LOCALES. */
+    locale: string
     link: string
+    /** The first `# ` heading as written (inline Markdown kept). */
+    heading: string | null
+    /** The heading without inline Markdown: the default sidebar label. */
     title: string
+    frontmatter: Record<string, unknown>
     entries: SidebarEntry[]
+    /** `sidebar: false`: the page deliberately has no sidebar entry. */
+    optOut: boolean
 }
+
+/**
+ * The locales besides the root one, as directory prefixes. A page under `<locale>/` belongs to it;
+ * every other page is in the root locale (a two-letter folder like `ui/` included).
+ */
+export const SECOND_LOCALES = ['en']
 
 const SKIP_DIRS = new Set(['.vitepress', 'node_modules', 'public', 'scripts'])
 
@@ -58,18 +72,30 @@ export function frontmatterOf(markdown: string): Record<string, unknown> {
     return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {}
 }
 
+/** The first `# ` heading of the page body (after the frontmatter), as written; null without one. */
+export function headingOf(markdown: string): string | null {
+    const body = markdown.replace(/^---\n[\s\S]*?\n---\n/, '')
+    return /^# (.+)$/m.exec(body)?.[1]?.trim() ?? null
+}
+
 /** The text of the first `# ` heading, without inline Markdown. */
 export function titleOf(markdown: string): string {
-    const heading = /^# (.+)$/m.exec(markdown)?.[1] ?? ''
-    return heading
+    return (headingOf(markdown) ?? '')
         .replace(/`([^`]*)`/g, '$1')
         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
         .trim()
 }
 
-function entriesOf(file: string, value: unknown): SidebarEntry[] {
+/**
+ * The sidebar entries a page declares. Absent or `false`: none (`false` is an explicit opt-out);
+ * an entry or a non-empty list of entries otherwise. An empty list or a malformed entry throws.
+ */
+export function entriesOf(file: string, value: unknown): SidebarEntry[] {
     if (value === undefined || value === false) return []
-    const list = Array.isArray(value) ? value : [value]
+    if (Array.isArray(value) && value.length === 0) {
+        throw new Error(`${file}: \`sidebar: []\` places the page nowhere; use \`sidebar: false\``)
+    }
+    const list: unknown[] = Array.isArray(value) ? value : [value]
     return list.map((raw: unknown) => {
         const entry = raw as Partial<SidebarEntry> | null
         if (
@@ -88,22 +114,37 @@ function entriesOf(file: string, value: unknown): SidebarEntry[] {
     })
 }
 
+/** The locale of a page path: '' (root) or the SECOND_LOCALES prefix it is under. */
+export function localeOf(file: string): string {
+    return SECOND_LOCALES.find((locale) => file.startsWith(`${locale}/`)) ?? ''
+}
+
+/** One page, read and parsed once: what the sidebar build and docs:verify both use. */
+export function pageOf(file: string, markdown: string): SidebarPage {
+    const frontmatter = frontmatterOf(markdown)
+    const route = file.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+    return {
+        file,
+        locale: localeOf(file),
+        link: `/${route}`,
+        heading: headingOf(markdown),
+        title: titleOf(markdown),
+        frontmatter,
+        entries: entriesOf(file, frontmatter['sidebar']),
+        optOut: frontmatter['sidebar'] === false,
+    }
+}
+
+/** Every page of the site, sorted by path. */
+export function allPages(docsRoot: string): SidebarPage[] {
+    return markdownFiles(docsRoot, docsRoot)
+        .sort()
+        .map((file) => pageOf(file, readFileSync(path.join(docsRoot, file), 'utf8')))
+}
+
 /** Every page of one locale (`''` for the root locale, `'en'`), with its sidebar entries. */
 export function sidebarPages(docsRoot: string, locale: string): SidebarPage[] {
-    const prefix = locale === '' ? '' : `${locale}/`
-    return markdownFiles(docsRoot, docsRoot)
-        .filter((file) => (locale === '' ? !/^[a-z]{2}\//.test(file) : file.startsWith(prefix)))
-        .sort()
-        .map((file) => {
-            const markdown = readFileSync(path.join(docsRoot, file), 'utf8')
-            const route = file.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
-            return {
-                file,
-                link: `/${route}`,
-                title: titleOf(markdown),
-                entries: entriesOf(file, frontmatterOf(markdown)['sidebar']),
-            }
-        })
+    return allPages(docsRoot).filter((page) => page.locale === locale)
 }
 
 /** The sidebar of one locale from its pages and the group list (the groups keep their order). */

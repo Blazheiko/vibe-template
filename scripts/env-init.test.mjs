@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -67,6 +67,24 @@ test('creates .env once, private, and never touches an existing one', () => {
         writeFileSync(env, 'APP_KEY=mine\n')
         assert.deepEqual(initEnv(env, example), { created: false })
         assert.equal(readFileSync(env, 'utf8'), 'APP_KEY=mine\n')
+    } finally {
+        rmSync(dir, { recursive: true, force: true })
+    }
+})
+
+test('a .env created by another run after the start is never replaced', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'env-init-race-'))
+    try {
+        const env = join(dir, '.env')
+        const example = join(dir, '.env.example')
+        writeFileSync(example, 'APP_KEY=\n')
+        // The other run wins the race: it writes .env while this one generates its values.
+        const racing = (n) => {
+            if (!existsSync(env)) writeFileSync(env, 'APP_KEY=theirs\n')
+            return Buffer.alloc(n, 7)
+        }
+        assert.deepEqual(initEnv(env, example, racing), { created: false })
+        assert.equal(readFileSync(env, 'utf8'), 'APP_KEY=theirs\n')
     } finally {
         rmSync(dir, { recursive: true, force: true })
     }

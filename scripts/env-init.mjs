@@ -5,7 +5,7 @@
 //
 // Usage: node scripts/env-init.mjs [envFile]
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 export const DEMO_ADMIN_EMAIL = 'admin@example.com'
@@ -40,11 +40,19 @@ export function fillEnv(template, values) {
         .join('\n')
 }
 
-/** Creates `envFile` from `exampleFile`; returns what happened and the filled values. */
+/**
+ * Creates `envFile` from `exampleFile`; returns what happened and the filled values. The file is
+ * created exclusively (`wx`): a .env that appears meanwhile, from another run, is never replaced.
+ */
 export function initEnv(envFile, exampleFile, random = randomBytes) {
-    if (existsSync(envFile)) return { created: false }
     const values = secretsFor(random)
-    writeFileSync(envFile, fillEnv(readFileSync(exampleFile, 'utf8'), values), { mode: 0o600 })
+    const content = fillEnv(readFileSync(exampleFile, 'utf8'), values)
+    try {
+        writeFileSync(envFile, content, { mode: 0o600, flag: 'wx' })
+    } catch (error) {
+        if (error?.code === 'EEXIST') return { created: false }
+        throw error
+    }
     return { created: true, values }
 }
 

@@ -1,5 +1,5 @@
 {
-    "note": "Index of the features finished before the template cleanup (feat-357). Full rows (description, evidence) are in feature_list.json at the git tag history-2026-12. Their ids stay reserved: a new feature takes the next id after the highest one here and in feature_list.json.",
+    "note": "Index of finished (done or cancelled) features: id, name, status, PRs and, from feat-357 on, one line of evidence; the full details are in the PRs. Entries up to feat-356 come from the template cleanup (feat-357): their full rows are in feature_list.json at the git tag history-2026-12. Ids stay reserved: a new feature takes the next id after the highest one here, in feature_list.json and in open PRs.",
     "tag": "history-2026-12",
     "features": [
         {
@@ -2125,6 +2125,48 @@
             "name": "e2e: block the service worker in the mock-webkit project",
             "status": "done",
             "prs": [1148, 1147]
+        },
+        {
+            "id": "feat-357",
+            "name": "Template history out of the tree",
+            "status": "done",
+            "prs": [1151, 1150, 1152],
+            "evidence": "PR #1151 (merge f7e62da9 into dev), registry #1150, #1152; tag history-2026-12 (on 3da3819e) keeps the full registry and the removed docs. feature_list.json 604 KB -> 4 KB, docs/ 5.5 MB -> 0.3 MB. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); pnpm docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-358",
+            "name": "Drop feature and plan markers from source comments",
+            "status": "done",
+            "prs": [1155, 1154, 1156],
+            "evidence": "PR #1155 (merge 91a693c9 into dev), registry #1154, #1156. Non-test source: 5 feat-NNN left (2 applied migrations, 2 strings used by e2e/benchmark, 1 lint message), from ~1700; 732 left in tests/e2e/configs, from 3491. Guard (comments stripped vs HEAD): only route descriptions, 3 lint messages and 4 READMEs changed outside comments. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-359",
+            "name": "Short AGENTS.md and solo mode",
+            "status": "done",
+            "prs": [1160, 1159],
+            "evidence": "PR #1160 (solo mode: this PR carries the done row), registry #1159. AGENTS.md 130 -> 54 lines; workflow in docs/agents/workflow.md, team mode in docs/agents/team-mode.md. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-360",
+            "name": "Fast check, first run and a minimal .env",
+            "status": "done",
+            "prs": [1161],
+            "evidence": "PR #1161. .env.example 201 -> 28 variables (rest unchanged in .env.optional.example, config compared field by field). make first-run on a clean worktree: exit 0, /api/ready ok. check-fast 62 s vs make check 204 s for a backend change. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 151); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-361",
+            "name": "Docs sidebar and key pages from the file tree",
+            "status": "done",
+            "prs": [1162],
+            "evidence": "PR #1162. Sidebars built from page frontmatter (byte-identical to the old ones); KEY_PAGES/EN_KEY_PAGES derived from the files; TWINS setting (error). make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 29, scripts 151); docs:build && docs:verify passed; negative runs fail as expected."
+        },
+        {
+            "id": "feat-362",
+            "name": "CI setup action and script hygiene",
+            "status": "done",
+            "prs": [1163],
+            "evidence": "PR #1163. .github/actions/setup in 8 jobs of 6 workflows; apt scripts in .github/scripts; //pnpm.overrides notes. All six workflows run by hand on the branch: success (CI 47828382005, Docs 47828388210, PG 47828393807, Redis 47828398946, E2E extra 47828404779, Audit 47828410448). make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 29, scripts 151)."
         }
     ]
 }
