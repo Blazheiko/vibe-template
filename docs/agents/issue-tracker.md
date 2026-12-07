@@ -10,11 +10,11 @@ under [the feature workflow](./workflow.md) (solo mode) or [team mode](./team-mo
 - **Merged state is on `dev`** (`git fetch && git show origin/dev:feature_list.json`). In solo
   mode a feature in progress has its row on its branch and open PR until the merge: check
   `gh pr list --base dev` too.
-- **Archive**: features finished before 2026-12-07 are indexed in
-  `docs/history/features-archive.json` (id, name, status, PRs); their full rows are in
-  `feature_list.json` at the git tag `history-2026-12`
-  (`git show history-2026-12:feature_list.json`). They count as `done`, and their ids stay
-  reserved: the next free number is after the highest id in both files and in open PRs.
+- **Archive**: finished and cancelled features are moved out of the registry into
+  `docs/history/features-archive.json` (id, name, status, PRs, one line of evidence). Rows
+  finished before 2026-12-07 are in full in `feature_list.json` at the git tag `history-2026-12`
+  (`git show history-2026-12:feature_list.json`). Archived features count as `done`, and their ids
+  stay reserved: the next free number is after the highest id in both files and in open PRs.
 - **Spec / plan** = `docs/plan/<topic>-plan.md` (Ukrainian), optionally `<topic>-tasks.md`. The
   registry entry's `description` points at the plan.
 - **Per-feature working state** lives on the feature branch in
@@ -34,9 +34,10 @@ under [the feature workflow](./workflow.md) (solo mode) or [team mode](./team-mo
   plan in `description`.
 - **Comment / discussion**: on the PR that implements the feature (`gh pr comment`).
 - **Status change**: solo — a commit on the feature branch; team — a separate PR to `dev`.
-- **Close**: solo — the last commit sets `done` with short `evidence` and deletes
-  `feature-state/<feat-id>/`, then the PR is merged; team — the "Mark feat-XXX done" PR. A feature
-  that will not be built is `cancelled` with the reason in `evidence`, never deleted.
+- **Close**: solo — the last commit moves the row to the archive with short `evidence` and
+  deletes `feature-state/<feat-id>/`, then the PR is merged; team — the "Mark feat-XXX done" PR
+  does the same. A feature that will not be built is `cancelled` with the reason as its
+  `evidence` and archived the same way, never deleted.
 
 ## When a skill says "publish to the issue tracker"
 

@@ -138,35 +138,15 @@ export function workflowPaths(workflow) {
     return { pr, push }
 }
 
-/** The frontmatter block of a page as text, or '' (no YAML parsing here). */
-export function frontmatterText(markdown) {
-    return /^---\n([\s\S]*?)\n---\n/.exec(markdown)?.[1] ?? ''
-}
-
 /**
- * The article pages and their expected h1, from the pages themselves: every page but a home
- * page (`layout: home`), with the text of its first `# ` heading.
- * `pages`: [{ file, markdown }]
- */
-export function keyPagesOf(pages) {
-    return pages
-        .filter(({ markdown }) => !/^layout:\s*home\s*$/m.test(frontmatterText(markdown)))
-        .map(({ file, markdown }) => {
-            const body = markdown.slice(
-                frontmatterText(markdown) === '' ? 0 : markdown.indexOf('\n---\n', 3) + 5,
-            )
-            const heading = /^# (.+)$/m.exec(body)?.[1]
-            return { page: file, h1: heading === undefined ? null : stripInlineMarkdown(heading) }
-        })
-}
-
-/**
- * Pages of one locale with no twin in the other (`en/<path>.md` ↔ `<path>.md`).
+ * Pages without a twin between the root locale and `secondLocale` (`en/<path>.md` ↔ `<path>.md`).
+ * `locales` lists every second locale, so pages of the others are not taken for root pages.
  * Returns [{ page, message }].
  */
-export function missingTwins(files, secondLocale = 'en') {
+export function missingTwins(files, secondLocale = 'en', locales = [secondLocale]) {
     const prefix = `${secondLocale}/`
-    const root = new Set(files.filter((f) => !f.startsWith(prefix)))
+    const isRoot = (f) => !locales.some((l) => f.startsWith(`${l}/`))
+    const root = new Set(files.filter(isRoot))
     const second = new Set(
         files.filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length)),
     )

@@ -46,9 +46,9 @@ The file lists the features that are planned or in progress; `dev` holds the mer
 | `status`       | `not-started`, `in_progress`, `blocked`, `review`, `done`, `cancelled` |
 | `evidence`     | The PR and one line of check results that confirm completion           |
 
-A feature's row is edited only by its owner. A plan in `docs/plan/` may register several features at once (`not-started`) via a PR to `dev`. A feature that will not be built gets `cancelled` with the reason in `evidence` and is not deleted.
+A feature's row is edited only by its owner. A plan in `docs/plan/` may register several features at once (`not-started`) via a PR to `dev`. A feature that will not be built gets `cancelled` with the reason as its `evidence` and goes to the archive, never deleted.
 
-Features finished before 2026-12-07 are not in the live registry: [`docs/history/features-archive.json`](https://github.com/Blazheiko/vibe-template/blob/main/docs/history/features-archive.json) indexes them (id, name, status, PRs), and their full rows are in [`feature_list.json` at the tag `history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json). They count as `done` for `dependencies`, and their ids stay reserved: a new id is the next after the highest in both files and in open PRs.
+The registry holds only open features. A finished or cancelled one leaves it in the last commit of its PR: the row moves to [`docs/history/features-archive.json`](https://github.com/Blazheiko/vibe-template/blob/main/docs/history/features-archive.json) as id, name, status, PRs and one line of evidence; the full evidence stays in the PR. The archive also indexes the features finished before 2026-12-07, whose full rows are in [`feature_list.json` at the tag `history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json). Archived features count as `done` for `dependencies`, and their ids stay reserved: a new id is the next after the highest in both files and in open PRs.
 
 ## Statuses
 
@@ -80,7 +80,7 @@ A feature is complete when `feature-state/<feat-id>/progress.md` records, under 
 - for PG and Redis, the local test output with the executed and skipped counts (CI does not run on PRs to `dev`): the suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`, so a running service or a green `pnpm test` proves nothing;
 - the manual verification of the golden path is described.
 
-**Closing the feature (solo mode).** The last commit of the branch sets the row to `done`, writes short `evidence` (the PR, one line of check results) and deletes `feature-state/<feat-id>/`; then the PR is merged into `dev` with a merge commit. If someone reviews the PR, they do it before that commit. In team mode a separate "Mark feat-XXX done" PR does the same after the merge.
+**Closing the feature (solo mode).** The last commit of the branch moves the row from `feature_list.json` to the archive with `status: "done"` and short `evidence` (the PR, one line of check results) and deletes `feature-state/<feat-id>/`; then the PR is merged into `dev` with a merge commit. If someone reviews the PR, they do it before that commit. In team mode a separate "Mark feat-XXX done" PR does the same after the merge.
 
 Commands are described in the [Scripts](/en/reference/scripts) section, tests in the [Testing](/en/backend/testing) section.
 
