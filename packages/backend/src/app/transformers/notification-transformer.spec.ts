@@ -49,4 +49,16 @@ describe('notificationTransformer', () => {
             readAt: '2026-11-21T08:00:00.000Z',
         })
     })
+
+    // The transformer names each field of the answer: a column added to the table reaches no
+    // client until it is added here on purpose (the response check is the last line, not the first).
+    it('leaves out a column the transformer does not name', () => {
+        const row = { ...rowOf('security.new_sign_in'), internalNote: 'not for the client' }
+        const item = notificationTransformer.serialize(row)
+
+        expect(Object.keys(item).sort()).toEqual(
+            ['category', 'createdAt', 'id', 'kind', 'link', 'params', 'readAt'].sort(),
+        )
+        expect(JSON.stringify(item)).not.toContain('not for the client')
+    })
 })

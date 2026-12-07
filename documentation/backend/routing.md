@@ -93,7 +93,39 @@ defineRoute({
 Хелпер, що будує маршрут зі схем без контракту, називається `defineRawRoute` і лежить у [`src/app/routing/define-raw-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/define-raw-route.ts). Він приймає `url`, `method`, `validator`, `queryValidator` і `ResponseSchema` напряму і потрібен лише тестам HTTP-машинерії (методи з тілом, ліміти, валідація, кеш у `src/vendor/start/*.spec.ts`), які будують власні маршрути.
 
 - Правило ESLint `no-restricted-imports` у кореневому [`eslint.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/eslint.config.ts) забороняє імпорт `#app/routing/define-raw-route.js` у `packages/backend/src` поза `*.spec.ts`/`*.test.ts`.
-- Тест [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts) проходить усю таблицю `http-routes.ts` і падає, якщо маршрут не має контракту, запису в реєстрі, схеми відповіді або, для `post`/`put`/`patch`, схеми тіла; а також якщо в реєстрі є запис без маршруту.
+- Тест [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts) проходить усю таблицю `http-routes.ts` і падає, якщо маршрут не має контракту, схеми відповіді або, для `post`/`put`/`patch`, схеми тіла; якщо контракт `shared/contracts` не має рівно одного маршруту; якщо маршрут зі схемами поруч має ще й запис у реєстрі; а також якщо в реєстрі є запис без маршруту.
+
+### Схеми біля маршруту й захищена група (пілот)
+
+::: warning План
+Поки що так оголошено лише групу `notifications` (пілот Ф2 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Решта маршрутів і туторіал [Як додати фічу](/backend/adding-a-feature) поки що використовують реєстр.
+:::
+
+[`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) оголошує маршрут контракту зі схемами в тому самому виклику, без запису в реєстрі:
+
+```ts
+// packages/backend/src/app/routes/notification-routes.ts
+export const notificationRoutes = authenticatedGroup({
+    group: [
+        defineAuthenticatedRoute({
+            contract: notificationContracts.readAll,
+            schemas: {
+                body: ReadAllNotificationsInputSchema,
+                response: ReadAllNotificationsResponseSchema,
+            },
+            handler: NotificationController.readAll,
+        }),
+    ],
+    middlewares: ['session_web', 'csrf_guard'],
+    prefix: 'notifications',
+})
+```
+
+- `schemas` звіряються з типами контракту так само, як запис реєстру: розбіжність — помилка `pnpm typecheck`.
+- Хендлер повертає `AppResult` значення без `status`. Помилку маршрут перетворює на канонічну відповідь (`mapControllerError`), значення — на тіло з `status: 'success'`. Контролер оголошує результат як `AppResult<SuccessValue<SomeResponse>>`.
+- `defineAuthenticatedRoute` передає хендлеру другим аргументом `userId: UserId`. Такий маршрут розміщується лише в `authenticatedGroup`: група додає `auth_guard` після своїх middleware (`session_web` і `csrf_guard` лишаються явними), а обгортка хендлера сама відповідає 401 без користувача, навіть коли `auth_guard` прибрано з ланцюжка. Поза `authenticatedGroup` такий маршрут не компілюється.
+- `defineRoute` з того самого модуля — те саме для маршруту без автентифікації.
+- Хендлери — стрілкові функції контролера, без `.bind`.
 
 ## Усі поля маршруту
 

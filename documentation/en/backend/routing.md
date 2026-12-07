@@ -93,7 +93,39 @@ defineRoute({
 The helper that builds a route from schemas without a contract is called `defineRawRoute` and lives in [`src/app/routing/define-raw-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/define-raw-route.ts). It takes `url`, `method`, `validator`, `queryValidator` and `ResponseSchema` directly and is needed only by the tests of the HTTP machinery (body methods, limits, validation, cache in `src/vendor/start/*.spec.ts`), which build routes of their own.
 
 - The `no-restricted-imports` ESLint rule in the root [`eslint.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/eslint.config.ts) forbids importing `#app/routing/define-raw-route.js` in `packages/backend/src` outside `*.spec.ts`/`*.test.ts`.
-- The test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts) walks the whole `http-routes.ts` table and fails if a route has no contract, no registry entry, no response schema or, for `post`/`put`/`patch`, no body schema; and also if the registry has an entry without a route.
+- The test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts) walks the whole `http-routes.ts` table and fails if a route has no contract, no response schema or, for `post`/`put`/`patch`, no body schema; if a contract of `shared/contracts` does not have exactly one route; if a route with its schemas next to it also has a registry entry; and also if the registry has an entry without a route.
+
+### Schemas next to the route and the authenticated group (pilot)
+
+::: warning Plan
+Only the `notifications` group is declared this way so far (the Ф2 pilot of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
+:::
+
+[`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) declares a contract route with its schemas in the same call, without a registry entry:
+
+```ts
+// packages/backend/src/app/routes/notification-routes.ts
+export const notificationRoutes = authenticatedGroup({
+    group: [
+        defineAuthenticatedRoute({
+            contract: notificationContracts.readAll,
+            schemas: {
+                body: ReadAllNotificationsInputSchema,
+                response: ReadAllNotificationsResponseSchema,
+            },
+            handler: NotificationController.readAll,
+        }),
+    ],
+    middlewares: ['session_web', 'csrf_guard'],
+    prefix: 'notifications',
+})
+```
+
+- `schemas` are checked against the contract's types the same way as a registry entry: a mismatch is a `pnpm typecheck` error.
+- The handler returns an `AppResult` of the value without `status`. The route turns an error into the canonical answer (`mapControllerError`) and a value into the body with `status: 'success'`. A controller declares its result as `AppResult<SuccessValue<SomeResponse>>`.
+- `defineAuthenticatedRoute` passes `userId: UserId` to the handler as its second argument. Such a route is placed only in an `authenticatedGroup`: the group adds `auth_guard` after its own middlewares (`session_web` and `csrf_guard` stay explicit), and the handler wrapper itself answers 401 without a user, even with `auth_guard` removed from the chain. Outside `authenticatedGroup` such a route does not compile.
+- `defineRoute` from the same module does the same for a route without authentication.
+- Handlers are arrow functions of the controller, without `.bind`.
 
 ## All route fields
 

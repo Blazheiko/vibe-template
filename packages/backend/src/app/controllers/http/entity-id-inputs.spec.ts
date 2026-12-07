@@ -9,9 +9,10 @@ import {
     SupportChatHistoryQuerySchema,
     UnlinkSignInMethodInputSchema,
 } from 'shared/schemas'
-import { notFound } from '#app/services/shared/errors.js'
+import { notFound, type AppResult } from '#app/services/shared/errors.js'
+import { respond } from '#app/controllers/shared/controller-error.js'
 import type * as AuditEventsQuery from '#app/services/admin/audit-events-query-service.js'
-import type { UserId } from '#app/domain/ids.js'
+import { parseUserId, type UserId } from '#app/domain/ids.js'
 
 // feat-262 (plan, contract table): every input that carries a row id, with '0', '007' and 2^63.
 // Each controller is called with its services mocked, so the test sees what reaches the service
@@ -148,6 +149,15 @@ const call = async (handler: (context: never) => Promise<unknown>, input: Input)
     await handler(context as never)
     return context.responseData.status
 }
+
+/** User 7 of `contextOf`, as an authenticated group hands it to its handlers. */
+const USER_7 = parseUserId('7')!
+
+/** A handler of an authenticated group answers an AppResult; its route maps an error the same way. */
+const notification =
+    (handler: (context: never) => Promise<AppResult<unknown>>) =>
+    async (context: never): Promise<unknown> =>
+        respond(context, await handler(context))
 
 const accepts = (schema: (value: unknown) => unknown, value: unknown) =>
     !(schema(value) instanceof type.errors)
@@ -306,7 +316,12 @@ describe('feat-262 contract table: controller inputs', () => {
         {
             name: 'notification :id',
             run: (raw: string) =>
-                call((c) => NotificationController.markRead(c), { params: { id: raw } }),
+                call(
+                    notification((c) => NotificationController.markRead(c, USER_7)),
+                    {
+                        params: { id: raw },
+                    },
+                ),
             got: () => firstArg(mocks.markRead, (a) => a[1]),
         },
     ])('$name: id constructor', ({ run, got }) => {
@@ -343,9 +358,12 @@ describe('feat-262 contract table: controller inputs', () => {
     it.each(['0', TOO_BIG])('notifications ?before=%j is also 400 invalid_cursor', async (raw) => {
         arrangeServices()
         expect(
-            await call((c) => NotificationController.list(c), {
-                query: { before: raw, limit: 20 },
-            }),
+            await call(
+                notification((c) => NotificationController.list(c, USER_7)),
+                {
+                    query: { before: raw, limit: 20 },
+                },
+            ),
         ).toBe(400)
         expect(mocks.listNotifications).not.toHaveBeenCalled()
     })
@@ -353,7 +371,12 @@ describe('feat-262 contract table: controller inputs', () => {
     it('notifications upTo of 2^63 is also 400 invalid_up_to', async () => {
         arrangeServices()
         expect(
-            await call((c) => NotificationController.readAll(c), { payload: { upTo: TOO_BIG } }),
+            await call(
+                notification((c) => NotificationController.readAll(c, USER_7)),
+                {
+                    payload: { upTo: TOO_BIG },
+                },
+            ),
         ).toBe(400)
         expect(mocks.readAll).not.toHaveBeenCalled()
     })
