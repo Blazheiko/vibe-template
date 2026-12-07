@@ -42,8 +42,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-359-solo-mode",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1160 (solo mode: this PR carries the done row), registry #1159. AGENTS.md 130 -> 54 lines; workflow in docs/agents/workflow.md, team mode in docs/agents/team-mode.md. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); docs:build && docs:verify passed."
         },
         {
             "id": "feat-360",
