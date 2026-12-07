@@ -31,8 +31,13 @@ vi.mock('shared/notifications', async (importOriginal) => {
             state.failure === 'checks' ? '//evil.example' : actual.buildNotificationLink(...args),
     }
 })
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/features/notifications/notification-repository.js', () => ({
     notificationRepository: { insert },
+}))
+vi.mock('#app/features/notifications/notification-preference-repository.js', () => ({
+    notificationPreferenceRepository: { findByUserId: vi.fn(() => Promise.resolve([])) },
+}))
+vi.mock('#app/repositories/index.js', () => ({
     userRepository: { findById: findUser },
     userPreferencesRepository: { findByUserId: vi.fn(() => Promise.resolve(null)) },
     oauthAccountRepository: { findByUserId: vi.fn(() => Promise.resolve([])) },
@@ -56,7 +61,8 @@ vi.mock('#logger', () => ({ default: log }))
 const { notifyNewSignIn } = await import('#app/services/auth/new-sign-in-notice.js')
 const { notifySignInMethodAdded } = await import('#app/services/auth/sign-in-method-notice.js')
 const { announcePasswordReset } = await import('#app/services/auth/password-reset-notice.js')
-const { userNotificationService } = await import('./user-notification-service.js')
+const { userNotificationService } =
+    await import('#app/features/notifications/user-notification-service.js')
 
 const settle = async (): Promise<void> => {
     for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve))

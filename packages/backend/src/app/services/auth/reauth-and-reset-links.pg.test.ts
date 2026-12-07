@@ -47,7 +47,7 @@ vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: () => Promise.resolve({ deleted: 0, complete: true }),
 }))
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn() },
 }))
 vi.mock('#app/services/auth/email-verification-service.js', async () => {

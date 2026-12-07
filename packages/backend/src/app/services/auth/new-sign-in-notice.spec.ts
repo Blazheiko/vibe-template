@@ -18,7 +18,7 @@ const consume = vi.hoisted(() => vi.fn())
 const listSessions = vi.hoisted(() => vi.fn())
 const log = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }))
 
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security },
 }))
 vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: { send } }))

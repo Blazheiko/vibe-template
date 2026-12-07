@@ -181,7 +181,7 @@ export const pushSubscriptionSchemas = contractSchemas(pushSubscriptionContracts
 (6 маршрутів: query, тіло, параметр шляху).
 
 ```ts
-// packages/backend/src/app/routes/http/notifications.ts
+// packages/backend/src/app/features/notifications/routes.ts (feat-368; у пілоті — app/routes/http/)
 export const notificationRoutes = authenticatedGroup({
     group: [
         defineAuthenticatedRoute({
@@ -224,18 +224,18 @@ export const notificationRoutes = authenticatedGroup({
   (`hasLocalSchemas`), а не порівняння об'єктів схем: маршрут, що імпортує ті самі схеми, які
   ще лежать у записі реєстру, теж названо. Немає запису без маршруту й двох маршрутів з одним
   методом і шляхом.
-- **Розміщення:** група маршрутів — окремий файл у `app/routes/http/`; `http-routes.ts` лише
-  збирає групи. Решта груп переходить туди по одній на PR уже в новому вигляді (крок 3), без
-  проміжного механічного переносу.
+- **Розміщення:** група маршрутів — окремий файл, `http-routes.ts` лише збирає групи. З feat-368
+  це `routes.ts` фічі в `app/features/<name>/`; решта груп переходить туди разом із фічею, по
+  одній на PR, уже в новому вигляді (крок 3 Ф2 об'єднано з міграцією Ф3).
 - **Хендлери без `.bind`:** контролер — об'єкт стрілкових функцій.
 
 Що змінилося для нового маршруту:
 
-|                                                 | реєстр                                                                                        | схеми біля маршруту                                        |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Оголошень на маршрут                            | 3: контракт, запис `contract-schemas/<група>.ts`, `defineRoute` у `http-routes.ts`            | 2: контракт, `defineRoute({ contract, schemas, handler })` |
-| Файлів бекенду на нову групу маршрутів          | 3: новий `contract-schemas/<група>.ts`, правки `contract-schemas/index.ts` і `http-routes.ts` | 2: новий `routes/http/<група>.ts`, правка `http-routes.ts` |
-| `requireUserId` + `unauthorized()` у контролері | на кожен метод (6 у `notifications`)                                                          | 0                                                          |
+|                                                 | реєстр                                                                                        | схеми біля маршруту                                           |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Оголошень на маршрут                            | 3: контракт, запис `contract-schemas/<група>.ts`, `defineRoute` у `http-routes.ts`            | 2: контракт, `defineRoute({ contract, schemas, handler })`    |
+| Файлів бекенду на нову групу маршрутів          | 3: новий `contract-schemas/<група>.ts`, правки `contract-schemas/index.ts` і `http-routes.ts` | 2: новий `features/<name>/routes.ts`, правка `http-routes.ts` |
+| `requireUserId` + `unauthorized()` у контролері | на кожен метод (6 у `notifications`)                                                          | 0                                                             |
 
 Гарантії ті самі: межа бандла (`check-bundle-graph` червоніє на навмисному імпорті схеми у
 фронтенд), звірка схем із контрактом, перевірка відповіді (`strict` — 500 на зайве поле, `log` —

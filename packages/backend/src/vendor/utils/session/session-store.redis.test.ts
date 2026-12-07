@@ -52,7 +52,7 @@ vi.mock('#app/services/auth/oauth-service.js', async (importActual) => {
         },
     }
 })
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
 

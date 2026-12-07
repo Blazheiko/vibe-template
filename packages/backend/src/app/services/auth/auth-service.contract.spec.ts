@@ -107,7 +107,7 @@ vi.mock('#app/services/auth/generate-ws-token-service.js', () => ({
 vi.mock('#app/services/communication/get-ws-url-service.js', () => ({
     getWsUrl: vi.fn(() => 'wss://example.com/ws'),
 }))
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityNotice, supportReply: vi.fn() },
 }))
 // The logout removes the push record of the browser it came from.

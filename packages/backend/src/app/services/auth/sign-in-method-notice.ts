@@ -7,8 +7,8 @@ import {
     mailSafeDisplayName,
     renderBrandedEmail,
 } from '#app/services/notifications/email-templates.js'
-import { asNotificationProvider } from '#app/services/notifications/notification-provider.js'
-import { userNotificationService } from '#app/services/notifications/user-notification-service.js'
+import { asNotificationProvider } from '#app/services/auth/notification-provider.js'
+import { userNotificationService } from '#app/features/notifications/index.js'
 import { providerTitle } from '#app/services/auth/oauth-provider-titles.js'
 import logger from '#vendor/utils/logger.js'
 import type { UserId } from '#app/domain/ids.js'

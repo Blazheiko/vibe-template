@@ -38,7 +38,7 @@ vi.mock('#app/repositories/index.js', () => ({
     recoveryCodeRepository: mocks.recoveryCodeRepository,
     withTransaction: (fn: (tx: unknown) => unknown) => fn(TX),
 }))
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: mocks.security },
 }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: mocks.logger }))

@@ -35,7 +35,7 @@ const silent = vi.hoisted(() => {
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 const security = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
 vi.mock('#app/services/notifications/email-service.js', () => ({

@@ -18,7 +18,7 @@ import OAuthController from '#app/controllers/http/auth/oauth-controller.js'
 import PromptController from '#app/controllers/http/ai/prompt-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
-import { notificationRoutes } from '#app/routes/http/notifications.js'
+import { notificationRoutes } from '#app/features/notifications/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
 import {
     accountContracts,

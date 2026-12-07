@@ -2,7 +2,7 @@ import type { NotificationItem } from 'shared/responses'
 import { toIsoDateTime, toIsoDateTimeOrNull } from 'shared/brand'
 import { toEntityId } from '#app/domain/ids.js'
 
-import type { NotificationRow } from '#app/repositories/index.js'
+import type { NotificationRow } from './notification-repository.js'
 
 // The kind-dependent part of an item: one member per kind, with its category and params.
 type NotificationContent = NotificationItem extends infer I

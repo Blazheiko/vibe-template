@@ -377,7 +377,7 @@ Controllers never import repositories or `db` (`layering.spec.ts`).
 Every HTTP route goes through a contract (ADR 0005, `docs/adr/0005-route-contracts.md`).
 
 The registry below is still the default for a new feature. One group, `notifications`, is a pilot
-of schemas next to the route (`app/routes/http/notifications.ts`, `app/routing/contract-route.ts`:
+of schemas next to the route (`app/features/notifications/routes.ts`, `app/routing/contract-route.ts`:
 `defineRoute` / `defineAuthenticatedRoute` / `authenticatedGroup` / `fromResult`, ADR 0005
 addendum 2026-12-07). Use that form only
 when the user asks for it; this skill switches to it when the rest of the routes migrate.

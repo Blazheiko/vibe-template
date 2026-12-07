@@ -33,7 +33,7 @@ vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: () => Promise.resolve({ deleted: 0, complete: true }),
 }))
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn() },
 }))
 

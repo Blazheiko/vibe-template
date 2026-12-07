@@ -67,7 +67,7 @@ import {
     rateLimited,
 } from '#app/services/shared/errors.js'
 import { maskEmailForLogs, maskPhoneForLogs } from '#vendor/utils/helpers/mask-sensitive.js'
-import { userNotificationService } from '#app/services/notifications/user-notification-service.js'
+import { userNotificationService } from '#app/features/notifications/index.js'
 import { announcePasswordReset } from '#app/services/auth/password-reset-notice.js'
 import { PRODUCT } from 'shared/product'
 import type { UserId } from '#app/domain/ids.js'

@@ -1,15 +1,15 @@
 import { nowUnixMs } from 'shared/brand'
 import notificationsRetentionConfig from '#config/notifications-retention.js'
+import { defineJob, type Job } from '#app/scheduler/job.js'
+import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 import {
     notificationsRetentionService,
     type PurgeNotificationsOptions,
-} from '#app/services/notifications/notifications-retention-service.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+} from './notifications-retention-service.js'
 
-import { defineJob, type Job } from '../job.js'
-
-// Deletes notifications older than NOTIFICATIONS_RETENTION_DAYS, read or not
-// (documentation/backend/notifications.md).
+// The scheduled jobs of the feature, registered by app/scheduler/jobs/index.ts (the only importer
+// of this file, as http-routes.ts is of routes.ts). Deletes notifications older than
+// NOTIFICATIONS_RETENTION_DAYS, read or not (documentation/backend/notifications.md).
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

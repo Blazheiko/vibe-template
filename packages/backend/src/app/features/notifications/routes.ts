@@ -13,7 +13,7 @@ import {
 } from 'shared/responses'
 import { notificationContracts } from 'shared/contracts'
 
-import NotificationController from '#app/controllers/http/notifications/notification-controller.js'
+import NotificationController from './notification-controller.js'
 import {
     authenticatedGroup,
     defineAuthenticatedRoute,

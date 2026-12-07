@@ -13,8 +13,9 @@ vi.mock('#logger', () => ({
 describe.skipIf(!hasPg)('notification repositories on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, notifications, notificationPreferences } = await import('#database/schema.js')
-    const { notificationRepository, notificationPreferenceRepository } =
-        await import('#app/repositories/index.js')
+    const { notificationRepository } = await import('./notification-repository.js')
+    const { notificationPreferenceRepository } =
+        await import('./notification-preference-repository.js')
 
     const created: UserId[] = []
     const newUser = async (): Promise<UserId> => {

@@ -59,7 +59,7 @@ vi.mock('#vendor/start/static-server.js', () => ({
 }))
 vi.mock('#database/db.js', () => ({ db: {}, pool: {} }))
 vi.mock('#database/redis.js', () => ({ default: {}, redisHealth: {}, withRedis: vi.fn() }))
-vi.mock('#app/services/notifications/notification-center-service.js', () => ({
+vi.mock('./notification-center-service.js', () => ({
     notificationCenterService: service,
 }))
 // Every middleware passes; the request is signed in as user 7 when `signedIn.value` is set.
@@ -77,7 +77,7 @@ vi.stubEnv('APP_KEY', 'a'.repeat(32))
 
 const { createResponseCheck } = await import('#vendor/utils/validation/validate-response.js')
 const { routesHandler } = await import('#vendor/start/router.js')
-const { notificationRoutes } = await import('./notifications.js')
+const { notificationRoutes } = await import('./routes.js')
 
 const UNREAD_COUNT = 'notifications/unread-count'
 

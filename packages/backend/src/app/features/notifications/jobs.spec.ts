@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { JobContext } from '../job.js'
-import { createNotificationsRetentionJob } from './notifications-retention.js'
+import type { JobContext } from '#app/scheduler/job.js'
+import { createNotificationsRetentionJob } from './jobs.js'
 
 // The job computes the cut-off from the retention once and hands the scheduler's
 // checkpoint and dry-run flag to the service. The deletes are in notifications-retention.pg.test.ts.

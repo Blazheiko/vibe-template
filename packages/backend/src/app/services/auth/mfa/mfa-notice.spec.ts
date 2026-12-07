@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
     findById: vi.fn(),
     warn: vi.fn(),
 }))
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: mocks.security },
 }))
 vi.mock('#app/services/notifications/email-service.js', () => ({

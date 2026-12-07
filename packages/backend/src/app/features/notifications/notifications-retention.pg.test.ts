@@ -16,11 +16,10 @@ vi.mock('#logger', () => ({
 describe.skipIf(!hasPg)('notifications-retention on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, notifications } = await import('#database/schema.js')
-    const { notificationRepository, withTransaction } = await import('#app/repositories/index.js')
-    const { notificationsPurgeBatch } =
-        await import('#app/repositories/notifications/notification-repository.js')
-    const { notificationsRetentionService } =
-        await import('#app/services/notifications/notifications-retention-service.js')
+    const { withTransaction } = await import('#app/repositories/index.js')
+    const { notificationRepository } = await import('./notification-repository.js')
+    const { notificationsPurgeBatch } = await import('./notification-repository.js')
+    const { notificationsRetentionService } = await import('./notifications-retention-service.js')
 
     const CUTOFF = new Date('2001-06-01T12:00:00.000Z')
     const [owner] = await db
