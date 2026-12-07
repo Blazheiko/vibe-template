@@ -6,7 +6,7 @@ import type {
 } from '../responses/support-controller.js'
 import { contract, navigationContract } from './core.js'
 
-// The chat itself runs over the WebSocket (feat-171).
+// The chat itself runs over the WebSocket.
 export const supportContracts = {
     history: contract<undefined, SupportChatHistoryQueryInput, SupportGetChatHistoryResponse>()(
         'get',

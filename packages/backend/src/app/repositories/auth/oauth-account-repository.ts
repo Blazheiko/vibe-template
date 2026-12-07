@@ -16,7 +16,7 @@ export interface IOAuthAccountRepository {
     ): Promise<OAuthAccountRow | undefined>
     findByUserId(userId: UserId, executor?: DbExecutor): Promise<OAuthAccountRow[]>
     /**
-     * The link of this identity to this user, read inside `tx` (feat-097): a sign-in
+     * The link of this identity to this user, read inside `tx`: a sign-in
      * re-checks it under the user's row lock, so a claim that removed it is seen.
      */
     findLinkForUser(
@@ -26,11 +26,11 @@ export interface IOAuthAccountRepository {
         tx: DbExecutor,
     ): Promise<OAuthAccountRow | undefined>
     create(data: OAuthAccountInsert, executor?: DbExecutor): Promise<OAuthAccountRow>
-    /** Removes every OAuth link of the user (a claim, feat-097). */
-    /** Removes every link of the user; answers the provider of each removed link (feat-235). */
+    /** Removes every OAuth link of the user (a claim). */
+    /** Removes every link of the user; answers the provider of each removed link. */
     deleteByUserId(userId: UserId, executor: DbExecutor): Promise<string[]>
     /**
-     * Removes one link, only if it belongs to this user (feat-199). False when there is no
+     * Removes one link, only if it belongs to this user. False when there is no
      * such link of this user: the id of another account's link removes nothing.
      */
     deleteForUser(userId: UserId, id: OAuthAccountId, executor: DbExecutor): Promise<boolean>

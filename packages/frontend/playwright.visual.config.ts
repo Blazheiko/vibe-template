@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * feat-282 (T22): a local before/after look at the key screens while CSS is cleaned up. Not part
+ * A local before/after look at the key screens while CSS is cleaned up. Not part
  * of `test:e2e` or CI: pixels differ between machines (fonts, macOS vs Linux), and later UI work
  * changes them on purpose. Take the baselines on the base commit (`--update-snapshots`), then
- * compare on the same machine after each change. Inter is self-hosted (feat-302), so the
+ * compare on the same machine after each change. Inter is self-hosted, so the
  * screenshots use the same font files on every run. The screenshots are git-ignored.
  */
 const PORT = 4176

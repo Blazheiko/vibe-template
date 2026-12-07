@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { canChangeRoleOf, roleChangeErrorText, roleOptionsFor } from '../role-options'
 
-// feat-241 (Р6, Р10): the dialog offers what the delegation policy allows.
+// The dialog offers what the delegation policy allows.
 const target = (role: Parameters<typeof roleOptionsFor>[1]['role'], emailVerified = true) => ({
     id: '9',
     role,

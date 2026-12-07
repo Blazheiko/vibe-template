@@ -2,7 +2,7 @@ import { type } from '@arktype/type'
 
 // The bounds are the columns of `push_subscriptions` (varchar) and, for the text columns, a
 // size no browser comes near: a longer value used to reach the INSERT and come back as a 500
-// (feat-156). The address of the device is not part of the request: the server stores the one
+// . The address of the device is not part of the request: the server stores the one
 // it sees.
 export const CreateSubscriptionInputSchema = type({
     endpoint: '1 <= string <= 500',
@@ -17,7 +17,7 @@ export const CreateSubscriptionInputSchema = type({
     'osVersion?': 'string <= 50',
     'timezone?': 'string <= 50',
     // The state the record is written in; absent, it is active. A sign-out the server refused
-    // puts back the record it removed as it was, a disabled one disabled (feat-252).
+    // puts back the record it removed as it was, a disabled one disabled.
     'isActive?': 'boolean',
     '+': 'reject',
 })

@@ -9,7 +9,7 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-236 (Р10) on a real PostgreSQL, by the requirements of "Adding a job"
+// feat-236 on a real PostgreSQL, by the requirements of "Adding a job"
 // (documentation/backend/scheduler.md). The rows are stamped in 2001, so the notifications other
 // test files write (stamped now) never qualify.
 

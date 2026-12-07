@@ -86,7 +86,7 @@ import {
 } from './webauthn-ceremony.js'
 import { asUserId, type UserId, type PasskeyId } from '#app/domain/ids.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4): the second sign-in step. The first factor
+// The second sign-in step. The first factor
 // (password or OAuth) of an account with MFA opens a ticket instead of a session; the session is
 // created only by the request that captures the ticket with a right second proof, planned and
 // written as pending inside the transaction that spends the proof, and made active after the
@@ -153,7 +153,7 @@ const isQueryTimeout = (err: unknown): boolean => {
 }
 
 /**
- * Р4: a failure of the activation that the repeat of the same request can outlive, so it answers
+ * A failure of the activation that the repeat of the same request can outlive, so it answers
  * 503 `mfa_completion_pending` (the client repeats `continue`): Redis unavailable, the replaced
  * session's record left by its lock (SessionDeletionDeferredError), and PostgreSQL that did not
  * answer: no connection, a broken one, a cut wait (classifyLockFailure: busy, unreachable,
@@ -168,7 +168,7 @@ const isRepeatableFailure = (err: unknown): boolean =>
 
 const methodsOf = (account: { totp: unknown; passkeys: number }): SecondStepMethod[] => {
     const methods: SecondStepMethod[] = []
-    // feat-246: a passkey first, it is the stronger and the quicker one.
+    // A passkey first, it is the stronger and the quicker one.
     if (account.passkeys > 0) methods.push('webauthn')
     if (account.totp !== undefined) methods.push('totp')
     methods.push('recovery_code')
@@ -176,10 +176,10 @@ const methodsOf = (account: { totp: unknown; passkeys: number }): SecondStepMeth
 }
 
 /**
- * Р4: after the first factor. Answers null when the account has no second factor (the caller
+ * After the first factor. Answers null when the account has no second factor (the caller
  * signs in as before), or the second step it opened: a ticket and its cookie.
  */
-/** The max-age that clears the mfa_ticket cookie (feat-273: a cookie age is Seconds). */
+/** The max-age that clears the mfa_ticket cookie (a cookie age is Seconds). */
 const CLEARED = seconds(0)
 
 /** The ticket id of the mfa_ticket cookie, if the browser sent one (an empty one is none). */
@@ -195,7 +195,7 @@ export async function startSecondStepIfRequired(
     const account = await loadMfaFactors(user.id)
     if (account.totp === undefined && account.passkeys === 0) return Result.ok(null)
     const ticketId = newTicketId()
-    // feat-257 (docs/plan/mfa-review-fixes-7-plan.md, item 2): bound to a cookie of its own, not
+    // Bound to a cookie of its own, not
     // to the session: the activation deletes the previous session, and a repeat after a lost
     // answer comes with that session's cookie (or a new anonymous one) and must still be this
     // browser's.
@@ -225,7 +225,7 @@ export type SecondStepState =
     { status: 'mfa_required'; methods: SecondStepMethod[]; completing?: true } | { status: 'none' }
 
 /**
- * Р4: POST /auth/mfa/state. The sign-in page keeps the second step of a password sign-in in
+ * POST /auth/mfa/state. The sign-in page keeps the second step of a password sign-in in
  * memory; after a reload it asks here before a new sign-in, so the password is not typed again
  * (a new ticket) while this browser's ticket still waits for its second step or is finishing.
  * Answers the methods for a ticket of THIS browser (the cookie and the binding, as `continue`
@@ -250,7 +250,7 @@ export async function secondStepState(context: SignInContext): Promise<AppResult
     })
 }
 
-/** The session the second step creates (Р2, Р8). */
+/** The session the second step creates. */
 function plannedAuth(ticket: MfaTicket, method: SecondStepMethod, nowMs: UnixMs): SessionAuthState {
     const at = new Date(nowMs).toISOString()
     const first = ticket.firstFactor
@@ -280,8 +280,8 @@ function plannedAuth(ticket: MfaTicket, method: SecondStepMethod, nowMs: UnixMs)
 }
 
 /**
- * feat-246 (Р6): POST /auth/mfa/webauthn/options. The options of a signature with a key of the
- * ticket's user, the challenge bound to the ticket (`mfa:<hash>`, Р5). Nothing is reserved: the
+ * POST /auth/mfa/webauthn/options. The options of a signature with a key of the
+ * ticket's user, the challenge bound to the ticket (`mfa:<hash>`). Nothing is reserved: the
  * answer goes through POST /auth/mfa/verify like a code.
  */
 export async function secondStepPasskeyOptions(
@@ -297,7 +297,7 @@ export async function secondStepPasskeyOptions(
     if (ticket?.binding !== mfaBinding(mfaBindValueOf(bindValue))) {
         return Result.err(ticketInvalid())
     }
-    // Р4: an attempt of this ticket was confirmed and is finishing. A new challenge would not
+    // An attempt of this ticket was confirmed and is finishing. A new challenge would not
     // help: the browser repeats the same verify request, which continues the confirmed one.
     if (ticket.state !== 'open') return Result.err(completionPending())
     const keys = await webauthnCredentialRepository.listByUserId(asUserId(ticket.userId))
@@ -309,7 +309,7 @@ export async function secondStepPasskeyOptions(
     return Result.ok({ options })
 }
 
-/** Р4: the fate of a transaction whose COMMIT got no answer; a failed read is undetermined. */
+/** The fate of a transaction whose COMMIT got no answer; a failed read is undetermined. */
 export async function readTransactionStatus(
     xid: string,
 ): Promise<'committed' | 'aborted' | 'undetermined'> {
@@ -322,7 +322,7 @@ export async function readTransactionStatus(
 }
 
 /**
- * `attemptId` (feat-256, item 6): the browser's id of this logical attempt, sent again only with a
+ * `attemptId`: the browser's id of this logical attempt, sent again only with a
  * repeat of the same request. A wrong proof is counted once per attempt; without it every request
  * is an attempt of its own.
  */
@@ -346,7 +346,7 @@ export interface SecondStepDeps {
 }
 
 /**
- * Р4: POST /auth/mfa/verify. The first request with a right proof captures the ticket and signs
+ * POST /auth/mfa/verify. The first request with a right proof captures the ticket and signs
  * in; a repeat of the same request finishes what an earlier one confirmed.
  */
 export async function completeSecondStep(
@@ -382,7 +382,7 @@ export async function completeSecondStep(
         return Result.err(ticketInvalid())
     }
     if (reserved.kind === 'busy') return Result.err(ticketInvalid())
-    // feat-256: a repeat of an attempt whose wrong proof was counted (its answer was lost): the
+    // A repeat of an attempt whose wrong proof was counted (its answer was lost): the
     // same answer, nothing counted again and nothing checked again.
     if (reserved.kind === 'failed') return Result.err(invalidCode())
     if (reserved.kind === 'completing' || reserved.kind === 'activated') {
@@ -401,7 +401,7 @@ export async function completeSecondStep(
 }
 
 /**
- * Р4: `{ method: 'continue' }`. The browser lost the answer of a confirmed attempt (or reloaded
+ * `{ method: 'continue' }`. The browser lost the answer of a confirmed attempt (or reloaded
  * the page) and has no proof to repeat. Nothing is reserved and nothing is counted: the request
  * only finishes a ticket that left `open`. An `open` ticket was never captured, so the browser
  * gives a proof: 401 `mfa_attempt_expired`, the answer the form already treats as "ask again,
@@ -469,7 +469,7 @@ async function attempt(
     const recovery = input.method === 'recovery_code'
     const actor = proofHolderOf('recovery_code', request)
 
-    // feat-246: a passkey is checked before the transaction (no writes); the transaction spends
+    // A passkey is checked before the transaction (no writes); the transaction spends
     // its counter, so a rollback gives it back.
     let passkey: {
         credentialId: PasskeyId
@@ -477,7 +477,7 @@ async function attempt(
         challenge: CheckedChallenge
     } | null = null
     /**
-     * feat-256 (item 6): a wrong proof counted once per logical attempt. A Redis failure is not a
+     * A wrong proof counted once per logical attempt. A Redis failure is not a
      * refusal (ADR 0004): it reaches the error handler (503), and the repeat with the same
      * `attemptId` counts it, or finds it counted. A passkey whose challenge was spent or replaced
      * meanwhile counts nothing (`stale`): the browser runs a new ceremony.
@@ -552,7 +552,7 @@ async function attempt(
                 expectedUserToken,
             )
             progress.plan = plan
-            // Р4: the reservation is checked against the clock of the capture itself: a factor check
+            // The reservation is checked against the clock of the capture itself: a factor check
             // or a row lock that outlasted the reservation TTL rolls the proof back (401).
             const capture = await mfaTicketStore.capture(
                 ticketId,
@@ -566,7 +566,7 @@ async function attempt(
             progress.captured = true
 
             if (recovery) {
-                // Р8: the lost device's sessions end with the recovery sign-in.
+                // The lost device's sessions end with the recovery sign-in.
                 const rotated = await userRepository.updateIfSessionToken(
                     userId,
                     locked.sessionToken,
@@ -584,7 +584,7 @@ async function attempt(
                 )
             }
 
-            // feat-272 (Р7): the ticket's remaining lifetime stays Seconds up to the record.
+            // The ticket's remaining lifetime stays Seconds up to the record.
             const ttl = seconds(Math.max(1, await mfaTicketStore.ttl(ticketId)))
             const prepared = await context.auth.prepareLogin(plan, completionId, ttl)
             if (prepared === 'conflict') throw new Error('pending session conflict')
@@ -613,9 +613,9 @@ async function attempt(
                 case 'revoked': {
                     await release()
                     // A recovery sign-in of a parallel attempt rotated the token: that attempt
-                    // won, and its ticket stays for its continuation. feat-256: one atomic step
+                    // won, and its ticket stays for its continuation. One atomic step
                     // (DELETE_IF_OPEN_LUA), so an attempt that captures it between a read and a
-                    // delete keeps it. feat-258 (8.1): a Redis failure here is an unknown outcome,
+                    // delete keeps it. A Redis failure here is an unknown outcome,
                     // not `absent`: it reaches the error handler (503, ADR 0004) with both MFA
                     // cookies kept, so the repeat still finishes a sign-in the parallel attempt
                     // confirmed. The cookies go only once the ticket is known deleted or absent.
@@ -657,7 +657,7 @@ async function attempt(
             await discardPending(plan)
             const reopened = await reopenQuietly(ticketId, completionId, ticket.userId)
             if (reopened === 'deleted') {
-                // feat-256 (item 1): late failures brought the ticket to the limit while this
+                // Late failures brought the ticket to the limit while this
                 // attempt held it; the rollback deleted it. Answered, not thrown: an error
                 // answer carries the session cookie only, and the ticket cookie must be cleared.
                 logger.error({ err, userId: ticket.userId }, 'Second step rolled back')
@@ -677,7 +677,7 @@ async function attempt(
 }
 
 /**
- * Row 16 of Р3: the link a sign-in decided, written by the transaction of the second step. An
+ * The link a sign-in decided, written by the transaction of the second step. An
  * identity linked to another account meanwhile is left out (savepoint): the sign-in goes on.
  */
 async function createPendingLink(
@@ -766,7 +766,7 @@ async function reconcile(
     return Result.err(completionPending())
 }
 
-/** Р4: a repeat of the request after the ticket left `open`. */
+/** A repeat of the request after the ticket left `open`. */
 async function continueCompletion(
     context: SignInContext,
     ticketId: MfaTicketId,
@@ -794,7 +794,7 @@ async function continueCompletion(
         await discardPending(plan)
         const reopened = await reopenQuietly(ticketId, completionId, ticket.userId)
         if (reopened === 'deleted') {
-            // feat-256 (item 1): late failures reached the limit while it was captured.
+            // Late failures reached the limit while it was captured.
             context.auth.setMfaTicketCookie(null, CLEARED)
             return Result.err(ticketInvalid())
         }
@@ -806,7 +806,7 @@ async function continueCompletion(
 }
 
 /**
- * Р4: makes the planned session active, once the commit is known. Checks first that the
+ * Makes the planned session active, once the commit is known. Checks first that the
  * session_token is still the one the sign-in was confirmed under (a logout-all, a password change
  * or an MFA reset after the commit wins).
  */
@@ -848,7 +848,7 @@ async function activate(
         context.auth.setMfaTicketCookie(null, CLEARED)
         return Result.err(ticketInvalid())
     }
-    // feat-257 (docs/plan/mfa-review-fixes-7-plan.md, item 7): what the answer needs is read
+    // What the answer needs is read
     // before the activation issues the new session's cookie. Nothing after that cookie may fail
     // the request: a 5xx carrying a working cookie would tell the form the sign-in failed.
     let user: Awaited<ReturnType<typeof userRepository.findById>>
@@ -869,7 +869,7 @@ async function activate(
             mfaTicketStore.keyOf(ticketId),
             completionId,
             {
-                // Р8: on every request that finishes a recovery sign-in, not only the claiming
+                // On every request that finishes a recovery sign-in, not only the claiming
                 // one: a cleanup that failed (Redis) answers mfa_completion_pending and the
                 // repeat runs it again, before the success answer.
                 ...(recovery
@@ -903,7 +903,7 @@ async function activate(
 }
 
 /**
- * Р8: the sockets and the sessions of the token a recovery sign-in rotated. Idempotent: a repeat
+ * The sockets and the sessions of the token a recovery sign-in rotated. Idempotent: a repeat
  * closes what connected since with that token and finds no records left. Only the rotated token:
  * a session signed in with the new one between two attempts keeps its sockets. The browser's own
  * session is spared even when it carries the rotated token: the activation deletes it under the
@@ -915,7 +915,7 @@ async function endOtherSessions(
     plan: LoginPlan,
     currentSessionId: string,
 ): Promise<void> {
-    // The ticket's ids were checked on load (feat-271): plan.userId is a row id.
+    // The ticket's ids were checked on load: plan.userId is a row id.
     wsSessionRevocation.closeUserConnections(asUserId(plan.userId), {
         exceptSessionId: sessionIdOf(plan.sessionId),
         userToken: sessionTokenOf(ticket.userTokenAtStart),
@@ -930,7 +930,7 @@ async function endOtherSessions(
 }
 
 /**
- * Р4: the browser came back with the new session: its ticket is not needed any more. The cookie
+ * The browser came back with the new session: its ticket is not needed any more. The cookie
  * is cleared only with the ticket (or when there is none left); a ticket of another completion
  * is a newer second step of this browser (a request of the older session while it runs), so it
  * and its cookie stay. A Redis failure throws (the hook logs it) and keeps the cookie too.
@@ -947,7 +947,7 @@ export async function retireCompletedTicket(
 }
 
 /**
- * feat-246 (Р6): the passkey answer of a second step, checked against the ticket's challenge and
+ * The passkey answer of a second step, checked against the ticket's challenge and
  * a key of the ticket's user. 'wrong' counts as a failed attempt of the ticket; 'stale' (no
  * challenge left: never asked, spent by an earlier attempt, or lapsed) does not.
  */
@@ -965,7 +965,7 @@ async function checkSecondStepPasskey(
     | { kind: 'wrong'; challenge: CheckedChallenge }
     | { kind: 'stale' }
 > {
-    // feat-256 (item 6): read, not taken. The failure count or the capture spends it, atomically
+    // Read, not taken. The failure count or the capture spends it, atomically
     // and only while it is still this value: a count whose answer was lost is not repeated.
     const value = await passkeyTicketChallenges.peek(ticketId)
     if (value === null) return { kind: 'stale' }

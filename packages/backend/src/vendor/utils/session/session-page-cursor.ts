@@ -1,7 +1,7 @@
 import { isSessionPublicId } from '#vendor/utils/session/session-public-id.js'
 
 /**
- * feat-233 (Р7): a place in the session index, ordered by (createdAt desc, publicId desc): Redis
+ * A place in the session index, ordered by (createdAt desc, publicId desc): Redis
  * orders equal scores of ZREVRANGEBYSCORE in reverse lexicographic order of the members.
  */
 export interface IndexPosition {

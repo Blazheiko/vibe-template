@@ -17,7 +17,7 @@ import { getSessionCsrfToken } from '#vendor/utils/session/csrf-token.js'
  * the token explicitly where the contract promises it.
  */
 const attachCsrfToken = (context: HttpContext): void => {
-    // feat-308: the browser does not get this session's cookie, so its token would sign nothing.
+    // The browser does not get this session's cookie, so its token would sign nothing.
     if (context.session.isCookieWithheld?.() === true) return
     const token = getSessionCsrfToken(context.session.sessionInfo)
     if (token === undefined) return
@@ -37,7 +37,7 @@ const attachCsrfToken = (context: HttpContext): void => {
 }
 
 /**
- * feat-245 (Р8): false (and a 403 written) when a recovery session reaches a route that does not
+ * False (and a 403 written) when a recovery session reaches a route that does not
  * allow it. Exported for the registry test, which runs it for every route.
  */
 export const recoveryGate = (context: HttpContext): boolean => {
@@ -59,14 +59,14 @@ const sessionWeb: Middleware = async (
     next: () => Promise<void>,
 ): Promise<void> => {
     await sessionHandler(context, context.httpData.cookies.get(sessionConfig.cookieName), undefined)
-    // feat-245 (Р8): a recovery session is its own mode: only the routes that rebuild the
+    // A recovery session is its own mode: only the routes that rebuild the
     // factors let it in, whatever the route (sign-in, reset, OAuth) does without a session guard.
     if (!recoveryGate(context)) {
         attachCsrfToken(context)
         return
     }
 
-    // From here on the request's log records name the user (code-issues item 33).
+    // From here on the request's log records name the user.
     const userId = context.auth.getUserId()
     if (userId !== null) {
         context.logger = context.logger.child({ userId })

@@ -4,7 +4,7 @@ import type { Plugin } from 'vite'
 import { BROWSER_TARGETS } from './vite.targets'
 
 /**
- * `/theme-boot.js`, the first frame without a palette or mode flash (feat-304, Р14).
+ * `/theme-boot.js`, the first frame without a palette or mode flash.
  *
  * src/theme-boot.ts is built in memory into one IIFE and served like the files of
  * `vite.product.ts`: the dev server answers it from memory, `vite build` writes it next to

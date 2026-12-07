@@ -36,15 +36,15 @@ export const InitResponseSchema = type.or(
             'role?': RoleSchema,
             createdAt: IsoDateTimeSchema,
             updatedAt: IsoDateTimeSchema,
-            // The profile preferences and their revision (feat-232, Р6): the same values as
+            // The profile preferences and their revision: the same values as
             // GET /account/profile, so the client applies them right after init.
             preferences: ProfilePreferencesSchema,
             revision: ProfileRevisionSchema,
         },
         'wsUrl?': 'string',
-        /** feat-245 (Р8): null in a recovery session, which opens no WebSocket. */
+        /** Null in a recovery session, which opens no WebSocket. */
         'wsToken?': 'string | null',
-        /** feat-245 (Р8): a recovery session: the client shows only the recovery wizard. */
+        /** A recovery session: the client shows only the recovery wizard. */
         'recovery?': { expiresAt: IsoDateTimeSchema, replaced: 'boolean' },
         'storage?': {
             'cdnUrl?': 'string',

@@ -69,7 +69,7 @@ vi.mock('#vendor/start/static-server.js', async (importOriginal) => {
     }
 })
 
-// feat-126: closeAllWs held open, so the test sees what is true WHILE the sockets close.
+// closeAllWs held open, so the test sees what is true WHILE the sockets close.
 const wsClose = vi.hoisted(() => ({ release: (): void => undefined, started: false }))
 vi.mock('#vendor/utils/network/ws-handlers.js', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>()
@@ -126,7 +126,7 @@ describe('server lifecycle (feat-112)', () => {
         )
     })
 
-    // feat-126: before, this case passed whatever the order (both steps had run by the check).
+    // Before, this case passed whatever the order (both steps had run by the check).
     // Now the check runs while the WebSockets are still closing.
     it('stops accepting connections before it closes the WebSockets', async () => {
         const stopping = server.stopServer('test')

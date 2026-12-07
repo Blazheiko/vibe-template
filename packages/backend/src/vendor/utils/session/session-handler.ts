@@ -31,7 +31,7 @@ const readIncomingSession = (
 
     const anonClaims = verifyAnonSessionToken(accessToken)
     if (anonClaims !== null) {
-        // feat-271 (Р7): both instants in whole seconds since the epoch.
+        // Both instants in whole seconds since the epoch.
         const age = unixSecondsOf(nowUnixMs()) - anonClaims.issuedAt
         const fresh =
             age >= 0 && age < sessionConfig.anonAgeSeconds && isValidCsrfToken(anonClaims.csrfToken)
@@ -62,12 +62,12 @@ export const sessionHandler = async (
 ): Promise<void> => {
     const session = await RequestSession.restore(context, readIncomingSession(context, accessToken))
     session.attach()
-    // feat-245 (Р4): a request with the session a second step created retires its ticket.
+    // A request with the session a second step created retires its ticket.
     if (context.auth.check()) await runSignInCompletionHook(context)
 }
 
 /**
- * The check of a WS message's session (feat-274): only the verdict, no Session object. The
+ * The check of a WS message's session: only the verdict, no Session object. The
  * message handlers read the user from the connection (userData), never from the session.
  */
 export type WsSessionResult = { kind: 'ok' } | { kind: 'missing' } | { kind: 'unavailable' }

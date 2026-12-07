@@ -1,4 +1,4 @@
-// feat-235: the actor of an audited change made by a test outside a request, and the events a
+// The actor of an audited change made by a test outside a request, and the events a
 // test wrote.
 
 import { randomUUID } from 'node:crypto'

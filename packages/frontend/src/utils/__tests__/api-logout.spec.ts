@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-254: the logout names this browser's push endpoint; the server deletes its record with the
+// The logout names this browser's push endpoint; the server deletes its record with the
 // session. Without one the body stays empty.
 
 vi.mock('@/composables/useWebSocketConnection', () => ({

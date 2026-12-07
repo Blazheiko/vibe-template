@@ -7,7 +7,7 @@ import { DEFAULT_COLOR_THEME } from 'shared/enums'
 import { readPalettes } from '../../vite.palette'
 import { productManifest, productRobots, renderProductHtml } from '../../vite.product'
 
-// feat-191: index.html, manifest.json and robots.txt take the product name from shared/product.
+// Index.html, manifest.json and robots.txt take the product name from shared/product.
 const indexHtml = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
 
 const OTHER: ProductInfo = {
@@ -72,7 +72,7 @@ describe('generated public files', () => {
     })
 })
 
-// feat-294 (Р3): the colours a browser reads before any CSS come from the default palette of
+// The colours a browser reads before any CSS come from the default palette of
 // styles.css. The expected values are read from styles.css, not written here.
 describe('the default palette in index.html and manifest.json', () => {
     const palette = readPalettes().light[DEFAULT_COLOR_THEME]

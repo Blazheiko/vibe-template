@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { JobContext } from '../job.js'
 import { createAuthTokenCleanupJob } from './auth-token-cleanup.js'
 
-// feat-223: the job computes the cut-off from the retention and hands the scheduler's checkpoint
+// The job computes the cut-off from the retention and hands the scheduler's checkpoint
 // and dry-run flag to the service. The deletes themselves are in auth-token-cleanup.pg.test.ts.
 
 const DAY = 24 * 60 * 60 * 1000

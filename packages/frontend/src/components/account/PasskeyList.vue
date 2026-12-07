@@ -12,22 +12,20 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р12, Р15): the passkeys of the account in the
-// sign-in security section. Adding and removing go through the step-up dialog; a first passkey
-// brings the recovery codes, which the section shows once. feat-256 (docs/plan/
-// mfa-review-fixes-7-plan.md, item 4): a registration is kept from before it is sent until a final
-// answer. After a failure whose outcome is unknown (no answer, a 5xx, 408, 429) the key may be
-// stored already while the session write failed (R+ of the recovery wizard): "Try again" sends
-// the same request, which the server finishes by its enrollment id, instead of a new
+// The passkeys of the account in the sign-in security section. Adding and removing go through
+// the step-up dialog; a first passkey brings the recovery codes, which the section shows once. A
+// registration is kept from before it is sent until a final answer. After a failure whose
+// outcome is unknown (no answer, a 5xx, 408, 429) the key may be stored already while the
+// session write failed: "Try again" sends the same request, which the server finishes by its enrollment id, instead of a new
 // registration that would replace the enrollment.
 const props = defineProps<{
-    /** A first factor needs a verified contact (Р12); the server says it again anyway. */
+    /** A first factor needs a verified contact; the server says it again anyway. */
     canAdd: boolean
     inRecovery: boolean
     /** The replacement factor was installed in this recovery session (R+). */
     recoveryReplaced: boolean
 }>()
-// `settled`: the first list has come or failed (feat-350, the section's busy state).
+// `settled`: the first list has come or failed (it ends the section's busy state).
 const emit = defineEmits<{ changed: []; codes: [codes: string[]]; settled: [] }>()
 
 const { t } = useI18n()
@@ -53,7 +51,7 @@ const REASONS = new Map<string, string>([
     ['enrollment_not_found', 'account.mfa.errorSetupExpired'],
     ['enrollment_used', 'account.mfa.errorSetupExpired'],
     ['last_sign_in_method', 'account.passkeys.errorLast'],
-    // feat-248 (Р12): the factor a staff role needs stays.
+    // The factor a staff role needs stays.
     ['mfa_required_for_role', 'account.mfa.errorStaffFactor'],
     ['recovery_session', 'account.mfa.errorRecoveryOrder'],
     ['invalid_code', 'account.passkeys.errorRejected'],

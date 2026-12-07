@@ -27,7 +27,7 @@ import { uid } from '../test-support/ids.js'
 const takesId = (id: EntityId): string => id
 
 describe('EntityId brand', () => {
-    // feat-272: only a branded row id becomes an EntityId; a bare bigint may be no row id at all.
+    // Only a branded row id becomes an EntityId; a bare bigint may be no row id at all.
     it('toEntityId takes a row id, not any bigint', () => {
         const typeCases = (): unknown[] => [
             toEntityId(uid(7)),
@@ -72,7 +72,7 @@ describe('row id brands', () => {
             // @ts-expect-error a passkey id is not a user id
             webauthnCredentialRepository.rename(passkeyId, userId, 'Key'),
             pushSubscriptionRepository.delete(userId, subscriptionId),
-            // @ts-expect-error a subscription id is not a user id (feat-264, Р11)
+            // @ts-expect-error a subscription id is not a user id
             pushSubscriptionRepository.delete(subscriptionId, userId),
             // @ts-expect-error a notification id is not a subscription id
             pushSubscriptionRepository.findById(notificationId),

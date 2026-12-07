@@ -50,7 +50,7 @@ describe('isAllowedPushEndpoint', () => {
     })
 })
 
-// feat-125: the stored form of an endpoint.
+// The stored form of an endpoint.
 describe('canonicalPushEndpoint', () => {
     it.each([
         ['https://FCM.GOOGLEAPIS.COM./fcm/send/abc', 'https://fcm.googleapis.com/fcm/send/abc'],

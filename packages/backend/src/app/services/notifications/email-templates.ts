@@ -48,8 +48,8 @@ export function mailSafeDisplayName(value: string): string | null {
 }
 
 /**
- * The name to greet in a mail to an account's own address (feat-203, security review
- * 2026-11-12, L-1): the account's name once its address is verified, nothing before that.
+ * The name to greet in a mail to an account's own address: the
+ * account's name once its address is verified, nothing before that.
  * Until then the name is whatever the person who typed the address chose, and that person
  * need not be the owner of the mailbox: registering somebody else's address with a "name"
  * like "your account is locked, call ..." made the product mail that sentence to them.
@@ -87,10 +87,10 @@ export interface BrandedEmail {
  * The transactional mail every auth flow sends (password reset, e-mail verification, e-mail
  * linking): one layout, the words and the action vary. Every field is text and is escaped here,
  * the caller's own words too: a caller that puts outside data into one of them (the OAuth link
- * mail quotes the provider's profile name in `intro`) cannot turn it into markup (feat-108).
+ * mail quotes the provider's profile name in `intro`) cannot turn it into markup.
  */
 export function renderBrandedEmail(mail: BrandedEmail): RenderedEmail {
-    // feat-203: whoever calls, a name that could pass for a link or carry a second line is not
+    // Whoever calls, a name that could pass for a link or carry a second line is not
     // quoted (see mailSafeDisplayName).
     const trimmedName = mailSafeDisplayName(mail.name) ?? ''
     const safeName = trimmedName === '' ? '' : `, ${trimmedName}`

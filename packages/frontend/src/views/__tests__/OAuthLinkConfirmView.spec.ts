@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import OAuthLinkConfirmView from '../OAuthLinkConfirmView.vue'
 import en from '../../locales/en'
 
-// feat-097: the page of the mailed link that confirms an OAuth sign-in into an existing account.
+// The page of the mailed link that confirms an OAuth sign-in into an existing account.
 
 const { confirmMock, replaceMock, emitMock, resetReadyMock, routeQuery } = vi.hoisted(() => {
     const routeQuery: { value: Record<string, unknown> } = { value: { token: 'tok' } }

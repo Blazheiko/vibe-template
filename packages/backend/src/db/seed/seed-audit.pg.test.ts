@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../test-support/pg-test-db.js'
 
-// feat-247: a key that seals the admin's TOTP secret (derived from APP_KEY outside production).
+// A key that seals the admin's TOTP secret (derived from APP_KEY outside production).
 vi.hoisted(() => {
     process.env['APP_KEY'] ??= 'k'.repeat(16) + '3f9a1c7e5b2d4f60'
 })
@@ -49,7 +49,7 @@ describe.skipIf(!hasPg)('seed audit event on PostgreSQL', async () => {
         await pool.end()
     })
 
-    // feat-247 (Р10): the demo admin's TOTP factor, sealed as the TOTP setup seals it.
+    // The demo admin's TOTP factor, sealed as the TOTP setup seals it.
     it('stores the TOTP factor of the created admin, sealed to its id', async () => {
         const { totpFactors } = await import('#database/schema.js')
         const { mfaSecretBox, totpSecretOwner } =

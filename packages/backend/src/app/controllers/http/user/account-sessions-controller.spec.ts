@@ -2,7 +2,7 @@ import { Result } from 'better-result'
 import { uid } from '../../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-233 (Р9): "end all other sessions" ends them before this session is renewed, so a failed
+// "end all other sessions" ends them before this session is renewed, so a failed
 // renewal is a partial success, as after a password change: the client signs in again.
 
 vi.hoisted(() => {

@@ -16,7 +16,7 @@ import {
 } from '../../../../test-support/redis-test-client.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// docs/plan/passkeys-mfa-plan.md (Р13), on a real PostgreSQL and a real Redis: ending one session
+// docs/plan/passkeys-mfa-plan.md, on a real PostgreSQL and a real Redis: ending one session
 // of an administrator from the session list deletes its record without rotating
 // users.session_token. A role change or an MFA reset of another account requested from that
 // session reads the record under the administrator's row lock, and the revocation deletes it
@@ -153,7 +153,7 @@ describe.skipIf(!hasPg || !hasRedis)('a privileged write against a revoked sessi
             ),
         )
 
-    /** A signed-in session of `user` stored in Redis, with its index member (feat-233). */
+    /** A signed-in session of `user` stored in Redis, with its index member. */
     const signIn = async (user: { id: UserId; sessionToken: string }) => {
         const id = crypto.randomUUID().replaceAll('-', '')
         const publicId = sessionPublicId(id)
@@ -214,7 +214,7 @@ describe.skipIf(!hasPg || !hasRedis)('a privileged write against a revoked sessi
         sessionToken: string
     }
     /**
-     * Р13: sign-ins in a request that presents `cookie`: each replaces that session. The password
+     * sign-ins in a request that presents `cookie`: each replaces that session. The password
      * sign-in (`auth.login`) and the activation of a second-step sign-in (`auth.activateLogin`,
      * after its Lua transition) both delete the previous record. Answer: whether it signed in.
      */

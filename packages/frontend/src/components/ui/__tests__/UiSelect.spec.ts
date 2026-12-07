@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import UiSelect from '../UiSelect.vue'
 
-// feat-298 (Р9): a select drawn as UiInput, with the chevron of the icon set.
+// A select drawn as UiInput, with the chevron of the icon set.
 
 const OPTIONS = '<option value="">Any</option><option value="uk">Українська</option>'
 

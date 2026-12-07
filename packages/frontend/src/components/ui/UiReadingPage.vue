@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// feat-301 (story 63): the frame of a legal or service page — one centred column of at most
+// The frame of a legal or service page — one centred column of at most
 // 720px under the page's UiPageHeader, with text set for long reading (16px+, line height 1.7,
 // spaced paragraphs and headings). The page's own content goes in the default slot, its buttons
-// in `actions` (below the text). feat-350 (Р1): a short page fills the window under the header
+// in `actions` (below the text). A short page fills the window under the header
 // (`--app-header-offset`, App.vue) and does not scroll.
 import UiPageHeader from './UiPageHeader.vue'
 

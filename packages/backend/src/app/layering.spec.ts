@@ -4,7 +4,7 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 // Import rules of the layered architecture (documentation/backend/architecture.md,
-// code-issues items 22, 24) and the absence of runtime import cycles (feat-329).
+// code-issues items 22, 24) and the absence of runtime import cycles.
 // Static check of the sources, no modules are loaded: one ts.Program over the backend
 // tsconfig, imports read from the AST and resolved with ts.resolveModuleName, so the
 // `#app/...` aliases and relative paths meet at the same file.
@@ -32,7 +32,7 @@ const toSrcPath = (fileName: string): string | undefined => {
     return path.startsWith('..') || path === '' ? undefined : path.split(sep).join('/')
 }
 
-// feat-331: src/test-support is test code (helpers of the specs, a PG/Redis test client) and is
+// src/test-support is test code (helpers of the specs, a PG/Redis test client) and is
 // left out of the graph the way tsconfig.build.json leaves it out of the build: the layer rules
 // and the cycle check are about the code that ships.
 const isTestFile = (path: string): boolean =>
@@ -161,7 +161,7 @@ const isRepositoryModule = (path: string): boolean =>
 const resolveFrom = (from: string, specifier: string): string | undefined =>
     resolveImport(specifier, join(srcDir, from), ts.ModuleKind.ESNext)
 
-// Runtime import cycles (feat-329). Type-only edges are erased by the compiler and do not
+// Runtime import cycles. Type-only edges are erased by the compiler and do not
 // count. A cycle listed here is a known one, kept until its follow-up feature breaks it;
 // the list must shrink, never silently grow.
 interface CycleException {
@@ -252,7 +252,7 @@ describe('layering', () => {
         expect(offenders((path) => !isRepositoryFile(path), isRepositoryModule)).toEqual([])
     })
 
-    // feat-331: by a runtime export: an `export type { … } from` line exports no value, so a
+    // By a runtime export: an `export type { … } from` line exports no value, so a
     // module reached only that way is still imported around the barrel. The exception is a
     // helper of the repositories themselves: token-repository.ts holds the factory the four
     // token repositories of auth/ are built with, and the barrel gives out only its interface.
@@ -283,7 +283,7 @@ describe('layering', () => {
         ).toEqual([])
     })
 
-    // feat-235 (Р2): the audit log is append-only; its repository has no update of any kind.
+    // The audit log is append-only; its repository has no update of any kind.
     it('the audit-events repository only inserts, lists and purges', async () => {
         const { auditEventsRepository } =
             await import('#app/repositories/audit/audit-events-repository.js')
@@ -299,7 +299,7 @@ describe('layering', () => {
         expect(offenders(isRepositoryFile, (to) => /(^|\/)logger\.ts$/.test(to))).toEqual([])
     })
 
-    // feat-222: jobs call services, as controllers do.
+    // Jobs call services, as controllers do.
     it('the scheduler does not import repositories', () => {
         expect(offenders((path) => path.startsWith('app/scheduler/'), isRepositoryFile)).toEqual([])
     })

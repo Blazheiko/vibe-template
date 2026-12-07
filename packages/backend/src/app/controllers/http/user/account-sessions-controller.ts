@@ -17,7 +17,7 @@ import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js
 import { notFound, sessionRevoked, unauthorized } from '#app/services/shared/errors.js'
 import { sessionListService } from '#app/services/user/session-list-service.js'
 
-// feat-233: the account page's active sessions (Р7–Р9).
+// The account page's active sessions.
 export default {
     async listSessions(
         context: HttpContext<unknown, ListSessionsQuery>,

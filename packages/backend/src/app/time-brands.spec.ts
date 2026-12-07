@@ -33,7 +33,7 @@ import {
 import type { MyWebSocket } from '#vendor/types/types.js'
 import { isActiveRecovery, isFresh, sessionAuthOf } from 'shared/mfa'
 
-// feat-270 (plan Р7): the compiler keeps the units of time apart where they reach Redis, and an
+// The compiler keeps the units of time apart where they reach Redis, and an
 // instant in seconds apart from a duration in seconds. The calls behind `() =>` never run.
 
 type SetClient = Parameters<typeof setWithTtlSeconds>[0]
@@ -70,7 +70,7 @@ describe('Redis TTL helpers take the unit of their command', () => {
     })
 })
 
-// feat-272: the session layer keeps its TTL in Seconds up to the Redis call.
+// The session layer keeps its TTL in Seconds up to the Redis call.
 describe('the session TTL reaches Redis as Seconds', () => {
     it('storedSessionTtl is Seconds, and only an EX helper takes it', () => {
         const client = {} as SetClient & Parameters<typeof getAndRenewTtlSeconds>[0]
@@ -93,7 +93,7 @@ describe('the session TTL reaches Redis as Seconds', () => {
     })
 })
 
-// feat-272: the staff deadline of the admin WS channel is an instant from the policy to the
+// The staff deadline of the admin WS channel is an instant from the policy to the
 // pre-publish check.
 describe('the admin channel deadline is UnixMs', () => {
     it('only an instant in ms reaches the registry and its check', () => {
@@ -109,7 +109,7 @@ describe('the admin channel deadline is UnixMs', () => {
             () => {
                 subscribers.set(ws, NO_STAFF_DEADLINE)
             },
-            // feat-273: never is no instant; arithmetic needs the narrowing first.
+            // Never is no instant; arithmetic needs the narrowing first.
             deadline === null || deadline === NO_STAFF_DEADLINE ? 0 : diffMs(deadline, nowUnixMs()),
             // @ts-expect-error a deadline that may be never is not an instant
             deadline === null ? 0 : diffMs(deadline, nowUnixMs()),
@@ -132,7 +132,7 @@ describe('the admin channel deadline is UnixMs', () => {
     })
 })
 
-// feat-273: the freshness and recovery checks of shared/mfa take an instant and a window in
+// The freshness and recovery checks of shared/mfa take an instant and a window in
 // Seconds, as the staff policy does since feat-272.
 describe('shared/mfa time checks', () => {
     it('isFresh / isActiveRecovery take UnixMs and Seconds', () => {

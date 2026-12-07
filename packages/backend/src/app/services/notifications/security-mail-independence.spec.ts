@@ -3,7 +3,7 @@ import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as SharedNotifications from 'shared/notifications'
 
-// feat-236 (Р5): a security mail is its call site's own flow. Whatever `notify` runs into — its
+// A security mail is its call site's own flow. Whatever `notify` runs into — its
 // checks refuse the notification, the row cannot be stored, the push fails — the mail still goes.
 // The notification service is real here; only what it depends on fails.
 

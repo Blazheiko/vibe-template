@@ -1,4 +1,4 @@
-// feat-236 (Р2, Р4): the closed catalog of the notifications a user receives, the categories they
+// The closed catalog of the notifications a user receives, the categories they
 // belong to and the channels each category may use. Plain data with no schema library: the
 // frontend imports it for texts and preferences, and ArkType stays out of its bundle. The schemas
 // of the `params` of each kind live in `shared/schemas` (notifications/params.ts); the backend
@@ -19,7 +19,7 @@ export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number]
 // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- see above
 export type NoNotificationParams = Record<never, never>
 
-/** What each kind carries (Р2, Р9): a device label and a provider id, never IP, email or UA. */
+/** What each kind carries: a device label and a provider id, never IP, email or UA. */
 export interface NotificationParamsMap {
     'security.new_sign_in': { device: string }
     'security.method_added': { provider: OAuthProvider }
@@ -29,15 +29,12 @@ export interface NotificationParamsMap {
     'security.logout_all': NoNotificationParams
     'security.session_revoked': { device?: string }
     'security.account_claimed': NoNotificationParams
-    // feat-245 (docs/plan/passkeys-mfa-plan.md, Р14).
     'security.mfa_enabled': NoNotificationParams
     'security.mfa_disabled': NoNotificationParams
     'security.recovery_codes_regenerated': NoNotificationParams
     'security.recovery_code_used': NoNotificationParams
-    // feat-246 (Р14).
     'security.passkey_added': NoNotificationParams
     'security.passkey_removed': NoNotificationParams
-    // feat-247 (Р13).
     'security.mfa_reset': NoNotificationParams
     'support.reply': NoNotificationParams
 }
@@ -47,7 +44,7 @@ export type NotificationParams<K extends NotificationKind> = NotificationParamsM
 
 interface NotificationKindDefinition {
     readonly category: NotificationCategory
-    /** The page the notification opens (Р7); a relative path of this application. */
+    /** The page the notification opens; a relative path of this application. */
     readonly link: string | null
 }
 
@@ -79,7 +76,7 @@ export const notificationCategoryOf = (kind: NotificationKind): NotificationCate
     NOTIFICATION_KINDS[kind].category
 
 /**
- * The link of a notification, built by the catalog and not by the call site (Р7). Every kind of
+ * The link of a notification, built by the catalog and not by the call site. Every kind of
  * the first release opens a fixed page; `params` is part of the signature for kinds that will
  * point at one object.
  */
@@ -88,34 +85,34 @@ export const buildNotificationLink = <K extends NotificationKind>(
     _params: NotificationParams<K>,
 ): string | null => NOTIFICATION_KINDS[kind].link
 
-/** Longest serialized `params` of one notification (Р9). */
+/** Longest serialized `params` of one notification. */
 export const NOTIFICATION_PARAMS_MAX_BYTES = 1024
-/** Longest string value in `params` (Р9). */
+/** Longest string value in `params`. */
 export const NOTIFICATION_PARAM_MAX_LENGTH = 128
 /** Longest stored `link` (`notifications.link` is `varchar(512)`). */
 export const NOTIFICATION_LINK_MAX_LENGTH = 512
 
-/** Page sizes of GET /notifications (Р6). */
+/** Page sizes of GET /notifications. */
 export const NOTIFICATIONS_PAGE_DEFAULT = 20
 export const NOTIFICATIONS_PAGE_MAX = 50
-/** The unread count stops at this number; the client shows "99+" (Р6). */
+/** The unread count stops at this number; the client shows "99+". */
 export const NOTIFICATIONS_UNREAD_COUNT_CAP = 100
 
 /**
- * The `reason` of a 400 for PUT /notifications/preferences (Р4): the channel is locked on, or
+ * The `reason` of a 400 for PUT /notifications/preferences: the channel is locked on, or
  * the category does not have it.
  */
 export const NOTIFICATION_CHANNEL_LOCKED_REASON = 'channel_locked'
 export const NOTIFICATION_CHANNEL_UNAVAILABLE_REASON = 'channel_unavailable'
 
 interface ChannelPolicy {
-    /** A locked channel is always on: the user cannot turn it off (Р4). */
+    /** A locked channel is always on: the user cannot turn it off. */
     readonly locked: boolean
     readonly default: boolean
 }
 
 /**
- * The channels of each category (Р4). The history in the application is not a channel: it is
+ * The channels of each category. The history in the application is not a channel: it is
  * always on. A channel absent here does not exist for the category, and a request to change it
  * is refused.
  */
@@ -124,7 +121,7 @@ export const NOTIFICATION_CHANNEL_POLICY: Readonly<
 > = {
     security: {
         push: { locked: false, default: true },
-        // The security mails of the kinds that send one (Р2): the only notice when somebody who
+        // The security mails of the kinds that send one: the only notice when somebody who
         // took over the account has already turned the push off.
         email: { locked: true, default: true },
     },
@@ -152,7 +149,7 @@ export const channelPolicyOf = (
 ): ChannelPolicy | undefined => NOTIFICATION_CHANNEL_POLICY[category][channel]
 
 /**
- * The full matrix of a user (Р4): every channel the policy has, in catalog order. A stored row
+ * The full matrix of a user: every channel the policy has, in catalog order. A stored row
  * overrides the default; a locked channel is always its default, whatever is stored.
  */
 export const resolveNotificationPreferences = (
@@ -172,7 +169,7 @@ export const resolveNotificationPreferences = (
 }
 
 /**
- * Whether a link may be stored (Р7): a path of this application starting with exactly one `/`,
+ * Whether a link may be stored: a path of this application starting with exactly one `/`,
  * with no scheme or host. A query and a fragment are allowed. Stricter than what the service
  * worker opens (`resolveNotificationTarget` also takes a same-origin URL and a path without `/`):
  * this narrows what the server writes, not what an older push may carry.

@@ -1,8 +1,8 @@
 import { Result } from 'better-result'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-232: the controller hands the request's own session checks to the service: the token it
-// presented and `session.isStored`, as the password change does (feat-129).
+// The controller hands the request's own session checks to the service: the token it
+// presented and `session.isStored`, as the password change does.
 
 const { getProfile, updateProfile } = vi.hoisted(() => ({
     getProfile: vi.fn(),
@@ -90,7 +90,7 @@ describe('AccountController', () => {
         expect((context as { responseData: { status: number } }).responseData.status).toBe(429)
     })
 
-    // feat-240 (Р8): the role a tab reads again on reconnect and when it is shown.
+    // The role a tab reads again on reconnect and when it is shown.
     it('getAccess answers the role of the signed-in user from the database', async () => {
         findRole.mockResolvedValue('kb_editor')
         const { context } = createContext(true)

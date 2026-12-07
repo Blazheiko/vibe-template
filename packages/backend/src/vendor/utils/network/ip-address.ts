@@ -40,7 +40,7 @@ const MAPPED_V4_PREFIX = 0xffffn << 32n
 /**
  * The IPv4 address of an IPv4-mapped IPv6 address (::ffff:0:0/96), whatever form it is written in:
  * `::ffff:127.0.0.1`, `::ffff:7f00:1` or `0:0:0:0:0:ffff:7f00:1`. A dual-stack listener reports
- * IPv4 clients in the hex forms (feat-121, M1); without this they all fell into one /64 key.
+ * IPv4 clients in the hex forms; without this they would all fall into one /64 key.
  */
 function mappedIPv4(ip: string): string | null {
     const value = parseIPv6ToBigInt(ip)
@@ -117,9 +117,8 @@ interface ParsedCidr {
     prefix: number
 }
 
-// feat-132 (P2): the prefix is 1-3 decimal digits and nothing else. It used to be read with
-// Number(), for which '', ' 0' and '.0' are 0: a TRUSTED_PROXY_CIDRS entry with a typo was /0
-// and trusted every address.
+// The prefix is 1-3 decimal digits and nothing else. Read with Number(), '', ' 0' and '.0'
+// would be 0: a TRUSTED_PROXY_CIDRS entry with a typo would be /0 and trust every address.
 const PREFIX_RE = /^\d{1,3}$/
 
 /** A CIDR (`10.0.0.0/8`, `2001:db8::/32`, `::ffff:a00:0/104`), or null when it is not one. */
@@ -132,7 +131,7 @@ function parseCidr(cidr: string): ParsedCidr | null {
     if (network === null) return null
 
     const writtenPrefix = Number(prefixRaw)
-    // feat-130: an IPv4-mapped network (`::ffff:a00:0/104`) parses as IPv4 (feat-121), and its
+    // An IPv4-mapped network (`::ffff:a00:0/104`) parses as IPv4, and its
     // prefix counts the 96 bits of the mapping too. Shorter than /96 is not an IPv4 network.
     const mapped = network.family === 4 && networkRaw.includes(':')
     const prefix = mapped ? writtenPrefix - 96 : writtenPrefix
@@ -142,7 +141,7 @@ function parseCidr(cidr: string): ParsedCidr | null {
 }
 
 /**
- * Whether a TRUSTED_PROXY_CIDRS entry is an address or a CIDR (feat-132). An entry that is
+ * Whether a TRUSTED_PROXY_CIDRS entry is an address or a CIDR. An entry that is
  * neither stops the start: matching nothing would silently trust no proxy, and the old lenient
  * reading trusted every client.
  */
@@ -154,7 +153,7 @@ export function isIpInCidr(ip: string, cidr: string): boolean {
     if (!cidr.includes('/')) {
         // One address. Compared as numbers, not as text: an IPv6 address has many spellings
         // (`::1`, `0:0:0:0:0:0:0:1`, the full form uWS reports), and the entry of
-        // TRUSTED_PROXY_CIDRS is written by hand (feat-159).
+        // TRUSTED_PROXY_CIDRS is written by hand.
         const address = parseIp(ip)
         const entry = parseIp(cidr)
         return (
@@ -179,7 +178,7 @@ export function isIpInCidr(ip: string, cidr: string): boolean {
 const IPV6_LIMIT_PREFIX_BITS = 64n
 
 /**
- * The key a client's per-IP budget is counted under (feat-110). An IPv4 address (an IPv4-mapped
+ * The key a client's per-IP budget is counted under. An IPv4 address (an IPv4-mapped
  * IPv6 one included) is itself. An IPv6 address is its /64 network, canonical (`2001:db8:1:2::/64`
  * for any spelling of any address in it): one ordinary allocation is one client, not 2^64 fresh
  * budgets. Anything else is `unknown`. Logs and stored data keep the full address; only budgets

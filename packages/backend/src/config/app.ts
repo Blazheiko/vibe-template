@@ -65,18 +65,17 @@ const config = Object.freeze({
     reasonableCookieKeyLimit: 255, // Reasonable limit for cookie key length
     maxUrlLength: 2048, // Reasonable limit for url length
     accessTokenLength: 16, // Reasonable limit for access token length
-    // Static files: kept in RAM up to these sizes, the rest is streamed from disk
-    // (code-issues item 41).
+    // Static files: kept in RAM up to these sizes, the rest is streamed from disk.
     staticMaxMemoryFileSize: parseSize(env['STATIC_MAX_MEMORY_FILE_SIZE'], 1_048_576),
     staticMaxMemoryTotal: parseSize(env['STATIC_MAX_MEMORY_TOTAL'], 67_108_864),
     maxBodySize: parseSize(env['APP_MAX_BODY_SIZE'], 2_097_152),
     maxJsonBodySize: parseSize(env['APP_MAX_JSON_BODY_SIZE'], 2_097_152),
-    // feat-202: the JSON limit of a route that sets none of its own (100 KB). A route raises
+    // The JSON limit of a route that sets none of its own (100 KB). A route raises
     // it with `maxBodySize`, up to maxJsonBodySize.
     defaultJsonBodySize: parseSize(env['APP_DEFAULT_JSON_BODY_SIZE'], 102_400),
     maxMultipartBodySize: parseSize(env['APP_MAX_MULTIPART_BODY_SIZE'], 52_428_800),
     maxOctetStreamBodySize: parseSize(env['APP_MAX_OCTET_BODY_SIZE'], 52_428_800),
-    // feat-201: bytes of request bodies buffered at once, in total and per client address.
+    // Bytes of request bodies buffered at once, in total and per client address.
     // 0 switches a limit off. The per-address limit must cover the largest body a route takes.
     maxInFlightBodyBytes: parseSizeOrOff(env['APP_MAX_INFLIGHT_BODY_BYTES'], 268_435_456),
     maxInFlightBodyBytesPerIp: parseSizeOrOff(

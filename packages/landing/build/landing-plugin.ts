@@ -9,7 +9,7 @@ import type { LandingUrls } from './urls'
 import { verifyDist } from './verify-dist'
 
 /**
- * The two ways src/entry-server.ts renders pages (docs/plan/landing-plan.md, "Рендеринг у dev"):
+ * The two ways src/entry-server.ts renders pages:
  *
  * - `vite` (dev): a middleware renders the requested page on every request through
  *   ssrLoadModule, into index.html transformed by Vite (which adds /@vite/client for CSS HMR).

@@ -214,7 +214,7 @@ export function createRateLimitStore(options: RateLimitStoreOptions = {}): RateL
 export const retryAfterSeconds = (retryAfterMs: Milliseconds): Seconds =>
     seconds(Math.max(1, toSecondsCeil(retryAfterMs)))
 
-/** The client's budget key: IPv6 grouped by /64, see rateLimitKeyForIp (feat-110). */
+/** The client's budget key: IPv6 grouped by /64, see rateLimitKeyForIp. */
 export const clientKey = (ip: string | null | undefined): string => rateLimitKeyForIp(ip)
 
 /** The process-wide store shared by the HTTP, upgrade and WS message limiters. */

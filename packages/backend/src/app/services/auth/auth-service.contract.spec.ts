@@ -14,7 +14,7 @@ import type { SessionAuthState } from 'shared/mfa'
 import type { authService } from './auth-service.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 // feat-069 (G1): authService, state -> answer. Every row names a state of the repositories or
@@ -72,7 +72,7 @@ const generateWsTokenMock = vi.fn()
 const issueMock = vi.fn()
 const deletePushRecordMock = vi.fn()
 
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
+// The audit write of each write point is covered by its *.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -81,12 +81,12 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
     },
 }))
 vi.mock('#app/repositories/index.js', () => ({
-    // feat-109: change-password and logout-all retire the pending reset links.
+    // change-password and logout-all retire the pending reset links.
     passwordResetRepository: { invalidatePendingByUserId: vi.fn().mockResolvedValue(0) },
     userRepository: userRepositoryMock,
     smsAuthChallengeRepository: challengeRepositoryMock,
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
-    // feat-245: these accounts have no second factor.
+    // These accounts have no second factor.
     totpFactorRepository: { findByUserId: () => Promise.resolve(undefined) },
     webauthnCredentialRepository: { countByUserId: () => Promise.resolve(0) },
     recoveryCodeRepository: { countUnused: () => Promise.resolve(0) },
@@ -110,7 +110,7 @@ vi.mock('#app/services/communication/get-ws-url-service.js', () => ({
 vi.mock('#app/services/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityNotice, supportReply: vi.fn() },
 }))
-// feat-254: the logout removes the push record of the browser it came from.
+// The logout removes the push record of the browser it came from.
 vi.mock('#app/services/notifications/push-subscription-service.js', () => ({
     pushSubscriptionService: { deleteOwnSubscriptionByEndpoint: deletePushRecordMock },
 }))
@@ -138,9 +138,9 @@ const FUTURE = new Date(Date.now() + 600_000)
 const PAST = new Date(Date.now() - 1000)
 const IP = { ipAddress: '203.0.113.9' }
 const CSRF = 'c'.repeat(43)
-/** The user token the request presented; account() below still holds it (feat-096). */
+/** The user token the request presented; account() below still holds it. */
 const TOKEN = 'old-token' as SessionToken
-/** feat-245 (Р3): the auth state of the request's session, with the marks it carries. */
+/** The auth state of the request's session, with the marks it carries. */
 const authWith = (verified: SessionAuthState['verified']): SessionAuthState => ({
     v: 1,
     amr: ['pwd'],
@@ -152,7 +152,7 @@ const authWith = (verified: SessionAuthState['verified']): SessionAuthState => (
 const FRESH_PASSWORD = authWith({ pwd: new Date().toISOString() })
 /** A password proven longer ago than AUTH_REAUTH_WINDOW_SECONDS (300). */
 const STALE_PASSWORD = authWith({ pwd: new Date(Date.now() - 301_000).toISOString() })
-/** feat-254: the push endpoint a logout names. */
+/** The push endpoint a logout names. */
 const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/this-browser'
 /** A signed-in session of user 7 whose record the logout deletes. */
 const signedInLogout = (): void => {
@@ -162,7 +162,7 @@ const signedInLogout = (): void => {
 }
 
 beforeEach(() => {
-    // feat-103: every code check spends a try first; by default the try succeeds on the row
+    // Every code check spends a try first; by default the try succeeds on the row
     // findById returns.
     challengeRepositoryMock.consumeAttempt.mockImplementation(async (id: string) => {
         const found = (await challengeRepositoryMock.findById(id)) as
@@ -172,7 +172,7 @@ beforeEach(() => {
             : { ...found, attemptCount: (found.attemptCount ?? 0) + 1 }
     })
     process.env['AUTH_PHONE_ENABLED'] = 'true'
-    // feat-351: SMS flows need a provider; the provider module itself is mocked below.
+    // SMS flows need a provider; the provider module itself is mocked below.
     process.env['AUTH_SMS_PROVIDER'] = 'fake'
     process.env['APP_KEY'] = SECRET
     process.env['AUTH_SMS_MAX_INVALID_ATTEMPTS'] = '3'
@@ -234,7 +234,7 @@ const err = (status: number, code: string, message: string, reason?: string): Ex
 const badRequest = (message: string): Expected => err(400, 'bad_request', message)
 const internalError = (message: string): Expected => err(500, 'internal_error', message)
 const SESSION_REVOKED = err(401, 'unauthorized', 'Session has been revoked', 'session_revoked')
-// feat-245 (Р3): the 403s of the proof matrix.
+// The 403s of the proof matrix.
 const REAUTH_REQUIRED = err(403, 'forbidden', 'Confirm it is you to continue', 'reauth_required')
 const SIGN_IN_AGAIN = err(403, 'forbidden', 'Sign in again to continue', 'sign_in_again_required')
 
@@ -277,7 +277,7 @@ const confirmLink =
             { ...IP, sessionId, presentedSessionToken: TOKEN, sessionStored: sessionStillStored },
             testUserActor(),
         )
-// feat-096: the same calls as a session presenting `presented` (undefined: none at all).
+// The same calls as a session presenting `presented` (undefined: none at all).
 const confirmLinkAs = (presented: SessionToken | undefined) => (s: Service) =>
     s.confirmPhoneLink(
         uid(7),
@@ -600,7 +600,7 @@ const ROWS: readonly Row[] = [
         },
         call: confirmReg(),
         after: () => {
-            // feat-103: the right code spends a try too.
+            // The right code spends a try too.
             expect(challengeRepositoryMock.consumeAttempt).toHaveBeenCalledWith(
                 'ch-1',
                 3,
@@ -698,7 +698,7 @@ const ROWS: readonly Row[] = [
             expect(issueMock).not.toHaveBeenCalled()
         },
     })),
-    // feat-245 (row 7 of Р3): an account without a password proves the owner by a recent OAuth
+    // An account without a password proves the owner by a recent OAuth
     // sign-in; a fresh password mark of it means nothing.
     {
         name: 'startPhoneLink · account without a password and no recent OAuth sign-in',
@@ -710,7 +710,7 @@ const ROWS: readonly Row[] = [
             expect(challengeRepositoryMock.create).not.toHaveBeenCalled()
         },
     },
-    // feat-245 (row 7 of Р3): the password in the form is gone; the session must have proved it.
+    // The password in the form is gone; the session must have proved it.
     ...(
         [
             ['no auth state', null],
@@ -882,7 +882,7 @@ const ROWS: readonly Row[] = [
             expect(userRepositoryMock.update).not.toHaveBeenCalled()
         },
     })),
-    // feat-235 (Р3): the row is locked and checked again before the code is confirmed; a
+    // The row is locked and checked again before the code is confirmed; a
     // revocation or a number linked after the checks above refuses without confirming it.
     {
         name: 'confirmPhoneLink · the session was revoked before the lock',
@@ -988,7 +988,7 @@ const ROWS: readonly Row[] = [
         call: startEmail,
         error: badRequest('Email is already linked to this account'),
         after: () => {
-            // feat-245: the fresh proof spends no counter (POST /auth/reauth spent the budget).
+            // The fresh proof spends no counter (POST /auth/reauth spent the budget).
             expect(consumeAuthThrottleMock).not.toHaveBeenCalled()
             expect(resetAuthThrottleMock).not.toHaveBeenCalled()
         },
@@ -1017,7 +1017,7 @@ const ROWS: readonly Row[] = [
         throws: true,
     },
     {
-        // Р13: the record was not deleted under the user's row lock; the session stays.
+        // The record was not deleted under the user's row lock; the session stays.
         name: 'logout · the row lock was not taken: 503 logout_retry',
         call: async (s) => {
             const { SessionDeletionDeferredError } =
@@ -1046,7 +1046,7 @@ const ROWS: readonly Row[] = [
         arrange: () => authMock.logout.mockResolvedValue(true),
         call: (s) => s.logout(authMock as never, sessionMock as never),
     },
-    // feat-254: the push record of this browser goes with the session, and only then.
+    // The push record of this browser goes with the session, and only then.
     {
         name: 'logout · pushEndpoint: the record of the user goes after the session',
         arrange: signedInLogout,
@@ -1144,7 +1144,7 @@ const ROWS: readonly Row[] = [
         },
         call: (s) => s.renewSession(authMock as never, sessionMock as never, 'rotated'),
         after: () => {
-            // feat-245: the auth state of the renewed session (none: a session stored before it).
+            // The auth state of the renewed session (none: a session stored before it).
             expect(authMock.login).toHaveBeenCalledWith(
                 '7',
                 'rotated',
@@ -1215,7 +1215,7 @@ const ROWS: readonly Row[] = [
         },
     },
     {
-        // feat-101: after the rotation the cleanup is memory; its failure is logged only.
+        // After the rotation the cleanup is memory; its failure is logged only.
         name: 'logoutAll · deleting the records throws after the rotation: still success',
         arrange: () => {
             authMock.getUserId.mockReturnValue('7')
@@ -1286,7 +1286,7 @@ const ROWS: readonly Row[] = [
             expect(securityNotice).not.toHaveBeenCalled()
         },
     })),
-    // feat-245 (row 6 of Р3): the password in the form is gone; the session must have proved it.
+    // The password in the form is gone; the session must have proved it.
     ...(
         [
             ['no auth state', null],

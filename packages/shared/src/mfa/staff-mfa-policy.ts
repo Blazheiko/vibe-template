@@ -1,7 +1,7 @@
-// feat-245 / feat-247 (docs/plan/passkeys-mfa-plan.md, Р10, Р11): what MFA a staff role needs.
+// What MFA a staff role needs.
 // One policy answers the three questions every consumer asks (role assignment, factor removal,
-// can:, ws_can:, ws-role-sync, rows 9–10 of the proof matrix), so the passkey mode of feat-248
-// changes behaviour in one place.
+// can:, ws_can:, ws-role-sync, the proof matrix), so the passkey mode changes behaviour in one
+// place.
 
 import { addMs, ms, type UnixMs } from '../brand/index.js'
 import {
@@ -27,7 +27,7 @@ export interface StaffMfaPolicy {
     enrolled(factors: StaffFactors): boolean
     /**
      * When the session stops meeting the staff requirement, in ms; null when it does not meet it
-     * now. The admin channel unsubscribes a socket at this moment (Р11).
+     * now. The admin channel unsubscribes a socket at this moment.
      */
     sessionDeadline(
         auth: SessionAuthState | undefined | null,
@@ -60,10 +60,10 @@ const anyPolicy: StaffMfaPolicy = {
 
 const PASSKEY_MARKS: readonly VerifiedMethodRef[] = ['webauthn']
 
-// feat-248 (Р10, Д11): phishing-resistant staff access. The session must have been signed in
+// phishing-resistant staff access. The session must have been signed in
 // with a passkey (`amr`), and only a passkey refreshes it: a TOTP sign-in with a passkey step-up
 // does not qualify, the staff member signs in again with the passkey.
-// Level 2 is checked as well (Р3): a passkey sign-in is level 2 by itself.
+// Level 2 is checked as well: a passkey sign-in is level 2 by itself.
 const passkeyPolicy: StaffMfaPolicy = {
     mode: 'passkey',
     enrolled: (factors) => factors.passkeys > 0,

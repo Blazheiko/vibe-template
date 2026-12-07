@@ -10,7 +10,7 @@ import { useActiveSessions } from '@/composables/useActiveSessions'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { oauthProviderLabel } from '@/utils/oauth-provider-label'
 
-// feat-233: the active sessions of the account (Р7–Р13). The section has the `#sessions` anchor
+// The active sessions of the account. The section has the `#sessions` anchor
 // the sign-in mail and push link to.
 
 const { t } = useI18n()
@@ -19,7 +19,7 @@ const sessions = useActiveSessions()
 
 const HOUR_MS = 60 * 60_000
 
-/** Accurate to the hour (Р4): "less than an hour ago", "N h ago", "yesterday", a date. */
+/** Accurate to the hour: "less than an hour ago", "N h ago", "yesterday", a date. */
 const lastSeenLabel = (iso: string | null, now = Date.now()): string => {
     if (iso === null) return t('account.sessions.lastSeenUnknown')
     const elapsed = now - new Date(iso).getTime()
@@ -256,7 +256,7 @@ const all = computed(() =>
     margin: 0 0 var(--space-4);
     padding: 0;
     display: grid;
-    /* feat-335: an implicit auto column grows to the min-content of a card, which is the whole
+    /* An implicit auto column grows to the min-content of a card, which is the whole
        nowrap user agent; one shrinkable column keeps the cards inside and cuts it with ellipsis. */
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);

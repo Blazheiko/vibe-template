@@ -1,6 +1,6 @@
 export type AppType = 'web' | 'pwa'
 
-/** feat-284: false where there is no matchMedia (a test DOM). */
+/** False where there is no matchMedia (a test DOM). */
 const displayMode = (mode: string): boolean =>
     typeof window.matchMedia === 'function' && window.matchMedia(`(display-mode: ${mode})`).matches
 

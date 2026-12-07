@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite'
 
-// Source, not the package: see the note in vite.product.ts (feat-193).
+// Source, not the package: see the note in vite.product.ts.
 import { DEFAULT_API_PREFIX, normalizeApiPrefix } from '../shared/src/api-prefix/index'
 
 /**
@@ -9,9 +9,9 @@ import { DEFAULT_API_PREFIX, normalizeApiPrefix } from '../shared/src/api-prefix
  * The prefix is compiled in (VITE_API_PATH_PREFIX), while the backend reads its own at run time
  * (API_PATH_PREFIX). When the backend serves this build (SERVE_STATIC), it compares the two at
  * startup and logs a mismatch — otherwise the SPA's calls never reach the API, with nothing to
- * say why (feat-153; packages/backend/src/vendor/start/static-build-meta.ts).
+ * say why (packages/backend/src/vendor/start/static-build-meta.ts).
  *
- * feat-307: also the release mark of the build (BUILD_TIMESTAMP, vite.build-timestamp.ts), which
+ * Also the release mark of the build (BUILD_TIMESTAMP, vite.build-timestamp.ts), which
  * the service worker build reads so the two carry the same one.
  */
 export const buildMeta = (): Plugin => {

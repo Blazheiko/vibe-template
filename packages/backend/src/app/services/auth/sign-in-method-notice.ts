@@ -13,7 +13,7 @@ import { providerTitle } from '#app/services/auth/oauth-provider-titles.js'
 import logger from '#vendor/utils/logger.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-198 (security review 2026-11-12, M-2): linking an identity of another provider to an
+// Linking an identity of another provider to an
 // account adds a way to sign in that outlives a password change, a password reset and "log out
 // everywhere". It used to be announced as an ordinary "new sign-in", by push only, so the owner
 // of an account whose mailbox somebody else could read for a moment had no way to notice it.
@@ -24,7 +24,7 @@ export interface SignInMethodAdded {
     /** The account's address; null for an account without one (nothing is mailed). */
     email: string | null
     name: string
-    /** The provider's id, as stored with the identity: "github" (feat-236: the notification names it). */
+    /** The provider's id, as stored with the identity: "github" (the notification names it). */
     provider: string
     /** The profile name the provider reported: outside data, quoted only when it is harmless. */
     providerName: string | null

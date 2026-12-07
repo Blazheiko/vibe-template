@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р10): a 403 of the staff MFA rule from the admin area
+// A 403 of the staff MFA rule from the admin area
 // is announced once on the bus; the same reasons elsewhere, and other refusals, are not.
 
 const emitMock = vi.hoisted(() => vi.fn())

@@ -6,7 +6,7 @@ import { STYLES_CSS_URL } from '../../vite.palette'
 import { filesMatching } from './source-files'
 
 /**
- * feat-297 (Р9): the scale of styles.css. Spacing and type are in `rem`, so the user's font size
+ * The scale of styles.css. Spacing and type are in `rem`, so the user's font size
  * (the root font size, 14–20 px) scales them; radii stay in px; motion has two durations, one
  * easing, and none at all under `prefers-reduced-motion`. The browser side of the scaling is
  * e2e/mock/font-scale.spec.ts.
@@ -92,7 +92,7 @@ describe('design tokens (Р9)', () => {
     })
 
     it('squeezes a pressed button only when the system does not ask for less motion', () => {
-        // feat-306: a `transform: none` under `reduce` loses to a later top-level
+        // A `transform: none` under `reduce` loses to a later top-level
         // `button:active` of the same specificity, so the squeeze itself must sit under
         // `no-preference` and nowhere else.
         const transformsOf = (source: string): string[] =>

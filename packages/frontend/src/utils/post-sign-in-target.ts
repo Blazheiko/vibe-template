@@ -46,7 +46,7 @@ export const takePostSignInTarget = (): string | null => {
     }
     if (stored === null) return null
     forget()
-    // feat-325: broken JSON, `null` or a number in the storage is nothing remembered.
+    // Broken JSON, `null` or a number in the storage is nothing remembered.
     const record = parseJson(stored)
     if (typeof record !== 'object' || record === null) return null
     const at = 'at' in record ? record.at : undefined

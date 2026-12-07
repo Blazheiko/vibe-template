@@ -36,7 +36,7 @@ vi.mock('#app/repositories/support/support-knowledge-repository.js', () => ({
     supportKnowledgeRepository: supportKnowledgeRepositoryMock,
 }))
 
-// feat-235: the audit write and the transaction are covered by kb-audit.pg.test.ts.
+// The audit write and the transaction are covered by kb-audit.pg.test.ts.
 vi.mock('#app/repositories/transaction.js', () => ({
     withTransaction: (work: (tx: unknown) => Promise<unknown>) => work({}),
 }))
@@ -233,7 +233,7 @@ describe('knowledgeBaseService', () => {
             { key: expect.stringContaining('knowledge-base/11/'), mime: 'image/png' },
             expect.any(Function),
         )
-        // Upload first, then the row: a failed upload leaves the article as it was (feat-116).
+        // Upload first, then the row: a failed upload leaves the article as it was.
         expect(uploadToS3Mock.mock.invocationCallOrder[0]).toBeLessThan(
             supportKnowledgeRepositoryMock.replaceScreenshot.mock.invocationCallOrder[0] ?? 0,
         )

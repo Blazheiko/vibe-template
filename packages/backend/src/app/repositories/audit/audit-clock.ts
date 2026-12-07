@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import type { DbTransaction } from '#app/repositories/transaction.js'
 
 /**
- * The wall clock of the database server, read in the transaction (feat-235, Р3): unlike now(), it
+ * The wall clock of the database server, read in the transaction: unlike now(), it
  * is not the start of the transaction, so a stamp taken after a row lock orders the changes of
  * that row as they were applied. Text in UTC (every pool runs with TimeZone=UTC), with its
  * microseconds.

@@ -1,6 +1,6 @@
 import { expect, test } from './support.js'
 
-// feat-287: the support page against faked answers, written before its logic moved into
+// The support page against faked answers, written before its logic moved into
 // useSupportChat so that the move is checked against it. The chat itself runs over the
 // WebSocket (SupportView.spec.ts covers sending and the streamed answer); here: the history,
 // its earlier pages, clearing it, and a failed load.

@@ -100,7 +100,7 @@ describe.skipIf(!hasPg)('readiness probe and main pool timeouts (feat-113)', asy
 
         const started = Date.now()
         const first = probe.ping()
-        // feat-159: pings that arrive meanwhile share the one in flight — one query, one
+        // Pings that arrive meanwhile share the one in flight — one query, one
         // connection, the same outcome.
         const parallel = Array.from({ length: 5 }, () => probe.ping())
         await sleep(100)

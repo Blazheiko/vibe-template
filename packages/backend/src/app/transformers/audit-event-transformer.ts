@@ -5,11 +5,11 @@ import type { AuditEvent } from 'shared/responses'
 
 import type { AuditEventListRow } from '#app/repositories/index.js'
 
-// feat-235 (Р7): an entry as an admin sees it. The names come from one read of `users` for the
+// An entry as an admin sees it. The names come from one read of `users` for the
 // page; an account deleted since is shown by id with `deleted`. No e-mail.
 export const auditEventTransformer = {
     serialize(row: AuditEventListRow, names: ReadonlyMap<string, string>): AuditEvent {
-        // The column is typed by the catalog, but no CHECK holds it to it (feat-323): a row
+        // The column is typed by the catalog, but no CHECK holds it to it: a row
         // outside the catalog is a bug, not data to show.
         if (!isAuditAction(row.action)) {
             throw new Error(`audit_events row ${String(row.id)} has an unknown action`)

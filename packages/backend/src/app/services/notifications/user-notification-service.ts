@@ -3,7 +3,7 @@ import type { NotificationKind, NotificationParams } from 'shared/notifications'
 import { notificationService } from '#app/services/notifications/notification-service.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// Business events that notify the user (code-issues item 72, feat-236). Each one is stored in the
+// Business events that notify the user. Each one is stored in the
 // notification center and pushed under the user's preferences (notification-service.ts). Never
 // awaited and never throws: a failure does not change or delay the response that triggered it.
 
@@ -17,15 +17,15 @@ const SECURITY_KINDS = {
     logout_all: 'security.logout_all',
     account_claimed: 'security.account_claimed',
     session_revoked: 'security.session_revoked',
-    // feat-245 (Р14).
+    // Second factors.
     mfa_enabled: 'security.mfa_enabled',
     mfa_disabled: 'security.mfa_disabled',
     recovery_codes_regenerated: 'security.recovery_codes_regenerated',
     recovery_code_used: 'security.recovery_code_used',
-    // feat-246 (Р14).
+    // Passkeys.
     passkey_added: 'security.passkey_added',
     passkey_removed: 'security.passkey_removed',
-    // feat-247 (Р13).
+    // An administrator's MFA reset.
     mfa_reset: 'security.mfa_reset',
 } as const satisfies Record<string, NotificationKind>
 
@@ -39,7 +39,7 @@ type SecurityArgs<E extends SecurityEvent> =
         : [params: NotificationParams<SecurityKindOf<E>>]
 
 export const userNotificationService = {
-    /** Security notices go to every device, online or not (Р5). */
+    /** Security notices go to every device, online or not. */
     security<E extends SecurityEvent>(userId: UserId, event: E, ...args: SecurityArgs<E>): void {
         const kind: SecurityKindOf<E> = SECURITY_KINDS[event]
         const params = (args[0] ?? {}) as NotificationParams<SecurityKindOf<E>>

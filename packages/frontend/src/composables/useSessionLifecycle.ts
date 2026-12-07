@@ -9,7 +9,7 @@ import { useUserStore } from '@/stores/user'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
 
 /**
- * docs/plan/passkeys-mfa-plan.md (Р13): a 503 `logout_retry` means the server kept the session (a
+ * A 503 `logout_retry` means the server kept the session (a
  * role change or an MFA reset sent from it is still committing): the logout is sent again after a
  * pause, at most this many times.
  */
@@ -38,7 +38,7 @@ export const useSessionLifecycle = () => {
         pushStore.resetPushSubscriptionState()
     }
 
-    /** `returnTo` (feat-245): the page to come back to after signing in again. */
+    /** `returnTo`: the page to come back to after signing in again. */
     const redirectToLogin = async (returnTo?: string) => {
         resetSessionScopedState()
         websocketClose()
@@ -49,7 +49,7 @@ export const useSessionLifecycle = () => {
     }
 
     /**
-     * A sign-out request repeated while the server answers `logout_retry`, or (feat-308) while it
+     * A sign-out request repeated while the server answers `logout_retry`, or while it
      * meets a session a renewal replaced: `left` (the server ended the session), `kept` (it kept the
      * session through every repeat) or `unknown` (any other
      * failure, a lost answer included: the session may or may not have ended). Logged.
@@ -61,7 +61,7 @@ export const useSessionLifecycle = () => {
             try {
                 const { data, error } = await send()
                 if (!error) return 'left'
-                // feat-308: sent from a session a renewal (a password change) replaced meanwhile.
+                // Sent from a session a renewal (a password change) replaced meanwhile.
                 // The renewed session is signed in and its cookie is in the browser: the sign-out
                 // goes again, now from it. Never `left` while it may still be signed in.
                 const renewed = error.clientCode === 'session_renewed'
@@ -81,9 +81,8 @@ export const useSessionLifecycle = () => {
 
     /**
      * Whether the server kept the session through every repeat of the logout (`logout_retry`).
-     * Any other failure leaves as before (feat-256 keeps this for the plain logout). `pushEndpoint`
-     * (feat-254): the server deletes this browser's push record with the session, only when it
-     * really ended.
+     * Any other failure leaves as before (the plain logout keeps this too). `pushEndpoint`: the
+     * server deletes this browser's push record with the session, only when it really ended.
      */
     const sendLogout = async (pushEndpoint: string | null): Promise<'kept' | 'left'> =>
         (await sendSignOut(() => authApi.logout(pushEndpoint))) === 'kept' ? 'kept' : 'left'
@@ -101,8 +100,8 @@ export const useSessionLifecycle = () => {
 
     /**
      * Signs out and opens /login. Answers false when the server kept the session through every
-     * repeat (Р13): the browser stays signed in and the caller tells the user the sign-out did
-     * not finish. Push (feat-148, feat-254) is best effort and bounded at every step: the request
+     * repeat: the browser stays signed in and the caller tells the user the sign-out did
+     * not finish. Push is best effort and bounded at every step: the request
      * names this browser's endpoint and the server deletes its record only with the session; the
      * browser's subscription goes once the sign-out went through. A kept session keeps both, so
      * push keeps working and nothing has to be put back.
@@ -119,7 +118,7 @@ export const useSessionLifecycle = () => {
     }
 
     /**
-     * feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 5): ends a recovery session (Р8). The
+     * Ends a recovery session. The
      * browser leaves for /login only once the end is confirmed: the server answered it, or, after
      * an unknown outcome (a lost answer, a 5xx), main/init sees no session any more. `kept` and
      * `unknown` leave the user where they are, signed in, for the caller to say so.

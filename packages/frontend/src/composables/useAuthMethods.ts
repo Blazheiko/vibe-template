@@ -1,7 +1,7 @@
 import { readonly, ref, type Ref } from 'vue'
 import { authApi } from '@/utils/api'
 
-// feat-351 (Р1): the phone capabilities of the backend (GET /auth/methods). Module-level: loaded
+// The phone capabilities of the backend (GET /auth/methods). Module-level: loaded
 // once per page and shared by every caller. Fail closed: until the answer, and after an error,
 // nothing phone-related is offered.
 

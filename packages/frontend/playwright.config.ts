@@ -19,7 +19,7 @@ import { defineConfig, devices } from '@playwright/test'
 const MOCK_PORT = 4174
 const MOCK_ORIGIN = `http://localhost:${String(MOCK_PORT)}`
 
-// feat-205: Sentry Session Replay only records in a real browser, and it is off in every other
+// Sentry Session Replay only records in a real browser, and it is off in every other
 // build. The specs in e2e/sentry/ get a build with replay on and a DSN on the page's own
 // origin; they answer the envelopes themselves (page.route) and read what the SDK sends.
 const SENTRY_PORT = 4175
@@ -29,7 +29,7 @@ const SENTRY_ORIGIN = `http://localhost:${String(SENTRY_PORT)}`
 const OWN_BUILD_SPECS = ['mock/**', 'sentry/**']
 
 /**
- * feat-350: the page scrolls in the window. What scrolls, what the header does and where a
+ * The page scrolls in the window. What scrolls, what the header does and where a
  * history entry lands differ between engines, so these mock specs also run in Firefox and WebKit
  * (projects `mock-firefox`, `mock-webkit`). A file that does not exist yet matches nothing.
  */
@@ -119,7 +119,7 @@ export default defineConfig({
             },
         },
 
-        // Auth UI states against faked API answers (feat-069, G2). Chromium: the point is what
+        // Auth UI states against faked API answers. Chromium: the point is what
         // the modals do, not how three engines render them. The scroll specs are the exception.
         {
             name: 'mock',
@@ -127,14 +127,14 @@ export default defineConfig({
             timeout: MOCK_PROJECT.timeout,
             use: { ...devices['Desktop Chrome'], ...MOCK_PROJECT.use },
         },
-        // The scroll specs in the other two engines (feat-350), against the same build and port.
+        // The scroll specs in the other two engines, against the same build and port.
         {
             name: 'mock-firefox',
             testMatch: SCROLL_SPECS,
             timeout: MOCK_PROJECT.timeout,
             use: { ...devices['Desktop Firefox'], ...MOCK_PROJECT.use },
         },
-        // feat-356: no service worker in WebKit. Its registration fails on http://localhost
+        // No service worker in WebKit. Its registration fails on http://localhost
         // (SecurityError), and after that a second page.goto in the same test can leave the lazy
         // route chunk, CSS and service-worker.js without an answer: the page never renders (Linux
         // image, admin-tables x10: 15 of 50 failed with the worker, none without). No scroll spec
@@ -146,7 +146,7 @@ export default defineConfig({
             use: { ...devices['Desktop Safari'], ...MOCK_PROJECT.use, serviceWorkers: 'block' },
         },
 
-        // What Sentry Session Replay sends (feat-205). One browser: the point is the SDK.
+        // What Sentry Session Replay sends. One browser: the point is the SDK.
         {
             name: 'sentry',
             testMatch: 'sentry/**/*.spec.ts',
@@ -195,7 +195,7 @@ export default defineConfig({
             env: {
                 VITE_BASE_URL: MOCK_ORIGIN,
                 VITE_SENTRY_ENABLED: 'false',
-                // feat-350: the scroll fixture page `/__e2e/scroll` (e2e/mock/query-scroll.spec.ts).
+                // The scroll fixture page `/__e2e/scroll` (e2e/mock/query-scroll.spec.ts).
                 VITE_E2E_SCROLL_FIXTURE: 'true',
             },
             reuseExistingServer: false,
@@ -214,7 +214,7 @@ export default defineConfig({
                 VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE: '1',
                 VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE: '0',
                 VITE_SENTRY_TRACES_SAMPLE_RATE: '1',
-                // feat-280: `?e2e-mount-error` throws once during the first mount.
+                // `?e2e-mount-error` throws once during the first mount.
                 VITE_E2E_SENTRY_MOUNT_ERROR: 'true',
             },
             reuseExistingServer: false,

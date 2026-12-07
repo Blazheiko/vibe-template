@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseWebAuthnConfig } from './webauthn.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6): the relying party of the passkeys.
+// The relying party of the passkeys.
 const DEV = { isProductionLike: false, frontendUrl: 'http://localhost:5173', appName: 'Vibe' }
 const PROD = { isProductionLike: true, frontendUrl: 'https://app.example.com', appName: 'Vibe' }
 

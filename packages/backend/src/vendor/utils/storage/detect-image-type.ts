@@ -1,5 +1,5 @@
 // Image type from the file's own bytes (magic numbers), not from the multipart
-// Content-Type the client sent (code-issues item 46). Only the formats the app
+// Content-Type the client sent. Only the formats the app
 // accepts for uploads are recognised.
 export type DetectedImageType = 'image/jpeg' | 'image/png' | 'image/webp'
 

@@ -1,4 +1,4 @@
-// feat-278 (T5): recovery from a chunk that fails to load. Every page except Login is a lazy
+// Recovery from a chunk that fails to load. Every page except Login is a lazy
 // chunk; after a deploy an open tab still asks for the chunks of its own build, which the new
 // server no longer has (the image carries the dist of one build). One reload brings the new
 // build; a guard in sessionStorage keeps it from turning into a reload loop.
@@ -127,7 +127,7 @@ export function installPreloadRecovery(
             chunkLoadNotice.value = notice
             deps.onceOnline(() => {
                 // Only while this notice stands: a later successful navigation cleared it, and
-                // the user should not be taken back to a page they left. feat-290: the network
+                // the user should not be taken back to a page they left. The network
                 // being back is a new decision, through the same loop guard (no storage: the
                 // user reloads by hand).
                 if (chunkLoadNotice.value === notice) recover(target, path, error)
@@ -139,7 +139,7 @@ export function installPreloadRecovery(
         return outcome
     }
 
-    // feat-290: `pending` is the latest navigation, and only its own end clears it. An earlier
+    // `pending` is the latest navigation, and only its own end clears it. An earlier
     // navigation the user overtook may end (or fail) while the latest still loads its chunk.
     router.beforeEach((to) => {
         pending = to
@@ -155,7 +155,7 @@ export function installPreloadRecovery(
         }
     })
     router.onError((error, to) => {
-        // feat-290: the late failure of a navigation the user abandoned (they went elsewhere
+        // The late failure of a navigation the user abandoned (they went elsewhere
         // while its chunk loaded) is not recovered: it would reload a page they left.
         if (pending !== to) return
         pending = null

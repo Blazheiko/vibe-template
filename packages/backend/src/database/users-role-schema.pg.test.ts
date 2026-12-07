@@ -19,7 +19,7 @@ const violatedConstraint = (err: unknown): string | undefined => {
     return cause?.constraint ?? (err as { constraint?: string }).constraint
 }
 
-// feat-240 (Р3): the roles of the catalog are the values of user_role, and a staff role needs a
+// The roles of the catalog are the values of user_role, and a staff role needs a
 // verified email whatever path writes it.
 describe.skipIf(!hasPg)('schema: users.role and users_staff_role_verified_email', async () => {
     const { db, pool } = await import('#database/db.js')

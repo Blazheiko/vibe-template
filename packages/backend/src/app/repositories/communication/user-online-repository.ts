@@ -97,7 +97,7 @@ export const userOnlineRepository: IUserOnlineRepository = {
 
     async listHistory(filters = {}) {
         // The page size is the service's to decide: it asks for one row more than a page to
-        // see whether a next page exists (feat-155). Only a floor and a hard ceiling here.
+        // see whether a next page exists. Only a floor and a hard ceiling here.
         const limit = Math.min(Math.max(filters.limit ?? 100, 1), HISTORY_QUERY_MAX_ROWS)
         const whereClause = buildHistoryWhereClause(filters)
 

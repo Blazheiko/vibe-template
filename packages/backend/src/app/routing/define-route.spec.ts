@@ -21,7 +21,7 @@ const { default: appConfig } = await import('#config/app.js')
 
 // docs/adr/0005-route-contracts.md: a route declared through a contract takes its method and
 // path from it and its schemas from the registry entry of the contract; the compiler checks each
-// entry against the contract's types (feat-172).
+// entry against the contract's types.
 
 const NoteInputSchema = type({ text: '1 <= string <= 200', '+': 'reject' })
 const NoteQuerySchema = type({ 'limit?': 'string.integer.parse', 'tag?': 'string' })
@@ -50,7 +50,7 @@ const noteSchemas = contractSchemas(notes, {
 const defineRoute = contractRouteDefiner(noteSchemas)
 
 describe('contractSchemas', () => {
-    // feat-186: a second contract with the same method and path would overwrite the first entry.
+    // A second contract with the same method and path would overwrite the first entry.
     it('refuses two contracts of a group with one method and path', () => {
         const twice = {
             list: contract<undefined, undefined, NoteResponse>()('get', '/notes'),
@@ -123,7 +123,7 @@ describe('defineRoute', () => {
     })
 })
 
-// feat-177: a multipart contract checks its text fields against the body schema and accepts only
+// A multipart contract checks its text fields against the body schema and accepts only
 // multipart; a navigation contract is a GET route like any other on the server.
 describe('multipart and navigation contracts', () => {
     const EmptyFieldsSchema = type({ '+': 'reject' })
@@ -254,7 +254,7 @@ function typeChecks(): void {
         create: { body: NoteInputSchema, response: NoteResponseSchema },
         list: {
             // @ts-expect-error — the keys agree, but the schema hands `limit` over as text, while
-            // the contract lets a client send a number (feat-183)
+            // the contract lets a client send a number
             query: type({ 'limit?': 'string', 'tag?': 'string' }),
             response: NoteResponseSchema,
         },
@@ -270,7 +270,7 @@ function typeChecks(): void {
         },
         {
             // @ts-expect-error — a client may leave `limit` out of this schema, while the
-            // contract requires it (feat-183)
+            // contract requires it
             list: { query: NoteQuerySchema, response: NoteResponseSchema },
         },
     )
@@ -300,7 +300,7 @@ function typeChecks(): void {
         handler: () => ({ status: 'success' as const, id: 7 }),
     })
 
-    // feat-186: the path parameters are the contract's.
+    // The path parameters are the contract's.
     defineRoute({
         contract: notes.remove,
         handler: (context) => {
@@ -340,7 +340,7 @@ function typeChecks(): void {
         },
     })
 
-    // feat-314: a schema or a contract that lost its type (`any`) is not "the same" as anything.
+    // A schema or a contract that lost its type (`any`) is not "the same" as anything.
     const AnyBodySchema = NoteInputSchema as unknown as Type<any>
     const AnyResponseSchema = NoteResponseSchema as unknown as Type<any>
     const anyNotes = {
@@ -392,7 +392,7 @@ function typeChecks(): void {
         },
     })
 
-    // feat-324: the handler is a plain function of its context, checked contravariantly: a
+    // The handler is a plain function of its context, checked contravariantly: a
     // handler that needs more than the contract gives is refused (the bivariant TypedHandler
     // took any context related to the route's, in either direction).
     const createTagged = (context: HttpContext<{ text: string; tag: string }>): NoteResponse => ({
@@ -414,7 +414,7 @@ function typeChecks(): void {
         handler: removeWithText,
     })
 
-    // feat-324: middleware names are the names of the HTTP kernel.
+    // Middleware names are the names of the HTTP kernel.
     defineRoute({
         contract: notes.create,
         handler: answer,
@@ -439,7 +439,7 @@ function typeChecks(): void {
         middlewares: ['can:users.everything'],
     })
 
-    // feat-324: `queryArrays` names keys of the contract's query.
+    // `queryArrays` names keys of the contract's query.
     defineRoute({ contract: notes.list, handler: answer, queryArrays: ['tag'] })
     defineRoute({
         contract: notes.list,
@@ -454,7 +454,7 @@ function typeChecks(): void {
         queryArrays: ['tag'],
     })
 
-    // feat-324: the middlewares of a group are checked by the list type of its transport (the
+    // The middlewares of a group are checked by the list type of its transport (the
     // error is on the group: it fits neither a route nor a group of the list).
     const httpGroups = [
         {
@@ -554,7 +554,7 @@ describe('defineWsRoute through a WS contract', () => {
             handler: answer,
         })
 
-        // feat-314: the HTTP definer refuses a WS contract, though the registry has its entry.
+        // The HTTP definer refuses a WS contract, though the registry has its entry.
         defineHttpRoute({
             // @ts-expect-error — a WS contract is not an HTTP route
             contract: ws.say,
@@ -567,7 +567,7 @@ describe('defineWsRoute through a WS contract', () => {
             handler: () => ({ status: 'success' as const, id: 7 }),
         })
 
-        // feat-314: the contract fixes the payload; a handler written for another payload is
+        // The contract fixes the payload; a handler written for another payload is
         // refused. (The handler type sits in non-inferable positions, so this holds without the
         // NoInfer the WS input now has for parity with HTTP; the check guards the behaviour.)
         const sayTitle = (context: WsContext<{ title: string }>): NoteResponse => ({
@@ -592,7 +592,7 @@ describe('defineWsRoute through a WS contract', () => {
             },
         })
 
-        // feat-324: a handler that needs more than the contract gives is refused.
+        // A handler that needs more than the contract gives is refused.
         const sayTagged = (context: WsContext<{ text: string; tag: string }>): NoteResponse => ({
             status: 'success',
             id: context.requestId,
@@ -612,7 +612,7 @@ describe('defineWsRoute through a WS contract', () => {
             handler: pingWithText,
         })
 
-        // feat-324: middleware names are the names of the WS kernel.
+        // Middleware names are the names of the WS kernel.
         defineWsRoute({
             contract: ws.ping,
             handler: answer,

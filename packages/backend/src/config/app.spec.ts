@@ -36,7 +36,7 @@ describe('parseSize via APP_MAX_JSON_BODY_SIZE', () => {
     )
 })
 
-// feat-202: what a JSON route takes without a limit of its own.
+// What a JSON route takes without a limit of its own.
 describe('APP_DEFAULT_JSON_BODY_SIZE', () => {
     const original = process.env['APP_DEFAULT_JSON_BODY_SIZE']
     const load = async (value: string | undefined): Promise<number> => {
@@ -62,7 +62,7 @@ describe('APP_DEFAULT_JSON_BODY_SIZE', () => {
     })
 })
 
-// feat-201: the in-flight body budget. Unlike the size limits, `0` is a value: it switches
+// The in-flight body budget. Unlike the size limits, `0` is a value: it switches
 // the limit off.
 describe('APP_MAX_INFLIGHT_BODY_BYTES and APP_MAX_INFLIGHT_BODY_BYTES_PER_IP', () => {
     const names = ['APP_MAX_INFLIGHT_BODY_BYTES', 'APP_MAX_INFLIGHT_BODY_BYTES_PER_IP'] as const

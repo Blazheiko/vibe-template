@@ -9,7 +9,7 @@ import { hasResponseError } from '@/utils/response-normalizer'
 import type { StaffMfaReason } from '@/utils/staff-mfa'
 import { adminRedirect } from '@/views/admin/admin-pages'
 
-// feat-240 (docs/plan/roles-permissions-plan.md Р8, Р10): the role of the signed-in user in this
+// The role of the signed-in user in this
 // tab follows the server.
 //
 // - `access_changed` comes from this tab's own socket after the server applied the role to it:
@@ -48,7 +48,7 @@ export function createAccessSync(deps: AccessSyncDeps) {
     }
 
     /**
-     * feat-247 (Р11): the server took the admin channel away because this session no longer
+     * The server took the admin channel away because this session no longer
      * meets the staff MFA rule (its factor proof is too old, or it never had one). An open admin
      * page closes the way a lowered role closes it: to the sign-in page, back here afterwards.
      */
@@ -58,7 +58,7 @@ export function createAccessSync(deps: AccessSyncDeps) {
     }
 
     /**
-     * feat-247 (Р10): a request of the admin area was refused for the staff MFA rule. The page
+     * A request of the admin area was refused for the staff MFA rule. The page
      * shown is left for the account's security section, which says what to do; the staff routes
      * lead there until the user is set again (a new sign-in).
      */

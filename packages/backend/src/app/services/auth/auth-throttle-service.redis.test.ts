@@ -84,7 +84,7 @@ describe.skipIf(!hasRedis)('consumeAuthThrottle against Redis', () => {
         expect((await consumeAuthThrottle(p, 'k')).allowed).toBe(true)
     })
 
-    // feat-110: a per-IP policy counts the client's IPv6 /64, whatever address of it is used.
+    // A per-IP policy counts the client's IPv6 /64, whatever address of it is used.
     it('addresses of one IPv6 /64 share a per-IP budget; another /64 does not', async () => {
         const p = policy(2, 60_000, 'v6')
         expect((await consumeAuthThrottle(p, '2001:db8:1:2::a')).allowed).toBe(true)

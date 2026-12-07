@@ -114,7 +114,7 @@ const configureWebsockets = (
     server: TemplatedApp,
     wsRoutesByUrl: Readonly<WsRoutes>,
 ): TemplatedApp => {
-    // feat-330: the behaviour is typed by the connection data, so a socket is a
+    // The behaviour is typed by the connection data, so a socket is a
     // WebSocket<UserConnection> and only the `id` of MyWebSocket is asserted.
     return server.ws<UserConnection>(`/${appConfig.pathPrefix}/websocket`, {
         compression: 0,
@@ -214,7 +214,7 @@ export const readAndParseBody = async (
         return { payload: null, files: null }
     }
 
-    // feat-202 (M-3): a route that takes its body only from a signed-in user refuses an
+    // A route that takes its body only from a signed-in user refuses an
     // anonymous request here, before a byte is buffered. One HMAC over the cookie, no I/O; the
     // session middleware still decides whether that session exists.
     if (
@@ -292,9 +292,8 @@ export const readAndParseBody = async (
 const NO_BODY_SKIPPED_HEADERS = ['content-type', 'content-length'] as const
 
 /**
- * Runtime ResponseSchema check of what the handler returned (feat-044 §4.3.1,
- * feat-046 §4.3). Only a response that will carry the handler payload is checked:
- * whatever the status (a /ready 503 included), but not 3xx/204/205 or an empty
+ * Runtime ResponseSchema check of what the handler returned. Only a response that will carry
+ * the handler payload is checked: whatever the status (a /ready 503 included), but not 3xx/204/205 or an empty
  * payload. The check returns what to send; a rejected payload becomes a canonical 500: the handler headers
  * may describe the rejected payload (ETag, Content-Disposition, ...) and are
  * dropped, the cookies stay because the session has already changed.
@@ -628,7 +627,7 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
         const staticCache = await cacheStaticSource()
         if (staticCache !== null) {
             staticCache.forEach((value, key) => {
-                // feat-112: like the fallback route below, a throw must not become an unhandled
+                // Like the fallback route below, a throw must not become an unhandled
                 // rejection (which stops the server) and must still answer the request.
                 server.get(key, (res, req) => {
                     staticCacheHandler(res, req, value).catch((err: unknown) => {
@@ -691,7 +690,7 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
             })
         } else if (isApiPath && method !== 'options') {
             // With the request's origin: a cross-origin SPA has to be able to read the 404
-            // (feat-159), like every other error answer.
+            // , like every other error answer.
             sendErrorResponse(
                 res,
                 404,
@@ -768,7 +767,7 @@ const setCorsHeader = (res: HttpResponse, requestOrigin: string | undefined): vo
 const initServer = async (routes: ServerRoutes): Promise<void> => {
     configureWebsockets(server, routes.wsRoutesByUrl)
     await configureHttp(server, routes)
-    // feat-112: a failed listen (port taken, a socket path the OS refuses, one over its length
+    // A failed listen (port taken, a socket path the OS refuses, one over its length
     // limit) gives `false`. It used to be logged as success (unix) or only logged (TCP), leaving a
     // process that serves nothing. Now it rejects, and startup exits with the reason.
     const unixPath = appConfig.unixPath
@@ -793,7 +792,7 @@ const initServer = async (routes: ServerRoutes): Promise<void> => {
 const stopServer = async (type = 'handle'): Promise<void> => {
     logger.info(`server stop type: ${type}`)
     try {
-        // feat-112: stop accepting first, so no connection arrives while the open ones close.
+        // Stop accepting first, so no connection arrives while the open ones close.
         if (state['listenSocket'] !== undefined) {
             uWS.us_listen_socket_close(state['listenSocket'] as uWS.us_listen_socket)
         }

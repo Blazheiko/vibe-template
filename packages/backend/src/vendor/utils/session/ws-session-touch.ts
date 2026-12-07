@@ -3,7 +3,7 @@ import type { UserConnection } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { touchSession } from '#vendor/utils/session/redis-session-storage.js'
 
-/** feat-233 (Р4): a WebSocket connection writes lastSeenAt of its session at most this often. */
+/** A WebSocket connection writes lastSeenAt of its session at most this often. */
 export const WS_TOUCH_INTERVAL_MS = 15 * 60_000
 const WARN_INTERVAL_MS = 60_000
 

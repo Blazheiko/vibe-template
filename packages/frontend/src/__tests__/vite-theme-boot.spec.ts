@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { buildThemeBoot, buildThemeBootModule } from '../../vite.theme-boot'
 
-// feat-304 (Р14): /theme-boot.js is a classic script (no module syntax), so it runs in <head>
+// /theme-boot.js is a classic script (no module syntax), so it runs in <head>
 // before the stylesheet; built from src/theme-boot.ts, it stays a few hundred bytes.
 
 /** A page with this localStorage, as far as the script can see it. */

@@ -92,7 +92,7 @@ describe('reportAppError', () => {
         })
     })
 
-    // Found in manual verification (feat-086): an unreachable S3 (connect ECONNREFUSED)
+    // Found in manual verification: an unreachable S3 (connect ECONNREFUSED)
     // passed as a Redis outage and would have been hidden from Sentry.
     it('keeps a bare socket error from another service visible to Sentry', () => {
         const cause = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:9'), {

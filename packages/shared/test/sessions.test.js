@@ -12,7 +12,7 @@ import { BroadcastEventSchemas } from '../dist/schemas/index.js'
 
 const isError = (result) => result !== null && typeof result === 'object' && 'summary' in result
 
-// feat-233 (Р6): real User-Agent strings of the browsers and systems people use.
+// Real User-Agent strings of the browsers and systems people use.
 const FIXTURES = [
     [
         'Chrome on Windows',

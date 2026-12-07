@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useNotificationsStore } from '@/stores/notifications'
 
-// feat-236 (Р7): opens one notification, from the list or from a push in a new tab. Needs nothing
+// Opens one notification, from the list or from a push in a new tab. Needs nothing
 // loaded: the answer to "mark read" carries the link. Signed out, the router guard sends the user
 // to sign in and back here.
 const { t } = useI18n()

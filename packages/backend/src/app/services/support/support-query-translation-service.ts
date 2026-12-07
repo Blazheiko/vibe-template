@@ -70,7 +70,7 @@ export const supportQueryTranslationService = {
             return englishQuery.length > 0 ? englishQuery : text
         } catch (err) {
             // The text of the message is what the user wrote to support: it is never logged,
-            // only its length (feat-150). The prompt text is stored on request only
+            // only its length. The prompt text is stored on request only
             // (AI_USAGE_STORE_PROMPTS).
             if (aiAbortKind(err) === 'aborted') {
                 // The client went away (a closed tab): not a failure of the translation.

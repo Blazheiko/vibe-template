@@ -89,7 +89,7 @@ function truncateUtf8(value: string, maxBytes: number): string {
 const TRUNCATED = '[Truncated]'
 const FILTERED = '[Filtered]'
 
-// feat-139 (Q3): a URL is sent as its string (feat-137), and a query or a fragment often carries a
+// A URL is sent as its string, and a query or a fragment often carries a
 // token (a reset link, an OAuth code), whatever its key is called. Values and credentials go; the
 // keys stay, so the event still says which parameters there were.
 function redactUrl(url: URL): string {
@@ -121,16 +121,16 @@ const isOpaque = (value: object): boolean =>
 
 // Nested values too: drops sensitive keys at every level, the params of anything that looks like a
 // query (`query` string + `params`), and the params a query-error message quotes.
-// feat-126: a COPY. The objects come from the caller (setExtra, captureException's `extra`, a
+// A COPY. The objects come from the caller (setExtra, captureException's `extra`, a
 // context); deleting their keys here changed the caller's data under its feet. Errors inside are
 // replaced by their scrubbed copies (toSafeError) as well.
 function sanitizeDeep(value: unknown, depth = 0): unknown {
     if (typeof value === 'string') return redactQueryText(value)
     if (value === null || typeof value !== 'object') return value
-    // feat-139 (Q2): past the limit nothing below is sanitized, so nothing below is sent either.
+    // Past the limit nothing below is sanitized, so nothing below is sent either.
     if (depth >= MAX_SANITIZE_DEPTH) return TRUNCATED
     if (value instanceof Error) {
-        // feat-137 (L11): the safe copy keeps the error's own fields; sensitive ones go, and the
+        // The safe copy keeps the error's own fields; sensitive ones go, and the
         // rest are sanitized like any value. The copy is ours, the caller's error is untouched.
         const safe = toSafeError(value) as Error & Record<string, unknown>
         for (const key of Object.keys(safe)) {
@@ -145,7 +145,7 @@ function sanitizeDeep(value: unknown, depth = 0): unknown {
     }
     if (isOpaque(value)) return value
     if (value instanceof URL) return redactUrl(value)
-    // feat-137 (L10): Sentry serializes a value with toJSON (URL, Decimal, a Luxon date) as what
+    // Sentry serializes a value with toJSON (URL, Decimal, a Luxon date) as what
     // toJSON returns; its own fields are often none, so read that way it was sent as `{}`.
     const toJSON = (value as { toJSON?: unknown }).toJSON
     if (typeof toJSON === 'function') {
@@ -155,11 +155,11 @@ function sanitizeDeep(value: unknown, depth = 0): unknown {
         } catch {
             return '[toJSON failed]'
         }
-        // feat-139 (Q2): a toJSON that returns its own object is read as its fields below.
+        // A toJSON that returns its own object is read as its fields below.
         if (json !== value) return sanitizeDeep(json, depth + 1)
     }
 
-    // feat-127: a class instance too. The processor runs before Sentry normalizes the event into
+    // A class instance too. The processor runs before Sentry normalizes the event into
     // plain data, so an instance passed through unsanitized kept its password/token fields; it is
     // sanitized as the plain object of its own enumerable fields, which is what Sentry sends.
     const record: Record<string, unknown> = { ...(value as Record<string, unknown>) }
@@ -277,7 +277,7 @@ function isEnabled(): boolean {
 /**
  * A thrown value with a `_tag`, as an AppError has. Only the tag is known: the other fields are
  * checked where they are read, so a value that only looks like an AppError (or a field of the
- * wrong type) is not taken on trust (feat-327).
+ * wrong type) is not taken on trust.
  */
 function isTagged(value: unknown): value is { readonly _tag: unknown } & Record<string, unknown> {
     return typeof value === 'object' && value !== null && '_tag' in value

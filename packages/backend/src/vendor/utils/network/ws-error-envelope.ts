@@ -1,6 +1,6 @@
 import type { ErrorResponse, WsResponseData } from '#vendor/types/types.js'
 
-// One shape for every WS transport error (feat-048): status 'error', data null and the
+// One shape for every WS transport error: status 'error', data null and the
 // envelope in `error`. Business errors of controllers and middleware travel in `data`
 // instead, as the route ResponseSchema describes them.
 

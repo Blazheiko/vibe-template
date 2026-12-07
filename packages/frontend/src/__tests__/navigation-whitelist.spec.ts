@@ -4,7 +4,7 @@ import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// feat-296 (Р13): a signed-in user starts at SIGNED_IN_HOME (the dashboard). Only the actions
+// A signed-in user starts at SIGNED_IN_HOME (the dashboard). Only the actions
 // about the account lead to the account page; this list names the files allowed to point there.
 // A new navigation to the account outside it fails here: use SIGNED_IN_HOME or
 // resolveSignedInTarget (utils/navigation-target.ts), or add the file with the reason.

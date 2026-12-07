@@ -24,7 +24,7 @@ const UNAVAILABLE_MESSAGE = 'Service temporarily unavailable. Try again later.'
 
 /**
  * One classification of a thrown error for both transports; HTTP turns it into a
- * status + JSON body, WS into the feat-048 error envelope. Branches are checked in
+ * status + JSON body, WS into the WS error envelope. Branches are checked in
  * this order and the first match wins:
  *
  * 1. Redis unavailable — FIRST: RedisUnavailableError is an HttpError too, and the

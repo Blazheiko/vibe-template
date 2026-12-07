@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { accountLoaded, serveAccount } from './account-fakes.js'
 import { expect, test, type Api } from './support.js'
 
-// feat-350 (Р7): a long page prints to its end. The header and the floating banners are not
+// A long page prints to its end. The header and the floating banners are not
 // printed; nothing between the page's last part and the document clips it to a window-high box,
 // so the printed document holds it. The admin area (an ownScroll page) prints its whole table.
 

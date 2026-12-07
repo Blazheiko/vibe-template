@@ -255,7 +255,7 @@ describe('push store: what the server already knows', () => {
         expect(store.pushSubscription?.endpoint).toBe(current.endpoint)
     })
 
-    // feat-148: "enabled" is about this browser. A subscription that is not a record of the
+    // "enabled" is about this browser. A subscription that is not a record of the
     // signed-in account was left here by another account: it is removed, so that account's
     // notifications stop arriving in this browser.
     it('removes a subscription another account left in this browser and reports push disabled', async () => {
@@ -358,9 +358,9 @@ describe('push store: what the server already knows', () => {
     })
 })
 
-// feat-148: a sign-out releases this browser's subscription: the record before the request, the
+// A sign-out releases this browser's subscription: the record before the request, the
 // browser's subscription once it went through, the record back when the server kept the session.
-// feat-254: the sign-out names this browser's endpoint and the server deletes the record with the
+// The sign-out names this browser's endpoint and the server deletes the record with the
 // session; the store only reads the endpoint and, after a sign-out that went through, unsubscribes
 // the browser. Neither calls a push-subscription API, and neither holds the sign-out.
 describe('push store: the sign-out', () => {

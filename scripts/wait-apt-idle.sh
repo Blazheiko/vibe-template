@@ -3,12 +3,12 @@
 # dpkg finish a run that was cut short. For scripts/retry.sh before it retries `playwright
 # install-deps`: a `timeout` that ends an attempt kills pnpm, not the `sudo apt-get` it started,
 # and that apt-get keeps the dpkg lock; every retry then failed at once with "Could not get lock
-# /var/lib/dpkg/lock-frontend" (feat-225). Usually the orphan finishes the install, and the retry
+# /var/lib/dpkg/lock-frontend". Usually the orphan finishes the install, and the retry
 # is quick.
 #
-# An apt-get still running at the limit is hung, not slow (#695, 2026-11-19: over 9 minutes on an
+# An apt-get still running at the limit is hung, not slow (one waited over 9 minutes on an
 # unreachable security.ubuntu.com): it is ended with SIGTERM, then SIGKILL, so the retry gets the
-# lock (feat-229). dpkg itself is never killed; `dpkg --configure -a` finishes what it left.
+# lock. dpkg itself is never killed; `dpkg --configure -a` finishes what it left.
 #
 #   scripts/wait-apt-idle.sh [LIMIT_SECONDS]
 #

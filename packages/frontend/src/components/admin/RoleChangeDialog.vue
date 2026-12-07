@@ -13,7 +13,7 @@ import {
     type RoleTarget,
 } from '@/views/admin/role-options'
 
-// feat-241 (docs/plan/roles-permissions-plan.md Р10): change the role of one user. Offers only the
+// Change the role of one user. Offers only the
 // roles the actor's delegation policy allows; the server checks everything again.
 
 const props = defineProps<{
@@ -55,7 +55,7 @@ async function save() {
     if (target === null || role === null || saving.value) return
     saving.value = true
     error.value = null
-    // feat-247 (row 9 of Р3): the change asks the admin to confirm it is them (step-up dialog).
+    // The change asks the admin to confirm it is them (step-up dialog).
     const outcome = await withReauth(() => adminUsersApi.setRole(target.id, role))
     saving.value = false
     if (outcome.signInAgain) {
@@ -72,7 +72,7 @@ async function save() {
 </script>
 
 <template>
-    <!-- feat-285: the frame and keyboard are UiModal's; the title stays in the content. -->
+    <!-- The frame and keyboard are UiModal's; the title stays in the content. -->
     <UiModal v-if="open && target !== null" title="Change role" size="sm" @close="close">
         <template #header />
         <template #default="{ titleId }">

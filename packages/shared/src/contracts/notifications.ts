@@ -13,7 +13,7 @@ import type {
 } from '../responses/notifications-controller.js'
 import { contract } from './core.js'
 
-// feat-236 (Р4, Р6): the notification center. Only types are imported from the schemas.
+// The notification center. Only types are imported from the schemas.
 export const notificationContracts = {
     list: contract<undefined, ListNotificationsQueryInput, ListNotificationsResponse>()(
         'get',

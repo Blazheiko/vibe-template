@@ -50,7 +50,7 @@ export const getStorageFileUrl = (config: StorageConfig, src: string): string =>
         return `${base}/${fullPath}`
     }
 
-    // Same origin without VITE_BASE_URL, as in base-api.ts (code-issues item 59).
+    // Same origin without VITE_BASE_URL, as in base-api.ts.
     const apiBase = normalizeUrl(import.meta.env.VITE_BASE_URL ?? '')
     return `${apiBase}${apiPath(`storage/${fullPath}`)}`
 }

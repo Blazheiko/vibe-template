@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ms } from 'shared/brand'
 
-// feat-222: the lease methods the scheduler needs (abandon, checkpoint, evalAsOwner) on a mocked
+// The lease methods the scheduler needs (abandon, checkpoint, evalAsOwner) on a mocked
 // Redis and fake timers. Real-Redis behaviour is in redis-lease.redis.test.ts.
 
 const redisMock = { set: vi.fn(), eval: vi.fn() }

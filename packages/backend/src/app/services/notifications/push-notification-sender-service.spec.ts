@@ -199,7 +199,7 @@ describe('pushNotificationSenderService.sendToUser endpoint policy', () => {
         )
     })
 
-    // feat-138 (sixth review L13), feat-139 (Q4): a deadline, and still no proxy or agent (feat-104).
+    // feat-138 (sixth review L13), feat-139 (Q4): a deadline, and still no proxy or agent.
     it('passes only a deadline to the transport: no proxy, no agent', async () => {
         pushSubscriptionRepository.findByUserId.mockResolvedValue([subscription(1)])
         const { PUSH_SEND_TIMEOUT_MS } = await import('./push-notification-sender-service.js')
@@ -262,7 +262,7 @@ describe('pushNotificationSenderService.sendToUser: what a failed send logs', ()
     })
 })
 
-// feat-236 (Р4): the push of a category follows the user's preferences.
+// The push of a category follows the user's preferences.
 describe('pushNotificationSenderService.sendToUser by category', () => {
     beforeEach(() => {
         pushSubscriptionRepository.findByUserId.mockResolvedValue([

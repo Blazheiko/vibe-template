@@ -8,7 +8,7 @@ import { broadcastService } from '#app/services/communication/broadcast-service.
 import type { BroadcastEventName, BroadcastMessage } from 'shared/schemas'
 
 /**
- * Events for every connection of a user, whichever backend instance holds it (feat-232, Р9 B).
+ * Events for every connection of a user, whichever backend instance holds it.
  * `broadcastService.broadcastMessageToUser` reaches only the connections of this process. The
  * instance that has an event delivers it to its own connections at once, whatever Redis does,
  * and publishes it on one channel for the other instances; each of them is subscribed and
@@ -29,7 +29,7 @@ const BUS_EVENTS: ReadonlySet<BroadcastEventName> = new Set([
 ])
 
 /**
- * feat-240 (Р8): events for the instances themselves, never delivered to a client. A role change
+ * Events for the instances themselves, never delivered to a client. A role change
  * makes every instance re-read the role of the user's open connections.
  */
 export const SERVER_BUS_EVENTS = ['user_role_changed', 'session_auth_changed'] as const
@@ -37,7 +37,7 @@ export type ServerBusEvent = (typeof SERVER_BUS_EVENTS)[number]
 const SERVER_EVENTS: ReadonlySet<string> = new Set(SERVER_BUS_EVENTS)
 
 /**
- * feat-247 (Р11): the data a server event carries. `user_role_changed` carries none (its old
+ * The data a server event carries. `user_role_changed` carries none (its old
  * form); `session_auth_changed` names the session whose auth state rose (a step-up).
  */
 export interface ServerBusPayloads {
@@ -150,7 +150,7 @@ export interface UserEventBus {
         ...payload: ServerEventArgs<E>
     ): Promise<void>
     /**
-     * feat-247 (Р11): a server event for the other instances only, when the bus is started; this
+     * A server event for the other instances only, when the bus is started; this
      * one has applied it itself. Never throws; a failed publish is logged.
      */
     notifyOtherInstances<E extends ServerBusEvent>(

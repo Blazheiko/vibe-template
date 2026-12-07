@@ -1,4 +1,4 @@
-// feat-351 (Р1): the SMS providers this backend implements. One list both selects the
+// The SMS providers this backend implements. One list both selects the
 // implementation (sms-verification-provider.ts) and tells whether SMS is available
 // (config/auth.ts). This module imports nothing: config/auth.ts reads it, and the provider
 // module reads config/auth.ts, so any import here would close a cycle.

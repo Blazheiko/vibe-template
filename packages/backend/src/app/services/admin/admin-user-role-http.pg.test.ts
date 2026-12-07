@@ -154,7 +154,7 @@ describe.skipIf(!hasPg || !hasRedis)('PATCH /admin/users/:id/role (feat-241)', a
     class Browser {
         cookie: string | undefined
         csrf: string | undefined
-        /** Other cookies, such as the second-step ticket of a sign-in with MFA (feat-247). */
+        /** Other cookies, such as the second-step ticket of a sign-in with MFA. */
         others = new Map<string, string>()
 
         async request(
@@ -225,7 +225,7 @@ describe.skipIf(!hasPg || !hasRedis)('PATCH /admin/users/:id/role (feat-241)', a
 
     const signedIn = async (role: Role, name?: string) => {
         const user = await insertUser(role, name)
-        // feat-247 (Р10): a staff role uses its permissions with a second factor (on by default).
+        // A staff role uses its permissions with a second factor (on by default).
         const totp = isStaffRole(role) ? await enrollTestTotp(user.id) : undefined
         const browser = new Browser()
         await browser.signIn(user.email ?? '', totp)
@@ -368,7 +368,7 @@ describe.skipIf(!hasPg || !hasRedis)('PATCH /admin/users/:id/role (feat-241)', a
         expect((await browser.setRole(unverified.id, { role: 'user', extra: 1 })).status).toBe(422)
     })
 
-    // feat-247 (Р10): a staff role is given only to an account with a second factor.
+    // A staff role is given only to an account with a second factor.
     it('answers 409 mfa_not_enrolled for a staff role to an account without MFA', async () => {
         const { browser } = await signedIn('admin')
         const target = await insertUser('user', 'no factor')

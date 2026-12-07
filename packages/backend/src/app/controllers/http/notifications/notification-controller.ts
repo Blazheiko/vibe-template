@@ -19,7 +19,7 @@ import { requireUserId } from '#app/controllers/shared/require-user-id.js'
 import { notificationCenterService } from '#app/services/notifications/notification-center-service.js'
 import { badRequest, notFound, unauthorized } from '#app/services/shared/errors.js'
 
-// feat-236 (Р4, Р6): the notification center of the signed-in user. An id is parsed to a bigint
+// The notification center of the signed-in user. An id is parsed to a bigint
 // PostgreSQL can hold before any query (parseNotificationId): a path id outside it is answered like a
 // missing notification, a cursor or bound outside it is a bad request.
 

@@ -1,6 +1,6 @@
 import { type } from '@arktype/type'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6): what a browser answers to a WebAuthn ceremony,
+// What a browser answers to a WebAuthn ceremony,
 // as @simplewebauthn/browser serialises it (base64url strings). The server checks the content;
 // these schemas only bound its shape and size.
 

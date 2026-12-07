@@ -20,7 +20,7 @@ const userStore = useUserStore()
 const router = useRouter()
 const route = useRoute()
 const eventBus = useEventBus()
-// feat-351 (Р1): ask for the phone capabilities first, before the route watcher below opens a
+// Ask for the phone capabilities first, before the route watcher below opens a
 // modal (a direct /register opens one at once).
 useAuthMethods()
 
@@ -95,7 +95,7 @@ onMounted(() => {
     const queryError = route.query.error
 
     if (queryOauth === 'success') {
-        // feat-296 (Р13): where an OAuth return ends is decided by the app alone
+        // Where an OAuth return ends is decided by the app alone
         // (initializeApp: `?redirect=`, the kept target, the dashboard). It read the session
         // before this page was shown and is already on its way there; a navigation here would
         // cancel it and lose the kept target.
@@ -107,14 +107,14 @@ onMounted(() => {
     }
 
     if (queryOauth === 'link_pending') {
-        // feat-097: the provider's email belongs to an existing account. Nobody is signed in
+        // The provider's email belongs to an existing account. Nobody is signed in
         // yet: the link mailed to that address finishes the sign-in, in this browser only.
         oauthNotice.value = t('login.socialLoginLinkPending')
         void router.replace({ query: {} })
     }
 
     if (queryError === 'oauth_failed') {
-        // The backend adds a reason for the refusals the user can act on (feat-097).
+        // The backend adds a reason for the refusals the user can act on.
         const reason = route.query.reason
         oauthError.value =
             typeof reason === 'string' && reason in OAUTH_ERROR_REASONS
@@ -220,7 +220,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* feat-299 (stories 18–20): `/` and `/login` look like the landing. The page is --surface-0 (the
+/* `/` and `/login` look like the landing. The page is --surface-0 (the
    landing's --color-bg), the card --surface-1 with a thin border; the main button is filled in the
    accent with --on-accent text, the second one is neutral (surface, border, --text-primary) and
    shows the accent in its border on hover, as the landing's `.button--secondary`. Sizes are rem,
@@ -230,7 +230,7 @@ onMounted(() => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    /* feat-350: the window scrolls, so the card is centred in the window under the header (none on
+    /* The window scrolls, so the card is centred in the window under the header (none on
        `/` and `/login`: --app-header-offset is 0 there). */
     min-height: calc(100dvh - var(--app-header-offset, 0px));
     width: 100%;

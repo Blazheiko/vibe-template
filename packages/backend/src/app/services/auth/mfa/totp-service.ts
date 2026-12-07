@@ -60,12 +60,12 @@ import {
 } from './totp.js'
 import type { TotpFactorId, UserId } from '#app/domain/ids.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р7, Р8): the TOTP factor of the signed-in user.
+// The TOTP factor of the signed-in user.
 
 /** The pending setup, in the data of the session that started it (not shared with others). */
 export const TOTP_ENROLLMENT_KEY = 'totpEnrollment'
 /**
- * feat-258 (docs/plan/mfa-review-fixes-7-plan.md, 8.4): the id of the stored setup as a string of
+ * The id of the stored setup as a string of
  * its own, so a refused setup is removed for its enrollment id only, atomically
  * (consumeSessionData compares strings): a newer setup of another tab stays.
  */
@@ -77,7 +77,7 @@ interface TotpEnrollment {
     secret: string
     expiresAt: string
     /**
-     * Р14: the proof `requireProof` accepted at the setup, recorded by the confirmation. Absent
+     * The proof `requireProof` accepted at the setup, recorded by the confirmation. Absent
      * in a setup stored before it was kept: such a setup is started again.
      */
     proof?: AcceptedProof
@@ -105,7 +105,7 @@ export interface MfaStatus {
     recoveryContact: boolean
     stepUpProofs: ('password' | 'totp' | 'webauthn')[]
     recovery: { expiresAt: IsoDateTime; replaced: boolean } | null
-    /** feat-248: the factor a staff role needs here; null without one. */
+    /** The factor a staff role needs here; null without one. */
     staffFactor: StaffFactorMode | null
 }
 
@@ -175,7 +175,7 @@ export const totpService = {
             ...(request.now !== undefined ? { now: request.now } : {}),
         })
         if (Result.isError(proof)) return Result.err(proof.error)
-        // Р12: an account with MFA always has a channel through which a password is set again.
+        // An account with MFA always has a channel through which a password is set again.
         if (!mfaEnabledOf(account) && !account.hasRecoveryContact) {
             return Result.err(
                 conflict(
@@ -209,7 +209,7 @@ export const totpService = {
     },
 
     /**
-     * Р7: confirms the setup with a code of the new secret. Idempotent by `enrollmentId`: a
+     * Confirms the setup with a code of the new secret. Idempotent by `enrollmentId`: a
      * repeat after a commit whose session write failed finishes it without a second version.
      */
     async confirm(
@@ -220,9 +220,9 @@ export const totpService = {
         const now = request.now ?? nowUnixMs()
         const data = session.sessionInfo?.data
         const pending = data?.[TOTP_ENROLLMENT_KEY]
-        // feat-259 (docs/plan/mfa-review-fixes-7-plan.md, 9.2): a setup not written yet is taken
+        // A setup not written yet is taken
         // only with its id key too, so a refusal can always remove it for that id; one stored
-        // without it (before feat-258) is set up again. A committed enrollment is finished below
+        // without it is set up again. A committed enrollment is finished below
         // whatever the session holds.
         const held =
             isEnrollment(pending) && pending.enrollmentId === input.enrollmentId ? pending : null
@@ -239,7 +239,7 @@ export const totpService = {
             return Result.ok({ recoveryCodes: null })
         }
 
-        // Р14: the audit records the proof the setup accepted; a setup stored without it is not
+        // The audit records the proof the setup accepted; a setup stored without it is not
         // guessed at (the marks and the factors may have changed since), it starts again.
         if (
             enrollment === null ||
@@ -284,8 +284,8 @@ export const totpService = {
                 return Result.ok({ factor: again, replaced: false, codes: null, events: [] })
             }
             const account = await loadMfaAccount(locked, tx)
-            // feat-256 (item 3): the proof the setup kept, against the factors as they are now
-            // (another session may have turned MFA on since). feat-258 (8.4): a refused setup is
+            // The proof the setup kept, against the factors as they are now
+            // (another session may have turned MFA on since). A refused setup is
             // removed after the transaction, so it cannot pass later when the factors change back.
             const refusal = keptProofRefusal({
                 action: 'mfa.add_factor',
@@ -320,7 +320,7 @@ export const totpService = {
             await retirePendingContactLinks(userId, tx)
             const codes =
                 account.recoveryCodesRemaining === 0 ? await recoveryCodes.issue(userId, tx) : null
-            // Р14: the proof the setup accepted (the step-up of its first step), as it was then.
+            // The proof the setup accepted (the step-up of its first step), as it was then.
             const proven = withProof(actor, setupProof)
             const stamp = await auditService.stamp(tx)
             const events = await auditService.record(tx, stamp, withRole(proven, locked.role), [
@@ -365,7 +365,7 @@ export const totpService = {
     },
 
     /**
-     * Р4, Р7: checks a code against the version stored now and spends its step for that version
+     * Checks a code against the version stored now and spends its step for that version
      * only. Throttled per user before the check. Answers the version that matched.
      */
     async verify(
@@ -432,7 +432,7 @@ export const totpService = {
             if (current.totp === undefined) {
                 return Result.err(notFound('TotpFactor', 'Two-step sign-in is not on'))
             }
-            // feat-248 (Р12): a staff account keeps the factor its role needs (in the passkey
+            // A staff account keeps the factor its role needs (in the passkey
             // mode TOTP may go while a passkey stays).
             const after = await signInCapability(locked, tx, { removeTotp: true })
             const staffLoss = staffFactorLossError(locked.role, after)
@@ -506,8 +506,8 @@ export const totpService = {
 }
 
 /**
- * Р7 step 4: one write of the session drops the consumed setup and, in a recovery session, records
- * the new version as the replacement (R+).
+ * One write of the session drops the consumed setup and, in a recovery session, records the new
+ * version as the replacement.
  */
 async function finishInSession(
     session: Session,

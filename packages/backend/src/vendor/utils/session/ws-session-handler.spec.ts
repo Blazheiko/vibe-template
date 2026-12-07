@@ -40,7 +40,7 @@ beforeEach(() => {
 })
 
 describe('wsSessionHandler', () => {
-    // feat-274: only the verdict, no Session object; the record and the token are still checked.
+    // Only the verdict, no Session object; the record and the token are still checked.
     it('ok with the session of an authenticated user, after both checks', async () => {
         getSession.mockResolvedValue({ id: 's1', data: { userId: '1' }, createdAt: '' })
         await expect(wsSessionHandler('s1', USER_TOKEN)).resolves.toEqual({ kind: 'ok' })

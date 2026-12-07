@@ -235,7 +235,7 @@ describe.skipIf(!hasPg || !hasRedis)('account sessions over HTTP (feat-233)', as
             return this.keep(await this.request('POST', '/auth/logout-all', {}))
         }
 
-        /** feat-245 (Р3): the step-up change-password asks for. */
+        /** The step-up change-password asks for. */
         async reauth(): Promise<void> {
             const reply = await this.request('POST', '/auth/reauth', {
                 proof: 'password',
@@ -448,7 +448,7 @@ describe.skipIf(!hasPg || !hasRedis)('account sessions over HTTP (feat-233)', as
         expect((await phone.list()).status).toBe(401)
         expect((await tablet.list()).status).toBe(401)
         await sessionEnded(phoneSocket)
-        // feat-221: the socket of the session that asked is left for the client to replace.
+        // The socket of the session that asked is left for the client to replace.
         expect(laptopSocket.ws.readyState).toBe(WebSocket.OPEN)
         const retired = await db
             .select({ usedAt: passwordResetTokens.usedAt })

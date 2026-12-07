@@ -5,7 +5,7 @@ import pl from '@/locales/pl'
 import uk from '@/locales/uk'
 import { LEGAL_ITEMS, NAVIGATION_ITEMS } from '../menu-items'
 
-// feat-312: the menu's links are data, so a misspelt address would only show as the 404 page.
+// The menu's links are data, so a misspelt address would only show as the 404 page.
 const LINKS = [...NAVIGATION_ITEMS, ...LEGAL_ITEMS]
 
 describe('menu items', () => {

@@ -8,7 +8,7 @@ import { userTransformer } from '#app/transformers/index.js'
 import type { Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 
-// feat-245: the answer of every sign-in (password, OAuth link, second step), in its own module so
+// The answer of every sign-in (password, OAuth link, second step), in its own module so
 // the second-step service and the auth service both use it without importing each other.
 
 export interface AuthSuccessPayload {
@@ -17,20 +17,20 @@ export interface AuthSuccessPayload {
     wsUrl: string
     wsToken: string
     csrfToken?: string
-    /** feat-245 (Р8): set when the request's session is a recovery session (as main/init says). */
+    /** Set when the request's session is a recovery session (as main/init says). */
     recovery?: { expiresAt: IsoDateTime; replaced: boolean }
 }
 
 /**
  * The answer of a sign-in once the request's session is the signed-in one: the user, the WebSocket
- * token of that session and its CSRF token. feat-245: the second step answers the same, with the
+ * token of that session and its CSRF token. The second step answers the same, with the
  * recovery state of a recovery session.
  */
 export async function authSuccessPayload(
     user: Parameters<typeof userTransformer.serialize>[0],
     session: Session,
     /**
-     * feat-257 (docs/plan/mfa-review-fixes-7-plan.md, item 7): `optional` for an answer built after
+     * `optional` for an answer built after
      * the session cookie was issued (the MFA activation): a token that cannot be issued is left
      * empty, main/init brings it. Every other sign-in keeps a failure a failure.
      */

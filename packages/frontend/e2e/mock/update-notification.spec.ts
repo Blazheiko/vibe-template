@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test } from './support.js'
 
-// feat-307: the "Update available" toast on UiButton. On a phone its two buttons take the whole
+// The "Update available" toast on UiButton. On a phone its two buttons take the whole
 // width and a finger-sized height (44 px), as the removed .btn-* rules of shared-components.css
 // gave them; on a desktop they are the small buttons at the end of the toast.
 

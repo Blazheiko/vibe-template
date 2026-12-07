@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import en from '@/locales/en'
 
-// feat-236 (Р7): opening a notification needs nothing loaded — the answer carries the link.
+// Opening a notification needs nothing loaded — the answer carries the link.
 const replace = vi.fn()
 vi.mock('vue-router', () => ({
     useRoute: () => ({ params: { id: '41' } }),

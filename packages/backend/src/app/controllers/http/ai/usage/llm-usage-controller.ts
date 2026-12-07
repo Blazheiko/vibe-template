@@ -8,7 +8,7 @@ import type { LlmTextUsageQuery } from 'shared/schemas'
 import type { GetTextUsageResponse, GetUsageStatsResponse } from 'shared'
 
 /**
- * The filter of the query, or null when `userId` is given and is not an id (feat-262). An empty
+ * The filter of the query, or null when `userId` is given and is not an id. An empty
  * `userId` means no filter, as in the admin user list; anything else that is not the canonical id
  * of a row (`abc`, ` 1`, `0x10`) is a bad request instead of a silently dropped filter.
  */
@@ -49,7 +49,7 @@ export default {
             userId: r.userId === null ? null : toEntityId(r.userId),
             model: r.model,
             feature: r.feature,
-            // '' means the text is not kept (feat-065): answered as "no text", not as an
+            // '' means the text is not kept: answered as "no text", not as an
             // empty prompt. The hash and the length are there for rows written since.
             finalPrompt: r.finalPrompt === '' ? null : r.finalPrompt,
             promptSha256: r.promptSha256,

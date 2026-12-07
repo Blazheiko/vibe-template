@@ -46,13 +46,13 @@ import {
 } from './webauthn-ceremony.js'
 import type { UserId } from '#app/domain/ids.js'
 
-/** feat-246: the pending passkey step-up, in the data of the session that asked for it. */
+/** The pending passkey step-up, in the data of the session that asked for it. */
 export const PASSKEY_REAUTH_KEYS = {
     challenge: 'passkeyReauthChallenge',
     expiresAt: 'passkeyReauthExpiresAt',
 } as const
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р3): a step-up records that this session proved a
+// A step-up records that this session proved a
 // method now; the matrix (requireProof) decides which marks an action accepts. A password is
 // recorded for an account with MFA too, but no row of the matrix accepts it there.
 
@@ -61,7 +61,7 @@ export interface StepUpRequest {
     session: Session
     presentedSessionToken: SessionToken | undefined
     now?: UnixMs
-    /** For the audit event of a counter that went back (feat-246). */
+    /** For the audit event of a counter that went back. */
     request?: AuditRequest
 }
 
@@ -93,8 +93,8 @@ export const stepUpService = {
     },
 
     /**
-     * feat-246 (Р6): the options of a passkey step-up, with the user's keys; the challenge stays in
-     * this session (`reauth:<sessionId>`, Р5) until POST /auth/reauth spends it.
+     * The options of a passkey step-up, with the user's keys; the challenge stays in
+     * this session (`reauth:<sessionId>`) until POST /auth/reauth spends it.
      */
     async passkeyOptions(request: StepUpRequest): Promise<AppResult<{ options: object }>> {
         if (authOf(request.session)?.recovery !== undefined) {
@@ -149,7 +149,7 @@ export const stepUpService = {
             if (input.password === undefined || user.password === null || user.password === '') {
                 return Result.err(badRequest('Enter your password', 'current_password_required'))
             }
-            // Spent before the check, from the per-user budget of change-password (feat-109).
+            // Spent before the check, from the per-user budget of change-password.
             const throttle = await enforceThrottle(
                 throttlePolicies.changePasswordUser,
                 String(user.id),
@@ -185,14 +185,14 @@ export const stepUpService = {
             withVerified(current, PROOF_METHOD_REF[input.proof], at),
         )
         if (updated === null) return Result.err(sessionRevoked())
-        // feat-247 (Р11): the sockets of this session carry the new state (staff deadline).
+        // The sockets of this session carry the new state (staff deadline).
         sessionAuthRaised(String(request.userId), updated.id, updated.data.auth)
         return Result.ok(undefined)
     },
 }
 
 /**
- * feat-246 (Р5, Р6): a passkey step-up. The challenge of this session is spent first, atomically
+ * A passkey step-up. The challenge of this session is spent first, atomically
  * (consumeSessionData: of two answers one gets it), then the answer is checked as a `reauth`
  * ceremony with a key of this user, and the counter is recorded.
  */

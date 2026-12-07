@@ -39,7 +39,7 @@ import type {
     OAuthRedirectResponse,
 } from 'shared'
 
-// The reasons the frontend explains to the user (feat-097); any other error is generic.
+// The reasons the frontend explains to the user; any other error is generic.
 const REDIRECT_REASONS = [
     OAUTH_LINK_REVOKED,
     EMAIL_CHANGED,
@@ -89,7 +89,7 @@ export default {
     ): Promise<OAuthRedirectResponse> {
         const provider = context.httpData.params.provider
 
-        // feat-200 (L-6): this GET starts a sign-in, and SameSite=Lax sends the session cookie
+        // This GET starts a sign-in, and SameSite=Lax sends the session cookie
         // on a navigation another site makes. A user who has authorized the application at
         // the provider would be signed in, or switched to another account, without a click.
         // Fetch Metadata tells such a navigation apart; a browser that does not send the
@@ -108,16 +108,16 @@ export default {
         }
 
         // The URL carries the single-use state and the PKCE challenge: the log names the
-        // provider only (feat-150).
+        // provider only.
         context.logger.info({ provider }, 'oauth redirect to the provider')
 
-        // Store OAuth state and PKCE verifier in session. feat-111: a session that vanished
+        // Store OAuth state and PKCE verifier in session. A session that vanished
         // meanwhile (a logout in another tab) is not recreated; the sign-in stops here instead of
         // sending the browser to the provider with a state the callback can never match.
         const stored = await context.session.updateSessionData({
             oauthState: result.value.state,
             oauthCodeVerifier: result.value.codeVerifier,
-            // feat-200 (L-7): the state belongs to the provider it was issued for.
+            // The state belongs to the provider it was issued for.
             oauthProvider: provider,
         })
         if (stored === null) {
@@ -159,21 +159,21 @@ export default {
             return redirectToError(context, badRequest('Missing OAuth parameters'))
         }
 
-        // feat-200 (L-7): a state issued for one provider is not accepted on the callback of
+        // A state issued for one provider is not accepted on the callback of
         // another (provider mix-up, a code of one provider handed to another). Compared before
         // the state is consumed, like the state itself.
         if (!safeEqual(storedProvider, provider)) {
             return redirectToError(context, badRequest('OAuth state mismatch'))
         }
 
-        // feat-123: compared before it is consumed. A navigation another site makes to this
+        // Compared before it is consumed. A navigation another site makes to this
         // callback with a made-up state must not use up the state of a sign-in the user is in the
         // middle of (SameSite=Lax sends the cookie on such a navigation).
         if (!safeEqual(storedState, receivedState)) {
             return redirectToError(context, badRequest('OAuth state mismatch'))
         }
 
-        // feat-119 (F2): the state and verifier are single-use and are consumed BEFORE anything
+        // The state and verifier are single-use and are consumed BEFORE anything
         // happens on their behalf (accounts, mail, the login), and only while the session still
         // holds the state this request read. One compare-and-set decides:
         // - gone: a logout deleted the session after it was read; nobody is signed in;
@@ -224,7 +224,7 @@ export default {
         return { status: 'success' }
     },
 
-    /** feat-097: the mailed link that confirms an OAuth link, opened in the same browser. */
+    /** The mailed link that confirms an OAuth link, opened in the same browser. */
     async confirmLink(
         context: HttpContext<OAuthLinkConfirmInput>,
     ): Promise<OAuthLinkConfirmResponse> {
@@ -238,7 +238,7 @@ export default {
         return respond(context, result)
     },
 
-    /** feat-097: the link that confirms the first address of an account, sent again. */
+    /** The link that confirms the first address of an account, sent again. */
     async resendEmailLink(context: HttpContext): Promise<EmailLinkResendResponse> {
         const userId = requireUserId(context)
         if (userId === null) {

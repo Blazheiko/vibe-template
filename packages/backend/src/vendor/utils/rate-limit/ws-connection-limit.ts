@@ -1,5 +1,5 @@
-// feat-197 (security review 2026-11-12, M-4): how many WebSocket connections one user and one
-// IP address hold on this instance at the same time. The message budget (feat-149) is per
+// How many WebSocket connections one user and one
+// IP address hold on this instance at the same time. The message budget is per
 // connection, so without a limit on connections one account multiplied it by opening hundreds
 // of sockets, each of which also costs a registry entry and a user_online row.
 //

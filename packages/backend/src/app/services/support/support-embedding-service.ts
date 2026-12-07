@@ -30,7 +30,7 @@ async function storeVector(
 export const supportEmbeddingService = {
     /**
      * Embeds the text of one version of an article and stores the vector if the article still has
-     * that version (feat-114).
+     * that version.
      *
      * @returns whether the vector was stored; false when not configured or the text has changed since
      */
@@ -43,7 +43,7 @@ export const supportEmbeddingService = {
         },
         options: {
             /**
-             * Stops the indexing (feat-119, F3): it cancels the provider call, and is checked again
+             * Stops the indexing: it cancels the provider call, and is checked again
              * right before the vector is written, so a holder that lost its lease during the
              * provider wait writes nothing.
              */
@@ -67,7 +67,7 @@ export const supportEmbeddingService = {
     /**
      * Indexes every active article. A batch the provider refuses (one article longer than the
      * model's input, a 5xx) does not stop the run: its articles are reported in `failed` and the
-     * later batches are still indexed (feat-160). It used to throw out of the loop, so one
+     * later batches are still indexed. It used to throw out of the loop, so one
      * article kept every article after it unindexed, run after run.
      */
     async reindexAll(): Promise<{ indexed: number; failed: EntityId[] }> {
@@ -79,7 +79,7 @@ export const supportEmbeddingService = {
         const allRows = await supportKnowledgeRepository.findActiveAll()
         if (allRows.length === 0) return { indexed: 0, failed: [] }
 
-        // In batches of SUPPORT_EMBEDDING_BATCH_SIZE (code-issues item 54): one huge
+        // In batches of SUPPORT_EMBEDDING_BATCH_SIZE: one huge
         // request could exceed the provider's input limits.
         const batchSize = supportConfig.embeddingBatchSize
         let stored = 0
@@ -109,7 +109,7 @@ export const supportEmbeddingService = {
             }
         }
 
-        // feat-119 (F5): the vectors written, not the rows read: an article edited meanwhile is
+        // The vectors written, not the rows read: an article edited meanwhile is
         // indexed by the indexing of its edit, not by this run.
         return { indexed: stored, failed }
     },

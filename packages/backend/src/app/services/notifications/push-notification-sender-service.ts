@@ -13,7 +13,7 @@ import { isAllowedPushEndpoint } from './push-endpoint-policy.js'
 import { sendPush } from './push-transport.js'
 import type { UserId, PushSubscriptionId } from '#app/domain/ids.js'
 
-/** feat-138: the longest one push request may take before it is abandoned and logged as failed. */
+/** The longest one push request may take before it is abandoned and logged as failed. */
 export const PUSH_SEND_TIMEOUT_MS = 10_000
 
 export interface PushNotificationPayload {
@@ -106,7 +106,7 @@ export const pushNotificationSenderService = {
             return { sent: 0, failed: 0 }
         }
 
-        // feat-236 (Р4): a push of a category the user turned off reaches no device. When the
+        // A push of a category the user turned off reaches no device. When the
         // preferences cannot be read the push is skipped: the default could override a stored
         // `false`. The test push has no category and does not ask.
         if (options.category !== undefined && !(await pushAllowed(userId, options.category))) {
@@ -120,7 +120,7 @@ export const pushNotificationSenderService = {
         }
 
         const subscriptions = await pushSubscriptionRepository.findByUserId(userId)
-        // feat-104: checked again before sending, so a row stored before the allowlist (or under a
+        // Checked again before sending, so a row stored before the allowlist (or under a
         // wider one) never gets a request.
         const activeSubscriptions = subscriptions.filter((sub) => {
             if (!sub.isActive) return false
@@ -182,9 +182,9 @@ export const pushNotificationSenderService = {
                             },
                         },
                         pushPayload,
-                        // feat-138 (L13), feat-139 (Q4): a push service that hangs or trickles must not
-                        // hold the send (and the loop over the user's subscriptions): one deadline over
-                        // the whole request. No proxy or agent (feat-104).
+                        // A push service that hangs or trickles must not hold the send (and the
+                        // loop over the user's subscriptions): one deadline over the whole
+                        // request. No proxy or agent.
                         { deadlineMs: PUSH_SEND_TIMEOUT_MS },
                     )
                     logs.push({
@@ -207,7 +207,7 @@ export const pushNotificationSenderService = {
                     })
                     failed++
                     // Not the error object: a WebPushError carries the subscription's endpoint and
-                    // the headers and body of the push service answer as own fields (feat-150). The
+                    // the headers and body of the push service answer as own fields. The
                     // text of the error stays in the notification log row.
                     logger.error(
                         {

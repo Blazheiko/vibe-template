@@ -25,7 +25,7 @@ import {
 
 const isError = (result) => result !== null && typeof result === 'object' && 'summary' in result
 
-// feat-235 (Р4, Р5): what never goes into the log, whatever a caller hands over.
+// What never goes into the log, whatever a caller hands over.
 const SECRETS = {
     password: 'hunter2-hash',
     sessionToken: 'session-token-secret',
@@ -322,7 +322,7 @@ test('every action lists the proofs its actor may carry', () => {
     assert.deepEqual(AUDIT_ACTIONS['auth.sessions.revoked_all'].proofs, [])
 })
 
-// feat-240 (Р7): a role change carries the roles only, and the source when the CLI made it.
+// A role change carries the roles only, and the source when the CLI made it.
 test('user.role.changed projects the roles and adds the CLI source', () => {
     assert.deepEqual(
         buildAuditPayload(
@@ -338,7 +338,7 @@ test('user.role.changed projects the roles and adds the CLI source', () => {
     )
 })
 
-// feat-245: an action whose metadata key the response does not know made the admin list answer
+// An action whose metadata key the response does not know made the admin list answer
 // 500 as soon as such an event was on the page. Every key of the catalog is in the response.
 test('every changes and metadata key of the catalog is a key of the response schema', () => {
     const metadataKeys = new Set(AuditMetadataSchema.props.map((prop) => prop.key))

@@ -26,7 +26,7 @@ const {
     }
 })
 
-// feat-232: the profile and its save queue. The queue itself is tested in useProfileSave.spec.ts;
+// The profile and its save queue. The queue itself is tested in useProfileSave.spec.ts;
 // here it only records what the page asks it to send.
 const JANE = {
     name: 'Jane',
@@ -60,8 +60,8 @@ vi.mock('@/composables/useProfileSave', async () => {
     }
 })
 
-// feat-233: the session list has its own spec (ActiveSessions.spec.ts).
-// feat-256: the sign-in security section ends a recovery session through the session lifecycle
+// The session list has its own spec (ActiveSessions.spec.ts).
+// The sign-in security section ends a recovery session through the session lifecycle
 // (tested in SignInSecurity.spec.ts and useSessionLifecycle.spec.ts).
 vi.mock('@/composables/useSessionLifecycle', () => ({
     useSessionLifecycle: () => ({ finishRecovery: vi.fn() }),
@@ -73,7 +73,7 @@ vi.mock('@/components/account/ActiveSessions.vue', () => ({
 
 vi.mock('@/utils/api', () => ({
     avatarApi: { upload: vi.fn(), delete: vi.fn() },
-    // feat-245: the sign-in security section reads its state; tested in SignInSecurity.spec.ts.
+    // The sign-in security section reads its state; tested in SignInSecurity.spec.ts.
     mfaApi: { status: vi.fn(() => Promise.resolve({ data: null, error: null })) },
     authApi: {
         changePassword: vi.fn(),
@@ -86,7 +86,7 @@ vi.mock('@/utils/api', () => ({
         unlinkSignInMethod: unlinkSignInMethodMock,
     },
     pushSubscriptionApi: { testPush: vi.fn() },
-    // feat-236: the notification preferences on the page (own spec).
+    // The notification preferences on the page (own spec).
     notificationsApi: {
         getPreferences: vi.fn(() =>
             Promise.resolve({ data: { status: 'success', preferences: [] }, error: null }),
@@ -103,11 +103,11 @@ vi.mock('@/stores/user', () => ({
             return profileState.profile.value
         },
         setUser: vi.fn(),
-        // feat-247: the staff MFA notice of the security section.
+        // The staff MFA notice of the security section.
         isStaff: () => false,
     }),
 }))
-// feat-247: `?reason=…#security` of the admin area; none here.
+// `?reason=…#security` of the admin area; none here.
 const routerPush = vi.hoisted(() => vi.fn())
 vi.mock('vue-router', () => ({
     useRoute: () => ({ path: '/account', fullPath: '/account', query: {}, hash: '' }),
@@ -153,7 +153,7 @@ const methodsAnswer = (methods: Record<string, unknown>[], hasPassword = true) =
 })
 
 beforeEach(() => {
-    // feat-351: the backend signs in by number and sends SMS.
+    // The backend signs in by number and sends SMS.
     setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: true })
     profileState.profile.value = structuredClone(JANE)
     signInMethodsMock.mockReset()
@@ -170,13 +170,13 @@ const mountAccount = () =>
         },
     })
 
-// F4 (feat-068): a password manager and the browser decide what to fill, and whether to offer
+// F4: a password manager and the browser decide what to fill, and whether to offer
 // to save, from `autocomplete` and `name`. Without them the current password can be offered as
 // the new one, or the new one overwrite the saved one.
 describe('UserAccount password fields', () => {
     const passwordInputs = () => mountAccount().findAll('input[type="password"]')
 
-    // feat-245 (Р3): no current-password field in the forms any more: a step-up (ReauthDialog)
+    // No current-password field in the forms any more: a step-up (ReauthDialog)
     // confirms the change. The change-password form keeps the new password and its repeat.
     it('has only the new password and its repeat', () => {
         expect(passwordInputs()).toHaveLength(2)
@@ -205,7 +205,7 @@ describe('UserAccount password fields', () => {
         expect(wrapper.find('input[autocomplete="tel"]').exists()).toBe(true)
     })
 
-    // feat-351 (Р1): linking a phone sends a code; without an SMS provider it is not offered.
+    // Linking a phone sends a code; without an SMS provider it is not offered.
     it('offers no phone linking without SMS, the email linking stays', () => {
         setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: false })
         const wrapper = mountAccount()
@@ -216,7 +216,7 @@ describe('UserAccount password fields', () => {
     })
 })
 
-// feat-097: an account created through GitHub, GitLab or Facebook has no email until its owner
+// An account created through GitHub, GitLab or Facebook has no email until its owner
 // confirms the provider's address.
 describe('UserAccount email awaiting confirmation', () => {
     beforeEach(() => {
@@ -303,7 +303,7 @@ describe('UserAccount sign-in methods', () => {
         expect(items[1]?.attributes('data-provider')).toBe('google')
     })
 
-    // feat-245 (Р3): no password field; a refusal `reauth_required` opens ReauthDialog
+    // No password field; a refusal `reauth_required` opens ReauthDialog
     // (useReauth), and the same request goes again once after the step-up.
     it('removes a method and reads the list again', async () => {
         const section = await panel([GITHUB, GOOGLE])
@@ -378,7 +378,7 @@ describe('UserAccount sign-in methods', () => {
     })
 })
 
-// feat-221: the server closes the old session's sockets (4001) before the answer of the password
+// The server closes the old session's sockets (4001) before the answer of the password
 // change brings the renewed session. A token refresh started by that close would carry the old
 // cookie, get 401 and sign the user out; the view holds it back for the whole request.
 describe('UserAccount password change and the WebSocket', () => {
@@ -389,7 +389,7 @@ describe('UserAccount password change and the WebSocket', () => {
         const inputs = wrapper.findAll('input[type="password"]')
         await inputs[0]?.setValue(NEW_PASSWORD)
         await inputs[1]?.setValue(NEW_PASSWORD)
-        // feat-286: by its text, not by a class (the section's buttons are UiButton now).
+        // By its text, not by a class (the section's buttons are UiButton now).
         const button = wrapper
             .findAll('button')
             .find((candidate) => candidate.text() === en.account.security.updatePassword)
@@ -606,7 +606,7 @@ describe('UserAccount profile form and settings', () => {
         expect(panel.findAll('legend').map((legend) => legend.text())).toEqual(['Mode', 'Palette'])
         const mint = panel.find('[data-color-theme="mint"]')
         expect(mint.text()).toBe('Mint')
-        // data-theme only on the inner swatch, so the button keeps the surface of the page (Р3).
+        // data-theme only on the inner swatch, so the button keeps the surface of the page.
         expect(mint.attributes('data-theme')).toBeUndefined()
         expect(mint.attributes('style')).toBeUndefined()
         expect(mint.find('.theme-swatch').attributes('data-theme')).toBe('mint')

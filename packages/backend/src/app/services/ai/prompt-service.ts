@@ -14,7 +14,7 @@ let loadedAt: UnixMs = unixMs(0)
 let refreshing: Promise<void> | null = null
 
 /**
- * Caches `row` unless the cache holds a newer revision of the same prompt (feat-235 review). Both
+ * Caches `row` unless the cache holds a newer revision of the same prompt. Both
  * ways a row arrives go through here: the answer of a local edit and a reload from the database.
  * Edits of one prompt are applied in the order of its row lock, each raising `revision`, but
  * their answers (and a reload that already read a newer edit, made on another instance) can come
@@ -29,7 +29,7 @@ function publish(row: PromptRow): boolean {
 
 // Reads stay synchronous: a stale cache answers with what it has and refreshes in
 // the background, so another instance's update shows up within PROMPT_CACHE_TTL_MS
-// (code-issues item 43). One refresh at a time; a failed one keeps the old values.
+// One refresh at a time; a failed one keeps the old values.
 function cached(type: PromptType): PromptRow | undefined {
     if (refreshing === null && nowUnixMs() - loadedAt >= aiConfig.promptCacheTtlMs) {
         refreshing = promptService
@@ -49,7 +49,7 @@ function cached(type: PromptType): PromptRow | undefined {
 const sameTemperature = (a: number | null, b: number | null): boolean =>
     a === null || b === null ? a === b : Math.fround(a) === Math.fround(b)
 
-/** The fields of `data` whose value differs from the locked row (feat-235, Р5). */
+/** The fields of `data` whose value differs from the locked row. */
 function changedFields(row: PromptRow, data: PromptUpdate): PromptUpdate {
     const changed: PromptUpdate = {}
     if (data.content !== undefined && data.content !== row.content) changed.content = data.content
@@ -95,7 +95,7 @@ export const promptService = {
 
     /**
      * Applies the fields that differ from the stored prompt and records `ai.prompt.updated` in the
-     * same transaction (feat-235): the row is locked first, so of two edits the second sees the
+     * same transaction: the row is locked first, so of two edits the second sees the
      * first as its "before". Nothing changed: no UPDATE and no event. False when there is no
      * such prompt.
      */

@@ -6,7 +6,7 @@ import appConfig from '../../vite.config'
 import workerConfig from '../../vite.sw.config'
 import { BROWSER_TARGETS } from '../../vite.targets'
 
-// feat-307: the app, the service worker and /theme-boot.js are three separate Vite builds; they
+// The app, the service worker and /theme-boot.js are three separate Vite builds; they
 // share one browser floor (the Vite 6 default, kept until a supported-browser list is agreed).
 
 describe('BROWSER_TARGETS', () => {

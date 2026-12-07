@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
+// The audit write of each write point is covered by its *.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -47,7 +47,7 @@ const { signInMethodsService } = await import('./sign-in-methods-service.js')
 
 const NOW = unixMs(Date.parse('2026-11-13T12:00:00Z'))
 const TOKEN = 'session-token'
-// feat-245 (row 8 of Р3): a password proven within 300 s, an OAuth sign-in within 600 s.
+// A password proven within 300 s, an OAuth sign-in within 600 s.
 const REAUTH_WINDOW_MS = 300_000
 const OAUTH_RECENT_MS = 600_000
 

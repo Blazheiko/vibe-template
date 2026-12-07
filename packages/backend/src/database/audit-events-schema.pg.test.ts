@@ -8,7 +8,7 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-235 (Р1, Р2): the migration creates audit_events append-only. An UPDATE is refused by the
+// The migration creates audit_events append-only. An UPDATE is refused by the
 // trigger, a DELETE (the retention job) passes, and a row without occurred_at is refused: there
 // is no default to fall back to.
 describe.skipIf(!hasPg)('audit_events schema on PostgreSQL', async () => {

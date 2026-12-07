@@ -28,7 +28,7 @@ describe('job registry', () => {
         ])
     })
 
-    // Р13: a job that runs into its timeout must end with `timeout`, not with a lost lease.
+    // A job that runs into its timeout must end with `timeout`, not with a lost lease.
     it.each(jobs.map((job) => [job.name, job] as const))(
         'gives %s a lease that outlives its timeout and the longest write',
         (_name, job) => {

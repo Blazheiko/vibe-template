@@ -7,7 +7,7 @@ import { createResource, isAbortError } from '@/utils/resource-state'
 
 export type { SupportChatMessage }
 
-/** Where the send of a message added here is (feat-306, second review). */
+/** Where the send of a message added here is. */
 export type LocalDeliveryState = 'queued' | 'sending' | 'accepted' | 'unconfirmed'
 
 interface LocalSend {
@@ -31,18 +31,19 @@ export const useSupportStore = defineStore('support', () => {
     // is not one (two messages within a millisecond), and the id is what takes one back.
     let localMessageCounter = 0
     const nextLocalId = (): string => `local-${String(++localMessageCounter)}`
-    // feat-306: the user's messages added here and not yet seen in a history read, by local id.
+    // The user's messages added here and not yet seen in a history read, by local id.
     // A message is `queued` until it is handed to the WebSocket, `sending` until that send is
     // answered, then `accepted` (the server answered `ok` and stores it in the background) or
-    // `unconfirmed` when no answer came (it may be stored, or stored a moment later). A history read replaces the list: it waits for the `sending` ones only (the server
-    // has them then, or never will), and keeps the others after the server list until the history
-    // has their `clientMessageId`. A send waits for the read in flight before it is handed over,
-    // and a read never waits for a message not handed over: no cycle (second review).
+    // `unconfirmed` when no answer came (it may be stored, or stored a moment later). A history
+    // read replaces the list: it waits for the `sending` ones only (the server has them then, or
+    // never will), and keeps the others after the server list until the history has their
+    // `clientMessageId`. A send waits for the read in flight before it is handed over, and a read
+    // never waits for a message not handed over: no cycle.
     const delivery = reactive(new Map<string, LocalDeliveryState>())
     const localSends = new Map<string, LocalSend>()
     // The history read in flight, if any.
     let historyLoad: Promise<void> | null = null
-    // feat-309: the deletion of the history in flight, if any. A send waits for it too: a message
+    // The deletion of the history in flight, if any. A send waits for it too: a message
     // added before the deletion goes with the history, one added while it runs is sent after it.
     let clearing: Promise<void> | null = null
 
@@ -149,8 +150,7 @@ export const useSupportStore = defineStore('support', () => {
     }
 
     /**
-     * Deletes the conversation. The local messages added before it go with it (feat-309, second
-     * review): a queued one is no longer handed over, so nothing is sent after the history is gone.
+     * Deletes the conversation. The local messages added before it go with it: a queued one is no longer handed over, so nothing is sent after the history is gone.
      * One added while the deletion runs stays and is sent after it.
      */
     async function clearHistory(): Promise<void> {
@@ -158,7 +158,7 @@ export const useSupportStore = defineStore('support', () => {
         const run = (async () => {
             const ok = await supportApi.deleteChatHistory()
             if (!ok) return
-            // feat-310: a read in flight may have been answered before the deletion; its late
+            // A read in flight may have been answered before the deletion; its late
             // answer would bring the deleted messages back. It is dropped (it ends as aborted).
             historyResource.state.abortController?.abort()
             for (const id of before) forget(id)
@@ -236,7 +236,7 @@ export const useSupportStore = defineStore('support', () => {
      * The answer in progress will not be finished here: the connection dropped (the server
      * aborts the stream and sends no closing event), or the page was left (its listeners are
      * gone). The partial text goes, and the conversation is read again on the next load: what
-     * the server stored is the truth (feat-152).
+     * the server stored is the truth.
      */
     function abandonStreaming(): void {
         streamingContent.value = ''

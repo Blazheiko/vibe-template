@@ -134,7 +134,7 @@ describe.skipIf(!hasPg)('SMS budget of register and link phone starts on Postgre
                             sessionId: `session-${String(index)}`,
                             presentedSessionToken: account.sessionToken,
                             sessionStored: () => Promise.resolve(true),
-                            // feat-245: the session proved the password just now.
+                            // The session proved the password just now.
                             sessionAuth: {
                                 v: 1,
                                 amr: ['pwd'],

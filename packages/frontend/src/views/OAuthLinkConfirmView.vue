@@ -16,7 +16,7 @@ defineOptions({
     name: 'OAuthLinkConfirmView',
 })
 
-// feat-097: the link mailed when an OAuth sign-in matched an existing account. It links the
+// The link mailed when an OAuth sign-in matched an existing account. It links the
 // provider and signs in, but only in the browser session that started that sign-in.
 
 const route = useRoute()
@@ -28,7 +28,7 @@ const eventBus = useEventBus()
 const status = ref<'loading' | 'success' | 'error'>('loading')
 const message = ref('')
 
-// feat-205: the token of the mailed link is taken out of the address before this page is
+// The token of the mailed link is taken out of the address before this page is
 // shown and kept for it; the query is only what a caller that bypassed the router left.
 const token = computed(() => {
     const kept = readUrlToken(route.path)
@@ -51,7 +51,7 @@ function openSignedInTarget(): void {
     // token, WebSocket) and the next page waits for that before its auth check.
     userStore.resetReady()
     eventBus.emit('init_app')
-    // feat-296 (Р13): confirming finishes the OAuth sign-in, so it ends like one: the page kept
+    // Confirming finishes the OAuth sign-in, so it ends like one: the page kept
     // for it, or the dashboard. A recovery session is sent on to its account page by the guard.
     void router.replace(
         resolveSignedInTarget({
@@ -130,7 +130,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* feat-301 (story 63): a service page in the reading column (UiReadingPage). */
+/* A service page in the reading column (UiReadingPage). */
 .oauth-link-state {
     color: var(--text-secondary);
 }

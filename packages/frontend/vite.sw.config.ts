@@ -7,7 +7,7 @@ import { pinApiPrefix, readDevBackend } from './vite.backend'
 import { BROWSER_TARGETS } from './vite.targets'
 
 // The worker bypasses the API by its prefix (utils/api-path.ts): the same API_PATH_PREFIX as the
-// app bundle, from packages/backend/.env or the shell (feat-192).
+// app bundle, from packages/backend/.env or the shell.
 pinApiPrefix(readDevBackend().prefix)
 
 const OUT_DIR = fileURLToPath(new URL('./dist', import.meta.url))

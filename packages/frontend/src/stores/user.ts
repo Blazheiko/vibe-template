@@ -20,7 +20,7 @@ export function waitForApp(): Promise<void> {
 }
 
 /**
- * The signed-in user (feat-268): the account as the sign-in answers it. main/init carries more
+ * The signed-in user: the account as the sign-in answers it. main/init carries more
  * (its profile goes to `profile`), and what else it has stays in the object as it came.
  */
 export type User = AuthUser
@@ -28,7 +28,7 @@ export type User = AuthUser
 type InitUser = NonNullable<Extract<InitResponse, { status: 'ok' }>['user']>
 
 /**
- * Whether `next` may replace `current` (feat-232, Р12): a snapshot with a lower revision is older
+ * Whether `next` may replace `current`: a snapshot with a lower revision is older
  * than the one shown and is dropped. The revision is a decimal string compared as a number.
  */
 export function isNewerOrSameRevision(next: string, current: string | undefined): boolean {
@@ -50,19 +50,19 @@ export const useUserStore = defineStore('user', () => {
      */
     const anonymousConfirmed = ref(false)
     /**
-     * feat-245 (Р8): set while this session is a recovery session (main/init says so). The app
+     * Set while this session is a recovery session (main/init says so). The app
      * shows only the recovery wizard then: every other route answers 403 recovery_session.
      */
     const recovery = ref<{ expiresAt: IsoDateTime; replaced: boolean } | null>(null)
     /**
-     * feat-240 (Р8): grows with every `access_changed` of this tab's socket and with every change
+     * Grows with every `access_changed` of this tab's socket and with every change
      * of account. A role read over HTTP is applied only when it has not grown since the read
      * started, so an answer that left before a change never brings the old role back.
      */
     let accessEpoch = 0
     let accessReads = 0
     /**
-     * feat-247 (Р10): the admin area answered this session 403 `mfa_required` or
+     * The admin area answered this session 403 `mfa_required` or
      * `mfa_session_required`. The staff routes lead to the account's security section until a
      * new sign-in (or a new init) sets the user again; the backend still checks every request.
      */
@@ -73,7 +73,7 @@ export const useUserStore = defineStore('user', () => {
     }
 
     function setUser(userData: User) {
-        // Another account: the profile of the previous one never stays (Р10).
+        // Another account: the profile of the previous one never stays.
         if (user.value?.id !== userData.id) {
             profile.value = null
             accessEpoch += 1
@@ -84,7 +84,7 @@ export const useUserStore = defineStore('user', () => {
         sentry.setUser({ id: userData.id })
     }
 
-    /** The user of GET /main/init with the profile it carries (Р6). */
+    /** The user of GET /main/init with the profile it carries. */
     function setInitUser(initUser: InitUser) {
         const { preferences, revision, ...rest } = initUser
         setUser(rest)
@@ -93,7 +93,7 @@ export const useUserStore = defineStore('user', () => {
 
     /**
      * Applies a server snapshot of the profile of the signed-in user unless it is older than the
-     * one shown (Р12). Returns whether it was applied.
+     * one shown. Returns whether it was applied.
      */
     function applyProfile(snapshot: Profile): boolean {
         if (user.value === null) return false

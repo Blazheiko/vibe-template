@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р2, Р3, Р10): the proof matrix, the staff policy and
+// The proof matrix, the staff policy and
 // the session auth state. Expectations are written out here, not derived from the catalog.
 const {
     PROOF_ACTIONS,
@@ -373,7 +373,7 @@ test('MFA reasons are unique snake_case strings', () => {
     for (const value of values) assert.match(value, /^[a-z][a-z_]*$/)
 })
 
-// feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 3): a proof kept by the first step of adding
+// A proof kept by the first step of adding
 // a factor, checked again against the factors as they are when the second step writes.
 test('isProofAdmissible: the kept proof against the account as it is now', () => {
     const admissible = (proof, account, auth = session()) =>
@@ -402,7 +402,7 @@ test('isProofAdmissible: the kept proof against the account as it is now', () =>
     assert.equal(admissible('totp', TOTP, recovery(later(600))), false)
 })
 
-// feat-315: the shape check of a stored auth state (a session record or an MFA ticket plan read
+// The shape check of a stored auth state (a session record or an MFA ticket plan read
 // from Redis). A record of another shape is treated as gone by its reader.
 test('isSessionAuthState accepts a stored state and refuses another shape', async () => {
     const { isSessionAuthState } = await import('../dist/mfa/index.js')

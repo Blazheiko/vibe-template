@@ -4,7 +4,7 @@ import type { Plugin } from 'vite'
 // `shared-source` condition, so the package name would resolve to shared/dist and keep the values
 // of the last `shared` build. A relative import is bundled into the config, and Vite restarts the
 // dev server when the file changes, so index.html, manifest.json and robots.txt follow an edit
-// without rebuilding `shared` (feat-193). ESLint forbids `shared/*` in Vite configs.
+// without rebuilding `shared`. ESLint forbids `shared/*` in Vite configs.
 import { PRODUCT, type ProductInfo } from '../shared/src/product/index'
 import { DEFAULT_COLOR_THEME } from '../shared/src/enums/preferences'
 import { readPalettes, STYLES_CSS_URL } from './vite.palette'
@@ -14,10 +14,10 @@ import { THEME_BOOT_FILE } from './vite.theme-boot'
  * Puts the product name and texts from `shared/product` into the files a browser reads before any
  * script runs: index.html (`%PRODUCT_*%` placeholders), manifest.json and robots.txt. The dev
  * server answers the last two from memory, `vite build` writes them next to index.html. Renaming
- * the app is then one edit in packages/shared/src/product/index.ts (feat-191).
+ * the app is then one edit in packages/shared/src/product/index.ts.
  *
  * The colours of those files (`%THEME_*%`, the manifest's `theme_color` and `background_color`)
- * come the same way from the palette DEFAULT_COLOR_THEME of src/styles.css (feat-294, Р3).
+ * come the same way from the palette DEFAULT_COLOR_THEME of src/styles.css.
  */
 
 /** The colours of the default palette the browser and the OS read before any CSS. */
@@ -45,7 +45,7 @@ export function defaultTheme(): DefaultTheme {
     try {
         palette = readPalettes().light[DEFAULT_COLOR_THEME]
     } catch (error) {
-        // feat-306: an editor that saves by replacing styles.css leaves a moment without it
+        // An editor that saves by replacing styles.css leaves a moment without it
         // (unlink, then add). A page loaded then keeps the last colours; the next one reads again.
         if (cachedTheme !== null && isMissingFile(error)) return cachedTheme
         throw error

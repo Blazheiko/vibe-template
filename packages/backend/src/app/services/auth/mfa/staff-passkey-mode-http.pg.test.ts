@@ -19,7 +19,7 @@ import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.j
 import { enrollTestTotp, type TestTotp } from '../../../../test-support/test-totp.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-248 (docs/plan/passkeys-mfa-plan.md, Р10, Р12, Р13, Д11; tasks X2) over HTTP with the real
+// feat-248 over HTTP with the real
 // route table, session_web, csrf_guard, auth_guard and can:, a real PostgreSQL and Redis, and real
 // WebAuthn answers (a software authenticator):
 // - a staff role over HTTP in both modes of MFA_STAFF_FACTOR: `any` gives it to a TOTP-only

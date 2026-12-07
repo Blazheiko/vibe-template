@@ -1,6 +1,6 @@
 import type { Outcome } from '../app/scheduler/job.js'
 
-// What `job:run` is asked to do (feat-222, scheduler plan Р9).
+// What `job:run` is asked to do.
 
 export interface RunJobArgs {
     name: string

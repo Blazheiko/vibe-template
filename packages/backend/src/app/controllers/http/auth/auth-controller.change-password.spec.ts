@@ -12,7 +12,7 @@ const { changePassword, renewSession, closeUserConnections } = vi.hoisted(() => 
     closeUserConnections: vi.fn(() => 0),
 }))
 
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
+// The audit write of each write point is covered by its *.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -37,7 +37,7 @@ vi.mock('#app/services/auth/password-reset-service.js', () => ({
 
 const { default: AuthController } = await import('./auth-controller.js')
 
-// feat-245: the session's auth state the step-up of POST /auth/reauth left.
+// The session's auth state the step-up of POST /auth/reauth left.
 const sessionAuth = {
     v: 1,
     amr: ['pwd'],
@@ -126,8 +126,8 @@ describe('AuthController.changePassword', () => {
         expect(renewSession).not.toHaveBeenCalled()
     })
 
-    // feat-096: the service compares the token the request presented with users.session_token.
-    // feat-245: and decides by the session's auth state whether the change is allowed.
+    // The service compares the token the request presented with users.session_token.
+    // And decides by the session's auth state whether the change is allowed.
     it('hands the service the presented session token and the session auth state', async () => {
         renewSession.mockResolvedValue(
             Result.ok({ csrfToken: 'c'.repeat(43), wsUrl: 'wss://x/ws', wsToken: 'ws-token' }),
@@ -141,13 +141,13 @@ describe('AuthController.changePassword', () => {
             'presented-token',
             expect.any(Function),
             's1',
-            // feat-235: the signed-in user of the request is the actor of the audit event.
+            // The signed-in user of the request is the actor of the audit event.
             expect.objectContaining({ kind: 'user', userId: uid(7) }),
             sessionAuth,
         )
     })
 
-    // feat-221: the service spares this session's sockets for the renewal. A 4001 sent before
+    // The service spares this session's sockets for the renewal. A 4001 sent before
     // the answer made the client ask for a WS token with the old cookie, get 401, sign out.
     it('leaves the sockets of the renewed session to its client', async () => {
         renewSession.mockResolvedValue(

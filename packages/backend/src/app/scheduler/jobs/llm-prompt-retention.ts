@@ -7,7 +7,7 @@ import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 
 import { defineJob, type Job } from '../job.js'
 
-// feat-224: empties the prompt text of llm_text_usage by the AI usage settings, as
+// Empties the prompt text of llm_text_usage by the AI usage settings, as
 // `llm:purge-prompts` without flags does: with AI_USAGE_STORE_PROMPTS=false all text still in the
 // table, with true the text older than AI_USAGE_PROMPT_RETENTION_DAYS. The hash, the length and
 // the token counts stay (documentation/backend/ai.md).

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════
-   Font: self-hosted Inter (feat-302, Р12). Source, version and licence: public/fonts/README.md.
+   Font: self-hosted Inter. Source, version and licence: public/fonts/README.md.
    Static names so the service worker can precache them (src/utils/sw-precache.ts).
    ═══════════════════════════════════════ */
 
@@ -46,19 +46,19 @@
    ═══════════════════════════════════════ */
 
 :root {
-    /* feat-285: the layer of the modals (UiModal). */
+    /* The layer of the modals (UiModal). */
     --z-modal: 2000;
     --z-modal-top: 2100;
 }
 
 /*
- * feat-294: the palette (--accent-*, --surface-0) lives only in the [data-theme] rules below.
+ * The palette (--accent-*, --surface-0) lives only in the [data-theme] rules below.
  * index.html carries data-theme of DEFAULT_COLOR_THEME, and vite.product.ts writes theme-color,
  * TileColor and manifest.json from that palette; the derived files (landing, browserconfig.xml,
  * SVG and PNG icons) are checked by src/__tests__/palette-consistency.spec.ts.
  */
 :root {
-    /* feat-295 (Р9): the surfaces. --surface-0 is the page (its tint is the palette's, in the
+    /* The surfaces. --surface-0 is the page (its tint is the palette's, in the
        [data-theme] rules below), --surface-1 the header, cards and panels, --surface-2 the
        neutral fill of a hovered control. The old names stay as aliases. */
     --surface-1: #ffffff;
@@ -78,7 +78,7 @@
     --text-secondary: #5e6977;
     --border-color: #d8dde6;
 
-    /* feat-305 (Р15): text on an accent background (primary buttons, badges, active items) and
+    /* Text on an accent background (primary buttons, badges, active items) and
        accent-coloured text (links, outline buttons). Both reach 4.5:1 in every palette and mode,
        checked by src/__tests__/contrast.spec.ts. Hover keeps --accent-text and shows itself by
        an underline or a background. */
@@ -90,7 +90,7 @@
     --success-bg: rgba(46, 125, 82, 0.1);
     --warning-color: #b06a10;
     --warning-bg: rgba(176, 106, 16, 0.1);
-    /* feat-306: a warning as text; --warning-color is 4.27:1 on white. */
+    /* A warning as text; --warning-color is 4.27:1 on white. */
     --warning-text: #945a0c;
     --danger-color: #b83232;
     --danger-hover: #9a2828;
@@ -106,7 +106,7 @@
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.13);
 
-    /* Radii. feat-297 (Р9): by role — a card 16, a field and a button 10, a badge 8. */
+    /* Radii. By role — a card 16, a field and a button 10, a badge 8. */
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 16px;
@@ -126,7 +126,7 @@
     --badge-padding: 4px 10px;
     --badge-font-size: var(--font-size-xs);
 
-    /* feat-297 (Р9): spacing 4/8/12/16/20/24/32/48 and type 12/13/14/16/18/22/28 px at the
+    /* Spacing 4/8/12/16/20/24/32/48 and type 12/13/14/16/18/22/28 px at the
        default 16 px root, in rem: the user's font size (the root font size, 14–20 px, set by
        stores/state.ts and theme-boot.ts) scales the whole scale. Checked by
        src/__tests__/design-tokens.spec.ts and e2e/mock/font-scale.spec.ts. */
@@ -158,14 +158,14 @@
     --duration-base: 180ms;
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
-    /* Moved from App.vue (feat-297). --app-font-size is the user's font size, rewritten at run
-       time by stores/state.ts; sizes follow it through rem (feat-307: no px scale any more). */
+    /* Moved from App.vue. --app-font-size is the user's font size, rewritten at run
+       time by stores/state.ts; sizes follow it through rem (there is no px scale). */
     --app-font-size: 16px;
     --glass-bg: rgba(255, 255, 255, 0.8);
     --glass-border: rgba(255, 255, 255, 0.3);
 }
 
-/* feat-295 (Р4): one header height; a phone gets a little less. feat-306: a phone is below
+/* One header height; a phone gets a little less. A phone is below
    768px everywhere (max-width: 767.98px; min-width: 768px for the wider layouts). */
 @media (max-width: 767.98px) {
     :root {
@@ -173,7 +173,7 @@
     }
 }
 
-/* feat-297 (Р9): no transitions when the system asks for less motion. Animations that say
+/* No transitions when the system asks for less motion. Animations that say
    "busy" (the spinners) keep turning: they carry meaning. */
 @media (prefers-reduced-motion: reduce) {
     :root {
@@ -193,14 +193,14 @@
    Color Themes — Light
    ═══════════════════════════════════════ */
 
-/* Ocean Breeze — deep steel blue (DEFAULT_COLOR_THEME, feat-294) */
+/* Ocean Breeze — deep steel blue (DEFAULT_COLOR_THEME) */
 [data-theme='ocean'] {
     --accent-color: #4a79a0;
     --accent-hover: #3d6e97;
     --accent-light: rgba(74, 121, 160, 0.1);
     --accent-medium: rgba(74, 121, 160, 0.22);
     --surface-0: #edf1f7;
-    /* feat-306: --accent-hover is 4.26:1 on its --accent-light hover over the page; this one
+    /* --accent-hover is 4.26:1 on its --accent-light hover over the page; this one
        reaches 4.5. --accent-hover itself stays: the icons, the splash and the landing use it. */
     --accent-text: #39678e;
 }
@@ -235,7 +235,7 @@
 /* Sunset Glow — terracotta / burnt umber */
 [data-theme='sunset'] {
     --accent-color: #ac6238;
-    /* feat-306: darker, so it reaches 4.5:1 as --accent-text on the --accent-light hover. */
+    /* Darker, so it reaches 4.5:1 as --accent-text on the --accent-light hover. */
     --accent-hover: #98532a;
     --accent-light: rgba(172, 98, 56, 0.1);
     --accent-medium: rgba(172, 98, 56, 0.22);
@@ -265,7 +265,7 @@
     --border-color: #2c3444;
     /* Dark accents are light, so text on them is dark (as the landing's --color-on-primary). */
     --on-accent: #0d1620;
-    /* feat-306: the lighter --accent-hover, so accent text stays 4.5:1 on the --accent-light
+    /* The lighter --accent-hover, so accent text stays 4.5:1 on the --accent-light
        hover and current-item fill (--accent-color there was 3.8–4.4:1). */
     --accent-text: var(--accent-hover);
     /* Error text: the light #b83232 is unreadable on the dark surfaces. */
@@ -280,7 +280,7 @@
 }
 
 /* Dark theme: lighter, brighter accents for legibility on a dark background.
-   feat-294: the descendant selector lets a swatch (data-theme on a span) show the dark accent. */
+   The descendant selector lets a swatch (data-theme on a span) show the dark accent. */
 .dark-theme[data-theme='ocean'],
 .dark-theme [data-theme='ocean'] {
     --accent-color: #6a9dc4;
@@ -340,8 +340,8 @@ body,
    Base Layout
    ═══════════════════════════════════════ */
 
-/* feat-297: one definition of the page and element defaults (App.vue had a second one).
-   feat-350 (Р1, Р8): the page scrolls in the window, with the browser's own overscroll
+/* One definition of the page and element defaults (App.vue had a second one).
+   The page scrolls in the window, with the browser's own overscroll
    (pull-to-refresh); a page with meta.ownScroll keeps its own scroll areas (App.vue). */
 html,
 body {
@@ -470,7 +470,7 @@ select {
    Loader (single definition)
    ═══════════════════════════════════════ */
 
-/* The start-up spinner (App.vue). feat-297: the look App.vue's second copy gave it. */
+/* The start-up spinner (App.vue). The look App.vue's second copy gave it. */
 .loader {
     width: 48px;
     height: 48px;
@@ -496,7 +496,7 @@ body.loading {
     overflow: hidden;
 }
 
-/* feat-300: text for assistive technology only, e.g. the "loading" of a skeleton region. */
+/* Text for assistive technology only, e.g. the "loading" of a skeleton region. */
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -521,7 +521,7 @@ button:active {
     opacity: 0.9;
 }
 
-/* feat-306: the press "squeeze" is motion, so it only exists when the system does not ask for
+/* The press "squeeze" is motion, so it only exists when the system does not ask for
    less (a `transform: none` under `reduce` would lose to this later rule of the same
    specificity). */
 @media (prefers-reduced-motion: no-preference) {
@@ -572,11 +572,11 @@ button:active {
 }
 
 /* ═══════════════════════════════════════
-   Print (feat-350, Р7)
+   Print
    ═══════════════════════════════════════ */
 
 /* A long page prints to its end: it already scrolls in the window, so only the header and the
-   floating banners go. An ownScroll page (Р3) gets its window-high box lifted here; the areas inside
+   floating banners go. An ownScroll page gets its window-high box lifted here; the areas inside
    it are the page's own print rules (the admin area: AdminLayout.vue and assets/admin.css). The
    doubled class outranks the rule of App.vue whatever the order of the stylesheets; `!important`
    outranks the scoped rules of the components. */

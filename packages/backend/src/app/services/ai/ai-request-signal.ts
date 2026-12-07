@@ -1,8 +1,7 @@
 import aiConfig from '#config/ai.js'
 
 // Every provider call is bounded by AI_REQUEST_TIMEOUT_MS and also stops when the
-// caller's signal aborts — the HTTP client went away or the WS connection closed
-// (code-issues item 51).
+// caller's signal aborts — the HTTP client went away or the WS connection closed.
 export function aiRequestSignal(
     signal?: AbortSignal,
     timeoutMs: number = aiConfig.requestTimeoutMs,

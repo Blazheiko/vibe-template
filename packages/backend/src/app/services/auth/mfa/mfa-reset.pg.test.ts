@@ -13,7 +13,7 @@ import { waitForLockWaiters } from '../../../../test-support/race-barrier.js'
 import { REDIS_TEST_URL } from '../../../../test-support/redis-test-client.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р12, Р13; tasks S2) on a real PostgreSQL: an
+// feat-247 on a real PostgreSQL: an
 // administrator resets the factors of an account with a password and TOTP: the factor and the
 // codes go, the session token rotates, and the password then signs in without a second step; the
 // own account and a session without a fresh proof are refused; an account left without a way to

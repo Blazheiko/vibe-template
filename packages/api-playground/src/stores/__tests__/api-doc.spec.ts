@@ -1,12 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-181: a route declared through a contract (ADR 0005, 0006) is serialized with the whole
+// A route declared through a contract (ADR 0005, 0006) is serialized with the whole
 // path of its contract as `url` and in `contractPath`, not with a path relative to its group.
 // The playground put the group prefix in front of it once more, so its forms sent requests of
 // those routes to `/api/admin/admin/users` and the WS event `api/support/support/…`.
 
-// feat-338: one shared spy, so the test can check the call. Without `setPathPrefix` in the mock,
+// One shared spy, so the test can check the call. Without `setPathPrefix` in the mock,
 // `fetchRoutes()` threw a TypeError after building the routes, caught it into `store.error`, and
 // the test stayed green.
 const setPathPrefix = vi.fn()

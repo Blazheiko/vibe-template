@@ -28,7 +28,7 @@ const nullPreferences = {
 test('preference enums: the default color is listed and the font bounds hold the default', () => {
     assert.deepEqual([...THEMES], ['light', 'dark'])
     assert.ok(COLOR_THEMES.includes(DEFAULT_COLOR_THEME))
-    // feat-294: the palette shown while nobody chose one (Р2).
+    // The palette shown while nobody chose one.
     assert.equal(DEFAULT_COLOR_THEME, 'ocean')
     assert.equal(isColorTheme(DEFAULT_COLOR_THEME), true)
     assert.equal(isColorTheme('red'), false)

@@ -87,7 +87,7 @@ const dismiss = () => {
     margin-left: 4px;
 }
 
-/* feat-306: the hover is the underline; an opacity would lower the contrast (3.2:1). */
+/* The hover is the underline; an opacity would lower the contrast (3.2:1). */
 .banner-link:hover {
     text-decoration: underline;
 }

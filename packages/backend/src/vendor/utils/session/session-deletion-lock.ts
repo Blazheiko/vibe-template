@@ -2,7 +2,7 @@ import logger from '#vendor/utils/logger.js'
 import { HttpError } from '#vendor/utils/network/errors/http-error.js'
 
 /**
- * docs/plan/passkeys-mfa-plan.md (Р13): what the application does around the deletion of a signed-in
+ * What the application does around the deletion of a signed-in
  * session's record by a logout or by a sign-in that replaces it. A role change or an MFA reset of
  * another account reads the record of the request's session under the actor's row lock and writes
  * under it; deleting the record under the same lock makes the deletion either come first (the

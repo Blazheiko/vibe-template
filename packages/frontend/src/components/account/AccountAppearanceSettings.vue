@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-286: the look of the app: mode, font size and palette (feat-232, feat-294).
+// The look of the app: mode, font size and palette.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AccountSection from './AccountSection.vue'
@@ -14,7 +14,7 @@ const stateStore = useStateStore()
 const profileSave = useProfileSave()
 const preferences = usePreferences()
 
-// The shown preferences: the confirmed profile with the unsaved changes on top (Р11).
+// The shown preferences: the confirmed profile with the unsaved changes on top.
 const shownPreferences = computed(() => profileSave.shown.value?.preferences ?? null)
 const themeChoice = computed(() => shownPreferences.value?.theme ?? null)
 const colorThemeChoice = computed(() => shownPreferences.value?.colorTheme ?? null)
@@ -99,7 +99,7 @@ const settingsMessage = computed(() => {
         <fieldset class="setting-group">
             <legend>{{ t('account.settings.palette') }}</legend>
             <div class="theme-grid">
-                <!-- feat-294 (Р3): the colour comes from the palette rules of styles.css through
+                <!-- The colour comes from the palette rules of styles.css through
                      data-theme on the swatch only, so the button keeps the surface of the page. -->
                 <button
                     v-for="theme in COLOR_THEMES"

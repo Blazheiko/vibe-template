@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { formatDate, formatDateTime, formatRelative } from '../useDateFormat'
 
-// feat-232 T8 (Р8): one instant, shown in the zone of the profile or of the browser.
+// feat-232 T8: one instant, shown in the zone of the profile or of the browser.
 
 const en = { locale: 'en-GB' }
 

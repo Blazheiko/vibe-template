@@ -9,9 +9,9 @@ import { userNotificationService } from '#app/services/notifications/user-notifi
 import logger from '#vendor/utils/logger.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р14): a change of the second factors is a change of
+// A change of the second factors is a change of
 // who can get into the account, so it is told by the notification center and by mail to the
-// account's address (security mails are sent by their call sites, feat-236). Fire-and-forget:
+// account's address (security mails are sent by their call sites). Fire-and-forget:
 // the change is committed already; a failed mail is logged, never undone.
 
 export type MfaNoticeKind =
@@ -50,13 +50,11 @@ const TEXTS: Readonly<Record<MfaNoticeKind, { subject: string; title: string; wh
         title: 'Somebody signed in with a recovery code',
         what: `A recovery code was used to sign in to your ${PRODUCT.name} account, and its other sessions were signed out.`,
     },
-    // feat-246 (Р14).
     passkey_added: {
         subject: 'A passkey was added to your account',
         title: 'A new passkey',
         what: `A passkey was added to your ${PRODUCT.name} account: it signs in without a password.`,
     },
-    // feat-247 (Р13).
     reset: {
         subject: 'Two-step sign-in was reset by an administrator',
         title: 'Your second factors were removed',

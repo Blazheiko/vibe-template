@@ -1,5 +1,5 @@
 /* Colours follow the default palette of the app (frontend src/styles.css); the roles are checked
-   by frontend src/__tests__/palette-consistency.spec.ts (feat-294). */
+   by frontend src/__tests__/palette-consistency.spec.ts. */
 :root {
     --color-bg: #edf1f7;
     --color-surface: #ffffff;

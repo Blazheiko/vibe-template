@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { JobContext } from '../job.js'
 import { createLlmPromptRetentionJob } from './llm-prompt-retention.js'
 
-// feat-224: the job plans the purge from the AI usage settings, as the CLI does without flags,
+// The job plans the purge from the AI usage settings, as the CLI does without flags,
 // and hands the scheduler's checkpoint and dry-run flag to the service. The SQL is in
 // llm-prompt-retention.pg.test.ts.
 

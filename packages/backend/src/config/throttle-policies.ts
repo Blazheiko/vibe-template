@@ -78,7 +78,7 @@ export const throttlePolicies = {
     ),
     resetPhoneIp: fixedWindow('reset_phone_ip', 'ip', authConfig.smsMaxSendsPerIpPerHour, HOUR_MS),
     /**
-     * feat-204 (L-4): the codes tried against one number in a phone password reset, in a day.
+     * The codes tried against one number in a phone password reset, in a day.
      * A challenge allows a few wrong codes and a number gets a few challenges an hour, which
      * renews for ever: hundreds of guesses a day at a 6-digit code. This budget does not renew
      * with a new challenge; a completed reset clears it.
@@ -177,7 +177,7 @@ export const throttlePolicies = {
         HOUR_MS,
     ),
     /**
-     * feat-203 (L-2): every verification mail sent again to one account in a day, whichever way
+     * Every verification mail sent again to one account in a day, whichever way
      * it was asked for (the resend button, a sign-in to an unverified account). The hourly
      * budget above renews every hour; without this one an address somebody else registered
      * could be mailed around the clock.
@@ -191,7 +191,7 @@ export const throttlePolicies = {
     /**
      * The verification mail sent again when the owner of an unverified account signs in with
      * the right password (the login itself answers 401). One per interval per account; it
-     * also spends the hourly and daily budgets of the resend button (feat-203).
+     * also spends the hourly and daily budgets of the resend button.
      */
     loginUnverifiedResend: fixedWindow(
         'login_unverified_resend',
@@ -214,10 +214,10 @@ export const throttlePolicies = {
         HOUR_MS,
     ),
     /**
-     * Wrong passwords on a registration link (feat-097): the link confirms the account only
+     * Wrong passwords on a registration link: the link confirms the account only
      * with its password, which must not become a way to guess it.
      */
-    // feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, Р7): codes of the second sign-in step and of a
+    // Codes of the second sign-in step and of a
     // step-up, per user, spent before the code is checked.
     mfaVerifyUser: fixedWindow(
         'mfa_verify_user',
@@ -232,7 +232,7 @@ export const throttlePolicies = {
         HOUR_MS,
     ),
     /**
-     * feat-232 (Р5): profile changes of one user across all their sessions. The account page
+     * Profile changes of one user across all their sessions. The account page
      * saves preferences as they change, so the budget allows a burst; it bounds the writes
      * (and the emails that show the name) a stolen session can cause.
      */
@@ -243,7 +243,7 @@ export const throttlePolicies = {
         ms(10 * 60 * 1000),
     ),
     /**
-     * feat-233 (Р11): mails about a new sign-in, per user. Repeated sign-ins must not turn into a
+     * Mails about a new sign-in, per user. Repeated sign-ins must not turn into a
      * mail flood; the push is not limited.
      */
     newSignInMailUser: fixedWindow(
@@ -252,7 +252,7 @@ export const throttlePolicies = {
         readInt('AUTH_NEW_SIGN_IN_MAILS_PER_USER_PER_HOUR', 5),
         HOUR_MS,
     ),
-    /** Support chat messages: each one costs several language-model calls (feat-063). */
+    /** Support chat messages: each one costs several language-model calls. */
     supportChatUser: fixedWindow(
         'support_chat_user',
         'user',

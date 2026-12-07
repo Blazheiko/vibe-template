@@ -23,7 +23,7 @@ const step = defineModel<'email' | 'phone' | 'sent'>('step', { required: true })
 
 const { t } = useI18n()
 const { runAuthRequest } = useAuthRequest()
-// feat-351 (Р1): the reset by SMS needs an SMS provider. Sign-in by number may work without one;
+// The reset by SMS needs an SMS provider. Sign-in by number may work without one;
 // such a number is told the reset is not available here instead of failing on the server.
 const { methods: authMethods } = useAuthMethods()
 const phoneSms = computed(() => authMethods.value.phoneSms)
@@ -68,7 +68,7 @@ function validateForgotIdentifier(): boolean {
         return false
     }
 
-    // feat-352: a number only with "+" and the country code, as it was registered.
+    // A number only with "+" and the country code, as it was registered.
     if (!isInternationalPhone(value)) {
         forgotIdentifierError.value = t('auth.phoneInternationalHint')
         return false

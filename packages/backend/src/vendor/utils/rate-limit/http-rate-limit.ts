@@ -11,7 +11,7 @@ import {
     type RateLimitDecision,
 } from './rate-limit-store.js'
 
-// feat-206: a client over its limit is refused on every request, and a log line for each
+// A client over its limit is refused on every request, and a log line for each
 // of them is the flood the limit exists to stop. One line per key and window; the next one
 // says how many were left out.
 const rejectionLog = createLogThrottle()
@@ -133,7 +133,7 @@ export default function checkRateLimit(
         return true
     }
 
-    // feat-206: the method is part of the key. GET and POST of one URL are two routes with
+    // The method is part of the key. GET and POST of one URL are two routes with
     // two limits; in one bucket the cheap one could use up the budget of the strict one.
     return consumeOrReject(
         `route:${clientKey(ip)}:${route.method}:${route.url}`,

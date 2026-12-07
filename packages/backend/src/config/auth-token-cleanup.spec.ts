@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { readAuthTokenCleanupConfig } from './auth-token-cleanup.js'
 
-// feat-223: AUTH_TOKEN_RETENTION, how long after expires_at the cleanup keeps a token.
+// AUTH_TOKEN_RETENTION, how long after expires_at the cleanup keeps a token.
 
 const DAY = 24 * 60 * 60 * 1000
 const read = (raw?: string) =>

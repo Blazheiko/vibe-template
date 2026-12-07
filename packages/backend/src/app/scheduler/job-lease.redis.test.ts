@@ -9,7 +9,7 @@ import {
     sleep,
 } from '../../test-support/redis-test-client.js'
 
-// feat-222 (scheduler plan Р9): withJobLease on a real Redis.
+// withJobLease on a real Redis.
 
 const { PREFIX } = vi.hoisted(() => ({ PREFIX: `test:${crypto.randomUUID()}:` }))
 

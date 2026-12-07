@@ -2,7 +2,7 @@ import type { WsRoutes } from '#vendor/types/types.js'
 
 /**
  * The route of a WebSocket event (`<route>:<suffix>`), or undefined. Own properties only: a
- * map built as a plain object would answer `constructor` with Object itself (feat-149).
+ * map built as a plain object would answer `constructor` with Object itself.
  */
 export const findWsRoute = (
     wsRoutesByUrl: Readonly<WsRoutes>,

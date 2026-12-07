@@ -210,7 +210,7 @@ describe('Cache-Control on API responses', () => {
         expect(cacheControl(sent)).toEqual(['no-store'])
     })
 
-    // feat-089: a thrown error answers like a returned one for the session: a session cookie
+    // A thrown error answers like a returned one for the session: a session cookie
     // set before the throw (a login that swapped the session) reaches the client.
     // feat-095 (code review): only that one; another cookie of the failed handler is dropped.
     it('keeps the session cookie set before a thrown error, and only that one', async () => {
@@ -231,7 +231,7 @@ describe('Cache-Control on API responses', () => {
         expect(sent.headers).toContainEqual(['Access-Control-Allow-Origin', 'https://app.test'])
     })
 
-    // feat-089: before, sendErrorResponse wrote no CORS headers, so a cross-origin
+    // Before, sendErrorResponse wrote no CORS headers, so a cross-origin
     // browser client could not read the body of any error thrown by a handler.
     it('writes the CORS headers on a thrown error', async () => {
         const sent = await call('thrown', 'https://app.test')

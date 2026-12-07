@@ -1,7 +1,7 @@
 import { expect, loginModal, registerModal, test } from './support.js'
 import type { Api } from './support.js'
 
-// feat-351 (Р1): the sign-in page asks GET /auth/methods which phone capabilities the backend
+// The sign-in page asks GET /auth/methods which phone capabilities the backend
 // has, and the auth modals offer a phone only for those.
 
 const methods = (api: Api, phonePasswordLogin: boolean, phoneSms: boolean, delayMs?: number) =>

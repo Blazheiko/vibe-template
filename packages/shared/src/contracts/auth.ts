@@ -53,30 +53,30 @@ type EmptyBody = typeof EmptyFormInputSchema.inferIn
 // Which session a call runs in (csrfRecovery, sessionAfter) is the caller's: utils/api.ts on the
 // frontend. A contract says what is sent and what comes back.
 export const authContracts = {
-    // feat-351 (Р1): public, without a session; served by a group of its own (http-routes.ts).
+    // Public, without a session; served by a group of its own (http-routes.ts).
     methods: contract<undefined, undefined, AuthMethodsResponse>()('get', '/auth/methods'),
     login: contract<typeof LoginInputSchema.inferIn, undefined, LoginResponse>()(
         'post',
         '/auth/login',
     ),
-    // feat-245 (Р4): the second sign-in step; answers like a sign-in.
+    // The second sign-in step; answers like a sign-in.
     mfaVerify: contract<typeof MfaVerifyInputSchema.inferIn, undefined, LoginResponse>()(
         'post',
         '/auth/mfa/verify',
     ),
-    // feat-245 (Р4): whether this browser holds a second step (after a reload of the sign-in page).
+    // Whether this browser holds a second step (after a reload of the sign-in page).
     mfaState: contract<EmptyBody, undefined, MfaStateResponse>()('post', '/auth/mfa/state'),
-    // feat-246 (Р6): a passkey signature as the second step (bound to the ticket cookie).
+    // A passkey signature as the second step (bound to the ticket cookie).
     mfaWebauthnOptions: contract<EmptyBody, undefined, PasskeyChallengeResponse>()(
         'post',
         '/auth/mfa/webauthn/options',
     ),
-    // feat-246 (Р6): a passkey signature as a step-up of this session.
+    // A passkey signature as a step-up of this session.
     reauthWebauthnOptions: contract<EmptyBody, undefined, PasskeyChallengeResponse>()(
         'post',
         '/auth/reauth/webauthn/options',
     ),
-    // feat-246 (Р6): a sign-in with a passkey alone; answers like a sign-in.
+    // A sign-in with a passkey alone; answers like a sign-in.
     passkeyOptions: contract<EmptyBody, undefined, PasskeyLoginOptionsResponse>()(
         'post',
         '/auth/passkey/options',
@@ -109,7 +109,7 @@ export const authContracts = {
         'post',
         '/auth/logout',
     ),
-    // feat-245 (Р3): the step-up proofs this account can give, and a step-up of the session.
+    // The step-up proofs this account can give, and a step-up of the session.
     reauthOptions: contract<EmptyBody, undefined, ReauthOptionsResponse>()(
         'post',
         '/auth/reauth/options',
@@ -118,7 +118,7 @@ export const authContracts = {
         'post',
         '/auth/reauth',
     ),
-    // feat-245 (Р8): ends a recovery session; the next step is an ordinary sign-in.
+    // Ends a recovery session; the next step is an ordinary sign-in.
     recoveryFinish: contract<EmptyBody, undefined, LogoutResponse>()(
         'post',
         '/auth/recovery/finish',

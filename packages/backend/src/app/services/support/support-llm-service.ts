@@ -24,7 +24,7 @@ export const supportLlmService = {
     /**
      * Whether the adapter of the stage's model will make the call. One that is not configured
      * fails before any request, so the run does not reserve the answer for it (ADR 0003,
-     * point 5; feat-185).
+     * point 5).
      */
     isConfigured(stage: SupportChatStage): boolean {
         return getTextAdapterForModel(promptService.getModel(stage)).isConfigured()
@@ -82,7 +82,7 @@ export const supportLlmService = {
         const adapter = getTextAdapterForModel(modelOverride)
 
         // A function replacement: `$&`, `$'`, `` $` `` and `$$` in admin-written knowledge-base
-        // text stay as they are (feat-105).
+        // text stay as they are.
         let injected = systemPromptTemplate.replace('{context}', () => knowledgeContext)
         if (!systemPromptTemplate.includes('{context}')) {
             logger.warn(

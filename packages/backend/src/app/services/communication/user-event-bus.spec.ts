@@ -184,7 +184,7 @@ describe('user event bus', () => {
             payload: 1,
         }
         expect(parseEnvelope(JSON.stringify(envelope))).toEqual(envelope)
-        // feat-236 (Р8): the notification signals are bus events; an unknown event is not.
+        // The notification signals are bus events; an unknown event is not.
         for (const event of ['notifications_changed', 'notification_preferences_changed']) {
             const signal = { ...envelope, event, payload: {} }
             expect(parseEnvelope(JSON.stringify(signal))).toEqual(signal)
@@ -194,7 +194,7 @@ describe('user event bus', () => {
         ).toBeNull()
     })
 
-    // feat-247 (Р11): a server event may carry a payload, checked against its event on receipt.
+    // A server event may carry a payload, checked against its event on receipt.
     describe('server event payload (feat-247)', () => {
         const envelope = (event: string, payload?: unknown): string =>
             JSON.stringify({

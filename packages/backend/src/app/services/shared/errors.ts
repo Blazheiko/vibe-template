@@ -12,7 +12,7 @@ export type AppError =
           _tag: 'Forbidden'
           message: string
           reason?: string
-          /** feat-245 (Р3): the step-up proofs this account can give for the refused action. */
+          /** The step-up proofs this account can give for the refused action. */
           details?: ReauthRequiredErrorDetails
       }
     | { _tag: 'NotFound'; resource: string; message: string }
@@ -25,7 +25,7 @@ export type AppError =
           message: string
           retryAfterSeconds: Seconds
           cause?: unknown
-          /** feat-245: why, when the client should act on it (mfa_completion_pending). */
+          /** Why, when the client should act on it (mfa_completion_pending). */
           reason?: string
       }
     // An external provider (LLM) answered with an error / did not answer in time.
@@ -109,7 +109,7 @@ export function forbidden(message: string, reason?: string): AppError {
 }
 
 /**
- * feat-245 (Р3): the action needs a fresh proof; `proofs` are the ones this account can give
+ * The action needs a fresh proof; `proofs` are the ones this account can give
  * (POST /auth/reauth takes any of them).
  */
 export function reauthRequired(proofs: ProofMethod[]): AppError {
@@ -155,7 +155,7 @@ export function internal(cause: unknown, publicMessage = 'Internal error'): AppE
     }
 }
 
-/** feat-245 (Р4): the sign-in was confirmed but not finished; the same request finishes it. */
+/** The sign-in was confirmed but not finished; the same request finishes it. */
 export function completionPending(): AppError {
     return {
         _tag: 'ServiceUnavailable',
@@ -166,7 +166,7 @@ export function completionPending(): AppError {
 }
 
 /**
- * Р13: the logout's session record was not deleted under the user's row lock (a privileged write
+ * The logout's session record was not deleted under the user's row lock (a privileged write
  * holds it past the bounded wait); the session stays signed in, the same logout is sent again.
  */
 export function logoutRetry(): AppError {

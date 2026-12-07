@@ -1,7 +1,7 @@
 import { HttpError } from './http-error.js'
 
 /**
- * The process is buffering as many bytes of request bodies as it allows (feat-201): in total
+ * The process is buffering as many bytes of request bodies as it allows: in total
  * (503) or from this client address (429). The connection is closed with the answer, so the
  * rest of the body is not read.
  */

@@ -156,7 +156,7 @@ describe('pushSubscriptionService', () => {
         expect(pushSubscriptionRepositoryMock.update).not.toHaveBeenCalled()
     })
 
-    // feat-252: a sign-out the server refused puts the record back in the state it had.
+    // A sign-out the server refused puts the record back in the state it had.
     describe('the state a record is written in', () => {
         const endpoint = 'https://fcm.googleapis.com/fcm/send/state'
 
@@ -210,7 +210,7 @@ describe('pushSubscriptionService', () => {
         })
     })
 
-    // feat-254: a sign-out that went through removes this browser's record of the user.
+    // A sign-out that went through removes this browser's record of the user.
     describe('deleteOwnSubscriptionByEndpoint', () => {
         const EP = 'https://FCM.googleapis.com/fcm/send/a%2fb'
 

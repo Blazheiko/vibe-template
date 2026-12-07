@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ROLES } from 'shared/access'
 import type { HttpContext, RouteItem, WsContext } from '#vendor/types/types.js'
 
-// feat-240 (Р11): who may reach every admin route, from the real route lists. The expectations
-// are the tables below, written from the plan (Р2) and not read from shared/access, so a mistake
+// Who may reach every admin route, from the real route lists. The expectations
+// are the tables below, written from the plan and not read from shared/access, so a mistake
 // in the catalog cannot confirm itself.
 
 vi.mock('#logger', () => ({
@@ -23,7 +23,7 @@ vi.mock('#database/db.js', () => ({ db: {}, pool: {} }))
 vi.mock('#database/redis.js', () => ({ default: {}, redisHealth: {}, withRedis: vi.fn() }))
 const findRole = vi.fn()
 vi.mock('#app/services/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
-// feat-247 (Р10, Р11): MFA_REQUIRED_FOR_STAFF is on by default, so every staff fixture meets it:
+// MFA_REQUIRED_FOR_STAFF is on by default, so every staff fixture meets it:
 // a TOTP factor and a session that proved it a moment ago. The refusals themselves are in
 // permission-guard.spec.ts and ws-permission-guard.spec.ts.
 const loadMfaFactors = vi.fn(async () => ({ totp: { id: 1n }, passkeys: 0 }))
@@ -69,14 +69,14 @@ const ROLE_PERMISSIONS: Record<Role, readonly string[]> = {
         'users.read',
         'users.sensitive.read',
         'users.roles.assign',
-        // feat-247: the MFA reset of another account is the admin's alone.
+        // The MFA reset of another account is the admin's alone.
         'users.mfa.reset',
         'audit.read.account',
         'audit.read',
     ],
 }
 
-/** Every HTTP route under /admin and /prompts, and the permission it needs (plan Р2). */
+/** Every HTTP route under /admin and /prompts, and the permission it needs. */
 const HTTP_ROUTE_PERMISSION: Record<string, string> = {
     'get api/admin/knowledge-base': 'kb.read',
     'get api/admin/knowledge-base/:id': 'kb.read',
@@ -97,7 +97,7 @@ const HTTP_ROUTE_PERMISSION: Record<string, string> = {
     'get api/admin/usage/stats': 'ai_usage.read',
     'get api/admin/users': 'users.read',
     'patch api/admin/users/:id/role': 'users.roles.assign',
-    // feat-247: the MFA reset of another account.
+    // The MFA reset of another account.
     'post api/admin/users/:id/mfa/reset': 'users.mfa.reset',
     'get api/admin/users-online': 'users.read',
     'get api/admin/users-online/:id': 'users.sensitive.read',

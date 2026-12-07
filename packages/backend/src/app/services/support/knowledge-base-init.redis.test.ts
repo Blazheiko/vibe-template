@@ -52,7 +52,7 @@ const kb = vi.hoisted(() => ({
 vi.mock('#app/repositories/index.js', () => ({
     supportKnowledgeRepository: {
         findAll: () => Promise.resolve({ rows: [], total: kb.articles }),
-        // feat-125: every article in one statement.
+        // Every article in one statement.
         createMany: (articles: { title: string; content: string }[]) =>
             Promise.resolve(
                 articles.map((data) => {
@@ -204,7 +204,7 @@ describe.skipIf(!hasRedis)('knowledge-base init runs once (feat-115)', () => {
         const late = instance({ ttlMs: ms(400), renewEveryMs: ms(100), maxLifetimeMs: 60_000 })
         expect((await late.start()).ok).toBe(true)
         await until(() => kb.held.length === 1)
-        // feat-125: every article went in with one statement before the first provider call.
+        // Every article went in with one statement before the first provider call.
         expect(kb.created).toHaveLength(3)
 
         // The lease expires (the process stalled past the TTL) and another instance takes it.
@@ -231,7 +231,7 @@ describe.skipIf(!hasRedis)('knowledge-base init runs once (feat-115)', () => {
         expect(kb.created).toHaveLength(3)
     })
 
-    // feat-125: all or nothing. A lease lost before the insert leaves no article, so a later
+    // All or nothing. A lease lost before the insert leaves no article, so a later
     // init is not refused as NOT_EMPTY.
     it('a lease lost before the insert creates nothing, and a later init runs', async () => {
         let readDir: () => void = () => undefined

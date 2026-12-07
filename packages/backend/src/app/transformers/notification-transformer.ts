@@ -11,12 +11,12 @@ type NotificationContent = NotificationItem extends infer I
         : never
     : never
 
-// feat-236 (Р1): the wire shape of a notification. Ids as strings, dates as ISO strings. The
+// The wire shape of a notification. Ids as strings, dates as ISO strings. The
 // row's kind, category and params were checked against the catalog when it was written; the
 // response schema checks them again on the way out.
 export const notificationTransformer = {
     serialize(row: NotificationRow): NotificationItem {
-        // feat-321: the cast only ties `params` to its `kind` (a jsonb column cannot say which);
+        // The cast only ties `params` to its `kind` (a jsonb column cannot say which);
         // the kinds and categories are typed by the table, and the rest of the item is checked.
         // A kind the response schema lacks fails to compile in shared (NotificationItemCatalogChecks).
         const content = {

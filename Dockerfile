@@ -1,6 +1,6 @@
 # The exact Node.js version from .nvmrc: the build fails if another one is installed.
 ARG NODE_VERSION=24.22.2
-# feat-207 (L-18). The base image is pinned by digest (Dependabot, ecosystem `docker`, moves
+# The base image is pinned by digest (Dependabot, ecosystem `docker`, moves
 # it), and Node comes from the NodeSource apt repository added by hand: the signing key is
 # checked against this hash, and apt checks the packages against the key. Before, the
 # NodeSource setup script was piped into bash as root. When NodeSource replaces the key the
@@ -46,7 +46,7 @@ COPY . .
 
 # Vite env for the build stage, passed before the frontend build.
 # API_PATH_PREFIX is the one the container runs with: vite.config.ts bakes it into the bundle
-# (feat-153, feat-192; .env does not reach the image). An empty value means the `api` prefix.
+# (.env does not reach the image). An empty value means the `api` prefix.
 ARG API_PATH_PREFIX
 ARG VITE_BASE_URL
 ARG VITE_SENTRY_DSN
@@ -80,7 +80,7 @@ RUN pnpm --filter backend build
 RUN rm -rf packages/backend/public && \
     cp -r packages/frontend/dist packages/backend/public
 
-# 5. Only what runs goes into the image (feat-332). Node resolves `shared` through the `import`
+# 5. Only what runs goes into the image. Node resolves `shared` through the `import`
 # condition of its exports (.js) and never reads .d.ts; nothing consumes source maps (no
 # --enable-source-maps, no source-map-support, no Sentry upload); build info is for tsc only
 # (shared keeps its own in dist/ on purpose: a composite project is judged up to date by it,
@@ -123,7 +123,7 @@ ENV COREPACK_HOME=/opt/corepack \
 RUN corepack enable && corepack prepare pnpm@9.15.0 --activate \
     && chmod -R a+rX /opt/corepack
 
-# An unprivileged user (code-issues item 29). pnpm needs the home directory for its
+# An unprivileged user. pnpm needs the home directory for its
 # cache in one-shot migration runs.
 RUN groupadd --system app \
     && useradd --system --gid app --create-home --home-dir /home/app --shell /usr/sbin/nologin app
@@ -147,7 +147,7 @@ COPY --from=builder /app/packages/backend/dist ./packages/backend/dist
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 
 # public (the frontend build). public-test (pages for APP_ENV=manual-test) stays out of the
-# image: it is a local development mode (feat-207, I-5).
+# image: it is a local development mode.
 COPY --from=builder /app/packages/backend/public ./packages/backend/public
 
 # drizzle-kit config
@@ -176,7 +176,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS "http://127.0.0.1:${PORT:-3000}/api/ready" | grep -q '"status":"ok"' || exit 1
 
 # PID 1 is Node, so SIGTERM from `docker stop` reaches stopGracefully.
-# Migrations do not run on start (code-issues item 30): they are separate one-shot
+# Migrations do not run on start: they are separate one-shot
 # runs of the same image before the rollout:
 #   docker run --rm --env-file .env <image> pnpm db:create:prod
 #   docker run --rm --env-file .env <image> pnpm db:migrate

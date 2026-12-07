@@ -3,7 +3,7 @@ import type { TokenUsage } from '#app/services/ai/types.js'
 /**
  * Characters / 2, rounded up. A heuristic, not an upper bound: CJK, emoji and code can need
  * more tokens per character. Used where the provider reported nothing: the daily budget's
- * reservation (ADR 0003) and the usage audit of a call without usage (feat-118).
+ * reservation (ADR 0003) and the usage audit of a call without usage.
  */
 export const tokensOfText = (text: string): number => Math.ceil(text.length / 2)
 

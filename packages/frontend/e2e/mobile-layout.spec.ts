@@ -27,7 +27,7 @@ test.describe('mobile layout regression', () => {
         hasTouch: true,
     })
 
-    // feat-336: no request reaches the dev-server proxy. Whatever a test does not answer itself
+    // No request reaches the dev-server proxy. Whatever a test does not answer itself
     // fails as if no backend listened; a local backend on port 3000 would answer 401 (no session)
     // and sign the mocked user out. Routes registered later in a test take precedence.
     test.beforeEach(async ({ page }) => {
@@ -41,7 +41,7 @@ test.describe('mobile layout regression', () => {
         // The open modal; the page header has its own "Create Account" button.
         const modal = page.getByRole('dialog')
         const submitButton = modal.getByRole('button', { name: 'Create Account', exact: true })
-        // feat-352: one form, whatever GET /auth/methods answers (it is refused here).
+        // One form, whatever GET /auth/methods answers (it is refused here).
         await expect(submitButton).toBeVisible()
         await expectBottomInsideViewport(page, 'register submit button', submitButton)
     })

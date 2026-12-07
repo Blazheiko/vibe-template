@@ -44,7 +44,7 @@ export const adminOnlineHistoryService = {
         hasMore: boolean
     }> {
         // One row more than the page tells whether there is a next one; the repository does not
-        // cut that row off (feat-155).
+        // cut that row off.
         const limit = Math.min(Math.max(filters.limit ?? 100, 1), MAX_PAGE_LIMIT)
         const countFilters = {
             ...(filters.userId !== undefined && { userId: filters.userId }),

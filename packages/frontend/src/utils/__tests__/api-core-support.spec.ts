@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-174: main/* and the support chat history go through their contracts (ADR 0005). The
+// main/* and the support chat history go through their contracts (ADR 0005). The
 // request is what the transport gets: the method, the URL and the options of the caller.
 
 vi.mock('@/composables/useWebSocketConnection', () => ({

@@ -28,7 +28,7 @@ return {0, math.ceil(resetAt - now), math.ceil(resetAt)}
 `
 
 export interface SlidingLogOptions {
-    /** feat-272 (Р7): the window, as the script's PEXPIRE and its scores take it. */
+    /** The window, as the script's PEXPIRE and its scores take it. */
     windowMs: Milliseconds
     max: number
 }

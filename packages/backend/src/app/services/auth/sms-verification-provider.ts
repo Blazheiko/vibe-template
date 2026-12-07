@@ -58,7 +58,7 @@ class UnsupportedSmsVerificationProvider implements SmsVerificationProvider {
     }
 }
 /**
- * feat-351 (Р1): the implementation for a provider of the registry in sms-providers.ts; `null`
+ * The implementation for a provider of the registry in sms-providers.ts; `null`
  * (no provider, AUTH_SMS_PROVIDER=unsupported) fails every send closed.
  */
 export function createSmsVerificationProvider(

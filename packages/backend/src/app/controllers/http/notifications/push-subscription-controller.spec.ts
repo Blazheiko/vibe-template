@@ -64,7 +64,7 @@ describe('PushSubscriptionController :subscriptionId', () => {
     })
 })
 
-// feat-129: a logout in another tab deletes the session record after auth_guard let the request in.
+// A logout in another tab deletes the session record after auth_guard let the request in.
 describe('PushSubscriptionController.testPush', () => {
     const testPushContext = (stored: boolean) => {
         const isStored = vi.fn(() => Promise.resolve(stored))

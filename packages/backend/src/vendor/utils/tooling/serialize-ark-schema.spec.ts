@@ -6,7 +6,7 @@ import { EntityIdSchema, EntityIdStringSchema } from 'shared/brands'
 import { serializeArkSchema } from './serialize-ark-schema.js'
 
 describe('serializeArkSchema', () => {
-    // feat-262: an id narrowed to the bigint bound keeps its JSON Schema (the pattern it narrows);
+    // An id narrowed to the bigint bound keeps its JSON Schema (the pattern it narrows);
     // without the predicate fallback toJsonSchema() throws and the route docs lose the whole schema.
     it.each([
         ['EntityIdStringSchema', EntityIdStringSchema],

@@ -59,7 +59,7 @@ describe('ws_can:<permission> (feat-240)', () => {
     })
 })
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р11): the staff rule, checked with the current time.
+// The staff rule, checked with the current time.
 describe('ws_can:<permission> with the staff MFA rule (feat-247)', () => {
     const NOW = Date.parse('2026-11-22T12:00:00.000Z')
     const HOUR = 3_600_000
@@ -118,7 +118,7 @@ describe('ws_can:<permission> with the staff MFA rule (feat-247)', () => {
     })
 })
 
-// feat-248 (Р11, Д11): the same check per message in both modes of MFA_STAFF_FACTOR.
+// The same check per message in both modes of MFA_STAFF_FACTOR.
 describe('ws_can:<permission> in both staff factor modes (feat-248)', () => {
     const NOW = Date.parse('2026-11-22T12:00:00.000Z')
     const HOUR = 3_600_000

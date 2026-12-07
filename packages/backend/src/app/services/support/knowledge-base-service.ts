@@ -27,7 +27,7 @@ const ALLOWED_SCREENSHOT_TYPES: ReadonlySet<DetectedImageType> = new Set([
     'image/webp',
 ])
 
-// The declared multipart type must match the file's bytes (code-issues item 46).
+// The declared multipart type must match the file's bytes.
 function verifiedScreenshotType(file: UploadedFile): DetectedImageType | undefined {
     const detected = detectImageType(file.data)
     return detected !== undefined &&
@@ -65,7 +65,7 @@ interface ArticleChange {
     isActive?: boolean
 }
 
-/** The fields of `data` whose value differs from the locked row (feat-235, Р5). */
+/** The fields of `data` whose value differs from the locked row. */
 function changedFields(row: KbArticleRow, data: ArticleChange): ArticleChange {
     const changed: ArticleChange = {}
     if (data.title !== undefined && data.title !== row.title) changed.title = data.title
@@ -80,7 +80,7 @@ function changedFields(row: KbArticleRow, data: ArticleChange): ArticleChange {
 }
 
 /**
- * Thrown by work inside a transaction before its COMMIT was sent (feat-235): the transaction is
+ * Thrown by work inside a transaction before its COMMIT was sent: the transaction is
  * known to have rolled back, unlike an error with no answer from the database.
  */
 class RolledBackBeforeCommit extends Error {
@@ -192,7 +192,7 @@ export const knowledgeBaseService = {
 
     /**
      * Applies the fields that differ from the stored article and records `kb.article.updated` in
-     * the same transaction (feat-235): the row is locked first and is the "before". Nothing
+     * the same transaction: the row is locked first and is the "before". Nothing
      * changed: no UPDATE, no event, no new content version.
      */
     async update(
@@ -236,7 +236,7 @@ export const knowledgeBaseService = {
                 return {
                     item: rowToData({
                         ...updated,
-                        // A text change cleared the vector in the same UPDATE (feat-114).
+                        // A text change cleared the vector in the same UPDATE.
                         embeddingIndexed: updated.embedding !== null,
                     }),
                     events,
@@ -311,7 +311,7 @@ export const knowledgeBaseService = {
         }
         const existing = existingResult.value
 
-        // feat-116: upload the new object, swap the key in the row (which returns the key it
+        // Upload the new object, swap the key in the row (which returns the key it
         // replaced), then delete that one. A failed upload leaves the article and its screenshot
         // as they were; a failed or refused swap takes the new object back.
         const s3Key = `knowledge-base/${String(id)}/${randomUUID()}.${IMAGE_EXTENSIONS[imageType]}`
@@ -326,7 +326,7 @@ export const knowledgeBaseService = {
                 id,
                 { key: s3Key, mime: imageType },
                 (tx, previous) =>
-                    // feat-235: the event commits with the swap. A throw here (the audit insert,
+                    // The event commits with the swap. A throw here (the audit insert,
                     // the payload check) is before the COMMIT: a known rollback.
                     beforeCommit(async () => {
                         const stamp = await auditService.stamp(tx)
@@ -343,9 +343,9 @@ export const knowledgeBaseService = {
                     }),
             )
         } catch (err: unknown) {
-            // feat-130: the new object goes when the transaction is known to have rolled back:
+            // The new object goes when the transaction is known to have rolled back:
             // PostgreSQL answered with an error, or our own work threw before the COMMIT was sent
-            // (feat-235). Without an answer (a timeout, a dropped connection) the COMMIT may have
+            // . Without an answer (a timeout, a dropped connection) the COMMIT may have
             // gone through and may not be visible to a re-read yet: the object stays (an orphan
             // beats a broken image).
             if (err instanceof RolledBackBeforeCommit || isServerRejection(err)) {
@@ -391,13 +391,13 @@ export const knowledgeBaseService = {
         }
         const existing = existingResult.value
 
-        // The key to delete is the one the row held when it was cleared (feat-116), not the one
+        // The key to delete is the one the row held when it was cleared, not the one
         // read above: an upload in between would otherwise leave its object behind.
         const replaced = await supportKnowledgeRepository.replaceScreenshot(
             id,
             null,
             async (tx, previous) => {
-                // Nothing was removed: no event (feat-235).
+                // Nothing was removed: no event.
                 if (previous.previousKey === null) return []
                 const stamp = await auditService.stamp(tx)
                 return auditService.record(tx, stamp, actor, [
@@ -443,7 +443,7 @@ export const knowledgeBaseService = {
 
     /**
      * The screenshot a user may see. A deactivated article is out of the support chat, and so
-     * is its screenshot (feat-160, decision Д3): it used to be served to anyone who asked by id.
+     * is its screenshot: it is not served to anyone who asks by id.
      */
     async getScreenshotUrl(
         articleId: SupportArticleId,

@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 
-// feat-223: the auth-token-cleanup job deletes one-time tokens and SMS challenges whose
+// The auth-token-cleanup job deletes one-time tokens and SMS challenges whose
 // expires_at is before a cut-off. Real PostgreSQL. The rows of this file expire around
 // 2000-2001 and the cut-off is 2001-01-01, so rows other test files leave behind (expiring
 // around now) never qualify and the counts are this file's own.

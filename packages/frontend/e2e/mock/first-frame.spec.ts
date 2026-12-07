@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test'
 import { expect, test } from './support.js'
 
-// feat-304 (Р14): the saved palette and mode are on <html> before the app's module runs, so the
+// The saved palette and mode are on <html> before the app's module runs, so the
 // first frame never flashes ocean or light. The module script is deferred and runs before
 // DOMContentLoaded, so a check at that event would pass with the store alone: these tests hold
 // the response of the app's entry chunk instead and read <html> while it is held.
@@ -21,7 +21,7 @@ const ROSE_DARK = {
     }),
 }
 
-/** feat-306: the same with a saved font size. */
+/** The same with a saved font size. */
 const ROSE_DARK_LARGE = {
     ...ROSE_DARK,
     'prefs:7': JSON.stringify({

@@ -4,7 +4,7 @@ import { llmPromptRetentionJob } from './llm-prompt-retention.js'
 import { auditEventsRetentionJob } from './audit-events-retention.js'
 import { notificationsRetentionJob } from './notifications-retention.js'
 
-// feat-222: the registry of scheduled jobs, run in this order. A job is added here with
+// The registry of scheduled jobs, run in this order. A job is added here with
 // defineJob (documentation/backend/scheduler.md). Names are unique; createScheduler checks it.
 export const jobs: readonly Job[] = [
     authTokenCleanupJob,

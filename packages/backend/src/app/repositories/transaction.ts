@@ -19,7 +19,7 @@ export const withTransaction = <T>(work: (tx: DbTransaction) => Promise<T>): Pro
     db.transaction(work)
 
 /**
- * feat-245 (docs/plan/passkeys-mfa-plan.md, Р4): the id of the running transaction, kept to learn
+ * The id of the running transaction, kept to learn
  * later whether it committed when its COMMIT got no answer.
  */
 export const currentTransactionId = async (tx: DbTransaction): Promise<string> => {
@@ -30,7 +30,7 @@ export const currentTransactionId = async (tx: DbTransaction): Promise<string> =
 }
 
 /**
- * feat-245 (Р4): the fate of a transaction by its id. NULL (PostgreSQL no longer knows) and
+ * The fate of a transaction by its id. NULL (PostgreSQL no longer knows) and
  * `in progress` are undetermined, never a rollback.
  */
 export const transactionStatus = async (

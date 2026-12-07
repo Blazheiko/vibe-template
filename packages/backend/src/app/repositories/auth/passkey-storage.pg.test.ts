@@ -10,7 +10,7 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р9, tasks P1): the passkeys as the migration
+// The passkeys as the migration
 // created them, the counter that only grows and the WebAuthn user handle.
 describe.skipIf(!hasPg)('passkey storage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')

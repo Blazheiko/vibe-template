@@ -1,7 +1,7 @@
 import type { Route } from '@playwright/test'
 import { expect, SIGNED_IN, test } from './support.js'
 
-// feat-097: OAuth pre-hijack protection on faked API answers. See support.ts.
+// OAuth pre-hijack protection on faked API answers. See support.ts.
 
 test.describe('OAuth sign-in into an existing account', () => {
     test('link_pending tells the user to open the mailed link in this browser', async ({

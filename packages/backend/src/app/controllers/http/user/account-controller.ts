@@ -20,7 +20,7 @@ export default {
         return respond(context, result, (profile) => ({ status: 'success', profile }))
     },
 
-    /** feat-240 (Р8): the role of the signed-in user, from the database. */
+    /** The role of the signed-in user, from the database. */
     async getAccess(context: HttpContext): Promise<GetAccessResponse> {
         const userId = requireUserId(context)
         if (userId === null) {

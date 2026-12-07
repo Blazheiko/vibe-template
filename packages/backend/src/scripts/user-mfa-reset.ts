@@ -4,7 +4,7 @@ import { pool } from '../database/db.js'
 import redis, { redisHealth } from '../database/redis.js'
 import { runUserMfaReset } from './user-mfa-reset-cli.js'
 
-// Resets the second factors of a user (feat-247, docs/plan/passkeys-mfa-plan.md Р13):
+// Resets the second factors of a user:
 //
 //   pnpm --filter backend user:mfa-reset --email <email> --reason "<why>"
 //   make user-mfa-reset ARGS='--email <email> --reason "<why>"'

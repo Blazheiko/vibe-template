@@ -171,7 +171,7 @@ describe.skipIf(!hasPg || !hasRedis)('support chat admission over WebSocket', as
             | undefined
         if (llm.usage !== null) onComplete?.(reported(llm.usage.chat), 'model', 'prompt')
     }
-    // Whether the chat adapter is configured (feat-185): yes, unless a test says otherwise.
+    // Whether the chat adapter is configured: yes, unless a test says otherwise.
     let chatConfigured: MockInstance<(stage: SupportChatStage) => boolean> | undefined
     const today = (): string => new Date().toISOString().slice(0, 10)
     const spentBy = async (userId: UserId): Promise<number> =>
@@ -255,7 +255,7 @@ describe.skipIf(!hasPg || !hasRedis)('support chat admission over WebSocket', as
         })
 
         // The two calls below stand for calls of a configured provider: the run marks a call
-        // as started only when one will be made (feat-160).
+        // as started only when one will be made.
         vi.spyOn(supportQueryTranslationService, 'isConfigured').mockReturnValue(true)
         vi.spyOn(supportEmbeddingService, 'isConfigured').mockReturnValue(true)
         chatConfigured = vi.spyOn(supportLlmService, 'isConfigured').mockReturnValue(true)
@@ -543,7 +543,7 @@ describe.skipIf(!hasPg || !hasRedis)('support chat admission over WebSocket', as
             expect(await spentBy(user.id)).toBe(10 + 5 + 8_000 + 3 + 2_048)
         })
 
-        // Review 2026-11-12 (feat-185): a chat adapter that is not configured fails before any
+        // Review 2026-11-12: a chat adapter that is not configured fails before any
         // request; its estimate is not kept, for the answer and for the greeting.
         it('gives the reserve of the answer back when the chat provider is not configured', async () => {
             const { user, client } = await connectedUser()

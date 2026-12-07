@@ -22,12 +22,12 @@ import type { UserAuditActor } from '#app/services/audit/audit-actor.js'
 import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
 import { type OAuthAccountId, type UserId, toEntityId } from '#app/domain/ids.js'
 
-// feat-199 (security review 2026-11-12, M-2): an identity of an OAuth provider linked to an
+// An identity of an OAuth provider linked to an
 // account signs in to it whatever happens to the password, and the owner could neither see the
 // links nor remove one. Here: the list, and the removal of a link.
 //
-// Removing a link is a change of the ways into the account, so it asks who is asking again:
-// feat-245 (row 8 of Р3) through the proof matrix: a fresh password (POST /auth/reauth) without
+// Removing a link is a change of the ways into the account, so it asks who is asking again
+// through the proof matrix: a fresh password (POST /auth/reauth) without
 // MFA, a fresh second factor with it, a recent OAuth sign-in of an account without a password.
 // And it never removes the last way in (signInCapability, under the user's row lock).
 
@@ -52,10 +52,10 @@ const serialize = (link: OAuthAccountRow): SignInMethod => ({
 })
 
 /**
- * feat-245 (Р12): what the account can still do after `change`, counted under the user's row
+ * What the account can still do after `change`, counted under the user's row
  * lock. A change that would leave no way to sign in is refused; `meetsStaffMfa` is the staff
- * policy of this deployment (feat-248: `enrolled` of `any` or `passkey`), checked by the factor
- * removals (staffFactorLossError), `hasRecoveryContact` by the passkey rules of feat-246.
+ * policy of this deployment (`enrolled` of `any` or `passkey`), checked by the factor
+ * removals (staffFactorLossError), `hasRecoveryContact` by the passkey rules.
  */
 export async function signInCapability(
     user: UserRow,
@@ -70,7 +70,7 @@ export async function signInCapability(
     const links = await oauthAccountRepository.findByUserId(user.id, tx)
     const remainingLinks = links.filter((link) => link.id !== change.removeOAuthLinkId).length
     const factors = await loadMfaFactors(user.id, tx)
-    // feat-246: a passkey signs in on its own, so the last one may be the last way in.
+    // A passkey signs in on its own, so the last one may be the last way in.
     const removed = (change.removePasskey === true ? 1 : 0) + (change.removePasskeys ?? 0)
     const passkeys = Math.max(0, factors.passkeys - removed)
     return {
@@ -87,12 +87,12 @@ export interface UnlinkRequest {
     linkId: OAuthAccountId
     /** `Auth.getPresentedUserToken()`: refused once the session was revoked meanwhile. */
     presentedSessionToken: SessionToken | undefined
-    /** feat-245 (row 8 of Р3): how the session was authenticated. */
+    /** How the session was authenticated. */
     sessionAuth: SessionAuthState | undefined
     /** Asked right before the link is removed: a logout in another tab ends the request. */
     sessionStored: () => Promise<boolean>
     now?: UnixMs
-    /** feat-235: who removes it: the signed-in user of the request. */
+    /** Who removes it: the signed-in user of the request. */
     actor: UserAuditActor
 }
 
@@ -161,7 +161,7 @@ export const signInMethodsService = {
                 if (!deleted) {
                     return Result.err(notFound('SignInMethod', 'Sign-in method not found'))
                 }
-                // feat-235: committed with the removal.
+                // Committed with the removal.
                 const stamp = await auditService.stamp(tx)
                 const proven = withProof(actor, proof.value)
                 const events = await auditService.record(tx, stamp, withRole(proven, locked.role), [

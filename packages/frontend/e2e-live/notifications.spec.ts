@@ -3,7 +3,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import { createVerifiedAccount, expect, loginInUi, newBrowser, test } from './support'
 import type { Account } from './support'
 
-// feat-236 T8 (Р7, Р8, Р11): the notification center against the real backend. Every sign-in is
+// feat-236 T8: the notification center against the real backend. Every sign-in is
 // stored as `security.new_sign_in` and signalled to the account's open browsers.
 
 const badge = (page: Page) => page.getByTestId('notification-badge')

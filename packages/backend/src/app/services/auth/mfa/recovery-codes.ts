@@ -13,7 +13,7 @@ import {
 } from '#app/domain/secrets.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р8): one-time recovery codes. 16 characters of the
+// one-time recovery codes. 16 characters of the
 // Crockford base32 alphabet (80 bits), shown as xxxx-xxxx-xxxx-xxxx. Stored as HMAC-SHA256 with
 // AUTH_OTP_HMAC_KEY (APP_KEY when unset), like the SMS codes: the entropy makes a slow hash
 // unnecessary and the check stays cheap under the per-user throttle.
@@ -24,7 +24,7 @@ export const RECOVERY_CODE_COUNT = 10
 export const generateRecoveryCode = (): RawRecoveryCode => newRecoveryCode()
 
 /**
- * What the user typed, in the stored form, or null when it cannot be a code. feat-271 (T29): it
+ * What the user typed, in the stored form, or null when it cannot be a code. It
  * takes the raw code, so a hash or a normalized code cannot be normalized again by mistake.
  */
 export const normalizeRecoveryCode = (input: RawRecoveryCode): NormalizedRecoveryCode | null =>

@@ -56,19 +56,19 @@ const eventBus = useEventBus()
 const wsUrl = ref<string>('')
 const isInitialized = ref(false)
 /**
- * feat-240 (Р8): grows with every socket that opens. What the server holds for one socket (the
+ * Grows with every socket that opens. What the server holds for one socket (the
  * admin channel subscription) is gone with it, so a confirmation is kept per generation.
  */
 const socketGeneration = ref(0)
 /**
- * Whether a socket of this session has been open (feat-306, Р10): the header shows "Offline" and
+ * Whether a socket of this session has been open: the header shows "Offline" and
  * "Reconnecting…" only then. Unlike socketGeneration it goes back to false on a sign-out, and at
  * the next open after a stop, so the first connect after signing in again is not a reconnect.
  */
 const hasOpenedInSession = ref(false)
 /**
  * The socket was stopped (stopSocket: a 4000-4099 code, a refused token refresh, a sign-out). It
- * is not reopened within that session, so the next websocketOpen() starts a new one (feat-306).
+ * is not reopened within that session, so the next websocketOpen() starts a new one.
  */
 let socketStopped = false
 // Mutable array passed to vueuse by reference — mutate before reconnecting so
@@ -99,7 +99,7 @@ const serviceHandlers: Record<WsServiceHandlerName, (message: WsReplyEnvelope) =
         isInitialized.value = true
         console.log('connection_established', message)
     },
-    // feat-232: the server registered this socket; events to the user reach it from now on, so
+    // The server registered this socket; events to the user reach it from now on, so
     // what they keep up to date is read now (the profile). Not on the browser's `open`: the
     // server may still be checking the session then, and an event sent meanwhile is lost.
     connection_ready: () => {
@@ -137,14 +137,14 @@ const handleServiceError = (data: WsReplyEnvelope): void => {
 
 let isUpdatingWsToken = false
 let reconnectTimeout: number | null = null
-// feat-221: a flow that renews the session itself (a password change) closes the user's
+// A flow that renews the session itself (a password change) closes the user's
 // sockets on the server before its HTTP answer brings the new cookie and WS token. A refresh
 // started meanwhile goes out with the old cookie, gets 401 and signs the user out. While
 // suspended, a refresh is only remembered; the flow then opens the socket with the token it
 // got, or resumes and lets the remembered refresh run.
 let reconnectSuspended = false
 let refreshDeferred = false
-// feat-151: sockets the client closed itself (a sign-out, or an old socket replaced by a new
+// Sockets the client closed itself (a sign-out, or an old socket replaced by a new
 // one). vueuse reports the close of every socket through onDisconnected, also after it
 // stopped being the current one; for these it is not a lost connection.
 const retiredSockets = new WeakSet<WebSocket>()
@@ -254,7 +254,7 @@ const handleWebSocketClose = (socket: WebSocket, event: CloseEvent): void => {
         return
     }
 
-    // For other codes, reconnect after a delay. feat-196: a WS token opens one connection, so
+    // For other codes, reconnect after a delay. A WS token opens one connection, so
     // the one this socket was opened with is spent; the reconnect starts with a new token.
     console.log(`WebSocket will attempt to reconnect in ${String(action.delayMs / 1000)} seconds`)
     reconnectTimeout = window.setTimeout(() => {
@@ -478,7 +478,7 @@ const resetApiResolve = () => {
 }
 
 /**
- * feat-221: holds back the automatic token refresh and reconnect until resumeReconnect(), for a
+ * Holds back the automatic token refresh and reconnect until resumeReconnect(), for a
  * request that renews the session (and so the WS token) in its own answer.
  */
 const suspendReconnect = (): void => {

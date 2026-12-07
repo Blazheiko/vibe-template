@@ -11,7 +11,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 
-// feat-232 (Р5): the per-user budget of profile changes in a real Redis. The repositories are
+// The per-user budget of profile changes in a real Redis. The repositories are
 // mocked: the database is not under test here.
 
 const { redis } = vi.hoisted((): { redis: { client: unknown } } => ({ redis: { client: null } }))

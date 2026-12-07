@@ -220,7 +220,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
             expect(reply.status).toBe(200)
         }
 
-        /** feat-245 (Р3): the step-up a sensitive action of the account asks for. */
+        /** The step-up a sensitive action of the account asks for. */
         async reauth(password = OLD_PASSWORD): Promise<void> {
             const reply = await this.request('POST', '/auth/reauth', {
                 body: { proof: 'password', password },
@@ -327,7 +327,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
             expect(row?.sessionToken).not.toBe(user.sessionToken)
         })
 
-        // feat-308: a request the browser sent with its old cookie while the change was in flight
+        // A request the browser sent with its old cookie while the change was in flight
         // is answered after the renewal. Its anonymous cookie would land over the renewed one and
         // sign this browser out; another browser's stale cookie still gets one (it is signed out).
         it('a late answer to the replaced cookie sets no cookie over the renewed one', async () => {
@@ -364,7 +364,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
             expect(again.status).toBe(200)
         })
 
-        // feat-308: a browser that lost the change's answer still holds the replaced cookie. Its
+        // A browser that lost the change's answer still holds the replaced cookie. Its
         // main/init (the session bootstrap) gives it a working anonymous session to sign in with.
         it('main/init with the replaced cookie still hands out an anonymous session', async () => {
             const user = await insertUser('http-change-lost')
@@ -486,7 +486,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
     })
 
     describe('POST /account/sessions/revoke-others', () => {
-        // feat-308: as after a password change, the renewed caller is not signed out by a late
+        // As after a password change, the renewed caller is not signed out by a late
         // answer to its replaced cookie.
         it('a late answer to the replaced cookie sets no cookie over the renewed one', async () => {
             const user = await insertUser('http-revoke-others-race')
@@ -533,7 +533,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
             expect((await rowOf(user.id))?.sessionToken).not.toBe(user.sessionToken)
         })
 
-        // feat-308: the caller's new anonymous session (its CSRF token came in the answer) is not
+        // The caller's new anonymous session (its CSRF token came in the answer) is not
         // replaced by another one from a late answer to the cookie it presented.
         it('a late answer to the replaced cookie keeps the new anonymous session', async () => {
             const user = await insertUser('http-logout-all-race')
@@ -555,7 +555,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
             expect(again.status).toBe(200)
         })
 
-        // feat-101: once the token is rotated, a failed cleanup does not fail the request.
+        // Once the token is rotated, a failed cleanup does not fail the request.
         it('answers 200 with a new anonymous session when the cleanup fails', async () => {
             const user = await insertUser('http-logout-all-down')
             const a = await signedIn(user.email ?? '')
@@ -595,7 +595,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
             const rawToken = `reset-${crypto.randomUUID()}`
             const created = await passwordResetRepository.create({
                 userId: user.id,
-                // feat-097: the address the link was mailed to.
+                // The address the link was mailed to.
                 targetEmail: user.email!,
                 tokenHash: createHash('sha256').update(rawToken).digest('hex') as TokenHash,
                 expiresAt: new Date(Date.now() + 60_000),
@@ -631,14 +631,14 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
         })
     })
 
-    // feat-060: a reset link is single-use even when two requests carry it at once.
+    // A reset link is single-use even when two requests carry it at once.
     describe('POST /auth/reset-password with one link twice at once', () => {
         it('lets exactly one request win, with the loser told the link was used', async () => {
             const user = await insertUser('http-reset-race')
             const rawToken = `reset-${crypto.randomUUID()}`
             await passwordResetRepository.create({
                 userId: user.id,
-                // feat-097: the address the link was mailed to.
+                // The address the link was mailed to.
                 targetEmail: user.email!,
                 tokenHash: createHash('sha256').update(rawToken).digest('hex') as TokenHash,
                 expiresAt: new Date(Date.now() + 60_000),

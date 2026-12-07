@@ -57,7 +57,7 @@ test('a failed last suite fails the run', () => {
     assert.equal(runWith(['live-prefix']).code, 1)
 })
 
-// feat-344: a suite skipped in this run must not leave the report of an earlier run behind, where
+// A suite skipped in this run must not leave the report of an earlier run behind, where
 // it would read as this run's result.
 test('clearSuiteOutput removes the old report and results of every live suite, nothing else', () => {
     const root = mkdtempSync(join(tmpdir(), 'live-e2e-'))

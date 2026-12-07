@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-296 (Р5): the head of a page — its one `h1`, a subtitle and a place for the page's actions.
+// The head of a page — its one `h1`, a subtitle and a place for the page's actions.
 // The application header (AppHeader) is the other one; a page never draws a header of its own.
 withDefaults(defineProps<{ title: string; subtitle?: string }>(), { subtitle: undefined })
 </script>

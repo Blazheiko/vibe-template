@@ -35,7 +35,7 @@ const buttons = computed(() =>
 
 function onClick(event: MouseEvent, url: string): void {
     // The sign-in leaves the application and comes back to "/": the page the router guard put
-    // into ?redirect= is kept in the tab for the trip (feat-154). No redirect in the address
+    // into ?redirect= is kept in the tab for the trip. No redirect in the address
     // forgets what an earlier, unfinished sign-in kept.
     rememberPostSignInTarget(new URLSearchParams(window.location.search).get('redirect'))
     if (!props.interceptClick) return
@@ -110,8 +110,7 @@ function onClick(event: MouseEvent, url: string): void {
 </template>
 
 <style scoped>
-/* feat-299 (story 60): the social sign-ins are the third level of the auth modal: neutral, on the
-   card's surface with a thin border, lower than the main and the outlined button. */
+/* The social sign-ins are the third level of the auth modal: neutral, on the card's surface with a thin border, lower than the main and the outlined button. */
 .social-divider {
     display: flex;
     align-items: center;

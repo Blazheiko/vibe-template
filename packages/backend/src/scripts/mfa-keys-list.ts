@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 
 import { DEV_KEY_ID, deriveDevMfaKey, parseMfaEncryptionKeys } from '../config/mfa.js'
 
-// feat-260: the key list of MFA_ENCRYPTION_KEYS, `<keyId>:<base64 of 32 bytes>[,…]`. The first key
+// The key list of MFA_ENCRYPTION_KEYS, `<keyId>:<base64 of 32 bytes>[,…]`. The first key
 // encrypts the new TOTP secrets, every key reads, so a rotation puts a new key first and keeps the
 // old ones: a secret sealed with a key that is dropped can no longer be read.
 

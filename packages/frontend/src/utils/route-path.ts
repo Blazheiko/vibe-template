@@ -1,5 +1,5 @@
 /**
- * feat-211: a path the way Vue Router compares it. The router matches a route whatever the
+ * A path the way Vue Router compares it. The router matches a route whatever the
  * case and with a trailing slash, and it decodes percent-encoded characters, so
  * `/Reset-Password`, `/reset-password/` and `/reset-password` are one page. Code that asks
  * "which page is this" by comparing the path with a list must compare this form: compared by
@@ -23,9 +23,9 @@ interface RouteResolver {
 }
 
 /**
- * feat-284: whether an address opens a public page, by the route it resolves to (`meta.public`),
+ * Whether an address opens a public page, by the route it resolves to (`meta.public`),
  * the catch-all page of an unknown address included. Resolved through normalizeRoutePath, so
- * every spelling the router accepts for a page (feat-211) gets that page's answer.
+ * every spelling the router accepts for a page gets that page's answer.
  */
 export const isPublicAddress = (router: RouteResolver, pathname: string): boolean =>
     router.resolve(normalizeRoutePath(pathname)).meta.public === true

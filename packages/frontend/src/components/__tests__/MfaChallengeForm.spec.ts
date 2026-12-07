@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MfaChallengeForm from '../auth/MfaChallengeForm.vue'
 import en from '../../locales/en'
 
-// feat-245 / feat-246 (docs/plan/passkeys-mfa-plan.md, Р4): the client side of a continuation.
+// The client side of a continuation.
 // While the server answers `mfa_completion_pending` the form repeats the SAME verify request (a
 // passkey answer is not replaced by a new ceremony); a passkey answer refused with
 // `mfa_attempt_expired` asks for a new ceremony. Options answering `mfa_completion_pending` (the
@@ -35,7 +35,7 @@ const pending = failure('mfa_completion_pending')
 const OPTIONS = { data: { status: 'success', options: { challenge: 'c' } }, error: null }
 const ASSERTION = { id: 'cred', response: {} }
 const SECOND_ASSERTION = { id: 'cred', response: { second: true } }
-/** feat-256: a submission's attemptId (a UUID). */
+/** A submission's attemptId (a UUID). */
 const ATTEMPT: unknown = expect.stringMatching(/^[\w-]{16,64}$/)
 
 const mountForm = (methods: ('webauthn' | 'totp' | 'recovery_code')[], completing = false) =>
@@ -420,7 +420,7 @@ describe('MfaChallengeForm', () => {
         expect(wrapper.find('[data-testid="mfa-submit"]').text()).toBe(en.loginMfa.submit)
     })
 
-    // feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 6).
+    // feat-256.
     it('a repeat after a 503 is the same attempt; a new submission of the same code is a new one', async () => {
         const unavailable = {
             data: { status: 'error', code: 'service_unavailable', message: 'down' },
@@ -446,7 +446,7 @@ describe('MfaChallengeForm', () => {
         expect(ids[2]).not.toBe(ids[0])
     })
 
-    // feat-258 (docs/plan/mfa-review-fixes-7-plan.md, 8.3).
+    // feat-258.
     it.each(['session_unverified', 'account_changed'] as const)(
         'a 403 the client could not repeat (%s) keeps the request: "Try again" sends the same one',
         async (clientCode) => {

@@ -23,7 +23,7 @@ import { badRequest, conflict } from '#app/services/shared/errors.js'
 import { knowledgeBaseInitService } from '#app/services/support/knowledge-base-init-service.js'
 import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
 
-// Each method reads the `:id` of its own contract (feat-186): renamed in one, it stops the build.
+// Each method reads the `:id` of its own contract: renamed in one, it stops the build.
 const parseId = (context: {
     httpData: { params: { readonly id: string } }
 }): SupportArticleId | null => parseSupportArticleId(context.httpData.params.id)

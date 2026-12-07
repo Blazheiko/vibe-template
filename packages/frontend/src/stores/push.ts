@@ -20,17 +20,17 @@ import {
 // the server. The user-agent and key helpers are in utils/push-device.ts.
 //
 // The browser keeps its subscription across sign-outs and accounts, and the server sends to
-// whoever owns the record, so the two are kept in step (feat-148): "enabled" means this browser's
+// whoever owns the record, so the two are kept in step: "enabled" means this browser's
 // subscription is an active record of the signed-in account. A sign-out names this browser's
 // endpoint in its request and the server deletes the record with the session, only when the
-// session really ended (feat-254); the browser's subscription goes once the sign-out went
+// session really ended; the browser's subscription goes once the sign-out went
 // through, and a sign-out the server kept touches neither. A subscription another account left
 // in this browser is removed at the next sign-in.
 
 /** How long each push step of a sign-out waits for the push service. */
 const RELEASE_TIMEOUT_MS = 3000
 
-/** What the store reads of a subscription of the list route (feat-268: the contract's type). */
+/** What the store reads of a subscription of the list route (the contract's type). */
 type ServerSubscription = Pick<SerializedPushSubscription, 'id' | 'isActive' | 'endpoint'>
 
 /**
@@ -333,7 +333,7 @@ export const usePushStore = defineStore('push', () => {
     }
 
     /**
-     * This browser's push endpoint, for the sign-out to name (feat-254): the server deletes its
+     * This browser's push endpoint, for the sign-out to name: the server deletes its
      * record with the session. Bounded and best effort: null when there is no subscription, push
      * is not supported, the push service is slow or fails, or the endpoint is longer than the
      * server takes (a refused body would refuse the sign-out itself).

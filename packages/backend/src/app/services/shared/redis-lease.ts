@@ -5,8 +5,8 @@ import redis, { withRedis } from '#database/redis.js'
 import { msArg, setIfAbsentWithTtlMs } from '#vendor/utils/redis/redis-ttl.js'
 import databasePoolConfig, { statementBoundMs } from '#config/database-pool.js'
 
-// A Redis lock that is a lease with an owner (first used by the support in-flight lock, feat-115
-// shares it with the knowledge-base init).
+// A Redis lock that is a lease with an owner (the support in-flight lock and the knowledge-base
+// init).
 //
 // - Owner: a plain DEL in a `finally` would be wrong, a holder that outlived the lock would
 //   delete the lock that a newer holder took over. Renewal and release both act only if the
@@ -40,7 +40,7 @@ export interface Lease {
     /** After this the lease is abandoned (told lost, no more renewals): a stuck run must not hold the lock for ever. */
     maxLifetimeMs: number
     /**
-     * feat-135: how long before the key can expire the holder is told `lost`; at least
+     * How long before the key can expire the holder is told `lost`; at least
      * `renewEveryMs`. A holder that may have a database write in flight when it learns of the loss
      * needs the longest write here (see `leaseForDatabaseWrites`), or that write can land after
      * another holder has taken the lock.
@@ -48,12 +48,12 @@ export interface Lease {
     stopBeforeExpiryMs?: Milliseconds
 }
 
-/** feat-135: the longest one write on the main pool can take (connect wait + query timeout). */
+/** The longest one write on the main pool can take (connect wait + query timeout). */
 export const DATABASE_WRITE_BOUND_MS = statementBoundMs(databasePoolConfig)
 const WRITE_MARGIN_SLACK_MS = 1000
 
 /**
- * feat-135 (sixth review L4): a lease whose holder writes to the database. It is told lost the
+ * A lease whose holder writes to the database. It is told lost the
  * longest write (plus a second) before the key can expire, and the TTL grows when needed so two
  * renewals still fit before that moment.
  */
@@ -78,19 +78,19 @@ export interface HeldLease {
      */
     release(): Promise<boolean>
     /**
-     * feat-222 (scheduler plan Р10): stops the renewals and the deadline timer but leaves the key
+     * Stops the renewals and the deadline timer but leaves the key
      * to its TTL. For a holder whose last database write may still be in flight: releasing would
      * hand the lock to someone else in the middle of it. Later release()/abandon() are no-ops.
      */
     abandon(): void
     /**
-     * feat-222 (Р12): throws, synchronously, when `lost` is aborted or the local deadline has
+     * Throws, synchronously, when `lost` is aborted or the local deadline has
      * passed, without waiting for the deadline timer (a blocked event loop delays it). Called
      * immediately before every database step.
      */
     checkpoint(): void
     /**
-     * feat-222 (Р11): runs `script` only while this holder still owns the key, in one Lua call.
+     * Runs `script` only while this holder still owns the key, in one Lua call.
      * In the script KEYS[1] is the lease key and ARGV[1] the owner token; `keys` and `args`
      * follow them (KEYS[2]…, ARGV[2]…). Answers the string 'not-owner' when the key is gone or
      * someone else's, and then nothing is run. The token itself is never handed out.
@@ -118,7 +118,7 @@ export async function acquireLease(
     lostError: (reason: string) => Error,
 ): Promise<HeldLease | null> {
     const token = nanoid()
-    // feat-122 (L6): a monotonic clock; a wall-clock step must not stretch or shorten the lease.
+    // A monotonic clock; a wall-clock step must not stretch or shorten the lease.
     const now = (): number => performance.now()
     const startedAt = now()
     const reply = await withRedis(() => setIfAbsentWithTtlMs(redis, key, token, lease.ttlMs))
@@ -126,12 +126,12 @@ export async function acquireLease(
 
     const lostController = new AbortController()
     let renewing = false
-    // feat-130: set by release(); a renewal that answers later must not re-arm the deadline.
+    // Set by release(); a renewal that answers later must not re-arm the deadline.
     let released = false
-    // feat-222: release() reached Redis, or abandon() left the key to its TTL.
+    // release() reached Redis, or abandon() left the key to its TTL.
     let settled = false
     let deadline: ReturnType<typeof setTimeout> | undefined
-    // feat-222: the monotonic moment the holder is told lost, set by armDeadline; checkpoint()
+    // The monotonic moment the holder is told lost, set by armDeadline; checkpoint()
     // compares against it synchronously.
     let lostAt = Number.POSITIVE_INFINITY
 
@@ -146,7 +146,7 @@ export async function acquireLease(
         if (!lostController.signal.aborted) lostController.abort(lostError(reason))
     }
 
-    // feat-122 (L6): the lease is lost one renewal interval before the key can expire, on a timer
+    // The lease is lost one renewal interval before the key can expire, on a timer
     // of its own. A check on the renewal tick alone could land just short of that moment and the
     // next one only when the key was already gone. The key was extended at some point after
     // `extendedAt` (the start of the call that extended it), so it lives at least until

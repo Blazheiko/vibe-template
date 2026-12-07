@@ -51,7 +51,7 @@ export const supportKnowledgeRepository = {
 
         const baseQuery = db.select(kbArticleSelect).from(supportKnowledgeBase)
         // Ordered: LIMIT/OFFSET without an order pages over whatever order the table happens
-        // to be read in, and an edited row can move between pages (feat-160).
+        // to be read in, and an edited row can move between pages.
         const [rows, totalResult] = await Promise.all([
             whereClause !== undefined
                 ? baseQuery
@@ -107,7 +107,7 @@ export const supportKnowledgeRepository = {
     },
 
     /**
-     * Inserts every article in one statement (feat-125): the knowledge-base import is all or
+     * Inserts every article in one statement: the knowledge-base import is all or
      * nothing, so a run that stops halfway leaves no partial base behind.
      */
     async createMany(
@@ -120,7 +120,7 @@ export const supportKnowledgeRepository = {
             .returning()
     },
 
-    /** The article, locked until the end of `tx` (feat-235): the "before" of an audited change. */
+    /** The article, locked until the end of `tx`: the "before" of an audited change. */
     async lockById(id: SupportArticleId, tx: DbTransaction): Promise<KbArticleRow | undefined> {
         const rows = await tx
             .select(kbArticleSelect)
@@ -132,7 +132,7 @@ export const supportKnowledgeRepository = {
 
     /**
      * Sets the given fields and returns the row as stored. Pass only the fields that differ from
-     * the row (feat-235): a title or content in `data` is a new text.
+     * the row: a title or content in `data` is a new text.
      */
     async update(
         id: SupportArticleId,
@@ -144,7 +144,7 @@ export const supportKnowledgeRepository = {
         },
         executor: DbExecutor = db,
     ): Promise<KbRow | undefined> {
-        // feat-114 (R11b): a new text is a new version, and the vector of the old text is not
+        // A new text is a new version, and the vector of the old text is not
         // searchable from this statement on (not after the re-index, which may never finish).
         const textChanged = data.title !== undefined || data.content !== undefined
         const [updated] = await executor
@@ -166,7 +166,7 @@ export const supportKnowledgeRepository = {
 
     /**
      * Deletes the article and returns it from the same statement, so a screenshot set meanwhile
-     * is the one deleted from S3 (feat-116), and the audit log gets what was deleted (feat-235).
+     * is the one deleted from S3, and the audit log gets what was deleted.
      * Undefined when there was no article.
      */
     async delete(
@@ -183,11 +183,11 @@ export const supportKnowledgeRepository = {
 
     /**
      * Sets the screenshot (or clears it with null) and returns the key it replaced, read from the
-     * row locked in the same transaction (feat-116): of two concurrent changes each gets the key
+     * row locked in the same transaction: of two concurrent changes each gets the key
      * the other set, so every replaced object is deleted exactly once. Undefined when the article
      * is gone. The content version stays: a screenshot is not part of the indexed text.
      *
-     * `inTransaction` runs in that transaction after the swap (feat-235: the audit event), so it
+     * `inTransaction` runs in that transaction after the swap (the audit event), so it
      * commits or rolls back with it.
      */
     async replaceScreenshot<T = undefined>(
@@ -231,7 +231,7 @@ export const supportKnowledgeRepository = {
 
     /**
      * Stores the vector made from the text of `contentVersion`, only while the article still has
-     * that version (feat-114): an indexing that read an older text and finishes last writes
+     * that version: an indexing that read an older text and finishes last writes
      * nothing. A screenshot change does not move the version.
      *
      * @returns whether the vector was stored

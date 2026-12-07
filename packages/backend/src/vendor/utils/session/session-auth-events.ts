@@ -2,7 +2,7 @@ import type { SessionAuthState } from 'shared/mfa'
 
 import logger from '#vendor/utils/logger.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р11): the session layer says when the auth state of a
+// The session layer says when the auth state of a
 // session rose (a step-up). The app decides what follows (the WebSocket connections of the
 // session get the new state, on every instance); the session layer imports nothing of the app.
 

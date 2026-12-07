@@ -37,7 +37,7 @@ export const pushSubscriptionService = {
     },
 
     /**
-     * feat-098: written under the user's row lock and only while the request's session is
+     * Written under the user's row lock and only while the request's session is
      * current, so a request admitted before a claim cannot add a device after it.
      */
     async createSubscription(
@@ -45,7 +45,7 @@ export const pushSubscriptionService = {
         payload: CreateSubscriptionInput,
         presentedSessionToken: SessionToken | undefined,
         /**
-         * The address the request came from, as the server sees it (feat-156); never a value
+         * The address the request came from, as the server sees it; never a value
          * from the request body. Without one (a call that is not an HTTP request) none is stored.
          */
         clientIp: string | null = null,
@@ -85,7 +85,7 @@ export const pushSubscriptionService = {
         })
     },
 
-    /** feat-098: like `createSubscription`, only while the request's session is current. */
+    /** Like `createSubscription`, only while the request's session is current. */
     async updateSubscription(
         userId: UserId,
         subscriptionId: PushSubscriptionId,
@@ -135,7 +135,7 @@ export const pushSubscriptionService = {
     },
 
     /**
-     * feat-254: a sign-out that went through removes the record of the browser it came from. Only
+     * A sign-out that went through removes the record of the browser it came from. Only
      * a record of this user: the endpoint is unique across users, and one that belongs to another
      * account (it moved there on an account switch) stays. Answers whether a record was removed;
      * an endpoint the policy does not allow matches none.
@@ -213,13 +213,13 @@ async function upsertSubscription(
     ipAddress: string | null,
     tx: DbTransaction,
 ): Promise<AppResult<{ subscription: SerializedPushSubscription }>> {
-    // feat-104: the server POSTs to this URL; only the allowed push services are stored.
-    // feat-125: in its canonical form, so two spellings of one endpoint are one endpoint.
+    // The server POSTs to this URL; only the allowed push services are stored.
+    // In its canonical form, so two spellings of one endpoint are one endpoint.
     const endpoint = canonicalPushEndpoint(payload.endpoint)
     if (endpoint === null) {
         return Result.err(badRequest('Push endpoint is not allowed', 'push_endpoint_not_allowed'))
     }
-    // feat-208: the schema checks the length of what the client sent, but the stored form is
+    // The schema checks the length of what the client sent, but the stored form is
     // the canonical one, and `new URL()` percent-encodes a non-ASCII path: 400 Cyrillic letters
     // become 2400 characters, and the INSERT into varchar(500) failed with a 500.
     if (endpoint.length > PUSH_ENDPOINT_MAX_LENGTH) {

@@ -37,7 +37,7 @@ const challengeRepositoryMock = {
     create: vi.fn(),
     findById: vi.fn(),
     findLatestPendingForPhoneFlow: vi.fn(),
-    // feat-204: the waiting challenges of a number, newest first; a start retires its own.
+    // The waiting challenges of a number, newest first; a start retires its own.
     findPendingForPhoneFlow: vi.fn(),
     invalidatePendingByIds: vi.fn(),
     lockPhoneFlow: vi.fn(() => Promise.resolve()),
@@ -59,7 +59,7 @@ const loggerMock = { warn: vi.fn(), error: vi.fn(), info: vi.fn() }
 const TX = vi.hoisted(() => ({ transaction: true }))
 const withTransactionMock = vi.fn(<T>(work: (tx: unknown) => Promise<T>): Promise<T> => work(TX))
 
-// feat-097: the repositories a claim of an unverified account touches (account-claim-service).
+// The repositories a claim of an unverified account touches (account-claim-service).
 const claimRepositoryMocks = vi.hoisted(() => ({
     emailVerificationRepository: { invalidatePendingByUserId: vi.fn() },
     emailLinkVerificationRepository: { invalidatePendingByUserId: vi.fn() },
@@ -67,7 +67,7 @@ const claimRepositoryMocks = vi.hoisted(() => ({
     oauthAccountRepository: { deleteByUserId: vi.fn() },
     pushSubscriptionRepository: { deleteByUserId: vi.fn() },
 }))
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
+// The audit write of each write point is covered by its *.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -77,7 +77,7 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
 }))
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: userRepositoryMock,
-    // feat-245: these accounts have no second factor.
+    // These accounts have no second factor.
     webauthnCredentialRepository: {
         countByUserId: () => Promise.resolve(0),
         deleteAllOfUser: () => Promise.resolve(0),
@@ -99,7 +99,7 @@ vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: e
 vi.mock('#app/services/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityNotice, supportReply: vi.fn() },
 }))
-// feat-199: what the reset says about the sign-in methods still linked (own spec).
+// What the reset says about the sign-in methods still linked (own spec).
 const announcePasswordResetMock = vi.hoisted(() =>
     vi.fn((_account: { userId: UserId }) => Promise.resolve(['github'])),
 )
@@ -129,7 +129,7 @@ const IP = { ipAddress: '203.0.113.9' }
 const PHONE = '+380501234567'
 
 beforeEach(() => {
-    // feat-103: every code check spends a try first; by default the try succeeds on the row
+    // Every code check spends a try first; by default the try succeeds on the row
     // findById returns.
     challengeRepositoryMock.consumeAttempt.mockImplementation(async (id: string) => {
         const found = (await challengeRepositoryMock.findById(id)) as
@@ -139,7 +139,7 @@ beforeEach(() => {
             : { ...found, attemptCount: (found.attemptCount ?? 0) + 1 }
     })
     process.env['AUTH_PHONE_ENABLED'] = 'true'
-    // feat-351: SMS flows need a provider; the provider module itself is mocked below.
+    // SMS flows need a provider; the provider module itself is mocked below.
     process.env['AUTH_SMS_PROVIDER'] = 'fake'
     process.env['APP_KEY'] = SECRET
     process.env['AUTH_SMS_MAX_INVALID_ATTEMPTS'] = '3'
@@ -216,7 +216,7 @@ const user = (over: Record<string, unknown> = {}) => ({
     id: 7n,
     name: 'Jane',
     email: 'jane@example.com',
-    // feat-097: verified unless a row says otherwise (an unverified one is claimed).
+    // Verified unless a row says otherwise (an unverified one is claimed).
     emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
     phone: null,
     sessionToken: 'old-token',
@@ -227,7 +227,7 @@ const phoneOnlyUser = (over: Record<string, unknown> = {}) =>
 const token = (over: Record<string, unknown> = {}) => ({
     id: 11n,
     userId: uid(7),
-    // feat-097: the address the link was mailed to.
+    // The address the link was mailed to.
     targetEmail: 'jane@example.com',
     usedAt: null,
     expiresAt: FUTURE,
@@ -270,7 +270,7 @@ function arrangeResetOk(over: Record<string, unknown> = {}): void {
 }
 function arrangePhoneOk(): void {
     challengeRepositoryMock.findById.mockResolvedValue(challenge())
-    // feat-106: the account is read on the row locked inside the reset transaction.
+    // The account is read on the row locked inside the reset transaction.
     userRepositoryMock.lockById.mockResolvedValue(phoneOnlyUser())
     challengeRepositoryMock.markConfirmed.mockResolvedValue(challenge())
     hashPasswordMock.mockResolvedValue('new-hash')
@@ -356,7 +356,7 @@ const ROWS: readonly Row[] = [
         },
     },
     {
-        // feat-096: refused on the locked row, so no token is made for an account without
+        // Refused on the locked row, so no token is made for an account without
         // an address (and its earlier ones are left alone); the answer is still generic.
         name: 'sendPasswordResetEmail · an account without an e-mail: no token, nothing sent',
         arrange: () => {
@@ -400,13 +400,13 @@ const ROWS: readonly Row[] = [
             const raw = /token=([\w-]+)/.exec(mail.text)![1]!
             expect(mail.to).toBe('jane@example.com')
             expect(created.userId).toBe(7n)
-            // feat-097: the address of the locked row, which a reset later proves.
+            // The address of the locked row, which a reset later proves.
             expect(created).toMatchObject({ targetEmail: 'jane@example.com' })
             expect(created.tokenHash).toMatch(/^[0-9a-f]{64}$/)
             expect(created.tokenHash).not.toContain(raw)
             expect(created.expiresAt.getTime() - Date.now()).toBeGreaterThan(59 * 60_000)
             expect(created.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(60 * 60_000)
-            // feat-096: lock, retire and store in one transaction, in that order.
+            // Lock, retire and store in one transaction, in that order.
             expect(withTransactionMock).toHaveBeenCalledTimes(1)
             expect(userRepositoryMock.lockById).toHaveBeenCalledWith(7n, TX)
             expect(resetRepositoryMock.invalidatePendingByUserId).toHaveBeenCalledWith(7n, TX)
@@ -543,7 +543,7 @@ const ROWS: readonly Row[] = [
         },
     },
     {
-        // feat-096: the phone challenges are retired in the reset's transaction (the phone is
+        // The phone challenges are retired in the reset's transaction (the phone is
         // read from the locked row): their failure rolls the reset back, nothing half done.
         name: 'resetPassword · a phone challenge cannot be invalidated, the reset rolls back',
         arrange: () => {
@@ -626,7 +626,7 @@ const ROWS: readonly Row[] = [
             expect(securityNotice).toHaveBeenCalledWith(7n, 'password_reset')
         },
     },
-    // feat-097: the link proves the address it was mailed to, and only while the account
+    // The link proves the address it was mailed to, and only while the account
     // still has it. A refusal uses the link up and changes nothing else.
     ...(
         [
@@ -668,7 +668,7 @@ const ROWS: readonly Row[] = [
         ok: { status: 'success', signInMethods: ['github'] },
     },
     {
-        // feat-097: the first proof of the mailbox on an unverified account hands it to the
+        // The first proof of the mailbox on an unverified account hands it to the
         // mailbox owner: everything set up before the address was proven goes.
         name: 'resetPassword · an unverified account is claimed by the reset',
         arrange: () => {
@@ -720,7 +720,7 @@ const ROWS: readonly Row[] = [
             expect(destroyAllSessionsMock).toHaveBeenCalledWith('old-token')
             expect(securityNotice).toHaveBeenCalledTimes(1)
             expect(securityNotice).toHaveBeenCalledWith(7n, 'account_claimed')
-            // feat-236 (Р5): the claim branch mails the reset notice too, apart from the push.
+            // The claim branch mails the reset notice too, apart from the push.
             expect(announcePasswordResetMock).toHaveBeenCalledOnce()
             expect(announcePasswordResetMock.mock.calls[0]?.[0]).toMatchObject({ userId: uid(7) })
         },
@@ -756,7 +756,7 @@ const ROWS: readonly Row[] = [
         error: badRequest('Phone authentication is disabled'),
     },
     {
-        // feat-351 (Р1): sign-in by number is on, but there is no provider to send the code.
+        // sign-in by number is on, but there is no provider to send the code.
         name: 'startPhonePasswordReset · no SMS provider',
         arrange: () => {
             process.env['AUTH_SMS_PROVIDER'] = 'unsupported'
@@ -796,7 +796,7 @@ const ROWS: readonly Row[] = [
             'A verification code was already sent recently. Please wait before requesting another one.',
             'resend_cooldown_active',
         ),
-        // feat-160: nothing is sent, so the hourly SMS budget of the number is not spent
+        // Nothing is sent, so the hourly SMS budget of the number is not spent
         // either — only the per-address limit was counted.
         after: () => {
             expect(issueMock).not.toHaveBeenCalled()
@@ -826,7 +826,7 @@ const ROWS: readonly Row[] = [
         },
         after: () => {
             expect(issueMock).toHaveBeenCalledWith({ phone: PHONE, flow: 'reset_phone' })
-            // feat-204: only the session's own waiting challenge is retired.
+            // Only the session's own waiting challenge is retired.
             expect(challengeRepositoryMock.invalidatePendingByIds).toHaveBeenCalledWith(
                 ['ch-1'],
                 expect.anything(),
@@ -838,7 +838,7 @@ const ROWS: readonly Row[] = [
     // session: the answer had no challenge, so whoever started first held the only one and the
     // owner could not use the codes that reached their phone. Another session now opens its
     // own challenge next to it; the one that was waiting stays, so nobody cancels a reset
-    // they did not start (feat-160).
+    // they did not start.
     {
         name: 'startPhonePasswordReset · another session gets a challenge of its own and the waiting one stays',
         arrange: () => {
@@ -1278,7 +1278,7 @@ const ROWS: readonly Row[] = [
             expect(challengeRepositoryMock.markConfirmed).toHaveBeenCalledWith('ch-1', TX)
             expect(resetRepositoryMock.invalidatePendingByUserId).toHaveBeenCalledWith(7n, TX)
             expect(securityNotice).toHaveBeenCalledWith(7n, 'password_reset')
-            // feat-204: the owner proved the number, the day's budget of code attempts is cleared.
+            // The owner proved the number, the day's budget of code attempts is cleared.
             expect(resetAuthThrottleMock).toHaveBeenCalledWith(
                 expect.objectContaining({ scope: 'reset_phone_code_attempts_phone' }),
                 PHONE,

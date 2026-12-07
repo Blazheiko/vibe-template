@@ -1,5 +1,5 @@
 <script lang="ts">
-// feat-295 (Р7): the one icon set — inline stroke SVGs, 24×24, 1.75px, currentColor. Add an icon
+// The one icon set — inline stroke SVGs, 24×24, 1.75px, currentColor. Add an icon
 // here when a screen needs it; draw it on the 24px grid with round caps and joins.
 const ICONS = {
     'chevron-left': ['M15 18l-6-6 6-6'],
@@ -11,7 +11,7 @@ const ICONS = {
         'M12 17h.01',
     ],
     home: ['M3.5 10.5 12 3.5l8.5 7', 'M5.5 9v11.5h13V9'],
-    // feat-296: the dashboard and its cards.
+    // The dashboard and its cards.
     'layout-grid': [
         'M4 4h6.5v6.5H4z',
         'M13.5 4H20v6.5h-6.5z',
@@ -25,14 +25,14 @@ const ICONS = {
         'M3.5 7 12 13l8.5-6',
     ],
     'chevron-right': ['M9 6l6 6-6 6'],
-    // feat-298: UiSelect.
+    // UiSelect.
     'chevron-down': ['M6 9l6 6 6-6'],
     'log-out': [
         'M9 20.5H5.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2H9',
         'M16 16.5 20.5 12 16 7.5',
         'M20.5 12H9',
     ],
-    // feat-300: support and notifications.
+    // Support and notifications.
     'message-circle': [
         'M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 20.5 11.5z',
     ],
@@ -44,7 +44,7 @@ const ICONS = {
         'M5.5 7l1 12.5a2 2 0 0 0 2 1.5h7a2 2 0 0 0 2-1.5l1-12.5',
         'M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7',
     ],
-    // feat-354: the feature cards of the sign-in page (support, account, notifications).
+    // The feature cards of the sign-in page (support, account, notifications).
     headset: [
         'M4 14.5V12a8 8 0 0 1 16 0v2.5',
         'M4 14.5h1.75A1.75 1.75 0 0 1 7.5 16.25v2A1.75 1.75 0 0 1 5.75 20H5.5A1.5 1.5 0 0 1 4 18.5z',

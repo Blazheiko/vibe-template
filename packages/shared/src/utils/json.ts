@@ -1,5 +1,5 @@
 /**
- * External JSON (localStorage, Redis, a file) read into `unknown` (feat-325).
+ * External JSON (localStorage, Redis, a file) read into `unknown`.
  *
  * `undefined` for a string that is not JSON, without an exception: every caller treats a broken
  * entry as a missing one. A parsed `null` or `42` comes back as is, so the caller narrows the

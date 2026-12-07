@@ -1,4 +1,4 @@
-// feat-236 (Р7): a link with a fragment (`/account#sessions`) opens the page at that section. The
+// A link with a fragment (`/account#sessions`) opens the page at that section. The
 // section may appear only after the page has loaded its data, so it is waited for, briefly.
 // Called after each navigation (router/index.ts); without a fragment nothing scrolls.
 
@@ -6,7 +6,7 @@ export const SCROLL_TO_HASH_WAIT_MS = 3000
 const POLL_MS = 50
 
 /**
- * feat-350 (Р5): the element a fragment points at. `id` is the fragment without `#` as the router
+ * The element a fragment points at. `id` is the fragment without `#` as the router
  * gives it (`route.hash.slice(1)`), already decoded once: it is looked up as is, never decoded
  * again (`#phase%252Ftwo` is `phase%2Ftwo`, not `phase/two`) and never read as a CSS selector
  * (`#1abc` is a valid id but no selector). An empty id points at nothing.

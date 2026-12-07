@@ -27,8 +27,8 @@ import {
 export type { StorageConfig }
 
 /**
- * The interface preferences as shown (feat-232): an explicit choice or `null`, which shows the
- * default (Р2): the system theme, DEFAULT_COLOR_THEME, DEFAULT_FONT_SIZE, the browser language
+ * The interface preferences as shown: an explicit choice or `null`, which shows the
+ * default: the system theme, DEFAULT_COLOR_THEME, DEFAULT_FONT_SIZE, the browser language
  * and time zone.
  */
 export interface DisplayedPreferences {
@@ -90,7 +90,7 @@ export const useStateStore = defineStore('state', () => {
     const shown = reactive<DisplayedPreferences>(sanitizePreferences(saved.values))
     const systemDark = ref(prefersDarkQuery()?.matches === true)
 
-    // Р13: the system theme decides only while no theme is chosen.
+    // The system theme decides only while no theme is chosen.
     const darkMode = computed(() =>
         shown.theme === null ? systemDark.value : shown.theme === 'dark',
     )
@@ -130,7 +130,7 @@ export const useStateStore = defineStore('state', () => {
 
     checkPWAMode()
 
-    // feat-284: an environment without matchMedia (a test DOM) still builds the store.
+    // An environment without matchMedia (a test DOM) still builds the store.
     const displayModes =
         typeof window.matchMedia === 'function'
             ? [
@@ -142,7 +142,7 @@ export const useStateStore = defineStore('state', () => {
 
     window.addEventListener('resize', handleResize)
 
-    // feat-291: the store gives its window listeners back when it is disposed ($dispose, a
+    // The store gives its window listeners back when it is disposed ($dispose, a
     // test's fresh Pinia); for the app it lives as long as the page.
     onScopeDispose(() => {
         for (const query of displayModes) query.removeEventListener('change', checkPWAMode)
@@ -184,7 +184,7 @@ export const useStateStore = defineStore('state', () => {
     }
 
     /**
-     * Another account is signed in (Р10): first the device's preferences, then that account's
+     * Another account is signed in: first the device's preferences, then that account's
      * cache, if this device has one. What the account showed before never carries over.
      */
     function showAccountFromCache(userId: string) {
@@ -198,7 +198,7 @@ export const useStateStore = defineStore('state', () => {
 
     /**
      * The preferences of `userId` as the account has them now (the confirmed profile with the
-     * unsaved changes on top). A `null` from the server replaces whatever the cache held (Р2).
+     * unsaved changes on top). A `null` from the server replaces whatever the cache held.
      */
     function showAccountPreferences(userId: string, preferences: DisplayedPreferences) {
         if (owner.value !== userId) showAccountFromCache(userId)

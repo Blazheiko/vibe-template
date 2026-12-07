@@ -1,5 +1,5 @@
 // Checks that docker-compose.yml runs the app with the API prefix scripts/docker-build.sh builds
-// the SPA for (feat-185), and the landing on the port docker-build.sh builds it for (feat-217): the shell's API_PATH_PREFIX, else the one in packages/backend/.env,
+// the SPA for, and the landing on the port docker-build.sh builds it for: the shell's API_PATH_PREFIX, else the one in packages/backend/.env,
 // else `api`; the healthcheck asks for /<prefix>/ready. Runs `docker compose config` on a copy
 // of the file next to a generated .env, so the result does not depend on the local .env.
 // Without the docker CLI it says so and passes: the CI quality job has it.
@@ -134,7 +134,7 @@ console.log(
 )
 
 /**
- * docker-compose-prod.yml (feat-218) with .env.prod.example: every variable it interpolates is in
+ * docker-compose-prod.yml with .env.prod.example: every variable it interpolates is in
  * the example; with the secrets filled in it resolves and follows the plan
  * (verify-compose-prod.mjs); without a required variable it stops with that variable's name.
  */

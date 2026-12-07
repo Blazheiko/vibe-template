@@ -1,6 +1,6 @@
 import { expect, test } from './support.js'
 
-// feat-235 (Р10): the audit log page against a mocked API: the filters go into the address and the
+// The audit log page against a mocked API: the filters go into the address and the
 // request, a row opens its changes, "Load more" asks for the page after the cursor.
 
 const ADMIN = { id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' }

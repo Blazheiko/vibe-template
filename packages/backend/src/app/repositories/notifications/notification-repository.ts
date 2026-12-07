@@ -26,7 +26,7 @@ export interface NotificationPage {
 const t = notifications
 
 /**
- * One batch of the retention job (Р10): the oldest rows past the cutoff, read and deleted in one
+ * One batch of the retention job: the oldest rows past the cutoff, read and deleted in one
  * statement. `ORDER BY created_at` reads notifications_created_at_idx.
  */
 export function notificationsPurgeBatch(cutoff: Date, limit: number): SQL {
@@ -38,7 +38,7 @@ export function notificationsPurgeBatch(cutoff: Date, limit: number): SQL {
     )) RETURNING ${t.id}`
 }
 
-// feat-236 (Р1, Р6): every read and write but the retention purge is bound to one user: a
+// Every read and write but the retention purge is bound to one user: a
 // notification of another user is never read, changed or counted.
 export const notificationRepository = {
     async insert(entry: NotificationInsert): Promise<NotificationId> {
@@ -70,7 +70,7 @@ export const notificationRepository = {
     },
 
     /**
-     * The unread count, capped (Р6): the LIMIT is on the rows of the subquery, before COUNT, so at
+     * The unread count, capped: the LIMIT is on the rows of the subquery, before COUNT, so at
      * most the cap of rows of the partial index is read.
      */
     async countUnread(userId: UserId): Promise<number> {
@@ -84,7 +84,7 @@ export const notificationRepository = {
     },
 
     /**
-     * Marks one notification of the user read and answers its link (Р6). Idempotent: one read
+     * Marks one notification of the user read and answers its link. Idempotent: one read
      * already keeps its `read_at` and answers the same link. Null: no such notification of this
      * user. Both statements are bound to the user.
      */
@@ -100,7 +100,7 @@ export const notificationRepository = {
         return row === undefined ? null : { link: row.link }
     },
 
-    /** Marks every unread notification of the user with `id <= upTo` read (Р6). */
+    /** Marks every unread notification of the user with `id <= upTo` read. */
     async markAllUpTo(userId: UserId, upTo: NotificationId): Promise<number> {
         const rows = await db
             .update(t)

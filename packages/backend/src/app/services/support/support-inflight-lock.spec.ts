@@ -23,7 +23,7 @@ async function acquire(with_: SupportLease = lease) {
 }
 
 beforeEach(() => {
-    // feat-122: the lease runs on performance.now(); it is faked with the timers.
+    // The lease runs on performance.now(); it is faked with the timers.
     vi.useFakeTimers({
         toFake: [
             'setTimeout',

@@ -4,7 +4,7 @@ import { parseMfaKeysArgs } from './mfa-keys-args.js'
 import { readEnvKey, setEnvKey, updateFileAtomically } from './mfa-keys-env.js'
 import { checkMfaKeys, newMfaKeys, rotateMfaKeys, type PlannedKeys } from './mfa-keys-list.js'
 
-// feat-260: what `mfa:keys` does, apart from the process (mfa-keys.ts). The current value is
+// What `mfa:keys` does, apart from the process (mfa-keys.ts). The current value is
 // the one the server would read: MFA_ENCRYPTION_KEYS of the shell when it is set (even empty,
 // dotenv never overrides it), else the .env file read with dotenv.
 

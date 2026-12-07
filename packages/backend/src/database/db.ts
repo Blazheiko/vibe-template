@@ -12,7 +12,7 @@ import { sqlLoggingEnabled } from './sql-logging.js'
 
 export { QUERY_TIMEOUT_GRACE_MS }
 
-// feat-113 (R10): every statement is bounded. The server cancels it (statement_timeout,
+// Every statement is bounded. The server cancels it (statement_timeout,
 // SQLSTATE 57014) and the connection stays usable; for a server that does not answer at all the
 // driver's query_timeout fires a little later and pg-pool drops the connection.
 const pool = new pg.Pool({

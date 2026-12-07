@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { ESLint, type Linter } from 'eslint'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-// feat-186: the frontend calls the API only through its contracts (ADR 0005, 0006). The ESLint
+// The frontend calls the API only through its contracts (ADR 0005, 0006). The ESLint
 // rules in eslint.config.ts are what keeps it so; this runs them, with the package's real options,
 // on code that goes around the clients, and on code that does not. The samples are linted as if
 // they were src/utils/api-path.ts: a file of the package that no rule exempts.
@@ -27,7 +27,7 @@ interface ResolvedConfig {
 
 let guardRules: Record<string, unknown[]>
 let eslint: ESLint
-// feat-346: the samples are linted with exactly these rules, with the options the package's real
+// The samples are linted with exactly these rules, with the options the package's real
 // config gives them for the sample file, and without type information. Linting with the whole
 // config first built the type-aware TypeScript program of the package (seconds, the longest file
 // of the run) for rules that never need it. A rule the real config drops is missing here too, so
@@ -93,7 +93,7 @@ describe('ESLint keeps API calls on their contracts', () => {
             'the whole transport module',
             "import * as transport from './base-api'\nexport const used = transport",
         ],
-        // feat-187: the same module with an extension.
+        // The same module with an extension.
         ['the transport with .ts', "import t from './base-api.ts'\nexport const used = t"],
         ['the transport with .js', "import t from '@/utils/base-api.js'\nexport const used = t"],
         ['the transport with .mjs', "import t from './base-api.mjs'\nexport const used = t"],

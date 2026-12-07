@@ -13,7 +13,7 @@ import type { UserId } from '#app/domain/ids.js'
 
 // feat-199 (security review 2026-11-12, M-2) against a real PostgreSQL: a link is removed only
 // for its own account, and two removals at once never take the last way in. The notices are not
-// under test here. feat-245 (row 8 of Р3): the proof is the session's auth state, no password in
+// under test here. The proof is the session's auth state, no password in
 // the request.
 const silent = vi.hoisted(() => ({
     error: vi.fn(),

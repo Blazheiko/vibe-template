@@ -1,6 +1,6 @@
 import { ROLES, canAssignRole, isStaffRole, type Role } from 'shared/access'
 
-// feat-241 (docs/plan/roles-permissions-plan.md Р6, Р10): what the change-role dialog offers. The
+// What the change-role dialog offers. The
 // server decides; this only keeps the dialog from offering what it would refuse.
 
 export const ROLE_LABELS: Readonly<Record<Role, string>> = {
@@ -11,7 +11,7 @@ export const ROLE_LABELS: Readonly<Record<Role, string>> = {
     admin: 'Administrator',
 }
 
-/** feat-301 (story 62): the badge of a role in the admin lists — staff roles stand out. */
+/** The badge of a role in the admin lists — staff roles stand out. */
 export const ROLE_TONES: Readonly<Record<Role, 'neutral' | 'accent' | 'warning'>> = {
     user: 'neutral',
     support_operator: 'accent',
@@ -61,7 +61,7 @@ export function roleChangeErrorText(status: number, reason: string | undefined):
     if (status === 409 && reason === 'identity_unverified') {
         return 'A staff role needs a verified email.'
     }
-    // feat-247 (Р10): no staff account without a second factor.
+    // No staff account without a second factor.
     if (status === 409 && reason === 'mfa_not_enrolled') {
         return 'A staff role needs two-step sign-in: the user sets it up in the account first.'
     }

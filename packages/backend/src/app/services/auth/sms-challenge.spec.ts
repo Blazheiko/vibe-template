@@ -161,7 +161,7 @@ describe('openChallenge', () => {
     })
 })
 
-// feat-214: the hourly SMS budget of the number is spent under the lock, after the cooldown, and
+// The hourly SMS budget of the number is spent under the lock, after the cooldown, and
 // only by a start that will open a challenge.
 describe('openChallenge: spendBudget', () => {
     const spent = () => vi.fn(() => Promise.resolve(Result.ok(undefined)))

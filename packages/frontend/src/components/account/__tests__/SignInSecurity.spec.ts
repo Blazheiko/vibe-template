@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '@/locales/en'
 import { useEventBus } from '@/utils/event-bus'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р7, Р8, Р15): the sign-in security section, with the
+// The sign-in security section, with the
 // API, the router and the QR library replaced.
 
 const mfa = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const mfa = vi.hoisted(() => ({
     regenerateRecoveryCodes: vi.fn(),
 }))
 const auth = vi.hoisted(() => ({ recoveryFinish: vi.fn() }))
-// feat-246: the passkey list of the section.
+// The passkey list of the section.
 const passkeys = vi.hoisted(() => ({
     list: vi.fn(),
     registerOptions: vi.fn(),
@@ -30,10 +30,10 @@ vi.mock('@/utils/api', () => ({ mfaApi: mfa, authApi: auth, passkeyApi: passkeys
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/stores/user', () => ({ useUserStore: () => store }))
 vi.mock('qrcode', () => ({ toDataURL: () => Promise.resolve('data:image/png;base64,QR') }))
-// feat-256: the end of a recovery session goes through the session lifecycle (item 5).
+// The end of a recovery session goes through the session lifecycle (item 5).
 const lifecycle = vi.hoisted(() => ({ finishRecovery: vi.fn() }))
 vi.mock('@/composables/useSessionLifecycle', () => ({ useSessionLifecycle: () => lifecycle }))
-// feat-256: the browser's passkey support and ceremony (item 4); unsupported unless a test says.
+// The browser's passkey support and ceremony (item 4); unsupported unless a test says.
 const webauthn = vi.hoisted(() => ({ passkeysSupported: vi.fn(), createPasskey: vi.fn() }))
 vi.mock('@/composables/usePasskeys', () => webauthn)
 
@@ -56,7 +56,7 @@ const status = (over: Record<string, unknown> = {}) => ({
 })
 
 const mountSection = async (props: Record<string, unknown> = {}) => {
-    // feat-350 (Р6): the modal overlay is teleported to <body>; kept in the wrapper here.
+    // The modal overlay is teleported to <body>; kept in the wrapper here.
     const wrapper = mount(SignInSecurity, {
         props,
         global: { plugins: [i18n], stubs: { teleport: true } },
@@ -174,7 +174,7 @@ describe('SignInSecurity (feat-245)', () => {
     })
 })
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р10): what a staff account must do for the admin area.
+// What a staff account must do for the admin area.
 describe('SignInSecurity: the staff MFA notice (feat-247)', () => {
     const notice = (wrapper: Awaited<ReturnType<typeof mountSection>>) =>
         wrapper.find('[data-testid="staff-mfa-notice"]')
@@ -215,7 +215,7 @@ describe('SignInSecurity: the staff MFA notice (feat-247)', () => {
     )
 })
 
-// feat-248 (docs/plan/passkeys-mfa-plan.md, Р10, Д11): with MFA_STAFF_FACTOR=passkey only a
+// With MFA_STAFF_FACTOR=passkey only a
 // passkey opens the admin area.
 describe('SignInSecurity: the staff passkey mode (feat-248)', () => {
     const notice = (wrapper: Awaited<ReturnType<typeof mountSection>>) =>

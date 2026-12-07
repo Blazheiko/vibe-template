@@ -164,7 +164,7 @@ describe.skipIf(!hasPg || !hasRedis)('GET /admin/audit-events (feat-235)', async
     class Browser {
         cookie: string | undefined
         csrf: string | undefined
-        /** Other cookies, such as the second-step ticket of a sign-in with MFA (feat-247). */
+        /** Other cookies, such as the second-step ticket of a sign-in with MFA. */
         others = new Map<string, string>()
 
         async request(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Reply> {
@@ -237,7 +237,7 @@ describe.skipIf(!hasPg || !hasRedis)('GET /admin/audit-events (feat-235)', async
 
     const signedIn = async (role: Role, name?: string) => {
         const user = await insertUser(role, name)
-        // feat-247 (Р10): a staff role uses its permissions with a second factor (on by default).
+        // A staff role uses its permissions with a second factor (on by default).
         const totp = isStaffRole(role) ? await enrollTestTotp(user.id) : undefined
         const browser = new Browser()
         await browser.signIn(user.email ?? '', totp)
@@ -481,7 +481,7 @@ describe.skipIf(!hasPg || !hasRedis)('GET /admin/audit-events (feat-235)', async
             'action=kb.article.unknown',
             'group=nope',
             'actorUserId=abc',
-            // feat-262: an id past bigint, zero or a leading zero is refused by the schema.
+            // An id past bigint, zero or a leading zero is refused by the schema.
             'actorUserId=9223372036854775808',
             'targetUserId=99999999999999999999',
             'actorUserId=0',
@@ -496,7 +496,7 @@ describe.skipIf(!hasPg || !hasRedis)('GET /admin/audit-events (feat-235)', async
         expect((await browser.list('actorUserId=9223372036854775807')).status).toBe(200)
     })
 
-    // T6a (Р7, Р13): the history of one object reads in the order its changes were applied.
+    // T6a: the history of one object reads in the order its changes were applied.
     describe('the order of an object history', () => {
         /** The first edit's transaction opens first, but it gets the row lock second. */
         const raceLocks = <T extends object>(repository: T, method: keyof T & string): void => {
@@ -577,7 +577,7 @@ describe.skipIf(!hasPg || !hasRedis)('GET /admin/audit-events (feat-235)', async
         })
     })
 
-    // feat-240 (Р5): a reader with audit.read.account only (support_operator) sees the sign-in and
+    // A reader with audit.read.account only (support_operator) sees the sign-in and
     // session events of user accounts; every explicit filter outside them is a 403.
     describe('the account scope (feat-240)', () => {
         it.each([

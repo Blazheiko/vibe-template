@@ -5,7 +5,7 @@ import { useEventBus } from '@/utils/event-bus'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
 
 /**
- * The active sessions of the account page (feat-233, Р7–Р12): the current one apart, pages of the
+ * The active sessions of the account page: the current one apart, pages of the
  * others with "show more", ending one or all others. The list is read again on
  * `user_sessions_changed` (a sign-in, an ended session, a socket opened or closed) and on every
  * `ws_ready`, since the event bus does not replay; events close together are read once (300 ms).
@@ -69,7 +69,7 @@ export function useActiveSessions(options: { coalesceMs?: number } = {}) {
         }
     }
 
-    /** The next page; an empty page with a cursor keeps "show more" (Р7). */
+    /** The next page; an empty page with a cursor keeps "show more". */
     const loadMore = async (): Promise<void> => {
         const cursor = nextCursor.value
         if (cursor === null || loadingMore.value) return
@@ -135,7 +135,7 @@ export function useActiveSessions(options: { coalesceMs?: number } = {}) {
         endingOthers.value = true
         notice.value = null
         // The answer brings the renewed session; a token refresh started meanwhile by a closed
-        // socket would go out with the old cookie and sign the user out (feat-221).
+        // socket would go out with the old cookie and sign the user out.
         suspendReconnect()
         try {
             const { data, error: failure } = await accountApi.revokeOtherSessions()

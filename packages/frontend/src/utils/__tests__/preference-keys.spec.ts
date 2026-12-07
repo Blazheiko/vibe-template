@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { readSavedPreferences } from '../preference-keys'
 
-// Review fix (feat-304): the store and /theme-boot.js choose the saved preferences the same way,
+// Review fix: the store and /theme-boot.js choose the saved preferences the same way,
 // because both call this one function: the cache of the account signed in last, else the
 // device's own choice. Values come as stored; each reader keeps the ones it knows.
 

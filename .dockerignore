@@ -1,4 +1,4 @@
-# Build context for Dockerfile (code-issues item 28): no secrets, no local
+# Build context for Dockerfile: no secrets, no local
 # dependencies or build output — the image installs and builds everything itself.
 .git
 .claude

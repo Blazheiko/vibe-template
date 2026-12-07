@@ -1,4 +1,4 @@
-// The rules of docker-compose-prod.yml (feat-218, docs/plan/prod-compose-dokploy-plan.md), as pure
+// The rules of docker-compose-prod.yml, as pure
 // functions of the file's text and of `docker compose config --format json`: verify-compose.mjs
 // runs them on the real file, verify-compose-prod.test.mjs on broken copies.
 

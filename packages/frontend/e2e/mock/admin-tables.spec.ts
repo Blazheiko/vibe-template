@@ -140,7 +140,7 @@ test.describe('admin tables', () => {
             { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 },
         )
         expect(onTop).toBe(true)
-        // feat-350 (Р3): the table scrolls in the admin area, the window does not.
+        // The table scrolls in the admin area, the window does not.
         expect(await scrollY(page)).toBe(0)
         // The page header and the sidebar did not move.
         await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeInViewport()

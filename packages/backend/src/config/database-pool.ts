@@ -1,6 +1,6 @@
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
 
-// feat-113 (R10): settings of the main pg pool that are not connection settings. They live apart
+// Settings of the main pg pool that are not connection settings. They live apart
 // from config/database.ts, which drizzle-kit loads without path aliases and which throws instead of
 // reporting a config error.
 
@@ -20,7 +20,7 @@ export const QUERY_TIMEOUT_GRACE_MS = 500
 export const POOL_CONNECTION_TIMEOUT_MS = 2000
 
 /**
- * feat-135: the longest one statement on the main pool can take before the client gives up: the
+ * The longest one statement on the main pool can take before the client gives up: the
  * wait for a connection, then the query up to its client-side timeout.
  */
 export const statementBoundMs = (config: Pick<DatabasePoolConfig, 'queryTimeoutMs'>): number =>

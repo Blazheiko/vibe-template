@@ -3,7 +3,7 @@ import { auditService } from '#app/services/audit/audit-service.js'
 import type { SeedReport } from './run-seed.js'
 
 /**
- * Runs the seed in one transaction and logs its audit events once it committed (feat-235, Р12): a
+ * Runs the seed in one transaction and logs its audit events once it committed: a
  * seed that rolls back leaves no admin, no event and no log line.
  */
 export async function seedCommitted<TTx>(

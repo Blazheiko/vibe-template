@@ -14,7 +14,7 @@ export interface PushSubscriptionStatistics {
     pendingNotifications: number
     successRate: number
     last7DaysCount: number
-    /** ISO strings: the wire shape (feat-047). */
+    /** ISO strings: the wire shape. */
     lastUsed: IsoDateTime | null
     isActive: boolean
     createdAt: IsoDateTime

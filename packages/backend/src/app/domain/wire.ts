@@ -1,4 +1,4 @@
-// Wire values the backend makes itself (feat-268, plan Р8): the response schemas brand them, and
+// Wire values the backend makes itself: the response schemas brand them, and
 // these constructors give them out where the text comes from a trusted source (the database, the
 // session store, a cursor the server encoded). The shapes are checked by the schemas in
 // `shared/brands`; nothing here parses client input.

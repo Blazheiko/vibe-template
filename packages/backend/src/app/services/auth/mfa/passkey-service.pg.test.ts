@@ -10,7 +10,7 @@ import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.j
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р12, tasks P2) against a real PostgreSQL and real
+// feat-246 against a real PostgreSQL and real
 // WebAuthn answers (a software authenticator): the registration is idempotent by its enrollment
 // id, a finished enrollment refuses another key, a first passkey needs a recovery contact and
 // issues the codes, a recovery session records the new key as its replacement (R+), and the last
@@ -226,9 +226,9 @@ describe.skipIf(!hasPg)('passkey service on PostgreSQL (feat-246 P2)', async () 
         }
     })
 
-    // Р14: the registration records the proof the options accepted, kept with them in the
+    // The registration records the proof the options accepted, kept with them in the
     // session, not one decided again from the marks and the factors of the registration.
-    // feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 3): the proof the options kept is
+    // The proof the options kept is
     // checked again under the lock, against the account as it is when the key is written.
     it('a password set since the options: the kept recent sign-in no longer admits the key', async () => {
         const user = await newUser({ password: null })

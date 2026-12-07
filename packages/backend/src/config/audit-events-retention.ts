@@ -1,6 +1,6 @@
 import { env } from 'node:process'
 
-// feat-235 (Р9): the audit-events-retention job (app/scheduler/jobs/audit-events-retention.ts).
+// The audit-events-retention job (app/scheduler/jobs/audit-events-retention.ts).
 // A module of its own, so only the job and the startup check read it.
 
 export const AUDIT_EVENTS_RETENTION_DAYS_DEFAULT = 365

@@ -5,7 +5,7 @@ import { createEnvReader } from '#vendor/utils/env/env-reader.js'
 
 const reader = createEnvReader()
 
-// feat-113 (R10): a typo here used to warn and silently disable tracing; now startup stops.
+// A typo here stops the startup instead of silently disabling tracing.
 export function parseTraceSampleRate(value: string | undefined): {
     value: number
     error: string | null

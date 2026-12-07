@@ -66,10 +66,10 @@ export const mainService = {
         AppResult<{
             csrfToken?: string
             user: InitUserPayload
-            /** feat-245 (Р8): set in a recovery session; the client shows only the recovery wizard. */
+            /** Set in a recovery session; the client shows only the recovery wizard. */
             recovery?: { expiresAt: IsoDateTime; replaced: boolean }
             wsUrl: string
-            /** Null in a recovery session (Р8): it opens no WebSocket. */
+            /** Null in a recovery session: it opens no WebSocket. */
             wsToken: string | null
             storage: StorageConfigPayload
         }>
@@ -78,7 +78,7 @@ export const mainService = {
             return Result.err(notFound('Session', 'Session not found'))
         }
 
-        // feat-272 (Р13): a stored user id that is not a row id is an expired session, never a
+        // A stored user id that is not a row id is an expired session, never a
         // throw (this reads the record directly, not through auth.getUserId()).
         const owner = parseUserId(sessionInfo.data.userId)
         if (owner === null) {

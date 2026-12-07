@@ -1,4 +1,4 @@
-/* feat-298 (Р9, story 58): the look of a form control — UiInput and the <select> of UiSelect.
+/* The look of a form control — UiInput and the <select> of UiSelect.
    A neutral surface and a thin border; the focus is drawn in the accent (border + ring). */
 .ui-input {
     display: block;
@@ -38,7 +38,7 @@
     border-color: var(--danger-color);
 }
 
-/* feat-309: the focus of an invalid field stays in --focus-ring (3:1 on every surface, Р15); the
+/* The focus of an invalid field stays in --focus-ring (3:1 on every surface); the
    red border says it is invalid. --danger-color as the ring was 2.7:1 in dark mode. */
 .ui-input[aria-invalid='true']:focus {
     border-color: var(--danger-color);

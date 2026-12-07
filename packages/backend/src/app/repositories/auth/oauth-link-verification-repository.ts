@@ -16,7 +16,7 @@ export interface IOAuthLinkVerificationRepository
         ExpiredRowsRepository {
     /**
      * Retires the user's pending links of one provider only: a pending GitHub link does not
-     * cancel a pending GitLab one (feat-097).
+     * cancel a pending GitLab one.
      */
     invalidatePendingByUserIdAndProvider(
         userId: UserId,

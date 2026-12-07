@@ -5,7 +5,7 @@ import { DB_NAME_PREFIX } from './e2e-live/fixtures'
 import live, { liveReporter } from './playwright.live.config'
 
 /**
- * feat-257 (docs/plan/mfa-review-fixes-7-plan.md, item 2): the MFA continuation against a backend
+ * The MFA continuation against a backend
  * and a build with another API_PATH_PREFIX. The prefix is compiled into the SPA, so
  * `test:e2e:live` builds again with it after the other live runs and starts this one last, with a
  * database and a Redis key prefix of its own. The ticket cookie and its binding cookie have

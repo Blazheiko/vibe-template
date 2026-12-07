@@ -28,7 +28,7 @@ vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 const announceRoleChanged = vi.hoisted(() => vi.fn())
 vi.mock('#app/services/communication/role-change-announcer.js', () => ({ announceRoleChanged }))
-// feat-247 (Р10): MFA_REQUIRED_FOR_STAFF is on by default; one test turns it off.
+// MFA_REQUIRED_FOR_STAFF is on by default; one test turns it off.
 vi.mock('#config/mfa.js', async (importOriginal) => {
     const actual = await importOriginal<{ default: Record<string, unknown> }>()
     return { default: { ...actual.default, requiredForStaff: true } }
@@ -68,7 +68,7 @@ describe.skipIf(!hasPg)('roleAssignmentService on PostgreSQL', async () => {
     }
 
     /**
-     * feat-247 (Р10): a confirmed TOTP factor, so the account may get a staff role. The secret is
+     * A confirmed TOTP factor, so the account may get a staff role. The secret is
      * never read here, so a placeholder stands for its ciphertext.
      */
     const addFactor = async (userId: UserId): Promise<UserId> => {
@@ -107,7 +107,7 @@ describe.skipIf(!hasPg)('roleAssignmentService on PostgreSQL', async () => {
             )
 
     /**
-     * feat-247 (row 9 of Р3): the session of the admin proved itself a moment ago. The fixtures
+     * The session of the admin proved itself a moment ago. The fixtures
      * have no password, so a recent social sign-in is the proof; the tests below vary it.
      */
     const freshAuth = () => {
@@ -158,7 +158,7 @@ describe.skipIf(!hasPg)('roleAssignmentService on PostgreSQL', async () => {
         await pool.end()
     })
 
-    // feat-247 (row 9 of Р3): a role change needs a fresh proof of the admin's session.
+    // A role change needs a fresh proof of the admin's session.
     describe('step-up of the admin (feat-247 S1)', () => {
         it('without a fresh proof: 403 reauth_required, nothing changed', async () => {
             const admin = await insertUser('admin')
@@ -238,7 +238,7 @@ describe.skipIf(!hasPg)('roleAssignmentService on PostgreSQL', async () => {
             targetId: String(target),
             requestId: actor.requestId,
             changes: { role: { from: 'user', to: 'kb_editor' } },
-            // feat-247: the step-up proof of the admin's session.
+            // The step-up proof of the admin's session.
             metadata: { proof: 'recent_sign_in' },
         })
         expect(auditLogLines(actor.logger)).toHaveLength(1)
@@ -407,7 +407,7 @@ describe.skipIf(!hasPg)('roleAssignmentService on PostgreSQL', async () => {
         })
     })
 
-    // feat-247 (Р10): with MFA_REQUIRED_FOR_STAFF on, a staff role needs a second factor.
+    // With MFA_REQUIRED_FOR_STAFF on, a staff role needs a second factor.
     describe('a staff role needs MFA (feat-247 S5)', () => {
         it.each([
             ['an admin', 'user'],

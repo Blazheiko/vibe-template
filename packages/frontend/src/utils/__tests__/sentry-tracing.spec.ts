@@ -53,7 +53,7 @@ describe('sentry tracing (real SDK)', () => {
             ],
         })
         const app = createApp(Page)
-        // As main.ts does (feat-280): init before app.use(router), which starts the first
+        // As main.ts does: init before app.use(router), which starts the first
         // navigation; otherwise that navigation races the router instrumentation of the SDK.
         await sentryService.init(app, router)
         app.use(router)

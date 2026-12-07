@@ -176,7 +176,7 @@ describe('AdminUsersView', () => {
         expect(wrapper.find('.cell-role').text()).toBe('Knowledge base editor')
     })
 
-    // feat-306: the notice was after the table, inside the card that scrolls its rows: out of
+    // The notice was after the table, inside the card that scrolls its rows: out of
     // sight with a long list. It sits above the card now.
     it('shows the MFA reset notice above the table card, not inside it', async () => {
         api.list.mockResolvedValueOnce(page([user('2')]))

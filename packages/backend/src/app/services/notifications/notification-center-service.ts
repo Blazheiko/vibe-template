@@ -21,12 +21,12 @@ import { badRequest, notFound, type AppError, type AppResult } from '#app/servic
 import { notificationTransformer } from '#app/transformers/index.js'
 import { type UserId, type NotificationId, toEntityId } from '#app/domain/ids.js'
 
-// feat-236 (Р4, Р6): what the notification center answers. Every call is bound to the user of the
+// What the notification center answers. Every call is bound to the user of the
 // session; a notification of somebody else is answered like a missing one.
 
 const notificationNotFound = (): AppError => notFound('Notification', 'Notification not found')
 
-/** Tells the user's other tabs and devices to read again (Р8). Best effort, never awaited. */
+/** Tells the user's other tabs and devices to read again. Best effort, never awaited. */
 const signal = (
     userId: UserId,
     event: 'notifications_changed' | 'notification_preferences_changed',
@@ -60,7 +60,7 @@ export const notificationCenterService = {
         return Result.ok({ unreadCount: await notificationRepository.countUnread(userId) })
     },
 
-    /** Idempotent: a notification read already answers its link again (Р6). */
+    /** Idempotent: a notification read already answers its link again. */
     async markRead(
         userId: UserId,
         id: NotificationId,
@@ -74,7 +74,7 @@ export const notificationCenterService = {
         })
     },
 
-    /** Every notification with `id <= upTo`, older pages included (Р6). */
+    /** Every notification with `id <= upTo`, older pages included. */
     async readAll(
         userId: UserId,
         upTo: NotificationId,
@@ -89,7 +89,7 @@ export const notificationCenterService = {
         return Result.ok(resolveNotificationPreferences(rows))
     },
 
-    /** One cell of the matrix (Р4); a locked or absent channel is refused. */
+    /** One cell of the matrix; a locked or absent channel is refused. */
     async updatePreference(
         userId: UserId,
         input: { category: NotificationCategory; channel: NotificationChannel; enabled: boolean },

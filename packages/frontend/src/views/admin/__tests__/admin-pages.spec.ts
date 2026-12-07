@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { adminPagesFor, adminRedirect } from '../admin-pages'
 
-// feat-240 (Р10): the menu and the router read one list of admin pages.
+// The menu and the router read one list of admin pages.
 describe('admin pages by role', () => {
     it.each([
         ['user', []],
@@ -48,7 +48,7 @@ describe('admin pages by role', () => {
         expect(adminRedirect('/admin/history-online', 'users.sensitive.read', 'admin')).toBeNull()
     })
 
-    // feat-247 (Р10): a session the admin area refused for the staff MFA rule.
+    // A session the admin area refused for the staff MFA rule.
     it('sends a staff session refused for the MFA rule to the security section', () => {
         expect(adminRedirect('/admin/users', 'users.read', 'admin', 'mfa_required')).toBe(
             '/account?reason=mfa_required#security',

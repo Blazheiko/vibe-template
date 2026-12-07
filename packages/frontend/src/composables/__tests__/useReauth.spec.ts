@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { reauthState, withReauth } from '@/composables/useReauth'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р15): withReauth opens the dialog only with the proofs
+// withReauth opens the dialog only with the proofs
 // of the refusal, repeats the request once after a step-up, and sends the user to sign in again
 // when no step-up can help.
 const refusal = (reason: string, proofs?: string[]) => ({

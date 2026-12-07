@@ -260,7 +260,7 @@ test.describe('forgot password by phone', () => {
         await expect(modal.locator('#forgot-phone-code')).toHaveValue('')
     })
 
-    // feat-293: two buttons of a step do not touch; the second one is outlined in the palette.
+    // Two buttons of a step do not touch; the second one is outlined in the palette.
     test('the code step: the buttons are spaced, the secondary one is not grey', async ({
         page,
         api,

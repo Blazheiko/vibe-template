@@ -13,7 +13,7 @@ export type AuditEventInsert = Omit<InferInsertModel<typeof auditEvents>, 'id' |
     occurredAt: string
 }
 
-/** A row of a page, with `occurred_at` as text: a JS Date would drop its microseconds (Р7). */
+/** A row of a page, with `occurred_at` as text: a JS Date would drop its microseconds. */
 export interface AuditEventListRow extends Omit<AuditEventRow, 'occurredAt'> {
     occurredAt: string
 }
@@ -60,7 +60,7 @@ function conditionsOf(filters: AuditEventFilters, cursor: AuditEventCursor | nul
 }
 
 /**
- * The batch DELETE of the retention job (Р9), exported for its EXPLAIN test. `ORDER BY
+ * The batch DELETE of the retention job, exported for its EXPLAIN test. `ORDER BY
  * occurred_at` reads audit_events_occurred_at_idx backwards: the batch costs `limit` entries.
  */
 export function auditEventsPurgeBatch(cutoff: Date, limit: number): SQL {
@@ -72,7 +72,7 @@ export function auditEventsPurgeBatch(cutoff: Date, limit: number): SQL {
     )) RETURNING ${t.id}`
 }
 
-// feat-235 (Р2): the log has no update. The only writes are the insert of the events of one change
+// The log has no update. The only writes are the insert of the events of one change
 // and the retention job's delete; layering.spec.ts keeps it that way.
 export const auditEventsRepository = {
     /** The events of one change, in one statement of the change's transaction. */
@@ -119,7 +119,7 @@ export const auditEventsRepository = {
     },
 
     /**
-     * Deletes up to `limit` of the oldest events before `cutoff` in one statement (Р9): no read
+     * Deletes up to `limit` of the oldest events before `cutoff` in one statement: no read
      * followed by a write, so two runs at once delete every row exactly once.
      *
      * @returns how many rows this statement deleted

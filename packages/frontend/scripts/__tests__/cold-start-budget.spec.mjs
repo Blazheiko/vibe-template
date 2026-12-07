@@ -62,7 +62,7 @@ describe('cold-start budget', () => {
         expect(uk?.js).toEqual(['index.js', 'vendor.js', 'uk.js'])
     })
 
-    // feat-304 (Р14): /theme-boot.js is an asset, not a chunk, yet every page loads it first.
+    // /theme-boot.js is an asset, not a chunk, yet every page loads it first.
     it('finds the classic scripts index.html loads, not the module or the data blocks', () => {
         const html = `<!doctype html><html><head>
             <!-- a comment about <script src="/commented.js"> -->
@@ -124,7 +124,7 @@ describe('cold-start budget', () => {
         ])
     })
 
-    // feat-306: the header is loaded asynchronously, the sign-in page has none (feat-295).
+    // The header is loaded asynchronously, the sign-in page has none.
     it('keeps the header, its menu and its bell out of the cold start (feat-295)', () => {
         const ids = [
             '/r/packages/frontend/src/components/AppHeader.vue',

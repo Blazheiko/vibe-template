@@ -1,6 +1,6 @@
 import { expect, test } from './support.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р12, Р13; tasks S2) against faked answers: an admin
+// feat-247 against faked answers: an admin
 // resets the second factors of another account from the users list, with a reason and after the
 // step-up dialog; a reset that would leave no way to sign in is explained.
 

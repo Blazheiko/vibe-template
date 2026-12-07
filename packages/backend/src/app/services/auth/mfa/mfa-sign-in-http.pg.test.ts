@@ -26,7 +26,7 @@ import {
 import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, tasks M8) over HTTP: a real uWebSockets.js server
+// feat-245 over HTTP: a real uWebSockets.js server
 // with the real routes and session layer, a real PostgreSQL and Redis. The password sign-in of an
 // account with TOTP opens a ticket; POST /auth/mfa/verify finishes it once, and a repeat finishes
 // what an earlier request confirmed. Failures are injected where the plan names them: Redis during
@@ -137,7 +137,7 @@ vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => {
 // Injected failures (Р4, «Збої»). A Redis failure is what withRedis throws for an unreachable
 // Redis (RedisUnavailableError): the error handler answers it 503 (ADR 0004).
 interface Injected {
-    /** The pending record's write fails (Redis), once; a function runs first (feat-256). */
+    /** The pending record's write fails (Redis), once; a function runs first. */
     prepare: boolean | (() => Promise<void>)
     /** Runs this, then fails the activation as an unreachable Redis would. */
     activate: false | (() => Promise<void>)
@@ -155,7 +155,7 @@ interface Injected {
     cleanup: boolean
     /** The activation fails with an error that is not an infrastructure failure (a bug), once. */
     activateBug: boolean
-    /** feat-257: the WebSocket token of a sign-in answer cannot be issued (Redis), once. */
+    /** The WebSocket token of a sign-in answer cannot be issued (Redis), once. */
     wsToken: boolean
 }
 const inject = vi.hoisted((): Injected => ({
@@ -510,7 +510,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
         )
         expect(ok.status).toBe(200)
         expect(ok.body).toMatchObject({ status: 'success', user: { id: String(user.row.id) } })
-        // Р8: only a recovery session carries the recovery state.
+        // Only a recovery session carries the recovery state.
         expect(ok.body).not.toHaveProperty('recovery')
         expect(browser.keep(await browser.request('GET', '/main/init')).status).toBe(200)
         const session = await getSession(browser.sessionId(), user.row.sessionToken)
@@ -548,7 +548,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
         expect(after.body).toMatchObject({ reason: 'mfa_ticket_invalid' })
     })
 
-    // feat-258 (docs/plan/mfa-review-fixes-7-plan.md, 8.1): an unknown outcome of deleting the
+    // An unknown outcome of deleting the
     // ticket of a revoked attempt keeps both MFA cookies; a parallel attempt may have confirmed it.
     it("a Redis failure deleting a revoked attempt's ticket: 503, both MFA cookies and the ticket kept", async () => {
         const { RedisUnavailableError } =
@@ -580,7 +580,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
         expect(await browser.ticket()).toBeNull()
     })
 
-    // feat-259 (docs/plan/mfa-review-fixes-7-plan.md, 9.1): the whole scenario of 8.1. Attempt B
+    // The whole scenario of 8.1. Attempt B
     // (TOTP) holds a reservation of the open ticket and waits for the user's row lock; meanwhile
     // attempt A (a recovery code) captures the ticket, rotates the token and commits, its
     // activation stopped by a Redis failure. B then finds the token rotated (the revoked branch):
@@ -1383,7 +1383,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
             newSignIn.mockClear()
 
             // A sign-in of another account in the same browser; the signed-in session it replaces
-            // is deleted under its user's row lock, which is not taken (Р13).
+            // is deleted under its user's row lock, which is not taken.
             await browser.firstFactor(later.email)
             let refusals = 0
             registerSessionDeletionLock(() => {
@@ -1564,9 +1564,9 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
         expect(session?.data.auth).toMatchObject({ aal: 1, amr: ['pwd'] })
     })
 
-    // feat-246 (Р4, Р6; tasks P4): a passkey as the second step, through the same ticket.
-    // feat-256 (docs/plan/mfa-review-fixes-7-plan.md, items 1 and 6).
-    // feat-257 (docs/plan/mfa-review-fixes-7-plan.md, items 2 and 7): the ticket is bound to its
+    // A passkey as the second step, through the same ticket.
+    // feat-256.
+    // The ticket is bound to its
     // own cookie (mfa_bind), which outlives the previous session the activation deletes.
     describe('a continuation after the previous session is gone (feat-257)', async () => {
         const { oauthService } = await import('#app/services/auth/oauth-service.js')
@@ -2027,7 +2027,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
             expect(late.body).toMatchObject({ reason: 'mfa_attempt_expired' })
             expect(await countOf(key.id)).toBe(4n)
             expect(await browser.ticket()).toMatchObject({ state: 'open', failures: 0 })
-            // feat-256: the challenge is spent only by a count or a capture, both atomic with the
+            // The challenge is spent only by a count or a capture, both atomic with the
             // ticket; the lapsed attempt rolled back without either, so the same answer, like the
             // same TOTP code, signs in.
             const again = await browser.request('POST', '/auth/mfa/verify', {
@@ -2088,7 +2088,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
             expect(newSignIn).toHaveBeenCalledTimes(1)
         })
 
-        // Р4: `continue` finishes a confirmed ticket without the answer the browser lost.
+        // `continue` finishes a confirmed ticket without the answer the browser lost.
         const CONTINUE = { method: 'continue' }
 
         it('a lost answer of a committed passkey verify: continue gives the same session', async () => {
@@ -2206,7 +2206,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
             expect(ok.status).toBe(200)
             expect(newSignIn).toHaveBeenCalledTimes(1)
         })
-        // feat-256 (item 6): the challenge is spent with the count, atomically.
+        // The challenge is spent with the count, atomically.
         it('a passkey count whose answer was lost: the same answer counts nothing again', async () => {
             const user = await mfaUser('mfa-passkey-count-lost')
             await addPasskey(user.row.id)

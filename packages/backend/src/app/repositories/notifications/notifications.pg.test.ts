@@ -9,7 +9,7 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-236 (Р1, Р4, Р6): the notification and preference repositories on a real PostgreSQL.
+// The notification and preference repositories on a real PostgreSQL.
 describe.skipIf(!hasPg)('notification repositories on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, notifications, notificationPreferences } = await import('#database/schema.js')

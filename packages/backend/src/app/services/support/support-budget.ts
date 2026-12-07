@@ -13,7 +13,7 @@ export const BUDGET_CALLS = {
     chat: 'chat',
 } as const
 
-// Shared with the usage audit (feat-118).
+// Shared with the usage audit.
 export { reportedTokens, tokensOfText } from '#app/services/ai/usage/token-estimate.js'
 
 const maxTokensOf = (

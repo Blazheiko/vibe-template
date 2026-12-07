@@ -26,7 +26,7 @@ import {
     type CeremonyPurpose,
 } from './webauthn-ceremony.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6): a sign-in with a passkey alone. A passkey is a
+// A sign-in with a passkey alone. A passkey is a
 // proof of possession with user verification, so it is a full sign-in: level 2, no second step.
 // An unknown key, a key of another account's handle and a bad signature answer the same 401.
 
@@ -35,7 +35,7 @@ const refused = (): AppResult<never> =>
 
 /**
  * A signature whose counter did not grow: the key may be cloned. Recorded for the owner; the key
- * stays, the owner decides (Р6).
+ * stays, the owner decides.
  */
 export async function recordCounterRegression(
     credential: WebAuthnCredentialRow,

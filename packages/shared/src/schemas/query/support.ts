@@ -11,7 +11,7 @@ const historyLimitFromString = type('string.integer.parse').pipe(
 )
 
 export const SupportChatHistoryQuerySchema = type({
-    // A row id that fits a bigint column (feat-262): the service reads it without parsing it again.
+    // A row id that fits a bigint column: the service reads it without parsing it again.
     'before?': EntityIdStringSchema,
     limit: historyLimitFromString.default(String(SUPPORT_HISTORY_DEFAULT_PAGE_SIZE)),
 })

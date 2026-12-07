@@ -1,5 +1,5 @@
 // First, before the router and Sentry are loaded: takes ?token= of a mailed link out of
-// the address (feat-205).
+// the address.
 import '@/utils/strip-url-token'
 import './styles.css'
 
@@ -31,14 +31,14 @@ async function bootstrap() {
 
     const app = createApp(App)
 
-    // feat-280: before `app.use(router)`, which starts the first navigation. With Sentry on, the
+    // Before `app.use(router)`, which starts the first navigation. With Sentry on, the
     // SDK (a dynamic import) is up and its router instrumentation hooked in before that
     // navigation, so the pageload is named by its route; and the app mounts only after it, so an
     // error of the first mount reaches it. With Sentry off this returns at once and loads
     // nothing. A failed load turns Sentry off and never blocks the app.
     await sentry.init(app, router)
 
-    // feat-278: a page chunk that fails to load is recovered (one reload to the target) and
+    // A page chunk that fails to load is recovered (one reload to the target) and
     // reported by preload-recovery itself only when the recovery gives up. Registered before
     // the first navigation too, so it is covered.
     installPreloadRecovery(

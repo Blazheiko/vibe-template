@@ -1,11 +1,11 @@
 import type { Role } from '../access/index.js'
 
-// feat-235 (Р4, Р5, Р6): the closed catalog of the actions the audit log records, what each one
+// The closed catalog of the actions the audit log records, what each one
 // may carry and how its payload is built. A payload is never a copy of a row: every projection
 // below names the fields it takes, so a field added to a table later stays out of the log until
 // it is named here, and the key check refuses anything else.
 
-/** Who did it (Р6). */
+/** Who did it. */
 export const AUDIT_ACTOR_KINDS = ['user', 'proof_holder', 'system'] as const
 export type AuditActorKind = (typeof AUDIT_ACTOR_KINDS)[number]
 
@@ -18,7 +18,7 @@ export const AUDIT_PROOFS = [
     'sms_code',
     'oauth_email_link',
     'oauth_provider_email',
-    // feat-245 (docs/plan/passkeys-mfa-plan.md, Р14): the step-up proof of a sensitive action, or
+    // The step-up proof of a sensitive action, or
     // the recovery code of a recovery session; `recent_sign_in` is a fresh OAuth sign-in of an
     // account without a password.
     'password',
@@ -79,7 +79,7 @@ interface AuditActionDefinition {
     readonly targetType: AuditTargetType
     readonly actorKinds: readonly AuditActorKind[]
     /**
-     * The proofs the actor may carry (Р6): non-empty means one of them is required, empty means
+     * The proofs the actor may carry: non-empty means one of them is required, empty means
      * the action takes none.
      */
     readonly proofs: readonly AuditProof[]
@@ -96,12 +96,12 @@ export const AUDIT_ACTIONS = {
         changes: { role: fromTo },
         metadata: { source: true },
     },
-    // feat-240 (Р7): a role changed by an admin (HTTP) or by the user:set-role CLI.
+    // A role changed by an admin (HTTP) or by the user:set-role CLI.
     'user.role.changed': {
         group: 'rights',
         targetType: 'user',
         actorKinds: ['user', 'system'],
-        // feat-247 (row 9 of Р3): an admin's change carries the step-up proof; the CLI none.
+        // An admin's change carries the step-up proof; the CLI none.
         proofs: ['password', 'totp', 'passkey', 'recent_sign_in'],
         changes: { role: fromTo },
         metadata: { source: true, proof: true },
@@ -185,7 +185,7 @@ export const AUDIT_ACTIONS = {
         changes: null,
         metadata: null,
     },
-    // feat-245 (Р14): the second factors and the recovery codes of an account.
+    // The second factors and the recovery codes of an account.
     'auth.mfa.totp.enabled': {
         group: 'sign-in',
         targetType: 'user',
@@ -226,7 +226,7 @@ export const AUDIT_ACTIONS = {
         changes: null,
         metadata: { proof: true, remaining: true },
     },
-    // feat-247 (Р13): an administrator (or the CLI) removed the second factors of the account.
+    // An administrator (or the CLI) removed the second factors of the account.
     'auth.mfa.reset': {
         group: 'sign-in',
         targetType: 'user',
@@ -235,7 +235,7 @@ export const AUDIT_ACTIONS = {
         changes: null,
         metadata: { proof: true, source: true, reason: true, mfaRemoved: true },
     },
-    // feat-246 (Р6, Р14): passkeys. A first passkey is the first factor (row 1 of Р3), so it may
+    // Passkeys. A first passkey is the first factor, so it may
     // be proven by the password or a recent sign-in; the later ones by a second factor.
     'auth.passkey.added': {
         group: 'sign-in',
@@ -254,7 +254,7 @@ export const AUDIT_ACTIONS = {
         metadata: { proof: true, mfaDisabled: true },
     },
     // A signature whose counter did not grow: a cloned key is possible. The key stays; the owner
-    // decides (Р6). `method` is the ceremony: login, mfa or reauth.
+    // decides. `method` is the ceremony: login, mfa or reauth.
     'auth.passkey.counter_regressed': {
         group: 'sign-in',
         targetType: 'user',
@@ -328,17 +328,17 @@ export function isAuditAction(value: string): value is AuditAction {
 const AUDIT_GROUP_SET: ReadonlySet<string> = new Set(AUDIT_GROUPS)
 const AUDIT_TARGET_TYPE_SET: ReadonlySet<string> = new Set(AUDIT_TARGET_TYPES)
 
-/** feat-330: a value from outside (a query string) is a group of the catalog. */
+/** A value from outside (a query string) is a group of the catalog. */
 export function isAuditGroup(value: string): value is AuditGroup {
     return AUDIT_GROUP_SET.has(value)
 }
 
-/** feat-330: a value from outside (a query string) is a target type of the catalog. */
+/** A value from outside (a query string) is a target type of the catalog. */
 export function isAuditTargetType(value: string): value is AuditTargetType {
     return AUDIT_TARGET_TYPE_SET.has(value)
 }
 
-/** The largest serialized `{ changes, metadata }` the log stores, in UTF-8 bytes (Р5). */
+/** The largest serialized `{ changes, metadata }` the log stores, in UTF-8 bytes. */
 export const AUDIT_PAYLOAD_MAX_BYTES = 8192
 
 // ─── payload types ──────────────────────────────────────────────────────────────────────────
@@ -400,7 +400,7 @@ export interface AuditInputs {
         phoneRemoved: boolean
         oauthRemoved: readonly string[]
         pushSubscriptionsRemoved: number
-        /** feat-245: a second factor or recovery codes were removed. */
+        /** A second factor or recovery codes were removed. */
         mfaRemoved: boolean
     }
     'auth.phone.linked': Record<string, never>
@@ -444,7 +444,7 @@ export interface AuditPayload {
     metadata: AuditJsonObject | null
 }
 
-/** What the actor adds to `metadata`: its proof, or the source of a system change (Р6). */
+/** What the actor adds to `metadata`: its proof, or the source of a system change. */
 export interface AuditActorMetadata {
     proof?: AuditProof | null
     source?: AuditSystemSource | null
@@ -677,7 +677,7 @@ export function assertAuditKeys(action: AuditAction, payload: AuditPayload): voi
 }
 
 /**
- * The payload of one event (Р5): the projection of the action, the actor's proof or source added
+ * The payload of one event: the projection of the action, the actor's proof or source added
  * to `metadata`, and the key check. The byte size is checked by the backend before the insert.
  */
 export function buildAuditPayload<A extends AuditAction>(

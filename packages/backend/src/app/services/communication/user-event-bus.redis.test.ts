@@ -14,7 +14,7 @@ const broadcastMessageToUserConnection = vi.fn()
 vi.mock('#app/services/communication/broadcast-service.js', () => ({
     broadcastService: { broadcastMessageToUser: vi.fn(), broadcastMessageToUserConnection },
 }))
-// feat-247: the staff rule on, so a step-up changes what a connection may do.
+// The staff rule on, so a step-up changes what a connection may do.
 vi.mock('#config/mfa.js', () => ({
     default: { requiredForStaff: true, staffFactor: 'any', staffFactorMaxAgeHours: 12 },
 }))
@@ -80,7 +80,7 @@ describe.skipIf(!hasRedis)('user event bus across instances', () => {
         await b.bus.stop()
     })
 
-    // feat-236 (Р8): the notification signals cross instances like the profile event.
+    // The notification signals cross instances like the profile event.
     it.each(['notifications_changed', 'notification_preferences_changed'] as const)(
         '%s of instance A reaches B',
         async (event) => {
@@ -117,7 +117,7 @@ describe.skipIf(!hasRedis)('user event bus across instances', () => {
         await other.bus.stop()
     })
 
-    // feat-240 (Р8): a role change is an event for the instances, never for a client.
+    // A role change is an event for the instances, never for a client.
     it('user_role_changed of instance A runs the handler of A and of B and reaches no client', async () => {
         const channel = `test:${randomUUID()}:user-events`
         const a = instance(channel)
@@ -154,7 +154,7 @@ describe.skipIf(!hasRedis)('user event bus across instances', () => {
         await server.bus.stop()
     })
 
-    // feat-247 (Р11): a server event carries a payload across instances.
+    // A server event carries a payload across instances.
     it('session_auth_changed of A reaches B with its payload, not A again', async () => {
         const channel = `test:${randomUUID()}:user-events`
         const a = instance(channel)

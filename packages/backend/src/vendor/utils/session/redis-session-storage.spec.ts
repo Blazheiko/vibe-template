@@ -61,7 +61,7 @@ describe('session operations go through withRedis', () => {
 })
 
 describe('updateSessionData', () => {
-    // feat-111: compare-and-set over the record read, never a plain SETEX.
+    // compare-and-set over the record read, never a plain SETEX.
     it('writes the merged session only over the record it read', async () => {
         const current = JSON.stringify(SESSION)
         redis.get.mockResolvedValue(current)
@@ -280,7 +280,7 @@ describe('destroyAllSessions', () => {
     })
 })
 
-// feat-315: a record read back from Redis is checked before it is used. One that does not parse
+// A record read back from Redis is checked before it is used. One that does not parse
 // or has another shape is a gone session (fail-closed), with one warning that never carries the
 // record (it holds the session tokens).
 describe('a stored record of another shape', () => {
@@ -342,7 +342,7 @@ describe('a stored record of another shape', () => {
             'an auth state of another shape',
             JSON.stringify({ ...VALID, data: { ...VALID.data, auth: { v: 1, aal: 5 } } }),
         ],
-        // feat-320: a record belongs to its key (session:<userToken>:<id>); every writer keys it
+        // A record belongs to its key (session:<userToken>:<id>); every writer keys it
         // by its own id and token, so another one under the key is refused as unreadable.
         ['the record of another session', JSON.stringify({ ...VALID, id: 's2' })],
         [
@@ -375,7 +375,7 @@ describe('a stored record of another shape', () => {
         },
     )
 
-    // feat-320: the delete is a compare-and-delete of the very value refused, so a record written
+    // The delete is a compare-and-delete of the very value refused, so a record written
     // between the read and the delete stays; the index is left to the list's dead-member cleanup.
     it('getSession deletes an unreadable record only while it still holds the refused value', async () => {
         const raw = JSON.stringify({ ...VALID, id: 's2' })
@@ -421,7 +421,7 @@ describe('a stored record of another shape', () => {
     })
 
     // A caller that builds a record of another shape has a bug: it is not told "gone".
-    // feat-320: the record is checked before the write, against its key too, so nothing is
+    // The record is checked before the write, against its key too, so nothing is
     // written that the next read would refuse (and delete: a silent sign-out).
     it('an update that would write a record of another shape throws and writes nothing', async () => {
         redis.get.mockResolvedValue(JSON.stringify(VALID))

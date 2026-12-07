@@ -9,10 +9,10 @@ import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.j
 import { testUserActor } from '../../../test-support/audit-actor.js'
 import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
-// feat-100: two registrations with one email (or phone completions / phone links with one
+// Two registrations with one email (or phone completions / phone links with one
 // number) both pass the lookup; the second write hits the unique index. It used to surface as
 // 500 internal_error. Now the loser gets the answer of a taken identifier and nothing after
 // the write runs. The barrier holds both requests after the lookup, before the write, so the
@@ -172,7 +172,7 @@ describe.skipIf(!hasPg)('registration races on PostgreSQL', async () => {
             }
             expect(await usersWithEmail(email)).toHaveLength(1)
             for (const request of requests) expect(request.auth.login).not.toHaveBeenCalled()
-            // feat-157: both leave their session, the loser like the winner. What happens to the
+            // Both leave their session, the loser like the winner. What happens to the
             // caller's session says nothing about the address.
             for (const request of requests) {
                 expect(request.session.destroySession).toHaveBeenCalledTimes(1)
@@ -352,7 +352,7 @@ describe.skipIf(!hasPg)('registration races on PostgreSQL', async () => {
                 .from(users)
                 .where(eq(users.id, accounts[loser]!.id))
             expect(loserRow?.phone).toBeNull()
-            // feat-235 (Р3): the code is confirmed in the transaction of the write, so the
+            // The code is confirmed in the transaction of the write, so the
             // unique index rolls the confirmation back with it: the loser's challenge stays
             // unconfirmed (it used to be used up).
             expect((await challengeRow(challenges[loser]!.id))?.confirmedAt).toBeNull()

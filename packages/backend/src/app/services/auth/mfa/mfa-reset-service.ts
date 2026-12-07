@@ -30,8 +30,8 @@ import { requireProof } from './require-proof.js'
 import { staffPolicy } from './staff-policy.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р12, Р13): an administrator (users.mfa.reset, row 10
-// of Р3) or the CLI removes every second factor and recovery code of another account. The account
+// An administrator (users.mfa.reset)
+// or the CLI removes every second factor and recovery code of another account. The account
 // keeps its password and its social sign-ins; the reset is refused, without exception, when it
 // would leave no way to sign in (a passkey-only account sets a password through "forgot password"
 // first). The session token rotates in the same transaction: every session and socket ends.
@@ -65,7 +65,7 @@ export const mfaResetService = {
         let actor = input.actor
 
         if (actor.kind === 'user') {
-            // Р13: not one's own factors: a recovery code or the CLI is the way for that.
+            // Not one's own factors: a recovery code or the CLI is the way for that.
             if (actor.userId === targetUserId) {
                 return Result.err(forbidden('Reset your own factors with a recovery code'))
             }
@@ -117,7 +117,7 @@ export const mfaResetService = {
                     auditActor = withRole(withProof(actor, proof.value), actorRow.role)
                 }
 
-                // Р12: the state after the reset (no passkeys) must still sign in. No exception for
+                // The state after the reset (no passkeys) must still sign in. No exception for
                 // an administrator or the CLI.
                 const before = await loadMfaAccount(locked, tx)
                 const capability = await signInCapability(locked, tx, {

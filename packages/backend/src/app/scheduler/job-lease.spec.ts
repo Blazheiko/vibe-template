@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-222 (scheduler plan Р13): the lease parameters of a job, and a job that runs into its
+// The lease parameters of a job, and a job that runs into its
 // timeout ends with a timeout, not with a lost lease. Redis is mocked; the real-Redis behaviour
 // of withJobLease is in job-lease.redis.test.ts.
 

@@ -11,7 +11,7 @@ import KnowledgeBaseArticleForm from '@/components/admin/KnowledgeBaseArticleFor
 import { useKnowledgeBaseInit } from '@/composables/useKnowledgeBaseInit'
 import { useUserStore } from '@/stores/user'
 
-// feat-240 (Р10): kb.read sees the list; kb.write edits articles; kb.manage runs the bulk
+// Kb.read sees the list; kb.write edits articles; kb.manage runs the bulk
 // provider calls (reindex all, init). The backend refuses the rest anyway.
 const userStore = useUserStore()
 const { t } = useI18n()
@@ -26,7 +26,7 @@ const error = ref<string | null>(null)
 // What the last delete, reindex or screenshot action could not do.
 const actionError = ref<string | null>(null)
 
-// feat-287: the form is KnowledgeBaseArticleForm; `undefined` while it is closed, `null` for a
+// The form is KnowledgeBaseArticleForm; `undefined` while it is closed, `null` for a
 // new article, the article for an edit.
 const editing = ref<KnowledgeBaseArticle | null | undefined>(undefined)
 
@@ -34,10 +34,10 @@ const editing = ref<KnowledgeBaseArticle | null | undefined>(undefined)
 const isReindexingAll = ref(false)
 const reindexResult = ref<string | null>(null)
 
-// feat-287: the initialisation and its progress are useKnowledgeBaseInit's.
+// The initialisation and its progress are useKnowledgeBaseInit's.
 const { initStatus, initError, isInitStarting, isInitRunning, showInitProgress, startInit } =
     useKnowledgeBaseInit(loadArticles)
-// feat-301: the state of the initialisation as a badge.
+// The state of the initialisation as a badge.
 const INIT_STATE_TONES = {
     idle: 'neutral',
     running: 'accent',
@@ -80,7 +80,7 @@ async function onSaved(warning: string | null): Promise<void> {
     await loadArticles()
 }
 
-// feat-283: the app's own confirmation instead of window.confirm(); the dialog waits (busy)
+// The app's own confirmation instead of window.confirm(); the dialog waits (busy)
 // while the article is deleted.
 const pendingDelete = ref<KnowledgeBaseArticle | null>(null)
 const isDeleting = ref(false)
@@ -272,7 +272,7 @@ onMounted(() => {
                                 >
                                     Delete
                                 </UiButton>
-                                <!-- feat-235: the change history of this article in the audit log. -->
+                                <!-- The change history of this article in the audit log. -->
                                 <router-link
                                     v-if="canReadAudit"
                                     class="kb-link-action"
@@ -316,7 +316,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* feat-301 (story 62): the page column, the table card and the cells are in assets/admin.css. */
+/* The page column, the table card and the cells are in assets/admin.css. */
 .kb-reindex-result {
     margin: 0 0 var(--space-3);
     color: var(--text-primary);

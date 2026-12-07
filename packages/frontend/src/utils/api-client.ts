@@ -30,7 +30,7 @@ type ParamsPart<C> = [PathParamNames<PathOf<C>>] extends [never]
 type RequiredKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T]
 
 /**
- * The query is required when one of its keys is (feat-186): a query whose keys are all optional
+ * The query is required when one of its keys is: a query whose keys are all optional
  * or have a default on the server may be left out.
  */
 type QueryPart<C> = [QueryOf<C>] extends [undefined]

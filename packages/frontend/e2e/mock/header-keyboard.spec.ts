@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { expect, test, type Api } from './support.js'
 
-// feat-279: the header and its menu by keyboard and by accessible name, on a phone, against
+// The header and its menu by keyboard and by accessible name, on a phone, against
 // faked answers.
 
 const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
@@ -95,7 +95,7 @@ test.describe('header by keyboard', () => {
             await page.getByRole('button', { name: 'Відкрити меню' }).click()
             await expect(page.getByRole('button', { name: 'Навігація' })).toBeVisible()
             await expect(page.getByRole('button', { name: 'Вийти' })).toBeVisible()
-            // feat-295 (Р10): the connection status shows only a problem after the first open.
+            // The connection status shows only a problem after the first open.
             await expect(page.getByTestId('connection-status')).toHaveCount(0)
         })
     })

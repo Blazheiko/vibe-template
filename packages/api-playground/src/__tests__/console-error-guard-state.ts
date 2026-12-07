@@ -1,6 +1,6 @@
 import { format } from 'node:util'
 
-// feat-344: the state of the console.error guard, apart from the Vitest hooks that drive it
+// The state of the console.error guard, apart from the Vitest hooks that drive it
 // (console-error-guard.ts), so its rules have a test of their own.
 //
 // A call inside a test (between startTest and endTest) belongs to that test. A call outside any
@@ -8,7 +8,7 @@ import { format } from 'node:util'
 // endFile: the first test must not swallow a call of beforeAll, and a call of afterAll comes after
 // the last test has been checked.
 //
-// feat-347: a copy of this file lives in packages/frontend and packages/api-playground
+// A copy of this file lives in packages/frontend and packages/api-playground
 // (src/__tests__/); packages/frontend/src/__tests__/console-error-guard-copies.spec.ts keeps them
 // identical: change both.
 

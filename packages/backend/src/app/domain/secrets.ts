@@ -1,8 +1,8 @@
-// Secrets typed by state (feat-265, ADR 0007, plan Р5): a raw secret and what is stored for it are
+// Secrets typed by state (ADR 0007): a raw secret and what is stored for it are
 // different types, so a raw token cannot be looked up as a hash, a hash cannot be hashed again, and
 // a recovery code is hashed only in its normalized form. Every value of these types is made here.
 //
-// No # imports in app/domain (plan Р3, Р10): database/schema.ts imports newSessionToken from this
+// No # imports in app/domain: database/schema.ts imports newSessionToken from this
 // module with a relative path, and drizzle-kit loads the schema without the aliases. A hash that
 // needs a server key (OTP, recovery codes, the MFA browser binding) takes the key as an argument;
 // the service reads it from the config and passes it.
@@ -38,7 +38,7 @@ export type MfaBinding = Brand<string, 'MfaBinding'>
  */
 export type SessionToken = Brand<string, 'SessionToken'>
 /**
- * The id of one stored session (feat-272, T30): its Redis key part and the sid of its cookie. Not
+ * The id of one stored session: its Redis key part and the sid of its cookie. Not
  * a secret, but text the session layer wrote, kept apart from the token it is stored under.
  */
 export type SessionId = Brand<string, 'SessionId'>
@@ -73,7 +73,7 @@ const OTP_HASH_PATTERN = /^[0-9a-f]{64}$/
 
 /** Whether `code` is the one `expected` was made from; constant time. */
 export function otpCodeMatches(key: string, code: OtpCode, expected: OtpHash): boolean {
-    // feat-273: the stored hash must be exactly the 64 hex characters of an HMAC-SHA256. Decoding
+    // The stored hash must be exactly the 64 hex characters of an HMAC-SHA256. Decoding
     // drops what is not hex, so a hash with junk or one extra digit after it would decode to the
     // right bytes and match; a non-hex value of the right length would decode shorter and make
     // timingSafeEqual throw. Neither is a match.
@@ -94,7 +94,7 @@ export const PENDING_OTP_HASH = '__pending_sms_verification_code__' as OtpHash
 export const unguessableOtpHash = (key: string): OtpHash =>
     hmac(key, randomBytes(32).toString('hex')) as OtpHash
 
-// Recovery codes (feat-245): 16 characters of the Crockford base32 alphabet.
+// Recovery codes: 16 characters of the Crockford base32 alphabet.
 
 const RECOVERY_CODE_LENGTH = 16
 // Crockford base32: no I, L, O, U.
@@ -129,7 +129,7 @@ export function normalizeRecoveryCode(input: RawRecoveryCode): NormalizedRecover
 export const hashRecoveryCode = (key: string, code: NormalizedRecoveryCode): RecoveryCodeHash =>
     hmac(key, `mfa-recovery:${code}`) as RecoveryCodeHash
 
-// The MFA browser binding (feat-257)
+// The MFA browser binding
 
 /** A new value of the binding cookie, one per ticket. */
 export const newMfaBindValue = (): MfaBindValue =>
@@ -156,7 +156,7 @@ export const sessionIdOf = (text: string): SessionId => text as SessionId
 export const presentedSessionTokenOf = (text: string | undefined): SessionToken | undefined =>
     text === undefined ? undefined : sessionTokenOf(text)
 
-// Ids of an MFA sign-in (feat-245, feat-256): random text kept in Redis, never row ids. Each is a
+// Ids of an MFA sign-in: random text kept in Redis, never row ids. Each is a
 // brand of its own, so the ticket id, the id of a reservation, of a completion and of the
 // browser's attempt do not mix up in the ticket calls that take several of them.
 

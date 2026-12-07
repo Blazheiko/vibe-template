@@ -56,7 +56,7 @@ import {
 } from './webauthn-ceremony.js'
 import { type UserId, type PasskeyId, toEntityId } from '#app/domain/ids.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р3 rows 1–3, Р6, Р12): the passkeys of the signed-in
+// The passkeys of the signed-in
 // user. A registration is two requests: the options put a challenge and an enrollment id into the
 // data of this session; the answer is checked and stored, idempotently by the enrollment id (a
 // repeat after the commit returns the same key and only finishes the session write).
@@ -66,7 +66,7 @@ export const PASSKEY_REGISTRATION_KEYS = {
     challenge: 'passkeyRegChallenge',
     enrollment: 'passkeyRegEnrollment',
     expiresAt: 'passkeyRegExpiresAt',
-    /** Р14: the proof `requireProof` accepted for the options, recorded by the registration. */
+    /** The proof `requireProof` accepted for the options, recorded by the registration. */
     proof: 'passkeyRegProof',
 } as const
 const REGISTRATION_KEYS = Object.values(PASSKEY_REGISTRATION_KEYS)
@@ -163,7 +163,7 @@ export const passkeyService = {
             ...proofTime(request),
         })
         if (Result.isError(proof)) return Result.err(proof.error)
-        // Р12: an account with MFA always has a channel through which a password is set again.
+        // An account with MFA always has a channel through which a password is set again.
         if (!mfaEnabledOf(account) && !account.hasRecoveryContact) {
             return Result.err(contactRequired())
         }
@@ -197,7 +197,7 @@ export const passkeyService = {
     },
 
     /**
-     * Р6: stores the key the authenticator made for the pending options. Idempotent by the
+     * Stores the key the authenticator made for the pending options. Idempotent by the
      * enrollment id: the same answer after a commit (a lost reply, a failed session write)
      * finishes it without a second key; another key for a finished enrollment is refused.
      */
@@ -228,7 +228,7 @@ export const passkeyService = {
             return Result.ok({ passkey: passkeyView(committed), recoveryCodes: null })
         }
 
-        // Р14: the audit records the proof the options accepted; options stored without it are
+        // The audit records the proof the options accepted; options stored without it are
         // not guessed at (the marks and the factors may have changed since), they start again.
         if (
             current === null ||
@@ -282,7 +282,7 @@ export const passkeyService = {
                       )
             }
             const account = await loadMfaAccount(locked, tx)
-            // feat-256 (item 3): the proof the options kept, against the factors as they are now
+            // The proof the options kept, against the factors as they are now
             // (another session may have turned MFA on since).
             const refusal = keptProofRefusal({
                 action: 'mfa.add_factor',
@@ -317,7 +317,7 @@ export const passkeyService = {
             await retirePendingContactLinks(userId, tx)
             const codes =
                 account.recoveryCodesRemaining === 0 ? await recoveryCodes.issue(userId, tx) : null
-            // Р14: the proof the options accepted (the step-up of the first step), as it was then.
+            // The proof the options accepted (the step-up of the first step), as it was then.
             const proven = withProof(actor, optionsProof)
             const stamp = await auditService.stamp(tx)
             const events = await auditService.record(tx, stamp, withRole(proven, locked.role), [
@@ -371,7 +371,7 @@ export const passkeyService = {
         return Result.ok(passkeyView(row))
     },
 
-    /** Row 3: removes a passkey; the last factor takes the recovery codes with it (Р12). */
+    /** Row 3: removes a passkey; the last factor takes the recovery codes with it. */
     async remove(
         request: PasskeyRequest,
         id: PasskeyId,
@@ -406,7 +406,7 @@ export const passkeyService = {
             if (!keys.some((key) => key.id === id)) {
                 return Result.err(notFound('Passkey', 'Passkey not found'))
             }
-            // Р12: a passkey signs in on its own; the last way in stays.
+            // A passkey signs in on its own; the last way in stays.
             const capability = await signInCapability(locked, tx, { removePasskey: true })
             if (!capability.canSignIn) {
                 return Result.err(
@@ -416,7 +416,7 @@ export const passkeyService = {
                     ),
                 )
             }
-            // feat-248 (Р12): a staff account keeps the factor its role needs.
+            // A staff account keeps the factor its role needs.
             const staffLoss = staffFactorLossError(locked.role, capability)
             if (staffLoss !== null) return Result.err(staffLoss)
             const current = await loadMfaAccount(locked, tx)

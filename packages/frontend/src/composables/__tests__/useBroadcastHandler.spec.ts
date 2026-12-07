@@ -97,7 +97,7 @@ function typeChecks(guard: (value: unknown) => boolean): void {
     console.log(incomplete)
 }
 
-// noUnusedLocals (feat-316): the checks above are referenced, so they stay compiled.
+// noUnusedLocals: the checks above are referenced, so they stay compiled.
 describe('the compile-time checks above', () => {
     it('are compiled with the spec (the function is never called)', () => {
         expect(typeChecks).toBeTypeOf('function')

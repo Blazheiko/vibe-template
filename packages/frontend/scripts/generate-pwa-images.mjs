@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// feat-294: renders the PNG icons and splash screens of the PWA from their SVG sources in
+// Renders the PNG icons and splash screens of the PWA from their SVG sources in
 // public/. The SVGs hold the colours of the default palette (checked by role against styles.css
 // in src/__tests__/palette-consistency.spec.ts); after changing them, run this script
 // (`make pwa-images` or `pnpm --filter frontend generate:pwa-images`) and commit the PNGs;
@@ -76,7 +76,7 @@ const paeth = (a, b, c) => {
 /**
  * Lossless 8-bit PNG of RGBA pixels, smaller than resvg's own: RGB when every pixel is opaque,
  * the PNG filter chosen per row (least sum of absolute differences), zlib level 9. On the
- * gradient splash screens this is ~2.7x smaller (feat-305: 1.4 MB -> 0.52 MB for all images).
+ * gradient splash screens this is ~2.7x smaller (1.4 MB -> 0.52 MB for all images).
  */
 export function encodePng(rgba, width, height) {
     let opaque = true

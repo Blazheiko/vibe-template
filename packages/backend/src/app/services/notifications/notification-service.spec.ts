@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { uid } from '../../../test-support/ids.js'
 import type { NotificationId } from '#app/domain/ids.js'
 
-// feat-236 (Р5): the steps of a notification in order — checks, row, signal, push — and what a
+// The steps of a notification in order — checks, row, signal, push — and what a
 // failure of each one leaves. `notify` never throws; `deliver` is the same work, awaited.
 const insert = vi.hoisted(() => vi.fn())
 const publishToUser = vi.hoisted(() => vi.fn())

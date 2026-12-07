@@ -234,7 +234,7 @@ describe('avatarService', () => {
             })
         }
     })
-    // feat-096: the avatar changes only while the session that asked is still current.
+    // The avatar changes only while the session that asked is still current.
     describe('session guard (feat-096)', () => {
         const owner = {
             id: 7n,
@@ -388,7 +388,7 @@ describe('avatarService', () => {
             },
         )
 
-        // feat-116: the object deleted is the one the row held when the key was swapped, not the
+        // The object deleted is the one the row held when the key was swapped, not the
         // one read before the upload: a concurrent change in between has set another one.
         it('uploadAvatar deletes the key the swap replaced, not the one read before', async () => {
             userRepositoryMock.findById.mockResolvedValue(owner)
@@ -406,7 +406,7 @@ describe('avatarService', () => {
             expect(deleteFromS3Mock).toHaveBeenCalledWith('avatars/7/concurrent.webp')
         })
 
-        // feat-130: PostgreSQL answered with an error (a SQLSTATE): the swap rolled back.
+        // PostgreSQL answered with an error (a SQLSTATE): the swap rolled back.
         it('uploadAvatar takes back the new object when the database rejects the swap', async () => {
             userRepositoryMock.findById.mockResolvedValue(owner)
             uploadToS3Mock.mockResolvedValue(undefined)
@@ -428,7 +428,7 @@ describe('avatarService', () => {
             expect(deleteFromS3Mock).toHaveBeenCalledWith(newKey)
         })
 
-        // feat-130: no answer (a timeout, a dropped connection): the COMMIT may have gone through.
+        // No answer (a timeout, a dropped connection): the COMMIT may have gone through.
         it('uploadAvatar keeps the new object when the swap failed without an answer', async () => {
             userRepositoryMock.findById.mockResolvedValue(owner)
             uploadToS3Mock.mockResolvedValue(undefined)

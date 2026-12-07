@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, openLogin, openRegister, test } from './support.js'
 
-// feat-305 (Р15): the auth modal takes its text colours from the contrast tokens. The primary
+// The auth modal takes its text colours from the contrast tokens. The primary
 // button has --on-accent (white in light mode, dark in dark mode), the outline button and the
 // links have --accent-text, also on hover. The ratios themselves are src/__tests__/contrast.spec.ts.
 
@@ -32,13 +32,13 @@ for (const mode of ['light', 'dark'] as const) {
             const onAccent = await htmlToken(page, '--on-accent')
             const accentText = await htmlToken(page, '--accent-text')
             expect(onAccent).toBe(mode === 'dark' ? '#0d1620' : '#ffffff')
-            // feat-306: which colour --accent-text is (dark: --accent-hover; light ocean: a darker
+            // Which colour --accent-text is (dark: --accent-hover; light ocean: a darker
             // one of its own) is src/__tests__/contrast.spec.ts.
 
             const primary = modal.getByRole('button', { name: 'Create Account', exact: true })
             await expect(primary).toHaveCSS('color', rgb(onAccent))
 
-            // feat-352: the outlined button of the register modal is "Send a new code" on the
+            // The outlined button of the register modal is "Send a new code" on the
             // code step (the email/phone choice is gone); the resend time has passed here.
             await api.answer('auth/register/phone/start', 200, {
                 status: 'success',

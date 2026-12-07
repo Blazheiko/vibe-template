@@ -21,7 +21,7 @@ export type UserUpdate = Partial<
 
 export interface AdminUserListFilters {
     userId?: UserId
-    /** feat-241: only the users with this role. */
+    /** Only the users with this role. */
     role?: Role
     dateFrom?: Date
     dateTo?: Date
@@ -72,7 +72,7 @@ export interface IUserRepository {
     /**
      * The user's row locked FOR UPDATE until `tx` ends, or undefined when the user does not
      * exist. Every flow that changes credentials or consumes a one-time token locks the user
-     * first, so they run one at a time per user (feat-096).
+     * first, so they run one at a time per user.
      */
     lockById(id: UserId, tx: DbExecutor): Promise<UserRow | undefined>
     /**
@@ -83,7 +83,7 @@ export interface IUserRepository {
      */
     lockManyById(ids: readonly UserId[], tx: DbExecutor): Promise<Map<UserId, UserRow>>
     /**
-     * feat-240 (Р6): serializes every role change on one transaction-scoped advisory lock, taken
+     * Serializes every role change on one transaction-scoped advisory lock, taken
      * first in the transaction; released at commit or rollback.
      */
     lockRoleChanges(tx: DbTransaction): Promise<void>
@@ -92,7 +92,7 @@ export interface IUserRepository {
     /**
      * Updates the user only while users.session_token is still `expectedSessionToken`, the
      * token the request presented (`Auth.getPresentedUserToken`). Undefined when the user is
-     * gone or the token was rotated after the request was let in (feat-096).
+     * gone or the token was rotated after the request was let in.
      */
     updateIfSessionToken(
         id: UserId,
@@ -101,7 +101,7 @@ export interface IUserRepository {
         executor?: DbExecutor,
     ): Promise<UserRow | undefined>
     /**
-     * feat-232: the profile name, written only while users.session_token is still the one the
+     * The profile name, written only while users.session_token is still the one the
      * request presented. Undefined when the user is gone or the session was revoked meanwhile.
      */
     updateNameIfSessionToken(
@@ -111,7 +111,7 @@ export interface IUserRepository {
         tx: DbExecutor,
     ): Promise<{ name: string } | undefined>
     /**
-     * feat-232: the name of the user, read FOR SHARE in `tx` while users.session_token is still
+     * The name of the user, read FOR SHARE in `tx` while users.session_token is still
      * the presented one: a revocation (it rotates the token) waits for `tx` to end, so a
      * profile change let in before it commits before it, never after.
      */
@@ -123,7 +123,7 @@ export interface IUserRepository {
     /**
      * Sets the avatar key (or null) while users.session_token is still `expectedSessionToken`,
      * and returns the key it replaced, read from the row locked in the same transaction
-     * (feat-116): of two concurrent changes each gets the key the other set, so every object
+     * Of two concurrent changes each gets the key the other set, so every object
      * replaced is deleted exactly once. Undefined when the user is gone or the token was rotated.
      */
     replaceAvatarIfSessionToken(
@@ -137,7 +137,7 @@ export interface IUserRepository {
      * passed, and the statement is cancelled on the server.
      */
     findRolesByIds(ids: UserId[]): Promise<Map<string, UserRow['role']>>
-    /** The names of these users by id (feat-235: the audit log); a deleted user is absent. */
+    /** The names of these users by id (for the audit log); a deleted user is absent. */
     findNamesByIds(ids: readonly UserId[]): Promise<Map<string, string>>
     /** The current sessionToken, or undefined when the user does not exist (ADR 0002). */
     findSessionToken(id: UserId): Promise<SessionToken | undefined>
@@ -247,7 +247,7 @@ export const userRepository: IUserRepository = {
             })
             .from(users)
             .where(whereClause)
-            // By id, newest first: the order the cursor pages through (feat-155). The id grows
+            // By id, newest first: the order the cursor pages through. The id grows
             // with registration, and unlike created_at it never ties.
             .orderBy(desc(users.id))
             .limit(limit)
@@ -404,7 +404,7 @@ export const userRepository: IUserRepository = {
     },
 
     // On the session-check pool, which cancels a stuck query: the WS admin re-check runs
-    // one pass at a time, so a query that hangs would stop every later pass (feat-062).
+    // one pass at a time, so a query that hangs would stop every later pass.
     async findRolesByIds(ids) {
         if (ids.length === 0) return new Map()
         const rows = await sessionCheckDb
@@ -434,7 +434,7 @@ export const userRepository: IUserRepository = {
     },
 
     // On the session-check pool: the WS session re-check runs one pass at a time, so a query
-    // that hangs would stop every later pass (feat-195).
+    // that hangs would stop every later pass.
     async findSessionTokensByIds(ids) {
         if (ids.length === 0) return new Map()
         const rows = await sessionCheckDb

@@ -12,7 +12,7 @@ const {
     LOCK_WAIT_ATTEMPTS,
 } = await import('./session-deletion-lock.js')
 
-// docs/plan/passkeys-mfa-plan.md (Р13): a session record is deleted without the user row lock only
+// docs/plan/passkeys-mfa-plan.md: a session record is deleted without the user row lock only
 // when PostgreSQL cannot be reached; a wait that was cut or a connection that broke is asked
 // again, then the record stays.
 

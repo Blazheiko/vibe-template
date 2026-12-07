@@ -49,7 +49,7 @@ beforeEach(() => {
     log.info.mockReset()
 })
 
-// ─── worst case (Р5) ────────────────────────────────────────────────────────────────────────
+// ─── worst case ────────────────────────────────────────────────────────────────────────
 // The longest values the schemas and columns allow, in the three kinds of character that cost
 // the most once serialized: a control character (6 bytes, \u0001), a quote (2 bytes, \") and a
 // character outside the BMP (4 bytes for 2 UTF-16 units).

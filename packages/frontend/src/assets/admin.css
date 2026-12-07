@@ -1,7 +1,7 @@
 /* What the admin lists share and do not scope: the page column, the table card and its cells.
    Under `.admin-content` (the layout's main area) so nothing outside the admin panel is touched.
 
-   feat-301 (story 62): one density for every admin table, and the column headers stay on screen.
+   One density for every admin table, and the column headers stay on screen.
    The page (`.admin-page`) fills `.admin-content`; its table card (`.table-wrap`) takes the
    height left under the page header and filters and scrolls the rows itself, so the `thead` can
    stick to its top. A short window still scrolls `.admin-content`, with the card at its minimum. */
@@ -106,7 +106,7 @@
     padding: var(--space-4);
 }
 
-/* feat-350 (Р7): in print the card is as tall as its rows and does not scroll, so the whole table
+/* In print the card is as tall as its rows and does not scroll, so the whole table
    is printed. The sticky column headers then have no scrolling box of their own and stay at the
    top of the table. */
 @media print {

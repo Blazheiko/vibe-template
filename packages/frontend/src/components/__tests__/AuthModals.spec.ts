@@ -41,7 +41,7 @@ vi.mock('@/utils/api', () => ({
         getAuthMethods: getAuthMethodsMock,
         sessionCheck: sessionCheckMock,
         login: loginMock,
-        // feat-245: the sign-in page asks for a second step a reload took out of memory.
+        // The sign-in page asks for a second step a reload took out of memory.
         mfaState: vi.fn().mockResolvedValue({ data: { status: 'none' }, error: null }),
         forgotPassword: forgotPasswordMock,
         startPhonePasswordReset: startPhonePasswordResetMock,
@@ -105,7 +105,7 @@ beforeEach(() => {
 })
 
 describe('AuthModals', () => {
-    // feat-350 (Р6): the overlays are teleported to <body>, so the shown one is looked up there.
+    // The overlays are teleported to <body>, so the shown one is looked up there.
     const visibleModal = () => new DOMWrapper(document.body).get('.modal-overlay.show')
 
     it('keeps the legacy email registration screen when phone auth is disabled', async () => {
@@ -283,7 +283,7 @@ describe('AuthModals', () => {
 
         const modal = visibleModal()
 
-        // feat-352: one form: the number, name, password and consent first, then the code.
+        // One form: the number, name, password and consent first, then the code.
         await modal.get('#register-identifier').setValue('+15551234567')
         await modal.get('#register-name').setValue('Jane')
         await modal.get('#register-password').setValue('secret123')
@@ -363,7 +363,7 @@ describe('AuthModals', () => {
     })
 })
 
-// feat-351 (Р1): a register modal opened before GET /auth/methods answers (a direct /register).
+// A register modal opened before GET /auth/methods answers (a direct /register).
 describe('AuthModals while the phone capabilities load', () => {
     const visibleModal = () => new DOMWrapper(document.body).get('.modal-overlay.show')
     const deferred = () => {

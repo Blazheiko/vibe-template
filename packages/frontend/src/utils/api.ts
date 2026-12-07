@@ -111,21 +111,21 @@ export const authApi = {
         callApi(oauthContracts.providers),
 
     /**
-     * feat-352 (Р2): GET /main/init to learn whose session this is after a registration whose
+     * GET /main/init to learn whose session this is after a registration whose
      * answer was lost. `public`: a 401 is the answer (an anonymous session), not a lost session
      * for the app to recover.
      */
     sessionCheck: (): Promise<ApiResponse<InitResponse>> =>
         callApi(mainContracts.init, undefined, { csrfRecovery: 'public' }),
 
-    /** feat-351 (Р1): the phone capabilities of the backend; no session needed. */
+    /** The phone capabilities of the backend; no session needed. */
     getAuthMethods: (options?: {
         signal?: AbortSignal
     }): Promise<ApiResponse<AuthMethodsResponse>> =>
         callApi(authContracts.methods, undefined, options),
 
     /**
-     * feat-097: the mailed link that confirms an OAuth link. It works only in the browser
+     * The mailed link that confirms an OAuth link. It works only in the browser
      * session that started the sign-in, which is usually still anonymous: `public` recovery.
      */
     confirmOAuthLink: (
@@ -133,7 +133,7 @@ export const authApi = {
     ): Promise<ApiResponse<OAuthLinkConfirmResponse>> =>
         callApi(oauthContracts.confirmLink, { body }, { csrfRecovery: 'public' }),
 
-    /** feat-097: send again the link that confirms the address of an account without one. */
+    /** Send again the link that confirms the address of an account without one. */
     resendOAuthEmailLink: (): Promise<ApiResponse<EmailLinkResendResponse>> =>
         callApi(oauthContracts.resendEmailLink, { body: {} }),
 
@@ -158,7 +158,7 @@ export const authApi = {
     ): Promise<ApiResponse<RegisterPhoneCompleteResponse>> =>
         callApi(authContracts.registerPhoneComplete, { body }, { csrfRecovery: 'public' }),
 
-    /** `pushEndpoint` (feat-254): this browser's push subscription, deleted with the session. */
+    /** `pushEndpoint`: this browser's push subscription, deleted with the session. */
     logout: (pushEndpoint: string | null = null): Promise<ApiResponse<LogoutResponse>> =>
         callApi(
             authContracts.logout,
@@ -170,7 +170,7 @@ export const authApi = {
         callApi(authContracts.logoutAll, { body: {} }, { sessionAfter: 'anonymous' }),
 
     changePassword: (body: ChangePasswordInput): Promise<ApiResponse<ChangePasswordResponse>> =>
-        // feat-233: it renews this session; a 401 of a request sent from the old one is stale.
+        // It renews this session; a 401 of a request sent from the old one is stale.
         callApi(authContracts.changePassword, { body }, { renewsSession: true }),
 
     forgotPassword: (body: ForgotPasswordInput): Promise<ApiResponse<ForgotPasswordResponse>> =>
@@ -206,48 +206,48 @@ export const authApi = {
     startEmailLink: (body: LinkEmailStartInput): Promise<ApiResponse<LinkEmailStartResponse>> =>
         callApi(authContracts.linkEmailStart, { body }),
 
-    // feat-199: the OAuth identities linked to the account.
+    // The OAuth identities linked to the account.
     signInMethods: (): Promise<ApiResponse<GetSignInMethodsResponse>> =>
         callApi(authContracts.signInMethods, {}),
 
     unlinkSignInMethod: (body: { id: string }): Promise<ApiResponse<UnlinkSignInMethodResponse>> =>
         callApi(authContracts.unlinkSignInMethod, { body }),
 
-    // feat-245 (docs/plan/passkeys-mfa-plan.md, Р4): the second sign-in step. The ticket travels
+    // The second sign-in step. The ticket travels
     // in an HttpOnly cookie; the session is still anonymous, so `public` recovery.
     mfaVerify: (body: MfaVerifyInput): Promise<ApiResponse<LoginResponse>> =>
         callApi(authContracts.mfaVerify, { body }, { csrfRecovery: 'public' }),
 
-    // feat-245 (Р4): whether this browser holds a second step a reload took out of memory.
+    // Whether this browser holds a second step a reload took out of memory.
     mfaState: (): Promise<ApiResponse<MfaStateResponse>> =>
         callApi(authContracts.mfaState, { body: {} }, { csrfRecovery: 'public' }),
 
-    // feat-246 (Р6): a passkey as the second step (its challenge is bound to the ticket cookie).
+    // A passkey as the second step (its challenge is bound to the ticket cookie).
     mfaWebauthnOptions: (): Promise<ApiResponse<PasskeyChallengeResponse>> =>
         callApi(authContracts.mfaWebauthnOptions, { body: {} }, { csrfRecovery: 'public' }),
 
-    // feat-246 (Р6): a sign-in with a passkey alone.
+    // A sign-in with a passkey alone.
     passkeyOptions: (): Promise<ApiResponse<PasskeyLoginOptionsResponse>> =>
         callApi(authContracts.passkeyOptions, { body: {} }, { csrfRecovery: 'public' }),
     passkeyVerify: (body: PasskeyLoginInput): Promise<ApiResponse<LoginResponse>> =>
         callApi(authContracts.passkeyVerify, { body }, { csrfRecovery: 'public' }),
 
-    // feat-246 (Р6): the options of a passkey step-up of this session.
+    // The options of a passkey step-up of this session.
     reauthWebauthnOptions: (): Promise<ApiResponse<PasskeyChallengeResponse>> =>
         callApi(authContracts.reauthWebauthnOptions, { body: {} }),
 
-    // feat-245 (Р3): the proofs this session can give, and a step-up.
+    // The proofs this session can give, and a step-up.
     reauthOptions: (): Promise<ApiResponse<ReauthOptionsResponse>> =>
         callApi(authContracts.reauthOptions, { body: {} }),
     reauth: (body: ReauthInput): Promise<ApiResponse<ReauthResponse>> =>
         callApi(authContracts.reauth, { body }),
 
-    // feat-245 (Р8): ends a recovery session; an ordinary sign-in follows.
+    // Ends a recovery session; an ordinary sign-in follows.
     recoveryFinish: (): Promise<ApiResponse<LogoutResponse>> =>
         callApi(authContracts.recoveryFinish, { body: {} }, { sessionAfter: 'anonymous' }),
 }
 
-// feat-245 (Р7, Р8): the second factors of the signed-in account.
+// The second factors of the signed-in account.
 export const mfaApi = {
     status: (): Promise<ApiResponse<MfaStatusResponse>> => callApi(mfaContracts.status),
     totpSetup: (): Promise<ApiResponse<TotpSetupResponse>> =>
@@ -259,7 +259,7 @@ export const mfaApi = {
         callApi(mfaContracts.regenerateRecoveryCodes, { body: {} }),
 }
 
-// feat-246 (Р6): the passkeys of the signed-in account.
+// The passkeys of the signed-in account.
 export const passkeyApi = {
     list: (): Promise<ApiResponse<PasskeyListResponse>> => callApi(passkeyContracts.list),
     registerOptions: (): Promise<ApiResponse<PasskeyOptionsResponse>> =>
@@ -272,13 +272,13 @@ export const passkeyApi = {
         callApi(passkeyContracts.remove, { params: { id } }),
 }
 
-// feat-232: the profile of the signed-in user. Absent field unchanged, `null` resets.
+// The profile of the signed-in user. Absent field unchanged, `null` resets.
 export const accountApi = {
     getProfile: () => callApi(accountContracts.getProfile),
-    // feat-240 (Р8): the current role, read again on reconnect and when the tab is shown.
+    // The current role, read again on reconnect and when the tab is shown.
     getAccess: () => callApi(accountContracts.getAccess),
     updateProfile: (body: UpdateProfileInput) => callApi(accountContracts.updateProfile, { body }),
-    // feat-233: the active sessions of the account.
+    // The active sessions of the account.
     listSessions: (cursor?: string) =>
         callApi(accountContracts.listSessions, cursor === undefined ? {} : { query: { cursor } }),
     revokeSession: (id: string) => callApi(accountContracts.revokeSession, { params: { id } }),
@@ -286,7 +286,7 @@ export const accountApi = {
         callApi(accountContracts.revokeOtherSessions, { body: {} }, { renewsSession: true }),
 }
 
-// feat-236: the notification center (Р4, Р6).
+// The notification center.
 export const notificationsApi = {
     list: (query: { unread?: boolean; before?: string; limit?: number } = {}) =>
         callApi(notificationContracts.list, {
@@ -492,10 +492,10 @@ export const adminUsersApi = {
         callApi(adminContracts.users, {
             query: { ...params, userId: params?.userId?.trim() },
         }),
-    // feat-241: changes the role of a user; the server applies the delegation policy.
+    // Changes the role of a user; the server applies the delegation policy.
     setRole: (id: string, role: Role) =>
         callApi(adminContracts.setUserRole, { params: { id }, body: { role } }),
-    // feat-247: resets the second factors of another account (users.mfa.reset).
+    // Resets the second factors of another account (users.mfa.reset).
     resetMfa: (id: string, reason: string) =>
         callApi(adminContracts.resetUserMfa, { params: { id }, body: { reason } }),
 }
@@ -517,7 +517,7 @@ export const adminOnlineHistoryApi = {
         }),
 }
 
-// feat-235 (Р7, Р10): the audit log, newest first; `cursor` is the `nextCursor` of the page shown.
+// The audit log, newest first; `cursor` is the `nextCursor` of the page shown.
 export const adminAuditEventsApi = {
     list: (query: AdminAuditEventsQueryInput): Promise<ApiResponse<AdminAuditEventsResponse>> =>
         callApi(adminContracts.auditEvents, { query }),

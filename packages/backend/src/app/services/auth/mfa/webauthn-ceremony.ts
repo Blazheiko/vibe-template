@@ -17,16 +17,16 @@ import type { WebAuthnCredentialRow } from '#app/repositories/index.js'
 import logger from '#vendor/utils/logger.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р5, Р6): the one place that checks a WebAuthn answer.
+// The one place that checks a WebAuthn answer.
 // Registration, passwordless sign-in, the second sign-in step and step-up all call
 // verifyWebAuthnCeremony; nothing else calls the library's verify functions (architecture test).
 // Every check is the same for all four: user verification required, an exact origin of the list,
-// the exact RP ID, a challenge of this purpose and binding (Р5), and for a signature the key of
+// the exact RP ID, a challenge of this purpose and binding, and for a signature the key of
 // the expected user with a counter that only grows (0 and 0 is fine).
 
 export type CeremonyPurpose = 'register' | 'login' | 'mfa' | 'reauth'
 
-/** What a challenge was issued for (Р5): `login`, `register:<sessionId>`, `mfa:<ticket hash>`… */
+/** What a challenge was issued for: `login`, `register:<sessionId>`, `mfa:<ticket hash>`… */
 export const ceremonyBinding = (purpose: CeremonyPurpose, subject?: string): string =>
     purpose === 'login' ? 'login' : `${purpose}:${subject ?? ''}`
 
@@ -43,7 +43,7 @@ export type CeremonyFailure =
     | 'invalid'
     /** The key is not the expected user's (or its user handle is another account's). */
     | 'wrong_user'
-    /** A signature counter that did not grow: a cloned key is possible (Р6). */
+    /** A signature counter that did not grow: a cloned key is possible. */
     | 'counter_regressed'
 
 export interface VerifiedRegistration {
@@ -64,7 +64,7 @@ export interface VerifiedAssertion {
 export const toBase64Url = (bytes: Uint8Array): string => Buffer.from(bytes).toString('base64url')
 export const fromBase64Url = (value: string): Buffer => Buffer.from(value, 'base64url')
 
-/** A new WebAuthn user handle: 32 random bytes, never the user id or the email (Р6). */
+/** A new WebAuthn user handle: 32 random bytes, never the user id or the email. */
 export const newUserHandle = (): Buffer => randomBytes(32)
 
 export async function registrationOptions(input: {
@@ -105,7 +105,7 @@ export async function authenticationOptions(
 }
 
 interface CeremonyBase {
-    /** The challenge as it was stored, already consumed by the caller (one-time, Р5). */
+    /** The challenge as it was stored, already consumed by the caller (one-time). */
     stored: StoredChallenge
     /** What this request expects the challenge to be for. */
     expectedBinding: string
@@ -174,7 +174,7 @@ export async function verifyWebAuthnCeremony(input: CeremonyInput): Promise<Cere
     if (!fromBase64Url(response.id).equals(credential.credentialId)) {
         return { ok: false, failure: 'wrong_user' }
     }
-    // A discoverable key names its account: it must be the key owner's handle (Р6).
+    // A discoverable key names its account: it must be the key owner's handle.
     const answeredHandle = response.response.userHandle
     if (answeredHandle !== undefined && answeredHandle !== '') {
         if (
@@ -216,6 +216,6 @@ export async function verifyWebAuthnCeremony(input: CeremonyInput): Promise<Cere
     return { ok: true, assertion: { credentialId: credential.id, newCounter } }
 }
 
-/** Р6: 0 on both sides is fine (no counter, synced passkeys); otherwise it must grow. */
+/** 0 on both sides is fine (no counter, synced passkeys); otherwise it must grow. */
 export const counterAdvances = (stored: bigint, next: bigint): boolean =>
     (stored === 0n && next === 0n) || next > stored

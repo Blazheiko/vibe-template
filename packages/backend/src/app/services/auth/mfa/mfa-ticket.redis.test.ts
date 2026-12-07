@@ -11,7 +11,7 @@ import {
     hasRedis,
 } from '../../../../test-support/redis-test-client.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, tasks M8) on a real Redis: the second-step ticket
+// feat-245 on a real Redis: the second-step ticket
 // counts confirmed failures apart from the attempts in flight, lets one attempt win, refuses an
 // attempt whose reservation lapsed, and goes back to `open` after a known rollback.
 
@@ -55,7 +55,7 @@ const {
     mfaTicketKey,
 } = await import('./mfa-ticket.js')
 
-// feat-265: the store takes branded ids (MfaTicketId, MfaReservationId…); this suite names them
+// The store takes branded ids (MfaTicketId, MfaReservationId…); this suite names them
 // with short literals, so it sees the store with its string parameters widened to string.
 type Widen<T> = T extends string
     ? string
@@ -256,7 +256,7 @@ describe.skipIf(!hasRedis)('MFA ticket store (feat-245 M8)', () => {
         expect(await mfaTicketStore.retire(id, 'c')).toBe('absent')
     })
 
-    // feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 1): a late failure never removes a
+    // A late failure never removes a
     // ticket an attempt captured; a confirmed rollback deletes it at the limit.
     it('a late fifth failure on a captured ticket counts but keeps it; the rollback deletes it', async () => {
         const id = await open()
@@ -298,7 +298,7 @@ describe.skipIf(!hasRedis)('MFA ticket store (feat-245 M8)', () => {
         expect(await mfaTicketStore.deleteIfOpen(other, 'browser-a')).toBe('absent')
     })
 
-    // feat-256 (item 6): a failure counted once per logical attempt.
+    // A failure counted once per logical attempt.
     it('a repeat of a counted attempt counts nothing and is refused before a reservation', async () => {
         const id = await open()
         await mfaTicketStore.reserve(id, 'browser-a', 'r1', NOW, TTL_MS, 'attempt-1')
@@ -386,7 +386,7 @@ describe.skipIf(!hasRedis)('MFA ticket store (feat-245 M8)', () => {
     })
 })
 
-// feat-267 (plan Р7): the TTL in seconds reaches Redis as EX, not as milliseconds.
+// The TTL in seconds reaches Redis as EX, not as milliseconds.
 describe.skipIf(!hasRedis)('MFA ticket TTL', () => {
     it('stores a ticket for the seconds it is given, and ttl() reads them back', async () => {
         const id = newTicketId()
@@ -401,7 +401,7 @@ describe.skipIf(!hasRedis)('MFA ticket TTL', () => {
     })
 })
 
-// feat-271 (Р13): the user ids of a stored ticket are row ids, checked on load.
+// The user ids of a stored ticket are row ids, checked on load.
 describe.skipIf(!hasRedis)('MFA ticket store: user ids on load', () => {
     it.each([['abc'], ['0'], ['007'], [7]])(
         'reads a ticket whose userId is %j as gone',
@@ -418,7 +418,7 @@ describe.skipIf(!hasRedis)('MFA ticket store: user ids on load', () => {
         expect(await mfaTicketStore.read(id)).toBeNull()
     })
 
-    // feat-315: the whole shape is checked on load, the ids being one part of it.
+    // The whole shape is checked on load, the ids being one part of it.
     it.each([
         ['a plan without its device', { ...ticket(), plan: { ...plan, device: undefined } }],
         ['an auth state of another shape', { ...ticket(), plan: { ...plan, auth: { v: 1 } } }],
@@ -441,7 +441,7 @@ describe.skipIf(!hasRedis)('MFA ticket store: user ids on load', () => {
     })
 })
 
-// feat-320: the Lua scripts check the fields they use before they count or write, so a ticket of
+// The Lua scripts check the fields they use before they count or write, so a ticket of
 // another shape is `invalid` (reserve) or `gone` (settle), never a script error, and stays as it
 // was: a reservation is never added to it.
 describe.skipIf(!hasRedis)('MFA ticket store: a ticket the scripts cannot use (feat-320)', () => {

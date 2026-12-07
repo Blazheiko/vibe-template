@@ -4,9 +4,8 @@ import { sentryService } from '#app/services/observability/sentry-service.js'
 import type { ResponseValidationMode } from '#config/response-validation.js'
 import logger from '#vendor/utils/logger.js'
 
-// Runtime check of a handler result against the route ResponseSchema
-// (docs/plan/archive/strip-response-fields-plan.md §4.3). It checks the object the handler
-// returned, before JSON serialization:
+// Runtime check of a handler result against the route ResponseSchema. It checks the object the
+// handler returned, before JSON serialization:
 //  1. `reject` passes and inspectPayload finds nothing → the original object, no copy;
 //  2. any error other than an undeclared key, a non-plain object or a non-finite number
 //     → 500 in both modes;
@@ -75,7 +74,7 @@ const PROTOTYPE_KEYS: ReadonlySet<string> = new Set([
 /** Log code of an object whose prototype may serialize another structure (toJSON). */
 export const UNSAFE_PROTOTYPE_CODE = 'unsafe_prototype'
 
-/** Log code of Infinity / -Infinity: ArkType `number` accepts it, JSON writes null (feat-047). */
+/** Log code of Infinity / -Infinity: ArkType `number` accepts it, JSON writes null. */
 export const NON_FINITE_NUMBER_CODE = 'non_finite_number'
 
 const nonFinite = (propString: string): Issue => ({

@@ -4,7 +4,7 @@ import { COLOR_THEMES } from 'shared/enums'
 
 import { readPalettes } from '../../vite.palette'
 
-// Review fix (feat-294): only top-level rules are a palette. A `:root` or `[data-theme]` rule
+// Review fix: only top-level rules are a palette. A `:root` or `[data-theme]` rule
 // inside an at-rule (@media, @supports) applies only under its condition, so it is not the value
 // index.html, the manifest or the contrast test should read.
 
@@ -49,7 +49,7 @@ describe('readPalettes', () => {
         expect(readPalettes(palettes).dark.ocean['--accent-color']).toBe('#aabbcc')
     })
 
-    // feat-306: a palette without its dark rule would silently get the light accent in dark mode.
+    // A palette without its dark rule would silently get the light accent in dark mode.
     it.each([
         ['light', 'mint'],
         ['dark', 'mint'],

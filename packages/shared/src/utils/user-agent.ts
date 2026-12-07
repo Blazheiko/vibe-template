@@ -1,4 +1,4 @@
-// feat-233 (Р6): a small User-Agent parser, enough for "Chrome on macOS" in the session list and
+// A small User-Agent parser, enough for "Chrome on macOS" in the session list and
 // in the new sign-in mail. Both read it from here, so they name a device the same way. No
 // dependency: ua-parser-js v2 is AGPL. The raw string is shown next to it, so a wrong guess
 // misleads nobody.
@@ -31,7 +31,7 @@ export interface ParsedUserAgent {
     deviceType: UaDeviceType
 }
 
-/** Longer strings are cut before parsing: the backend stores at most this much (Р3). */
+/** Longer strings are cut before parsing: the backend stores at most this much. */
 export const USER_AGENT_MAX_LENGTH = 512
 
 // Order matters: Edge, Opera and Samsung Internet also say "Chrome" and "Safari"; Chrome says

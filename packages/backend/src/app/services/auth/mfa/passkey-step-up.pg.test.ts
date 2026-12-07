@@ -10,7 +10,7 @@ import { hasPg } from '../../../../test-support/pg-test-db.js'
 import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р3, Р5, Р6; tasks P4) against a real PostgreSQL and
+// feat-246 against a real PostgreSQL and
 // real WebAuthn answers: a passkey step-up records `verified.webauthn`, spends the challenge of
 // this session once, refuses another user's key and a recovery session.
 

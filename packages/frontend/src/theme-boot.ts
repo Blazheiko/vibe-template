@@ -6,7 +6,7 @@ import {
 } from '@/utils/preference-keys'
 
 /**
- * The first frame (feat-304, Р14). `vite.theme-boot.ts` builds this module into `/theme-boot.js`,
+ * The first frame. `vite.theme-boot.ts` builds this module into `/theme-boot.js`,
  * a classic script at the top of <head>: it runs before the stylesheet applies and before the
  * app's module, so a saved palette and mode are on <html> in the very first frame. It reads what
  * `stores/state.ts` saved, chosen as the store chooses it (`readSavedPreferences` in
@@ -27,7 +27,7 @@ export function applyFirstFrame(root: HTMLElement = document.documentElement): v
     const fontSize = fontSizeOrNull(saved.fontSize)
 
     if (colorTheme !== null) root.setAttribute('data-theme', colorTheme)
-    // Р13: the system mode decides only while no mode is chosen.
+    // The system mode decides only while no mode is chosen.
     if (theme === null ? systemIsDark() : theme === 'dark') root.classList.add('dark-theme')
     if (fontSize !== null) root.style.fontSize = `${String(fontSize)}px`
 }

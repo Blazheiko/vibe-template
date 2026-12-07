@@ -11,7 +11,7 @@ import {
 
 import { createScrollRestore, watchContentOf, type ScrollTarget } from '../scroll-restore'
 
-// feat-350 (Р4): the guarantees of the router wiring, with the real vue-router and its web history
+// The guarantees of the router wiring, with the real vue-router and its web history
 // in jsdom, wired as router/index.ts wires it: `scrollBehavior` is the adapter of scroll-restore.ts,
 // `cancel()` is the first global beforeEach, `listenUserIntent()` listens on the document. These
 // replace the Back/Forward tracker suite of the removed `.app-main` scroll module: the router
@@ -239,7 +239,7 @@ describe('the router wiring of scroll-restore', () => {
         expect(calls.slice(before).map((call) => call.path)).toEqual(['/login'])
     })
 
-    // From the removed Back/Forward tracker suite (feat-306): "a Back that cancels a pending push
+    // From the removed Back/Forward tracker suite: "a Back that cancels a pending push
     // still restores".
     it('a Back that cancels a push still in its guard gets its own saved position', async () => {
         await push('/a')

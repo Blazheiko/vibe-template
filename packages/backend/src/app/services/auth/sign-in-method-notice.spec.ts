@@ -26,7 +26,7 @@ const notice = (over: Record<string, unknown> = {}) => ({
     ...over,
 })
 
-// The mail is rendered with the title of the provider, the notice carries its id (feat-236).
+// The mail is rendered with the title of the provider, the notice carries its id.
 const mailInput = (over: Record<string, unknown> = {}) => ({
     name: 'Account Owner',
     providerTitle: 'GitHub',

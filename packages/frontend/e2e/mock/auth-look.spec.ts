@@ -139,7 +139,7 @@ test.describe('auth modal, no stale global styles', () => {
     })
 })
 
-// feat-353: the sign-in card has no logo text above the product name.
+// The sign-in card has no logo text above the product name.
 test.describe('sign-in page, no logo text', () => {
     test.use({ locale: 'en-GB', viewport: { width: 1280, height: 800 } })
 
@@ -153,7 +153,7 @@ test.describe('sign-in page, no logo text', () => {
     })
 })
 
-// feat-306: a pressed button "squeezes" only when the system does not ask for less motion. The
+// A pressed button "squeezes" only when the system does not ask for less motion. The
 // cascade is what counts here: a `transform: none` that a later rule overrides would pass a
 // test of styles.css alone.
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {

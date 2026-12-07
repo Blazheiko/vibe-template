@@ -60,7 +60,7 @@ export default {
     },
 
     /**
-     * PATCH /admin/users/:id/role (feat-241, Р6). The guard checked users.roles.assign; the
+     * PATCH /admin/users/:id/role. The guard checked users.roles.assign; the
      * service checks the rest under its lock: the delegation policy, the own role, a verified
      * email for a staff role and the last admin.
      */
@@ -86,7 +86,7 @@ export default {
     },
 
     /**
-     * POST /admin/users/:id/mfa/reset (feat-247, Р13). The guard checked users.mfa.reset; the
+     * POST /admin/users/:id/mfa/reset. The guard checked users.mfa.reset; the
      * service asks the admin's fresh proof, refuses the own account and an account that would be
      * left without a way to sign in, removes the factors and ends the target's sessions.
      */

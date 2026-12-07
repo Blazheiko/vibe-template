@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // feat-107 (R04): a uWS socket is dead once its close handler runs. onClose reads the socket
 // and starts onDisconnected (which takes it out of the registry) before its first await, so
-// nothing can find the socket while the rest of the close is still running. feat-196: there is
+// nothing can find the socket while the rest of the close is still running. There is
 // no WS token left to revoke at close, the upgrade consumed it.
 const logger = vi.hoisted(() => ({ debug: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
@@ -31,7 +31,7 @@ const hooks = {
 
 const handlers = await import('./ws-handlers.js')
 
-// feat-197: an event no route answers is refused before the session is read, so the events of
+// An event no route answers is refused before the session is read, so the events of
 // these tests need a route. The dispatcher is mocked: only the names matter.
 const ROUTES = {
     main: {},
@@ -157,7 +157,7 @@ describe('sendJson backpressure (feat-107)', () => {
     })
 })
 
-// feat-124: the client went away while the handler was working (an AI answer).
+// The client went away while the handler was working (an AI answer).
 describe('a reply after the socket closed (feat-124)', () => {
     it('is not sent and logs no error', async () => {
         const ws = createWs()
@@ -182,7 +182,7 @@ describe('a reply after the socket closed (feat-124)', () => {
     })
 })
 
-// feat-128: the session lookup is awaited too; a session that vanished while the socket closed
+// The session lookup is awaited too; a session that vanished while the socket closed
 // must not make the 4001 path touch the dead socket (an unknown error in the log).
 describe('an expired session after the socket closed (feat-128)', () => {
     it('is not answered and logs no error', async () => {

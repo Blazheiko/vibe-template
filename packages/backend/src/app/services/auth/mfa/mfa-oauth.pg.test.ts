@@ -13,7 +13,7 @@ import {
 import { testRequest } from '../../../../test-support/audit-actor.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, row 16 of Р3, Р9, tasks M8) on a real PostgreSQL
+// feat-245 on a real PostgreSQL
 // and Redis, with the real session layer: an OAuth sign-in of an account with a second factor
 // opens a ticket; a link the sign-in decided (Google proving the address of a verified account)
 // is written only by the second step, and not at all when the second step is a recovery code; a
@@ -309,7 +309,7 @@ describe.skipIf(!hasPg || !hasRedis)(
 
         it('a claim of an unverified address removes the factors and signs in without a second step', async () => {
             const user = await mfaAccount(false)
-            // feat-246 (Р9): a passkey and the WebAuthn user handle go with the other factors.
+            // A passkey and the WebAuthn user handle go with the other factors.
             await db
                 .update(users)
                 .set({ webauthnUserHandle: Buffer.alloc(32, 5) })

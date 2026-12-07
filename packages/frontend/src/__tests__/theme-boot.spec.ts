@@ -5,7 +5,7 @@ import type { Profile } from 'shared'
 import { useStateStore } from '@/stores/state'
 import { applyFirstFrame } from '@/theme-boot'
 
-// feat-304 (Р14): /theme-boot.js gives <html> the saved mode, palette and font size before the
+// /theme-boot.js gives <html> the saved mode, palette and font size before the
 // app's module runs. The store writes the preferences here, the script reads them: if the two
 // disagreed on a key, the script would show the defaults and these tests would fail.
 

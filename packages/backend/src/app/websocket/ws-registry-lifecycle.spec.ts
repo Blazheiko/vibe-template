@@ -31,7 +31,7 @@ vi.mock('#app/services/user/user-role-service.js', () => ({
         ),
     },
 }))
-// feat-210: the stored session of the connection (a logout of one session deletes it). Answers
+// The stored session of the connection (a logout of one session deletes it). Answers
 // at once unless a test holds it.
 const sessionExists = vi.hoisted(() => vi.fn(() => Promise.resolve(true)))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
@@ -57,7 +57,7 @@ vi.mock('#app/services/communication/ws-presence-service.js', () => ({
 vi.mock('#app/services/admin/admin-ws-channel-service.js', () => ({
     adminWsChannelService: { handleConnectionClosed: vi.fn() },
 }))
-// feat-233: the session list event and the lastSeenAt write of an opened socket.
+// The session list event and the lastSeenAt write of an opened socket.
 const announceSessionListChanged = vi.hoisted(() => vi.fn())
 vi.mock('#app/services/communication/session-list-announcer.js', () => ({
     announceSessionListChanged,
@@ -65,7 +65,7 @@ vi.mock('#app/services/communication/session-list-announcer.js', () => ({
 const touchSessionFromWs = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 vi.mock('#vendor/utils/session/ws-session-touch.js', () => ({ touchSessionFromWs }))
 
-// feat-243: wsRoleSync.onRoleChanged, whose refresh of registered connections tells them nothing here.
+// wsRoleSync.onRoleChanged, whose refresh of registered connections tells them nothing here.
 vi.mock('#app/services/communication/broadcast-service.js', () => ({
     broadcastService: { broadcastMessageToUserConnection: vi.fn() },
 }))
@@ -137,7 +137,7 @@ beforeEach(() => {
 })
 
 describe('connection registry lifecycle (feat-107)', () => {
-    // feat-272 (Р13): an id that is not a row id is logged and its socket closed, never left open.
+    // An id that is not a row id is logged and its socket closed, never left open.
     it.each(['abc', '0', '007'])(
         'a socket whose user id is %j is closed and not registered',
         async (userId) => {
@@ -206,7 +206,7 @@ describe('connection registry lifecycle (feat-107)', () => {
     })
 })
 
-// feat-124: the user_online row of a connection is completed only after its INSERT settled.
+// The user_online row of a connection is completed only after its INSERT settled.
 describe('the session of a registered connection (feat-195)', () => {
     it('keeps the session id and the user token the connection was opened with', async () => {
         const first = connection('9104')
@@ -378,7 +378,7 @@ describe('a role change while the connection is being opened (feat-243)', () => 
     })
 })
 
-// feat-210: a logout of one session rotates no token, so the check of feat-209 does not see it.
+// A logout of one session rotates no token, so the check of feat-209 does not see it.
 describe('a logout while the connection is being opened (feat-210)', () => {
     it('closes a connection whose stored session is gone: the logout ran before the read', async () => {
         const conn = connection('9110')
@@ -427,7 +427,7 @@ describe('a logout while the connection is being opened (feat-210)', () => {
         await conn.close()
     })
 
-    // Р8: a recovery sign-in marks only the connections being opened with the rotated token.
+    // A recovery sign-in marks only the connections being opened with the rotated token.
     it('marks a connection being opened only when its session carries the given token', async () => {
         const { wsSessionRevocation } = await import('#app/services/auth/ws-session-revocation.js')
         const conn = connection('9115')
@@ -522,7 +522,7 @@ describe('user_online rows (feat-124)', () => {
         expect(order).toEqual(['inserted', 'completed'])
     })
 
-    // feat-128: a failed INSERT may still have committed (a statement timeout or a reset
+    // A failed INSERT may still have committed (a statement timeout or a reset
     // connection after the COMMIT reached the server); skipping the UPDATE left that row open.
     it('a connect INSERT that failed still gets the disconnect UPDATE', async () => {
         online.trackConnected.mockImplementationOnce(() =>

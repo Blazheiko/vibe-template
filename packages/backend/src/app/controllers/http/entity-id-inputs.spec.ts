@@ -258,7 +258,7 @@ describe('feat-262 contract table: controller inputs', () => {
             got: () => firstArg(mocks.getScreenshotUrl, (a) => a[0]),
         },
         {
-            // feat-270: read by its brand in the controller, not by a throwing cast in the service.
+            // Read by its brand in the controller, not by a throwing cast in the service.
             name: 'support ?before',
             status: 400,
             run: (raw: string) =>

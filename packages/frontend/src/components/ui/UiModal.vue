@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// feat-285: the frame every modal of the app shares — the backdrop, the panel, the ARIA of a
+// The frame every modal of the app shares — the backdrop, the panel, the ARIA of a
 // dialog and its keyboard (useModalDialog: focus trap, Escape, the stack of dialogs, the focus
-// returned on close). Mounted while it is shown, like the dialogs it replaces. feat-350 (Р6): the
+// returned on close). Mounted while it is shown, like the dialogs it replaces. The
 // overlay is teleported to <body>, so no container of the page (`.admin-content`) is its
 // ancestor or its stacking context; useModalDialog locks the scroll of the document. It is fixed
 // and above the page (--z-modal).

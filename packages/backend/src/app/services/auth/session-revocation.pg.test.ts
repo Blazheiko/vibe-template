@@ -16,9 +16,9 @@ import type { SessionAuthState } from 'shared/mfa'
 import { testProofHolder, testUserActor } from '../../../test-support/audit-actor.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
-// feat-245 (row 6 of Р3): the session proved the password through POST /auth/reauth just now.
+// The session proved the password through POST /auth/reauth just now.
 const freshPassword = (): SessionAuthState => ({
     v: 1,
     amr: ['pwd'],
@@ -354,7 +354,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation on PostgreSQL and Redis
         })
     })
 
-    // feat-096: the token a request presented, as RequestSession.restore verified it.
+    // The token a request presented, as RequestSession.restore verified it.
     describe('the presented user token', () => {
         it('is the token of the signed-in cookie, and stays it after a login in the request', async () => {
             const user = await insertUser('presented-login')
@@ -410,7 +410,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation on PostgreSQL and Redis
         })
     })
 
-    // feat-096: a request let in before a revocation must not change credentials after it.
+    // A request let in before a revocation must not change credentials after it.
     // The revocation here is what a claim does to the row (password NULL, token rotated);
     // the claim itself comes with feat-097.
     describe('a change of credentials let in before a revocation', () => {
@@ -519,7 +519,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation on PostgreSQL and Redis
             const { context: ctxA } = await requestWith(a.cookie)
             cleanup.fail = true
 
-            // feat-101: the rotation is the revocation, the cleanup only memory.
+            // The rotation is the revocation, the cleanup only memory.
             const result = await authService.logoutAll(ctxA.auth, ctxA.session, testUserActor())
             expect(Result.isOk(result) && result.value.deletedCount).toBe(0)
             expect(ctxA.auth.check()).toBe(false)
@@ -701,7 +701,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation on PostgreSQL and Redis
             expect(current.closedWith).toEqual([])
         })
 
-        // feat-210: a logout of one session deletes its stored record and rotates nothing, so
+        // A logout of one session deletes its stored record and rotates nothing, so
         // the token comparison above does not see it.
         it('the re-check closes the sockets of a session that another instance logged out', async () => {
             const { destroySession } =

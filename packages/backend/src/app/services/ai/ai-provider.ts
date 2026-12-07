@@ -5,7 +5,7 @@ import { mistralaiTextAdapter } from '#app/services/ai/adapters/mistralai-text-a
 import type { ITextAdapter } from '#app/services/ai/types.js'
 import { withUsageAudit } from '#app/services/ai/usage/usage-audit.js'
 
-// feat-118: every adapter handed out is audited, so a call that fails or is cut off is in the
+// Every adapter handed out is audited, so a call that fails or is cut off is in the
 // usage log too.
 const openai = withUsageAudit(openaiTextAdapter)
 const xai = withUsageAudit(xaiTextAdapter)

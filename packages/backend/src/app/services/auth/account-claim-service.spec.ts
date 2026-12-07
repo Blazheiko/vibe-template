@@ -3,7 +3,7 @@ import { normalizeEmail, type NormalizedEmail } from '#app/domain/email.js'
 import type { SessionToken } from '#app/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 
-// feat-097: the claim of an account whose address was never verified. Here: what it writes and
+// The claim of an account whose address was never verified. Here: what it writes and
 // retires, on the transaction the caller hands it. Atomicity and the row lock are proved
 // against PostgreSQL (*.pg.test.ts).
 
@@ -36,7 +36,7 @@ vi.mock('#app/repositories/index.js', () => ({
     oauthAccountRepository: mocks.oauthAccountRepository,
     pushSubscriptionRepository: mocks.pushSubscriptionRepository,
     smsAuthChallengeRepository: mocks.smsAuthChallengeRepository,
-    // feat-245: a claim removes the second factors too.
+    // A claim removes the second factors too.
     totpFactorRepository: mocks.totpFactorRepository,
     recoveryCodeRepository: mocks.recoveryCodeRepository,
     webauthnCredentialRepository: mocks.webauthnCredentialRepository,
@@ -162,7 +162,7 @@ describe('claimLocked', () => {
         expectNothingTakenAway()
     })
 
-    // feat-235 (Р4): what the claim took away, from the row before it and the rows it deleted.
+    // What the claim took away, from the row before it and the rows it deleted.
     it('a claim reports what it took away, for the audit event', async () => {
         mocks.oauthAccountRepository.deleteByUserId.mockResolvedValueOnce(['google', 'github'])
         mocks.pushSubscriptionRepository.deleteByUserId.mockResolvedValueOnce(2)
@@ -293,7 +293,7 @@ describe('destroySessionsQuietly', () => {
         expect(mocks.logger.warn).not.toHaveBeenCalled()
     })
 
-    // feat-195: every caller has just rotated the sessionToken of this user.
+    // Every caller has just rotated the sessionToken of this user.
     it('closes the WebSocket connections of the user, before the records are deleted', async () => {
         const order: string[] = []
         mocks.closeUserConnections.mockImplementation(() => {

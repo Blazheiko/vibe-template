@@ -13,10 +13,10 @@ import {
     type Account,
 } from './support'
 
-// feat-241 (docs/plan/roles-permissions-plan.md Р6, Р8, Р10, Р11) against the real backend: the
+// feat-241 against the real backend: the
 // seeded admin (USER_2) gives roles from the user list and through the API; each role sees and may
 // do only its part of the admin area; lowering the role of an open tab takes it out of the admin
-// area without a reload (the role reaches its socket and the tab follows). feat-247: every staff
+// area without a reload (the role reaches its socket and the tab follows). Every staff
 // account has an authenticator app and signs in with it (MFA_REQUIRED_FOR_STAFF); an account
 // without one is not given a staff role.
 
@@ -121,7 +121,7 @@ test('lowering the role of an open admin tab takes it to the account page withou
 
     expect((await setRole(admin.context.request, editor.userId, 'user')).status()).toBe(200)
 
-    // feat-296 (Р13): a role without admin permissions leaves for the dashboard.
+    // A role without admin permissions leaves for the dashboard.
     await expect(editor.page).toHaveURL(/\/dashboard$/, { timeout: 10_000 })
     expect(
         await editor.page.evaluate(
@@ -157,7 +157,7 @@ test('a staff role cannot be given to an account whose email is not verified', a
     await admin.context.close()
 })
 
-// feat-247 (Р10): no staff account without a second factor, from the list or through the API.
+// No staff account without a second factor, from the list or through the API.
 test('a staff role cannot be given to an account without a second factor', async ({
     browser,
     sink,

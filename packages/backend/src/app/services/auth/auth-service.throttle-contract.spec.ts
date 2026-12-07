@@ -13,7 +13,7 @@ import type { SessionAuthState } from 'shared/mfa'
 import type { authService } from './auth-service.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 // feat-069 (G1): the throttle steps of authService as a table, before they are folded into one
@@ -61,12 +61,12 @@ const sendLinkVerificationEmailMock = vi.fn()
 const destroyAllSessionsMock = vi.fn(() => Promise.resolve({ deleted: 0, complete: true }))
 
 vi.mock('#app/repositories/index.js', () => ({
-    // feat-109: change-password and logout-all retire the pending reset links.
+    // change-password and logout-all retire the pending reset links.
     passwordResetRepository: { invalidatePendingByUserId: vi.fn().mockResolvedValue(0) },
     userRepository: userRepositoryMock,
     smsAuthChallengeRepository: smsAuthChallengeRepositoryMock,
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
-    // feat-245: this account has no second factor.
+    // This account has no second factor.
     totpFactorRepository: { findByUserId: () => Promise.resolve(undefined) },
     webauthnCredentialRepository: { countByUserId: () => Promise.resolve(0) },
     recoveryCodeRepository: { countUnused: () => Promise.resolve(0) },
@@ -103,7 +103,7 @@ vi.mock('#logger', () => ({ default: loggerMock }))
 const originalEnv = { ...process.env }
 
 beforeEach(() => {
-    // feat-103: every code check spends a try first; by default the try succeeds on the row
+    // Every code check spends a try first; by default the try succeeds on the row
     // findById returns.
     smsAuthChallengeRepositoryMock.consumeAttempt.mockImplementation(async (id: string) => {
         const found = (await smsAuthChallengeRepositoryMock.findById(id)) as
@@ -113,7 +113,7 @@ beforeEach(() => {
             : { ...found, attemptCount: (found.attemptCount ?? 0) + 1 }
     })
     process.env['AUTH_PHONE_ENABLED'] = 'true'
-    // feat-351: SMS flows need a provider; the provider module itself is mocked below.
+    // SMS flows need a provider; the provider module itself is mocked below.
     process.env['AUTH_SMS_PROVIDER'] = 'fake'
     process.env['APP_KEY'] = 'a'.repeat(32)
     process.env['FRONTEND_URL'] = 'https://app.example.com'
@@ -142,10 +142,10 @@ afterEach(() => {
 type Service = typeof authService
 
 const IP = { ipAddress: '203.0.113.9' }
-/** The user token the request presented; current for the user above (feat-096). */
+/** The user token the request presented; current for the user above. */
 const TOKEN = 'presented-token' as SessionToken
 const PHONE = '+380501234567'
-/** feat-245 (row 7 of Р3): the session proved the password through POST /auth/reauth just now. */
+/** The session proved the password through POST /auth/reauth just now. */
 const FRESH_PASSWORD: SessionAuthState = {
     v: 1,
     amr: ['pwd'],
@@ -165,7 +165,7 @@ interface Row {
     blocked: { status: number; code: string; message: string }
     /** What the caller gets when Redis fails on the last counter. */
     /**
-     * feat-214: the last counter is the SMS budget of the number, spent under the lock of the
+     * The last counter is the SMS budget of the number, spent under the lock of the
      * challenge: the lookups of the number (taken? another account's?) have run before it.
      */
     underLock?: true
@@ -174,7 +174,7 @@ interface Row {
 const login = (identifier: string) => (service: Service) =>
     service.login({ identifier, password: 'secret' }, authMock as never, sessionMock as never, IP)
 const INVALID = { status: 401, code: 'unauthorized', message: 'Invalid email or password' }
-// feat-123: a spent password budget is 429.
+// A spent password budget is 429.
 const rateLimited = (message: string) => ({ status: 429, code: 'rate_limited', message })
 
 const ROWS: readonly Row[] = [
@@ -237,7 +237,7 @@ const ROWS: readonly Row[] = [
         consumed: [['confirm_phone_ip', '203.0.113.9']],
         blocked: rateLimited(TOO_MANY_VERIFICATIONS),
     },
-    // feat-245: the link starts take a fresh proof of the session instead of the current password,
+    // The link starts take a fresh proof of the session instead of the current password,
     // so they spend no password budget (POST /auth/reauth does); the change-password row is gone
     // for the same reason.
     {

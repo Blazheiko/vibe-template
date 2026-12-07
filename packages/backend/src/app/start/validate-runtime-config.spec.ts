@@ -13,7 +13,7 @@ function restoreEnv(): void {
 }
 
 // Production-like cases below need a CSRF allowlist to get past the CSRF check, the MFA
-// encryption keys (feat-245) to get past the MFA check and a passkey RP (feat-246).
+// encryption keys to get past the MFA check and a passkey RP.
 beforeEach(() => {
     process.env['CSRF_ALLOWED_ORIGINS'] = 'https://app.test'
     process.env['MFA_ENCRYPTION_KEYS'] = `k1:${Buffer.alloc(32, 7).toString('base64')}`
@@ -27,7 +27,7 @@ afterEach(() => {
     restoreEnv()
 })
 
-// feat-351 (Р1): SMS flows, and the OTP key they need, are on only with a provider.
+// SMS flows, and the OTP key they need, are on only with a provider.
 function enableFakeSms(): void {
     process.env['AUTH_SMS_PROVIDER'] = 'fake'
     process.env['AUTH_SMS_PROVIDER_ALLOW_FAKE'] = 'true'
@@ -275,7 +275,7 @@ describe('rate limit configuration', () => {
         expect(rateLimitConfig.wsUpgrade.windowMs).toBe(1000)
     })
 
-    // feat-178: 50 ms gave intermittent 503s on login and registration on a loaded machine; the
+    // 50 ms gave intermittent 503s on login and registration on a loaded machine; the
     // default is now the timeout of the main Redis client.
     it('defaults RATE_LIMIT_REDIS_TIMEOUT_MS to 500, as REDIS_COMMAND_TIMEOUT_MS', async () => {
         delete process.env['RATE_LIMIT_REDIS_TIMEOUT_MS']
@@ -316,7 +316,7 @@ describe('getProxyWarning', () => {
         expect(await load()).toBeNull()
     })
 
-    // feat-110: a unix socket has no peer address; only the explicit flag trusts the proxy.
+    // A unix socket has no peer address; only the explicit flag trusts the proxy.
     it('warns in production for a unix socket without TRUST_UNIX_SOCKET_PROXY', async () => {
         process.env['APP_IS_PRODUCTION'] = 'true'
         process.env['APP_UNIX_PATH'] = '/tmp/app.sock'
@@ -374,7 +374,7 @@ describe('Redis main client configuration', () => {
         }).toThrow(`Invalid Redis configuration: ${name} must be an integer >= 1`)
     })
 
-    // feat-111: the prefix is part of every key and of the logout-all SCAN pattern.
+    // The prefix is part of every key and of the logout-all SCAN pattern.
     it.each(['app.prod:', 'with space', 'x'.repeat(33), 'star*'])(
         'rejects REDIS_PREFIX=%s at startup',
         async (value) => {

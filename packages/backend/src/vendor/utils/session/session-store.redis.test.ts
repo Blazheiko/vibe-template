@@ -62,7 +62,7 @@ vi.mock('#app/repositories/index.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return {
         ...actual,
-        // feat-109: logout-all rotates the token and retires the reset links in one
+        // logout-all rotates the token and retires the reset links in one
         // transaction; there is no database in this suite.
         withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
         passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
@@ -74,7 +74,7 @@ vi.mock('#app/repositories/index.js', async (importActual) => {
                 }
                 return Promise.resolve({ id })
             },
-            // feat-096: logout-all rotates only while the presented token is current.
+            // logout-all rotates only while the presented token is current.
             updateIfSessionToken: (
                 id: bigint,
                 expected: string,
@@ -176,7 +176,7 @@ const createRequest = (sessionId = 'current', options: { allowInRecovery?: boole
             isJson: true,
             files: null,
             hasFile: () => false,
-            // feat-245 (Р8): what the route lets a recovery session do (the router sets it).
+            // What the route lets a recovery session do (the router sets it).
             ...(options.allowInRecovery === true ? { allowInRecovery: true } : {}),
         } as never,
         responseData,
@@ -253,7 +253,7 @@ describe.skipIf(!hasRedis)('RequestSession with a vanishing or too old record (f
 
         expect(passed).toBe(false)
         expect(request.responseData.status).toBe(401)
-        // feat-308: a dead stored cookie gets an anonymous one only from main/init.
+        // A dead stored cookie gets an anonymous one only from main/init.
         expect(request.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
         expect(await recordOf('repair')).toBeNull()
     })
@@ -302,7 +302,7 @@ describe.skipIf(!hasRedis)('RequestSession with a vanishing or too old record (f
     })
 })
 
-// feat-320: a record a reader refuses is deleted only while the key still holds it (one Lua
+// A record a reader refuses is deleted only while the key still holds it (one Lua
 // compare-and-delete), and a record of another session under the key is refused.
 describe.skipIf(!hasRedis)('records a reader refuses (feat-320)', () => {
     const DAY_MS = 24 * 3600 * 1000
@@ -559,7 +559,7 @@ describe.skipIf(!hasRedis)(
     },
 )
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р2, tasks M4): the auth state of a session.
+// The auth state of a session.
 describe.skipIf(!hasRedis)('session auth state (feat-245)', () => {
     const at = (secondsAgo: number): string =>
         new Date(Date.now() - secondsAgo * 1000).toISOString()
@@ -669,7 +669,7 @@ describe.skipIf(!hasRedis)('session auth state (feat-245)', () => {
     })
 })
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, tasks M7): a sign-in finished by the second step
+// A sign-in finished by the second step
 // is planned once, written as pending before the commit and made active in one transition with
 // the ticket.
 describe.skipIf(!hasRedis)('pending sign-in and its activation (feat-245)', () => {

@@ -130,7 +130,7 @@ describe.skipIf(!hasPg || !hasRedis)('admin WebSocket access revocation', async 
             .values({
                 name: `ws-admin-${String(counter)}`,
                 email: `ws-admin-${String(counter)}-${String(now)}@example.test` as NormalizedEmail,
-                // feat-240: a staff role needs a verified email (users_staff_role_verified_email).
+                // A staff role needs a verified email (users_staff_role_verified_email).
                 emailVerifiedAt: new Date(),
                 role,
             })
@@ -152,7 +152,7 @@ describe.skipIf(!hasPg || !hasRedis)('admin WebSocket access revocation', async 
             responseData,
         )
         await sessionHandler(context, undefined, undefined)
-        // feat-247 (Р11): MFA_REQUIRED_FOR_STAFF is on by default; the session proved a second
+        // MFA_REQUIRED_FOR_STAFF is on by default; the session proved a second
         // factor a moment ago, so its staff access follows the role alone, which is the subject
         // here. The MFA side of the channel is in admin-channel-deadline.spec.ts.
         const at = new Date().toISOString()
@@ -314,7 +314,7 @@ describe.skipIf(!hasPg || !hasRedis)('admin WebSocket access revocation', async 
         expect(await deliveredTo(client)).toBe(false)
     })
 
-    // feat-240 (Р8): a raise reaches the open connection; it is told after the role was applied,
+    // A raise reaches the open connection; it is told after the role was applied,
     // so the subscription it sends next passes.
     it('raises the role on the same open connection and tells it before it subscribes', async () => {
         const promoted = await insertUser('user')
@@ -419,7 +419,7 @@ describe.skipIf(!hasPg || !hasRedis)('admin WebSocket access revocation', async 
         expect(String((await client.subscribe()).status)).toBe('403')
     })
 
-    // feat-240 (Р8): a failed read pauses the channel; the server never joins it again itself.
+    // A failed read pauses the channel; the server never joins it again itself.
     it('pauses the admin channel while the database cannot answer; the client rejoins after admin_channel_ready', async () => {
         const staying = await insertUser('admin')
         const client = await Client.connect(await wsTokenFor(staying))

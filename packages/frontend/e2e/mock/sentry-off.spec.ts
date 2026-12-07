@@ -1,6 +1,6 @@
 import { expect, test } from './support.js'
 
-// feat-280: with Sentry off (this build has VITE_SENTRY_ENABLED=false) the SDK, a dynamic import
+// With Sentry off (this build has VITE_SENTRY_ENABLED=false) the SDK, a dynamic import
 // behind utils/sentry-service.ts, is never loaded. The SDK leaves `__SENTRY__` on the global
 // object once loaded; the cold-start budget (check-cold-start-budget.mjs) separately keeps it
 // out of the static graph.

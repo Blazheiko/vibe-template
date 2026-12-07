@@ -38,7 +38,7 @@ type IsAny<T> = 0 extends 1 & T ? true : false
 /**
  * Mutual assignability: structurally equal types are the same (an intersection and the flat
  * object, a readonly property and a mutable one), and `any` on either side is never the same as
- * anything (feat-314), so a schema or a contract that lost its type does not pass silently.
+ * anything, so a schema or a contract that lost its type does not pass silently.
  * Identity comparison (`AssertEqual` in shared) would refuse the structurally equal pairs.
  */
 type Same<A, B> =
@@ -157,7 +157,7 @@ type Merged<G extends readonly object[]> = G extends readonly [
     : unknown
 
 /**
- * The registry of the application from the parts of its groups (feat-186). A spread would let a
+ * The registry of the application from the parts of its groups. A spread would let a
  * later group overwrite an entry of an earlier one; this refuses a key two groups share, at
  * import, so neither the server nor a test starts with it.
  */
@@ -177,7 +177,7 @@ type PayloadOf<TSchema> = TSchema extends { infer: infer T } ? T : unknown
 type QueryOutputOf<TSchema> = TSchema extends { infer: infer T } ? T : null
 
 /**
- * The path parameters of a contract, as its handler reads them (feat-186): a controller method
+ * The path parameters of a contract, as its handler reads them: a controller method
  * declares `HttpContext<Payload, Query, ParamsOf<typeof contracts.get>>`, and a parameter renamed
  * in the contract stops the build.
  */
@@ -186,7 +186,7 @@ export type ParamsOf<C extends AnyContract> = PathParams<PathOf<C>>
 type EntryOf<R, C extends AnyContract> = ContractKey<C> extends keyof R ? R[ContractKey<C>] : never
 
 /**
- * The handler of a contract route (feat-324): a plain function type, so its parameter is checked
+ * The handler of a contract route: a plain function type, so its parameter is checked
  * contravariantly. A handler that needs more than the route gives (a body field the schema does
  * not have, a typed payload on a route without a body) does not compile. The bivariant
  * `TypedHandler` stays for the routes from schemas only.

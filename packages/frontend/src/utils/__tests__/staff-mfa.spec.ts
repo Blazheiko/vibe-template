@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { isStaffApiRoute, isStaffMfaReason, staffMfaTarget } from '../staff-mfa'
 
-// feat-247 (Р10): the refusals of the staff MFA rule and where they lead.
+// The refusals of the staff MFA rule and where they lead.
 describe('staff MFA helpers', () => {
     it('knows the two reasons of the rule and nothing else', () => {
         expect(isStaffMfaReason('mfa_required')).toBe(true)

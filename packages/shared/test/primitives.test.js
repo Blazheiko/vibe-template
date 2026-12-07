@@ -8,7 +8,7 @@ import {
 } from '../dist/brands/index.js'
 import * as brands from '../dist/brands/index.js'
 
-// feat-268 (plan Р9): the primitive brands kept as building blocks of the template.
+// The primitive brands kept as building blocks of the template.
 const accepts = (schema, value) => !(schema(value) instanceof type.errors)
 
 test('PositiveInt accepts whole numbers above zero', () => {
@@ -36,7 +36,7 @@ test('PriceInCents is gone (Р9)', () => {
     assert.equal('PriceInCentsSchema' in brands, false)
 })
 
-// feat-268 (plan Р8): the wire brands of the responses.
+// The wire brands of the responses.
 test('IsoDateTime accepts the text of toISOString and refuses other text', () => {
     const { IsoDateTimeSchema } = brands
     assert.equal(accepts(IsoDateTimeSchema, new Date(0).toISOString()), true)

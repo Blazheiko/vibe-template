@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { parse } from 'vue/compiler-sfc'
 import { describe, expect, it } from 'vitest'
 
-// feat-306: the field errors of the sign-in and registration forms are read with their field
+// The field errors of the sign-in and registration forms are read with their field
 // (`aria-describedby` to the error's id), and the form's own error is announced (`role="alert"`).
 // Read from the templates: each field with an error state names the element that shows it.
 

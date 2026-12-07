@@ -1,11 +1,11 @@
-// feat-350 (Р4): the page scrolls in the window, and the router's `scrollBehavior` is a thin
+// The page scrolls in the window, and the router's `scrollBehavior` is a thin
 // adapter to this module (the API is deprecated in vue-router 5.4; the guarantees are tested here,
 // not the API). The router remembers the position of each history entry and hands it over on Back
 // and Forward only; this module decides where a navigation lands and waits for it:
 //
 // - a page that loads its data after it mounts is not tall enough at first: the position is
 //   tried again each time the content changes, for at most SCROLL_RESTORE_WAIT_MS, then the
-//   furthest the page can scroll is taken (feat-306: no polling);
+//   furthest the page can scroll is taken (no polling);
 // - a fragment whose element is not there yet is waited for the same way, then the top;
 // - while it waits, nothing scrolls (no partial tries): the router scrolls once, with the result;
 // - a newer navigation (`cancel()` in the first global beforeEach) or the user scrolling (wheel,
@@ -15,13 +15,13 @@
 //   data comes and it grows): from the frame after the router's scroll, for at most the same limit
 //   counted from the landing, each content change (and the frame after it) puts the element back
 //   at its offset with an instant scroll. Firefox's scroll anchoring does not always compensate a
-//   change that comes in the frame of the landing (feature-state/feat-350, 2026-12-06). The hold
+//   change that comes in the frame of the landing. The hold
 //   ends like a wait (a newer navigation, the user scrolling), at the limit, or when the element
 //   is removed. A script that scrolls the window meanwhile is undone on the next content change:
 //   the user's scrolling is told by its input. Back and Forward are not held: they wait for the
 //   height instead.
 //
-// Ported from the former scroll module of the page container (feat-293, feat-306) without its
+// Ported from the former scroll module of the page container without its
 // position map and Back/Forward tracker: the router passes `savedPosition` for a popstate only, and
 // not to a Back that a guard redirected.
 
@@ -126,7 +126,7 @@ export function createScrollRestore(options: ScrollRestoreOptions): ScrollRestor
         })
     }
 
-    // Р5: the offset of a fragment's element from the top of the window once landed on: what its
+    // The offset of a fragment's element from the top of the window once landed on: what its
     // scrollIntoView uses too, the document's scroll-padding-top (the sticky header) plus the
     // element's scroll-margin-top.
     const offsetOf = (element: Element): number => {
@@ -185,7 +185,7 @@ export function createScrollRestore(options: ScrollRestoreOptions): ScrollRestor
         onNextFrame()
     }
 
-    // Р5: the router decoded the fragment once; the id is looked up as is.
+    // The router decoded the fragment once; the id is looked up as is.
     const fragment = (id: string): { top: number; element: Element } | null => {
         const element = findHashTarget(id, doc)
         if (element === null) return null
@@ -196,7 +196,7 @@ export function createScrollRestore(options: ScrollRestoreOptions): ScrollRestor
     return {
         behavior(to, from, savedPosition) {
             cancel()
-            // Р4, in this order. 1: the page scrolls itself (Р3).
+            // In this order. 1: the page scrolls itself.
             if (to.meta.ownScroll === true) return false
             // 2: Back and Forward, also between entries that differ only in the query.
             if (savedPosition !== null) {
@@ -242,8 +242,8 @@ const isEditable = (target: EventTarget | null): boolean =>
  * Calls `onUser` when the user starts scrolling the window: a wheel or a touch, a scroll key
  * outside a text field, Tab (anywhere: the browser scrolls the newly focused element into view,
  * and scrolling back would leave the focus off screen), or a pointerdown on the window scrollbar,
- * which lies outside the client area of the root element (feat-306; whether an engine delivers it
- * is recorded in progress.md). Returns the function that stops listening.
+ * which lies outside the client area of the root element (not every engine delivers it).
+ * Returns the function that stops listening.
  */
 function listenUserIntent(doc: ScrollDocument, onUser: () => void): () => void {
     const scrollbar = (event: Event): void => {
@@ -270,7 +270,7 @@ function listenUserIntent(doc: ScrollDocument, onUser: () => void): () => void {
 }
 
 /**
- * feat-306, on the window (Р4): calls back when the content of `#app` may have changed what the
+ * On the window: calls back when the content of `#app` may have changed what the
  * window can scroll. The page in it may be a `v-if` (a comment at first), may be swapped for
  * another root, or may keep a fixed height while its content overflows it, so the watch is on the
  * whole subtree (a MutationObserver) and on the size of `#app` and of whichever roots are in it now

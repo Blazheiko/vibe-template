@@ -6,7 +6,7 @@ import redis, { withRedis } from '#database/redis.js'
 import { setWithTtlSeconds } from '#vendor/utils/redis/redis-ttl.js'
 import webauthnConfig from '#config/webauthn.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р5, Р6): the WebAuthn challenges that live outside a
+// The WebAuthn challenges that live outside a
 // signed-in session. A passwordless sign-in keeps its challenge under a random id the browser
 // sends back; the second sign-in step under the hash of its ticket (the ticket id itself never
 // leaves its HttpOnly cookie). Five minutes at most; taken with GETDEL, so of two answers to one
@@ -16,7 +16,7 @@ const LOGIN = 'auth:webauthn:login:'
 const MFA = 'auth:webauthn:mfa:'
 const ID_PATTERN = /^[A-Za-z0-9_-]{22}$/
 
-/** `mfa:<hash>` of Р5: the binding of a second-step challenge to its ticket. */
+/** `mfa:<hash>`: the binding of a second-step challenge to its ticket. */
 export const ticketHash = (ticketId: MfaTicketId): string =>
     createHash('sha256').update(ticketId).digest('base64url')
 
@@ -64,7 +64,7 @@ export const passkeyTicketChallenges = {
     },
 
     /**
-     * feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 6): the challenge read without taking
+     * The challenge read without taking
      * it. The second step checks an answer against it, then the ticket's failure count or capture
      * spends it atomically, and only while it is still this value (mfa-ticket.ts): of two answers
      * to one challenge one is counted or wins, and a count lost with its answer is not repeated.

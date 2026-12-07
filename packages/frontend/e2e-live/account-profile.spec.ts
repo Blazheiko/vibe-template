@@ -128,7 +128,7 @@ test('"Same as the system" follows the system theme after a reload', async ({ br
     await chooseTheme(a.page, 'light')
 
     await a.page.emulateMedia({ colorScheme: 'dark' })
-    // An explicit light stays light when the system turns dark (Р13).
+    // An explicit light stays light when the system turns dark.
     expect(await isDark(a.page)).toBe(false)
 
     await chooseTheme(a.page, 'system')
@@ -199,7 +199,7 @@ test('a name with markup is text in the account header and in the admin list and
     await expect(admin.page.locator('img[src="x"]')).toHaveCount(0)
 
     await row.click()
-    // feat-285: the card is a UiModal now; found by its role and name, not its markup.
+    // The card is a UiModal now; found by its role and name, not its markup.
     const card = admin.page.getByRole('dialog', { name: 'User Details' })
     await expect(card).toContainText(markup)
     await expect(admin.page.locator('img[src="x"]')).toHaveCount(0)

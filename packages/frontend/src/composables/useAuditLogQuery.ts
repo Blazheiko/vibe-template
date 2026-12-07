@@ -34,7 +34,7 @@ export interface AuditLogFilters {
 }
 
 /**
- * feat-287: the filters, the query string and the pages of AdminAuditLogView — what to show
+ * The filters, the query string and the pages of AdminAuditLogView — what to show
  * under the user's rights, the first page and "load more", and the reloads a change of the
  * query or of audit.read asks for.
  *
@@ -45,7 +45,7 @@ export function useAuditLogQuery(onNewList: () => void) {
     const route = useRoute()
     const router = useRouter()
 
-    // feat-240 (Р5, Р10): without audit.read only the sign-in and session events of user accounts can
+    // Without audit.read only the sign-in and session events of user accounts can
     // be read; the filters offer only those (the backend answers 403 to anything else).
     const ACCOUNT_GROUPS: readonly AuditGroup[] = ['sign-in', 'sessions']
     const userStore = useUserStore()
@@ -62,7 +62,7 @@ export function useAuditLogQuery(onNewList: () => void) {
         canReadAll.value ? AUDIT_TARGET_TYPES : ['user'],
     )
 
-    // feat-235 (Р10): the audit log for admins. The filters live in the query string of the page, so
+    // The audit log for admins. The filters live in the query string of the page, so
     // a reload, a link from the users or the knowledge base and the back button keep them.
     type Filters = AuditLogFilters
 
@@ -123,7 +123,7 @@ export function useAuditLogQuery(onNewList: () => void) {
         return Number.isNaN(date.getTime()) ? value : date.toISOString()
     }
 
-    // feat-330: a value outside the catalog (a hand-edited URL) is dropped, not cast and sent.
+    // A value outside the catalog (a hand-edited URL) is dropped, not cast and sent.
     const queryOf = (filters: Filters, cursor?: string): AdminAuditEventsQueryInput => {
         const actions = filters.action.filter(isAuditAction)
         const { group, targetType } = filters
@@ -143,13 +143,13 @@ export function useAuditLogQuery(onNewList: () => void) {
         }
     }
 
-    // feat-235 review: every first page starts a new generation. An answer of an older one (a "Load
+    // Every first page starts a new generation. An answer of an older one (a "Load
     // more" sent before the filters changed, a first page overtaken by the next) is dropped: it would
     // append events of the old filters to the new list and replace its cursor.
     let generation = 0
 
     async function load(reset: boolean): Promise<void> {
-        // feat-290: one "load more" at a time; a second one would ask for the same cursor and
+        // One "load more" at a time; a second one would ask for the same cursor and
         // append its page twice. A first page (reset) always goes: it starts a new generation.
         if (!reset && (loading.value || loadingMore.value)) return
         if (reset) {
@@ -218,7 +218,7 @@ export function useAuditLogQuery(onNewList: () => void) {
         return next
     }
 
-    // feat-242 (review 2026-11-21): a change of audit.read changes what the page may show. The events
+    // A change of audit.read changes what the page may show. The events
     // read under the old rights go at once, an answer still in flight is dropped (a new generation),
     // and the first page is read again; after losing audit.read, with the filters the account scope
     // allows (the backend would refuse the others).

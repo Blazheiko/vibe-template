@@ -136,7 +136,7 @@ const sendWebSocketMessage = async () => {
             wsUrl: wsUrl.value,
         }
     } catch (error) {
-        // feat-158: a refused request or a timeout. The server's error reply is shown whole
+        // A refused request or a timeout. The server's error reply is shown whole
         // (`error.code`, `error.message`, `details`); without one, the message of the failure.
         const failure = error instanceof WsRequestError ? error : null
         const numericStatus = typeof failure?.status === 'number' ? failure.status : 0

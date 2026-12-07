@@ -11,7 +11,7 @@ export interface ApiResolveItem {
 }
 
 /**
- * The id a request is sent with and its reply comes back with (ADR 0006, Д-WS1, feat-180).
+ * The id a request is sent with and its reply comes back with (ADR 0006, Д-WS1).
  * Several requests of one event can be pending at once: each waits under its own id.
  */
 export const newRequestId = (): string =>

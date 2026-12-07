@@ -1,5 +1,5 @@
-// Benchmark of the response contract check (feat-046 §4.7): JSON.stringify against the
-// feat-044 check (the bare schema) and createResponseCheck itself — a clean response, and
+// Benchmark of the response contract check: JSON.stringify against the bare schema check
+// and createResponseCheck itself — a clean response, and
 // the whole path of a response with undeclared keys in log mode (reject → inspect → strip
 // → log). Medians of 7 runs after a warm-up. Run with LOG_LEVEL=silent.
 import { type } from '@arktype/type'
@@ -85,7 +85,7 @@ const rows = [10, 100, 1000].map((count) => {
 
 console.table(rows)
 
-// Broadcast events (feat-049 §4.3): one check per event before serialization, against
+// Broadcast events: one check per event before serialization, against
 // building the broadcast JSON for it.
 const events = [
     ['support_chat_token', { token: 'Hello, ' }],

@@ -13,7 +13,7 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 import { auditLogLines, testAdminActor, testRequest } from '../../../test-support/audit-actor.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-235 (Р3, Р4, Р6, Р13) on a real PostgreSQL: every change of the ways into an account and
+// feat-235 on a real PostgreSQL: every change of the ways into an account and
 // every mass revocation of its sessions writes exactly its events, with the right kind of actor
 // and proof, in the transaction of the change; a failed insert rolls the change back and leaves
 // the one-time proof usable. Providers, mail, push and Redis are stubbed as in
@@ -236,7 +236,7 @@ describe.skipIf(!hasPg)('sign-in methods and sessions in the audit log', async (
             ),
         logout: () => Promise.resolve(true),
         logoutAll: () => Promise.resolve({ deleted: 0, complete: true }),
-        // feat-245: a second-step sign-in is not exercised here.
+        // A second-step sign-in is not exercised here.
         getMfaTicketCookie: () => undefined,
         getMfaBindCookie: () => undefined,
         setMfaTicketCookie: () => undefined,
@@ -286,7 +286,7 @@ describe.skipIf(!hasPg)('sign-in methods and sessions in the audit log', async (
                 getUserId: () => String(user.id),
                 getPresentedUserToken: () => user.sessionToken,
                 logoutAll: () => Promise.resolve({ deleted: 0, complete: true }),
-                // feat-245: a second-step sign-in is not exercised here.
+                // A second-step sign-in is not exercised here.
                 getMfaTicketCookie: () => undefined,
                 getMfaBindCookie: () => undefined,
                 setMfaTicketCookie: () => undefined,
@@ -427,7 +427,7 @@ describe.skipIf(!hasPg)('sign-in methods and sessions in the audit log', async (
                 action: 'auth.password.changed',
                 actorKind: 'user',
                 actorUserId: user.id,
-                // feat-245 (Р14): the proof that allowed the change.
+                // The proof that allowed the change.
                 metadata: { sessionsRevoked: 'others', proof: 'password' },
             })
             expect(JSON.stringify(events[0]?.metadata)).not.toContain('another-password')

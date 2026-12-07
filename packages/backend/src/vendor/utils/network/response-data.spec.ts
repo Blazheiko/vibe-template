@@ -120,7 +120,7 @@ describe('createResponseData.setCookie', () => {
     })
 })
 
-// feat-275: setHeader sets, it does not append.
+// setHeader sets, it does not append.
 describe('createResponseData.setHeader', () => {
     it('keeps one entry for one call', () => {
         const rd = createResponseData()

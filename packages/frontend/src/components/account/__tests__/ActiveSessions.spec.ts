@@ -6,7 +6,7 @@ import type { SessionView } from 'shared'
 import en from '@/locales/en'
 import { asIsoDateTime, asSessionPublicId } from '../../../__tests__/brands'
 
-// feat-233 (Р7–Р12): the session list of the account page, with the API and the socket replaced.
+// The session list of the account page, with the API and the socket replaced.
 
 const api = vi.hoisted(() => ({
     listSessions: vi.fn(),

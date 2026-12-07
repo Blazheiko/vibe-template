@@ -1,5 +1,5 @@
 #!/bin/bash
-# Smoke run of docker-compose-prod.yml on this machine (feat-218), in production mode: the images
+# Smoke run of docker-compose-prod.yml on this machine, in production mode: the images
 # are built as Dokploy builds them, the app starts with APP_IS_PRODUCTION=true and Secure __Host-
 # cookies behind Caddy with an internal TLS certificate (docker-compose-prod.smoke.yml stands in
 # for Traefik, the Database services, S3 and SMTP). Then, over https:

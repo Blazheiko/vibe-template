@@ -29,9 +29,9 @@ import logger from '#vendor/utils/logger.js'
 import { isSessionDevice } from '#vendor/utils/session/session-record.js'
 import { sanitizeRedisKey } from '#vendor/utils/session/redis-session-storage.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4): the one-time ticket between the first factor and
+// The one-time ticket between the first factor and
 // the second. It lives in Redis under the hash of a random id that only the browser holds (an
-// HttpOnly cookie), and is bound to that browser by a second cookie (feat-257: `mfa_bind`, a
+// HttpOnly cookie), and is bound to that browser by a second cookie (`mfa_bind`, a
 // random value of its own, which outlives a replaced or deleted session).
 //
 // States: `open` (attempts may run) → `completing` (one attempt won; the plan of the session and
@@ -43,7 +43,7 @@ import { sanitizeRedisKey } from '#vendor/utils/session/redis-session-storage.js
 // reservation older than the reservation TTL is abandoned (a process that stopped) and dropped.
 // Every reservation is accounted once (`settled`).
 //
-// feat-256 (docs/plan/mfa-review-fixes-7-plan.md, items 1 and 6): a failure is counted once per
+// A failure is counted once per
 // logical attempt (`attemptId`, kept by the browser for a repeat of the same request only), in
 // `failedAttempts`, so a repeat after a lost answer neither counts twice nor escapes the count.
 // Only an `open` ticket is deleted at the limit: a late failure never removes a ticket an attempt
@@ -75,7 +75,7 @@ export interface MfaTicket {
     failures: number
     reservations: { id: string; at: number; attempt?: string }[]
     settled: string[]
-    /** feat-256: the logical attempts whose wrong proof is counted in `failures`. */
+    /** The logical attempts whose wrong proof is counted in `failures`. */
     failedAttempts?: string[]
     completionId?: string
     xid?: string
@@ -92,17 +92,17 @@ export const mfaTicketKey = (ticketId: MfaTicketId): string =>
 export const newTicketId = (): MfaTicketId => newMfaTicketId()
 
 /**
- * The browser binding (Р4): a keyed hash of the value of the ticket's binding cookie (feat-257,
- * `mfa_bind`; before it, the session id, which a replaced session took away).
+ * The browser binding: a keyed hash of the value of the ticket's binding cookie
+ * (`mfa_bind`, not the session id, which a replaced session would take away).
  */
 export const mfaBinding = (bindValue: MfaBindValue): MfaBinding =>
     mfaBindingOf(appConfig.key ?? '', bindValue)
 
-/** feat-257: a new value of the binding cookie, one per ticket. */
+/** A new value of the binding cookie, one per ticket. */
 export const newBindValue = (): MfaBindValue => newMfaBindValue()
 
 // Lua: cjson turns an empty array into an empty object; the TS side normalizes both.
-// feat-320: load checks the fields the scripts count with and write back (the count of failures,
+// Load checks the fields the scripts count with and write back (the count of failures,
 // the reservations and the lists of ids) before any of them is used, so a ticket of another shape
 // is no ticket (the script answers invalid or gone and writes nothing), never a script error or a
 // reservation added to it. The rest of the shape is the TS decoder's (parseTicket).
@@ -323,7 +323,7 @@ redis.call('DEL', KEYS[1])
 return 'retired'
 `
 
-// feat-315: a ticket read back from Redis is checked field by field before it is used, so a
+// A ticket read back from Redis is checked field by field before it is used, so a
 // record of another shape is a gone ticket (the sign-in starts again), never a session plan or a
 // binding taken on trust. The one place a stored ticket becomes an `MfaTicket`.
 
@@ -337,7 +337,7 @@ const isString = (value: unknown): value is string => typeof value === 'string'
 const isNullableString = (value: unknown): boolean => value === null || isString(value)
 const isNumber = (value: unknown): value is number =>
     typeof value === 'number' && Number.isFinite(value)
-/** feat-320: a count of failures: a whole number from zero (a safe integer, stricter than the Lua load). */
+/** A count of failures: a whole number from zero (a safe integer, stricter than the Lua load). */
 const isCount = (value: unknown): value is number =>
     Number.isSafeInteger(value) && Number(value) >= 0
 const isRowId = (value: unknown): boolean => isString(value) && isValidEntityId(value)
@@ -349,7 +349,7 @@ const listOf = (value: unknown): unknown[] | null => {
     return isPlainObject(value) && Object.keys(value).length === 0 ? [] : null
 }
 
-/** feat-320: a list every ticket is created with: missing, it is a ticket of another shape. */
+/** A list every ticket is created with: missing, it is a ticket of another shape. */
 const requiredListOf = (value: unknown): unknown[] | null =>
     value === undefined ? null : listOf(value)
 
@@ -465,7 +465,7 @@ export type RetireOutcome = 'retired' | 'absent' | 'foreign'
 export type ReopenOutcome = 'reopened' | 'deleted' | 'no'
 
 /**
- * feat-256: the passkey challenge an attempt checked (its Redis key and value), spent by the
+ * The passkey challenge an attempt checked (its Redis key and value), spent by the
  * failure count or the capture only while it is still the ticket's current one.
  */
 export interface CheckedChallenge {

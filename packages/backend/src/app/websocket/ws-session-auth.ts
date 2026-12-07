@@ -25,7 +25,7 @@ const MISSING: UpgradeTokenResult = { kind: 'missing' }
 const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> => {
     if (token === '') return MISSING
     try {
-        // feat-196: read and deleted in one command, so a token opens one connection. Whoever
+        // Read and deleted in one command, so a token opens one connection. Whoever
         // saw it (it travels in Sec-WebSocket-Protocol) cannot open another with it, and of two
         // upgrades racing with one token exactly one gets the record.
         const tokenData = await withRedis(() => redis.getdel(`auth:ws:${token}`))
@@ -37,7 +37,7 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
             return MISSING
         }
 
-        // feat-325: a record that is not a JSON object (broken, `null`, `42`) is the same as one
+        // A record that is not a JSON object (broken, `null`, `42`) is the same as one
         // with invalid fields below: a warning and no socket, not a TypeError logged as an error.
         const parsed = parseJson(tokenData)
         if (typeof parsed !== 'object' || parsed === null) {
@@ -48,7 +48,7 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
         const userId = 'userId' in parsed ? parsed.userId : undefined
         const userToken = 'userToken' in parsed ? parsed.userToken : undefined
 
-        // feat-270 (plan Р13, T15): the user id is read by its brand constructor, so a record
+        // The user id is read by its brand constructor, so a record
         // whose id is not a row id (a number, '0', '007', text) opens nothing and costs no
         // session lookup.
         if (
@@ -77,8 +77,8 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
             return MISSING
         }
 
-        // feat-315: the decoder of the HTTP session storage; a record of another shape is gone
-        // (the decoder logs it) and, as there (feat-318), deleted. feat-320: so is a record of
+        // The decoder of the HTTP session storage; a record of another shape is gone
+        // (the decoder logs it) and, as there, deleted. So is a record of
         // another session or token under this key, and only while the key still holds it.
         const sessionInfo = decodeSessionRecordAt(sessionData, { sessionId, userToken })
         if (sessionInfo === null) {
@@ -89,7 +89,7 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
             }
             return MISSING
         }
-        // feat-119 (F1): the same lifetime as an HTTP request: a session past
+        // The same lifetime as an HTTP request: a session past
         // SESSION_MAX_AGE_DAYS opens no WebSocket, and its record is deleted.
         if (isPastMaxAge(sessionInfo.createdAt)) {
             logger.warn(
@@ -109,9 +109,9 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
             return MISSING
         }
         const data: SessionData = sessionInfo.data
-        // feat-245 (Р4): a pending record is a sign-in not confirmed yet: it opens no socket.
+        // A pending record is a sign-in not confirmed yet: it opens no socket.
         if (data.pending === true) return MISSING
-        // feat-245 (Р8): nor does a recovery session (no token is issued to it either).
+        // Nor does a recovery session (no token is issued to it either).
         if (data.auth?.recovery !== undefined) return MISSING
         if ('userId' in data && data.userId === userId) {
             // ADR 0002: a rotated sessionToken revokes the session even though its
@@ -125,7 +125,7 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
                 )
                 return MISSING
             }
-            // feat-247 (Р11): the connection carries the auth state of its session.
+            // The connection carries the auth state of its session.
             return {
                 kind: 'ok',
                 sessionId,

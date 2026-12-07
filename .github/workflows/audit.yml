@@ -1,6 +1,6 @@
 name: Dependency audit
 
-# feat-207 (L-19): nobody looked at advisories between manual reviews. Once a week (and on
+# Nobody looked at advisories between manual reviews. Once a week (and on
 # demand) the production dependency tree is checked against the registry's advisory database.
 # The whole report is printed; the job fails on a high or critical advisory. It reads only
 # pnpm-lock.yaml, so nothing is installed and no dependency script runs.

@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { exchangeUntilClose, getFreePort, writeLater } from '../../test-support/raw-http.js'
 
 /**
- * feat-277: uWebSockets.js v20.72.0 (core v20.81.0) itself, on a bare uWS app with no
+ * uWebSockets.js v20.72.0 (core v20.81.0) itself, on a bare uWS app with no
  * code of ours in front, so each test shows what the library does:
  * - which malformed requests it refuses before any route handler runs, and which
  *   only after the handler has been called (documentation/backend/request-lifecycle.md);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-287: the filter form of the audit log. The page owns the filters (v-model) and what the
+// The filter form of the audit log. The page owns the filters (v-model) and what the
 // user's rights allow; applying and resetting are the page's.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'

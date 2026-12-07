@@ -15,7 +15,7 @@ export { totpAt }
 export interface Account {
     email: string
     password: string
-    /** feat-247: the key of the account's authenticator app, when it has one (base32). */
+    /** The key of the account's authenticator app, when it has one (base32). */
     totpSecret?: string
 }
 
@@ -144,7 +144,7 @@ export async function loginInUi(page: Page, account: Account): Promise<void> {
         .click()
     const answer = await signedIn
     expect(answer.status()).toBe(200)
-    // feat-247: an account with an authenticator app (every staff account) has a second step.
+    // An account with an authenticator app (every staff account) has a second step.
     if (((await answer.json()) as { status?: string }).status === 'mfa_required') {
         await answerSecondStep(page, account)
     }
@@ -153,7 +153,7 @@ export async function loginInUi(page: Page, account: Account): Promise<void> {
 }
 
 /**
- * feat-296 (Р13): a sign-in ends on the dashboard; its account card opens the account page, where
+ * A sign-in ends on the dashboard; its account card opens the account page, where
  * the specs check who is signed in.
  */
 export async function openAccountFromDashboard(page: Page): Promise<void> {
@@ -185,7 +185,7 @@ async function answerSecondStep(page: Page, account: Account): Promise<void> {
 }
 
 /**
- * feat-247: sets up an authenticator app for the signed-in account of `request` (its sign-in a
+ * Sets up an authenticator app for the signed-in account of `request` (its sign-in a
  * moment ago is the fresh proof the first factor needs); answers the app's key.
  */
 export async function enrollTotp(request: APIRequestContext): Promise<string> {
@@ -279,7 +279,7 @@ export async function createVerifiedAccount(
         const token = new URL(
             await linkFromMail(sink, account.email, '/verify-email'),
         ).searchParams.get('token')
-        // feat-097: from a signed-out browser the registration link needs the password.
+        // From a signed-out browser the registration link needs the password.
         const verified = await tab.post(`${API}/auth/verify-email`, {
             token,
             password: account.password,
@@ -292,7 +292,7 @@ export async function createVerifiedAccount(
 }
 
 /**
- * feat-247 (Р10): a verified account with an authenticator app, which may be given a staff role
+ * A verified account with an authenticator app, which may be given a staff role
  * (an account without a second factor gets 409 mfa_not_enrolled). Nothing is signed in afterwards;
  * loginInUi signs it in with the app's code.
  */

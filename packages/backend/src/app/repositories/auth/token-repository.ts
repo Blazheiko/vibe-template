@@ -26,7 +26,7 @@ export type TokenTable =
 
 // The wall clock at the moment the statement runs. `now()` is fixed when the transaction
 // starts, so a token that expired while the transaction waited for the user lock would
-// still pass `expires_at > now()` (feat-096). The columns are `timestamp` without time
+// still pass `expires_at > now()`. The columns are `timestamp` without time
 // zone holding UTC (drizzle writes Date.toISOString()), hence the explicit conversion.
 const statementTime = sql`(clock_timestamp() AT TIME ZONE 'UTC')`
 

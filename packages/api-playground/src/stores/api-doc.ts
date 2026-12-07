@@ -139,7 +139,7 @@ export const useApiStore = defineStore('api', () => {
                 routes.push({
                     ...route,
                     // A contract names the whole path (ADR 0005, 0006): the group prefix is part
-                    // of it already, only the API prefix goes in front (feat-181).
+                    // of it already, only the API prefix goes in front.
                     fullUrl:
                         route.contractPath !== undefined
                             ? `${pathPrefix.value}/${normalizePath(route.contractPath)}`

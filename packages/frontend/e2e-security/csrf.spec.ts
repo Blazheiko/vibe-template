@@ -19,7 +19,7 @@ import { ORIGIN, USER_1, USER_2 } from './fixtures'
 interface Account {
     email: string
     password: string
-    /** feat-247: the key of the account's authenticator app (the seeded admin has one). */
+    /** The key of the account's authenticator app (the seeded admin has one). */
     totpSecret?: string
 }
 
@@ -30,7 +30,7 @@ const loginInUi = async (page: Page, account: Account): Promise<void> => {
     await page
         .locator('button.auth-button', { has: page.locator('span', { hasText: 'Sign In' }) })
         .click()
-    // feat-296: a sign-in ends on the dashboard, which greets by name; the account page shows
+    // A sign-in ends on the dashboard, which greets by name; the account page shows
     // who is signed in (as e2e-live/support.ts checks it). The tests go on from there.
     await expect(page).toHaveURL(/\/dashboard$/)
     await page.goto('/account')
@@ -64,7 +64,7 @@ const otherTab = (request: APIRequestContext) => ({
         expect(response.status()).toBe(200)
         const body = (await response.json()) as { status?: string }
         if (body.status !== 'mfa_required') return
-        // feat-247: the second step, with the code of the account's app.
+        // The second step, with the code of the account's app.
         if (account.totpSecret === undefined) throw new Error('a second factor is asked for')
         const verified = await this.post('/api/auth/mfa/verify', {
             method: 'totp',
@@ -198,7 +198,7 @@ test('stale token on a live session: one retry, the action runs once', async ({ 
 
 test('session lost in another tab: no retry, back to login', async ({ page }) => {
     // The page would find out before the click below: the server closes the WebSocket of an
-    // ended session (feat-195, feat-209), and opening the menu reads counts that answer 401.
+    // ended session, and opening the menu reads counts that answer 401.
     // With that held back it learns only from the answer to its own logout: the case where the
     // mutation beats every other signal.
     // The account page loads several things at once; one still on its way when the session

@@ -87,7 +87,7 @@ const pl: typeof en = {
         socialLoginTooManyAttempts: 'Wysłano zbyt wiele e-maili logowania. Spróbuj później.',
     },
 
-    // feat-245 (Р4): the second sign-in step.
+    // The second sign-in step.
     loginMfa: {
         passkeyHelp: 'Potwierdź kluczem dostępu na tym urządzeniu lub telefonie.',
         usePasskeyButton: 'Użyj klucza dostępu',
@@ -230,7 +230,7 @@ const pl: typeof en = {
         installApp: 'Zainstaluj aplikację',
     },
 
-    // feat-296 (Р13): Przegląd, strona startowa po zalogowaniu.
+    // Przegląd, strona startowa po zalogowaniu.
     dashboard: {
         title: 'Przegląd',
         greeting: 'Witaj, {name}',
@@ -294,12 +294,12 @@ const pl: typeof en = {
     header: {
         back: 'Wstecz',
         support: 'Pomoc',
-        // feat-295 (Р4, Р6): the logo, and the Back button of an anonymous visitor with no
+        // The logo, and the Back button of an anonymous visitor with no
         // page to go back to; the admin variant.
         home: 'Strona główna',
         adminTitle: 'Panel administracyjny',
         exitAdmin: 'Wróć do aplikacji',
-        // Р10: the connection status shows only a problem.
+        // The connection status shows only a problem.
         connection: {
             status: 'Połączenie: {status}',
             reconnecting: 'Ponowne łączenie…',
@@ -447,7 +447,7 @@ const pl: typeof en = {
             errorTooMany: 'Zbyt wiele prób. Spróbuj później.',
             errorGeneric: 'Nie udało się potwierdzić. Spróbuj ponownie.',
         },
-        // feat-298: the section navigation and the intro of each section.
+        // The section navigation and the intro of each section.
         nav: { label: 'Sekcje konta' },
         sections: {
             profile: 'Twoje imię, język aplikacji i strefa czasowa.',
@@ -586,7 +586,7 @@ const pl: typeof en = {
             errorSave: 'Nie udało się zapisać ustawienia',
             darkMode: 'Tryb ciemny',
             palette: 'Paleta',
-            // feat-294: palette names are proper names, the same in every language.
+            // Palette names are proper names, the same in every language.
             paletteNames: {
                 ocean: 'Ocean',
                 mint: 'Mint',
@@ -607,7 +607,7 @@ const pl: typeof en = {
         },
     },
 
-    // feat-235: the admin audit log.
+    // The admin audit log.
     auditLog: {
         title: 'Dziennik zdarzeń',
         subtitle: 'Kto, kiedy i co zmienił',

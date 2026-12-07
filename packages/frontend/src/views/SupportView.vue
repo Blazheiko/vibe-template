@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// feat-287: the logic of the conversation is useSupportChat; this is its markup.
-// feat-300 (story 61): the page header, the conversation in a card, skeleton messages while the
-// history loads and an empty state. The route has `meta.ownScroll` (feat-350, Р3): the page fills
+// The logic of the conversation is useSupportChat; this is its markup.
+// The page header, the conversation in a card, skeleton messages while the
+// history loads and an empty state. The route has `meta.ownScroll`: the page fills
 // the height under the header, the window does not scroll and only the messages do, so the input
 // stays in the window.
 import { ref } from 'vue'

@@ -9,10 +9,10 @@ import type {
 } from 'shared/responses'
 import type { SignedInUser } from '@/composables/useCompleteSignIn'
 
-// feat-352 (Р2): registration by phone from the one registration form. The form is filled once
+// Registration by phone from the one registration form. The form is filled once
 // (number, name, password, consent); the code is sent, entered, and the account is created right
 // after the code is confirmed. confirm → complete can partly succeed, so this is a small state
-// machine (docs/plan/register-identifier-plan.md, "Confirm → complete").
+// machine.
 
 export interface RegisterPhoneForm {
     phone: string

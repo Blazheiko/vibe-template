@@ -1,6 +1,6 @@
 import type { NotificationKind, NotificationParams } from 'shared/notifications'
 
-// feat-236 (Р3): the text of the push of each kind, in English as before: the server has no
+// The text of the push of each kind, in English as before: the server has no
 // localization. The history shows the same notification in the language of the interface,
 // from `kind` and `params` (frontend locales).
 
@@ -20,13 +20,13 @@ export const NOTIFICATION_PUSH_TEXTS: PushTexts = {
         body: `Signed in from ${device}. If it was not you, end that session and change your password.`,
         tag: 'security-sign-in',
     }),
-    // feat-198: another provider's identity was linked. It signs in after a password change too.
+    // Another provider's identity was linked. It signs in after a password change too.
     'security.method_added': () => ({
         title: 'New sign-in method',
         body: 'A new way to sign in was added to your account. If it was not you, remove it on the account page.',
         tag: 'security-sign-in-method',
     }),
-    // feat-199: a linked identity was removed on the account page.
+    // A linked identity was removed on the account page.
     'security.method_removed': () => ({
         title: 'Sign-in method removed',
         body: 'A way to sign in was removed from your account. If it was not you, change your password.',
@@ -47,7 +47,7 @@ export const NOTIFICATION_PUSH_TEXTS: PushTexts = {
         body: 'All sessions of your account were signed out.',
         tag: 'security-sessions',
     }),
-    // feat-233: one session was ended from the session list of another.
+    // One session was ended from the session list of another.
     'security.session_revoked': ({ device }) => ({
         title: 'Session ended',
         body:

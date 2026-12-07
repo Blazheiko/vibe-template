@@ -55,7 +55,7 @@ export default defineConfigWithVueTs(
     vueTsConfigs.strictTypeChecked,
     vueTsConfigs.stylisticTypeChecked,
     {
-        // feat-322: the same type-import and exhaustiveness rules as the root eslint.config.ts.
+        // The same type-import and exhaustiveness rules as the root eslint.config.ts.
         files: ['**/*.{ts,mts,tsx,vue}'],
         rules: {
             '@typescript-eslint/switch-exhaustiveness-check': 'error',
@@ -77,7 +77,7 @@ export default defineConfigWithVueTs(
     },
     {
         // There is no client entry, so Vite never injects a component's <style> into the page:
-        // styles live in src/styles/*.css, linked from index.html (docs/plan/landing-plan.md).
+        // styles live in src/styles/*.css, linked from index.html.
         files: ['src/**/*.vue'],
         rules: {
             'vue/no-restricted-block': [
@@ -92,7 +92,7 @@ export default defineConfigWithVueTs(
     },
     {
         // A Vite config loads before the `shared-source` condition applies, so `shared/*` there
-        // is shared/dist (feat-193). The plugin modules under build/ are part of the config.
+        // is shared/dist. The plugin modules under build/ are part of the config.
         files: ['vite.config.ts', 'vitest.config.ts', 'build/**/*.ts'],
         rules: {
             'no-restricted-imports': [
@@ -130,7 +130,7 @@ export default defineConfigWithVueTs(
         },
     },
     {
-        // feat-325: external JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
+        // External JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
         // never cast: `JSON.parse(raw) as T` is banned outside tests (scripts/eslint-rules).
         files: ['**/*.{ts,mts,tsx,vue}'],
         ignores: ['src/**/__tests__/**', 'build/**/__tests__/**', 'e2e/**'],
@@ -138,7 +138,7 @@ export default defineConfigWithVueTs(
         rules: { 'json-boundary/no-parse-cast': 'error' },
     },
     {
-        // ADR 0007 (feat-327): a branded value comes from a guard, a schema or a constructor of
+        // ADR 0007: a branded value comes from a guard, a schema or a constructor of
         // shared/brand, never from a cast or a type predicate here; `as unknown as` stays only
         // with a reason. The tests may cast (the rule skips them too, TEST_FILES).
         files: ['**/*.{ts,mts,tsx,vue}'],
@@ -147,7 +147,7 @@ export default defineConfigWithVueTs(
         rules: { 'local/no-brand-cast': 'error' },
     },
     {
-        // feat-341: a forgotten .only fails lint here too, not only the `test` script
+        // A forgotten .only fails lint here too, not only the `test` script
         // (--allowOnly=false).
         files: ['src/**/__tests__/**', 'build/**/__tests__/**'],
         plugins: { vitest: pluginVitest },

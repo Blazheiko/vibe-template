@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { BUILD_META_FILE, checkStaticBuildPrefix } from './static-build-meta.js'
 
-// feat-153: the SPA's API prefix is compiled in, the server's is read at run time.
+// The SPA's API prefix is compiled in, the server's is read at run time.
 describe('checkStaticBuildPrefix', () => {
     let directory = ''
 

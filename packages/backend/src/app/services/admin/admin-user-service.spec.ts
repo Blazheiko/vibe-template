@@ -79,7 +79,7 @@ describe('adminUserService.listUsers', () => {
         })
     })
 
-    // feat-155: the extra row is the sign of a next page and is not part of this one.
+    // The extra row is the sign of a next page and is not part of this one.
     it('cuts the extra row off and hands out the id of the last user as the cursor', async () => {
         listAdminUsers.mockResolvedValue({ items: [row(9), row(8), row(7)], total: 40 })
 

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import pg from 'pg'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// feat-115: start() marks the run before its first await, and every early exit (including a
+// start() marks the run before its first await, and every early exit (including a
 // Redis that does not answer) puts the previous state back. The lock itself is covered on a real
 // Redis in knowledge-base-init.redis.test.ts.
 
@@ -73,7 +73,7 @@ describe('knowledgeBaseInitService.start (feat-115)', () => {
     })
 })
 
-// feat-126: the init status is served by the admin API; a database error shows its safe message.
+// The init status is served by the admin API; a database error shows its safe message.
 describe('knowledgeBaseInitService status after a database failure (feat-126)', () => {
     it('names the database error without the text PostgreSQL quoted', async () => {
         const dir = await mkdtemp(join(tmpdir(), 'kb-status-'))

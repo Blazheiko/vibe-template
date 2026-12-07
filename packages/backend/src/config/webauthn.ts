@@ -3,7 +3,7 @@ import { seconds } from 'shared/brand'
 
 import appConfig from '#config/app.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6): the relying party of the passkeys. A passkey is
+// The relying party of the passkeys. A passkey is
 // bound to its RP ID for good: changing WEBAUTHN_RP_ID later makes every registered passkey
 // unusable, so a production-like environment must name it, not inherit it from a URL.
 

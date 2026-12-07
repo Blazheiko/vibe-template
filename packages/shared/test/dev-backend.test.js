@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { assertSameApiPrefix, resolveDevBackend } from '../dist/dev-backend/index.js'
 
-// feat-192: the Vite proxies and the compiled API prefix follow the backend's own variables.
+// The Vite proxies and the compiled API prefix follow the backend's own variables.
 
 test('defaults to 127.0.0.1:3000 and api', () => {
     assert.deepEqual(resolveDevBackend({}, {}), {

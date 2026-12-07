@@ -14,13 +14,13 @@ import {
 } from '#vendor/utils/session/session-record.js'
 import { ANON_SESSION_NAMESPACE } from '#vendor/utils/session/session-namespace.js'
 
-// feat-233 (Р2): the sessions of a user, for the session list. Two keys per users.session_token,
+// The sessions of a user, for the session list. Two keys per users.session_token,
 // changed together with the session record by the Lua scripts below:
 //
 // - `session_index:<userToken>`: ZSET publicId -> createdAt (ms) of the record. The member is the
-//   public id (Р5), so a page cursor discloses nothing; the score never changes while it lives.
+//   public id, so a page cursor discloses nothing; the score never changes while it lives.
 // - `session_meta:<userToken>`: HASH publicId -> JSON { sid, seen }: the session id (to delete the
-//   record) and lastSeenAt (Р4). A member and its field always come and go together.
+//   record) and lastSeenAt. A member and its field always come and go together.
 //
 // Why Lua and not MULTI: neither rolls back the commands already run when a later one fails (for
 // example with WRONGTYPE). A script can check the type of every key first and write only after
@@ -97,7 +97,7 @@ return removed
 `
 
 /**
- * feat-320: KEYS: record, then the index and meta of a signed-in session. ARGV: the record value
+ * KEYS: record, then the index and meta of a signed-in session. ARGV: the record value
  * the caller refused, publicId ('' leaves the index). Deletes the record only while it still holds
  * that value, so a record written between the read and the delete stays. Answers 1 when it deleted.
  */
@@ -137,7 +137,7 @@ return 1
 const DAY_SECONDS = 24 * 60 * 60
 
 /**
- * feat-272 (Р7): the absolute lifetime of a signed-in session (SESSION_MAX_AGE_DAYS), as the
+ * The absolute lifetime of a signed-in session (SESSION_MAX_AGE_DAYS), as the
  * EXPIRE of its index keys takes it and as the cutoff of the index scores (ms) needs it.
  */
 const sessionMaxAge = (): Seconds => seconds(sessionConfig.maxAgeDays * DAY_SECONDS)
@@ -169,7 +169,7 @@ const serialize = (sessionInfo: SessionInfo): string =>
     JSON.stringify(sessionInfo, (_, v: unknown) => (typeof v === 'bigint' ? v.toString() : v))
 
 /**
- * Writes a new signed-in session with its index member and meta field, in one script (Р2). Members
+ * Writes a new signed-in session with its index member and meta field, in one script. Members
  * older than SESSION_MAX_AGE_DAYS are dropped on the way; both keys live SESSION_MAX_AGE_DAYS from
  * this sign-in. `sanitize` checks the keys (the store's key rule).
  */
@@ -200,7 +200,7 @@ export const createIndexedSession = async (
 }
 
 /**
- * Deletes a signed-in session: its record, index member and meta field (Р2). `publicId` may be
+ * Deletes a signed-in session: its record, index member and meta field. `publicId` may be
  * left out when the record still holds it. `sessionId` may be left out to drop only a dead member.
  * Answers whether a record was deleted.
  */
@@ -218,7 +218,7 @@ export const destroyIndexedSession = async (
 }
 
 /**
- * feat-320: deletes a record a reader refused (unreadable, of another session, past its age) only
+ * Deletes a record a reader refused (unreadable, of another session, past its age) only
  * while it still holds `refused`, with its index member when `publicId` is known (a signed-in
  * session); a member left behind is dropped by the list as dead. Answers whether it deleted.
  */
@@ -238,7 +238,7 @@ export const destroyRecordIfUnchanged = async (
     return Number(removed) === 1
 }
 
-/** Writes lastSeenAt of a live session (Р4); false when the session or its field is gone. */
+/** Writes lastSeenAt of a live session; false when the session or its field is gone. */
 export const touchIndexedSession = async (
     userToken: string,
     sessionId: string,
@@ -279,7 +279,7 @@ export interface SessionPage {
     next: IndexPosition | null
 }
 
-/** Page limits (Р7): constants, not env. */
+/** Page limits: constants, not env. */
 export const SESSION_PAGE_SIZE = 50
 export const SESSION_PAGE_BATCH = 64
 export const SESSION_PAGE_SCAN_LIMIT = 500
@@ -332,7 +332,7 @@ const nextBatch = async (
 }
 
 /**
- * One page of live sessions after `after` (Р7). Every member looked at, live or dead, moves the
+ * One page of live sessions after `after`. Every member looked at, live or dead, moves the
  * position; reading stops at SESSION_PAGE_SIZE live ones, the end of the index or
  * SESSION_PAGE_SCAN_LIMIT members looked at. A dead member (no meta field, no record, past
  * SESSION_MAX_AGE_DAYS) is dropped by the delete script and not returned. `excludePublicId` (the
@@ -421,7 +421,7 @@ export const listSessionPage = async (
 }
 
 /**
- * feat-318: the decoder of the session storage; a record it refuses is a dead member. feat-320: it
+ * The decoder of the session storage; a record it refuses is a dead member. It
  * must also be the record of the session the meta field names.
  */
 const parseRecord = (raw: string | null, key: SessionRecordKey): SessionInfo | null =>
@@ -446,7 +446,7 @@ const dropDeadMembers = async (
     }
 }
 
-// ─── feat-245: a sign-in finished by the second step (docs/plan/passkeys-mfa-plan.md, Р4) ──────
+// ─── A sign-in finished by the second step ──────
 
 /**
  * KEYS: record. ARGV: record JSON, TTL (s), completion id. Writes the pending record of a sign-in
@@ -472,7 +472,7 @@ return 'created'
  * publicId, createdAt (ms), meta JSON, members created before this (ms) are dropped, TTL of index
  * and meta (s), session id.
  *
- * The one transition that makes a second-step sign-in real (Р4): it reads the ticket as it is now,
+ * The one transition that makes a second-step sign-in real: it reads the ticket as it is now,
  * and only while the ticket is `completing` for this completion writes the active record, its
  * index member and meta field and moves the ticket to `activated`. A request holding an older
  * snapshot gets `already` (nothing written) or `gone`, so it never brings back a record a logout
@@ -576,7 +576,7 @@ export const activatePendingSession = async (input: {
 }
 
 /**
- * Р4: claims the effects of an activated sign-in (its notices, the log, the session-list event):
+ * Claims the effects of an activated sign-in (its notices, the log, the session-list event):
  * true for exactly one caller per completion. Called after the previous session was replaced,
  * by the request that activated and by a repeat that found the activation done, so the effects
  * neither run twice nor get lost when the first replacement could not take its lock.

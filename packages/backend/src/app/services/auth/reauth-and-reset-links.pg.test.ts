@@ -15,12 +15,12 @@ import type { SessionAuthState } from 'shared/mfa'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 import type { OneTimeTokenRowId, SmsChallengeId, UserId } from '#app/domain/ids.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 // feat-109 (R06b) on real PostgreSQL and Redis:
 // - the password re-check spends the per-user budget of change-password before the check, so a
-//   stolen session cannot guess the password through it. feat-245: the re-check is the step-up of
+//   stolen session cannot guess the password through it. The re-check is the step-up of
 //   POST /auth/reauth (stepUpService.reauth); link-email, link-phone and change-password take the
 //   fresh mark it leaves on the session instead of a password in their form;
 // - change-password and logout-all retire the pending password-reset links in the transaction
@@ -468,7 +468,7 @@ describe.skipIf(!hasPg || !hasRedis)('re-check budget and reset links (feat-109)
         expect(guard).toHaveBeenCalledTimes(1)
     })
 
-    // feat-123: a spent password budget is 429.
+    // A spent password budget is 429.
     it('the 11th password step-up answers 429', async () => {
         const user = await insertUser(false)
         for (let attempt = 0; attempt < 10; attempt += 1) await reauth(user, 'wrong-password')
