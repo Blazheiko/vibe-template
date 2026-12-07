@@ -345,7 +345,7 @@ HTTP is "ask and get an answer". WebSocket is a persistent connection through wh
 
 ## Configuration
 
-All settings are environment variables in the file `packages/backend/.env` (the sample is `.env.example`). At startup, `validateRuntimeConfig()` checks that the configuration is safe. For example, the server will not start if the secret for hashing OTP codes is shorter than 32 characters. The full reference is [Configuration](/en/backend/configuration).
+All settings are environment variables in the file `packages/backend/.env` (the samples are `.env.example` for a local run and `.env.optional.example` for everything else). At startup, `validateRuntimeConfig()` checks that the configuration is safe. For example, the server will not start if the secret for hashing OTP codes is shorter than 32 characters. The full reference is [Configuration](/en/backend/configuration).
 
 ## What to do next
 

@@ -26,13 +26,13 @@ storage, WebSocket coordination, and presence-related flows. S3-compatible
 storage, SMTP, Sentry, push notifications, and AI providers are optional
 integrations unless the feature you are testing depends on them.
 
-**1. Copy the backend environment file:**
+**1. Create the backend environment file** (from the repository root; an existing `.env` is kept):
 
 ```bash
-cp packages/backend/.env.example packages/backend/.env
+make env   # or: node scripts/env-init.mjs — copies .env.example, fills APP_KEY, MFA keys, demo accounts
 ```
 
-**2. Set the minimum local values in `packages/backend/.env`:**
+**2. The values a local run uses** (`make env` has already written them to `packages/backend/.env`):
 
 ```dotenv
 APP_KEY=replace-with-a-local-secret-at-least-32-characters
@@ -72,7 +72,8 @@ pnpm dev:backend
 
 ## Environment Variables
 
-`.env.example` is the operational reference. The table below groups variables by
+`.env.example` (local run) and `.env.optional.example` (everything else) are the
+operational reference. The table below groups variables by
 when they are usually needed. Variable names match what the runtime config reads
 in `src/config/*`.
 
@@ -88,8 +89,8 @@ in `src/config/*`.
 | Mail (SMTP)   | Feature-dependent       | `SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`                                                      |
 | Observability | Optional                | `SENTRY_DSN`, `SENTRY_ENABLED`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`                                                                                           |
 
-`.env.example` lists every variable the backend reads (except `NODE_ENV`, a
-fallback for `APP_ENV`). Empty `PGSQL_*` values fall back to the defaults in
+Together the two templates list every variable the backend reads (except `NODE_ENV`, a
+fallback for `APP_ENV`), each in one of them. Empty `PGSQL_*` values fall back to the defaults in
 `src/config/database.ts`, shared by the runtime, `db:create` and drizzle-kit.
 
 ## Verification

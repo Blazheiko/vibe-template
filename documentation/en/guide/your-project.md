@@ -65,7 +65,7 @@ What is left to replace by hand is what is not text, and the technical identifie
 
 In `.env`, change:
 
-| Variable                            | Value in `.env.example`    | Why                                                                   |
+| Variable                            | Example value              | Why                                                                   |
 | ----------------------------------- | -------------------------- | --------------------------------------------------------------------- |
 | `APP_NAME`                          | `uwebsockets-api`          | Process name (`process.title`); the product name comes from `PRODUCT` |
 | `REDIS_PREFIX`                      | `uwebsocket:`              | Redis key prefix; different projects on one Redis will not mix        |
@@ -119,7 +119,7 @@ Remove from the outer layers to the inner ones, so that TypeScript tells you wha
 2. The route group in `packages/backend/src/app/routes/http-routes.ts` (and `ws-routes.ts`, if there are WS routes). For example, AI support consists of the groups with `prefix: 'support'` and `prefix: 'prompts'`, the admin knowledge base routes and the WS routes `support_open_chat`, `support_chat`.
 3. The feature's controllers, services, repositories and transformers, together with their `*.spec.ts`.
 4. Tables: remove them from `schema.ts` and generate a migration (`db:generate`). The pgvector extension is needed as long as the schema has a `vector` column.
-5. Variables from `.env.example` and checks from `validate-runtime-config.ts`.
+5. Variables from `.env.optional.example` and checks from `validate-runtime-config.ts`.
 
 After each step, run:
 

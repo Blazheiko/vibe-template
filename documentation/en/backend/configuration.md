@@ -1,6 +1,6 @@
 # Configuration
 
-The backend is configured only through environment variables. The defaults and the rules for which variables are required below come from the configuration modules in the code, not from `.env.example`.
+The backend is configured only through environment variables. The defaults and the rules for which variables are required below come from the configuration modules in the code, not from the `.env.example` templates.
 
 ## How configuration is loaded
 
@@ -403,9 +403,9 @@ None of the variables in this group has a default (`undefined`). All of them are
 
 The [`support.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/support.ts) module contains the AI support system prompts and reads `SUPPORT_DEFAULT_LANGUAGE`, `SUPPORT_SEARCH_MAX_DISTANCE` and `SUPPORT_EMBEDDING_BATCH_SIZE` (see [AI](#ai)); an invalid value stops the startup.
 
-## Match with .env.example
+## Match with the env templates
 
-[`packages/backend/.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) contains all the variables that the backend reads, except `NODE_ENV` (the fallback source for `APP_ENV`). There are no variables in the file that the code does not read.
+[`packages/backend/.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) (what a local run needs; `make env` copies it and fills in the secrets) and [`packages/backend/.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example) (every other setting, with comments) together contain all the variables that the backend reads, except `NODE_ENV` (the fallback source for `APP_ENV`); a variable is in one of them, never in both. There are no variables in them that the code does not read.
 
 - `TURN_SECRET` and `TURN_HOST` are read by [`config/turn.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/turn.ts), but nothing imports this module yet.
 - The name `CREDENTIONALS_CORS` contains a typo, but that is exactly how the code reads it, so it must not be changed.
