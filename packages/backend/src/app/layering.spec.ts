@@ -142,8 +142,12 @@ const { edges, files } = collectImports()
 
 // The layer rules cover the importers in src/app. Every import form counts, type-only
 // included: "not even as types" (documentation/backend/architecture.md).
-const offenders = (inDir: (path: string) => boolean, forbidden: (to: string) => boolean) =>
-    edges
+const offenders = (
+    inDir: (path: string) => boolean,
+    forbidden: (to: string) => boolean,
+    among: readonly ImportEdge[] = edges,
+) =>
+    among
         .filter(
             (edge) =>
                 edge.from.startsWith('app/') &&
@@ -319,6 +323,56 @@ describe('layering', () => {
                 (path) => path.startsWith('app/services/'),
                 (to) => to === 'database/db.ts' || to === 'database/schema.ts',
             ),
+        ).toEqual([])
+    })
+
+    // A database row (`typeof table.$inferSelect`) reaches an answer only through a transformer.
+    // The layers that build the answer never see the database module, not even its types; a row
+    // type from a repository is closed to them by the rule on repositories above. `shared` cannot
+    // import the backend at all (it is not one of its dependencies).
+    const isAnswerLayer = (path: string): boolean =>
+        /^app\/(controllers|routes|routing|middlewares|websocket)\//.test(path)
+    // The tables and the client (Redis is not a row store: its keys are read through services).
+    const isDatabaseModule = (to: string): boolean =>
+        to === 'database/schema.ts' || to === 'database/relations.ts' || to === 'database/db.ts'
+
+    it('controllers, routes and routing do not import the database modules', () => {
+        expect(offenders(isAnswerLayer, isDatabaseModule)).toEqual([])
+    })
+
+    it('names a row type leaking into a controller', () => {
+        const leak: ImportEdge = {
+            from: 'app/controllers/http/notifications/notification-controller.ts',
+            to: 'database/schema.ts',
+            specifier: '#database/schema.js',
+            kind: 'import',
+            typeOnly: true,
+        }
+        expect(offenders(isAnswerLayer, isDatabaseModule, [...edges, leak])).toEqual([
+            'app/controllers/http/notifications/notification-controller.ts -> #database/schema.js',
+        ])
+    })
+
+    // A transformer is a pure function of a row: it reads the row type of a repository and
+    // calls nothing.
+    it('transformers import no service and no repository at run time', () => {
+        const isTransformer = (path: string): boolean => path.startsWith('app/transformers/')
+        expect(
+            offenders(
+                isTransformer,
+                (to) => to.startsWith('app/services/') || isDatabaseModule(to),
+            ),
+        ).toEqual([])
+        expect(
+            edges
+                .filter(
+                    (edge) =>
+                        isTransformer(edge.from) &&
+                        edge.to !== undefined &&
+                        isRepositoryFile(edge.to) &&
+                        !edge.typeOnly,
+                )
+                .map((edge) => `${edge.from} -> ${edge.specifier}`),
         ).toEqual([])
     })
 

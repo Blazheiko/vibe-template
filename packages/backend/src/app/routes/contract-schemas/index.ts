@@ -11,7 +11,6 @@ import { knowledgeBaseSchemas } from './knowledge-base.js'
 import { mainSchemas } from './main.js'
 import { mfaSchemas } from './mfa.js'
 import { passkeySchemas } from './passkeys.js'
-import { notificationSchemas } from './notifications.js'
 import { oauthSchemas } from './oauth.js'
 import { promptSchemas } from './prompts.js'
 import { pushSubscriptionSchemas } from './push-subscriptions.js'
@@ -31,7 +30,6 @@ export const contractSchemaRegistry = mergeContractSchemas(
     mainSchemas,
     mfaSchemas,
     passkeySchemas,
-    notificationSchemas,
     oauthSchemas,
     promptSchemas,
     pushSubscriptionSchemas,

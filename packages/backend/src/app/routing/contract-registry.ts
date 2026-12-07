@@ -58,7 +58,7 @@ type SchemaInput<TSchema> = TSchema extends { inferIn: infer TIn } ? TIn : never
 type SchemaOutput<TSchema> = TSchema extends { infer: infer TOut } ? TOut : never
 
 /** A response type without its error branch. */
-type SuccessOf<T> = Exclude<T, { status: 'error' }>
+export type SuccessOf<T> = Exclude<T, { status: 'error' }>
 
 /**
  * What the body schema of a route checks: the body of a JSON contract, the text fields of a
@@ -83,7 +83,7 @@ export interface SchemaEntry {
  *   branch is left out: every route shares one error envelope, and the client's type narrows its
  *   `details` on purpose (`WithCanonicalError` in shared/responses/error-response.ts).
  */
-type EntryCheck<C extends AnyContract, E> = ([BodyOf<C>] extends [undefined]
+export type EntryCheck<C extends AnyContract, E> = ([BodyOf<C>] extends [undefined]
     ? { readonly body?: undefined }
     : {
           readonly body: E extends { body: infer B }
@@ -172,9 +172,9 @@ export function mergeContractSchemas<
 }
 
 /** The payload a handler sees: the output of the body schema. */
-type PayloadOf<TSchema> = TSchema extends { infer: infer T } ? T : unknown
+export type PayloadOf<TSchema> = TSchema extends { infer: infer T } ? T : unknown
 /** The query a handler sees: the output of the query schema, or null without one (as at run time). */
-type QueryOutputOf<TSchema> = TSchema extends { infer: infer T } ? T : null
+export type QueryOutputOf<TSchema> = TSchema extends { infer: infer T } ? T : null
 
 /**
  * The path parameters of a contract, as its handler reads them: a controller method
@@ -199,7 +199,7 @@ export type HttpRouteList = routeList<HttpMiddlewareName>
 export type WsRouteList = routeList<WsMiddlewareName>
 
 /** The settings of a contract route: the rest of RouteConfig comes from the contract. */
-type RouteSettings<TMiddleware extends string> = Omit<
+export type RouteSettings<TMiddleware extends string> = Omit<
     RouteConfig<undefined, undefined, TMiddleware>,
     | 'url'
     | 'method'
@@ -266,24 +266,40 @@ export function contractRouteDefiner<R extends Readonly<Record<string, SchemaEnt
         if (entry === undefined) {
             throw new Error(`Route contract ${key} has no entry in the schema registry`)
         }
-
-        return {
-            ...rest,
-            // A multipart contract accepts nothing else: the body kind follows the contract.
-            ...(contract.kind === 'multipart' ? { allowedContentTypes: ['multipart'] } : {}),
-            url: contract.path,
-            method: contract.method,
-            contractPath: contract.path,
-            validator: entry.body !== undefined ? defaultValidator(entry.body) : undefined,
-            queryValidator:
-                entry.query !== undefined
-                    ? defaultValidator(
-                          applyStrictPolicy(entry.query, config.queryAllowExtra === true),
-                      )
-                    : undefined,
-            ResponseSchema: entry.response,
-        } as RouteItem
+        return toContractRoute(contract, entry, rest)
     }
+}
+
+/**
+ * The route of an HTTP contract and its schemas: the method and the path from the contract, the
+ * validators and the response schema from the schemas, the rest from the route's settings.
+ */
+export function toContractRoute(
+    contract: AnyContract,
+    entry: SchemaEntry,
+    settings: { readonly queryAllowExtra?: boolean | undefined; readonly handler: unknown },
+): RouteItem {
+    if (contract.kind === 'ws') {
+        throw new Error(
+            `Route contract ${keyOf(contract)} is a WS contract: declare it with defineWsRoute`,
+        )
+    }
+    return {
+        ...settings,
+        // A multipart contract accepts nothing else: the body kind follows the contract.
+        ...(contract.kind === 'multipart' ? { allowedContentTypes: ['multipart'] } : {}),
+        url: contract.path,
+        method: contract.method,
+        contractPath: contract.path,
+        validator: entry.body !== undefined ? defaultValidator(entry.body) : undefined,
+        queryValidator:
+            entry.query !== undefined
+                ? defaultValidator(
+                      applyStrictPolicy(entry.query, settings.queryAllowExtra === true),
+                  )
+                : undefined,
+        ResponseSchema: entry.response,
+    } as RouteItem
 }
 
 type WsContractRouteInput<R, C extends AnyContract> = RouteSettings<WsMiddlewareName> & {

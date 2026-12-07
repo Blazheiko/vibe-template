@@ -14,11 +14,11 @@ import AccountController from '#app/controllers/http/user/account-controller.js'
 import AccountSessionsController from '#app/controllers/http/user/account-sessions-controller.js'
 import MfaController from '#app/controllers/http/auth/mfa-controller.js'
 import PasskeyController from '#app/controllers/http/auth/passkey-controller.js'
-import NotificationController from '#app/controllers/http/notifications/notification-controller.js'
 import OAuthController from '#app/controllers/http/auth/oauth-controller.js'
 import PromptController from '#app/controllers/http/ai/prompt-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
+import { notificationRoutes } from '#app/routes/http/notifications.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
 import {
     accountContracts,
@@ -29,7 +29,6 @@ import {
     avatarContracts,
     knowledgeBaseContracts,
     mainContracts,
-    notificationContracts,
     oauthContracts,
     promptContracts,
     pushSubscriptionContracts,
@@ -522,43 +521,7 @@ export default [
         prefix: 'account/passkeys',
         rateLimit: { windowMs: 60_000, maxRequests: 20 },
     },
-    {
-        group: [
-            defineRoute({
-                contract: notificationContracts.list,
-                handler: NotificationController.list.bind(NotificationController),
-                description: 'A page of the notifications of the current user, newest first',
-            }),
-            defineRoute({
-                contract: notificationContracts.unreadCount,
-                handler: NotificationController.unreadCount.bind(NotificationController),
-                description: 'The unread notification count of the current user, up to 100',
-            }),
-            defineRoute({
-                contract: notificationContracts.readAll,
-                handler: NotificationController.readAll.bind(NotificationController),
-                description: 'Mark every notification up to an id read',
-            }),
-            defineRoute({
-                contract: notificationContracts.getPreferences,
-                handler: NotificationController.getPreferences.bind(NotificationController),
-                description: 'The notification channels of each category',
-            }),
-            defineRoute({
-                contract: notificationContracts.updatePreference,
-                handler: NotificationController.updatePreference.bind(NotificationController),
-                description: 'Turn one channel of a category on or off',
-            }),
-            defineRoute({
-                contract: notificationContracts.markRead,
-                handler: NotificationController.markRead.bind(NotificationController),
-                description: 'Mark one notification read; answers its link (idempotent)',
-            }),
-        ],
-        description: 'Notification center',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-        prefix: 'notifications',
-    },
+    notificationRoutes,
     {
         group: [
             defineRoute({

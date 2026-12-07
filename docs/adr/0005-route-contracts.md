@@ -174,3 +174,74 @@ export const pushSubscriptionSchemas = contractSchemas(pushSubscriptionContracts
 3. На сервері параметри шляху типізовано з контракту: `HttpContext<Payload, Query, ParamsOf<C>>`, `defineRoute` передає `PathParams` контракту.
 4. Реєстр відмовляє дублікату `<метод> <шлях>` всередині групи (`contractSchemas`) і між групами (`mergeContractSchemas`). Тест повноти звіряє списки, а не `Set`.
 5. ESLint не дає взяти default-експорт `base-api` під іншим ім'ям, через `import()` чи `import *`, а також викликати `fetch` поза транспортом і service worker'ом.
+
+## Доповнення 2026-12-07 (feat-365): схеми біля маршруту, пілот
+
+План `docs/plan/template-simplification-plan.md`, Ф2, кроки 1–2, на групі `notifications`
+(6 маршрутів: query, тіло, параметр шляху).
+
+```ts
+// packages/backend/src/app/routes/http/notifications.ts
+export const notificationRoutes = authenticatedGroup({
+    group: [
+        defineAuthenticatedRoute({
+            contract: notificationContracts.readAll,
+            schemas: {
+                body: ReadAllNotificationsInputSchema,
+                response: ReadAllNotificationsResponseSchema,
+            },
+            handler: fromResult(NotificationController.readAll), // (context, userId) => AppResult<…>
+        }),
+        // …
+    ],
+    middlewares: ['session_web', 'csrf_guard'], // auth_guard група додає сама
+    prefix: 'notifications',
+})
+```
+
+- **Схеми — у виклику маршруту** (`app/routing/contract-route.ts`: `defineRoute`,
+  `defineAuthenticatedRoute`). Звірка з типами контракту та сама, що для запису реєстру
+  (`EntryCheck`); тип `body`/`query` у хендлері — вихід схеми. Окремий `bindContract` і
+  server-only subpath `shared` не знадобилися: зв'язаний контракт ніде не використовується
+  повторно (відкрите рішення 1 плану — на користь локального зв'язування).
+- **Зв'язування універсальне.** Хендлер повертає те, що приймає схема відповіді, для будь-якого
+  контракту (`/ready` з `ok | unavailable`, редірект OAuth), тож групи переносяться без змін
+  клієнтських контрактів.
+- **`AppResult` — окремим адаптером.** `fromResult(handler)` для маршрутів, чия успішна
+  відповідь має `status: 'success'`: помилка стає канонічною відповіддю (`mapControllerError`),
+  значення — тілом, і `status` ставиться **після** полів значення, тож поле `status` у значенні
+  його не перезапише. Для контракту без `status: 'success'` адаптер не компілюється.
+- **`userId` — лише в `authenticatedGroup`.** Порядок: middleware групи (лише `session_web` /
+  `csrf_guard`, явно), `auth_guard`, дозволи групи (`permissions` → `can:<дозвіл>`), middleware
+  маршруту. `can:*` до автентифікації не потрапляє ні типом, ні під час виконання: анонімний
+  запит отримує 401, а не 403. Обгортка хендлера сама перевіряє користувача: без нього — 401,
+  хендлер не викликається, навіть коли `auth_guard` прибрано з ланцюжка (тест на справжньому
+  HTTP-шляху). Маршрут такої групи — не `RouteItem`: поза `authenticatedGroup` він не
+  компілюється.
+- **Реєстр лишається для решти маршрутів.** `route-contracts.spec.ts`: кожен контракт
+  `shared/contracts` має рівно один маршрут; маршрут має схему відповіді (і тіла для
+  POST/PUT/PATCH); схеми маршруту — з одного джерела. Джерело визначає сам маршрут
+  (`hasLocalSchemas`), а не порівняння об'єктів схем: маршрут, що імпортує ті самі схеми, які
+  ще лежать у записі реєстру, теж названо. Немає запису без маршруту й двох маршрутів з одним
+  методом і шляхом.
+- **Розміщення:** група маршрутів — окремий файл у `app/routes/http/`; `http-routes.ts` лише
+  збирає групи. Решта груп переходить туди по одній на PR уже в новому вигляді (крок 3), без
+  проміжного механічного переносу.
+- **Хендлери без `.bind`:** контролер — об'єкт стрілкових функцій.
+
+Що змінилося для нового маршруту:
+
+|                                                 | реєстр                                                                                        | схеми біля маршруту                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Оголошень на маршрут                            | 3: контракт, запис `contract-schemas/<група>.ts`, `defineRoute` у `http-routes.ts`            | 2: контракт, `defineRoute({ contract, schemas, handler })` |
+| Файлів бекенду на нову групу маршрутів          | 3: новий `contract-schemas/<група>.ts`, правки `contract-schemas/index.ts` і `http-routes.ts` | 2: новий `routes/http/<група>.ts`, правка `http-routes.ts` |
+| `requireUserId` + `unauthorized()` у контролері | на кожен метод (6 у `notifications`)                                                          | 0                                                          |
+
+Гарантії ті самі: межа бандла (`check-bundle-graph` червоніє на навмисному імпорті схеми у
+фронтенд), звірка схем із контрактом, перевірка відповіді (`strict` — 500 на зайве поле, `log` —
+поле вирізано; тест на HTTP-шляху пілоту), `layering.spec.ts` (контролери, маршрути й routing не
+імпортують `database/schema`, `relations`, `db`; трансформери не імпортують сервіси й репозиторії
+під час виконання).
+
+Решта HTTP-маршрутів переходить на цей спосіб по групі на PR (Ф2, крок 3); туторіал і skill
+`backend-feature` перемикаються тоді ж. WS (ADR 0006) — окремою фічею (крок 4).

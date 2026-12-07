@@ -93,7 +93,41 @@ defineRoute({
 The helper that builds a route from schemas without a contract is called `defineRawRoute` and lives in [`src/app/routing/define-raw-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/define-raw-route.ts). It takes `url`, `method`, `validator`, `queryValidator` and `ResponseSchema` directly and is needed only by the tests of the HTTP machinery (body methods, limits, validation, cache in `src/vendor/start/*.spec.ts`), which build routes of their own.
 
 - The `no-restricted-imports` ESLint rule in the root [`eslint.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/eslint.config.ts) forbids importing `#app/routing/define-raw-route.js` in `packages/backend/src` outside `*.spec.ts`/`*.test.ts`.
-- The test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts) walks the whole `http-routes.ts` table and fails if a route has no contract, no registry entry, no response schema or, for `post`/`put`/`patch`, no body schema; and also if the registry has an entry without a route.
+- The test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts) walks the whole `http-routes.ts` table and fails if a route has no contract, no response schema or, for `post`/`put`/`patch`, no body schema; if a contract of `shared/contracts` does not have exactly one route; if a route with its schemas next to it also has a registry entry; and also if the registry has an entry without a route.
+
+### Schemas next to the route and the authenticated group (pilot)
+
+::: warning Plan
+Only the `notifications` group is declared this way so far (the Ф2 pilot of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
+:::
+
+[`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) declares a contract route with its schemas in the same call, without a registry entry:
+
+```ts
+// packages/backend/src/app/routes/http/notifications.ts
+export const notificationRoutes = authenticatedGroup({
+    group: [
+        defineAuthenticatedRoute({
+            contract: notificationContracts.readAll,
+            schemas: {
+                body: ReadAllNotificationsInputSchema,
+                response: ReadAllNotificationsResponseSchema,
+            },
+            handler: fromResult(NotificationController.readAll),
+        }),
+    ],
+    middlewares: ['session_web', 'csrf_guard'],
+    prefix: 'notifications',
+})
+```
+
+- `schemas` are checked against the contract's types the same way as a registry entry: a mismatch is a `pnpm typecheck` error.
+- The handler returns what the response schema accepts, for any contract (`ok | unavailable`, a redirect).
+- `fromResult(handler)` is an adapter for routes whose success answers carry `status: 'success'`: the handler returns an `AppResult` of the value without `status`, an error becomes the canonical answer (`mapControllerError`), a value becomes the body, and `status: 'success'` is set after the value's fields. A controller declares its result as `AppResult<SuccessValue<SomeResponse>>`.
+- `defineAuthenticatedRoute` passes `userId: UserId` to the handler as its second argument. Such a route is placed only in an `authenticatedGroup`. Middleware order: the group's (`session_web` and `csrf_guard`, explicit; nothing else runs before authentication), `auth_guard`, the group's permissions (`permissions: ['kb.read']` → `can:kb.read`), the route's middlewares. An anonymous request gets 401, never 403. The handler wrapper itself answers 401 without a user, even with `auth_guard` removed from the chain. Outside `authenticatedGroup` such a route does not compile.
+- `defineRoute` from the same module does the same for a route without authentication.
+- A group is its own file in `app/routes/http/`; `http-routes.ts` only includes it. Handlers are arrow functions of the controller, without `.bind`.
+- A route takes its schemas from one place: `route-contracts.spec.ts` names a route with schemas next to it whose contract still has a registry entry, even with the same schema objects.
 
 ## All route fields
 

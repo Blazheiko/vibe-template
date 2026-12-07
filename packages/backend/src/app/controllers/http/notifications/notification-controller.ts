@@ -1,3 +1,5 @@
+import { Result } from 'better-result'
+
 import type {
     ListNotificationsQuery,
     ReadAllNotificationsInput,
@@ -13,94 +15,76 @@ import type {
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { parseNotificationId, type NotificationId } from '#app/domain/ids.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
+import type { SuccessValue } from '#app/routing/contract-route.js'
+import { parseNotificationId, type NotificationId, type UserId } from '#app/domain/ids.js'
 import { notificationCenterService } from '#app/services/notifications/notification-center-service.js'
-import { badRequest, notFound, unauthorized } from '#app/services/shared/errors.js'
+import { badRequest, notFound, type AppResult } from '#app/services/shared/errors.js'
 
-// The notification center of the signed-in user. An id is parsed to a bigint
-// PostgreSQL can hold before any query (parseNotificationId): a path id outside it is answered like a
-// missing notification, a cursor or bound outside it is a bad request.
+// The notification center of the signed-in user. The handlers belong to an authenticated group:
+// each gets the user id, and answers an AppResult the route turns into the body. An id is parsed
+// to a bigint PostgreSQL can hold before any query (parseNotificationId): a path id outside it is
+// answered like a missing notification, a cursor or bound outside it is a bad request.
+
+type Answer<TResponse> = Promise<AppResult<SuccessValue<TResponse>>>
 
 export default {
-    async list(
+    list: async (
         context: HttpContext<unknown, ListNotificationsQuery>,
-    ): Promise<ListNotificationsResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
+        userId: UserId,
+    ): Answer<ListNotificationsResponse> => {
         const { unread, before, limit } = context.httpData.query
         let beforeId: NotificationId | null = null
         if (before !== undefined) {
             beforeId = parseNotificationId(before)
-            if (beforeId === null) {
-                return mapControllerError(context, badRequest('Invalid cursor', 'invalid_cursor'))
-            }
+            if (beforeId === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
         }
-        const result = await notificationCenterService.list(userId, {
+        return notificationCenterService.list(userId, {
             unread: unread === '1',
             before: beforeId,
             limit,
         })
-        return respond(context, result, (page) => ({ status: 'success' as const, ...page }))
     },
 
-    async unreadCount(context: HttpContext): Promise<UnreadNotificationsCountResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
-        const result = await notificationCenterService.unreadCount(userId)
-        return respond(context, result, (count) => ({ status: 'success' as const, ...count }))
-    },
+    unreadCount: (
+        _context: HttpContext,
+        userId: UserId,
+    ): Answer<UnreadNotificationsCountResponse> => notificationCenterService.unreadCount(userId),
 
-    async markRead(
+    markRead: async (
         context: HttpContext<unknown, null, { id: string }>,
-    ): Promise<MarkNotificationReadResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
+        userId: UserId,
+    ): Answer<MarkNotificationReadResponse> => {
         const id = parseNotificationId(context.httpData.params.id)
         // Not an id of anything: the same answer as a notification of another user.
-        if (id === null) {
-            return mapControllerError(context, notFound('Notification', 'Notification not found'))
-        }
-        const result = await notificationCenterService.markRead(userId, id)
-        return respond(context, result, (read) => ({ status: 'success' as const, ...read }))
+        if (id === null) return Result.err(notFound('Notification', 'Notification not found'))
+        return notificationCenterService.markRead(userId, id)
     },
 
-    async readAll(
+    readAll: async (
         context: HttpContext<ReadAllNotificationsInput>,
-    ): Promise<ReadAllNotificationsResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
+        userId: UserId,
+    ): Answer<ReadAllNotificationsResponse> => {
         const upTo = parseNotificationId(getTypedPayload(context).upTo)
-        if (upTo === null) {
-            return mapControllerError(context, badRequest('Invalid upTo', 'invalid_up_to'))
-        }
-        const result = await notificationCenterService.readAll(userId, upTo)
-        return respond(context, result, (count) => ({ status: 'success' as const, ...count }))
+        if (upTo === null) return Result.err(badRequest('Invalid upTo', 'invalid_up_to'))
+        return notificationCenterService.readAll(userId, upTo)
     },
 
-    async getPreferences(context: HttpContext): Promise<NotificationPreferencesResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
+    getPreferences: async (
+        _context: HttpContext,
+        userId: UserId,
+    ): Answer<NotificationPreferencesResponse> => {
         const result = await notificationCenterService.getPreferences(userId)
-        return respond(context, result, (preferences) => ({
-            status: 'success' as const,
-            preferences,
-        }))
+        return result.map((preferences) => ({ preferences }))
     },
 
-    async updatePreference(
+    updatePreference: async (
         context: HttpContext<UpdateNotificationPreferenceInput>,
-    ): Promise<NotificationPreferencesResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
+        userId: UserId,
+    ): Answer<NotificationPreferencesResponse> => {
         const result = await notificationCenterService.updatePreference(
             userId,
             getTypedPayload(context),
         )
-        return respond(context, result, (preferences) => ({
-            status: 'success' as const,
-            preferences,
-        }))
+        return result.map((preferences) => ({ preferences }))
     },
 }
