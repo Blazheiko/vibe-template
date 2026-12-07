@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: backend
+    order: 20
+    label: Overview
+---
+
 # Backend overview
 
 ::: tip First time here?

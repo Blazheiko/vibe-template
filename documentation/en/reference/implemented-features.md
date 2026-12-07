@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: reference
+    order: 60
+    label: What is implemented
+---
+
 # What is implemented: account and admin area
 
 A single page on which account-management scenarios and admin features the template already has, and which it does not. It is compiled from the feature registry (`feature_list.json` at the tag [`history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json)) and the code; every row links to the page that describes it in detail. For an overview of everything the template offers, see the [home page](/en/#what-is-already-implemented).

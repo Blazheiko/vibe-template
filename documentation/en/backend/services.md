@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 70
+---
+
 # Services
 
 A service is the **heart of the application**: this is where business rules, permission and resource-ownership checks, and orchestration of several repositories and external integrations (email, push, LLM, Sentry, Redis) live. A service does not know where the call came from — an HTTP controller, a WS handler, or a background script — and returns the result as an `AppResult<T>` value, not as an HTTP response.

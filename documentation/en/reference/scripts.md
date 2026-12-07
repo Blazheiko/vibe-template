@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 20
+---
+
 # Scripts
 
 The full list of the monorepo's pnpm scripts. Root scripts run from the repository root (`pnpm <script>`); package scripts run through a filter: `pnpm --filter <package> <script>`. The descriptions are based on the actual `scripts` in each `package.json`.

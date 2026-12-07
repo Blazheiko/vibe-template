@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: first-day
+    order: 60
+    label: '6. Your first route'
+---
+
 # First route
 
 In 15 minutes you will add a `GET /api/hello` route to the backend that greets the user by name. There is no database, [migrations](/en/reference/glossary#migration) or [authorization](/en/reference/glossary#authentication-and-authorization) here: only the four layers that any request passes through. After this exercise, the full tutorial [How to add a feature](/en/backend/adding-a-feature) will be much easier to read.

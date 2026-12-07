@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: packages
+    order: 40
+---
+
 # Landing page
 
 `packages/landing` is the template's static public page: what the project is, what it already does, the stack and how to start. The Log in and Sign up buttons lead to the app's `/login` and `/register`, where the frontend opens its sign-in and sign-up dialogs ([router/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/router/index.ts)). The landing calls no API, sets no cookie and carries no JavaScript.

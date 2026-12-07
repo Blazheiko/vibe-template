@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 210
+---
+
 # WebSocket
 
 Бекенд тримає один WebSocket-ендпоінт `/<pathPrefix>/websocket` (за замовчуванням `/api/websocket`) на тому ж сервері uWebSockets.js, що й HTTP. Через нього клієнт викликає WS-маршрути у стилі «запит — відповідь», а сервер надсилає push-події (`broadcast:*`). Загальний шлях upgrade і повідомлення описано на сторінці [Життєвий цикл запиту](/backend/request-lifecycle), схему токенів — у розділі [Авторизація WebSocket](/backend/auth#авторизація-websocket), а синтаксис `defineWsRoute` — на сторінці [Маршрутизація](/backend/routing) і [Middleware](/backend/middlewares). Тут зібрано все, що стосується саме WS: структура на сервері, протокол, push-події, heartbeat, клієнт і обмеження.

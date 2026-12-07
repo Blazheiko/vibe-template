@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 240
+---
+
 # Observability
 
 This page describes how the backend writes logs, what ends up in Sentry, how liveness and readiness work, and what the template does not have yet (metrics). Sentry environment variables are listed in [Configuration](/en/backend/configuration), HTTP error handling in [Request lifecycle](/en/backend/request-lifecycle), and the frontend's Sentry build arguments in [Deployment](/en/backend/deployment).

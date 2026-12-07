@@ -536,7 +536,7 @@ Same chain (ADR 0006, `docs/adr/0006-websocket-contracts.md`): contract → regi
 - [ ] Contract group exported from `contracts/index.ts`; registry passed to `mergeContractSchemas`
 - [ ] Route group with `defineRoute` and the right middlewares
 - [ ] `shared` rebuilt; service spec added; typecheck/lint/test/format clean
-- [ ] `documentation/backend/` + `documentation/en/backend/` updated (new page → sidebars + `KEY_PAGES`/`EN_KEY_PAGES`)
+- [ ] `documentation/backend/` + `documentation/en/backend/` updated (new page → `sidebar:` frontmatter in both files)
 
 ## Architecture rules (enforced by `layering.spec.ts`, ESLint and the tests)
 

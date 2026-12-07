@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: packages
+    order: 10
+---
+
 # The shared package
 
 `packages/shared` contains the contracts shared by the backend and the frontend: ArkType input schemas, response schemas and interfaces, error codes, branded types, language enums and utilities. Thanks to this, the server and the client import the same schema or type instead of keeping two copies.

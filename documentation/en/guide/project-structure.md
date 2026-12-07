@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: guide
+    order: 10
+---
+
 # Project structure
 
 The repository is a pnpm workspace. It includes all packages from `packages/*` and the `documentation` package ([pnpm-workspace.yaml](https://github.com/Blazheiko/vibe-template/blob/main/pnpm-workspace.yaml)):

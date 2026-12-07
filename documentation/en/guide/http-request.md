@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: first-day
+    order: 40
+    label: '4. From request to controller'
+---
+
 # From HTTP request to controller
 
 ::: info Before you read

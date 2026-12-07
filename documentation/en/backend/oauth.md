@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 190
+---
+
 # Social login
 
 A user can sign in with a social network account instead of a password. The backend supports four providers: **Google**, **Facebook**, **GitHub** and **GitLab**. The OAuth 2.0 protocol is implemented by the [`arctic`](https://arcticjs.dev/) library. Code: [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts), [`oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts).

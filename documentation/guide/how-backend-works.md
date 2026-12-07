@@ -1,3 +1,13 @@
+---
+sidebar:
+    - group: first-day
+      order: 30
+      label: '3. Як влаштований бекенд'
+    - group: backend
+      order: 10
+      label: Як влаштований (для новачків)
+---
+
 # Як влаштований бекенд
 
 ::: info Перед читанням

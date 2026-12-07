@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 260
+---
+
 # Audit log
 
 An admin (and, through them, support) can answer who changed what and when in the sign-in methods of an account, in its sessions (mass revocation), in the knowledge base and in the AI prompts. Each entry has an actor, an action, an object, a time, the request ID and a runtime-checked set of "before/after" values. The log is filtered, readable by roles with the `audit.read.account` permission (in full with `audit.read`, see [Roles and capabilities](/en/reference/roles-capabilities)), holds no secrets, IP addresses or contact data, and old entries are deleted after a configurable time (feat-235).

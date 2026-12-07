@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: packages
+    order: 20
+---
+
 # Frontend
 
 `packages/frontend` is a single-page application (SPA) on Vue 3 + Vite, which in production is served by the backend itself. This page is an overview. The details of individual subsystems are described on the backend pages, and here there are only links to them.

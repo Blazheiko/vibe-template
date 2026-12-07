@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 100
+---
+
 # Validation
 
 Input data (the HTTP request body, query, the payload of a WS message, and the WS message envelope itself) is checked with ArkType schemas (`@arktype/type`). The server core (`vendor/`) does not work with ArkType directly, but with the neutral `Validator<T>` contract; the concrete library is plugged in by an adapter in `app/validate`. The general request processing order is described in [Request lifecycle](/en/backend/request-lifecycle), and route fields in [Routing and middleware](/en/backend/routing). Checking output data against `ResponseSchema` is described in [Response validation](/en/backend/response-validation).

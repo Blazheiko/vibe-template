@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 50
+---
+
 # Roles and capabilities
 
 The matrix shows what each role can do and **how exactly this is enforced in the code**. The basis is [`docs/reference/template-role-capability-matrix.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/reference/template-role-capability-matrix.md). Each row was checked against [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [`ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts), the independent table in [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts) and the frontend router [`router/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/router/index.ts).

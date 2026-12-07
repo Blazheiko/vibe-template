@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: integrations
+    order: 40
+---
+
 # AI integrations
 
 The backend uses AI in a single product scenario: **Support AI**. This is a tech-support chat that answers from a knowledge base with search through pgvector. Around it there is a prompt admin panel, token accounting and knowledge base management. This page describes how everything is built in the code. The environment variables for AI are listed in [Configuration](/en/backend/configuration) and are not repeated here.

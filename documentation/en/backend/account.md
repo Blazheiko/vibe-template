@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 170
+---
+
 # Account, profile and sessions
 
 The signed-in user changes their name, interface language and time zone, and their theme, color and font size are kept on the server, so they are the same on every device; an open tab or device gets a change without a reload (feat-232). Two routes do it: `GET /api/account/profile` and `PATCH /api/account/profile`. `GET /api/main/init` carries the same preferences, so the app applies them right after it starts.

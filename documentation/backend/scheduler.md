@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 250
+---
+
 # Фонові задачі
 
 Бекенд запускає задачі обслуговування за розкладом усередині процесу `app`. Поки lease-ключ задачі не втрачено з Redis, задача не виконується паралельно сама з собою, скільки б реплік `app` не працювало. Розклад живе в коді, поруч із задачами, і покритий тестами. Задум і рішення — у внутрішньому плані `docs/plan/scheduler-plan.md` (Р1–Р13). Код: [`app/scheduler/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/scheduler).

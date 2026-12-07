@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 60
+---
+
 # Controllers
 
 A controller is the backend's **inbound adapter**: it sits between the transport (HTTP via uWebSockets.js or a WebSocket event) and the business logic. The router and middleware have already parsed the request, checked the session and CSRF, and validated the payload against a schema from `shared`; the controller receives a ready `HttpContext` / `WsContext` and only has to "translate" the request into the service's language, and the service's result into the protocol's language.

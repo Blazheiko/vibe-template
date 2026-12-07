@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 10
+---
+
 # make commands
 
 The [`Makefile`](https://github.com/Blazheiko/vibe-template/blob/main/Makefile) at the repository root is the single entry point for developer operations. You do not need to remember which command lives in the root `package.json`, which in a package (`pnpm --filter backend …`), and which in `docker compose`: everything runs as `make <target>` from the root.

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: guide
+    order: 40
+---
+
 # Deploying to Hetzner with Dokploy
 
 This page walks through deploying the application (the backend serving the SPA) and the landing to a Hetzner Cloud server with [Dokploy](https://docs.dokploy.com/). The application is described by [`docker-compose-prod.yml`](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose-prod.yml) at the repository root, and the variables by the template [`.env.prod.example`](https://github.com/Blazheiko/vibe-template/blob/main/.env.prod.example).

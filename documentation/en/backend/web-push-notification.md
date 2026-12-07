@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: integrations
+    order: 30
+---
+
 # Web Push notifications
 
 Web Push lets the server show the user a system notification **even when the tab with the application is closed**: the message is delivered by the browser's push service (Google FCM for Chrome, Mozilla autopush for Firefox, Apple for Safari), and shown by a Service Worker. The template already has everything needed: subscription in the frontend, storing subscriptions in PostgreSQL, sending through the [`web-push`](https://github.com/web-push-libs/web-push) library, a send log and statistics. All you need to make it work is VAPID keys.

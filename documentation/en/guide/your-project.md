@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: first-day
+    order: 80
+    label: '8. Your project on the template'
+---
+
 # Your project on the template
 
 This page is about turning the template into **your** product: what to rename, where to change the interface, how to add your own domain and what to do with integrations you do not need. How the workflow in the template repository itself works (`feature_list.json`, branches, Definition of Done) is described separately in [Workflow](/en/guide/workflow).

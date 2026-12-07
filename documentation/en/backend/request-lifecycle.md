@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 40
+---
+
 # Request lifecycle
 
 This page follows the path of an HTTP request and a WebSocket connection from process start to sending the response. Everything described below is implemented in `packages/backend/src/vendor/`; the links point to the current code.

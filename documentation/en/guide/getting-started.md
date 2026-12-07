@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: first-day
+    order: 20
+    label: '2. Quick start'
+---
+
 # Quick start
 
 This page takes you from a clean clone to a running backend and frontend on your local machine. Every step has been verified on a clean clone of the repository.

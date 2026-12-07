@@ -1,3 +1,13 @@
+---
+sidebar:
+    - group: first-day
+      order: 70
+      label: '7. How to add a feature'
+    - group: tutorials
+      order: 10
+      label: '7. How to add a feature'
+---
+
 # How to add a feature to the backend
 
 This tutorial adds a new **`notes`** resource (the current user's notes) step by step, with two endpoints, `GET /api/notes` and `POST /api/notes`, and walks through every layer of the project architecture: shared schemas → Drizzle table and migration → repository → transformer → service → controller → contract and route registration → Vitest unit test.

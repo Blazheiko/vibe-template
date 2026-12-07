@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: guide
+    order: 30
+---
+
 # CSRF in plain words
 
 ::: info Before you read

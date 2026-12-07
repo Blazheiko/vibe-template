@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: integrations
+    order: 20
+---
+
 # Пошта
 
 Бекенд надсилає листи через SMTP за допомогою [nodemailer](https://nodemailer.com/). Канал вимкнено, доки не задано змінні `SMTP_*`: їх перелік і значення за замовчуванням описані в [Конфігурації](/backend/configuration). Push-сповіщення описано окремо: [Web Push сповіщення](/backend/web-push-notification).

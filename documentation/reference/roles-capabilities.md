@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 50
+---
+
 # Ролі та можливості
 
 Матриця показує, що може робити кожна роль і **як саме це забезпечено в коді**. Основою є [`docs/reference/template-role-capability-matrix.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/reference/template-role-capability-matrix.md). Кожен рядок звірено з [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [`ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts), незалежною таблицею [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts) і роутером фронтенду [`router/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/router/index.ts).

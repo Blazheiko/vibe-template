@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 220
+---
+
 # Testing
 
 In the monorepo, each package is tested separately: backend and frontend use Vitest, while `shared` and `documentation` use the built-in `node:test`. The root script `pnpm test` runs `pnpm -r test` for all packages ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)). The main focus below is the backend.

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 150
+---
+
 # Database
 
 The backend works with PostgreSQL through Drizzle ORM. The `drizzle-orm` and `drizzle-kit` packages are pinned to the release candidate `1.0.0-rc.5` in [`packages/backend/package.json`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/package.json); upgrade them together and to the same exact version. The driver is `pg` (`node-postgres`). Redis is used separately — as a session store and for throttling.

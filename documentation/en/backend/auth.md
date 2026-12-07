@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 160
+---
+
 # Authentication
 
 This page describes how the backend recognizes a user: sessions in Redis with an HMAC-signed cookie, the ways to sign in, how to sign a user in and out from code, WebSocket authorization, and roles. Traffic protection (rate limiting, CSRF, CORS, CSP, proxy) is described on the [Security](/en/backend/security) page, and sign-in with Google, GitHub and others is on the [Social login](/en/backend/oauth) page.

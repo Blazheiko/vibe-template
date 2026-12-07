@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 200
+---
+
 # Security
 
 This page describes how the backend protects HTTP and WebSocket traffic: rate limiting, CSRF, CORS, security headers and CSP, and client IP detection behind a proxy. How a user signs in and how sessions work is described on the [Authentication](/en/backend/auth) page. Everything below is described from the current code in `packages/backend/src`. For the general order of request handling, see [Request lifecycle](/en/backend/request-lifecycle).

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 30
+---
+
 # Toolchain
 
 This page collects tool versions, the places where they are pinned, and the compiler, linter and formatter settings. Short update rules are given in the Toolchain Notes section of [`AGENTS.md`](https://github.com/Blazheiko/vibe-template/blob/main/AGENTS.md).

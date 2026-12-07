@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 140
+---
+
 # Web routes and public API
 
 The backend serves HTTP routes of two kinds, and each needs its own set of middleware:

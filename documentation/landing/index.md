@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: packages
+    order: 40
+---
+
 # Лендінг
 
 `packages/landing` — статична публічна сторінка шаблону: що це за проєкт, що в ньому вже є, стек і як почати. Кнопки «Увійти» і «Зареєструватися» ведуть на `/login` і `/register` застосунку, де frontend відкриває модалки входу й реєстрації ([router/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/router/index.ts)). Лендінг не звертається до API, не ставить cookie і не містить JavaScript.
