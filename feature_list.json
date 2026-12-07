@@ -3567,6 +3567,26 @@
             "dependencies": ["feat-350"],
             "status": "done",
             "evidence": "PR #1148 (merge 0a1344cb into dev), registry #1147. Cause (CI trace, run 47693108569): WebKit's service-worker registration fails on http://localhost (SecurityError) and a second page.goto in the same test leaves the lazy route chunk, CSS and service-worker.js unanswered, so the page never renders. playwright.config.ts: mock-webkit uses serviceWorkers: 'block'. Linux Playwright image (Docker), WebKit: admin-tables x10 15/50 failed before, 50/50 after; the seven scroll specs x5 365 passed. Local: make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140). ci.yml on the branch https://github.com/Blazheiko/vibe-template/actions/runs/47700953194 green, no mock-webkit failure or retry (none in run 47699999784 either)."
+        },
+        {
+            "id": "feat-357",
+            "name": "Template history out of the tree",
+            "description": "Phase Ф0 of docs/plan/template-simplification-plan.md, except the comment cleanup (feat-358). Done and cancelled rows of feature_list.json move out of the live registry (full rows kept at the git tag history-2026-12, a compact id/name/status index in docs/history/); finished plans in docs/plan, the dated reports at the root of docs/, docs/screenshots, docs/presentations and docs/security are removed from dev and kept at the tag, with links rewritten to the tag; init.sh next steps no longer ask to pick an unfinished feature; stale .gitignore entries removed; Russian comments and READMEs translated. docs/adr, docs/agents, docs/requirements, docs/reference and docs/support-knowledge-base (used at runtime) stay.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-357-history-cleanup",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
+        },
+        {
+            "id": "feat-358",
+            "name": "Drop feature and plan markers from source comments",
+            "description": "Phase Ф0 of docs/plan/template-simplification-plan.md, comment part. Remove feat-NNN, plan decision markers (Р1…) and docs/plan paths from comments in packages/*/src, scripts and configs, keeping the explanation of what the code guarantees; references that carry meaning stay (target: fewer than 100 feat-NNN in non-test source).",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-358-comment-markers",
+            "dependencies": ["feat-357"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
