@@ -191,3 +191,28 @@ test('changedPaths in a real repository: deleted, renamed away and Unicode paths
         rmSync(dir, { recursive: true, force: true })
     }
 })
+
+test('changedPaths keeps a staged change that the working tree undid', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'check-fast-staged-'))
+    const run = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' })
+    const cwd = process.cwd()
+    try {
+        run('init', '-q')
+        mkdirSync(join(dir, 'packages/backend/src'), { recursive: true })
+        writeFileSync(join(dir, 'packages/backend/src/a.ts'), 'a\n')
+        run('add', '-A')
+        run('-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-qm', 'init')
+        run('branch', 'base')
+        writeFileSync(join(dir, 'packages/backend/src/a.ts'), 'b\n')
+        run('add', 'packages/backend/src/a.ts')
+        writeFileSync(join(dir, 'packages/backend/src/a.ts'), 'a\n')
+        process.chdir(dir)
+        assert.deepEqual(changedPaths('base'), {
+            existing: ['packages/backend/src/a.ts'],
+            deleted: [],
+        })
+    } finally {
+        process.chdir(cwd)
+        rmSync(dir, { recursive: true, force: true })
+    }
+})

@@ -1,5 +1,5 @@
 {
-    "note": "Index of finished (done or cancelled) features: id, name, status, PRs and, from feat-357 on, one line of evidence; the full details are in the PRs. Entries up to feat-356 come from the template cleanup (feat-357): their full rows are in feature_list.json at the git tag history-2026-12. Ids stay reserved: a new feature takes the next id after the highest one here, in feature_list.json and in open PRs.",
+    "note": "Index of finished (done or cancelled) features: id, name, status, PRs and, from feat-357 on, one line of evidence; the full details are in the PRs. Entries up to feat-356 come from the template cleanup (feat-357): their full rows are in feature_list.json at the git tag history-2026-12. Ids stay reserved: a new feature takes the next id after the highest one here, in feature_list.json and in open PRs. A dependency is satisfied only by an entry with status done; a cancelled one never satisfies it.",
     "tag": "history-2026-12",
     "features": [
         {

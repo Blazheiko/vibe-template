@@ -48,7 +48,7 @@ sidebar:
 
 Рядок фічі редагує тільки її owner. План у `docs/plan/` може зареєструвати кілька фіч одразу (`not-started`) через PR у `dev`. Фіча, яку не будуватимуть, отримує `cancelled` з причиною в `evidence` і йде в архів, а не видаляється.
 
-Реєстр містить лише відкриті фічі. Завершена або скасована фіча виходить з нього в останньому коміті свого PR: рядок переїжджає в [`docs/history/features-archive.json`](https://github.com/Blazheiko/vibe-template/blob/main/docs/history/features-archive.json) як id, назва, статус, PR і один рядок evidence; повні докази лишаються в PR. Архів також перелічує фічі, завершені до 2026-12-07, повні рядки яких — у [`feature_list.json` на тезі `history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json). Для `dependencies` архівні фічі вважаються `done`, а їхні id зарезервовані: новий id — наступний після найбільшого в обох файлах і у відкритих PR.
+Реєстр містить лише відкриті фічі. Завершена або скасована фіча виходить з нього в останньому коміті свого PR: рядок переїжджає в [`docs/history/features-archive.json`](https://github.com/Blazheiko/vibe-template/blob/main/docs/history/features-archive.json) як id, назва, статус, PR і один рядок evidence; повні докази лишаються в PR. Архів також перелічує фічі, завершені до 2026-12-07, повні рядки яких — у [`feature_list.json` на тезі `history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json). Залежність задовольняє лише архівний запис зі `status: "done"` (`cancelled` — ніколи), а всі архівні id зарезервовані: новий id — наступний після найбільшого в обох файлах і у відкритих PR.
 
 ## Статуси
 

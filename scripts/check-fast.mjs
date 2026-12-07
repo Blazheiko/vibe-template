@@ -4,8 +4,8 @@
 // inputs changed. Leaves out what needs a frontend build (bundle graph, cold start) and the docs
 // build. `make check` stays the gate before a PR.
 //
-// Changed = committed since the merge base with the base, staged, unstaged, untracked and deleted
-// files. The base: BASE when set, else origin/dev, else the remote's default branch (origin/HEAD).
+// Changed = committed since the merge base with the base, staged (even when undone in the working
+// tree), unstaged, untracked and deleted files. The base: BASE when set, else origin/dev, else the remote's default branch (origin/HEAD).
 // A change to a workspace-wide input (root package.json, lockfile, tsconfig, .nvmrc) checks every
 // package; a change to an ESLint or Prettier config runs the full lint or format check.
 //
@@ -145,20 +145,26 @@ function originHead() {
     return result.status === 0 ? result.stdout.trim() : null
 }
 
-/** Changed paths of the working tree against the merge base with `base`. */
+/**
+ * Changed paths against the merge base with `base`: the union of the commits since it
+ * (merge base → HEAD), the index (HEAD → index), the working tree (index → files) and untracked
+ * files. A change staged and then undone in the working tree still counts: the commit would
+ * carry it. A path missing from the working tree counts as deleted.
+ */
 export function changedPaths(base) {
     const mergeBase = git(['merge-base', 'HEAD', base]).trim()
-    const changes = parseNameStatus(git(['diff', '--name-status', '-z', '--no-renames', mergeBase]))
-    const untracked = splitNul(git(['ls-files', '-z', '--others', '--exclude-standard']))
-    const deleted = new Set(changes.filter((c) => c.status === 'D').map((c) => c.path))
-    const existing = new Set([...changes.map((c) => c.path), ...untracked])
-    for (const path of deleted) existing.delete(path)
-    for (const path of existing)
-        if (!existsSync(path)) {
-            existing.delete(path)
-            deleted.add(path)
-        }
-    return { existing: [...existing].sort(), deleted: [...deleted].sort() }
+    const diff = (...args) =>
+        parseNameStatus(git(['diff', '--name-status', '-z', '--no-renames', ...args]))
+    const paths = new Set(
+        [...diff(mergeBase, 'HEAD'), ...diff('--cached'), ...diff()].map((change) => change.path),
+    )
+    for (const path of splitNul(git(['ls-files', '-z', '--others', '--exclude-standard']))) {
+        paths.add(path)
+    }
+    const existing = []
+    const deleted = []
+    for (const path of [...paths].sort()) (existsSync(path) ? existing : deleted).push(path)
+    return { existing, deleted }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
