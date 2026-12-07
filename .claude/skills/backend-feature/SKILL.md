@@ -382,7 +382,8 @@ addendum 2026-12-07). Use that form only
 when the user asks for it; this skill switches to it when the rest of the routes migrate.
 
 **Contract** — `packages/shared/src/contracts/<resources>.ts`, schemas imported **only as types**;
-export the group from `contracts/index.ts`, then rebuild `shared`.
+export the group from `contracts/index.ts` (no rebuild of `shared`: Vitest reads its `src/`,
+typecheck and lint build its `dist/` themselves).
 
 ```ts
 import type { CreateNoteInputSchema } from '../schemas/note/create-note.js'

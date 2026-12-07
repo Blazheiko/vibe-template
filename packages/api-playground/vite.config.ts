@@ -34,10 +34,10 @@ export default defineConfig(({ command, mode }) => {
             alias: {
                 '@': fileURLToPath(new URL('./src', import.meta.url)),
             },
-            // The dev server reads `shared` from its src/ (the `shared-source` export condition in
-            // packages/shared/package.json), so a change there needs no rebuild. `vite build` and
-            // Vitest (mode `test`) stay on dist/. Same as frontend/vite.shared-source.ts.
-            ...(command === 'serve' && mode !== 'test'
+            // The dev server and Vitest read `shared` from its src/ (the `shared-source` export
+            // condition in packages/shared/package.json), so a change there needs no rebuild.
+            // `vite build` stays on dist/. Same as frontend/vite.shared-source.ts.
+            ...(command === 'serve'
                 ? { conditions: ['shared-source', ...defaultClientConditions] }
                 : {}),
         },

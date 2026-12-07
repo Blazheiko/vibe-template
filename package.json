@@ -34,7 +34,7 @@
         "start": "pnpm --filter backend start",
         "prod:local": "PROD_LOCAL_LANDING=true ./scripts/prod-local.sh",
         "prod:smoke": "./scripts/prod-smoke.sh",
-        "lint": "eslint .",
+        "lint": "pnpm run build:shared && eslint .",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write \"**/*.{ts,tsx,js,mjs,vue,json,md,css}\"",
         "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,vue,json,md,css}\"",

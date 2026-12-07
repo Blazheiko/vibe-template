@@ -2188,6 +2188,13 @@
             "status": "done",
             "prs": [1168],
             "evidence": "PR #1168. Ф2 pilot on notifications: defineRoute/defineAuthenticatedRoute with schemas next to the route, authenticatedGroup (permissions after auth_guard), fromResult; route-contracts.spec by schema source; layering rules. make check exit 0 (backend 4194, frontend 2017, api-playground 129, landing 103); test-pg 731 passed 0 skipped; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-366",
+            "name": "Ф3: shared without a manual rebuild for typecheck and tests",
+            "status": "done",
+            "prs": [1169],
+            "evidence": "PR #1169. Vitest reads shared/src (shared-source); backend typecheck and root lint build shared dist incrementally. make check exit 0 (backend 4195, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         }
     ]
 }

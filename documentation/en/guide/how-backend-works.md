@@ -292,7 +292,7 @@ This single file is used in three places:
 - **the controller** receives already typed data: `login(context: HttpContext<LoginInput>)`;
 - **the frontend** sends a request of the same type: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` in [`api.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api.ts).
 
-What this gives: rename `identifier` to `login` in the schema, rebuild `shared` and run `pnpm typecheck`. Errors appear on both sides at once (output shortened):
+What this gives: rename `identifier` to `login` in the schema and run `pnpm typecheck` (it builds `shared` itself). Errors appear on both sides at once (output shortened):
 
 ```text
 packages/frontend typecheck: src/components/AuthModals.vue(222,13): error TS2353:

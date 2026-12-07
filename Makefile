@@ -56,7 +56,7 @@ install: ## Install workspace dependencies
 env: ## Create packages/backend/.env from .env.example with new secrets and demo accounts, if it is missing
 	@node scripts/env-init.mjs
 
-build-shared: ## Build the shared package (typecheck and tests import it)
+build-shared: ## Build the shared package (builds, bundle graph and Docker read its dist)
 	$(PNPM) build:shared
 
 ##@ Development
