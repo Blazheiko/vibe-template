@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-357-history-cleanup",
             "dependencies": [],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1151 (merge f7e62da9 into dev), registry #1150, #1152; tag history-2026-12 (on 3da3819e) keeps the full registry and the removed docs. feature_list.json 604 KB -> 4 KB, docs/ 5.5 MB -> 0.3 MB. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); pnpm docs:build && docs:verify passed."
         },
         {
             "id": "feat-358",
