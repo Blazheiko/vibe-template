@@ -29,10 +29,11 @@ const { default: httpRoutes } = await import('./http-routes.js')
 const { default: wsRoutes } = await import('./ws-routes.js')
 const { contractSchemaRegistry } = await import('./contract-schemas/index.js')
 const { defineRawRoute } = await import('#app/routing/define-raw-route.js')
+const { defineRoute, hasLocalSchemas } = await import('#app/routing/contract-route.js')
 const { defineRawWsRoute } = await import('#app/routing/define-ws-route.js')
 
 const BODY_METHODS = new Set(['post', 'put', 'patch'])
-const registry: Readonly<Record<string, { readonly response: unknown }>> = contractSchemaRegistry
+const registry: Readonly<Record<string, unknown>> = contractSchemaRegistry
 
 /** The routes of a route list, groups opened (the router does not keep `contractPath`). */
 const flatten = (routes: readonly unknown[]): RouteItem[] =>
@@ -50,11 +51,15 @@ const contractProblems = (routes: readonly unknown[]): string[] =>
         const name = `${route.method.toUpperCase()} ${route.url}`
         if (route.contractPath === undefined) return [`${name}: declared without a contract`]
         const problems: string[] = []
-        // A registry route carries the schemas of its entry; a route with its own schemas and an
-        // entry as well declares them twice, and the entry would drift unseen.
-        const entry = registry[keyOf(route)]
-        if (entry !== undefined && entry.response !== route.ResponseSchema) {
+        // The schemas come from one place: the registry entry of the contract, or the route that
+        // names them (`defineRoute` of app/routing/contract-route.ts). Both is a declaration
+        // twice, even with the same schema objects: the entry would drift unseen.
+        const inRegistry = keyOf(route) in registry
+        if (inRegistry && hasLocalSchemas(route)) {
             problems.push(`${name}: schemas both in the registry and next to the route`)
+        }
+        if (!inRegistry && !hasLocalSchemas(route)) {
+            problems.push(`${name}: no schemas, neither a registry entry nor next to the route`)
         }
         if (BODY_METHODS.has(route.method) && route.validator === undefined) {
             problems.push(`${name}: a body method without a body schema`)
@@ -104,23 +109,45 @@ describe('every route of the application has a contract', () => {
         expect(Object.keys(registry).filter((key) => !declared.has(key))).toEqual([])
     })
 
-    it('names a route whose schemas are both in the registry and next to it', () => {
+    // The usual leftover of a migration: the route imports the very schemas its registry entry
+    // still holds. Comparing schema objects would not see it.
+    it('names a route with schemas next to it that also has a registry entry, same objects', () => {
         const fromRegistry = flatten(httpRoutes).find((route) => keyOf(route) in registry)!
-        const twice = { ...fromRegistry, ResponseSchema: type({ status: "'success'" }) }
-        const name = `${twice.method.toUpperCase()} ${twice.url}`
+        const key = keyOf(fromRegistry)
+        const twice = defineRoute({
+            contract: {
+                method: fromRegistry.method,
+                path: fromRegistry.contractPath,
+                kind: 'json',
+            },
+            schemas: registry[key],
+            handler: fromRegistry.handler,
+        } as never)
+        expect(twice.ResponseSchema).toBe(fromRegistry.ResponseSchema)
 
         expect(contractProblems([twice])).toEqual([
-            `${name}: schemas both in the registry and next to the route`,
+            `${twice.method.toUpperCase()} ${twice.url}: schemas both in the registry and next to the route`,
+        ])
+    })
+
+    it('names a contract route built by hand, with neither a registry entry nor local schemas', () => {
+        const local = flatten(httpRoutes).find(hasLocalSchemas)!
+        const byHand = { ...local, url: '/by-hand', contractPath: '/by-hand' }
+
+        expect(contractProblems([byHand])).toEqual([
+            `${byHand.method.toUpperCase()} /by-hand: no schemas, neither a registry entry nor next to the route`,
         ])
     })
 
     it('names a route with its schemas next to it but without a response schema', () => {
-        const local = flatten(httpRoutes).find((route) => !(keyOf(route) in registry))!
-        const name = `${local.method.toUpperCase()} ${local.url}`
+        const local = defineRoute({
+            contract: { method: 'get', path: '/fresh', kind: 'json' },
+            schemas: { response: type({ status: "'success'" }) },
+            handler: () => ({ status: 'success' }),
+        } as never)
+        local.ResponseSchema = undefined
 
-        expect(contractProblems([{ ...local, ResponseSchema: undefined }])).toEqual([
-            `${name}: no response schema`,
-        ])
+        expect(contractProblems([local])).toEqual(['GET /fresh: no response schema'])
     })
 
     it('names a route added without a contract', () => {

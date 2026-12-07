@@ -14,13 +14,14 @@ vi.mock('#vendor/utils/logger.js', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-const { authenticatedGroup, defineAuthenticatedRoute, defineRoute } =
+const { authenticatedGroup, defineAuthenticatedRoute, defineRoute, fromResult, hasLocalSchemas } =
     await import('./contract-route.js')
+const { routesHandler } = await import('#vendor/start/router.js')
 const { notFound } = await import('#app/services/shared/errors.js')
 
 // docs/adr/0005-route-contracts.md, "Схеми біля маршруту": a route names its schemas next to its
-// handler; the compiler checks them against the contract there, and the route adds
-// `status: 'success'` and maps an error result.
+// handler; the compiler checks them against the contract there. The handler answers what the
+// response schema accepts; `fromResult` adapts one that answers an AppResult.
 
 const NoteInputSchema = type({ text: '1 <= string <= 200', '+': 'reject' })
 const NoteQuerySchema = type({ 'limit?': 'string.integer.parse' })
@@ -29,12 +30,13 @@ const NoteResponseSchema = type.or(
     CanonicalErrorResponseSchema,
 )
 type NoteResponse = typeof NoteResponseSchema.infer
+const ReadySchema = type({ status: "'ok' | 'unavailable'" })
 
 const notes = {
     create: contract<typeof NoteInputSchema.inferIn, undefined, NoteResponse>()('post', '/notes'),
     list: contract<undefined, { limit?: number | string }, NoteResponse>()('get', '/notes'),
     remove: contract<undefined, undefined, NoteResponse>()('delete', '/notes/:noteId'),
-    ping: contract<undefined, undefined, { status: 'ok' }>()('get', '/notes/ping'),
+    ready: contract<undefined, undefined, typeof ReadySchema.infer>()('get', '/notes/ready'),
 }
 
 /** A context with the parts the route layer reads. */
@@ -46,13 +48,15 @@ const contextOf = (userId: string | null) => ({
     signal: new AbortController().signal,
 })
 
-const run = (route: RouteItem, context: ReturnType<typeof contextOf>) =>
-    (route.handler as (context: unknown) => Promise<unknown>)(context)
+const run = (route: RouteItem, context: ReturnType<typeof contextOf>): Promise<unknown> =>
+    Promise.resolve((route.handler as (context: unknown) => unknown)(context))
 
 const create = defineRoute({
     contract: notes.create,
     schemas: { body: NoteInputSchema, response: NoteResponseSchema },
-    handler: (context) => Result.ok({ id: context.httpData.payload?.text ?? '' }),
+    handler: fromResult((context: HttpContext<{ text: string }>) =>
+        Result.ok({ id: context.httpData.payload?.text ?? '' }),
+    ),
 })
 
 describe('defineRoute with the schemas next to it', () => {
@@ -65,28 +69,17 @@ describe('defineRoute with the schemas next to it', () => {
         })
         expect(create.validator).toBeDefined()
         expect(create.queryValidator).toBeUndefined()
+        expect(hasLocalSchemas(create)).toBe(true)
     })
 
-    it('answers the value with status success', async () => {
-        await expect(run(create, contextOf(null))).resolves.toEqual({
-            status: 'success',
-            id: 'a',
+    // /ready answers `ok | unavailable`: no success status, no AppResult.
+    it('takes any answer the response schema accepts', async () => {
+        const ready = defineRoute({
+            contract: notes.ready,
+            schemas: { response: ReadySchema },
+            handler: () => ({ status: 'unavailable' as const }),
         })
-    })
-
-    it('answers an error result with the canonical error and its status', async () => {
-        const route = defineRoute({
-            contract: notes.remove,
-            schemas: { response: NoteResponseSchema },
-            handler: () => Result.err(notFound('Note', 'Note not found')),
-        })
-        const context = contextOf(null)
-
-        await expect(run(route, context)).resolves.toMatchObject({
-            status: 'error',
-            code: 'not_found',
-        })
-        expect(context.responseData.status).toBe(404)
+        await expect(run(ready, contextOf(null))).resolves.toEqual({ status: 'unavailable' })
     })
 
     it('refuses a WS contract at start', () => {
@@ -96,9 +89,49 @@ describe('defineRoute with the schemas next to it', () => {
                 // @ts-expect-error an HTTP route needs an HTTP contract
                 contract: event,
                 schemas: { response: NoteResponseSchema },
-                handler: () => Result.ok({ id: '1' }),
+                handler: () => ({ status: 'success' as const, id: '1' }),
             }),
         ).toThrow('is a WS contract')
+    })
+})
+
+describe('fromResult', () => {
+    it('answers the value with status success', async () => {
+        await expect(run(create, contextOf(null))).resolves.toEqual({
+            status: 'success',
+            id: 'a',
+        })
+    })
+
+    // A value typed without `status` can still carry one at run time: the route's wins.
+    it('sets the status after the value, so a value cannot replace it', async () => {
+        const value = { id: '1', status: 'error' }
+        const route = defineRoute({
+            contract: notes.remove,
+            schemas: { response: NoteResponseSchema },
+            handler: fromResult((_context: HttpContext) => Result.ok<{ id: string }>(value)),
+        })
+        await expect(run(route, contextOf(null))).resolves.toEqual({
+            id: '1',
+            status: 'success',
+        })
+    })
+
+    it('answers an error result with the canonical error and its status', async () => {
+        const route = defineRoute({
+            contract: notes.remove,
+            schemas: { response: NoteResponseSchema },
+            handler: fromResult((_context: HttpContext) =>
+                Result.err(notFound('Note', 'Note not found')),
+            ),
+        })
+        const context = contextOf(null)
+
+        await expect(run(route, context)).resolves.toMatchObject({
+            status: 'error',
+            code: 'not_found',
+        })
+        expect(context.responseData.status).toBe(404)
     })
 })
 
@@ -106,18 +139,40 @@ describe('an authenticated group', () => {
     const remove = defineAuthenticatedRoute({
         contract: notes.remove,
         schemas: { response: NoteResponseSchema },
-        handler: (_context, userId) => Result.ok({ id: String(userId) }),
+        handler: fromResult((_context: HttpContext, userId: UserId) =>
+            Result.ok({ id: String(userId) }),
+        ),
+        middlewares: ['can:kb.write'],
     })
     const group = authenticatedGroup({
         group: [remove],
         middlewares: ['session_web', 'csrf_guard'],
+        permissions: ['kb.read'],
         prefix: 'notes',
     })
     const [route] = group.group as RouteItem[]
 
-    it('adds auth_guard after the middlewares of the group', () => {
-        expect(group.middlewares).toEqual(['session_web', 'csrf_guard', 'auth_guard'])
-        expect(route).toMatchObject({ method: 'delete', url: '/notes/:noteId' })
+    // A permission before auth_guard would answer an anonymous request 403 instead of 401.
+    it('runs its middlewares, then auth_guard, then the permissions of the group and the route', () => {
+        const [normalized] = routesHandler([group])
+        expect(normalized?.middlewares).toEqual([
+            'session_web',
+            'csrf_guard',
+            'auth_guard',
+            'can:kb.read',
+            'can:kb.write',
+        ])
+        expect(hasLocalSchemas(route!)).toBe(true)
+    })
+
+    it('refuses at start a middleware that would run before auth_guard', () => {
+        expect(() =>
+            authenticatedGroup({
+                group: [remove],
+                middlewares: ['session_web', 'can:kb.read' as 'csrf_guard'],
+                prefix: 'notes',
+            }),
+        ).toThrow('authenticatedGroup notes: can:kb.read cannot run before auth_guard')
     })
 
     it('hands the handler the id of the signed-in user', async () => {
@@ -125,7 +180,7 @@ describe('an authenticated group', () => {
     })
 
     it('answers 401 without a user and never calls the handler', async () => {
-        const handler = vi.fn(() => Result.ok({ id: '1' }))
+        const handler = vi.fn(() => ({ status: 'success' as const, id: '1' }))
         const guarded = authenticatedGroup({
             group: [
                 defineAuthenticatedRoute({
@@ -155,13 +210,14 @@ describe('an authenticated group', () => {
 
 // Compiled with the spec, never called: each `@ts-expect-error` is a check that must fail.
 function compileTimeChecks(): void {
+    const ok = { status: 'success' as const, id: '1' }
     // The handler sees the payload and the query as the schemas parse them.
     defineRoute({
         contract: notes.list,
         schemas: { query: NoteQuerySchema, response: NoteResponseSchema },
         handler: (context) => {
             expectTypeOf(context.httpData.query).toEqualTypeOf<{ limit?: number }>()
-            return Result.ok({ id: '1' })
+            return ok
         },
     })
     defineRoute({
@@ -169,7 +225,7 @@ function compileTimeChecks(): void {
         schemas: { body: NoteInputSchema, response: NoteResponseSchema },
         handler: (context) => {
             expectTypeOf(context.httpData.payload).toEqualTypeOf<{ text: string } | null>()
-            return Result.ok({ id: '1' })
+            return ok
         },
     })
     defineAuthenticatedRoute({
@@ -178,7 +234,7 @@ function compileTimeChecks(): void {
         handler: (context, userId) => {
             expectTypeOf(context.httpData.params).toEqualTypeOf<{ noteId: string }>()
             expectTypeOf(userId).toEqualTypeOf<UserId>()
-            return Result.ok({ id: '1' })
+            return ok
         },
     })
 
@@ -186,44 +242,52 @@ function compileTimeChecks(): void {
         contract: notes.create,
         // @ts-expect-error the body schema is not the body type of the contract
         schemas: { body: type({ title: 'string' }), response: NoteResponseSchema },
-        handler: () => Result.ok({ id: '1' }),
+        handler: () => ok,
     })
     defineRoute({
         contract: notes.remove,
         // @ts-expect-error the response schema is not the response type of the contract
         schemas: { response: type({ status: "'success'", id: 'number' }) },
-        handler: () => Result.ok({ id: 1 }),
+        handler: () => ({ status: 'success' as const, id: 1 }),
     })
     defineRoute({
         contract: notes.list,
         // @ts-expect-error the contract has a query: its schema is required
         schemas: { response: NoteResponseSchema },
-        handler: () => Result.ok({ id: '1' }),
+        handler: () => ok,
     })
     defineRoute({
         contract: notes.remove,
         schemas: { response: NoteResponseSchema },
-        // @ts-expect-error the value is not the success body of the contract
-        handler: () => Result.ok({ id: 1 }),
+        // @ts-expect-error the answer is not one the response schema accepts
+        handler: () => ({ status: 'success' as const, id: 1 }),
+    })
+    defineRoute({
+        contract: notes.remove,
+        schemas: { response: NoteResponseSchema },
+        // @ts-expect-error the success value of fromResult is not the contract's
+        handler: fromResult((_context: HttpContext) => Result.ok({ id: 1 })),
+    })
+    defineRoute({
+        contract: notes.ready,
+        schemas: { response: ReadySchema },
+        // @ts-expect-error fromResult answers status success, a contract without it refuses it
+        handler: fromResult((_context: HttpContext) => Result.ok({})),
     })
     defineRoute({
         contract: notes.create,
         schemas: { body: NoteInputSchema, response: NoteResponseSchema },
         // @ts-expect-error the handler wants a field the body schema does not have
-        handler: (context: HttpContext<{ title: string }>) =>
-            Result.ok({ id: context.httpData.payload?.title ?? '' }),
-    })
-    defineRoute({
-        // @ts-expect-error the success answers of the contract do not carry status: success
-        contract: notes.ping,
-        schemas: { response: type({ status: "'ok'" }) },
-        handler: () => Result.ok({}),
+        handler: (context: HttpContext<{ title: string }>) => ({
+            status: 'success' as const,
+            id: context.httpData.payload?.title ?? '',
+        }),
     })
 
     const remove = defineAuthenticatedRoute({
         contract: notes.remove,
         schemas: { response: NoteResponseSchema },
-        handler: () => Result.ok({ id: '1' }),
+        handler: () => ok,
     })
     // @ts-expect-error an authenticated route has its place in an authenticated group only
     const plain: groupRouteItem = { group: [remove], prefix: 'notes' }
@@ -231,6 +295,12 @@ function compileTimeChecks(): void {
         group: [remove],
         // @ts-expect-error the group adds auth_guard itself
         middlewares: ['auth_guard'],
+        prefix: 'notes',
+    })
+    authenticatedGroup({
+        group: [remove],
+        // @ts-expect-error a permission is checked after auth_guard: `permissions`, not here
+        middlewares: ['can:kb.read'],
         prefix: 'notes',
     })
     expect(plain).toBeDefined()

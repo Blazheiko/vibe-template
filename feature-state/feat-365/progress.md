@@ -27,14 +27,30 @@ Implemented; status `review`: the owner accepts the pilot before step 3 (rollout
   `documentation/{,en/}backend/routing.md` pilot section, `backend-feature` skill note, plan Ф2
   revised (first commit) and marked.
 
+## Review fixes (review of 11dd5459)
+
+- Layout: a route group is a file in `app/routes/http/` (`notifications.ts`); `http-routes.ts` only
+  includes it. The other groups move there one per PR in the new form (step 3), not mechanically
+  first.
+- P1: `authenticatedGroup` takes only `session_web` / `csrf_guard` before `auth_guard` (type and
+  start-time check); group permissions go to `permissions` and run after `auth_guard`; order test
+  through `routesHandler`.
+- P2: `fromResult` sets `status: 'success'` after the value's fields; regression test (mutation of
+  the order turns it red).
+- P3: the schema source is a property of the route (`hasLocalSchemas`), not a comparison of schema
+  objects; negative test with the same schema objects as the registry entry.
+- 4: `defineRoute` / `defineAuthenticatedRoute` accept any contract (the handler answers what the
+  response schema accepts: `/ready`, redirects); `fromResult` is the AppResult adapter for
+  `status: 'success'` routes.
+
 ## Evidence of Completion
 
 - Baseline: `./init.sh` in a clean worktree of `origin/dev` 840bc0e1: exit 0 (backend 4171,
   frontend 2017, landing 103, playground 129).
-- `make check`: exit 0. backend 4190 passed (+19), frontend 2017, landing 103, api-playground 129;
+- `make check` (after review fixes): exit 0. backend 4194 passed (+23), frontend 2017, landing 103, api-playground 129;
   bundle graph 850 modules, no schema; cold start /login 136.3 KB of 136.7 KB.
 - `PG_TEST_URL=… REDIS_TEST_URL=… make test-pg`: 72 files, 731 passed, 0 skipped
-  (`notification-http.pg.test.ts`: 8/8 on a real uWS server with session_web, csrf_guard,
+  (after review fixes too; `notification-http.pg.test.ts`: 8/8 on a real uWS server with session_web, csrf_guard,
   auth_guard, PostgreSQL and Redis — the golden path of the six pilot routes).
 - `pnpm docs:build && pnpm docs:verify`: all checks passed.
 - New tests: `contract-route.spec.ts` (9 runtime + compile-time `@ts-expect-error` checks: body /

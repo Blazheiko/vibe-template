@@ -104,7 +104,7 @@ Only the `notifications` group is declared this way so far (the Ф2 pilot of the
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) declares a contract route with its schemas in the same call, without a registry entry:
 
 ```ts
-// packages/backend/src/app/routes/notification-routes.ts
+// packages/backend/src/app/routes/http/notifications.ts
 export const notificationRoutes = authenticatedGroup({
     group: [
         defineAuthenticatedRoute({
@@ -113,7 +113,7 @@ export const notificationRoutes = authenticatedGroup({
                 body: ReadAllNotificationsInputSchema,
                 response: ReadAllNotificationsResponseSchema,
             },
-            handler: NotificationController.readAll,
+            handler: fromResult(NotificationController.readAll),
         }),
     ],
     middlewares: ['session_web', 'csrf_guard'],
@@ -122,10 +122,12 @@ export const notificationRoutes = authenticatedGroup({
 ```
 
 - `schemas` are checked against the contract's types the same way as a registry entry: a mismatch is a `pnpm typecheck` error.
-- The handler returns an `AppResult` of the value without `status`. The route turns an error into the canonical answer (`mapControllerError`) and a value into the body with `status: 'success'`. A controller declares its result as `AppResult<SuccessValue<SomeResponse>>`.
-- `defineAuthenticatedRoute` passes `userId: UserId` to the handler as its second argument. Such a route is placed only in an `authenticatedGroup`: the group adds `auth_guard` after its own middlewares (`session_web` and `csrf_guard` stay explicit), and the handler wrapper itself answers 401 without a user, even with `auth_guard` removed from the chain. Outside `authenticatedGroup` such a route does not compile.
+- The handler returns what the response schema accepts, for any contract (`ok | unavailable`, a redirect).
+- `fromResult(handler)` is an adapter for routes whose success answers carry `status: 'success'`: the handler returns an `AppResult` of the value without `status`, an error becomes the canonical answer (`mapControllerError`), a value becomes the body, and `status: 'success'` is set after the value's fields. A controller declares its result as `AppResult<SuccessValue<SomeResponse>>`.
+- `defineAuthenticatedRoute` passes `userId: UserId` to the handler as its second argument. Such a route is placed only in an `authenticatedGroup`. Middleware order: the group's (`session_web` and `csrf_guard`, explicit; nothing else runs before authentication), `auth_guard`, the group's permissions (`permissions: ['kb.read']` → `can:kb.read`), the route's middlewares. An anonymous request gets 401, never 403. The handler wrapper itself answers 401 without a user, even with `auth_guard` removed from the chain. Outside `authenticatedGroup` such a route does not compile.
 - `defineRoute` from the same module does the same for a route without authentication.
-- Handlers are arrow functions of the controller, without `.bind`.
+- A group is its own file in `app/routes/http/`; `http-routes.ts` only includes it. Handlers are arrow functions of the controller, without `.bind`.
+- A route takes its schemas from one place: `route-contracts.spec.ts` names a route with schemas next to it whose contract still has a registry entry, even with the same schema objects.
 
 ## All route fields
 

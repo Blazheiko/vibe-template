@@ -77,7 +77,7 @@ vi.stubEnv('APP_KEY', 'a'.repeat(32))
 
 const { createResponseCheck } = await import('#vendor/utils/validation/validate-response.js')
 const { routesHandler } = await import('#vendor/start/router.js')
-const { notificationRoutes } = await import('./notification-routes.js')
+const { notificationRoutes } = await import('./notifications.js')
 
 const UNREAD_COUNT = 'notifications/unread-count'
 

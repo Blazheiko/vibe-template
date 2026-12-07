@@ -14,7 +14,11 @@ import {
 import { notificationContracts } from 'shared/contracts'
 
 import NotificationController from '#app/controllers/http/notifications/notification-controller.js'
-import { authenticatedGroup, defineAuthenticatedRoute } from '#app/routing/contract-route.js'
+import {
+    authenticatedGroup,
+    defineAuthenticatedRoute,
+    fromResult,
+} from '#app/routing/contract-route.js'
 
 // The notification center: each route names its contract and its schemas here, not in the
 // schema registry (docs/adr/0005-route-contracts.md, "Схеми біля маршруту").
@@ -26,13 +30,13 @@ export const notificationRoutes = authenticatedGroup({
                 query: ListNotificationsQuerySchema,
                 response: ListNotificationsResponseSchema,
             },
-            handler: NotificationController.list,
+            handler: fromResult(NotificationController.list),
             description: 'A page of the notifications of the current user, newest first',
         }),
         defineAuthenticatedRoute({
             contract: notificationContracts.unreadCount,
             schemas: { response: UnreadNotificationsCountResponseSchema },
-            handler: NotificationController.unreadCount,
+            handler: fromResult(NotificationController.unreadCount),
             description: 'The unread notification count of the current user, up to 100',
         }),
         defineAuthenticatedRoute({
@@ -41,13 +45,13 @@ export const notificationRoutes = authenticatedGroup({
                 body: ReadAllNotificationsInputSchema,
                 response: ReadAllNotificationsResponseSchema,
             },
-            handler: NotificationController.readAll,
+            handler: fromResult(NotificationController.readAll),
             description: 'Mark every notification up to an id read',
         }),
         defineAuthenticatedRoute({
             contract: notificationContracts.getPreferences,
             schemas: { response: NotificationPreferencesResponseSchema },
-            handler: NotificationController.getPreferences,
+            handler: fromResult(NotificationController.getPreferences),
             description: 'The notification channels of each category',
         }),
         defineAuthenticatedRoute({
@@ -56,13 +60,13 @@ export const notificationRoutes = authenticatedGroup({
                 body: UpdateNotificationPreferenceInputSchema,
                 response: NotificationPreferencesResponseSchema,
             },
-            handler: NotificationController.updatePreference,
+            handler: fromResult(NotificationController.updatePreference),
             description: 'Turn one channel of a category on or off',
         }),
         defineAuthenticatedRoute({
             contract: notificationContracts.markRead,
             schemas: { body: EmptyFormInputSchema, response: MarkNotificationReadResponseSchema },
-            handler: NotificationController.markRead,
+            handler: fromResult(NotificationController.markRead),
             description: 'Mark one notification read; answers its link (idempotent)',
         }),
     ],

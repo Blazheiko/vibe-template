@@ -104,7 +104,7 @@ defineRoute({
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) оголошує маршрут контракту зі схемами в тому самому виклику, без запису в реєстрі:
 
 ```ts
-// packages/backend/src/app/routes/notification-routes.ts
+// packages/backend/src/app/routes/http/notifications.ts
 export const notificationRoutes = authenticatedGroup({
     group: [
         defineAuthenticatedRoute({
@@ -113,7 +113,7 @@ export const notificationRoutes = authenticatedGroup({
                 body: ReadAllNotificationsInputSchema,
                 response: ReadAllNotificationsResponseSchema,
             },
-            handler: NotificationController.readAll,
+            handler: fromResult(NotificationController.readAll),
         }),
     ],
     middlewares: ['session_web', 'csrf_guard'],
@@ -122,10 +122,12 @@ export const notificationRoutes = authenticatedGroup({
 ```
 
 - `schemas` звіряються з типами контракту так само, як запис реєстру: розбіжність — помилка `pnpm typecheck`.
-- Хендлер повертає `AppResult` значення без `status`. Помилку маршрут перетворює на канонічну відповідь (`mapControllerError`), значення — на тіло з `status: 'success'`. Контролер оголошує результат як `AppResult<SuccessValue<SomeResponse>>`.
-- `defineAuthenticatedRoute` передає хендлеру другим аргументом `userId: UserId`. Такий маршрут розміщується лише в `authenticatedGroup`: група додає `auth_guard` після своїх middleware (`session_web` і `csrf_guard` лишаються явними), а обгортка хендлера сама відповідає 401 без користувача, навіть коли `auth_guard` прибрано з ланцюжка. Поза `authenticatedGroup` такий маршрут не компілюється.
+- Хендлер повертає те, що приймає схема відповіді, для будь-якого контракту (`ok | unavailable`, редірект).
+- `fromResult(handler)` — адаптер для маршрутів, чия успішна відповідь має `status: 'success'`: хендлер повертає `AppResult` значення без `status`, помилка стає канонічною відповіддю (`mapControllerError`), значення — тілом, а `status: 'success'` ставиться після полів значення. Контролер оголошує результат як `AppResult<SuccessValue<SomeResponse>>`.
+- `defineAuthenticatedRoute` передає хендлеру другим аргументом `userId: UserId`. Такий маршрут розміщується лише в `authenticatedGroup`. Порядок middleware: групи (`session_web` і `csrf_guard`, явно; інших до автентифікації немає), `auth_guard`, дозволи групи (`permissions: ['kb.read']` → `can:kb.read`), middleware маршруту. Анонімний запит отримує 401, а не 403. Обгортка хендлера сама відповідає 401 без користувача, навіть коли `auth_guard` прибрано з ланцюжка. Поза `authenticatedGroup` такий маршрут не компілюється.
 - `defineRoute` з того самого модуля — те саме для маршруту без автентифікації.
-- Хендлери — стрілкові функції контролера, без `.bind`.
+- Група — окремий файл у `app/routes/http/`, `http-routes.ts` її лише підключає. Хендлери — стрілкові функції контролера, без `.bind`.
+- Схеми маршруту беруться з одного джерела: `route-contracts.spec.ts` називає маршрут зі схемами поруч, для контракту якого лишився запис у реєстрі, навіть з тими самими об'єктами схем.
 
 ## Усі поля маршруту
 
