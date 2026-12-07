@@ -18,7 +18,8 @@ merged state. A finished feature leaves it (see Finishing). Fields: `id` (`feat-
 
 - Finished features are indexed in `docs/history/features-archive.json`: id, name, status, PRs
   and one line of evidence (rows finished before 2026-12-07 in full at the git tag
-  `history-2026-12`). They count as `done` for `dependencies`, and their ids stay reserved: a new
+  `history-2026-12`). An entry with `status: "done"` satisfies `dependencies` (a `cancelled` one
+  never does), and every archived id stays reserved: a new
   id is the next after the highest in both files and in open PRs.
 - A `cancelled` feature is not built; the reason is its `evidence`. It moves to the archive like a
   finished one, so its id stays valid.

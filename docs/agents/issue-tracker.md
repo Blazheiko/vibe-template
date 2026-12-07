@@ -13,8 +13,8 @@ under [the feature workflow](./workflow.md) (solo mode) or [team mode](./team-mo
 - **Archive**: finished and cancelled features are moved out of the registry into
   `docs/history/features-archive.json` (id, name, status, PRs, one line of evidence). Rows
   finished before 2026-12-07 are in full in `feature_list.json` at the git tag `history-2026-12`
-  (`git show history-2026-12:feature_list.json`). Archived features count as `done`, and their ids
-  stay reserved: the next free number is after the highest id in both files and in open PRs.
+  (`git show history-2026-12:feature_list.json`). Only an archived entry with `status: "done"` satisfies a
+  dependency (a `cancelled` one never does); every archived id stays reserved: the next free number is after the highest id in both files and in open PRs.
 - **Spec / plan** = `docs/plan/<topic>-plan.md` (Ukrainian), optionally `<topic>-tasks.md`. The
   registry entry's `description` points at the plan.
 - **Per-feature working state** lives on the feature branch in
@@ -29,7 +29,8 @@ under [the feature workflow](./workflow.md) (solo mode) or [team mode](./team-mo
   `feature-state/<feat-id>/progress.md`.
 - **List open tickets**: rows whose `status` is not `done` or `cancelled`, plus open PRs.
 - **Blocking / dependencies**: the `dependencies` array. A ticket is startable when every
-  dependency is `done` (in the registry or in the archive).
+  dependency has `status: "done"` in the registry or in the archive; a `cancelled` dependency
+  blocks it until the plan names another.
 - **Parent / child**: a plan in `docs/plan/` groups its feat entries; children reference the
   plan in `description`.
 - **Comment / discussion**: on the PR that implements the feature (`gh pr comment`).
