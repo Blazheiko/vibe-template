@@ -2181,6 +2181,13 @@
             "status": "done",
             "prs": [1167],
             "evidence": "PR #1167. check-fast unions base→HEAD, index and working tree; only status done satisfies a dependency. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 34, scripts 159); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-365",
+            "name": "Ф2 pilot: route schemas next to the feature, authenticated group",
+            "status": "done",
+            "prs": [1168],
+            "evidence": "PR #1168. Ф2 pilot on notifications: defineRoute/defineAuthenticatedRoute with schemas next to the route, authenticatedGroup (permissions after auth_guard), fromResult; route-contracts.spec by schema source; layering rules. make check exit 0 (backend 4194, frontend 2017, api-playground 129, landing 103); test-pg 731 passed 0 skipped; docs:build && docs:verify passed."
         }
     ]
 }
