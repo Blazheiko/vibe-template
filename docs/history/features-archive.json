@@ -2195,6 +2195,13 @@
             "status": "done",
             "prs": [1169],
             "evidence": "PR #1169. Vitest reads shared/src (shared-source); backend typecheck and root lint build shared dist incrementally. make check exit 0 (backend 4195, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-367",
+            "name": "Ф3: a row id declared in one place (defineRowId)",
+            "status": "done",
+            "prs": [1170],
+            "evidence": "PR #1170. Row ids declared once with defineRowId (X.parse / X.of), RowId = any bigint brand; 56 callers migrated. make check exit 0 (backend 4202, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         }
     ]
 }
