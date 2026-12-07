@@ -2,14 +2,14 @@
 # Runs a command until it succeeds, at most ATTEMPTS times, waiting DELAY seconds after the first
 # failure and twice as long after each next one.
 #
-#   scripts/retry.sh 4 30 pnpm --filter frontend exec playwright install-deps chromium
+#   .github/scripts/retry.sh 4 30 pnpm --filter frontend exec playwright install-deps chromium
 #
 # For steps that fail on someone else's outage, not on our code: `playwright install-deps` runs
 # apt, and on 2026-11-11 the Ubuntu mirrors of the GitHub runners were unreachable for hours
 # . Exits with the command's last status.
 #
 # RETRY_BEFORE, if set, is run (split on spaces) before every retry, e.g.
-# RETRY_BEFORE='scripts/wait-apt-idle.sh 300' waits for an apt left over by a timed-out attempt
+# RETRY_BEFORE='.github/scripts/wait-apt-idle.sh 300' waits for an apt left over by a timed-out attempt
 # . Its failure is reported and the retry goes ahead.
 set -u
 

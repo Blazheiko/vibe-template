@@ -41,7 +41,7 @@ The root `Makefile` is the entry point (`make help`). Targets only delegate to p
 
 ## Toolchain notes
 
-- TypeScript `6.0.3` pinned at the root and in frontend; `pnpm.overrides` keep `@typescript-eslint/*` on a TS 6 line, updated together with `typescript-eslint`.
+- TypeScript `6.0.3` pinned at the root and in frontend; `pnpm.overrides` keep `@typescript-eslint/*` on a TS 6 line, updated together with `typescript-eslint`. Every override has its reason and review date under `//pnpm.overrides` in `package.json`; CI jobs set up Node and pnpm through `.github/actions/setup`.
 - Backend path aliases use explicit relative targets (`./src/app/*`); no `baseUrl`.
 - `drizzle-orm` and `drizzle-kit` pinned to `1.0.0-rc.5`, upgraded together; relations use `defineRelations`, migrations the folder-per-migration format. Applied migrations are never edited.
 

@@ -27,13 +27,7 @@ jobs:
             VITEST_MAX_WORKERS: 2
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: pnpm
-
-            - run: pnpm install --frozen-lockfile
+            - uses: ./.github/actions/setup
 
             # A local `make check` is check-static + the unit tests. CI runs check-static here
             # (build shared, verify the Makefile and compose, format, typecheck, lint, bundle graph,
@@ -85,13 +79,7 @@ jobs:
         timeout-minutes: 40
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: pnpm
-
-            - run: pnpm install --frozen-lockfile
+            - uses: ./.github/actions/setup
 
             - run: pnpm --filter shared build
 
@@ -110,7 +98,7 @@ jobs:
 
             # apt waits at most 30 s per connection, 3 retries: a mirror that does not answer
             # costs seconds, not the whole attempt.
-            - run: scripts/apt-timeouts.sh
+            - run: .github/scripts/apt-timeouts.sh
 
             # The .deb files of the browser deps, kept from earlier runs: on 2026-11-19 the mirror
             # gave 69-500 kB/s and the ~126 MB did not fit in an attempt. Keyed on the
@@ -128,24 +116,24 @@ jobs:
                   restore-keys: |
                       apt-e2e-${{ runner.os }}-
 
-            - run: scripts/apt-archives.sh ~/apt-cache
+            - run: .github/scripts/apt-archives.sh ~/apt-cache
 
             # All browsers of playwright.config.ts projects: chromium, firefox, webkit
             # (webkit also runs Mobile Safari). System deps come from the cached .deb files above
             # where they can, the rest from the runner's apt mirrors, which can be down for a while (2026-11-11): up to 3 attempts of
             # at most 5 minutes each (apt waits long on an unreachable mirror), 30 s and 60 s apart
-            # (scripts/retry.sh). The job timeout leaves room for them. A timed-out attempt
+            # (.github/scripts/retry.sh). The job timeout leaves room for them. A timed-out attempt
             # leaves its `sudo apt-get` running with the dpkg lock, so before each retry
-            # scripts/wait-apt-idle.sh waits up to 4 minutes for apt to finish.
+            # .github/scripts/wait-apt-idle.sh waits up to 4 minutes for apt to finish.
             - if: steps.playwright-cache.outputs.cache-hit != 'true'
               env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps
+                  RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps
 
             - if: steps.playwright-cache.outputs.cache-hit == 'true'
               env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps
+                  RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps
 
             - if: steps.apt-cache.outputs.cache-hit != 'true'
               uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -214,13 +202,7 @@ jobs:
             APP_KEY: ci-live-e2e-app-key-0123456789abcdef
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: pnpm
-
-            - run: pnpm install --frozen-lockfile
+            - uses: ./.github/actions/setup
 
             - name: Playwright version
               id: playwright
@@ -234,7 +216,7 @@ jobs:
 
             # apt waits at most 30 s per connection, 3 retries: a mirror that does not answer
             # costs seconds, not the whole attempt.
-            - run: scripts/apt-timeouts.sh
+            - run: .github/scripts/apt-timeouts.sh
 
             # The .deb files of the browser deps, kept from earlier runs: on 2026-11-19 the mirror
             # gave 69-500 kB/s and the ~126 MB did not fit in an attempt. Keyed on the
@@ -252,20 +234,20 @@ jobs:
                   restore-keys: |
                       apt-e2e-live-${{ runner.os }}-
 
-            - run: scripts/apt-archives.sh ~/apt-cache
+            - run: .github/scripts/apt-archives.sh ~/apt-cache
 
             # Chromium only: the live specs are about the session, not about the engines. The apt
-            # mirrors can be down for a while: retried as in the e2e job (scripts/retry.sh, with
-            # scripts/wait-apt-idle.sh before each retry).
+            # mirrors can be down for a while: retried as in the e2e job (.github/scripts/retry.sh, with
+            # .github/scripts/wait-apt-idle.sh before each retry).
             - if: steps.playwright-cache.outputs.cache-hit != 'true'
               env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps chromium
+                  RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps chromium
 
             - if: steps.playwright-cache.outputs.cache-hit == 'true'
               env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps chromium
+                  RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps chromium
 
             - if: steps.apt-cache.outputs.cache-hit != 'true'
               uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

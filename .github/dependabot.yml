@@ -2,7 +2,7 @@ version: 2
 updates:
     # Actions are pinned to commit SHAs (with the version in a comment); Dependabot bumps both.
     - package-ecosystem: github-actions
-      directory: /
+      directories: ['/', '/.github/actions/setup']
       schedule:
           interval: weekly
 
