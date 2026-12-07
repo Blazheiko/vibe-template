@@ -12,68 +12,18 @@
         ],
         "status_values": ["not-started", "in_progress", "blocked", "review", "done", "cancelled"],
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
-        "archive": "Features finished before 2026-12-07 are indexed in docs/history/features-archive.json (full rows at the git tag history-2026-12). Their ids stay reserved: take the next id after the highest one in both files."
+        "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Archived features count as done for dependencies; their ids stay reserved: a new id is the next after the highest in both files and in open PRs."
     },
     "features": [
         {
-            "id": "feat-357",
-            "name": "Template history out of the tree",
-            "description": "Phase Ф0 of docs/plan/template-simplification-plan.md, except the comment cleanup (feat-358). Done and cancelled rows of feature_list.json move out of the live registry (full rows kept at the git tag history-2026-12, a compact id/name/status index in docs/history/); finished plans in docs/plan, the dated reports at the root of docs/, docs/screenshots, docs/presentations and docs/security are removed from dev and kept at the tag, with links rewritten to the tag; init.sh next steps no longer ask to pick an unfinished feature; stale .gitignore entries removed; Russian comments and READMEs translated. docs/adr, docs/agents, docs/requirements, docs/reference and docs/support-knowledge-base (used at runtime) stay.",
+            "id": "feat-363",
+            "name": "Review fixes of Ф1",
+            "description": "Review of feat-359…362 on dev @ 8fa511e6: (1) check-fast missed deleted files, quoted non-ASCII paths and workspace-wide inputs, and failed without origin/dev; (2) the solo workflow kept finished rows in feature_list.json, against Ф0: they move to the archive index in the feature's last commit; (3) make env could overwrite a .env created meanwhile: exclusive create; (4) the sidebar build and docs:verify parsed page placement differently (sidebar: [], two-letter folders): one parser.",
             "owner": "Blazheiko",
-            "branch": "chore/feat-357-history-cleanup",
+            "branch": "chore/feat-363-f1-review-fixes",
             "dependencies": [],
-            "status": "done",
-            "evidence": "PR #1151 (merge f7e62da9 into dev), registry #1150, #1152; tag history-2026-12 (on 3da3819e) keeps the full registry and the removed docs. feature_list.json 604 KB -> 4 KB, docs/ 5.5 MB -> 0.3 MB. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); pnpm docs:build && docs:verify passed."
-        },
-        {
-            "id": "feat-358",
-            "name": "Drop feature and plan markers from source comments",
-            "description": "Phase Ф0 of docs/plan/template-simplification-plan.md, comment part. Remove feat-NNN, plan decision markers (Р1…) and docs/plan paths from comments in packages/*/src, scripts and configs, keeping the explanation of what the code guarantees; references that carry meaning stay (target: fewer than 100 feat-NNN in non-test source).",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-358-comment-markers",
-            "dependencies": ["feat-357"],
-            "status": "done",
-            "evidence": "PR #1155 (merge 91a693c9 into dev), registry #1154, #1156. Non-test source: 5 feat-NNN left (2 applied migrations, 2 strings used by e2e/benchmark, 1 lint message), from ~1700; 732 left in tests/e2e/configs, from 3491. Guard (comments stripped vs HEAD): only route descriptions, 3 lint messages and 4 READMEs changed outside comments. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); docs:build && docs:verify passed."
-        },
-        {
-            "id": "feat-359",
-            "name": "Short AGENTS.md and solo mode",
-            "description": "Phase Ф1 of docs/plan/template-simplification-plan.md: AGENTS.md shrinks to commands, architecture and pointers (about 60 lines); the startup workflow moves to docs/agents/workflow.md. Solo mode becomes the default: one PR per feature carries the registry row (in_progress while open, done with short evidence before merge) and deletes feature-state/<id>/ itself, no separate status or Mark-done PRs. The multi-worker rules (coordination branches, status PRs on dev) move to docs/agents/team-mode.md, chosen when several owners work in parallel. Skills, docs/agents and the Workflow page (both locales) follow.",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-359-solo-mode",
-            "dependencies": [],
-            "status": "done",
-            "evidence": "PR #1160 (solo mode: this PR carries the done row), registry #1159. AGENTS.md 130 -> 54 lines; workflow in docs/agents/workflow.md, team mode in docs/agents/team-mode.md. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); docs:build && docs:verify passed."
-        },
-        {
-            "id": "feat-360",
-            "name": "Fast check, first run and a minimal .env",
-            "description": "Phase Ф1 of docs/plan/template-simplification-plan.md: make check-fast for the inner loop (format, lint and typecheck of changed packages, tests of a package, no vite build); make first-run from a clean clone to a running app (setup, services, database create/migrate/seed, secrets); packages/backend/.env.example split into a minimal file and .env.optional.example; make env generates APP_KEY and MFA_ENCRYPTION_KEYS.",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-360-dev-commands",
-            "dependencies": [],
-            "status": "done",
-            "evidence": "PR #1161. .env.example 201 -> 28 variables (rest unchanged in .env.optional.example, config compared field by field). make first-run on a clean worktree: exit 0, /api/ready ok. check-fast 62 s vs make check 204 s for a backend change. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 151); docs:build && docs:verify passed."
-        },
-        {
-            "id": "feat-361",
-            "name": "Docs sidebar and key pages from the file tree",
-            "description": "Phase Ф1 of docs/plan/template-simplification-plan.md: The sidebars of both locales in documentation/.vitepress/config.ts and KEY_PAGES / EN_KEY_PAGES in verify-dist.mjs are derived from the page tree (order from frontmatter), so a new page is one file per locale. The twin check of docs:verify becomes a setting: it stays an error in the template; an app can switch it to a warning or drop the second locale.",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-361-docs-tree",
-            "dependencies": [],
-            "status": "done",
-            "evidence": "PR #1162. Sidebars built from page frontmatter (byte-identical to the old ones); KEY_PAGES/EN_KEY_PAGES derived from the files; TWINS setting (error). make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 29, scripts 151); docs:build && docs:verify passed; negative runs fail as expected."
-        },
-        {
-            "id": "feat-362",
-            "name": "CI setup action and script hygiene",
-            "description": "Phase Ф1 of docs/plan/template-simplification-plan.md: A composite action .github/actions/setup replaces the repeated Node/pnpm/cache steps; the apt retry scripts move from scripts/ to .github/scripts/; every pnpm.overrides entry gets its reason and a review date. Changed workflows are run by hand on the branch (gh workflow run) and the runs recorded, as AGENTS.md requires.",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-362-ci-setup",
-            "dependencies": [],
-            "status": "done",
-            "evidence": "PR #1163. .github/actions/setup in 8 jobs of 6 workflows; apt scripts in .github/scripts; //pnpm.overrides notes. All six workflows run by hand on the branch: success (CI 47828382005, Docs 47828388210, PG 47828393807, Redis 47828398946, E2E extra 47828404779, Audit 47828410448). make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 29, scripts 151)."
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
