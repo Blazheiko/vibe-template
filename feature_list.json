@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-368",
-            "name": "Ф3: app/features/ with layering rules; notifications moved",
-            "description": "Plan docs/plan/template-simplification-plan.md, Ф3: the notifications feature (routes, controller, services, repositories, transformer, tests) moves to app/features/notifications/ with an index.ts as its public surface; layering.spec applies the layer rules to feature files by role and allows imports into a feature from outside only through its index.ts; the push sender no longer reads notification preferences (notification-service checks them before the push), so no cycle crosses the feature boundary.",
-            "owner": "Blazheiko",
-            "branch": "refactor/feat-368-features-notifications",
-            "dependencies": ["feat-367"],
-            "status": "review",
-            "evidence": ""
-        }
-    ]
+    "features": []
 }

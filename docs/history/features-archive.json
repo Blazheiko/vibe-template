@@ -2202,6 +2202,13 @@
             "status": "done",
             "prs": [1170],
             "evidence": "PR #1170. Row ids declared once with defineRowId (X.parse / X.of), RowId = any bigint brand; 56 callers migrated. make check exit 0 (backend 4202, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-368",
+            "name": "Ф3: app/features/ with layering rules; notifications moved",
+            "status": "done",
+            "prs": [1171],
+            "evidence": "PR #1171. app/features/notifications with index/routes/jobs entries; layering rules by file role and feature boundary; push sender reads no preferences. make check exit 0 (backend 4205, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         }
     ]
 }
