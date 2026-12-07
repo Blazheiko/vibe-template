@@ -52,8 +52,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-360-dev-commands",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1161. .env.example 201 -> 28 variables (rest unchanged in .env.optional.example, config compared field by field). make first-run on a clean worktree: exit 0, /api/ready ok. check-fast 62 s vs make check 204 s for a backend change. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 151); docs:build && docs:verify passed."
         },
         {
             "id": "feat-361",
