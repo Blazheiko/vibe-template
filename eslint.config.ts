@@ -274,7 +274,6 @@ export default tseslint.config(
             'packages/backend/src/app/services/support/knowledge-base-service.spec.ts',
             'packages/backend/src/app/services/support/support-service.spec.ts',
             'packages/backend/src/app/services/user/account-sessions-http.pg.test.ts',
-            'packages/backend/src/app/services/user/avatar-service.spec.ts',
             'packages/backend/src/app/websocket/ws-role-sync.spec.ts',
             'packages/backend/src/database/redis-rate-limit.redis.test.ts',
             'packages/backend/src/scripts/mfa-keys-env.spec.ts',

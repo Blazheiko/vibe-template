@@ -207,7 +207,7 @@ The chat rules (limits, history storage, calls to AI) live in one place. If you 
 
 ### Testing business logic without a database
 
-A service gets data only through a repository, so in a test the repository is easy to replace. A fragment from [avatar-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/user/avatar-service.spec.ts):
+A service gets data only through a repository, so in a test the repository is easy to replace. A fragment from [avatar-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/avatar-service.spec.ts):
 
 ```ts
 const userRepositoryMock = { findById: vi.fn(), update: vi.fn() }

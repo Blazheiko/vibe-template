@@ -477,12 +477,14 @@ describe('layering', () => {
         ).toEqual([])
     })
 
-    // A feature's files are only one domain's: no other feature's internals, no app/controllers.
+    // A feature's files are only one domain's: no controller of app/controllers. The helpers every
+    // controller shares (app/controllers/shared: respond, mapControllerError…) are not a domain.
     it('feature files import no controller outside their feature', () => {
         expect(
             offenders(
                 (path) => featureOf(path) !== undefined,
-                (to) => to.startsWith('app/controllers/'),
+                (to) =>
+                    to.startsWith('app/controllers/') && !to.startsWith('app/controllers/shared/'),
             ),
         ).toEqual([])
     })

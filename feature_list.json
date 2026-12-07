@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-369-features-avatar",
             "dependencies": ["feat-368"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
