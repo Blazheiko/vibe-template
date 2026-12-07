@@ -72,8 +72,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-362-ci-setup",
             "dependencies": [],
-            "status": "not-started",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1163. .github/actions/setup in 8 jobs of 6 workflows; apt scripts in .github/scripts; //pnpm.overrides notes. All six workflows run by hand on the branch: success (CI 47828382005, Docs 47828388210, PG 47828393807, Redis 47828398946, E2E extra 47828404779, Audit 47828410448). make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 29, scripts 151)."
         }
     ]
 }

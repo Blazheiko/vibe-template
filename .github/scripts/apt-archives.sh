@@ -5,7 +5,7 @@
 # runner user, so actions/cache can restore into it and save from it; apt (root) writes the .deb
 # files world-readable. Only `DIR/*.deb` is cached: apt's `partial/` and `lock` stay out.
 #
-#   scripts/apt-archives.sh DIR
+#   .github/scripts/apt-archives.sh DIR
 set -eu
 
 if [ "$#" -ne 1 ]; then

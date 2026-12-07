@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Waits until no apt-get, apt or dpkg process runs, at most LIMIT seconds (default 300), then lets
-# dpkg finish a run that was cut short. For scripts/retry.sh before it retries `playwright
+# dpkg finish a run that was cut short. For .github/scripts/retry.sh before it retries `playwright
 # install-deps`: a `timeout` that ends an attempt kills pnpm, not the `sudo apt-get` it started,
 # and that apt-get keeps the dpkg lock; every retry then failed at once with "Could not get lock
 # /var/lib/dpkg/lock-frontend". Usually the orphan finishes the install, and the retry
@@ -10,7 +10,7 @@
 # unreachable security.ubuntu.com): it is ended with SIGTERM, then SIGKILL, so the retry gets the
 # lock. dpkg itself is never killed; `dpkg --configure -a` finishes what it left.
 #
-#   scripts/wait-apt-idle.sh [LIMIT_SECONDS]
+#   .github/scripts/wait-apt-idle.sh [LIMIT_SECONDS]
 #
 # Exits 1 only if apt still runs after it was ended (the retry is then made anyway).
 set -u
