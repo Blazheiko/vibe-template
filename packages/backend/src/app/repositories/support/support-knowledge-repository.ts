@@ -2,7 +2,7 @@ import { db } from '#database/db.js'
 import { supportKnowledgeBase } from '#database/schema.js'
 import { and, asc, count, eq, sql } from 'drizzle-orm'
 import type { InferSelectModel } from 'drizzle-orm'
-import { asSupportArticleId, type SupportArticleId } from '#app/domain/ids.js'
+import { SupportArticleId } from '#app/domain/ids.js'
 import type { DbExecutor, DbTransaction } from '#app/repositories/transaction.js'
 
 export type KbRow = InferSelectModel<typeof supportKnowledgeBase>
@@ -291,7 +291,7 @@ export const supportKnowledgeRepository = {
         )
 
         return result.rows.map((row) => ({
-            id: asSupportArticleId(row.id),
+            id: SupportArticleId.of(row.id),
             title: row.title,
             content: row.content,
             screenshotKey: row.screenshot_key,

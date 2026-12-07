@@ -1,7 +1,7 @@
 import type { ResponseData, SessionInfo } from '#vendor/types/types.js'
 import { asIsoDateTime } from '#app/domain/wire.js'
 import { toIsoDateTime, toIsoDateTimeOrNull, type EntityId, type IsoDateTime } from 'shared/brand'
-import { toEntityId, parseUserId } from '#app/domain/ids.js'
+import { toEntityId, UserId } from '#app/domain/ids.js'
 import { userRepository } from '#app/repositories/index.js'
 import { generateWsToken } from '#app/services/auth/generate-ws-token-service.js'
 import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
@@ -80,7 +80,7 @@ export const mainService = {
 
         // A stored user id that is not a row id is an expired session, never a
         // throw (this reads the record directly, not through auth.getUserId()).
-        const owner = parseUserId(sessionInfo.data.userId)
+        const owner = UserId.parse(sessionInfo.data.userId)
         if (owner === null) {
             return Result.err(unauthorized('Session expired'))
         }

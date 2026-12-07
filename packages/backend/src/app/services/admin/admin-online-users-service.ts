@@ -2,7 +2,7 @@ import type { Role } from 'shared/access'
 import { toIsoDateTime, type EntityId, type IsoDateTime } from 'shared/brand'
 import { userRepository } from '#app/repositories/index.js'
 import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
-import { toEntityId, asUserId, type UserId } from '#app/domain/ids.js'
+import { toEntityId, UserId } from '#app/domain/ids.js'
 
 export interface AdminOnlineUserItem {
     id: EntityId
@@ -37,7 +37,7 @@ export const adminOnlineUsersService = {
         if (onlineUsers.length === 0) return []
 
         const users = await userRepository.findAdminOnlineUsersByIds(
-            onlineUsers.map((entry) => asUserId(entry.userId)),
+            onlineUsers.map((entry) => UserId.of(entry.userId)),
         )
         const metaById = new Map(onlineUsers.map((entry) => [entry.userId, entry]))
 
@@ -81,7 +81,7 @@ export const adminOnlineUsersService = {
         const meta = wsConnectionRegistry.getOnlineUserMeta(userId)
         if (meta === undefined) return null
 
-        const users = await userRepository.findAdminOnlineUsersByIds([asUserId(userId)])
+        const users = await userRepository.findAdminOnlineUsersByIds([UserId.of(userId)])
         const user = users.at(0)
         if (user === undefined) return null
 

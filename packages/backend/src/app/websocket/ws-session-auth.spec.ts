@@ -51,7 +51,7 @@ beforeEach(() => {
 })
 
 describe('verifyUpgradeToken', () => {
-    // feat-270 (plan Р13, T15): the record's userId is read by parseUserId, before the session.
+    // feat-270 (plan Р13, T15): the record's userId is read by UserId.parse, before the session.
     it.each([['abc'], ['0'], ['007'], [' 1'], [7], [null]])(
         'missing for a token record whose userId is %j, without a session lookup',
         async (userId) => {

@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import { parseSupportArticleId, type SupportArticleId } from '#app/domain/ids.js'
+import { SupportArticleId } from '#app/domain/ids.js'
 import type { HttpContext } from '#vendor/types/types.js'
 import type { ParamsOf } from '#app/routing/contract-registry.js'
 import type { knowledgeBaseContracts } from 'shared/contracts'
@@ -26,7 +26,7 @@ import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
 // Each method reads the `:id` of its own contract: renamed in one, it stops the build.
 const parseId = (context: {
     httpData: { params: { readonly id: string } }
-}): SupportArticleId | null => parseSupportArticleId(context.httpData.params.id)
+}): SupportArticleId | null => SupportArticleId.parse(context.httpData.params.id)
 
 type Kb = typeof knowledgeBaseContracts
 

@@ -42,7 +42,7 @@ There is no separate `static/` folder in controllers: static file serving lives 
 A controller is a default-exported object (`export default { ... }`) with async methods. In routes a method is passed as `handler: AuthController.login.bind(AuthController)` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)).
 
 ::: tip Numeric ids in the path and the query
-An id from a path parameter or the query (`:id`, `:subscriptionId`, `:articleId`, `userId`, `cursor`) is read by the constructor of its brand in [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`parseUserId`, `parsePushSubscriptionId`, `parseSupportArticleId`…; ADR 0007), which accepts only the canonical id of a row: decimal digits without a leading zero, from `1` to `9223372036854775807` (PostgreSQL's `bigint` bound). The check is the shared [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262), which the schemas and the frontend use too. A value outside that (`0`, `007`, `' 1'`, 30 digits, `0x10`, `-5`) is refused by the controller the same way as a non-numeric id (`400` or `404`) instead of reaching the query, where it would be a `500` (feat-161). An id field of a request schema ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) refuses such values before the controller, with `422` `validation_failed`.
+An id from a path parameter or the query (`:id`, `:subscriptionId`, `:articleId`, `userId`, `cursor`) is read by the constructor of its brand in [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`UserId.parse`, `PushSubscriptionId.parse`, `SupportArticleId.parse`…; ADR 0007), which accepts only the canonical id of a row: decimal digits without a leading zero, from `1` to `9223372036854775807` (PostgreSQL's `bigint` bound). The check is the shared [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262), which the schemas and the frontend use too. A value outside that (`0`, `007`, `' 1'`, 30 digits, `0x10`, `-5`) is refused by the controller the same way as a non-numeric id (`400` or `404`) instead of reaching the query, where it would be a `500` (feat-161). An id field of a request schema ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) refuses such values before the controller, with `422` `validation_failed`.
 :::
 
 ## Handler context
@@ -72,14 +72,14 @@ export interface WsContext<TPayload = unknown> {
 }
 ```
 
-| What you need    | HTTP                                                               | WS                                      |
-| ---------------- | ------------------------------------------------------------------ | --------------------------------------- |
-| Validated body   | `getTypedPayload(context)`                                         | `getTypedPayload(context)`              |
-| Path parameters  | `context.httpData.params.id` (strings, typed by the contract)      | —                                       |
-| Query            | `context.httpData.query` (typed if there is a `queryValidator`)    | —                                       |
-| Current user     | `context.auth.getUserId()` (`string \| null`)                      | `parseUserId(context.userData?.userId)` |
-| Session          | `context.session.sessionInfo`, `updateSessionData(...)`            | none (checked before the handler)       |
-| Status / headers | `context.responseData.status = 201`, `responseData.setHeader(...)` | `context.responseData.status` (string)  |
+| What you need    | HTTP                                                               | WS                                       |
+| ---------------- | ------------------------------------------------------------------ | ---------------------------------------- |
+| Validated body   | `getTypedPayload(context)`                                         | `getTypedPayload(context)`               |
+| Path parameters  | `context.httpData.params.id` (strings, typed by the contract)      | —                                        |
+| Query            | `context.httpData.query` (typed if there is a `queryValidator`)    | —                                        |
+| Current user     | `context.auth.getUserId()` (`string \| null`)                      | `UserId.parse(context.userData?.userId)` |
+| Session          | `context.session.sessionInfo`, `updateSessionData(...)`            | none (checked before the handler)        |
+| Status / headers | `context.responseData.status = 201`, `responseData.setHeader(...)` | `context.responseData.status` (string)   |
 
 [`getTypedPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/get-typed-payload.ts) works with both contexts and returns the payload that has already passed the route validator (see [Validation](/en/backend/validation)). Path parameters are read directly, for example in [oauth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts): `context.httpData.params["provider"] ?? ""`.
 
@@ -104,19 +104,19 @@ Do not log passwords, tokens or full request bodies.
 
 Everything that came from the client. A read-only object.
 
-| Field         | Type                                            | Description                                                                                                                                                                                                                              |
-| ------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `method`      | `Method`                                        | The route's HTTP method (`'get'`, `'post'`, …).                                                                                                                                                                                          |
-| `ip`          | `string \| null \| undefined`                   | Client IP (taking trusted proxies into account).                                                                                                                                                                                         |
-| `params`      | `TParams` (`Record<string, string>` by default) | Path parameters (`:id` → `params.id`): the third type parameter of `HttpContext`, `ParamsOf<typeof contracts.get>` of the route's contract. Always strings: an id goes through the constructor of its brand (`parseNoteId`…, see above). |
-| `payload`     | `TPayload \| null`                              | Request body after the route validator. Read it through `getTypedPayload(context)`, not directly.                                                                                                                                        |
-| `query`       | `TQuery`                                        | The validated query object, **not** `URLSearchParams`. Without a `queryValidator` it is `null` (accessing fields is a TS error). See [Validation](/en/backend/validation).                                                               |
-| `headers`     | `Map<string, string>`                           | Request headers, names in lowercase: `headers.get('user-agent')`.                                                                                                                                                                        |
-| `contentType` | `string \| undefined`                           | The request `Content-Type`.                                                                                                                                                                                                              |
-| `cookies`     | `Map<string, string>`                           | Request cookies: `cookies.get('name')`.                                                                                                                                                                                                  |
-| `isJson`      | `boolean`                                       | Whether the body arrived as JSON.                                                                                                                                                                                                        |
-| `files`       | `Map<string, UploadedFile> \| null`             | Files from `multipart/form-data`: `{ name, filename, type, data: ArrayBuffer }`. `null` if there are no files.                                                                                                                           |
-| `hasFile`     | `(name: string) => boolean`                     | Whether there is a file with this field name.                                                                                                                                                                                            |
+| Field         | Type                                            | Description                                                                                                                                                                                                                               |
+| ------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `method`      | `Method`                                        | The route's HTTP method (`'get'`, `'post'`, …).                                                                                                                                                                                           |
+| `ip`          | `string \| null \| undefined`                   | Client IP (taking trusted proxies into account).                                                                                                                                                                                          |
+| `params`      | `TParams` (`Record<string, string>` by default) | Path parameters (`:id` → `params.id`): the third type parameter of `HttpContext`, `ParamsOf<typeof contracts.get>` of the route's contract. Always strings: an id goes through the constructor of its brand (`NoteId.parse`…, see above). |
+| `payload`     | `TPayload \| null`                              | Request body after the route validator. Read it through `getTypedPayload(context)`, not directly.                                                                                                                                         |
+| `query`       | `TQuery`                                        | The validated query object, **not** `URLSearchParams`. Without a `queryValidator` it is `null` (accessing fields is a TS error). See [Validation](/en/backend/validation).                                                                |
+| `headers`     | `Map<string, string>`                           | Request headers, names in lowercase: `headers.get('user-agent')`.                                                                                                                                                                         |
+| `contentType` | `string \| undefined`                           | The request `Content-Type`.                                                                                                                                                                                                               |
+| `cookies`     | `Map<string, string>`                           | Request cookies: `cookies.get('name')`.                                                                                                                                                                                                   |
+| `isJson`      | `boolean`                                       | Whether the body arrived as JSON.                                                                                                                                                                                                         |
+| `files`       | `Map<string, UploadedFile> \| null`             | Files from `multipart/form-data`: `{ name, filename, type, data: ArrayBuffer }`. `null` if there are no files.                                                                                                                            |
+| `hasFile`     | `(name: string) => boolean`                     | Whether there is a file with this field name.                                                                                                                                                                                             |
 
 ```ts
 async getItem(context: HttpContext<unknown, ListQuery, ParamsOf<typeof itemContracts.get>>) {
@@ -243,7 +243,7 @@ Connection data (the same as `ws.getUserData()`) collected during the upgrade ([
 
 | Field                      | Description                                                                                                                                                                                                                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `userId`                   | `string \| undefined` — the user id; for services parse it with `parseUserId(userId)` (a `UserId` or `null`).                                                                                                                                                                         |
+| `userId`                   | `string \| undefined` — the user id; for services parse it with `UserId.parse(userId)` (a `UserId` or `null`).                                                                                                                                                                        |
 | `sessionId`, `userToken`   | The session the connection was opened with. Do not log them or send them to the client.                                                                                                                                                                                               |
 | `auth`                     | `SessionAuthState \| undefined` — the MFA state of the session (feat-247); `ws_can:` reads it for the staff MFA rule, [ws-session-auth-sync.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/websocket/ws-session-auth-sync.ts) keeps it up to date. |
 | `uuid`                     | Unique connection id (one user can have several tabs).                                                                                                                                                                                                                                |
@@ -258,7 +258,7 @@ The type allows `null` and `userId: undefined`, so check before use (as in [supp
 
 ```ts
 const userData = context.userData
-const userId = parseUserId(userData?.userId)
+const userId = UserId.parse(userData?.userId)
 if (userData === null || userId === null) {
     return appErrorToPayload(unauthorized())
 }

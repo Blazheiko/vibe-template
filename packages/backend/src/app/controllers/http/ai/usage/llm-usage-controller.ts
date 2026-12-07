@@ -2,7 +2,7 @@ import type { HttpContext } from '#vendor/types/types.js'
 import { toIsoDateTime } from 'shared/brand'
 import { llmUsageService, type TextFilter } from '#app/services/ai/usage/llm-usage-service.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
-import { parseUserId, toEntityId } from '#app/domain/ids.js'
+import { UserId, toEntityId } from '#app/domain/ids.js'
 import { badRequest } from '#app/services/shared/errors.js'
 import type { LlmTextUsageQuery } from 'shared/schemas'
 import type { GetTextUsageResponse, GetUsageStatsResponse } from 'shared'
@@ -15,7 +15,7 @@ import type { GetTextUsageResponse, GetUsageStatsResponse } from 'shared'
 function buildTextFilter(query: LlmTextUsageQuery): TextFilter | null {
     const filter: TextFilter = {}
     if (query.userId !== undefined && query.userId !== '') {
-        const userId = parseUserId(query.userId)
+        const userId = UserId.parse(query.userId)
         if (userId === null) return null
         filter.userId = userId
     }

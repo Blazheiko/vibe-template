@@ -12,7 +12,7 @@ import {
 import { notFound, type AppResult } from '#app/services/shared/errors.js'
 import { respond } from '#app/controllers/shared/controller-error.js'
 import type * as AuditEventsQuery from '#app/services/admin/audit-events-query-service.js'
-import { parseUserId, type UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 
 // feat-262 (plan, contract table): every input that carries a row id, with '0', '007' and 2^63.
 // Each controller is called with its services mocked, so the test sees what reaches the service
@@ -151,7 +151,7 @@ const call = async (handler: (context: never) => Promise<unknown>, input: Input)
 }
 
 /** User 7 of `contextOf`, as an authenticated group hands it to its handlers. */
-const USER_7 = parseUserId('7')!
+const USER_7 = UserId.parse('7')!
 
 /** A handler of an authenticated group answers an AppResult; its route maps an error the same way. */
 const notification =

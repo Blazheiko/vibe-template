@@ -33,7 +33,7 @@ import {
     encodeSessionCursor,
 } from '#vendor/utils/session/session-page-cursor.js'
 import { sessionListChanged } from '#vendor/utils/session/session-list-events.js'
-import { parseUserId, type UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 
 // The account page's list of active sessions, ending one of them and ending
 // all but the current one. The list lives in Redis next to the records; `online`
@@ -62,7 +62,7 @@ export const sessionDeletionLock = (
     userId: string,
     work: () => Promise<boolean>,
 ): Promise<boolean> => {
-    const id = parseUserId(userId)
+    const id = UserId.parse(userId)
     return id === null ? work() : underUserRowLock(id, work)
 }
 

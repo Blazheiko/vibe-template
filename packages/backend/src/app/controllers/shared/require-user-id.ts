@@ -1,5 +1,5 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import { parseUserId, type UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 
 /**
  * The id of the signed-in user, or `null` when nobody is signed in (no session, an anonymous one,
@@ -9,5 +9,5 @@ import { parseUserId, type UserId } from '#app/domain/ids.js'
  */
 export function requireUserId(context: Pick<HttpContext, 'auth'>): UserId | null {
     if (!context.auth.check()) return null
-    return parseUserId(context.auth.getUserId())
+    return UserId.parse(context.auth.getUserId())
 }

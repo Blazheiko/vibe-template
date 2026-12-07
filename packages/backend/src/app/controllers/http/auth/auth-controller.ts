@@ -1,6 +1,6 @@
 import { stepUpService } from '#app/services/auth/mfa/step-up.js'
 import { presentedSessionTokenOf, sessionIdOf } from '#app/domain/secrets.js'
-import { asUserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 import {
     completeSecondStep,
     secondStepPasskeyOptions,
@@ -351,7 +351,7 @@ export default {
             payload.token,
             { ipAddress: context.httpData.ip ?? '' },
             {
-                userId: userId === null ? null : asUserId(userId),
+                userId: userId === null ? null : UserId.of(userId),
                 presentedSessionToken: presentedSessionTokenOf(
                     context.auth.getPresentedUserToken(),
                 ),

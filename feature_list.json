@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-367-define-row-id",
             "dependencies": ["feat-366"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]

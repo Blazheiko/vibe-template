@@ -28,31 +28,28 @@ Claude Code може пройти ці кроки сам: у репозитор�
 
 ## Що буде створено
 
-| Шар                  | Файл                                                                | Дія             |
-| -------------------- | ------------------------------------------------------------------- | --------------- |
-| Shared: вхід         | `packages/shared/src/schemas/note/create-note.ts`                   | новий           |
-| Shared: вхід         | `packages/shared/src/schemas/index.ts`                              | редагування     |
-| Shared: відповіді    | `packages/shared/src/responses/note-controller.ts`                  | новий           |
-| Shared: відповіді    | `packages/shared/src/responses/index.ts`                            | редагування     |
-| Таблиця              | `packages/backend/src/database/schema.ts`                           | редагування     |
-| Бренд id             | `packages/backend/src/database/ids.ts`                              | редагування     |
-| Конструктор id       | `packages/backend/src/app/domain/ids.ts`                            | редагування (*) |
-| Міграція             | `packages/backend/src/drizzle/migrations/<timestamp>_add_notes/`    | генерується     |
-| Repository           | `packages/backend/src/app/repositories/note/note-repository.ts`     | новий           |
-| Repository (barrel)  | `packages/backend/src/app/repositories/index.ts`                    | редагування     |
-| Transformer          | `packages/backend/src/app/transformers/note-transformer.ts`         | новий           |
-| Transformer (barrel) | `packages/backend/src/app/transformers/index.ts`                    | редагування     |
-| Service              | `packages/backend/src/app/services/note/note-service.ts`            | новий           |
-| Controller           | `packages/backend/src/app/controllers/http/note/note-controller.ts` | новий           |
-| Shared: контракт     | `packages/shared/src/contracts/notes.ts`                            | новий           |
-| Shared: контракт     | `packages/shared/src/contracts/index.ts`                            | редагування     |
-| Реєстр схем          | `packages/backend/src/app/routes/contract-schemas/notes.ts`         | новий           |
-| Реєстр схем          | `packages/backend/src/app/routes/contract-schemas/index.ts`         | редагування     |
-| Маршрути             | `packages/backend/src/app/routes/http-routes.ts`                    | редагування     |
-| Виклик з фронтенду   | `packages/frontend/src/utils/api.ts`                                | редагування     |
-| Тест                 | `packages/backend/src/app/services/note/note-service.spec.ts`       | новий           |
-
-(*) `NoteId` додається до об'єднання `RowId` (завжди); `parseNoteId` — лише якщо id нотатки приходить зі шляху чи query, а маршрути списку й створення в туторіалі його не беруть.
+| Шар                  | Файл                                                                | Дія         |
+| -------------------- | ------------------------------------------------------------------- | ----------- |
+| Shared: вхід         | `packages/shared/src/schemas/note/create-note.ts`                   | новий       |
+| Shared: вхід         | `packages/shared/src/schemas/index.ts`                              | редагування |
+| Shared: відповіді    | `packages/shared/src/responses/note-controller.ts`                  | новий       |
+| Shared: відповіді    | `packages/shared/src/responses/index.ts`                            | редагування |
+| Таблиця              | `packages/backend/src/database/schema.ts`                           | редагування |
+| Id рядка             | `packages/backend/src/database/ids.ts`                              | редагування |
+| Міграція             | `packages/backend/src/drizzle/migrations/<timestamp>_add_notes/`    | генерується |
+| Repository           | `packages/backend/src/app/repositories/note/note-repository.ts`     | новий       |
+| Repository (barrel)  | `packages/backend/src/app/repositories/index.ts`                    | редагування |
+| Transformer          | `packages/backend/src/app/transformers/note-transformer.ts`         | новий       |
+| Transformer (barrel) | `packages/backend/src/app/transformers/index.ts`                    | редагування |
+| Service              | `packages/backend/src/app/services/note/note-service.ts`            | новий       |
+| Controller           | `packages/backend/src/app/controllers/http/note/note-controller.ts` | новий       |
+| Shared: контракт     | `packages/shared/src/contracts/notes.ts`                            | новий       |
+| Shared: контракт     | `packages/shared/src/contracts/index.ts`                            | редагування |
+| Реєстр схем          | `packages/backend/src/app/routes/contract-schemas/notes.ts`         | новий       |
+| Реєстр схем          | `packages/backend/src/app/routes/contract-schemas/index.ts`         | редагування |
+| Маршрути             | `packages/backend/src/app/routes/http-routes.ts`                    | редагування |
+| Виклик з фронтенду   | `packages/frontend/src/utils/api.ts`                                | редагування |
+| Тест                 | `packages/backend/src/app/services/note/note-service.spec.ts`       | новий       |
 
 ## Крок 1. Схема вхідних даних у `shared`
 
@@ -120,7 +117,7 @@ export * from './note-controller.js'
 
 Додайте таблицю в кінець [packages/backend/src/database/schema.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts). Усі потрібні хелпери (`pgTable`, `bigserial`, `bigint`, `varchar`, `text`, `timestamp`, `index`) там уже імпортовано, а `users` оголошено вище у файлі.
 
-Id рядка — брендований тип ([ADR 0007](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0007-branded-types.md)). Оголосіть його в [database/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/ids.ts) як `export type NoteId = Brand<bigint, 'NoteId'>`, додайте до `import type` у `schema.ts` і до об'єднання `RowId` в [app/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`toEntityId` приймає лише `RowId`, feat-272), а якщо id приходить зі шляху чи query, додайте `parseNoteId` поруч із `parseUserId` в [app/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts). `.$type<…>()` змінює лише тип TypeScript: міграція та сама. Тоді id нотатки й id користувача не переплутати, а зовнішній рядок стає `NoteId` лише через `parseNoteId`. Приведення (`as NoteId`) поза `app/domain` — помилка ESLint (`local/no-brand-cast`), так само як приведення до контейнера бренду (`as NoteId[]`, `as Promise<NoteId>`, `as Record<string, NoteId>`) чи до параметра типу, обмеженого ним (feat-271).
+Id рядка — брендований тип ([ADR 0007](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0007-branded-types.md)). Оголосіть його один раз у [database/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/ids.ts): `export const NoteId = defineRowId('NoteId')` і `export type NoteId = RowIdOf<typeof NoteId>`, та додайте `NoteId` до `import type` у `schema.ts`. Значення дає конструктори: `NoteId.parse(raw)` для id зі шляху чи query (`null`, якщо рядок не id), `NoteId.of(raw)` для id, який записав сам застосунок; [app/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) реекспортує їх, а `toEntityId` приймає будь-який бренд id рядка. `.$type<…>()` змінює лише тип TypeScript: міграція та сама. Тоді id нотатки й id користувача не переплутати, а зовнішній рядок стає `NoteId` лише через `NoteId.parse`. Приведення (`as NoteId`) поза `app/domain` і `database/ids.ts` — помилка ESLint (`local/no-brand-cast`), так само як приведення до контейнера бренду (`as NoteId[]`, `as Promise<NoteId>`, `as Record<string, NoteId>`) чи до параметра типу, обмеженого ним (feat-271).
 
 ```ts
 export const notes = pgTable(

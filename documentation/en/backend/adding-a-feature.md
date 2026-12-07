@@ -35,8 +35,7 @@ All the code below was actually added to a clean copy of the repository, after w
 | Shared: responses    | `packages/shared/src/responses/note-controller.ts`                  | new       |
 | Shared: responses    | `packages/shared/src/responses/index.ts`                            | edit      |
 | Table                | `packages/backend/src/database/schema.ts`                           | edit      |
-| Id brand             | `packages/backend/src/database/ids.ts`                              | edit      |
-| Id constructor       | `packages/backend/src/app/domain/ids.ts`                            | edit (*)  |
+| Row id               | `packages/backend/src/database/ids.ts`                              | edit      |
 | Migration            | `packages/backend/src/drizzle/migrations/<timestamp>_add_notes/`    | generated |
 | Repository           | `packages/backend/src/app/repositories/note/note-repository.ts`     | new       |
 | Repository (barrel)  | `packages/backend/src/app/repositories/index.ts`                    | edit      |
@@ -51,8 +50,6 @@ All the code below was actually added to a clean copy of the repository, after w
 | Routes               | `packages/backend/src/app/routes/http-routes.ts`                    | edit      |
 | Frontend call        | `packages/frontend/src/utils/api.ts`                                | edit      |
 | Test                 | `packages/backend/src/app/services/note/note-service.spec.ts`       | new       |
-
-(*) `NoteId` joins the `RowId` union (always); `parseNoteId` only when a note id comes from a path or the query, and the tutorial's list and create routes take none.
 
 ## Step 1. Input schema in `shared`
 
@@ -120,7 +117,7 @@ No manual rebuild of the package is needed. The dev server (`pnpm dev`) and Vite
 
 Add the table to the end of [packages/backend/src/database/schema.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts). All the helpers you need (`pgTable`, `bigserial`, `bigint`, `varchar`, `text`, `timestamp`, `index`) are already imported there, and `users` is declared higher up in the file.
 
-The id of a row is a branded type ([ADR 0007](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0007-branded-types.md)): declare it in [database/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/ids.ts) as `export type NoteId = Brand<bigint, 'NoteId'>`, add it to the `import type` of `schema.ts` and to the `RowId` union of [app/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`toEntityId` takes only a `RowId`, feat-272), and add `parseNoteId` next to `parseUserId` in [app/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) if an id comes from a path or a query. `.$type<…>()` changes only the TypeScript type: the migration is the same. Then a note id and a user id cannot be swapped, and outside text becomes a `NoteId` only through `parseNoteId`; a cast (`as NoteId`) outside `app/domain` is an ESLint error (`local/no-brand-cast`), and so is a cast to a container of the brand (`as NoteId[]`, `as Promise<NoteId>`, `as Record<string, NoteId>`) or to a type parameter constrained to it (feat-271).
+The id of a row is a branded type ([ADR 0007](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0007-branded-types.md)): declare it once in [database/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/ids.ts) as `export const NoteId = defineRowId('NoteId')` and `export type NoteId = RowIdOf<typeof NoteId>`, and add `NoteId` to the `import type` of `schema.ts`. The value holds the constructors: `NoteId.parse(raw)` for an id from a path or a query (`null` when the text is not an id), `NoteId.of(raw)` for an id the app wrote itself; [app/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) re-exports them, and `toEntityId` takes the brand of any row id. `.$type<…>()` changes only the TypeScript type: the migration is the same. Then a note id and a user id cannot be swapped, and outside text becomes a `NoteId` only through `NoteId.parse`; a cast (`as NoteId`) outside `app/domain` and `database/ids.ts` is an ESLint error (`local/no-brand-cast`), and so is a cast to a container of the brand (`as NoteId[]`, `as Promise<NoteId>`, `as Record<string, NoteId>`) or to a type parameter constrained to it (feat-271).
 
 ```ts
 export const notes = pgTable(

@@ -42,7 +42,7 @@ flowchart LR
 Контролер — це об'єкт за замовчуванням (`export default { ... }`) з async-методами. У маршрутах метод передається як `handler: AuthController.login.bind(AuthController)` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)).
 
 ::: tip Числові id у шляху й query
-Id з параметра шляху чи query (`:id`, `:subscriptionId`, `:articleId`, `userId`, `cursor`) читає конструктор його бренду з [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`parseUserId`, `parsePushSubscriptionId`, `parseSupportArticleId`…; ADR 0007), і він приймає лише канонічний id рядка, тобто десяткові цифри без провідного нуля, від `1` до `9223372036854775807` (межа `bigint` PostgreSQL). Перевірку робить спільна функція [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262); тією самою функцією користуються схеми і фронтенд. Значення поза цим (`0`, `007`, `' 1'`, 30 цифр, `0x10`, `-5`) контролер відхиляє так само, як нечисловий id (`400` або `404`), а не доводить до запиту, де воно дало б `500` (feat-161). Поле id у схемі запиту ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) відхиляє такі значення ще до контролера, і це дає `422` `validation_failed`.
+Id з параметра шляху чи query (`:id`, `:subscriptionId`, `:articleId`, `userId`, `cursor`) читає конструктор його бренду з [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`UserId.parse`, `PushSubscriptionId.parse`, `SupportArticleId.parse`…; ADR 0007), і він приймає лише канонічний id рядка, тобто десяткові цифри без провідного нуля, від `1` до `9223372036854775807` (межа `bigint` PostgreSQL). Перевірку робить спільна функція [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262); тією самою функцією користуються схеми і фронтенд. Значення поза цим (`0`, `007`, `' 1'`, 30 цифр, `0x10`, `-5`) контролер відхиляє так само, як нечисловий id (`400` або `404`), а не доводить до запиту, де воно дало б `500` (feat-161). Поле id у схемі запиту ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) відхиляє такі значення ще до контролера, і це дає `422` `validation_failed`.
 :::
 
 ## Контекст обробника
@@ -72,14 +72,14 @@ export interface WsContext<TPayload = unknown> {
 }
 ```
 
-| Що потрібно         | HTTP                                                               | WS                                      |
-| ------------------- | ------------------------------------------------------------------ | --------------------------------------- |
-| Провалідоване тіло  | `getTypedPayload(context)`                                         | `getTypedPayload(context)`              |
-| Параметри шляху     | `context.httpData.params.id` (рядки, типи з контракту)             | —                                       |
-| Query               | `context.httpData.query` (типізований, якщо є `queryValidator`)    | —                                       |
-| Поточний користувач | `context.auth.getUserId()` (`string \| null`)                      | `parseUserId(context.userData?.userId)` |
-| Сесія               | `context.session.sessionInfo`, `updateSessionData(...)`            | немає (перевіряється до обробника)      |
-| Статус / заголовки  | `context.responseData.status = 201`, `responseData.setHeader(...)` | `context.responseData.status` (рядок)   |
+| Що потрібно         | HTTP                                                               | WS                                       |
+| ------------------- | ------------------------------------------------------------------ | ---------------------------------------- |
+| Провалідоване тіло  | `getTypedPayload(context)`                                         | `getTypedPayload(context)`               |
+| Параметри шляху     | `context.httpData.params.id` (рядки, типи з контракту)             | —                                        |
+| Query               | `context.httpData.query` (типізований, якщо є `queryValidator`)    | —                                        |
+| Поточний користувач | `context.auth.getUserId()` (`string \| null`)                      | `UserId.parse(context.userData?.userId)` |
+| Сесія               | `context.session.sessionInfo`, `updateSessionData(...)`            | немає (перевіряється до обробника)       |
+| Статус / заголовки  | `context.responseData.status = 201`, `responseData.setHeader(...)` | `context.responseData.status` (рядок)    |
 
 [`getTypedPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/get-typed-payload.ts) працює з обома контекстами й повертає payload, який уже пройшов валідатор маршруту (див. [Валідація](/backend/validation)). Параметри шляху беруться напряму, наприклад у [oauth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts): `context.httpData.params["provider"] ?? ""`.
 
@@ -104,19 +104,19 @@ context.logger.error({ err: result.error }, 'Failed to load history')
 
 Усе, що прийшло від клієнта. Об'єкт тільки для читання.
 
-| Поле          | Тип                                                   | Опис                                                                                                                                                                                                                 |
-| ------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `method`      | `Method`                                              | HTTP-метод маршруту (`'get'`, `'post'`, …).                                                                                                                                                                          |
-| `ip`          | `string \| null \| undefined`                         | IP клієнта (з урахуванням довірених проксі).                                                                                                                                                                         |
-| `params`      | `TParams` (за замовчуванням `Record<string, string>`) | Параметри шляху (`:id` → `params.id`) — третій параметр `HttpContext`: `ParamsOf<typeof contracts.get>` з контракту маршруту. Завжди рядки: id проходить через конструктор свого бренду (`parseNoteId`…, див. вище). |
-| `payload`     | `TPayload \| null`                                    | Тіло запиту після валідатора маршруту. Читайте через `getTypedPayload(context)`, а не напряму.                                                                                                                       |
-| `query`       | `TQuery`                                              | Провалідований об'єкт query, **не** `URLSearchParams`. Без `queryValidator` — `null` (звертання до полів — помилка TS). Див. [Валідація](/backend/validation).                                                       |
-| `headers`     | `Map<string, string>`                                 | Заголовки запиту, імена в нижньому регістрі: `headers.get('user-agent')`.                                                                                                                                            |
-| `contentType` | `string \| undefined`                                 | `Content-Type` запиту.                                                                                                                                                                                               |
-| `cookies`     | `Map<string, string>`                                 | Cookies запиту: `cookies.get('name')`.                                                                                                                                                                               |
-| `isJson`      | `boolean`                                             | Чи тіло прийшло як JSON.                                                                                                                                                                                             |
-| `files`       | `Map<string, UploadedFile> \| null`                   | Файли з `multipart/form-data`: `{ name, filename, type, data: ArrayBuffer }`. `null`, якщо файлів немає.                                                                                                             |
-| `hasFile`     | `(name: string) => boolean`                           | Чи є файл з таким іменем поля.                                                                                                                                                                                       |
+| Поле          | Тип                                                   | Опис                                                                                                                                                                                                                  |
+| ------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `method`      | `Method`                                              | HTTP-метод маршруту (`'get'`, `'post'`, …).                                                                                                                                                                           |
+| `ip`          | `string \| null \| undefined`                         | IP клієнта (з урахуванням довірених проксі).                                                                                                                                                                          |
+| `params`      | `TParams` (за замовчуванням `Record<string, string>`) | Параметри шляху (`:id` → `params.id`) — третій параметр `HttpContext`: `ParamsOf<typeof contracts.get>` з контракту маршруту. Завжди рядки: id проходить через конструктор свого бренду (`NoteId.parse`…, див. вище). |
+| `payload`     | `TPayload \| null`                                    | Тіло запиту після валідатора маршруту. Читайте через `getTypedPayload(context)`, а не напряму.                                                                                                                        |
+| `query`       | `TQuery`                                              | Провалідований об'єкт query, **не** `URLSearchParams`. Без `queryValidator` — `null` (звертання до полів — помилка TS). Див. [Валідація](/backend/validation).                                                        |
+| `headers`     | `Map<string, string>`                                 | Заголовки запиту, імена в нижньому регістрі: `headers.get('user-agent')`.                                                                                                                                             |
+| `contentType` | `string \| undefined`                                 | `Content-Type` запиту.                                                                                                                                                                                                |
+| `cookies`     | `Map<string, string>`                                 | Cookies запиту: `cookies.get('name')`.                                                                                                                                                                                |
+| `isJson`      | `boolean`                                             | Чи тіло прийшло як JSON.                                                                                                                                                                                              |
+| `files`       | `Map<string, UploadedFile> \| null`                   | Файли з `multipart/form-data`: `{ name, filename, type, data: ArrayBuffer }`. `null`, якщо файлів немає.                                                                                                              |
+| `hasFile`     | `(name: string) => boolean`                           | Чи є файл з таким іменем поля.                                                                                                                                                                                        |
 
 ```ts
 async getItem(context: HttpContext<unknown, ListQuery, ParamsOf<typeof itemContracts.get>>) {
@@ -243,7 +243,7 @@ subscribeOnlineUsers(context: WsContext): AdminOnlineUsersWsResponse {
 
 | Поле                       | Опис                                                                                                                                                                                                                                                             |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `userId`                   | `string \| undefined` — id користувача; для сервісів розбирайте його через `parseUserId(userId)` (`UserId` або `null`).                                                                                                                                          |
+| `userId`                   | `string \| undefined` — id користувача; для сервісів розбирайте його через `UserId.parse(userId)` (`UserId` або `null`).                                                                                                                                         |
 | `sessionId`, `userToken`   | Сесія, з якою відкрито з'єднання. Не логуйте їх і не віддавайте клієнту.                                                                                                                                                                                         |
 | `auth`                     | `SessionAuthState \| undefined` — стан MFA сесії (feat-247); його читає `ws_can:` для правила MFA персоналу, оновлює [ws-session-auth-sync.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/websocket/ws-session-auth-sync.ts). |
 | `uuid`                     | Унікальний id з'єднання (один користувач може мати кілька вкладок).                                                                                                                                                                                              |
@@ -258,7 +258,7 @@ subscribeOnlineUsers(context: WsContext): AdminOnlineUsersWsResponse {
 
 ```ts
 const userData = context.userData
-const userId = parseUserId(userData?.userId)
+const userId = UserId.parse(userData?.userId)
 if (userData === null || userId === null) {
     return appErrorToPayload(unauthorized())
 }

@@ -15,7 +15,7 @@ import type {
     PasskeyRenameResponse,
     WebAuthnCreationOptions,
 } from 'shared/responses'
-import { type UserId, parsePasskeyId } from '#app/domain/ids.js'
+import { type UserId, PasskeyId } from '#app/domain/ids.js'
 
 // The passkeys of the signed-in account.
 
@@ -26,7 +26,7 @@ const requestOf = (context: HttpContext, userId: UserId): PasskeyRequest => ({
     actor: auditActorFrom(context),
 })
 
-/** Also the answer to a path id that is not an id (parsePasskeyId): like a passkey of another user. */
+/** Also the answer to a path id that is not an id (PasskeyId.parse): like a passkey of another user. */
 const passkeyNotFound = (): AppError => notFound('Passkey', 'Passkey not found')
 
 export default {
@@ -66,7 +66,7 @@ export default {
     ): Promise<PasskeyRenameResponse> {
         const userId = requireUserId(context)
         if (userId === null) return mapControllerError(context, unauthorized())
-        const id = parsePasskeyId(context.httpData.params.id)
+        const id = PasskeyId.parse(context.httpData.params.id)
         if (id === null) return mapControllerError(context, passkeyNotFound())
         const result = await passkeyService.rename(userId, id, getTypedPayload(context).name)
         return respond(context, result, (passkey) => ({ status: 'success' as const, passkey }))
@@ -77,7 +77,7 @@ export default {
     ): Promise<PasskeyDeleteResponse> {
         const userId = requireUserId(context)
         if (userId === null) return mapControllerError(context, unauthorized())
-        const id = parsePasskeyId(context.httpData.params.id)
+        const id = PasskeyId.parse(context.httpData.params.id)
         if (id === null) return mapControllerError(context, passkeyNotFound())
         const result = await passkeyService.remove(requestOf(context, userId), id)
         return respond(context, result, (value) => ({ status: 'success' as const, ...value }))

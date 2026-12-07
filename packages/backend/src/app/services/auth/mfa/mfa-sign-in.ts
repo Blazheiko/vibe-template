@@ -84,7 +84,7 @@ import {
     fromBase64Url,
     verifyWebAuthnCeremony,
 } from './webauthn-ceremony.js'
-import { asUserId, type UserId, type PasskeyId } from '#app/domain/ids.js'
+import { UserId, type PasskeyId } from '#app/domain/ids.js'
 
 // The second sign-in step. The first factor
 // (password or OAuth) of an account with MFA opens a ticket instead of a session; the session is
@@ -241,7 +241,7 @@ export async function secondStepState(context: SignInContext): Promise<AppResult
         return none
     const ticket = await mfaTicketStore.read(ticketId)
     if (ticket?.binding !== mfaBinding(mfaBindValueOf(bindValue))) return none
-    const account = await loadMfaFactors(asUserId(ticket.userId))
+    const account = await loadMfaFactors(UserId.of(ticket.userId))
     if (account.totp === undefined && account.passkeys === 0) return none
     return Result.ok({
         status: 'mfa_required',
@@ -300,7 +300,7 @@ export async function secondStepPasskeyOptions(
     // An attempt of this ticket was confirmed and is finishing. A new challenge would not
     // help: the browser repeats the same verify request, which continues the confirmed one.
     if (ticket.state !== 'open') return Result.err(completionPending())
-    const keys = await webauthnCredentialRepository.listByUserId(asUserId(ticket.userId))
+    const keys = await webauthnCredentialRepository.listByUserId(UserId.of(ticket.userId))
     if (keys.length === 0) {
         return Result.err(badRequest('This account has no passkey', 'proof_unavailable'))
     }
@@ -436,7 +436,7 @@ async function attempt(
     nowMs: UnixMs,
 ): Promise<AppResult<AuthSuccessPayload>> {
     const { reservationId, attemptId } = ids
-    const userId = asUserId(ticket.userId)
+    const userId = UserId.of(ticket.userId)
     const release = async (): Promise<void> => {
         try {
             await mfaTicketStore.settle(ticketId, reservationId, 'release')
@@ -817,7 +817,7 @@ async function activate(
     plan: LoginPlan,
     completionId: MfaCompletionId,
 ): Promise<AppResult<AuthSuccessPayload>> {
-    const userId = asUserId(plan.userId)
+    const userId = UserId.of(plan.userId)
     let current: string | undefined
     try {
         current = await userRepository.findSessionToken(userId)
@@ -916,7 +916,7 @@ async function endOtherSessions(
     currentSessionId: string,
 ): Promise<void> {
     // The ticket's ids were checked on load: plan.userId is a row id.
-    wsSessionRevocation.closeUserConnections(asUserId(plan.userId), {
+    wsSessionRevocation.closeUserConnections(UserId.of(plan.userId), {
         exceptSessionId: sessionIdOf(plan.sessionId),
         userToken: sessionTokenOf(ticket.userTokenAtStart),
     })
@@ -971,7 +971,7 @@ async function checkSecondStepPasskey(
     if (value === null) return { kind: 'stale' }
     const challenge: CheckedChallenge = { key: passkeyTicketChallenges.keyOf(ticketId), value }
     const wrong = { kind: 'wrong' as const, challenge }
-    const userId = asUserId(ticket.userId)
+    const userId = UserId.of(ticket.userId)
     const credential = await webauthnCredentialRepository.findByCredentialId(
         fromBase64Url(response.id),
     )
