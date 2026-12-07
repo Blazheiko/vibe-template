@@ -4,7 +4,7 @@ import redis, { withRedis } from '#database/redis.js'
 
 import { periodOf, type Schedule } from './schedule.js'
 
-// feat-222 (scheduler plan Р3, Р11): the state of a job in the hash `sched:state:<job>`.
+// The state of a job in the hash `sched:state:<job>`.
 // Every write is one Lua script run through lease.evalAsOwner: it happens only while the writer
 // still owns `sched:lease:<job>`, so a former owner cannot overwrite what the new one wrote.
 
@@ -44,11 +44,11 @@ export interface SchedulerState {
     recordFailure(lease: HeldLease, job: string, record: FailureRecord): Promise<FailureWrite>
 }
 
-/** Р3: 1m, 2m, 4m … after the 1st, 2nd, 3rd failure in a row, at most `maxBackoffMs`. */
+/** 1m, 2m, 4m … after the 1st, 2nd, 3rd failure in a row, at most `maxBackoffMs`. */
 export const backoffDelay = (failures: number, maxBackoffMs: number): number =>
     Math.min(MINUTE_MS * 2 ** Math.max(0, failures - 1), maxBackoffMs)
 
-/** Р3: min(every, 1h) for `every`, 1h for `dailyAt`. */
+/** min(every, 1h) for `every`, 1h for `dailyAt`. */
 export const maxBackoffOf = (schedule: Schedule): number =>
     'every' in schedule ? Math.min(periodOf(schedule), HOUR_MS) : HOUR_MS
 

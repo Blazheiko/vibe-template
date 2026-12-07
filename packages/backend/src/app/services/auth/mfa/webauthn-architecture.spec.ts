@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6; tasks P2): every WebAuthn answer is checked by
+// Every WebAuthn answer is checked by
 // verifyWebAuthnCeremony, so registration, passwordless sign-in, the second step and step-up
 // share one set of checks. No other module may call the library's verify functions.
 

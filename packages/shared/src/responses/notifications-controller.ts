@@ -24,10 +24,10 @@ const ItemBase = type({
 const P = NotificationParamsSchemas
 
 /**
- * One notification of the user (feat-236, Р1, Р3). The text is built by the client from `kind`
- * and `params` in the language of the interface; `link` is the page it opens (Р7). One branch per
+ * One notification of the user. The text is built by the client from `kind`
+ * and `params` in the language of the interface; `link` is the page it opens. One branch per
  * kind of the catalog: `NotificationItemCatalogChecks` below stops the build when they drift
- * (feat-321: the 7 MFA/passkey kinds were missing, so GET /notifications answered 500).
+ * (a missing kind would make GET /notifications answer 500).
  */
 export const NotificationItemSchema = type.or(
     ItemBase.and({
@@ -130,7 +130,7 @@ export type NotificationItemCatalogChecks = [
     Expect<ItemMatchesCatalog[NotificationKind]>,
 ]
 
-/** A page of the history, newest first (Р6). `next` is the `before` of the next page. */
+/** A page of the history, newest first. `next` is the `before` of the next page. */
 export const ListNotificationsResponseSchema = type.or(
     {
         status: "'success'",
@@ -144,7 +144,7 @@ export type ListNotificationsResponse = WithCanonicalError<
     typeof ListNotificationsResponseSchema.infer
 >
 
-/** The unread count, capped at 100 (Р6). */
+/** The unread count, capped at 100. */
 export const UnreadNotificationsCountResponseSchema = type.or(
     { status: "'success'", unreadCount: UnreadCountSchema },
     CanonicalErrorResponseSchema,
@@ -154,7 +154,7 @@ export type UnreadNotificationsCountResponse = WithCanonicalError<
 >
 
 /**
- * POST /notifications/:id/read (Р6, Р7). The same answer for a notification read already: what
+ * POST /notifications/:id/read. The same answer for a notification read already: what
  * the page that opens it needs, with no list loaded.
  */
 export const MarkNotificationReadResponseSchema = type.or(
@@ -168,7 +168,7 @@ export type MarkNotificationReadResponse = WithCanonicalError<
 export const ReadAllNotificationsResponseSchema = UnreadNotificationsCountResponseSchema
 export type ReadAllNotificationsResponse = UnreadNotificationsCountResponse
 
-/** One cell of the preferences matrix (Р4): a locked channel is shown but cannot be changed. */
+/** One cell of the preferences matrix: a locked channel is shown but cannot be changed. */
 export const NotificationPreferenceSchema = type({
     category: type.enumerated(...NOTIFICATION_CATEGORIES),
     channel: type.enumerated(...NOTIFICATION_CHANNELS),

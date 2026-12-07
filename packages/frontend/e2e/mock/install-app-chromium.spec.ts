@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 import { installDialog, installItem, menuButton, signedInOnNotifications } from './install-app.js'
 import { expect, test } from './support.js'
 
-// feat-292: Chromium installs through its own prompt; the item is there only while the browser
+// Chromium installs through its own prompt; the item is there only while the browser
 // has handed over `beforeinstallprompt`, and our Apple dialog never shows.
 
 /** A fake `beforeinstallprompt`; its `prompt()` is counted in `__prompted`. */

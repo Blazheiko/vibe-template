@@ -3,7 +3,7 @@ import { OAuthProviderSchema, type OAuthProvider } from 'shared/responses'
 import logger from '#vendor/utils/logger.js'
 
 /**
- * The provider of a stored identity as a notification names it (Р2). Identities are only linked
+ * The provider of a stored identity as a notification names it. Identities are only linked
  * for the supported providers, so null is a bug: it is logged and the caller sends no notice.
  */
 export const asNotificationProvider = (provider: string): OAuthProvider | null => {

@@ -15,7 +15,7 @@ import {
 } from './support'
 import type { Account } from './support'
 
-// feat-245/feat-246 (docs/plan/passkeys-mfa-plan.md, Р3, Р15; tasks M13, P5) against the real
+// feat-245/feat-246 against the real
 // backend: the step-up dialog itself. A sign-in is a fresh proof for AUTH_REAUTH_WINDOW_SECONDS,
 // so this spec runs under playwright.live-passkey.config.ts, whose backend has the shortest window
 // (30 s), and waits it out: the password change then answers 403 reauth_required, ReauthDialog

@@ -94,7 +94,7 @@ describe('session revocation by sessionToken', () => {
         expect(context.auth.getUserId()).toBeNull()
         expect(context.session.sessionInfo?.id).not.toBe('s1')
         expect(context.session.sessionInfo?.data.userId).toBeUndefined()
-        // feat-308: no cookie outside the session bootstrap; it could be one the browser replaced.
+        // No cookie outside the session bootstrap; it could be one the browser replaced.
         expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
         expect(storage.destroySession).toHaveBeenCalledWith('s1', USER_TOKEN)
     })

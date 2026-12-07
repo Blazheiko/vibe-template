@@ -11,7 +11,7 @@ import {
 
 declare const self: ServiceWorkerGlobalScope
 
-// API requests live under the backend's API_PATH_PREFIX (code-issues item 73).
+// API requests live under the backend's API_PATH_PREFIX.
 // The service worker never caches them: see utils/sw-request-policy.ts.
 
 const cacheName = typeof BUILD_TIMESTAMP !== 'undefined' ? BUILD_TIMESTAMP : `now: ${Date.now()}`

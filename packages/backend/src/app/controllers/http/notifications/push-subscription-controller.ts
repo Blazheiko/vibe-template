@@ -36,7 +36,7 @@ import type {
 
 // Non-numeric ids (e.g. GET /test-push, which now only exists as POST) are the
 // same "not found" as someone else's subscription, instead of a BigInt 500.
-// Each method below reads the parameters of its own contract (feat-186): a `:subscriptionId`
+// Each method below reads the parameters of its own contract: a `:subscriptionId`
 // renamed in one of them stops the build here.
 function resolveSubscriptionId(params: {
     readonly subscriptionId: string
@@ -224,7 +224,7 @@ export default {
         const title = payload.title ?? 'Test Push'
         const body = payload.body ?? 'This is a test push notification'
 
-        // feat-129: a logout in another tab deletes this session's record after the request was
+        // A logout in another tab deletes this session's record after the request was
         // let in; nothing is pushed on its behalf then.
         if (!(await context.session.isStored())) {
             return mapControllerError(context, sessionRevoked())

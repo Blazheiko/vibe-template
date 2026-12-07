@@ -1,5 +1,5 @@
 /**
- * The landing's address contract (docs/plan/landing-plan.md, "Контракт URL").
+ * The landing's address contract.
  *
  * - LANDING_APP_URL: where the Log in / Sign up buttons lead. Default: FRONTEND_URL of
  *   packages/backend/.env, else http://localhost:5173 (the SPA dev server).
@@ -158,7 +158,7 @@ export function resolveLandingUrls(env: Env, backendEnv: Env = {}): LandingUrls 
     const strict = parseStrict(env.LANDING_STRICT)
 
     // One origin for both is not supported: the backend answers every unknown path with the SPA,
-    // and the service worker of the SPA controls `/` (docs/plan/landing-plan.md).
+    // and the service worker of the SPA controls `/`.
     if (appUrl === siteUrl) {
         throw new Error(
             `The landing (${siteSource}) and the application (${appSource}) are the same origin, ${appUrl}: they need different origins. ` +

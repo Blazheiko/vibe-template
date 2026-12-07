@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RegisterForm from '../RegisterForm.vue'
 import en from '../../../locales/en'
 
-// feat-352 (Р2): the one registration form decides email or phone by what is typed.
+// The one registration form decides email or phone by what is typed.
 const api = vi.hoisted(() => ({
     registerEmail: vi.fn(),
     registerPhoneStart: vi.fn(),

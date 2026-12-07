@@ -8,7 +8,7 @@ const maxWorkers = process.env['VITEST_MAX_WORKERS']
 export default defineConfig({
     test: {
         environment: 'node',
-        // The default 5 s is too tight when typecheck/lint run in parallel (code-issues item 37).
+        // The default 5 s is too tight when typecheck/lint run in parallel.
         testTimeout: 15_000,
         // CI sets VITEST_MAX_WORKERS to keep runners from oversubscribing.
         // A count (`2`) or a share of the CPUs (`50%`), as Vitest's own option takes it.
@@ -35,7 +35,7 @@ export default defineConfig({
                 'src/app/transformers/index.ts',
                 'src/vendor/constants/index.ts',
             ],
-            // A ratchet 2–3 points below the 2026-12-03 baseline (feat-342). Enforced only by the
+            // A ratchet 2–3 points below the 2026-12-03 baseline. Enforced only by the
             // coverage run (CI on the release PR dev → main), not by `make check`.
             thresholds: { statements: 69, branches: 66, functions: 63, lines: 70 },
         },

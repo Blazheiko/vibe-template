@@ -11,14 +11,14 @@ import { planPurge, purgeConfigError } from '../app/services/ai/usage/prompt-pur
 import { runPromptPurge } from './purge-llm-prompts-cli.js'
 import { waitForRedisReady } from './redis-ready.js'
 
-// Empties the stored prompt text of llm_text_usage (feat-065) and keeps its SHA-256 and length.
+// Empties the stored prompt text of llm_text_usage and keeps its SHA-256 and length.
 //
 //   pnpm --filter backend llm:purge-prompts [--dry-run] [--all] [--days=<n>]
 //
 // With AI_USAGE_STORE_PROMPTS=false (the default) it removes all text still in the table.
 // With true it removes text older than AI_USAGE_PROMPT_RETENTION_DAYS (--days overrides).
 // --all removes it whatever the setting. The scheduled job `llm-prompt-retention` does the same
-// every day (feat-224); this CLI takes that job's lease, so it needs Redis and answers "busy"
+// every day; this CLI takes that job's lease, so it needs Redis and answers "busy"
 // (exit 75) while the job runs. SIGINT/SIGTERM stop it between batches (exit 130).
 async function main(): Promise<number> {
     const configError = purgeConfigError({

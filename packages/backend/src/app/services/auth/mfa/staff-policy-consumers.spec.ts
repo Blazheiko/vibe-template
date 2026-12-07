@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р10, Р11): every place where staff meets MFA asks
+// Every place where staff meets MFA asks
 // one policy, `staffMfaPolicy` of shared, through services/auth/mfa/staff-policy.ts, so the
 // passkey mode of feat-248 changes behaviour in one place.
 
@@ -17,7 +17,7 @@ const CONSUMERS = [
     'app/services/admin/admin-ws-channel-service.ts',
     'app/services/user/role-assignment-service.ts',
     'app/services/auth/mfa/mfa-reset-service.ts',
-    // feat-248 (Р12): meetsStaffMfa and the factor removals.
+    // meetsStaffMfa and the factor removals.
     'app/services/auth/sign-in-methods-service.ts',
     'app/services/auth/mfa/totp-service.ts',
     'app/services/auth/mfa/passkey-service.ts',

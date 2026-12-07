@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, NO_PREFERENCES, test } from './support.js'
 
-// feat-294 (Р2, Р3): ocean until somebody picks a palette; the colours a browser reads before
+// Ocean until somebody picks a palette; the colours a browser reads before
 // any CSS come from that palette of styles.css. No colour is written here: the expected values
 // are the custom properties the page's own stylesheet gives <html> (the file-level check against
 // styles.css is src/__tests__/vite-product.spec.ts).

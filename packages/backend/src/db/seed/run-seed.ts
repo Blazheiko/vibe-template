@@ -12,7 +12,7 @@ export interface SeedUser {
     email: string
     passwordHash: string
     role: SeedRole
-    /** feat-247: a confirmed TOTP factor of this secret, sealed and stored with the user. */
+    /** A confirmed TOTP factor of this secret, sealed and stored with the user. */
     totpSecret?: Buffer
 }
 
@@ -27,7 +27,7 @@ export interface SeedStore {
     findUserByEmail(normalizedEmail: string): Promise<ExistingUser | undefined>
     /**
      * Inserts the user; for an admin also its `user.admin.created` event, in the same transaction
-     * (feat-235), and its TOTP factor when `totpSecret` is given (feat-247). Answers the events
+     * , and its TOTP factor when `totpSecret` is given. Answers the events
      * written, to be logged once the transaction committed.
      */
     insertUser(user: SeedUser): Promise<RecordedAuditEvent[]>
@@ -39,7 +39,7 @@ export type SkipReason =
 export type SeedOutcome = { status: 'inserted' } | { status: 'skipped'; reason: SkipReason }
 
 /**
- * feat-247 (Р10): the TOTP factor of the demo admin, so it meets MFA_REQUIRED_FOR_STAFF from the
+ * The TOTP factor of the demo admin, so it meets MFA_REQUIRED_FOR_STAFF from the
  * first sign-in. `env`: SEED_ADMIN_TOTP_SECRET; `generated`: a new secret, development only.
  */
 export type AdminTotpOutcome =
@@ -66,10 +66,10 @@ export interface AdminTotpOptions {
 export interface SeedReport {
     prompts: Record<PromptType, SeedOutcome>
     admin: SeedOutcome
-    /** feat-247: the TOTP factor of the admin created by this run. */
+    /** The TOTP factor of the admin created by this run. */
     adminTotp: AdminTotpOutcome
     user: SeedOutcome
-    /** Written in the seed's transaction; logged after its commit (feat-235, Р12). */
+    /** Written in the seed's transaction; logged after its commit. */
     auditEvents: RecordedAuditEvent[]
 }
 
@@ -77,7 +77,7 @@ export interface SeedOptions {
     demo: boolean
     env: Record<string, string | undefined>
     hashPassword: (password: string) => Promise<string>
-    /** feat-247: how the demo admin gets its TOTP factor; left out, it gets none. */
+    /** How the demo admin gets its TOTP factor; left out, it gets none. */
     adminTotp?: AdminTotpOptions
 }
 

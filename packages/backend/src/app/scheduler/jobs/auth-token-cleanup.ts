@@ -8,7 +8,7 @@ import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 
 import { defineJob, type Job } from '../job.js'
 
-// feat-223: deletes one-time tokens and SMS challenges whose expires_at is more than
+// Deletes one-time tokens and SMS challenges whose expires_at is more than
 // AUTH_TOKEN_RETENTION in the past (documentation/backend/scheduler.md).
 
 export interface AuthTokenCleanupDeps {

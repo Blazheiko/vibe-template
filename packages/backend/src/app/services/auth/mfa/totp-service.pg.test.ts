@@ -9,7 +9,7 @@ import { testUserActor } from '../../../../test-support/audit-actor.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р7, tasks M5) against a real PostgreSQL: the TOTP
+// feat-245 against a real PostgreSQL: the TOTP
 // confirmation is idempotent by its enrollment id, parallel confirmations leave one version and
 // one audit event, a replacement in a recovery session records R+, and the code that confirmed a
 // setup does not pass again. The session is an in-memory stand-in with the same contract.
@@ -90,7 +90,7 @@ describe.skipIf(!hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => 
                 return Promise.resolve(session.sessionInfo)
             },
             changeSessionData: () => Promise.resolve(null),
-            // feat-258: as the store does it: the keys go only while every expected value is held.
+            // As the store does it: the keys go only while every expected value is held.
             consumeSessionData: (expected: Record<string, string>, keys: readonly string[]) => {
                 const data = { ...session.sessionInfo.data } as Record<string, unknown>
                 if (!Object.entries(expected).every(([key, value]) => data[key] === value)) {
@@ -177,9 +177,9 @@ describe.skipIf(!hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => 
         expect(unused).toHaveLength(10)
     })
 
-    // Р14: the confirmation records the proof the setup accepted, kept with the setup in the
+    // The confirmation records the proof the setup accepted, kept with the setup in the
     // session, not one decided again from the marks and the factors of the confirmation.
-    // feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 3): the proof the setup kept is
+    // The proof the setup kept is
     // checked again under the lock, against the account as it is when the factor is written.
     it('a password set since the setup: the kept recent sign-in no longer admits the factor', async () => {
         const [user] = await db
@@ -214,7 +214,7 @@ describe.skipIf(!hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => 
         expect(await factorsOf(user.id)).toHaveLength(0)
     })
 
-    // feat-258 (docs/plan/mfa-review-fixes-7-plan.md, 8.4): a refused setup is removed for its
+    // A refused setup is removed for its
     // enrollment id, so it cannot pass later when the factors allow its kept proof again.
     it('a refused setup is removed: it does not pass once the factors allow its proof again', async () => {
         const [user] = await db
@@ -351,7 +351,7 @@ describe.skipIf(!hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => 
         expect(events[0]?.metadata).toMatchObject({ proof: 'password' })
     })
 
-    // feat-259 (docs/plan/mfa-review-fixes-7-plan.md, 9.2): a setup stored without its id key
+    // A setup stored without its id key
     // (before feat-258) cannot be removed for its id after a refusal, so it is set up again.
     it('a setup without its id key is set up again; nothing is written', async () => {
         const user = await newUser()

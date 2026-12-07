@@ -1,4 +1,4 @@
-// Branded types without a library (feat-262, ADR 0007 in feat-263): the browser may import this
+// Branded types without a library (ADR 0007): the browser may import this
 // module as a value, so it imports nothing but the shared patterns. `shared/brands` keeps the
 // ArkType schemas; the frontend takes only types from there (check-bundle-graph).
 
@@ -28,8 +28,8 @@ export function isValidEntityId(value: string): value is EntityId {
     )
 }
 
-// Units of time (feat-267, plan Р7): a duration in milliseconds, a duration in seconds, an
-// instant in milliseconds and one in whole seconds since the epoch (feat-270) are four types, so a TTL in seconds cannot reach a PX
+// Units of time: a duration in milliseconds, a duration in seconds, an
+// instant in milliseconds and one in whole seconds since the epoch are four types, so a TTL in seconds cannot reach a PX
 // call and a `Date.now()` cannot stand for a duration. Arithmetic on a brand gives a plain number,
 // so the operations below are the way to get a branded result: `ms(a + b)` would also take a sum
 // of seconds and milliseconds. Durations are rounded up when they become seconds (a TTL or a
@@ -76,7 +76,7 @@ export const addMs = (at: UnixMs, delta: Milliseconds): UnixMs => (at + delta) a
 export const diffMs = (later: UnixMs, earlier: UnixMs): Milliseconds =>
     (later - earlier) as Milliseconds
 
-// Wire values of the responses (feat-268, plan Р8). The schemas live in `shared/brands`; these
+// Wire values of the responses. The schemas live in `shared/brands`; these
 // are the same types, so the backend can brand a value it made itself without ArkType.
 
 /** The id of a row as it travels in JSON: canonical decimal text (`isValidEntityId`). */

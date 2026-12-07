@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { HttpContext } from '#vendor/types/types.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р8, tasks M9): every route of the registry, for a
+// Every route of the registry, for a
 // recovery session. A route behind `session_web` answers 403 `recovery_session` before its
 // handler unless it allows recovery; a route without `session_web` never restores a session, so
 // the rule does not reach it. The list of the routes that allow recovery is written out.
@@ -66,7 +66,7 @@ describe('recovery session over the route registry (feat-245 Р8)', () => {
             .sort()
         expect(allowed).toEqual([
             'del api/account/mfa/totp',
-            // feat-246: a recovery session replaces a lost passkey (R) and removes it (R+).
+            // A recovery session replaces a lost passkey (R) and removes it (R+).
             'del api/account/passkeys/:id',
             'get api/account/mfa',
             'get api/account/passkeys',

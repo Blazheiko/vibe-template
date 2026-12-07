@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 
-// feat-158: what the playground makes of a reply to a WS request. The backend answers
+// What the playground makes of a reply to a WS request. The backend answers
 // `{ status: '200', data }` or `{ status: 'error', error: { code, message, details }, data: null }`;
 // the old handler read `payload.message`, threw on a reply without `payload`, and the request
 // then sat until its timeout — which the form showed as a green 200.
@@ -26,7 +26,7 @@ vi.mock('@vueuse/core', () => ({
 
 const { useWebSocketConnection, WsRequestError } = await import('../useWebSocketConnection')
 
-/** The id of the request sent last: a reply carries it back (feat-180). */
+/** The id of the request sent last: a reply carries it back. */
 const lastId = (): string | undefined => {
     const data = send.mock.lastCall?.[0] as string | undefined
     return data === undefined ? undefined : (JSON.parse(data) as { id?: string }).id
@@ -125,7 +125,7 @@ describe('playground websocketApi: correlation by id', () => {
     })
 })
 
-// feat-184: the messages without a pending request, in the envelope shared with the server.
+// The messages without a pending request, in the envelope shared with the server.
 describe('server messages', () => {
     const push = (message: Record<string, unknown>): void => {
         ;(fake.options as Options).onMessage(null, { data: JSON.stringify(message) })

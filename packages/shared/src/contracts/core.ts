@@ -9,7 +9,7 @@
 export type ContractMethod = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'ws'
 
 /**
- * How a route's request and answer travel (feat-177):
+ * How a route's request and answer travel:
  * - `json` (the default): fetched, a JSON body, a JSON answer;
  * - `multipart`: fetched with a FormData body (fields and files), a JSON answer;
  * - `navigation`: never fetched; the browser goes to its URL (a redirect) or loads it (a file,

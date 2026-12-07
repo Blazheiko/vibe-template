@@ -8,7 +8,7 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-235 (Р3, Р7): the keyset pages of the audit log on a real PostgreSQL, the microsecond
+// The keyset pages of the audit log on a real PostgreSQL, the microsecond
 // bounds of `from` and `to`, and the stamp taken after a row lock.
 describe.skipIf(!hasPg)('audit events repository on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')

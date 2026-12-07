@@ -2,7 +2,7 @@ import { Result } from 'better-result'
 import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-233 (Р11): the push of a new sign-in names its device; the mail goes only to a confirmed
+// The push of a new sign-in names its device; the mail goes only to a confirmed
 // address, not for a "familiar" device, and within its hourly budget.
 
 vi.hoisted(() => {

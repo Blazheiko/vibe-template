@@ -6,7 +6,7 @@ import { Result } from 'better-result'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testRequest } from '../../../test-support/audit-actor.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 const userRepositoryMock = {
@@ -45,7 +45,7 @@ const authMock = {
     login: vi.fn(),
 }
 const notifyNewSignInMock = vi.fn()
-// feat-233: what auth.login answers for a new session.
+// What auth.login answers for a new session.
 const DEVICE = {
     publicId: 'p'.repeat(22),
     ip: '203.0.113.7',
@@ -81,7 +81,7 @@ const gitlabCreateAuthorizationUrlMock = vi.fn(
     (..._args: unknown[]) => new URL('https://gitlab.com/oauth/authorize'),
 )
 
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
+// The audit write of each write point is covered by its *.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -117,14 +117,14 @@ vi.mock('#config/oauth.js', () => ({
     },
 }))
 
-// feat-245: the second step is tested in mfa/; these accounts have no second factor.
+// The second step is tested in mfa/; these accounts have no second factor.
 vi.mock('#app/services/auth/mfa/mfa-sign-in.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
 })
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: userRepositoryMock,
-    // feat-245: these accounts have no second factor.
+    // These accounts have no second factor.
     webauthnCredentialRepository: {
         countByUserId: () => Promise.resolve(0),
         deleteAllOfUser: () => Promise.resolve(0),
@@ -188,7 +188,7 @@ vi.mock('arctic', () => ({
         createAuthorizationURL = facebookCreateAuthorizationUrlMock
         validateAuthorizationCode = facebookValidateAuthorizationCodeMock
     },
-    // feat-200: GitHub and GitLab go through the library's generic client, which sends PKCE.
+    // GitHub and GitLab go through the library's generic client, which sends PKCE.
     // One class serves both; the endpoint says which provider is meant.
     OAuth2Client: class {
         private readonly real: InstanceType<typeof realArctic.OAuth2Client>
@@ -434,7 +434,7 @@ afterEach(() => {
     Object.assign(process.env, originalEnv)
 })
 
-// feat-097: Google is the authority for a mailbox only when it hosts it.
+// Google is the authority for a mailbox only when it hosts it.
 describe('googleEmailTrust', () => {
     it.each([
         ['Gmail, verified', 'jane@gmail.com', true, undefined, 'authoritative'],
@@ -526,7 +526,7 @@ describe('oauthService.handleCallback', () => {
                 'github',
                 'provider-user-1',
             )
-            // feat-097: lock the user, then read the link again in the same transaction.
+            // Lock the user, then read the link again in the same transaction.
             expect(userRepositoryMock.lockById).toHaveBeenCalledWith(7n, TX)
             expect(oauthAccountRepositoryMock.findLinkForUser).toHaveBeenCalledWith(
                 7n,
@@ -639,7 +639,7 @@ describe('oauthService.handleCallback', () => {
                 'existing-token',
                 expect.objectContaining({ method: 'oauth' }),
             )
-            // feat-198: announced as a new sign-in method, not as an ordinary sign-in.
+            // Announced as a new sign-in method, not as an ordinary sign-in.
             expect(securityMock).toHaveBeenCalledTimes(1)
             expect(securityMock).toHaveBeenCalledWith(5n, 'sign_in_method_added', {
                 provider: 'google',
@@ -712,7 +712,7 @@ describe('oauthService.handleCallback', () => {
             )
             expect(destroySessionsQuietlyMock).toHaveBeenCalledWith('existing-token', 5n)
             expect(securityMock).toHaveBeenCalledWith(5n, 'account_claimed')
-            // feat-233 (Р11): a claim pushes the new sign-in but mails nothing more.
+            // A claim pushes the new sign-in but mails nothing more.
             expect(notifyNewSignInMock.mock.calls[0]?.[2]).toEqual({ mail: false })
             expect(authMock.login).toHaveBeenCalledWith(
                 '5',
@@ -1128,7 +1128,7 @@ describe('oauthService.handleCallback', () => {
                 },
                 TX,
             )
-            // feat-098: the user and its first link are one transaction.
+            // The user and its first link are one transaction.
             expect(oauthAccountRepositoryMock.create).toHaveBeenCalledWith(
                 {
                     userId: uid(8),
@@ -1145,7 +1145,7 @@ describe('oauthService.handleCallback', () => {
                 'new-session-token',
                 expect.objectContaining({ method: 'oauth' }),
             )
-            // feat-233 (Р11): a registration through OAuth announces no sign-in.
+            // A registration through OAuth announces no sign-in.
             expect(notifyNewSignInMock).not.toHaveBeenCalled()
             expect(sendLinkVerificationEmailMock).not.toHaveBeenCalled()
         })
@@ -1202,7 +1202,7 @@ describe('oauthService.handleCallback', () => {
             )
         })
 
-        // feat-098: a concurrent callback for the same identity committed its user and link
+        // A concurrent callback for the same identity committed its user and link
         // first; this transaction rolled back, and the decision is made once more.
         it('a lost race for the link signs in through the winner link, nothing mailed', async () => {
             stubGitHub()
@@ -1354,7 +1354,7 @@ describe('oauthService.handleCallback', () => {
         expect(authMock.login).not.toHaveBeenCalled()
     })
 
-    // feat-270: the address is normalized before the empty check, so spaces alone are no address.
+    // The address is normalized before the empty check, so spaces alone are no address.
     it('refuses a verified primary email of only spaces', async () => {
         githubValidateAuthorizationCodeMock.mockResolvedValue(tokens('github-access-token'))
         stubGitHubUserInfoFetch([{ email: '   ', primary: true, verified: true }])
@@ -1387,7 +1387,7 @@ describe('oauthService.handleCallback', () => {
         expect(githubValidateAuthorizationCodeMock).not.toHaveBeenCalled()
     })
 
-    // feat-064: nothing reads a provider's access or refresh token after the profile has been
+    // Nothing reads a provider's access or refresh token after the profile has been
     // fetched, so they are not stored (a plaintext token at rest is a liability, not a feature).
     describe('provider tokens are not stored', () => {
         const withRefresh = (accessToken: string) => ({
@@ -1515,7 +1515,7 @@ describe('oauthService.handleCallback', () => {
         })
     })
 
-    // feat-064: an email address and a name are personal data; the log keeps the provider and
+    // An email address and a name are personal data; the log keeps the provider and
     // a masked address, enough to correlate a report without exposing the person.
     describe('what the log says about the person', () => {
         const everythingLogged = (): string =>
@@ -1552,7 +1552,7 @@ describe('oauthService.handleCallback', () => {
     })
 })
 
-// feat-097: the mailed link that confirms an OAuth link, opened in the browser that started it.
+// The mailed link that confirms an OAuth link, opened in the browser that started it.
 describe('oauthService.confirmLink', () => {
     const RAW = 'raw-link-token'
 
@@ -1852,7 +1852,7 @@ describe('oauthService.confirmLink', () => {
     })
 })
 
-// feat-097: the link that confirms the first address of an account without one, sent again.
+// The link that confirms the first address of an account without one, sent again.
 describe('oauthService.resendFirstEmailLink', () => {
     const resend = async (presented: SessionToken | undefined) => {
         const { oauthService } = await loadOauthService()
@@ -2081,7 +2081,7 @@ describe('oauthService.handleCallback provider answers (feat-108)', () => {
         },
     )
 
-    // feat-125: a hanging provider is cut off instead of holding the callback.
+    // A hanging provider is cut off instead of holding the callback.
     it('gives the profile request a timeout, and a timed-out provider fails the sign-in', async () => {
         googleValidateAuthorizationCodeMock.mockResolvedValue(tokens('google-token'))
         const seen: (AbortSignal | null | undefined)[] = []

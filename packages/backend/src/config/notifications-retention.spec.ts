@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { readNotificationsRetentionConfig } from './notifications-retention.js'
 
-// feat-236 (Р10): NOTIFICATIONS_RETENTION_DAYS and NOTIFICATIONS_PURGE_BATCH_SIZE.
+// NOTIFICATIONS_RETENTION_DAYS and NOTIFICATIONS_PURGE_BATCH_SIZE.
 
 describe('readNotificationsRetentionConfig', () => {
     it('defaults to 90 days and batches of 1000', () => {

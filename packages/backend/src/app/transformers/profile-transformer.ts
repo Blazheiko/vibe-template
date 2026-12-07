@@ -19,7 +19,7 @@ const fontSizeOrNull = (value: number | null): number | null =>
 export const profileTransformer = {
     /**
      * A stored value the current code no longer accepts reads as `null` (no choice), never as an
-     * error: a language removed from the interface, a zone a newer ICU does not know (Р3).
+     * error: a language removed from the interface, a zone a newer ICU does not know.
      */
     serializePreferences(row: UserPreferencesRow | undefined): ProfilePreferences {
         if (row === undefined) return { ...NO_PREFERENCES }
@@ -32,7 +32,7 @@ export const profileTransformer = {
         }
     },
 
-    /** `revision` is `"0"` while the user has no row (Р12). */
+    /** `revision` is `"0"` while the user has no row. */
     serialize(name: string, row: UserPreferencesRow | undefined): Profile {
         return {
             name,

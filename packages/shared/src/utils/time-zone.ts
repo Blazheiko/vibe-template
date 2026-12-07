@@ -1,5 +1,5 @@
 /**
- * The one rule for a profile time zone (feat-232, Р3), used when the server writes it, when it
+ * The one rule for a profile time zone, used when the server writes it, when it
  * reads it back and by the account page selector: `UTC` or an IANA zone the runtime knows.
  *
  * `Intl.supportedValuesOf('timeZone')` lists one canonical name per zone and, in Node 24, holds

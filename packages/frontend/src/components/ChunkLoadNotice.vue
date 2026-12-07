@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-278 (T5): what the user sees when a page chunk cannot be loaded and the automatic
+// What the user sees when a page chunk cannot be loaded and the automatic
 // recovery does not reload by itself (offline, a reload that did not help, no sessionStorage).
 import { useI18n } from 'vue-i18n'
 import { chunkLoadNotice } from '@/utils/preload-recovery'

@@ -8,16 +8,16 @@ import { wsPermissionGuard } from '#app/middlewares/ws-permission-guard.js'
 import type { Middleware, WsContext } from '#vendor/types/types.js'
 
 /**
- * feat-324: the names a route or a group of HTTP routes may list in `middlewares`: the keys of
+ * The names a route or a group of HTTP routes may list in `middlewares`: the keys of
  * `httpMiddlewares`. A misspelt name, a permission the catalog does not have or a WS middleware
  * does not compile (the router still refuses an unknown name at run time).
  */
 export type HttpMiddlewareName = 'session_web' | 'csrf_guard' | 'auth_guard' | `can:${Permission}`
 
-/** feat-324: the names a WS route or group may list in `middlewares`: the keys of `wsMiddlewares`. */
+/** The names a WS route or group may list in `middlewares`: the keys of `wsMiddlewares`. */
 export type WsMiddlewareName = `ws_can:${Permission}`
 
-// feat-240 (Р4): one `can:<permission>` (HTTP) and one `ws_can:<permission>` (WS) per permission
+// One `can:<permission>` (HTTP) and one `ws_can:<permission>` (WS) per permission
 // of the catalog in shared/access; a route names the permission it needs.
 const byPermission = <TPrefix extends string, TContext>(
     prefix: TPrefix,

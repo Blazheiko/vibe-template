@@ -28,11 +28,11 @@ registerWsAppHooks({
 // ADR 0002: sessions are revoked by rotating users.sessionToken; the vendor session
 // layer compares it on every authenticated request and WebSocket message.
 registerSessionTokenChecker(checkSessionTokenText)
-// feat-245 (Р4): the browser came back with the session its second step created.
+// The browser came back with the session its second step created.
 registerSignInCompletionHook((context, completionId) =>
     retireCompletedTicket(context.auth, mfaCompletionIdOf(completionId)),
 )
-// Р13: a logout, and a sign-in replacing a signed-in session, delete its record under the user's
+// A logout, and a sign-in replacing a signed-in session, delete its record under the user's
 // row lock, as ending a session from the session list does: a privileged write that checked the
 // record under that lock commits first.
 registerSessionDeletionLock(sessionDeletionLock)

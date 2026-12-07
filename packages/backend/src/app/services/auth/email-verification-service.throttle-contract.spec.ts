@@ -12,7 +12,7 @@ import {
 import type { emailVerificationService } from './email-verification-service.js'
 import { testRequest } from '../../../test-support/audit-actor.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 // feat-069 (G1): the throttle steps of emailVerificationService as a table, before they are
@@ -41,7 +41,7 @@ const emailLinkVerificationRepositoryMock = {
 const emailServiceMock = { send: vi.fn() }
 const consumeAuthThrottleMock = vi.fn()
 
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
+// The audit write of each write point is covered by its *.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -195,7 +195,7 @@ describe.each(ROWS)('emailVerificationService throttle: $method', (row) => {
     })
 })
 
-// feat-097: a registration link opened outside the account's session needs its password; the
+// A registration link opened outside the account's session needs its password; the
 // guesses are counted per account after the IP counter, before the password is compared.
 describe('emailVerificationService throttle: verifyEmail · password per user', () => {
     const target = 'verify_email_password_user'

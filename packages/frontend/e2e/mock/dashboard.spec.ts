@@ -2,7 +2,7 @@ import type { Page, Route } from '@playwright/test'
 
 import { CSRF_TOKEN, expect, NO_PREFERENCES, openLogin, SIGNED_IN, test } from './support.js'
 
-// feat-296 (Р6, Р13): the dashboard, where a sign-in ends, and the way the menu, the logo and
+// The dashboard, where a sign-in ends, and the way the menu, the logo and
 // Back lead to it.
 
 const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
@@ -120,7 +120,7 @@ test.describe('the dashboard', () => {
         await expect(page).toHaveURL(/\/dashboard$/)
     })
 
-    // feat-306: the router opens the sign-in page for any spelling of it; so does this rule.
+    // The router opens the sign-in page for any spelling of it; so does this rule.
     for (const spelling of ['/login/', '/Login', '/REGISTER/']) {
         test(`a valid session on ${spelling} goes on to the dashboard`, async ({ page, api }) => {
             api.ignoreOtherRequests()
@@ -267,7 +267,7 @@ test.describe('the dashboard', () => {
     })
 })
 
-// feat-303: the security card — the sessions, the authenticator app and the passkeys, read from
+// The security card — the sessions, the authenticator app and the passkeys, read from
 // the account API with a state of their own, and the links to the sections of the account page.
 
 const sessionView = (id: string, current: boolean) => ({
@@ -303,7 +303,7 @@ const MFA_STATUS = {
     staffFactor: null,
 }
 
-// feat-309: the card reads the passkeys from their own list, not from the MFA status.
+// The card reads the passkeys from their own list, not from the MFA status.
 const PASSKEYS = {
     status: 'success',
     passkeys: [
@@ -338,7 +338,7 @@ test.describe('the security card of the dashboard', () => {
 
         const card = page.getByTestId('dashboard-card-security')
         await expect(card.getByRole('heading', { level: 2 })).toHaveText('Security')
-        // Skeletons in a busy region until the sessions come; one status for the card (feat-306).
+        // Skeletons in a busy region until the sessions come; one status for the card.
         await expect(card.locator('[aria-busy="true"]')).toHaveCount(1)
         await expect(card.getByRole('status')).toHaveCount(1)
         await expect(card.getByTestId('dashboard-security-sessions')).toContainText('2')

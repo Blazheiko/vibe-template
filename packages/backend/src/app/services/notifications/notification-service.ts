@@ -16,10 +16,10 @@ import { pushNotificationSenderService } from '#app/services/notifications/push-
 import { pushTextOf } from '#app/services/notifications/notification-push-texts.js'
 import type { NotificationId, UserId } from '#app/domain/ids.js'
 
-// feat-236 (Р5): a notification is stored first, then the user's connections are told and the
+// A notification is stored first, then the user's connections are told and the
 // push goes. Best effort, after the business change has committed: a failure of any step is
 // logged and never changes or delays the answer that triggered it. Security mails are not a step
-// here: their call sites send them, whatever happens to the notification (Р5).
+// here: their call sites send them, whatever happens to the notification.
 
 // The bus is loaded on the first signal: importing it opens Redis clients, which every module
 // that sends a notification (auth, sessions, support) would otherwise load at import time.
@@ -27,11 +27,11 @@ let busModule: Promise<typeof UserEventBusModule> | undefined
 const loadBus = (): Promise<typeof UserEventBusModule> =>
     (busModule ??= import('#app/services/communication/user-event-bus.js'))
 
-/** The page a push opens when its notification is stored (Р7): it marks it read, then goes on. */
+/** The page a push opens when its notification is stored: it marks it read, then goes on. */
 export const notificationOpenPath = (id: NotificationId): string =>
     `/notifications/${String(id)}/open`
 
-/** Kinds whose push is skipped while the user has the app open on this instance (Р5). */
+/** Kinds whose push is skipped while the user has the app open on this instance. */
 const SKIP_PUSH_IF_ONLINE: ReadonlySet<NotificationKind> = new Set(['support.reply'])
 
 export interface NotificationDelivery {
@@ -83,7 +83,7 @@ async function deliver<K extends NotificationKind>(
     outcome.valid = true
     const category = notificationCategoryOf(kind)
 
-    // 2. The row. Without it the push still goes, with the link of the kind (Р5).
+    // 2. The row. Without it the push still goes, with the link of the kind.
     try {
         outcome.id = await notificationRepository.insert({
             userId,
@@ -107,7 +107,7 @@ async function deliver<K extends NotificationKind>(
         }
     }
 
-    // 4. The push, under the user's preferences of the category (Р4).
+    // 4. The push, under the user's preferences of the category.
     try {
         const text = pushTextOf(kind, params)
         await pushNotificationSenderService.sendToUser(
@@ -129,7 +129,7 @@ async function deliver<K extends NotificationKind>(
 
 export const notificationService = {
     /**
-     * Stores and delivers a notification in the background (Р5). Returns at once and never
+     * Stores and delivers a notification in the background. Returns at once and never
      * throws, so the code after it (a security mail) runs whatever happens here.
      */
     notify<K extends NotificationKind>(

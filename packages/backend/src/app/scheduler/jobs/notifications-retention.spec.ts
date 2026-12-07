@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { JobContext } from '../job.js'
 import { createNotificationsRetentionJob } from './notifications-retention.js'
 
-// feat-236 (Р10): the job computes the cut-off from the retention once and hands the scheduler's
+// The job computes the cut-off from the retention once and hands the scheduler's
 // checkpoint and dry-run flag to the service. The deletes are in notifications-retention.pg.test.ts.
 
 const DAY = 24 * 60 * 60 * 1000

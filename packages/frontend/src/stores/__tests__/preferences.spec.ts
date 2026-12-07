@@ -11,7 +11,7 @@ import { ACCOUNT_POINTER_KEY, accountCacheKey, useStateStore } from '../state'
 import { isNewerOrSameRevision, useUserStore } from '../user'
 import { asEntityId, asIsoDateTime, testUser } from '../../__tests__/brands'
 
-// feat-232 T9-T10 (Р2, Р6, Р10, Р12, Р13): the preferences the page shows, their cache and the
+// feat-232 T9-T10: the preferences the page shows, their cache and the
 // revision of the profile.
 
 const listeners: ((event: { matches: boolean }) => void)[] = []

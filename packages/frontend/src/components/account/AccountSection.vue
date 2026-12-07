@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// feat-298 (stories 56–57): one section of the account page. feat-334: one column on every
-// width — the title and what the section is for, then the controls in a card below them. The
+// One section of the account page. One column on every width — the title and what the section is for, then the controls in a card below them. The
 // two desktop columns are the page's (navigation | sections, UserAccount.vue). `id` is the
 // anchor of the section navigation (account-sections.ts).
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
@@ -13,7 +12,7 @@ const props = defineProps<{
     title: string
     description?: string
     /**
-     * feat-350: the section's first data has not come yet. While it is busy the section keeps
+     * The section's first data has not come yet. While it is busy the section keeps
      * the height it had when the page was last left at this width, so Back to the page lands
      * at the saved coordinate: the sections above do not change height under the window when
      * their data comes (scroll anchoring would move the window with them).

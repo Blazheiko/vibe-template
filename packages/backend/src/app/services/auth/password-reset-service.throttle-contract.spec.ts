@@ -33,7 +33,7 @@ const smsAuthChallengeRepositoryMock = {
     create: vi.fn(),
     findById: vi.fn(),
     findLatestPendingForPhoneFlow: vi.fn(),
-    // feat-204: read before the SMS budget is spent, to refuse a third waiting session.
+    // Read before the SMS budget is spent, to refuse a third waiting session.
     findPendingForPhoneFlow: vi.fn(),
     invalidatePendingByIds: vi.fn(),
     lockPhoneFlow: vi.fn(() => Promise.resolve()),
@@ -51,7 +51,7 @@ const destroyAllSessionsMock = vi.fn(() => Promise.resolve({ deleted: 0, complet
 const hashPasswordMock = vi.fn()
 const loggerMock = { warn: vi.fn(), error: vi.fn(), info: vi.fn() }
 
-// feat-097: the repositories a claim of an unverified account touches (account-claim-service).
+// The repositories a claim of an unverified account touches (account-claim-service).
 const claimRepositoryMocks = vi.hoisted(() => ({
     emailVerificationRepository: { invalidatePendingByUserId: vi.fn() },
     emailLinkVerificationRepository: { invalidatePendingByUserId: vi.fn() },
@@ -59,7 +59,7 @@ const claimRepositoryMocks = vi.hoisted(() => ({
     oauthAccountRepository: { deleteByUserId: vi.fn() },
     pushSubscriptionRepository: { deleteByUserId: vi.fn() },
 }))
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
+// The audit write of each write point is covered by its *.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -91,7 +91,7 @@ vi.mock('#logger', () => ({ default: loggerMock }))
 const originalEnv = { ...process.env }
 
 beforeEach(() => {
-    // feat-103: every code check spends a try first; by default the try succeeds on the row
+    // Every code check spends a try first; by default the try succeeds on the row
     // findById returns.
     smsAuthChallengeRepositoryMock.consumeAttempt.mockImplementation(async (id: string) => {
         const found = (await smsAuthChallengeRepositoryMock.findById(id)) as
@@ -101,10 +101,10 @@ beforeEach(() => {
             : { ...found, attemptCount: (found.attemptCount ?? 0) + 1 }
     })
     smsAuthChallengeRepositoryMock.findPendingForPhoneFlow.mockResolvedValue([])
-    // feat-212: the number is looked up before its SMS budget is spent (under the lock).
+    // The number is looked up before its SMS budget is spent (under the lock).
     userRepositoryMock.findByPhone.mockResolvedValue(undefined)
     process.env['AUTH_PHONE_ENABLED'] = 'true'
-    // feat-351: SMS flows need a provider; the provider module itself is mocked below.
+    // SMS flows need a provider; the provider module itself is mocked below.
     process.env['AUTH_SMS_PROVIDER'] = 'fake'
     process.env['APP_KEY'] = 'a'.repeat(32)
     process.env['FRONTEND_URL'] = 'https://app.example.com'
@@ -134,7 +134,7 @@ interface Row {
     consumed: readonly (readonly [string, string])[]
     blocked: { status: number; code: string; message: string }
     /**
-     * feat-212: the last counter is spent under the advisory lock of the number, after the
+     * The last counter is spent under the advisory lock of the number, after the
      * resend cooldown and the capacity were checked there, so the account lookup comes before
      * it. Nothing is stored or sent when it is spent, as for the others.
      */

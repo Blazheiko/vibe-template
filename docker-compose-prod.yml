@@ -1,5 +1,5 @@
-# Production: the application as one Docker Compose service of Dokploy on a server (feat-218,
-# docs/plan/prod-compose-dokploy-plan.md). Guide: documentation/guide/deployment-dokploy.md.
+# Production: the application as one Docker Compose service of Dokploy on a server.
+# Guide: documentation/guide/deployment-dokploy.md.
 #
 #   migrate  one-shot: db:create:prod (the database and the `vector` extension) and db:migrate
 #   app      the root Dockerfile: the backend serving the built SPA, port 3000

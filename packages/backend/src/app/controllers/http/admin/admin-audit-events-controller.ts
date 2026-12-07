@@ -8,7 +8,7 @@ import { auditEventsQueryService } from '#app/services/admin/audit-events-query-
 import { guardedRoleOf } from '#app/controllers/shared/audit-actor.js'
 import { roleHasPermission } from 'shared/access'
 
-// feat-235 (Р7): GET /admin/audit-events. The query schema has checked the shape of every filter;
+// GET /admin/audit-events. The query schema has checked the shape of every filter;
 // an id PostgreSQL's bigint cannot hold is refused here with 400 instead of reaching the query.
 export default {
     async list(
@@ -22,7 +22,7 @@ export default {
         if (actorUserId === null || targetUserId === null) {
             return mapControllerError(context, badRequest('Invalid user id', 'invalid_user_id'))
         }
-        // feat-240 (Р5): without audit.read the reader sees the sign-in and session events only.
+        // Without audit.read the reader sees the sign-in and session events only.
         const scope = roleHasPermission(guardedRoleOf(context), 'audit.read') ? 'all' : 'account'
         const result = await auditEventsQueryService.list(
             {

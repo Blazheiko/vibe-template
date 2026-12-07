@@ -13,7 +13,7 @@ const { formatDateTime } = useDateFormat()
 const expanded = ref<string | null>(null)
 const copied = ref<string | null>(null)
 
-// feat-287: the filters, the query string and the pages are useAuditLogQuery's.
+// The filters, the query string and the pages are useAuditLogQuery's.
 const {
     visibleGroups,
     visibleActions,
@@ -237,7 +237,7 @@ async function copyRequestId(requestId: string): Promise<void> {
 </template>
 
 <style scoped>
-/* feat-301 (story 62): the page column, the table card and the cells are in assets/admin.css. */
+/* The page column, the table card and the cells are in assets/admin.css. */
 .audit-log__error {
     color: var(--danger-text);
 }

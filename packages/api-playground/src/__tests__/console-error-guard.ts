@@ -1,4 +1,4 @@
-// feat-341: a console.error the test did not expect fails it. A green run used to hide such
+// A console.error the test did not expect fails it. A green run used to hide such
 // errors (feat-338: the api-doc store test passed with a TypeError in stderr).
 //
 // The guard is a plain function, not a vi.spyOn: specs call vi.restoreAllMocks() in their own
@@ -7,11 +7,11 @@
 // vi.spyOn(console, 'error').mockImplementation(...) wraps the guard, so its calls never reach
 // it; restoring that spy puts the guard back.
 //
-// feat-344: the guard is installed when this setup file loads, before any hook of the spec, and
+// The guard is installed when this setup file loads, before any hook of the spec, and
 // a call outside a test (beforeAll, afterAll) fails the file in the afterAll below, which runs
 // after the spec's own afterAll hooks. The rules live in console-error-guard-state.ts.
 //
-// feat-347: the same guard runs in packages/frontend and packages/api-playground. The two copies
+// The same guard runs in packages/frontend and packages/api-playground. The two copies
 // of this file and of console-error-guard-state.ts (src/__tests__/ in each package) are kept
 // identical by packages/frontend/src/__tests__/console-error-guard-copies.spec.ts: change both.
 //

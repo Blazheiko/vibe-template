@@ -9,7 +9,7 @@ import type { Locator, Page, Request, Route } from '@playwright/test'
 
 export const CSRF_TOKEN = 'a'.repeat(43)
 
-/** A profile with no preference chosen (feat-232). */
+/** A profile with no preference chosen. */
 export const NO_PREFERENCES = {
     locale: null,
     timeZone: null,
@@ -66,7 +66,7 @@ const recordOf = (request: Request): Recorded => {
 const METHODS_DEFAULT = { status: 'success', phonePasswordLogin: true, phoneSms: true }
 
 export const test = base.extend<{ api: Api; authMethods: undefined }>({
-    // feat-351 (Р1): every sign-in page asks GET /auth/methods. Fixtures are lazy, so a test that
+    // Every sign-in page asks GET /auth/methods. Fixtures are lazy, so a test that
     // does not use `api` would get the preview server's 404 for it: this one is automatic. With
     // `api`, its own handler (registered after its catch-all) answers first.
     authMethods: [
@@ -111,7 +111,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
                     contentType: 'application/json',
                     body: JSON.stringify({
                         status: 'ok',
-                        // feat-232: init carries the profile preferences and their revision.
+                        // Init carries the profile preferences and their revision.
                         user: { preferences: NO_PREFERENCES, revision: '0', ...session },
                         wsUrl: 'ws://127.0.0.1:65535',
                         wsToken: 'e2eWsToken000001',
@@ -132,7 +132,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
                 }),
             })
         })
-        // feat-246: the sign-in page asks for passkey options for the autofill (conditional UI);
+        // The sign-in page asks for passkey options for the autofill (conditional UI);
         // a challenge nobody answers just waits. A test that signs in with a passkey answers it.
         await page.route('**/api/auth/passkey/options', async (route: Route) => {
             await route.fulfill({
@@ -149,7 +149,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
                 }),
             })
         })
-        // feat-245 (Р4): the sign-in page asks whether this browser holds a second step (after a
+        // The sign-in page asks whether this browser holds a second step (after a
         // reload); none here. A test of the reload answers it.
         await page.route('**/api/auth/mfa/state', async (route: Route) => {
             await route.fulfill({
@@ -158,7 +158,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
                 body: JSON.stringify({ status: 'none' }),
             })
         })
-        // feat-351 (Р1): the phone capabilities of the backend: sign-in by number and SMS. A test
+        // The phone capabilities of the backend: sign-in by number and SMS. A test
         // that needs others (or a slow answer) answers the path itself; its handler runs first.
         await page.route('**/api/auth/methods', async (route: Route) => {
             await route.fulfill({

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { parseNotificationId, parsePushSubscriptionId, parseUserId } from './ids.js'
 
 // feat-161 (review 2026-11-10): an id PostgreSQL cannot hold used to reach the query and come back
-// as a 500. feat-262: '0' and a leading zero are not ids either. feat-264: the constructors of the
+// as a 500. feat-262: '0' and a leading zero are not ids either. The constructors of the
 // branded ids replaced parseEntityId; they share one check, so every one refuses the same text.
 describe.each([
     ['parseUserId', parseUserId],

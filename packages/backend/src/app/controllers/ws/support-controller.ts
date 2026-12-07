@@ -17,7 +17,7 @@ import type { SupportChatResponse, SupportOpenChatResponse } from 'shared/respon
 export default {
     async openChat(context: WsContext<SupportOpenChatInput>): Promise<SupportOpenChatResponse> {
         const { userData } = context
-        // feat-272 (Р13): the connection's user id, read by its brand constructor.
+        // The connection's user id, read by its brand constructor.
         const userId = parseUserId(userData?.userId)
         if (userData === null || userId === null) {
             return appErrorToPayload(unauthorized())
@@ -41,7 +41,7 @@ export default {
 
     async chat(context: WsContext<SupportChatInput>): Promise<SupportChatResponse> {
         const { userData } = context
-        // feat-272 (Р13): the connection's user id, read by its brand constructor.
+        // The connection's user id, read by its brand constructor.
         const userId = parseUserId(userData?.userId)
         if (userData === null || userId === null) {
             return appErrorToPayload(unauthorized())

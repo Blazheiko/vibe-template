@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-300 (story 61): the placeholder of content that is still loading, in place of a spinner.
+// The placeholder of content that is still loading, in place of a spinner.
 // It is decorative: the region that holds it says "loading" (`role="status"`, `aria-busy`).
 withDefaults(
     defineProps<{

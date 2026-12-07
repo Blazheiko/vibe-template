@@ -161,7 +161,7 @@ describe('ws-api-dispatcher runtime response validation (feat-044)', () => {
     })
 })
 
-// feat-087: the dispatcher classifies a thrown error like handleError does for HTTP.
+// The dispatcher classifies a thrown error like handleError does for HTTP.
 describe('ws-api-dispatcher error classification', () => {
     beforeEach(() => {
         vi.clearAllMocks()

@@ -17,7 +17,7 @@ vi.mock('#app/repositories/index.js', () => ({
     promptRepository: { findAll, findByType, update, lockByType },
     withTransaction: (work: (t: unknown) => Promise<unknown>) => tx.run(work),
 }))
-// feat-235: the audit write itself is covered by prompt-audit.pg.test.ts.
+// The audit write itself is covered by prompt-audit.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() =>

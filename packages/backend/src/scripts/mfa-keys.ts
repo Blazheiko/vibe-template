@@ -3,7 +3,7 @@ import process from 'node:process'
 
 import { runMfaKeys } from './mfa-keys-run.js'
 
-// feat-260. Usage:
+// Generates, rotates or checks MFA_ENCRYPTION_KEYS. Usage:
 //   pnpm --filter backend mfa:keys                    print a new value (one key, k1)
 //   pnpm --filter backend mfa:keys --write            save it to packages/backend/.env
 //   pnpm --filter backend mfa:keys --rotate           print the current value with a new key first

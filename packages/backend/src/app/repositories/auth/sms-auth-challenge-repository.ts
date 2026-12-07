@@ -18,21 +18,21 @@ export interface SmsAuthChallengeRepository extends ExpiredRowsRepository {
         flow: SmsAuthChallengeFlow,
         executor?: DbExecutor,
     ): Promise<SmsAuthChallengeRow | undefined>
-    /** Every challenge of this phone and flow that is still waiting, newest first (feat-204). */
+    /** Every challenge of this phone and flow that is still waiting, newest first. */
     findPendingForPhoneFlow(
         phone: string,
         flow: SmsAuthChallengeFlow,
         executor?: DbExecutor,
     ): Promise<SmsAuthChallengeRow[]>
-    /** Invalidates these challenges where they are still waiting (feat-204). */
+    /** Invalidates these challenges where they are still waiting. */
     invalidatePendingByIds(ids: readonly SmsChallengeId[], executor?: DbExecutor): Promise<number>
     /**
-     * feat-245 (row 7 of Р3): the pending phone links a user started (`metadata.userId`); a change
+     * The pending phone links a user started (`metadata.userId`); a change
      * of the account's MFA ends them, so a link allowed before it cannot finish after it.
      */
     invalidatePendingLinksOfUser(userId: UserId, executor?: DbExecutor): Promise<number>
     /**
-     * feat-134 (L2): a transaction-scoped advisory lock on this phone and flow. Two starts that
+     * A transaction-scoped advisory lock on this phone and flow. Two starts that
      * both passed the cooldown check take it one at a time, and the second sees the first one's
      * challenge.
      */

@@ -1,4 +1,4 @@
-# Local check of docker-compose-prod.yml (feat-218): `make prod-smoke` (scripts/prod-smoke.sh).
+# Local check of docker-compose-prod.yml: `make prod-smoke` (scripts/prod-smoke.sh).
 # Never deployed. It stands in for what Dokploy gives the production file on a server:
 #   - Caddy with an internal TLS certificate for Traefik: https://app.localhost:<port> and
 #     https://landing.localhost:<port> (curl and browsers resolve *.localhost to 127.0.0.1);

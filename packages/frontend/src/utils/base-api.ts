@@ -37,7 +37,7 @@ export interface HttpOptions {
      */
     sessionAfter?: 'anonymous'
     /**
-     * feat-233 (Р9): the request renews the session it was sent from (password change, "end all
+     * The request renews the session it was sent from (password change, "end all
      * other sessions"). A 401 of another request sent from the session it replaces is stale, not a
      * lost session: see `isStaleUnauthorized`.
      */
@@ -77,10 +77,10 @@ const normalizeUrl = (url: string): string => {
     return url
 }
 // Empty by default: requests stay same-origin (the Vite proxy in dev, the backend
-// that serves the SPA in production) instead of an example domain (code-issues item 59).
+// that serves the SPA in production) instead of an example domain.
 const BASE_URL = normalizeUrl(import.meta.env.VITE_BASE_URL ?? '')
 // The transport calls main/init itself: the session refresh is what callApi's transport waits
-// for, so it cannot go through callApi. Its path and method are still the contract's (feat-186).
+// for, so it cannot go through callApi. Its path and method are still the contract's.
 const INIT_ROUTE = apiPath(buildUrl(mainContracts.init))
 const INIT_METHOD = mainContracts.init.method.toUpperCase()
 
@@ -122,7 +122,7 @@ const onAccountChanged = (): void => {
     reloadPage()
 }
 
-// --- session renewal (feat-233, Р9) -------------------------------------------------------
+// --- session renewal -------------------------------------------------------
 //
 // A renewal deletes the session it was sent from and issues a new one. Another request sent from
 // the old session meanwhile (a double click, a page that loads its data) gets a 401: its session
@@ -333,7 +333,7 @@ const send = async <T>(
     }
     // Owner of the token sent: a 2xx proves the session is still theirs.
     const sentFor = token !== null && token === getCsrfToken() ? getConfirmedUserId() : undefined
-    // The session this request goes out from, whatever its method (feat-233).
+    // The session this request goes out from, whatever its method.
     const sentToken = getCsrfToken()
 
     try {
@@ -400,7 +400,7 @@ const send = async <T>(
                 },
             }
 
-            // feat-247 (Р10): the admin area refused a staff role for the staff MFA rule.
+            // The admin area refused a staff role for the staff MFA rule.
             const reason = isRecord(responseData) ? responseData.reason : undefined
             if (response.status === 403 && isStaffMfaReason(reason) && isStaffApiRoute(route)) {
                 eventBus.emit('staff_mfa_refused', reason)
@@ -470,7 +470,7 @@ const requestOnce = async <T>(
 ): Promise<ApiResponse<T>> => {
     if (!isUnsafeMethod(method)) {
         const first = await send<T>(method, route, buildInit, null, options, networkMessage)
-        // feat-233: a read sent from a session a renewal replaced is sent once more, now from the
+        // A read sent from a session a renewal replaced is sent once more, now from the
         // renewed session. A change is not repeated: its caller says "try again".
         if (first.tokenMismatch || first.staleUnauthorized !== true) return first.response
         return (await send<T>(method, route, buildInit, null, options, networkMessage)).response
@@ -502,7 +502,7 @@ const requestOnce = async <T>(
             error: { ...first.response.error, clientCode: 'account_changed' },
         }
     }
-    // feat-234: a change sent from a session that a renewal is replacing meets csrf_guard once
+    // A change sent from a session that a renewal is replacing meets csrf_guard once
     // the old record is gone. main/init read now would see the anonymous session in between and
     // sign the user out; after the renewal it sees the renewed one (or, when the renewal failed,
     // no session, and the user is signed out as before). A renewal never waits for itself.

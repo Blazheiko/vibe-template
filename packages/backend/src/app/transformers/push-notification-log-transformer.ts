@@ -2,8 +2,8 @@ import type { PushNotificationLogRow, PushSubscriptionLogSummary } from '#app/re
 import { toIsoDateTime, type EntityId, type IsoDateTime } from 'shared/brand'
 import { toEntityId } from '#app/domain/ids.js'
 
-// Wire shape of push_notifications_log rows (feat-047): ids as strings, sentAt as an ISO
-// string, as makeJson / JSON.stringify would send them anyway. feat-104: the transport error
+// Wire shape of push_notifications_log rows: ids as strings, sentAt as an ISO
+// string, as makeJson / JSON.stringify would send them anyway. The transport error
 // text and raw response stay in the database; the client gets the status code and a reason.
 export type PushDeliveryReason = 'gone' | 'rejected' | 'network_error'
 

@@ -2,7 +2,7 @@ import { auditEventsRepository } from '#app/repositories/index.js'
 import { noCheckpoint, type Checkpoint } from '#app/services/shared/checkpoint.js'
 import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 
-// feat-235 (Р9): deletes audit events older than AUDIT_EVENTS_RETENTION_DAYS. The only DELETE of
+// Deletes audit events older than AUDIT_EVENTS_RETENTION_DAYS. The only DELETE of
 // the log; the trigger of the migration refuses UPDATE, not DELETE.
 
 export const AUDIT_EVENTS_PURGE_BATCH_SIZE = 1000

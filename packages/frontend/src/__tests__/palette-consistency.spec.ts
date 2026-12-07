@@ -6,7 +6,7 @@ import { DEFAULT_COLOR_THEME } from 'shared/enums'
 import { contrastRatio, hexToRgb, readPalettes } from '../../vite.palette'
 
 /**
- * feat-294 (Р3): files that cannot import shared or styles.css repeat colours of the default
+ * Files that cannot import shared or styles.css repeat colours of the default
  * palette. Each repeated colour has a role, and this test checks it against styles.css, so a
  * palette change that misses one of these files fails here. After fixing the SVG sources run
  * `make pwa-images` (scripts/generate-pwa-images.mjs); pwa-images.spec.ts checks the PNGs.
@@ -50,7 +50,7 @@ const hexes = (value: string | undefined): string[] =>
     [...(value ?? '').matchAll(/#[0-9a-f]{6}/gi)].map((match) => hex(match[0]))
 
 describe('light accents (Р15)', () => {
-    // The full 6 palettes x 2 modes contrast test is contrast.spec.ts (feat-305).
+    // The full 6 palettes x 2 modes contrast test is contrast.spec.ts.
     it.each(['ocean', 'mint', 'rose', 'sunset'] as const)(
         'white text on the %s --accent-color reaches 4.5:1',
         (theme) => {
@@ -100,7 +100,7 @@ describe('files that repeat colours of the default palette', () => {
         expect(gradientStops(read(path))).toEqual([darkAccent, accentHover])
     })
 
-    // feat-306: the documentation site uses the default palette as its brand colours.
+    // The documentation site uses the default palette as its brand colours.
     it('documentation custom.css: the VitePress brand colours are the default palette', () => {
         const css = read(`${DOCS}.vitepress/theme/custom.css`)
         const lightDocs = ruleTokens(css, ':root')

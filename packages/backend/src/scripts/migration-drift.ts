@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// feat-340: helpers of check-migration-drift.ts, kept apart from the process work (temp
+// Helpers of check-migration-drift.ts, kept apart from the process work (temp
 // directory, drizzle-kit run) so they can be tested on their own.
 
 // The top-level entries of a migrations directory (one folder per migration), sorted.

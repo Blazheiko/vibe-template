@@ -28,7 +28,7 @@ const rowOf = (kind: NotificationKind): NotificationRow => ({
 })
 
 describe('notificationTransformer', () => {
-    // feat-321: GET /notifications answered 500 for a stored kind the response schema had no
+    // GET /notifications answered 500 for a stored kind the response schema had no
     // branch for (the 7 MFA/passkey kinds). Every kind the catalog lets the service write must
     // serialize into an item the response schema accepts.
     it.each(NOTIFICATION_KIND_NAMES)('serializes %s into a valid item', (kind) => {

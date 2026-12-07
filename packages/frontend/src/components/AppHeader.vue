@@ -9,7 +9,7 @@ import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
 import { connectionIndicator, type HeaderModel } from '@/utils/header-model'
 import { resolveBackTarget, SIGNED_IN_HOME } from '@/utils/navigation-target'
 
-// feat-295 (Р4, Р6, Р8, Р10): the one header of the application. App.vue picks the variant
+// The one header of the application. App.vue picks the variant
 // (header-model.ts) and loads this component only where a header is shown.
 const props = defineProps<{ model: HeaderModel }>()
 
@@ -67,7 +67,7 @@ const indicatorText = computed(() =>
     >
         <div class="header-content">
             <div class="left-side">
-                <!-- feat-279: the text is hidden on narrow screens, the aria-label keeps the name. -->
+                <!-- The text is hidden on narrow screens, the aria-label keeps the name. -->
                 <button
                     v-if="model.back"
                     type="button"
@@ -132,8 +132,8 @@ const indicatorText = computed(() =>
 </template>
 
 <style scoped>
-/* Р8: a neutral surface; the palette's accent only on the active item and the focus. feat-350
-   (Р2): sticky at the top of the window, the page passes under its translucent background. */
+/* A neutral surface; the palette's accent only on the active item and the focus. Sticky at
+   the top of the window, the page passes under its translucent background. */
 .app-header {
     flex-shrink: 0;
     position: sticky;
@@ -174,7 +174,7 @@ const indicatorText = computed(() =>
     justify-content: flex-end;
 }
 
-/* Р6: 36px high, no fill at rest, a neutral fill on hover, the focus ring of the palette. */
+/* 36px high, no fill at rest, a neutral fill on hover, the focus ring of the palette. */
 .header-button {
     display: inline-flex;
     align-items: center;
@@ -260,7 +260,7 @@ const indicatorText = computed(() =>
     color: var(--accent-text);
 }
 
-/* Р10: shown only while the connection is lost. */
+/* Shown only while the connection is lost. */
 .connection-status {
     display: inline-flex;
     align-items: center;

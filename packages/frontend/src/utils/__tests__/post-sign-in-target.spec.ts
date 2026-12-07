@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { rememberPostSignInTarget, takePostSignInTarget } from '../post-sign-in-target'
 
-// feat-154: an OAuth sign-in leaves the application for the provider and comes back to "/", so
+// An OAuth sign-in leaves the application for the provider and comes back to "/", so
 // the page the visitor was going to is kept in sessionStorage for the trip.
 describe('post-sign-in target', () => {
     beforeEach(() => {
@@ -47,7 +47,7 @@ describe('post-sign-in target', () => {
         expect(takePostSignInTarget()).toBeNull()
     })
 
-    // feat-325: JSON that is not an object (`null`, a number) is garbage too, not a TypeError.
+    // JSON that is not an object (`null`, a number) is garbage too, not a TypeError.
     it.each(['{not json', 'null', '42', '"/support"', '[]'])(
         'reads garbage in the storage as nothing: %s',
         (raw) => {

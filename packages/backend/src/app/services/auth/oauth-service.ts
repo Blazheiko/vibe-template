@@ -75,7 +75,7 @@ type JsonObject = Record<string, unknown>
 // The provider's JSON answer, typed by the caller: it is only as trustworthy as the provider, so
 // every use reads the fields it needs defensively.
 /**
- * feat-125: a provider that hangs must not hold the callback (and its browser) until the HTTP
+ * A provider that hangs must not hold the callback (and its browser) until the HTTP
  * client gives up (undici waits ~300 s for the headers). The request is cancelled after this.
  */
 /** The length of `users.name`. */
@@ -84,7 +84,7 @@ const USER_NAME_MAX_LENGTH = 100
 export const OAUTH_PROVIDER_TIMEOUT_MS = 10_000
 
 /**
- * feat-130: arctic sends the code exchange with its own `fetch(request)`, which takes no signal.
+ * Arctic sends the code exchange with its own `fetch(request)`, which takes no signal.
  * The exchange is held to the same deadline from outside: the callback stops waiting (and the
  * sign-in fails); the request itself ends when undici gives up.
  */
@@ -107,7 +107,7 @@ async function fetchJson<T>(url: string, headers?: Record<string, string>): Prom
         ...(headers !== undefined ? { headers } : {}),
         signal: AbortSignal.timeout(OAUTH_PROVIDER_TIMEOUT_MS),
     })
-    // feat-108: an error answer (expired token, rate limit, outage) is JSON too; read as a
+    // An error answer (expired token, rate limit, outage) is JSON too; read as a
     // profile it gives an empty id. The callback turns the throw into a failed sign-in.
     if (!response.ok) {
         throw new Error(
@@ -119,7 +119,7 @@ async function fetchJson<T>(url: string, headers?: Record<string, string>): Prom
     return data as T
 }
 
-// The providers of shared (the type of the stored identities, feat-323), each with a client here.
+// The providers of shared (the type of the stored identities), each with a client here.
 const SUPPORTED_PROVIDERS = [
     'google',
     'facebook',
@@ -142,14 +142,14 @@ function getConfiguredProviders(): OAuthProvider[] {
     return SUPPORTED_PROVIDERS.filter(isProviderConfigured)
 }
 
-// feat-097: the reasons a callback or a link confirmation can end with.
+// The reasons a callback or a link confirmation can end with.
 export const OAUTH_LINK_REVOKED = 'oauth_link_revoked'
 export const OAUTH_LINK_WRONG_SESSION = 'oauth_link_wrong_session'
 export const OAUTH_ALREADY_LINKED = 'oauth_already_linked'
-/** feat-200: another site navigated the browser to the start of a sign-in. */
+/** Another site navigated the browser to the start of a sign-in. */
 export const OAUTH_CROSS_SITE_START = 'oauth_cross_site_start'
 export const EMAIL_CHANGED = 'email_changed'
-// feat-098: a mail budget of the address or the account is spent.
+// A mail budget of the address or the account is spent.
 export const TOO_MANY_ATTEMPTS = 'too_many_attempts'
 
 const OAUTH_LINK_TTL_MS = ms(30 * 60 * 1000)
@@ -174,7 +174,7 @@ function createFacebookClient(): Facebook {
     )
 }
 
-// feat-200 (L-7): GitHub and GitLab take PKCE (S256), but the ready-made clients of the library
+// GitHub and GitLab take PKCE (S256), but the ready-made clients of the library
 // do not send it. The library's generic client does: the same requests, with the challenge on
 // the way out and the verifier with the code.
 const GITHUB_AUTHORIZATION_ENDPOINT = 'https://github.com/login/oauth/authorize'
@@ -204,7 +204,7 @@ const PROVIDER_NAME_MAX_LENGTH = 255
 const PROVIDER_AVATAR_MAX_LENGTH = 500
 
 /**
- * A provider's profile picture as it may be stored, or null (feat-200, L-9 and I-2). Only an
+ * A provider's profile picture as it may be stored, or null. Only an
  * https URL that fits the column: a longer one used to fail the INSERT, and with it every
  * sign-in of that person; anything that is not an absolute URL would later be read as the key
  * of an uploaded avatar.
@@ -225,7 +225,7 @@ interface OAuthUserInfo {
     name: string
     avatar: string | null
     /**
-     * feat-097: `authoritative` only when the provider is the authority for the mailbox
+     * `authoritative` only when the provider is the authority for the mailbox
      * itself (Google for Gmail and for a Workspace domain, see `googleEmailTrust`). Every
      * other address, even one a provider calls verified, is proven by a mailed link.
      */
@@ -319,7 +319,7 @@ async function fetchGitHubUserInfo(accessToken: string): Promise<OAuthUserInfo> 
                   ? data['login']
                   : '',
         avatar: typeof data['avatar_url'] === 'string' ? data['avatar_url'] : null,
-        // A verified primary address picks which address to mail; it is not a proof (feat-097).
+        // A verified primary address picks which address to mail; it is not a proof.
         emailTrust: 'unverified',
     }
 }
@@ -330,7 +330,7 @@ async function fetchGitLabUserInfo(accessToken: string): Promise<OAuthUserInfo> 
     // /api/v4/user has no verification flag; the OIDC userinfo endpoint does (needs the
     // `openid email` scopes). The address GitLab verified is the one to mail, when there is one.
     const userinfo = await fetchJson<JsonObject>('https://gitlab.com/oauth/userinfo', headers)
-    // feat-200 (L-8): an address GitLab does not call verified is no address, as for GitHub. The
+    // An address GitLab does not call verified is no address, as for GitHub. The
     // profile's `email` used to be taken instead: it got a mail in the product's name and was
     // used to look an account up.
     const email =
@@ -345,7 +345,7 @@ async function fetchGitLabUserInfo(accessToken: string): Promise<OAuthUserInfo> 
         email,
         name: typeof data['name'] === 'string' ? data['name'] : '',
         avatar: typeof data['avatar_url'] === 'string' ? data['avatar_url'] : null,
-        // The OIDC flag only picks the address; it is proven by mail (feat-097).
+        // The OIDC flag only picks the address; it is proven by mail.
         emailTrust: 'unverified',
     }
 }
@@ -419,7 +419,7 @@ export const oauthService = {
         codeVerifier: string | null,
         auth: Auth,
         sessionId: string | null,
-        /** feat-235: the request, for the audit event of a link made by the provider's proof. */
+        /** The request, for the audit event of a link made by the provider's proof. */
         request: AuditRequest,
     ): Promise<AppResult<{ redirectUrl: string }>> {
         if (!isValidProvider(provider)) {
@@ -434,7 +434,7 @@ export const oauthService = {
             return Result.err(badRequest('OAuth state mismatch'))
         }
 
-        // feat-200 (L-7): the redirect sent a PKCE challenge for these providers, so the code is
+        // The redirect sent a PKCE challenge for these providers, so the code is
         // worth nothing without the verifier of the same session.
         if (provider !== 'facebook' && (codeVerifier === null || codeVerifier === '')) {
             return Result.err(badRequest('Missing OAuth parameters'))
@@ -490,14 +490,14 @@ export const oauthService = {
             'oauth provider user info received',
         )
 
-        // feat-108: an account is found by (provider, provider_user_id); an empty id would be one
+        // An account is found by (provider, provider_user_id); an empty id would be one
         // shared account for every profile the provider failed to describe.
         if (userInfo.id === '') {
             logger.warn({ provider }, 'oauth provider returned no user id')
             return Result.err(badRequest('Could not retrieve account id from provider'))
         }
 
-        // feat-270: normalized first, so an address of only spaces counts as empty too.
+        // Normalized first, so an address of only spaces counts as empty too.
         const providerEmail = normalizeEmail(userInfo.email)
         if (providerEmail === '') {
             logger.warn({ provider }, 'oauth provider returned empty email')
@@ -509,7 +509,7 @@ export const oauthService = {
             provider,
             providerUserId: userInfo.id,
             providerEmail,
-            // feat-200 (L-9): cut to the columns here, once, for every path that stores them.
+            // Cut to the columns here, once, for every path that stores them.
             providerName: userInfo.name.slice(0, PROVIDER_NAME_MAX_LENGTH),
             providerAvatar: providerAvatarUrl(userInfo.avatar),
         }
@@ -525,7 +525,7 @@ export const oauthService = {
     },
 
     /**
-     * Confirms a mailed OAuth link (feat-097). Only from the browser session that started the
+     * Confirms a mailed OAuth link. Only from the browser session that started the
      * sign-in; the account's address must still be the one the link was mailed to. On an
      * account whose address was never verified this is a claim (`claimLocked`).
      */
@@ -533,7 +533,7 @@ export const oauthService = {
         token: string,
         auth: Auth,
         sessionId: string | null,
-        /** feat-235: the request, for the audit event. */
+        /** The request, for the audit event. */
         request: AuditRequest,
     ): Promise<
         AppResult<{ status: 'success' } | { status: 'mfa_required'; methods: SecondStepMethod[] }>
@@ -584,7 +584,7 @@ export const oauthService = {
                         : Result.err(emailChanged()),
                 apply: async (user, tx) => {
                     const claim = await claimLocked(tx, user)
-                    // feat-245 (row 16 of Р3): an account that keeps a second factor gets the
+                    // An account that keeps a second factor gets the
                     // link only once the second step passes; the mailed token is spent here.
                     if (!claim.claimed && mfaEnabledOf(await loadMfaAccount(claim.user, tx))) {
                         return {
@@ -607,7 +607,7 @@ export const oauthService = {
                         },
                         tx,
                     )
-                    // feat-235: the link and the claim it made, committed with them.
+                    // The link and the claim it made, committed with them.
                     const stamp = await auditService.stamp(tx)
                     const events = await auditService.record(tx, stamp, actor, [
                         {
@@ -680,13 +680,13 @@ export const oauthService = {
     },
 
     /**
-     * Sends the link that confirms the address of an account without one again (feat-097).
+     * Sends the link that confirms the address of an account without one again.
      * The address is the one an OAuth provider showed for this account; nothing is typed.
      */
     async resendFirstEmailLink(
         userId: UserId,
         presentedSessionToken: SessionToken | undefined,
-        /** feat-123: checked right before the mail (a logout in another tab deletes the record). */
+        /** Checked right before the mail (a logout in another tab deletes the record). */
         sessionStored: () => Promise<boolean>,
     ): Promise<AppResult<{ message: string }>> {
         const accounts = await oauthAccountRepository.findByUserId(userId)
@@ -725,11 +725,11 @@ interface ClaimedLink {
     claimed: boolean
     sessionToken: SessionToken
     previousSessionToken: SessionToken
-    /** The account after the link, for the notice (feat-198). */
+    /** The account after the link, for the notice. */
     account: { email: string | null; name: string }
 }
 
-// feat-198: a link to an account that was the owner's already is announced as a new sign-in
+// A link to an account that was the owner's already is announced as a new sign-in
 // method. A claim is not: there the mailbox owner takes the account, and everything set up
 // before goes away (account_claimed).
 const announceLink = (
@@ -759,7 +759,7 @@ const tooManyLinkMails = (): AppError =>
     rateLimited('Too many emails were sent. Please try again later.', { reason: TOO_MANY_ATTEMPTS })
 
 /**
- * How a sign-in is announced (feat-233, Р11): `full` is the push and the mail of a new sign-in,
+ * How a sign-in is announced: `full` is the push and the mail of a new sign-in,
  * `push` only the push (a claim: the mailbox owner just proved the address), `none` nothing (a
  * registration, or a link the caller announced more specifically).
  */
@@ -773,7 +773,7 @@ async function finishSignIn(
     notice: SignInNotice,
     pendingOAuthLink?: PendingOAuthLink,
 ): Promise<AppResult<{ redirectUrl: string }>> {
-    // feat-245 (Р4): an account with a second factor gets a ticket, not a session.
+    // An account with a second factor gets a ticket, not a session.
     const second = await startSecondStepIfRequired(
         auth,
         { id: userId, sessionToken },
@@ -792,7 +792,7 @@ async function finishSignIn(
 }
 
 /**
- * Google proved the mailbox (feat-097): link the identity to the account with that address,
+ * Google proved the mailbox: link the identity to the account with that address,
  * claiming the account if its address was never verified. One transaction under the user's
  * row lock; the address is checked again under it.
  */
@@ -802,7 +802,7 @@ async function linkTrusted(
     identity: OAuthIdentity,
     request: AuditRequest,
 ): Promise<AppResult<{ redirectUrl: string }>> {
-    // feat-235: nobody is signed in; the provider's proof of the address allows the link.
+    // Nobody is signed in; the provider's proof of the address allows the link.
     const actor = proofHolderOf('oauth_provider_email', request)
     let linked:
         | { kind: 'missing' }
@@ -815,7 +815,7 @@ async function linkTrusted(
             if (user === undefined) return { kind: 'missing' as const }
             if (!addressMatches(user, identity.providerEmail)) return { kind: 'changed' as const }
             const claim = await claimLocked(tx, user)
-            // feat-245 (row 16 of Р3): an account that keeps a second factor (no claim: its
+            // An account that keeps a second factor (no claim: its
             // address was verified) gets the link only once the second step passes.
             if (!claim.claimed && mfaEnabledOf(await loadMfaAccount(claim.user, tx))) {
                 return { kind: 'second_step' as const, sessionToken: claim.user.sessionToken }
@@ -861,7 +861,7 @@ async function linkTrusted(
     // The link is committed: announced whatever the sign-in below answers.
     announceLink(userId, linked, identity.provider, identity.providerName)
     // A claim is followed by the push of a new sign-in; its mail would add nothing to the claim's
-    // notice to the same address (Р11).
+    // notice to the same address.
     return await finishSignIn(
         auth,
         userId,
@@ -872,7 +872,7 @@ async function linkTrusted(
 }
 
 /**
- * Another provider showed the address of an existing account (feat-097): nothing is linked
+ * Another provider showed the address of an existing account: nothing is linked
  * and nobody is signed in. The account's address gets a link that works only in this browser
  * session, and only while the account still has that address.
  */
@@ -884,7 +884,7 @@ async function startMailedLink(
     if (sessionId === null) {
         return Result.err(badRequest('OAuth sign-in requires a session'))
     }
-    // feat-098: the same mail budgets as linking an address from the account page, before
+    // The same mail budgets as linking an address from the account page, before
     // the token: a spent budget neither mails nor cancels the owner's pending link.
     const throttled = await enforceEmailLinkThrottles(
         identity.providerEmail,
@@ -921,7 +921,7 @@ async function startMailedLink(
     const { rawToken, user } = issued.value
     const linkProviderTitle = providerTitle(identity.provider)
     const url = buildOAuthLinkUrl(rawToken)
-    // feat-203 (L-1): the profile name is the provider's user's own text; it is quoted only
+    // The profile name is the provider's user's own text; it is quoted only
     // when it cannot pass for a link or an address.
     const profileName = mailSafeDisplayName(identity.providerName)
     const whose =
@@ -957,9 +957,9 @@ async function startMailedLink(
 }
 
 /**
- * What a callback does with the provider's identity (feat-097): sign in by its link, link it
+ * What a callback does with the provider's identity: sign in by its link, link it
  * to the account with its address, or create an account for it. A new account and its first
- * link are one transaction (feat-098): when a concurrent callback for the same identity
+ * link are one transaction: when a concurrent callback for the same identity
  * commits first, the unique link rolls this one back with its user, and the decision is made
  * once more, now finding the winner's link.
  */
@@ -979,7 +979,7 @@ async function signInWithIdentity(
     logger.info({ existingOAuth: existingOAuth !== undefined }, 'oauth account lookup')
 
     if (existingOAuth !== undefined) {
-        // feat-097: the link and the sessionToken are read again under the user's row
+        // The link and the sessionToken are read again under the user's row
         // lock, the lock a claim takes. Either the claim removed the link (seen here), or
         // the token read here is the one a later claim rotates away (ADR 0002).
         const signIn = await withTransaction(async (tx) => {
@@ -1018,11 +1018,11 @@ async function signInWithIdentity(
             return await linkTrusted(auth, existingUser.id, identity, request)
         }
         // Any other provider: the account's owner confirms the link by mail, from this
-        // browser session (feat-097).
+        // browser session.
         return await startMailedLink(existingUser.id, identity, sessionId)
     }
 
-    // feat-097: an address the provider does not prove is not written to users.email: the
+    // An address the provider does not prove is not written to users.email: the
     // account is created without one (the address stays in oauth_accounts) and gets it when
     // its owner confirms the mailed link from a session of this account.
     const authoritative = emailTrust === 'authoritative'
@@ -1036,7 +1036,7 @@ async function signInWithIdentity(
             const created = await userRepository.create(
                 {
                     // users.name is varchar(100); a provider's display name may be longer
-                    // (feat-161: it used to fail the INSERT, and with it every sign-up of that
+                    // (a longer one would fail the INSERT, and with it every sign-up of that
                     // person through the provider).
                     name: identity.providerName.slice(0, USER_NAME_MAX_LENGTH),
                     email: authoritative ? providerEmail : null,
@@ -1058,7 +1058,7 @@ async function signInWithIdentity(
         throw err
     }
 
-    // A registration: nobody else could have signed in to this new account (Р11).
+    // A registration: nobody else could have signed in to this new account.
     const signedIn = await finishSignIn(auth, newUser.id, newUser.sessionToken, provider, 'none')
     if (Result.isOk(signedIn) && !authoritative) {
         await sendFirstEmailLinkQuietly(newUser.id, providerEmail, newUser.sessionToken)
@@ -1073,7 +1073,7 @@ async function sendFirstEmailLinkQuietly(
     sessionToken: SessionToken,
 ): Promise<void> {
     try {
-        // feat-098: the mail budgets apply to the first mail too; a spent one only skips it.
+        // The mail budgets apply to the first mail too; a spent one only skips it.
         const throttled = await enforceEmailLinkThrottles(email, userId, tooManyLinkMails())
         if (Result.isError(throttled)) {
             logger.warn({ userId: String(userId) }, 'first email link throttled')
@@ -1093,7 +1093,7 @@ async function sendFirstEmailLinkQuietly(
 }
 
 /**
- * feat-246: the second-step page with the methods of the account, as a password sign-in gets them
+ * The second-step page with the methods of the account, as a password sign-in gets them
  * in its answer (`webauthn,totp,recovery_code`), so a passkey-only account is asked for a passkey.
  */
 export function secondStepUrl(methods: readonly string[]): string {

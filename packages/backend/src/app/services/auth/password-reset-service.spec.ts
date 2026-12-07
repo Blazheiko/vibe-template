@@ -25,7 +25,7 @@ const smsAuthChallengeRepositoryMock = {
     create: vi.fn(),
     findById: vi.fn(),
     findLatestPendingForPhoneFlow: vi.fn(),
-    // feat-204: the waiting challenges of a number; a start retires only its session's own.
+    // The waiting challenges of a number; a start retires only its session's own.
     findPendingForPhoneFlow: vi.fn(),
     invalidatePendingByIds: vi.fn(),
     lockPhoneFlow: vi.fn(() => Promise.resolve()),
@@ -58,7 +58,7 @@ const originalEnv = { ...process.env }
 // A stand-in for the transaction `withTransaction` hands to the repositories; the real
 // commit/rollback behaviour is proved against PostgreSQL (one-time-token-race.pg.test.ts).
 const TX = vi.hoisted(() => ({ transaction: true }))
-// feat-097: the repositories a claim of an unverified account touches (account-claim-service).
+// The repositories a claim of an unverified account touches (account-claim-service).
 const claimRepositoryMocks = vi.hoisted(() => ({
     emailVerificationRepository: { invalidatePendingByUserId: vi.fn() },
     emailLinkVerificationRepository: { invalidatePendingByUserId: vi.fn() },
@@ -66,9 +66,9 @@ const claimRepositoryMocks = vi.hoisted(() => ({
     oauthAccountRepository: { deleteByUserId: vi.fn() },
     pushSubscriptionRepository: { deleteByUserId: vi.fn() },
 }))
-// feat-199: what the reset says about the sign-in methods still linked (own spec).
+// What the reset says about the sign-in methods still linked (own spec).
 const announcePasswordResetMock = vi.hoisted(() => vi.fn(() => Promise.resolve(['github'])))
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
+// The audit write of each write point is covered by its *.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -133,12 +133,12 @@ async function loadPasswordResetService() {
     process.env['APP_URL'] = 'https://app.example.com'
     process.env['APP_KEY'] = 'a'.repeat(32)
     process.env['AUTH_PHONE_ENABLED'] = 'true'
-    // feat-351: SMS flows need a provider; the provider module itself is mocked below.
+    // SMS flows need a provider; the provider module itself is mocked below.
     process.env['AUTH_SMS_PROVIDER'] = 'fake'
     return import('./password-reset-service.js')
 }
 
-// feat-097: a reset of an account whose address is verified is not a claim.
+// A reset of an account whose address is verified is not a claim.
 const VERIFIED_USER = {
     id: 7n,
     email: 'jane@example.com',
@@ -150,10 +150,10 @@ function hashOtp(code: string): string {
 }
 
 beforeEach(() => {
-    // feat-204: no waiting challenge unless a test says otherwise.
+    // No waiting challenge unless a test says otherwise.
     smsAuthChallengeRepositoryMock.findPendingForPhoneFlow.mockResolvedValue([])
     smsAuthChallengeRepositoryMock.invalidatePendingByIds.mockResolvedValue(0)
-    // feat-103: every code check spends a try first; by default the try succeeds on the row
+    // Every code check spends a try first; by default the try succeeds on the row
     // findById returns.
     smsAuthChallengeRepositoryMock.consumeAttempt.mockImplementation(async (id: string) => {
         const found = (await smsAuthChallengeRepositoryMock.findById(id)) as
@@ -253,7 +253,7 @@ describe('passwordResetService', () => {
         const result = await passwordResetService.sendPasswordResetEmail(uid(7))
 
         expect(Result.isOk(result)).toBe(true)
-        // feat-096: issued under the user lock, in one transaction.
+        // Issued under the user lock, in one transaction.
         expect(userRepositoryMock.lockById).toHaveBeenCalledWith(7n, TX)
         expect(passwordResetRepositoryMock.invalidatePendingByUserId).toHaveBeenCalledWith(7n, TX)
         expect(passwordResetRepositoryMock.create).toHaveBeenCalledTimes(1)
@@ -417,7 +417,7 @@ describe('passwordResetService', () => {
             },
             TX,
         )
-        // feat-096: the previous session token and the phone are read from the locked row.
+        // The previous session token and the phone are read from the locked row.
         expect(userRepositoryMock.lockById).toHaveBeenCalledWith(7n, TX)
         expect(userRepositoryMock.findById).not.toHaveBeenCalled()
         expect(passwordResetRepositoryMock.markUsed).toHaveBeenCalledWith(11n, TX)
@@ -447,7 +447,7 @@ describe('passwordResetService', () => {
         expect(Result.isOk(result)).toBe(true)
         if (Result.isOk(result)) {
             expect(result.value).toEqual({ status: 'success', signInMethods: ['github'] })
-            // feat-199: the notice gets the account as it is after the reset.
+            // The notice gets the account as it is after the reset.
             expect(announcePasswordResetMock).toHaveBeenCalledWith(
                 expect.objectContaining({ userId: expect.any(BigInt) as bigint }),
             )
@@ -575,7 +575,7 @@ describe('passwordResetService', () => {
     // ADR 0002: the rotated sessionToken is the revocation, the Redis cleanup is only
     // memory. A failed cleanup must not stop the reset: the token would stay unused
     // after the password has already changed.
-    // feat-060: a concurrent request claimed the token first (markUsed -> undefined).
+    // A concurrent request claimed the token first (markUsed -> undefined).
     it('does not change the password when another request already claimed the token', async () => {
         passwordResetRepositoryMock.findByTokenHash.mockResolvedValue({
             id: 11n,
@@ -613,12 +613,12 @@ describe('passwordResetService', () => {
         }
         expect(userRepositoryMock.update).not.toHaveBeenCalled()
         expect(destroyAllSessionsMock).not.toHaveBeenCalled()
-        // feat-096: the phone challenges are retired only after a reset that committed.
+        // The phone challenges are retired only after a reset that committed.
         expect(smsAuthChallengeRepositoryMock.invalidatePendingForPhoneFlow).not.toHaveBeenCalled()
         expect(passwordResetRepositoryMock.invalidatePendingByUserId).not.toHaveBeenCalled()
     })
 
-    // feat-096: the link was still valid at the first look but expired while the request
+    // The link was still valid at the first look but expired while the request
     // waited for the user lock; the consuming claim refuses it and says so.
     it('answers expired when the token expired while waiting for the user lock', async () => {
         // Valid for 5 ms from the lookup on, the lock takes 20 ms.
@@ -759,7 +759,7 @@ describe('passwordResetService', () => {
             createdAt: new Date(),
             updatedAt: new Date(),
         })
-        // feat-106: read on the row locked inside the reset transaction.
+        // Read on the row locked inside the reset transaction.
         userRepositoryMock.lockById.mockResolvedValue({
             id: 8n,
             email: null,
@@ -831,7 +831,7 @@ describe('passwordResetService', () => {
             createdAt: new Date(),
             updatedAt: new Date(),
         })
-        // feat-106: read on the row locked inside the reset transaction.
+        // Read on the row locked inside the reset transaction.
         userRepositoryMock.lockById.mockResolvedValue({
             id: 8n,
             email: null,
@@ -930,7 +930,7 @@ describe('passwordResetService', () => {
             })
         }
         expect(userRepositoryMock.update).not.toHaveBeenCalled()
-        // feat-106: refused on the locked row, before the challenge is confirmed.
+        // Refused on the locked row, before the challenge is confirmed.
         expect(smsAuthChallengeRepositoryMock.markConfirmed).not.toHaveBeenCalled()
         expect(userRepositoryMock.update).not.toHaveBeenCalled()
     })
@@ -977,7 +977,7 @@ describe('passwordResetService', () => {
             })
         }
         expect(userRepositoryMock.update).not.toHaveBeenCalled()
-        // feat-106: refused on the locked row, before the challenge is confirmed.
+        // Refused on the locked row, before the challenge is confirmed.
         expect(smsAuthChallengeRepositoryMock.markConfirmed).not.toHaveBeenCalled()
         expect(userRepositoryMock.update).not.toHaveBeenCalled()
     })
@@ -1167,7 +1167,7 @@ it('sends a new code to the session that started the reset once the cooldown has
     if (Result.isOk(result)) {
         expect(result.value.challengeId).toBe('reset-challenge-new')
     }
-    // feat-204: only the session's own waiting challenge is retired.
+    // Only the session's own waiting challenge is retired.
     expect(smsAuthChallengeRepositoryMock.invalidatePendingByIds).toHaveBeenCalledWith(
         ['reset-challenge-existing'],
         expect.anything(),
@@ -1220,7 +1220,7 @@ it('gives a different session a challenge of its own and leaves the waiting one 
     })
 
     expect(Result.isOk(result) && result.value.challengeId).toBe('reset-challenge-own')
-    // The challenge that was waiting is neither revealed nor retired (feat-160).
+    // The challenge that was waiting is neither revealed nor retired.
     expect(smsAuthChallengeRepositoryMock.invalidatePendingByIds).toHaveBeenCalledWith(
         [],
         expect.anything(),

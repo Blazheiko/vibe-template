@@ -11,7 +11,7 @@ export interface InstallAvailabilityInput {
     browserInstallAvailable: boolean
     /** This browser has `BeforeInstallPromptEvent` at all (Chromium). */
     supportsNativeInstallPrompt: boolean
-    /** feat-292: Safari on iOS / iPadOS / macOS 17+, where our own dialog tells how to install. */
+    /** Safari on iOS / iPadOS / macOS 17+, where our own dialog tells how to install. */
     applePlatform: AppleInstallPlatform | null
 }
 

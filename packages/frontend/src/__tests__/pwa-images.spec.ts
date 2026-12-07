@@ -7,11 +7,11 @@ import { hexToRgb, readPalettes } from '../../vite.palette'
 import { readPng, type Png } from './png'
 
 /**
- * feat-294 (Р3): the PNG icons and splash screens are rendered from the SVG sources by
+ * The PNG icons and splash screens are rendered from the SVG sources by
  * scripts/generate-pwa-images.mjs. This test samples their pixels at known points against the
  * default palette of styles.css (±2 per channel), so SVGs changed without regenerating the PNGs,
  * or a palette changed without both, fail here. Store screenshots (public/screenshots) are
- * illustrations and are not checked. feat-306: every PNG the script writes is checked here.
+ * illustrations and are not checked. Every PNG the script writes is checked here.
  */
 
 const { light, dark } = readPalettes()

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-// feat-202: the check the server makes before it reads the body of a route that takes one
+// The check the server makes before it reads the body of a route that takes one
 // only from a signed-in user. It repeats the signature scheme of token-handler.ts (see the
 // comment there); these cases hold the two together.
 vi.hoisted(() => {

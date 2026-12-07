@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// feat-351 (Р1): GET /auth/methods answers the two phone capabilities of the configuration.
+// GET /auth/methods answers the two phone capabilities of the configuration.
 afterEach(() => {
     delete process.env['AUTH_PHONE_ENABLED']
     delete process.env['AUTH_SMS_PROVIDER']

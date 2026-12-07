@@ -1,4 +1,4 @@
-// feat-311: the items and icons of the app menu (MenuButton) as data. The icons are the menu's own
+// The items and icons of the app menu (MenuButton) as data. The icons are the menu's own
 // filled 24×24 paths (`fill="currentColor"`), not the stroked UiIcon set: moving them to UiIcon
 // would change how the menu looks.
 
@@ -51,7 +51,7 @@ export const NAVIGATION_ITEMS: readonly MenuLink[] = [
     },
 ]
 
-/** The Legal group. Support is here too, with its own icon (feat-311 keeps the duplicate). */
+/** The Legal group. Support is here too, with its own icon (the duplicate is kept on purpose). */
 export const LEGAL_ITEMS: readonly MenuLink[] = [
     {
         labelKey: 'menu.support',

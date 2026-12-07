@@ -9,7 +9,7 @@ import {
     signedInHome,
 } from '@/utils/navigation-target'
 
-// feat-295 (Р6): where the header's Back button goes. feat-296 (Р13): where a sign-in ends.
+// Where the header's Back button goes. Where a sign-in ends.
 
 describe('SIGNED_IN_HOME', () => {
     it('is the dashboard (feat-296)', () => {
@@ -17,7 +17,7 @@ describe('SIGNED_IN_HOME', () => {
     })
 })
 
-// feat-306: the home of a session (the header's logo, App.vue's start of a recovery session),
+// The home of a session (the header's logo, App.vue's start of a recovery session),
 // with no sign-in to resolve.
 describe('signedInHome', () => {
     it('is the dashboard, or the account page for a recovery session', () => {
@@ -119,7 +119,7 @@ describe('resolveSignedInTarget', () => {
     )
 })
 
-// Р13: a recovery session may open only the account page among the protected routes.
+// A recovery session may open only the account page among the protected routes.
 describe('recoveryGuardTarget', () => {
     it('sends a recovery session from any other protected page to the account page', () => {
         for (const path of ['/dashboard', '/support', '/notifications', '/admin/users']) {
@@ -141,7 +141,7 @@ describe('recoveryGuardTarget', () => {
         ).toBe(null)
     })
 
-    // feat-306: the router matches /Account and /account/ as the account page.
+    // The router matches /Account and /account/ as the account page.
     it('takes any spelling of the account page for it', () => {
         for (const path of ['/account/', '/Account', '/ACCOUNT//']) {
             expect(recoveryGuardTarget({ path, requiresAuth: true, recovery: true })).toBe(null)
@@ -191,7 +191,7 @@ describe('resolveBackTarget', () => {
         }
     })
 
-    // feat-306: the router opens a sign-in page for any spelling of it (normalizeRoutePath).
+    // The router opens a sign-in page for any spelling of it (normalizeRoutePath).
     it('skips any spelling of the sign-in pages', () => {
         for (const back of ['/login/', '/Login', '/REGISTER/?x=1', '/%6Cogin']) {
             expect(resolveBackTarget({ back, signedIn: true })).toEqual({

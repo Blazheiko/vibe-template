@@ -39,7 +39,7 @@ function printReport(report: SeedReport): void {
 }
 
 /**
- * feat-247 (Р10): the demo admin meets MFA_REQUIRED_FOR_STAFF from its first sign-in with a TOTP
+ * The demo admin meets MFA_REQUIRED_FOR_STAFF from its first sign-in with a TOTP
  * factor. Outside a production-like environment its secret is printed, to be added to an
  * authenticator app; in one the operator's own SEED_ADMIN_TOTP_SECRET is never echoed.
  */

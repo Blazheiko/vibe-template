@@ -62,7 +62,7 @@ async function typeChecks(): Promise<void> {
     console.log(reply.data?.notes)
 }
 
-// noUnusedLocals (feat-316): the checks above are referenced, so they stay compiled.
+// noUnusedLocals: the checks above are referenced, so they stay compiled.
 describe('the compile-time checks above', () => {
     it('are compiled with the spec (the function is never called)', () => {
         expect(typeChecks).toBeTypeOf('function')

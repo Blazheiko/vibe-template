@@ -1,7 +1,7 @@
 name: E2E extra
 
 # The Playwright suites that need the production build served by the real backend and are too
-# slow or heavy for every PR (feat-307): CSRF and the service worker (test:e2e:security), the
+# slow or heavy for every PR: CSRF and the service worker (test:e2e:security), the
 # CSP in both modes (test:e2e:csp) and a deploy under an open tab (test:e2e:stale-build).
 # Runs on PRs that touch what they check, nightly and by hand. Not a required check: the
 # paths filter would leave it pending on other PRs.
@@ -46,7 +46,7 @@ jobs:
     suite:
         name: ${{ matrix.suite }}
         runs-on: ubuntu-24.04
-        # Room for retried browser dependencies (feat-179); stale-build makes two production builds.
+        # Room for retried browser dependencies; stale-build makes two production builds.
         timeout-minutes: ${{ matrix.timeout }}
         strategy:
             fail-fast: false
@@ -105,7 +105,7 @@ jobs:
                     --health-retries 10
         env:
             AUTH_PHONE_ENABLED: ${{ matrix.phone-auth }}
-            # feat-351: the frontend offers the phone only when GET /auth/methods says the
+            # The frontend offers the phone only when GET /auth/methods says the
             # backend can send SMS. The fake provider is allowed here: prod-local.sh runs with
             # APP_ENV=local.
             AUTH_SMS_PROVIDER: ${{ matrix.phone-auth == 'true' && 'fake' || 'unsupported' }}
@@ -132,8 +132,8 @@ jobs:
                   path: ~/.cache/ms-playwright
                   key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
-            # The browser deps as in ci.yml: apt timeouts (feat-229), cached .deb files (feat-231),
-            # retried installs with a wait for a running apt (feat-179, feat-225). Chromium only:
+            # The browser deps as in ci.yml: apt timeouts, cached .deb files,
+            # retried installs with a wait for a running apt. Chromium only:
             # every suite here runs Desktop Chrome.
             - run: scripts/apt-timeouts.sh
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { connectionIndicator, headerModel } from '@/utils/header-model'
 
-// feat-295 (Р4, Р10): which header a page gets and what it shows.
+// Which header a page gets and what it shows.
 
 const page = {
     hideHeader: false,

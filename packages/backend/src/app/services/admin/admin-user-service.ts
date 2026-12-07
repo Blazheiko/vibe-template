@@ -25,7 +25,7 @@ export interface AdminUserListPage {
 export const adminUserService = {
     /**
      * One page of users, newest first. One row more than the page is read to see whether a
-     * next page exists; `nextCursor` is the id of the last user of this page (feat-155).
+     * next page exists; `nextCursor` is the id of the last user of this page.
      */
     async listUsers(filters: AdminUserListFilters): Promise<AdminUserListPage> {
         const limit = Math.min(Math.max(filters.limit ?? 100, 1), MAX_PAGE_LIMIT)

@@ -3,13 +3,13 @@ import { useStateStore, type DevicePreference } from '@/stores/state'
 import { useUserStore } from '@/stores/user'
 import { useProfileSave, type SaveOutcome } from '@/composables/useProfileSave'
 
-/** The font size slider sends only its final value (Р11). */
+/** The font size slider sends only its final value. */
 export const FONT_SIZE_SAVE_DELAY_MS = 600
 
 /**
  * One way to change a preference, wherever the control is (the account page, the menu): a
  * signed-in user's choice goes to the profile save queue, an anonymous visitor's stays on the
- * device (feat-232, Р10).
+ * device.
  */
 export function usePreferences() {
     const userStore = useUserStore()

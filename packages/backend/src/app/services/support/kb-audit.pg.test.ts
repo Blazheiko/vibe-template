@@ -7,7 +7,7 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 import { PNG_BYTES } from '../../../test-support/image-fixtures.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
 
-// feat-235 (Р3, Р5, Р13) on a real PostgreSQL with an in-memory S3: every change of a
+// feat-235 on a real PostgreSQL with an in-memory S3: every change of a
 // knowledge-base article commits with its event; the "before" is the locked row; an edit to the
 // stored values changes nothing; a screenshot whose event fails leaves no new object behind.
 

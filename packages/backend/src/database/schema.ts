@@ -78,7 +78,7 @@ import {
     NOTIFICATION_KIND_NAMES,
 } from 'shared/notifications'
 
-// feat-240 (Р3): the roles of the catalog in shared/access, in its order.
+// The roles of the catalog in shared/access, in its order.
 export const userRoleEnum = pgEnum('user_role', ROLES)
 export const pushNotificationStatusEnum = pgEnum('push_notification_status', [
     'SENT',
@@ -104,7 +104,7 @@ export const llmTextFeatureEnum = pgEnum('llm_text_feature', [
 ])
 export const auditActorKindEnum = pgEnum('audit_actor_kind', AUDIT_ACTOR_KINDS)
 export const userAppTypeEnum = pgEnum('user_app_type', ['web', 'pwa'])
-// feat-118: how a started provider call ended (ADR 0003, «Аудит викликів»).
+// How a started provider call ended (ADR 0003, «Аудит викликів»).
 export const llmTextUsageStatusEnum = pgEnum('llm_text_usage_status', [
     'completed',
     'aborted',
@@ -128,7 +128,7 @@ export const users = pgTable(
         phone: varchar('phone', { length: 20 }).unique(),
         avatar: varchar('avatar', { length: 500 }),
         role: userRoleEnum('role').notNull().default('user'),
-        // feat-246 (Р6): the WebAuthn user.id of the account's passkeys: 32 random bytes made with
+        // The WebAuthn user.id of the account's passkeys: 32 random bytes made with
         // the first passkey, never the user id or the email. NULL until then.
         webauthnUserHandle: bytea('webauthn_user_handle').unique(),
         sessionToken: varchar('session_token', { length: 24 })
@@ -146,7 +146,7 @@ export const users = pgTable(
         uniqueIndex('users_email_unique_non_null_idx')
             .on(sql`LOWER(${table.email})`)
             .where(sql`${table.email} IS NOT NULL`),
-        // feat-240 (Р3, Р6 rule 3): a staff role only on an account with a verified email. An
+        // A staff role only on an account with a verified email. An
         // unverified account can be claimed by the owner of its address (claimLocked keeps the
         // role), so a role given before the verification would move with the account.
         check(
@@ -160,10 +160,10 @@ const sqlStringList = (values: readonly string[]): SQL =>
     sql.raw(values.map((value) => `'${value.replaceAll("'", "''")}'`).join(', '))
 
 /**
- * The interface preferences of a user (feat-232, Р1): one row per user, created by the first
- * PATCH /account/profile. A NULL preference is "no choice": the client shows its default (Р2).
+ * The interface preferences of a user: one row per user, created by the first
+ * PATCH /account/profile. A NULL preference is "no choice": the client shows its default.
  * Kept out of `users`, whose row every session check reads. `revision` grows by one with every
- * profile change, the name included (Р12); it has no default, the upsert always sets it.
+ * profile change, the name included; it has no default, the upsert always sets it.
  */
 export const userPreferences = pgTable(
     'user_preferences',
@@ -287,8 +287,8 @@ export const pushNotificationLogs = pgTable(
     ],
 )
 
-// feat-236 (Р1): the notifications of a user, stored before any push. The text is built by the
-// client from `kind` and `params`; `link` is a relative path of the application (Р7).
+// The notifications of a user, stored before any push. The text is built by the
+// client from `kind` and `params`; `link` is a relative path of the application.
 export const notifications = pgTable(
     'notifications',
     {
@@ -297,7 +297,7 @@ export const notifications = pgTable(
             .$type<UserId>()
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
-        // feat-321: the CHECKs below admit only the catalog's values.
+        // The CHECKs below admit only the catalog's values.
         category: varchar('category', { length: 32 }).$type<NotificationCategory>().notNull(),
         kind: varchar('kind', { length: 64 }).$type<NotificationKind>().notNull(),
         params: jsonb('params').$type<Record<string, unknown>>().notNull().default({}),
@@ -323,7 +323,7 @@ export const notifications = pgTable(
     ],
 )
 
-// feat-236 (Р4): a channel of a category the user changed. No row: the default of the catalog.
+// A channel of a category the user changed. No row: the default of the catalog.
 export const notificationPreferences = pgTable(
     'notification_preferences',
     {
@@ -398,7 +398,7 @@ export const passwordResetTokens = pgTable(
             .$type<UserId>()
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
-        // The address the link was mailed to (feat-097): a reset that claims an unverified
+        // The address the link was mailed to: a reset that claims an unverified
         // account proves this address, and only while it is still the account's one.
         targetEmail: varchar('target_email', { length: 255 }).$type<NormalizedEmail>(),
         tokenHash: varchar('token_hash', { length: 64 }).$type<TokenHash>().notNull(),
@@ -471,7 +471,7 @@ export const oauthAccounts = pgTable(
 )
 
 /**
- * feat-097: a pending link of an OAuth identity to an existing account, confirmed by a
+ * A pending link of an OAuth identity to an existing account, confirmed by a
  * mailed one-time link. The provider's profile is kept so the link can be created on
  * confirmation; the provider's tokens are not. The confirmation must come from the browser
  * session that started the sign-in (`session_binding_hash`).
@@ -516,7 +516,7 @@ export const llmSystemPrompts = pgTable('llm_system_prompts', {
     model: varchar('model', { length: 100 }),
     temperature: real('temperature'),
     maxTokens: integer('max_tokens'),
-    // feat-235 (review): the version of the row, raised by every UPDATE under its row lock. The
+    // The version of the row, raised by every UPDATE under its row lock. The
     // prompt cache of each instance keeps the row of the highest revision it has seen, whether it
     // came from its own edit or from a reload: an answer that comes back late cannot replace a
     // newer row (another instance's edit included).
@@ -534,7 +534,7 @@ export const llmTextUsage = pgTable(
         id: bigserial('id', { mode: 'bigint' }).$type<LlmTextUsageId>().primaryKey(),
         // NULL for system calls without a user (knowledge-base indexing), and for the rows of a
         // deleted user: the usage log is an audit of tokens and cost, which outlives the account
-        // (owner decision, feat-081). The row then has no link to a person; what is left of a
+        // (an owner decision). The row then has no link to a person; what is left of a
         // prompt is removed by `llm:purge-prompts` by age, user or not.
         userId: bigint('user_id', { mode: 'bigint' })
             .$type<UserId>()
@@ -546,19 +546,19 @@ export const llmTextUsage = pgTable(
             .references(() => llmSystemPrompts.id, { onDelete: 'set null' }),
         model: varchar('model', { length: 100 }).notNull(),
         feature: llmTextFeatureEnum('feature').notNull(),
-        // The prompt text: empty unless AI_USAGE_STORE_PROMPTS=true (feat-065), and emptied
+        // The prompt text: empty unless AI_USAGE_STORE_PROMPTS=true, and emptied
         // again by `llm:purge-prompts`. The hash and the length survive either way.
         finalPrompt: text('final_prompt').notNull().default(''),
         // SHA-256 (hex) of the prompt and its length in characters. NULL for rows written
         // before they existed whose text has not been purged yet.
         promptSha256: varchar('prompt_sha256', { length: 64 }),
         promptChars: integer('prompt_chars'),
-        // NULL = unknown; 0 is a real zero. Since feat-118 a call without reported usage gets an
-        // estimate with tokens_estimated = true; NULL stays for rows written before.
+        // NULL = unknown; 0 is a real zero. A call without reported usage gets an estimate with
+        // tokens_estimated = true.
         promptTokens: integer('prompt_tokens'),
         completionTokens: integer('completion_tokens'),
         totalTokens: integer('total_tokens'),
-        // feat-118: every started call has a row, however it ended. The status and the origin of
+        // Every started call has a row, however it ended. The status and the origin of
         // the tokens are independent: an aborted call can have real tokens (reported before the
         // abort), and a completed one an estimate (the provider reported nothing).
         status: llmTextUsageStatusEnum('status').notNull().default('completed'),
@@ -569,7 +569,7 @@ export const llmTextUsage = pgTable(
         index('llm_text_usage_user_id_fkey').on(table.userId),
         index('llm_text_usage_prompt_id_idx').on(table.llmSystemPromptId),
         index('llm_text_usage_created_at_idx').on(table.createdAt),
-        // feat-224: the rows that still hold prompt text, by age then id: the retention job walks
+        // The rows that still hold prompt text, by age then id: the retention job walks
         // it with a keyset cursor, so a batch reads only the next entries.
         index('llm_text_usage_prompt_text_created_at_idx')
             .on(table.createdAt, table.id)
@@ -587,7 +587,7 @@ export const supportKnowledgeBase = pgTable(
         embedding: vector1536('embedding'),
         screenshotKey: varchar('screenshot_key', { length: 500 }),
         screenshotMime: varchar('screenshot_mime', { length: 50 }),
-        // feat-114 (R11b): the version of title + content. The UPDATE that changes the text bumps
+        // The version of title + content. The UPDATE that changes the text bumps
         // it and clears the embedding; a vector is stored only for the version it was made from.
         contentVersion: integer('content_version').notNull().default(1),
         isActive: boolean('is_active').notNull().default(true),
@@ -628,7 +628,7 @@ export const supportChatHistory = pgTable(
     ],
 )
 
-// feat-235 (Р1, Р2, Р8): the audit log. Rows are only inserted (a trigger of the migration refuses
+// The audit log. Rows are only inserted (a trigger of the migration refuses
 // UPDATE) and deleted by the retention job. The user ids have no foreign key: an entry outlives
 // the account it names. `occurred_at` has no default: every event is stamped with
 // clock_timestamp() taken after the row lock of its change, so a forgotten stamp fails the insert
@@ -684,7 +684,7 @@ export const auditEvents = pgTable(
     ],
 )
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р7, Р9): the TOTP factor of a user. One per user; a
+// The TOTP factor of a user. One per user; a
 // replacement is a new row (a new `id`, the version the second step and the recovery session
 // name), written in the same transaction that deletes the previous one. `enrollment_id` makes the
 // confirmation idempotent. The secret is sealed by app/services/shared/secret-box.ts with the user
@@ -711,7 +711,7 @@ export const totpFactors = pgTable(
     ],
 )
 
-// feat-245 (Р8): the one-time recovery codes of a user, as HMAC-SHA256 with AUTH_OTP_HMAC_KEY.
+// The one-time recovery codes of a user, as HMAC-SHA256 with AUTH_OTP_HMAC_KEY.
 // A regeneration voids the whole previous batch.
 export const mfaRecoveryCodes = pgTable(
     'mfa_recovery_codes',
@@ -734,7 +734,7 @@ export const mfaRecoveryCodes = pgTable(
     ],
 )
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р9): the passkeys of a user. `enrollment_id` makes
+// The passkeys of a user. `enrollment_id` makes
 // the registration idempotent (a repeat after the commit returns the same key); `sign_count` only
 // grows (0 means the authenticator keeps no counter).
 export const webauthnCredentials = pgTable(

@@ -12,10 +12,10 @@ import {
     type WsServiceHandlerName,
 } from 'shared/ws-client'
 
-// The message envelope is the one the server and the app use (shared/ws-client, feat-184).
+// The message envelope is the one the server and the app use (shared/ws-client).
 
 /**
- * A WS request that did not succeed (feat-158): the server answered with an error, or nothing
+ * A WS request that did not succeed: the server answered with an error, or nothing
  * came before the timeout. `reply` is the whole error reply, for the form to show.
  */
 export class WsRequestError extends Error {
@@ -274,7 +274,7 @@ const { status, send, close, open, ws } = useWebSocket(wsUrl, {
 
 // Send messages
 // There is no queue: without an open connection the message is not sent, and the
-// caller learns it from the return value (code-issues item 64).
+// caller learns it from the return value.
 const sendMessage = (data: SendPayload): boolean => {
     if (status.value === 'OPEN') {
         send(JSON.stringify(data))

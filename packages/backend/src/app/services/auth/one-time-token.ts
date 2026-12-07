@@ -29,7 +29,7 @@ type AnyTokenRepository = Pick<ITokenRepository<unknown, never>, 'invalidatePend
 
 /**
  * Makes a new token for the user and retires the earlier ones, in ONE transaction under the
- * user's row lock (feat-096): lock → `check` against the current row → retire → insert. Two
+ * user's row lock: lock → `check` against the current row → retire → insert. Two
  * concurrent requests therefore leave exactly one usable token, and a request that waited
  * for a claim or a revocation sees the row as it is after it. The mail is sent by the caller
  * after this returns (after commit): if sending fails, the earlier link is already retired
@@ -129,7 +129,7 @@ export type TokenTransactionOutcome<TValue> =
     | { kind: 'user_missing' }
 
 /**
- * The one owner of the transaction in which a one-time token is used (feat-096). Order:
+ * The one owner of the transaction in which a one-time token is used. Order:
  *
  * 1. lock the token's user (`FOR UPDATE`): every flow that consumes a token or changes
  *    credentials takes this lock first, so they run one at a time per user;

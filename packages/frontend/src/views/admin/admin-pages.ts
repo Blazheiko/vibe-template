@@ -3,7 +3,7 @@ import { isStaffRole, roleHasPermission, type Permission, type Role } from 'shar
 import { SIGNED_IN_HOME } from '@/utils/navigation-target'
 import { staffMfaTarget, type StaffMfaReason } from '@/utils/staff-mfa'
 
-// feat-240 (Р10): the pages of the admin area and the permission each one needs; the router and
+// The pages of the admin area and the permission each one needs; the router and
 // the menu read this one list. Hiding is a convenience: the backend checks every request.
 
 export interface AdminPage {
@@ -41,8 +41,8 @@ export const adminPagesFor = (role: Role | null | undefined): AdminPage[] =>
 
 /**
  * Where a navigation into the admin area must go instead, or null when it may stay:
- * a role with no admin permission goes to the dashboard (feat-296, Р13); a session the admin area refused for
- * the staff MFA rule (feat-247) goes to the account's security section, which explains it;
+ * a role with no admin permission goes to the dashboard; a session the admin area refused for
+ * the staff MFA rule goes to the account's security section, which explains it;
  * `/admin` itself and a page the role may not see go to the first page it may see.
  */
 export function adminRedirect(

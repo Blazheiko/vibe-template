@@ -21,7 +21,7 @@ const tester = new RuleTester({
         parserOptions: {
             project: './tsconfig.json',
             tsconfigRootDir: fixtures,
-            // feat-333: on CI (CI=true) typescript-eslint infers a single run and builds the program
+            // On CI (CI=true) typescript-eslint infers a single run and builds the program
             // from the files on disk, not from the code RuleTester passes for fixtures/file.ts: the
             // fixture's import and lib then do not resolve and the checker throws. Rule tests turn
             // that inference off.
@@ -78,7 +78,7 @@ tester.run('no-floating-result', rule, {
         valid('async function f(): Promise<void> {\n    await plainAsync()\n}'),
         valid('makeLocal()'),
         valid('const g = (): AppResult<number> => make()'),
-        // feat-331: an unconstrained type parameter is not a Result.
+        // An unconstrained type parameter is not a Result.
         valid('const h = <T>(fn: () => T): void => {\n    fn()\n}'),
         valid('const i = <T extends number>(fn: () => T): void => {\n    fn()\n}'),
     ],
@@ -94,7 +94,7 @@ tester.run('no-floating-result', rule, {
         // A union with a Result (an optional call, a missing branch) still drops the Result.
         invalid('maybe()'),
         invalid('declare const flag: boolean\nflag ? make() : plain()'),
-        // feat-331: a type parameter constrained to a Result, and an intersection with one.
+        // A type parameter constrained to a Result, and an intersection with one.
         invalid('const d = <R extends AppResult<void>>(fn: () => R): void => {\n    fn()\n}'),
         invalid('declare function tagged(): AppResult<number> & { tag: 1 }\ntagged()'),
         invalid(

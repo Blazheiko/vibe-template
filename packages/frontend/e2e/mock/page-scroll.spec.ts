@@ -13,12 +13,12 @@ import {
     windowOverflows,
 } from './scroll-helpers.js'
 
-// feat-293, feat-350 (Р1): every page scrolls in the window under a sticky header; the support
+// Every page scrolls in the window under a sticky header; the support
 // chat and the admin area scroll themselves. Back and Forward bring the position of the window
-// back (Р4): the coordinate in every engine; the same row on screen after rows were inserted above
-// it only where the engine has scroll anchoring (Р5).
+// back: the coordinate in every engine; the same row on screen after rows were inserted above
+// it only where the engine has scroll anchoring.
 
-/** Р5: the visible row is scroll anchoring's job, not the router's; recorded as a limitation. */
+/** The visible row is scroll anchoring's job, not the router's; recorded as a limitation. */
 const NO_ANCHORING =
     'no scroll anchoring in this engine: the router guarantees the coordinate, not the row ' +
     '(docs/plan/window-scroll-plan.md, Р5)'
@@ -97,7 +97,7 @@ test.describe('page scrolling', () => {
         }
     }
 
-    // feat-350 (Р5): the router lands on the fragment once and holds it there while the sections
+    // The router lands on the fragment once and holds it there while the sections
     // above it grow with their data: with the answers at once (the same frame as the landing,
     // where Firefox's scroll anchoring does not always compensate) and 600 ms late.
     for (const viewport of VIEWPORTS) {
@@ -374,7 +374,7 @@ test.describe('the notification history scrolls with the page', () => {
             .toBeLessThanOrEqual(10)
     })
 
-    // Р4: the user scrolling while Back still waits for the data takes over; the data coming
+    // The user scrolling while Back still waits for the data takes over; the data coming
     // later does not move the window to the saved position.
     test('Back with the data late: scrolling by hand before it comes, the window stays', async ({
         page,
@@ -433,7 +433,7 @@ test.describe('the notification history scrolls with the page', () => {
         const state = { head: range(100, 81) }
         await serve(page, state)
         await page.goto('/notifications')
-        // The same row on screen after rows were inserted above it (Р5).
+        // The same row on screen after rows were inserted above it.
         // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
         test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
@@ -479,7 +479,7 @@ test.describe('the notification history scrolls with the page', () => {
             await json(route, { status: 'success', items, next, unreadCount: 3 })
         })
         await page.goto('/notifications')
-        // The same row on screen after rows were inserted above it (Р5).
+        // The same row on screen after rows were inserted above it.
         // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
         test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
@@ -526,7 +526,7 @@ test.describe('the notification history scrolls with the page', () => {
             await json(route, { status: 'success', items, next, unreadCount: 3 })
         })
         await page.goto('/notifications')
-        // The same row on screen after rows were inserted above it (Р5).
+        // The same row on screen after rows were inserted above it.
         // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
         test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()

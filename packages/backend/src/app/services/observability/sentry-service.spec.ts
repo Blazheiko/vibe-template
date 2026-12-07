@@ -132,7 +132,7 @@ describe('sentryService', () => {
         expect(scopeMock.setTag).toHaveBeenCalledWith('method', 'POST')
         expect(scopeMock.setUser).toHaveBeenCalledWith({ id: '42' })
         expect(scopeMock.setExtra).toHaveBeenCalledWith('articleId', 7)
-        // A scrubbed copy, not the error itself (feat-102).
+        // A scrubbed copy, not the error itself.
         const captured = captureExceptionMock.mock.calls[0]?.[0] as Error
         expect(captured).toBeInstanceOf(Error)
         expect(captured).not.toBe(error)
@@ -225,7 +225,7 @@ describe('sentryService', () => {
         expect(sanitizedEvent.request?.['data']).toBeUndefined()
     })
 
-    // feat-126: the extra and contexts objects belong to the caller; scrubbing works on a copy.
+    // The extra and contexts objects belong to the caller; scrubbing works on a copy.
     it('scrubs the event without changing the objects the caller passed', async () => {
         process.env['SENTRY_DSN'] = 'https://example.com/1'
         process.env['SENTRY_ENABLED'] = 'true'

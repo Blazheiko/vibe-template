@@ -11,7 +11,7 @@ import {
     test,
 } from './support'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р11, Р13; tasks S4) against the real backend: a staff
+// feat-247 against the real backend: a staff
 // member with an authenticator app keeps the admin area open; the seeded admin resets their second
 // factors; the session token rotates, the server closes the socket and the open admin tab leaves
 // for the sign-in page.

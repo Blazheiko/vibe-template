@@ -4,13 +4,13 @@ import { IsoDateTimeSchema } from '../brands/wire.js'
 import { CanonicalErrorResponseSchema } from './error-response.js'
 
 // Wire shapes of push-subscription-transformer.ts and push-notification-log-transformer.ts:
-// the response schemas are an allow-list (feat-046), so every field the client gets
+// the response schemas are an allow-list, so every field the client gets
 // is listed here.
 export const SerializedPushSubscriptionSchema = type({
     id: EntityIdSchema,
     userId: EntityIdSchema,
     endpoint: 'string',
-    // feat-208: no p256dhKey, authKey or ipAddress. The browser has its own keys, and
+    // No p256dhKey, authKey or ipAddress. The browser has its own keys, and
     // nothing on the client reads them back; the server keeps them to encrypt a push.
     userAgent: 'string | null',
     isActive: 'boolean',
@@ -42,11 +42,11 @@ export const PushLogRowSchema = type({
     messageTitle: 'string | null',
     messageBody: 'string | null',
     // `data` of the notification this user's device already received; no fixed shape
-    // (an allow-list exception, plan §4.5).
+    // (an allow-list exception).
     messageData: 'unknown',
     sentAt: IsoDateTimeSchema,
     status: PushLogStatusSchema,
-    // feat-104: the HTTP status the push service answered, and why a send failed; the transport
+    // The HTTP status the push service answered, and why a send failed; the transport
     // error text is never sent to the client.
     statusCode: 'number | null',
     reason: "'gone' | 'rejected' | 'network_error' | null",

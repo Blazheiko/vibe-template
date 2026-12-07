@@ -5,7 +5,7 @@ vi.mock('@/utils/ws-client', () => ({ callWs: vi.fn() }))
 
 const { createAdminChannel } = await import('../useAdminChannel')
 
-// feat-240 (Р8, Р10): the admin channel subscription is confirmed per socket.
+// The admin channel subscription is confirmed per socket.
 
 const setup = (answers: boolean[] = []) => {
     const state = { generation: 1, wanted: true }

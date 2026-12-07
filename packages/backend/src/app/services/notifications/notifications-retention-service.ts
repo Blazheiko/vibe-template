@@ -2,7 +2,7 @@ import { notificationRepository } from '#app/repositories/index.js'
 import { noCheckpoint, type Checkpoint } from '#app/services/shared/checkpoint.js'
 import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 
-// feat-236 (Р10): deletes notifications older than NOTIFICATIONS_RETENTION_DAYS, read and unread
+// Deletes notifications older than NOTIFICATIONS_RETENTION_DAYS, read and unread
 // alike: one bound, simple to reason about. No signal is sent; a client finds out at its next
 // recovery point (ws_ready, the tab shown again, the list opened).
 

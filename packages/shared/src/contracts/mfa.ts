@@ -11,7 +11,7 @@ import { contract } from './core.js'
 
 type EmptyBody = typeof EmptyFormInputSchema.inferIn
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р3, Р7, Р8): the second factors of the signed-in
+// The second factors of the signed-in
 // account. Every change goes through the proof matrix (403 `reauth_required` lists the proofs).
 export const mfaContracts = {
     status: contract<undefined, undefined, MfaStatusResponse>()('get', '/account/mfa'),

@@ -9,7 +9,7 @@ import { renderBrandedEmail } from '#app/services/notifications/email-templates.
 import logger from '#vendor/utils/logger.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-199 (decision Д2 of the security review 2026-11-12 plan): a password reset does not
+// A password reset does not
 // remove the identities of OAuth providers linked to the account, and they keep signing in.
 // Somebody who resets the password because the account was taken over must learn that: the
 // reset answers with the providers still linked (the page shows them), and the mail that

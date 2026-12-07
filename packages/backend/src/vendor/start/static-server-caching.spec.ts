@@ -43,7 +43,7 @@ interface Captured {
     status: string
     headers: Record<string, string>
     body: Buffer
-    /** feat-112: true when the answer ended with endWithoutBody (no Content-Length). */
+    /** True when the answer ended with endWithoutBody (no Content-Length). */
     withoutBody?: boolean
 }
 
@@ -171,7 +171,7 @@ describe('If-None-Match (item 40)', () => {
         })
         expect(response.status).toBe('304 Not Modified')
         expect(response.body.length).toBe(0)
-        // feat-112: res.end() would add Content-Length: 0 to the 304.
+        // Res.end() would add Content-Length: 0 to the 304.
         expect(response.withoutBody).toBe(true)
     })
 

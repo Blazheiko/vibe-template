@@ -1,7 +1,7 @@
 import type { Cursor, EntityId, IsoDateTime, SessionPublicId } from 'shared/brand'
 import type { User } from '@/stores/user'
 
-// Wire values for fixtures (feat-268, plan Р8): the response types brand them, and a test names
+// Wire values for fixtures: the response types brand them, and a test names
 // them by plain text. Tests may cast (ADR 0007); these keep the casts in one place and check
 // nothing, so a test can also build a value the schema would refuse.
 

@@ -2,7 +2,7 @@ import type { Page, Route } from '@playwright/test'
 
 import { expect, openLogin, SIGNED_IN, test } from './support.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р15; tasks P5) against faked answers, with the
+// feat-246 against faked answers, with the
 // browser's own WebAuthn: a Chrome virtual authenticator (CDP) makes the real ceremonies, the
 // server answers are faked. It checks the wiring: the options go to the browser, its answer goes
 // back in the request the server expects. e2e-live/passkeys.spec.ts runs the real backend.

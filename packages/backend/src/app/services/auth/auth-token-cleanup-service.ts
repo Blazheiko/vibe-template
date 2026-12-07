@@ -9,8 +9,8 @@ import type { ExpiredRowsRepository } from '#app/repositories/auth/expired-rows.
 import { noCheckpoint, type Checkpoint } from '#app/services/shared/checkpoint.js'
 import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 
-// feat-223: deletes one-time tokens and SMS challenges long past their expiry. Nothing reads
-// such a row except to answer "used" or "expired" instead of "invalid" (feat-223 audit in
+// Deletes one-time tokens and SMS challenges long past their expiry. Nothing reads
+// such a row except to answer "used" or "expired" instead of "invalid" (see
 // documentation/backend/auth.md), so after AUTH_TOKEN_RETENTION it can go.
 
 export const AUTH_TOKEN_CLEANUP_BATCH_SIZE = 1000

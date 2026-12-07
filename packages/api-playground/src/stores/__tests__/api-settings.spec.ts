@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// F4 (feat-068): the playground lets a developer type an Authorization header or a cookie to try
+// F4: the playground lets a developer type an Authorization header or a cookie to try
 // the API. Those values must not be written to localStorage, where they outlive the tab, are
 // shared by every script of the origin and survive for ever; sessionStorage lasts one tab.
 
@@ -129,7 +129,7 @@ describe('the playground settings store', () => {
     })
 })
 
-// feat-325: an entry that is not a JSON object (broken, `null`, a number) is no entry: the
+// An entry that is not a JSON object (broken, `null`, a number) is no entry: the
 // defaults stay, nothing is thrown or logged, and fields of another type are ignored.
 describe('the playground settings read from storage', () => {
     it.each(['null', '42', '{not json', '"text"'])(
@@ -148,7 +148,7 @@ describe('the playground settings read from storage', () => {
         },
     )
 
-    // feat-331: a JSON array is an object too; its items became headers named '0', '1'.
+    // A JSON array is an object too; its items became headers named '0', '1'.
     it('reads a stored top-level array as no settings', async () => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(['v2', false]))
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(['Bearer t', 'x']))

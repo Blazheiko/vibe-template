@@ -7,7 +7,7 @@ import type { StaffFactorMode } from 'shared/mfa'
 import appConfig from '#config/app.js'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р3, Р4, Р8, Р9): the windows of the MFA flows and
+// The windows of the MFA flows and
 // the keys that encrypt the TOTP secrets at rest.
 
 export interface MfaEncryptionKey {
@@ -23,7 +23,7 @@ export const DEV_KEY_ID = 'dev'
 
 /**
  * The key a non-production start derives from APP_KEY when MFA_ENCRYPTION_KEYS is empty. mfa:keys
- * (feat-260) keeps it as a reading key when it writes a first value, so the TOTP secrets sealed
+ *  keeps it as a reading key when it writes a first value, so the TOTP secrets sealed
  * with it stay readable.
  */
 export function deriveDevMfaKey(appKey: string): Buffer {
@@ -100,7 +100,7 @@ export function parseMfaEncryptionKeys(
 }
 
 /**
- * feat-247 / feat-248 (Р10, Д11): MFA_STAFF_FACTOR, `any` (TOTP or a passkey, the default) or
+ * MFA_STAFF_FACTOR, `any` (TOTP or a passkey, the default) or
  * `passkey` (phishing-resistant: only a passkey). The passkey mode also needs a usable WebAuthn
  * configuration; validateRuntimeConfig checks that.
  */
@@ -129,7 +129,7 @@ export default Object.freeze({
     reauthWindowSeconds: seconds(
         reader.int('AUTH_REAUTH_WINDOW_SECONDS', 300, { min: 30, max: 3600 }),
     ),
-    /** A recent OAuth sign-in stands for a proof this long (the rule of feat-097), in seconds. */
+    /** A recent OAuth sign-in stands for a proof this long, in seconds. */
     oauthRecentSeconds: seconds(600),
     /** Absolute lifetime of a recovery session (MFA_RECOVERY_WINDOW_SECONDS, default 900). */
     recoveryWindowSeconds: seconds(
@@ -144,7 +144,7 @@ export default Object.freeze({
     /** A TOTP setup stays confirmable this long, in seconds. */
     totpEnrollmentTtlSeconds: seconds(600),
     /**
-     * feat-247 (Р10, Р11): a staff role needs a second factor and a recent proof of it to use
+     * A staff role needs a second factor and a recent proof of it to use
      * staff permissions, and a staff role is given only to an account with a factor
      * (MFA_REQUIRED_FOR_STAFF, on by default; `false` only for a transition).
      */

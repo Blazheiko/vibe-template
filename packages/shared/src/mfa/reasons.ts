@@ -1,4 +1,4 @@
-// feat-245 (docs/plan/passkeys-mfa-plan.md): the `reason` of every refusal of the MFA flows. The
+// The `reason` of every refusal of the MFA flows. The
 // frontend maps them to texts; the backend never answers another spelling.
 
 export const MFA_REASONS = {
@@ -34,11 +34,11 @@ export const MFA_REASONS = {
     lastSignInMethod: 'last_sign_in_method',
     /** 400: no setup (TOTP or passkey) of this id in this session (expired or replaced). */
     enrollmentNotFound: 'enrollment_not_found',
-    /** 409 (feat-246): this passkey registration was finished with another key. */
+    /** 409: this passkey registration was finished with another key. */
     enrollmentUsed: 'enrollment_used',
-    /** 409 (feat-246): the authenticator holds a key registered already. */
+    /** 409: the authenticator holds a key registered already. */
     passkeyExists: 'passkey_exists',
-    /** 409 (feat-246): the account has the most passkeys it may have. */
+    /** 409: the account has the most passkeys it may have. */
     passkeyLimit: 'passkey_limit',
 } as const
 

@@ -4,8 +4,8 @@ import { defineComponent, h, ref } from 'vue'
 
 import UiModal from '../UiModal.vue'
 
-// feat-285: the shared frame of the modals. The keyboard itself is useModalDialog's (its spec).
-// feat-350 (Р6): the overlay is teleported to <body>, so the dialog is looked up there.
+// The shared frame of the modals. The keyboard itself is useModalDialog's (its spec).
+// The overlay is teleported to <body>, so the dialog is looked up there.
 
 const body = () => new DOMWrapper(document.body)
 

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import en from '@/locales/en'
 
-// feat-236 (Р4, Р11): the channel matrix — a locked cell cannot change, a refused change is put
+// The channel matrix — a locked cell cannot change, a refused change is put
 // back, and the matrix is read again on ws_ready and when another tab changed it.
 const api = vi.hoisted(() => ({ getPreferences: vi.fn(), updatePreference: vi.fn() }))
 vi.mock('@/utils/api', () => ({ notificationsApi: api }))

@@ -3,7 +3,7 @@ import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core'
 import { count, lt, sql, type SQL } from 'drizzle-orm'
 
 /**
- * feat-223: deletes rows whose `expires_at` has passed, for the auth-token-cleanup job. The five
+ * Deletes rows whose `expires_at` has passed, for the auth-token-cleanup job. The five
  * auth tables that expire (four one-time-token tables and the SMS challenges) each expose these
  * two methods; every one has an index on `expires_at`.
  */

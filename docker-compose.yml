@@ -41,7 +41,7 @@ x-app-environment: &app-environment
     SERVE_STATIC: 'true'
     # The prefix the SPA in the image was built for. scripts/docker-build.sh takes it from the
     # shell, else from packages/backend/.env, and so does this line (compose reads that file
-    # through --env-file in `pnpm app:up`), so the build and the server cannot differ (feat-185).
+    # through --env-file in `pnpm app:up`), so the build and the server cannot differ.
     # Without --env-file only the shell counts; start the stack with `pnpm app:up`.
     API_PATH_PREFIX: ${API_PATH_PREFIX:-api}
     DOC_PAGE: 'false'
@@ -189,7 +189,7 @@ services:
             mailpit:
                 condition: service_started
         # What `up --wait` waits for: the image HEALTHCHECK (PostgreSQL and Redis answer), under the
-        # same prefix as the server; the image's own check knows only `api` (feat-185).
+        # same prefix as the server; the image's own check knows only `api`.
         healthcheck:
             test:
                 - CMD-SHELL

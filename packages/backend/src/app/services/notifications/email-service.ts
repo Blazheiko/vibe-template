@@ -215,7 +215,7 @@ export const emailService = {
         logger.info(
             {
                 messageId: info.messageId,
-                // Masked, like every address in the auth logs (feat-150).
+                // Masked, like every address in the auth logs.
                 accepted: normalizeResultAddresses(info.accepted).map(maskEmailForLogs),
                 rejected: normalizeResultAddresses(info.rejected).map(maskEmailForLogs),
                 subject: input.subject.trim(),

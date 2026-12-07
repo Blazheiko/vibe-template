@@ -1,4 +1,4 @@
-// no-brand-cast (feat-263, ADR 0007 Р10): a value becomes a branded type (UserId, PasskeyId,
+// no-brand-cast (ADR 0007 Р10): a value becomes a branded type (UserId, PasskeyId,
 // EntityId…) only in a constructor module or through a schema, never by an `as` / `<T>` cast in
 // the code that uses it. The rule asks the type checker for the final type of the cast, so an
 // alias (`type X = UserId`), a renamed import or `as unknown as UserId` is caught, and a new brand
@@ -8,17 +8,17 @@
 // columns is a cast of a row, not of an id. Constructor modules and tests are left out by the rule
 // itself (CONSTRUCTOR_MODULES, TEST_FILES below).
 //
-// feat-315: except when the cast value is `any` or `unknown` (a parsed JSON record, a Redis
+// Except when the cast value is `any` or `unknown` (a parsed JSON record, a Redis
 // value, `x as unknown as T`): then a brand in a field of the cast type, down to six levels of
-// fields (MAX_FIELD_DEPTH, feat-320), is a brand taken on trust, and is reported too. Such a value
+// fields (MAX_FIELD_DEPTH), is a brand taken on trust, and is reported too. Such a value
 // gets its brands through a check (a type predicate, a schema), not through `as`. A brand deeper
 // than that is not looked for: no record of this code nests that far.
 //
-// feat-327 (stage 2), two more reports:
+// Two more reports:
 // - brandPredicate: a type predicate (`v is T`, `asserts v is T`) written on a function or a
 //   method, where T is branded or has a brand in its fields (the walk above), and the checked
-//   parameter lacks one of those brands. Brands are compared by id (the `Id` of `Brand<T, Id>`,
-//   feat-331), so a guard that swaps one brand for another (`(v: RawToken): v is TokenHash`, a
+//   parameter lacks one of those brands. Brands are compared by id (the `Id` of `Brand<T, Id>`),
+//   so a guard that swaps one brand for another (`(v: RawToken): v is TokenHash`, a
 //   record whose `email: string` becomes `NormalizedEmail`) is reported too. Such a guard brands
 //   a value as surely as a cast does, so it lives in a constructor module (CONSTRUCTOR_MODULES). A
 //   guard that only narrows a value that already carries every brand of T
@@ -112,7 +112,7 @@ const rule = {
         const checker = services.program.getTypeChecker()
 
         /**
-         * feat-271: also the element of a container that holds the brand (an array, a tuple, a
+         * Also the element of a container that holds the brand (an array, a tuple, a
          * Promise, a Set, a Map, a Record or another generic type argument, through its index
          * signatures) and the constraint of a type parameter (`<T extends UserId | null>(v) => v
          * as T`). Fields of an object type stay out (see the header).
@@ -141,18 +141,18 @@ const rule = {
 
         /**
          * How many levels of fields are looked into: a brand in the sixth is reported, one in the
-         * seventh is not (pinned by the rule tests, feat-320). Deep enough for a record with nested
+         * seventh is not (pinned by the rule tests). Deep enough for a record with nested
          * objects; a cycle is cut by `seen`.
          */
         const MAX_FIELD_DEPTH = 6
 
         /**
-         * feat-315: a brand anywhere in the type: itself, its containers (isBranded) or the type
+         * A brand anywhere in the type: itself, its containers (isBranded) or the type
          * of any of its properties, recursively.
          * @param {import('typescript').Type} type
          * @param {number} depth
          * @param {Map<import('typescript').Type, number>} seen the deepest walk of each type so
-         *     far: a type is walked again only with more depth left (feat-318), so one first met
+         *     far: a type is walked again only with more depth left, so one first met
          *     near the depth limit is still walked when it comes again near the top.
          * @returns {boolean}
          */
@@ -193,7 +193,7 @@ const rule = {
         }
 
         /**
-         * feat-331: the brand ids of a brand property: the `Id` of its `[T, Id]` tuple (a literal
+         * The brand ids of a brand property: the `Id` of its `[T, Id]` tuple (a literal
          * by its value, any other type by itself). The property of an intersection of brands has
          * an intersection of tuples. A shape that is not such a tuple counts as one id of its own.
          * @param {import('typescript').Type} tuple
@@ -210,7 +210,7 @@ const rule = {
         }
 
         /**
-         * feat-331: the ids of every brand isBranded and hasBrandInFields find in a type: the
+         * The ids of every brand isBranded and hasBrandInFields find in a type: the
          * type, its members, containers and type parameter constraints, and its fields down to
          * MAX_FIELD_DEPTH, walked the same way.
          * @param {import('typescript').Type} type
@@ -264,7 +264,7 @@ const rule = {
             (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) !== 0
 
         /**
-         * The cast value is `any` or `unknown`: nothing about its fields is known. feat-327: so is
+         * The cast value is `any` or `unknown`: nothing about its fields is known. So is
          * a value of type `object` or a record of unknown values (`Record<string, unknown>`, an
          * object type with no properties and only index signatures of `any` / `unknown`), the
          * type of a value narrowed by `typeof v === 'object'`. Measured before it was added: no
@@ -341,7 +341,7 @@ const rule = {
                     (candidate) => ts.isIdentifier(candidate.name) && candidate.name.text === name,
                 )
                 if (parameter !== undefined) {
-                    // feat-331: every brand of the target is already on the parameter, by id: a
+                    // Every brand of the target is already on the parameter, by id: a
                     // guard from RawToken to TokenHash swaps one brand for another and is a
                     // brand made outside its module.
                     const has = collectBrandIds(checker.getTypeAtLocation(parameter))
@@ -363,7 +363,7 @@ const rule = {
         const checkDirectives = () => {
             for (const comment of context.sourceCode.getAllComments()) {
                 // The separator of the reason is ESLint's own (`\s-{2,}\s`), and a bare `--` at
-                // the end (feat-331) separates an empty reason.
+                // the end separates an empty reason.
                 const match = /^\s*eslint-disable-next-line\s+([\s\S]*)$/.exec(comment.value)
                 if (match === null) continue
                 const [rules = '', reason] = match[1].split(/\s-{2,}(?:\s|$)/u)

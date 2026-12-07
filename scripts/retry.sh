@@ -6,11 +6,11 @@
 #
 # For steps that fail on someone else's outage, not on our code: `playwright install-deps` runs
 # apt, and on 2026-11-11 the Ubuntu mirrors of the GitHub runners were unreachable for hours
-# (feat-179). Exits with the command's last status.
+# . Exits with the command's last status.
 #
 # RETRY_BEFORE, if set, is run (split on spaces) before every retry, e.g.
 # RETRY_BEFORE='scripts/wait-apt-idle.sh 300' waits for an apt left over by a timed-out attempt
-# (feat-225). Its failure is reported and the retry goes ahead.
+# . Its failure is reported and the retry goes ahead.
 set -u
 
 if [ "$#" -lt 3 ]; then

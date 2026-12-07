@@ -1,4 +1,4 @@
-// What `user:mfa-reset` is asked to do (feat-247, docs/plan/passkeys-mfa-plan.md Р13).
+// What `user:mfa-reset` is asked to do.
 
 export interface UserMfaResetArgs {
     email: string

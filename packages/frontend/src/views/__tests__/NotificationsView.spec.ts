@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import en from '@/locales/en'
 import { at } from '../../__tests__/at'
 
-// feat-236 (Р11): the history page counts as an open list while mounted, has the two tabs and
+// The history page counts as an open list while mounted, has the two tabs and
 // "show more", and shows the notice of an opening that failed.
 const route = reactive({ query: {} })
 vi.mock('vue-router', () => ({ useRoute: () => route }))
@@ -105,7 +105,7 @@ describe('NotificationsView', () => {
         )
     })
 
-    // feat-309: the loaded list stays below a gap the read again did not close. feat-310: one list
+    // The loaded list stays below a gap the read again did not close. One list
     // of rows, so the rows below keep their DOM nodes when the gap appears.
     it('shows the gap between the segments and fills that gap through the store', async () => {
         const withId = (id: string) => ({ ...at(ITEMS, 0), id })

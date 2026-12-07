@@ -15,7 +15,7 @@ import { BROWSER_TARGETS } from './vite.targets'
 
 // One source for the backend address and the API prefix: PORT, HOST and API_PATH_PREFIX of
 // packages/backend/.env (or the shell). The proxy follows them, and the prefix is compiled into
-// the bundle as VITE_API_PATH_PREFIX (feat-192). An object config (vitest.config.ts merges it).
+// the bundle as VITE_API_PATH_PREFIX. An object config (vitest.config.ts merges it).
 const backend = readDevBackend()
 pinApiPrefix(backend.prefix)
 

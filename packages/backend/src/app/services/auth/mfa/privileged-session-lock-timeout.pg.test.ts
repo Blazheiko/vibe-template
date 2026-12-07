@@ -19,7 +19,7 @@ import {
     hasRedis,
 } from '../../../../test-support/redis-test-client.js'
 
-// docs/plan/passkeys-mfa-plan.md (Р13), on a real PostgreSQL and a real Redis with a short
+// docs/plan/passkeys-mfa-plan.md, on a real PostgreSQL and a real Redis with a short
 // statement_timeout: a logout, or a sign-in that replaces a signed-in session, deletes the record
 // under its user's row lock. When a role change sent from that session holds the row past the
 // wait, the wait is repeated; past every wait the record stays (never deleted without the lock)
@@ -89,7 +89,7 @@ vi.mock('#app/services/auth/mfa/mfa-notice.js', async (importActual) => ({
 vi.mock('#app/services/communication/role-change-announcer.js', () => ({
     announceRoleChanged: vi.fn(),
 }))
-// Injected Redis failures of the activation's tail (Р4, Р8): the effects claim fails before it
+// Injected Redis failures of the activation's tail: the effects claim fails before it
 // runs (`throw`) or after it ran, its answer lost (`lost`); the recovery cleanup stops part-way.
 // All of these run before the previous session is deleted (the last step that can fail).
 const failures = vi.hoisted((): { claim: 'none' | 'throw' | 'lost'; cleanup: boolean } => ({
@@ -220,7 +220,7 @@ describe.skipIf(!hasPg || !hasRedis)('a session deletion whose lock wait is cut'
         const cookies = new Map<string, string>()
         if (ticketCookie !== undefined) {
             cookies.set(mfaTicketCookieName(), ticketCookie)
-            // feat-257: the ticket's binding cookie travels with it.
+            // The ticket's binding cookie travels with it.
             cookies.set(mfaBindCookieName(), BIND_VALUE)
         }
         const context = createContext(

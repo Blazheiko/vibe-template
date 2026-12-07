@@ -10,7 +10,7 @@ import {
 /**
  * Where the interface preferences live in localStorage, and which values count. Two readers:
  * `stores/state.ts` (the app) and `theme-boot.ts` (`/theme-boot.js`, the first frame before any
- * module runs, feat-304, Р14). Both import this module, so they cannot disagree on a key.
+ * module runs). Both import this module, so they cannot disagree on a key.
  */
 
 export type DevicePreference = 'theme' | 'colorTheme' | 'fontSize'
@@ -22,7 +22,7 @@ export const DEVICE_KEYS: Readonly<Record<DevicePreference, string>> = {
     fontSize: 'fontSize',
 }
 
-/** The account whose cached preferences the next start shows in its first frame (Р10). */
+/** The account whose cached preferences the next start shows in its first frame. */
 export const ACCOUNT_POINTER_KEY = 'prefs:current'
 export const accountCacheKey = (userId: string): string => `prefs:${userId}`
 
@@ -78,7 +78,7 @@ export interface SavedPreferences {
 }
 
 /**
- * What a start shows first (Р10): the cache of the account signed in last, else the device's own
+ * What a start shows first: the cache of the account signed in last, else the device's own
  * choice. The one place this is decided, for the store and for `/theme-boot.js`.
  */
 export function readSavedPreferences(): SavedPreferences {

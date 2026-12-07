@@ -1,5 +1,5 @@
 import type { LocationQueryRaw } from 'vue-router'
-// feat-205 (security review 2026-11-12, L-17): the one-time token of a mailed link (password
+// The one-time token of a mailed link (password
 // reset, e-mail verification, OAuth link) arrives in the query of the address. Everything that
 // reads the address then carries it: Sentry Session Replay records the page URL in events the
 // SDK does not let the application rewrite, the URL goes into navigation spans, breadcrumbs
@@ -26,7 +26,7 @@ const QUERY_PARAM = 'token'
 const STORAGE_PREFIX = 'one-time-url-token:'
 const memory = new Map<string, string>()
 
-// feat-211: by the normalized path, so every spelling the router opens the page with counts:
+// By the normalized path, so every spelling the router opens the page with counts:
 // `/Reset-Password`, `/reset-password/`. Compared by the exact spelling, those kept their
 // token in the address, and it reached Session Replay.
 const routePathOf = (pathname: string): string | undefined => {

@@ -1,9 +1,9 @@
 import type { Redis } from 'ioredis'
 import type { Milliseconds, Seconds } from 'shared/brand'
 
-// feat-270 (plan Р7, T39): the unit of a Redis expiry is part of the command (EX / SETEX take
+// The unit of a Redis expiry is part of the command (EX / SETEX take
 // seconds, PX / PEXPIRE milliseconds), and ioredis types both as a bare number, so a duration in
-// the wrong unit compiles. Backend code sets an expiry only through these helpers (feat-272: the
+// the wrong unit compiles. Backend code sets an expiry only through these helpers (the
 // session layer of vendor/ too, so the module lives here); ESLint forbids the raw forms
 // (eslint.config.ts). A Lua script receives its TTL as text through
 // `secondsArg` / `msArg`, which name the unit the script expects.

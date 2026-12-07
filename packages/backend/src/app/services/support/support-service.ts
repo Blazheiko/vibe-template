@@ -48,12 +48,12 @@ export interface SupportChatHistoryItem {
     content: string
     screenshots: string[] | null
     createdAt: IsoDateTime
-    /** The id the client gave the message (feat-306): how it knows its pending one is stored. */
+    /** The id the client gave the message: how it knows its pending one is stored. */
     clientMessageId?: string
 }
 
 // The UI locale the client sent, mapped to an app locale; otherwise the configured
-// default (code-issues item 52 — it used to be a hard-coded 'ru').
+// default (not a hard-coded locale).
 export function resolveSupportLanguage(language: string | undefined): string {
     if (language !== undefined) {
         const base = language.trim().toLowerCase().split(/[-_]/)[0] ?? ''
@@ -67,9 +67,9 @@ function broadcastToConnection(
     targetUuid: string | undefined,
     ...message: BroadcastMessage
 ): void {
-    // feat-124 (L9): to every tab only when the asking connection is gone (closed, reconnected).
+    // To every tab only when the asking connection is gone (closed, reconnected).
     // A connection that is still there but slow keeps its stream: a dropped token leaves it open
-    // (feat-128, support_chat_complete carries the whole reply), a dropped final event closes it.
+    // (support_chat_complete carries the whole reply), a dropped final event closes it.
     if (
         targetUuid !== undefined &&
         wsConnectionRegistry.getConnection(userIdStr, targetUuid) !== undefined
@@ -113,7 +113,7 @@ function formatKnowledgeContext(
 // guess of how long an answer takes: the database waits of a run have no bound of their own.
 // A dead process stops renewing and frees the user within `ttlMs`. A run that is still going
 // after `maxLifetimeMs` (three provider calls plus a minute for the database) is abandoned.
-// feat-135: told lost the longest database write before the key can expire, so the reply saved
+// Told lost the longest database write before the key can expire, so the reply saved
 // just before the loss (addChatMessage) cannot land next to the answer of the next holder.
 const SUPPORT_LEASE: SupportLease = leaseForDatabaseWrites({
     ttlMs: ms(30_000),
@@ -345,7 +345,7 @@ export const supportService = {
                 const promptId = promptService.get('SUPPORT_FIRST_CHAT')?.id ?? null
 
                 let fullReply = ''
-                // Charged only when a call will be made (feat-185): see the answer below.
+                // Charged only when a call will be made: see the answer below.
                 if (supportLlmService.isConfigured('SUPPORT_FIRST_CHAT')) {
                     admission.budget.begin(BUDGET_CALLS.chat)
                 }
@@ -460,7 +460,7 @@ export const supportService = {
 
             let fullReply = ''
             // Like the translation and the search: an adapter that is not configured fails
-            // before any request, and its estimate goes back at settlement (feat-185).
+            // before any request, and its estimate goes back at settlement.
             if (supportLlmService.isConfigured('SUPPORT_SYSTEM')) {
                 admission.budget.begin(BUDGET_CALLS.chat)
             }
@@ -468,7 +468,7 @@ export const supportService = {
                 message,
                 knowledgeContext,
                 // The message being answered is passed on its own: left out here by its id,
-                // not by its text, so an earlier "yes" stays in the history (feat-160).
+                // not by its text, so an earlier "yes" stays in the history.
                 chatHistory.filter((m) => m.id !== messageId),
                 langNative,
                 llmUsageService.textUsageRecorder(

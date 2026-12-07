@@ -95,7 +95,7 @@ function resetFilters() {
     void loadHistory(true)
 }
 
-// feat-232 (Р8): in the time zone of the profile, or of the browser.
+// In the time zone of the profile, or of the browser.
 const { formatDateTime: formatDate } = useDateFormat()
 
 function formatDuration(value: number | null, disconnectedAt: string | null): string {
@@ -226,7 +226,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* feat-301 (story 62): the page column, the table card and the cells are in assets/admin.css. */
+/* The page column, the table card and the cells are in assets/admin.css. */
 .cell-nowrap {
     white-space: nowrap;
 }

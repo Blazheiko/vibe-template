@@ -27,10 +27,10 @@ export const OAuthProvidersResponseSchema = type({
 })
 export type OAuthProvidersResponse = typeof OAuthProvidersResponseSchema.infer
 
-// feat-097: a mailed OAuth link confirmed in the browser that started the sign-in.
+// A mailed OAuth link confirmed in the browser that started the sign-in.
 export const OAuthLinkConfirmResponseSchema = type.or(
     { status: "'success'" },
-    // feat-245 (Р4): the account has a second factor; the link is made by the second step.
+    // The account has a second factor; the link is made by the second step.
     {
         status: "'mfa_required'",
         methods: type.enumerated('totp', 'recovery_code', 'webauthn').array(),
@@ -39,7 +39,7 @@ export const OAuthLinkConfirmResponseSchema = type.or(
 )
 export type OAuthLinkConfirmResponse = typeof OAuthLinkConfirmResponseSchema.infer
 
-// feat-097: the link confirming the first address of an account, sent again.
+// The link confirming the first address of an account, sent again.
 export const EmailLinkResendResponseSchema = type.or(
     { status: "'success'", 'message?': 'string' },
     CanonicalErrorResponseSchema,

@@ -1,6 +1,6 @@
 import type { AccountSectionId } from './account-sections'
 
-// feat-350: the height of each account section when the page was last left, for as long as the
+// The height of each account section when the page was last left, for as long as the
 // app runs (not stored: a reload starts without it). Back to `/account` mounts the sections
 // again and they load their data again; a busy section keeps this height meanwhile
 // (AccountSection.vue), so the content above the restored position does not change height when

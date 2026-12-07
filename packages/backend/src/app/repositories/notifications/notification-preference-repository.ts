@@ -11,7 +11,7 @@ import type { UserId } from '#app/domain/ids.js'
 
 const t = notificationPreferences
 
-// feat-236 (Р4): the channels a user changed. A missing row means the default of the catalog;
+// The channels a user changed. A missing row means the default of the catalog;
 // what is locked is decided by the policy in shared/notifications, not here.
 export const notificationPreferenceRepository = {
     async findByUserId(userId: UserId): Promise<NotificationPreferenceRow[]> {

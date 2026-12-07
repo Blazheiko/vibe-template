@@ -5,7 +5,7 @@ import { accountLoaded, LANDINGS, serveAccount } from './account-fakes.js'
 import { anchorTop, topOf, userScrollTo } from './scroll-helpers.js'
 
 // feat-298 (stories 56–57): from 1024px the page is two columns (section navigation |
-// sections); on a phone one column, no navigation. feat-334: inside a section the title and
+// sections); on a phone one column, no navigation. Inside a section the title and
 // description sit above the card on every width.
 
 const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
@@ -18,8 +18,8 @@ const box = async (locator: Locator) => {
     expect(value).not.toBeNull()
     return value!
 }
-/** feat-350 (Р1): the window scrolls, so the page fits when the document does not overflow it. */
-/** feat-350 (Р5): polls until the top of `selector` is within 2px of `top`. */
+/** The window scrolls, so the page fits when the document does not overflow it. */
+/** Polls until the top of `selector` is within 2px of `top`. */
 const expectTopAt = async (page: Page, selector: string, top: number): Promise<void> => {
     await expect
         .poll(async () => Math.abs((await topOf(page, selector)) - top))
@@ -76,7 +76,7 @@ test.describe('/account layout', () => {
         expect(await fitsWidth(page)).toBe(true)
     })
 
-    // feat-335: the user-agent line does not wrap; a long one stretched the sessions list past
+    // The user-agent line does not wrap; a long one stretched the sessions list past
     // its card below ~820px. It is cut with an ellipsis instead.
     for (const width of [375, 800]) {
         test(`a long user agent stays inside the sessions card at ${String(width)}px`, async ({
@@ -139,7 +139,7 @@ test.describe('/account layout', () => {
     })
 
     // Review fix: the link of the fragment already in the address scrolls to it again (a push of
-    // the same address is a duplicated navigation, which scrolls nothing). feat-350 (Р5): it lands
+    // the same address is a duplicated navigation, which scrolls nothing). It lands
     // where the address itself lands, the section's top under the header, and stays there while
     // the sections above grow with their data: at once (the frame of the landing) or late.
     for (const { when, delayMs } of LANDINGS) {
@@ -159,7 +159,7 @@ test.describe('/account layout', () => {
             await accountLoaded(page)
             await expectTopAt(page, '#sessions', top)
 
-            // The user's scroll: it ends the hold of the landing (Р5).
+            // The user's scroll: it ends the hold of the landing.
             await userScrollTo(page, 0)
             await expect(section).not.toBeInViewport()
             await link.click()

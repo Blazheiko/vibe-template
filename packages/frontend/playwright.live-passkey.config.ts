@@ -4,7 +4,7 @@ import { DB_NAME_PASSKEY, REAUTH_WINDOW_SECONDS_SHORT } from './e2e-live/fixture
 import live, { liveReporter } from './playwright.live.config'
 
 /**
- * feat-248 (docs/plan/passkeys-mfa-plan.md, Р10, Д11): the live run with MFA_STAFF_FACTOR=passkey.
+ * The live run with MFA_STAFF_FACTOR=passkey.
  * The mode is a setting of the whole backend, and the other live specs sign the seeded admin in
  * with its authenticator app, so this spec gets a backend of its own: the same build and port,
  * started after the main run (`test:e2e:live`, scripts/live-e2e.mjs, runs the configs in turn),

@@ -44,7 +44,7 @@ const { default: OAuthController, withReason } = await import('./oauth-controlle
 const createContext = (
     query: { code?: string; state?: string },
     storedState = 'state-1',
-    // The provider the stored state was issued for (feat-200), and the request's headers.
+    // The provider the stored state was issued for, and the request's headers.
     storedProvider = 'google',
     requestHeaders: Record<string, string> = {},
 ) => {
@@ -118,7 +118,7 @@ describe('OAuthController.callback', () => {
         expect(context.headers.get('Location')).toBe('/?error=oauth_failed')
     })
 
-    // feat-088: before, a 5xx in the callback only left a warn without the cause.
+    // Before, a 5xx in the callback only left a warn without the cause.
     it('logs a 5xx failure with its cause and still redirects', async () => {
         const cause = new Error('session store down')
         handleCallback.mockResolvedValue(
@@ -187,7 +187,7 @@ describe('OAuthController.callback', () => {
         expect(response).toMatchObject({ code: 'unauthorized', reason: 'session_revoked' })
     })
 
-    // feat-123: a made-up state from another site's navigation does not use up the real one.
+    // A made-up state from another site's navigation does not use up the real one.
     it('a state that does not match is refused before anything is consumed', async () => {
         const context = createContext({ code: 'c', state: 'forged' })
 
@@ -216,7 +216,7 @@ describe('OAuthController.callback', () => {
         })
     })
 
-    // feat-095: a failed session write must not turn the browser navigation into a JSON 5xx page.
+    // A failed session write must not turn the browser navigation into a JSON 5xx page.
     it('a state that cannot be consumed (Redis down): no sign-in, still a redirect', async () => {
         const context = createContext({ code: 'c', state: 'state-1' })
         consumeMock(context).mockRejectedValue(new Error('Command timed out'))
@@ -243,7 +243,7 @@ describe('OAuthController.callback', () => {
         expect(context.logger.error).not.toHaveBeenCalled()
     })
 
-    // feat-097: the browser session is what a mailed link confirmation is bound to.
+    // The browser session is what a mailed link confirmation is bound to.
     it('passes the browser session id to the service', async () => {
         handleCallback.mockResolvedValue(Result.ok({ redirectUrl: '/?oauth=success' }))
         const context = createContext({ code: 'c', state: 'state-1' })
@@ -258,7 +258,7 @@ describe('OAuthController.callback', () => {
             null,
             context.auth,
             's1',
-            // feat-235: the request, for the audit event.
+            // The request, for the audit event.
             expect.objectContaining({ logger: context.logger }),
         )
     })
@@ -331,7 +331,7 @@ describe('OAuthController.confirmLink', () => {
             'tok',
             context.auth,
             's1',
-            // feat-235: the request, for the audit event.
+            // The request, for the audit event.
             expect.objectContaining({ logger: context.logger }),
         )
         expect(response).toEqual({ status: 'success' })
@@ -387,7 +387,7 @@ describe('OAuthController.resendEmailLink', () => {
         expect(response).toEqual({ status: 'success', message: 'Verification email sent' })
     })
 
-    // feat-129: the guard is the request's own session check, not a stand-in.
+    // The guard is the request's own session check, not a stand-in.
     it('hands over the request session check as the guard', async () => {
         resendFirstEmailLink.mockResolvedValue(Result.ok({ message: 'Verification email sent' }))
         const context = createJsonContext({ userId: '7', presentedToken: 'p', stored: false })

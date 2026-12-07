@@ -3,7 +3,7 @@ import { useStateStore } from '@/stores/state'
 
 /**
  * Dates in the time zone of the profile, or of the browser while the profile has none
- * (feat-232, Р8), in the language of the interface. The server, the API and the database keep
+ * , in the language of the interface. The server, the API and the database keep
  * UTC; only the display moves. The time zone of a push subscription (stores/push.ts) is the
  * device's own and does not use this.
  */

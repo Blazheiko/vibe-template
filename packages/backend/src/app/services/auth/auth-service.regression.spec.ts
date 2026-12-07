@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionAuthState } from 'shared/mfa'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 
-// feat-245 (Р3): the auth state of the request's session, with the marks it carries.
+// The auth state of the request's session, with the marks it carries.
 const sessionAuthWith = (verified: SessionAuthState['verified']): SessionAuthState => ({
     v: 1,
     amr: ['oauth'],
@@ -14,7 +14,7 @@ const sessionAuthWith = (verified: SessionAuthState['verified']): SessionAuthSta
     verified,
 })
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 const userRepositoryMock = {
@@ -51,8 +51,8 @@ const consumeAuthThrottleMock = vi.fn()
 const resetAuthThrottleMock = vi.fn()
 const sendVerificationEmailAfterRegistrationMock = vi.fn()
 
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
-// feat-245: these accounts have no second factor; the second step has its own tests.
+// The audit write of each write point is covered by its *.pg.test.ts.
+// These accounts have no second factor; the second step has its own tests.
 vi.mock('#app/services/auth/mfa/mfa-sign-in.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
@@ -65,12 +65,12 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
     },
 }))
 vi.mock('#app/repositories/index.js', () => ({
-    // feat-109: change-password and logout-all retire the pending reset links.
+    // change-password and logout-all retire the pending reset links.
     passwordResetRepository: { invalidatePendingByUserId: vi.fn().mockResolvedValue(0) },
     smsAuthChallengeRepository: { invalidatePendingForPhoneFlow: vi.fn().mockResolvedValue(0) },
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
     userRepository: userRepositoryMock,
-    // feat-245: these accounts have no second factor.
+    // These accounts have no second factor.
     totpFactorRepository: { findByUserId: () => Promise.resolve(undefined) },
     webauthnCredentialRepository: { countByUserId: () => Promise.resolve(0) },
     recoveryCodeRepository: { countUnused: () => Promise.resolve(0) },
@@ -365,7 +365,7 @@ describe('authService legacy regressions', () => {
         })
     })
 
-    // feat-245 (row 6 of Р3): the password in the form is gone; the session must have proved it.
+    // The password in the form is gone; the session must have proved it.
     it('requires a fresh password proof before changing an existing password', async () => {
         userRepositoryMock.findById.mockResolvedValue({
             id: 7n,
@@ -397,7 +397,7 @@ describe('authService legacy regressions', () => {
         expect(userRepositoryMock.changePasswordIfCurrent).not.toHaveBeenCalled()
     })
 
-    // feat-245: an account without a password proves the owner by a recent OAuth sign-in.
+    // An account without a password proves the owner by a recent OAuth sign-in.
     it('allows setting a first password after a recent OAuth sign-in', async () => {
         userRepositoryMock.findById.mockResolvedValue({
             id: 9n,
@@ -494,7 +494,7 @@ describe('auth throttle fail-closed (email registration)', () => {
     })
 })
 
-// feat-100: two registrations with one email both pass the lookup; the second insert hits the
+// Two registrations with one email both pass the lookup; the second insert hits the
 // unique index. The loser answers like a taken address instead of 500, without side effects.
 describe('email registration losing the race to the unique index', () => {
     const GENERIC = {
@@ -544,7 +544,7 @@ describe('email registration losing the race to the unique index', () => {
 
             expect(Result.isOk(result) && result.value).toEqual(GENERIC)
             expect(sendVerificationEmailAfterRegistrationMock).not.toHaveBeenCalled()
-            // feat-157: strict mode ends the caller's session in every branch, the lost race
+            // Strict mode ends the caller's session in every branch, the lost race
             // included; the non-strict mode leaves it.
             expect(sessionMock.destroySession).toHaveBeenCalledTimes(strict === 'true' ? 1 : 0)
             expect(authMock.login).not.toHaveBeenCalled()

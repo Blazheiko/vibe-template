@@ -48,13 +48,13 @@ export async function findPendingChallenge(
  * "blind" challenge that hides whether the number is known). Expiry and the earliest resend come
  * from the configuration.
  *
- * feat-134 (L2): one transaction under an advisory lock on the phone and flow, with the cooldown
+ * One transaction under an advisory lock on the phone and flow, with the cooldown
  * checked again inside it. Two starts that both passed `findPendingChallenge` used to both retire
  * and create, and could leave two live challenges (two SMS, a double budget of tries); now the
  * second waits for the first, sees its challenge and answers the resend cooldown.
  *
- * feat-214: the budget of the start is spent here (`spendBudget`), after the cooldown, as in
- * `openSessionChallenge` (feat-212). Spent by the caller before the lock, a start the cooldown
+ * The budget of the start is spent here (`spendBudget`), after the cooldown, as in
+ * `openSessionChallenge`. Spent by the caller before the lock, a start the cooldown
  * refused had paid: refused starts used up the budget of somebody else's number.
  */
 export async function openChallenge(options: {
@@ -63,7 +63,7 @@ export async function openChallenge(options: {
     codeHash?: OtpHash
     metadata: Metadata
     /**
-     * feat-214: what a start that will really open a challenge pays (the hourly SMS budget of
+     * What a start that will really open a challenge pays (the hourly SMS budget of
      * the number). Called under the lock after the cooldown check; an error here opens nothing
      * and is the answer.
      */
@@ -110,7 +110,7 @@ export async function openChallenge(options: {
 export const SESSION_CHALLENGES_FULL = 'full' as const
 
 /**
- * feat-204 (security review 2026-11-12, L-3): a challenge of this phone and flow that belongs
+ * A challenge of this phone and flow that belongs
  * to one browser session and lives next to the challenges of other sessions.
  *
  * `openChallenge` keeps one live challenge per phone and flow, so the first to start a phone
@@ -123,7 +123,7 @@ export const SESSION_CHALLENGES_FULL = 'full' as const
  * Like `openChallenge`: one transaction under the advisory lock of the phone and flow, with
  * the resend cooldown (of the newest challenge, whoever started it) checked inside.
  *
- * feat-212: the budget of the start is spent here too (`spendBudget`), after those checks. It
+ * The budget of the start is spent here too (`spendBudget`), after those checks. It
  * used to be spent by the caller before the lock, on the word of a check made outside it: of
  * a burst of parallel starts all passed that check and all paid, though the lock let one in.
  */
@@ -136,7 +136,7 @@ export async function openSessionChallenge(options: {
     sessionId: string | null
     maxLive: number
     /**
-     * feat-212: what a start that will really open a challenge pays (the hourly SMS budget of
+     * What a start that will really open a challenge pays (the hourly SMS budget of
      * the number). Called under the lock, after the cooldown and the capacity were checked, so
      * a start those refuse pays nothing; an error here opens nothing and is the answer.
      */
@@ -245,7 +245,7 @@ export async function issueSmsChallenge(options: {
     flow: SmsVerificationFlow
     metadata: Metadata
     noLongerValid: string
-    /** feat-214: the hourly SMS budget of the number, spent under the lock (`openChallenge`). */
+    /** The hourly SMS budget of the number, spent under the lock (`openChallenge`). */
     spendBudget: () => Promise<AppResult<void>>
 }): Promise<AppResult<SmsAuthChallengeRow>> {
     const opened = await openChallenge({
@@ -313,7 +313,7 @@ export async function confirmChallenge(
 }
 
 /**
- * The SMS challenge a client names by its id, or undefined (feat-263). Text that is not a challenge
+ * The SMS challenge a client names by its id, or undefined. Text that is not a challenge
  * id (sms_auth_challenges.id is a nanoid of up to 24 characters) names no challenge, as an unknown
  * id does.
  */

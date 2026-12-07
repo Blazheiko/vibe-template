@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import router from '@/router'
 import { isPublicAddress } from '../route-path'
 
-// feat-284: App.vue decides by the route an address resolves to whether an anonymous visitor
+// App.vue decides by the route an address resolves to whether an anonymous visitor
 // stays (meta.public) or goes to /login; this pins that table on the real routes.
 
 describe('isPublicAddress', () => {

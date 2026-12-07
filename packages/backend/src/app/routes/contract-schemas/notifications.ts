@@ -8,7 +8,7 @@ import * as ResponseSchemas from 'shared/responses'
 import { notificationContracts } from 'shared/contracts'
 import { contractSchemas } from '#app/routing/contract-registry.js'
 
-// feat-236 (Р4, Р6): the notification center.
+// The notification center.
 export const notificationSchemas = contractSchemas(notificationContracts, {
     list: {
         query: ListNotificationsQuerySchema,

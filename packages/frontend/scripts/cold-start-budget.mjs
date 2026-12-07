@@ -1,11 +1,11 @@
 // The pure part of check-cold-start-budget.mjs: which files of a production build the browser
-// loads before the first render of /login, and how much they weigh (feat-278, T2).
+// loads before the first render of /login, and how much they weigh.
 //
 // The cold start is the entry chunk of index.html with everything it imports statically (the
 // browser preloads those) and their CSS, plus the chunk of the interface locale: `en` is a
 // static import of plugins/i18n.ts, `uk` and `pl` are loaded by useLocale before the app mounts.
 // A dynamic import (a lazy route, a modal opened later) is not part of it. The classic scripts
-// of index.html (`/theme-boot.js`, feat-304) are assets, not chunks, yet every page loads them
+// of index.html (`/theme-boot.js`) are assets, not chunks, yet every page loads them
 // first: they are counted too.
 
 /**
@@ -110,12 +110,12 @@ export function coldStartFiles(chunkList, locales, scripts = []) {
  * @type {{ pattern: RegExp; why: string }[]}
  */
 export const FORBIDDEN_IN_COLD_START = [
-    // feat-280: a dynamic import behind utils/sentry-service.ts.
+    // A dynamic import behind utils/sentry-service.ts.
     {
         pattern: /[\\/]node_modules[\\/](\.pnpm[\\/])?@sentry(-internal)?[+\\/]/,
         why: 'the Sentry SDK',
     },
-    // feat-292: replaced by our own Safari install dialog; the package and Lit must not return.
+    // Replaced by our own Safari install dialog; the package and Lit must not return.
     {
         pattern: /[\\/]node_modules[\\/](\.pnpm[\\/])?@khmyznikov[+\\/]pwa-install/,
         why: '@khmyznikov/pwa-install',
@@ -124,7 +124,7 @@ export const FORBIDDEN_IN_COLD_START = [
         pattern: /[\\/]node_modules[\\/](\.pnpm[\\/])?(lit(-html|-element)?[@\\/]|@lit[+\\/])/,
         why: 'Lit',
     },
-    // feat-295: the sign-in page has no header; App.vue loads it asynchronously (feat-306).
+    // The sign-in page has no header; App.vue loads it asynchronously.
     {
         pattern: /[\\/]src[\\/]components[\\/]AppHeader\.vue(\?|$)/,
         why: 'the header (AppHeader.vue)',

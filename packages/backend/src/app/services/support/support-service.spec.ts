@@ -81,7 +81,7 @@ vi.mock('#app/services/support/support-query-translation-service.js', () => ({
 vi.mock('#app/services/communication/broadcast-service.js', () => ({
     broadcastService: broadcastServiceMock,
 }))
-// feat-124: the stream goes to the asking connection while it is registered.
+// The stream goes to the asking connection while it is registered.
 const registryMock = vi.hoisted(() => ({
     getConnection: vi.fn<() => object | undefined>(() => ({})),
 }))
@@ -424,7 +424,7 @@ describe('supportService', () => {
             expect(order.filter((e) => e.startsWith('begin:'))).toEqual(['begin:chat'])
         })
 
-        // feat-160: the message being answered is left out of the history by its id. Left out
+        // The message being answered is left out of the history by its id. Left out
         // by its text, every earlier message with the same words went with it.
         it('keeps an earlier message with the same text in the history the model is shown', async () => {
             happyPath()
@@ -743,7 +743,7 @@ describe('supportService', () => {
             )
             // A short lease the live answer keeps renewing, and a ceiling on the whole answer
             // (three provider calls and the database) after which the lease is abandoned.
-            // feat-135: told lost the longest database write before the key can expire.
+            // Told lost the longest database write before the key can expire.
             const { DATABASE_WRITE_BOUND_MS } = await import('#app/services/shared/redis-lease.js')
             const lease = acquireSupportLockMock.mock.calls[0]?.[1] as {
                 ttlMs: number

@@ -30,9 +30,9 @@ export const checkSessionToken = async (
 }
 
 /**
- * feat-272: the hook the session layer calls (registered in app/start). The vendor layer holds the
- * session record as text (Р13), so the ids are read here once: text that is not a row id names
- * no user (feat-263), a mismatch and no lookup. Inside the app, checkSessionToken takes the
+ * The hook the session layer calls (registered in app/start). The vendor layer holds the
+ * session record as text, so the ids are read here once: text that is not a row id names
+ * no user, a mismatch and no lookup. Inside the app, checkSessionToken takes the
  * brands, so the user id and the token cannot be swapped.
  */
 export const checkSessionTokenText = (

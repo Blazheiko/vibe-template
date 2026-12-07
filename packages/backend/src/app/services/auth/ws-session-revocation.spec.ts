@@ -9,7 +9,7 @@ const findSessionTokensByIds = vi.hoisted(() => vi.fn())
 const logger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }))
 
 const revokeConnecting = vi.hoisted(() => vi.fn())
-// feat-210: the stored sessions; by default every session asked about is still there.
+// The stored sessions; by default every session asked about is still there.
 const sessionsExist = vi.hoisted(() =>
     vi.fn((sessions: readonly unknown[]) => Promise.resolve(sessions.map(() => true))),
 )
@@ -101,7 +101,7 @@ describe('closeUserConnections', () => {
         expect(otherSession.send).not.toHaveBeenCalled()
     })
 
-    // feat-221: a password change spares the session that asked for it.
+    // A password change spares the session that asked for it.
     it('closes every connection but those of the excepted session', () => {
         const asked = connection('1', 'a', 's1', 't')
         const sameSessionOtherTab = connection('1', 'b', 's1', 't')
@@ -122,7 +122,7 @@ describe('closeUserConnections', () => {
         expect(revokeConnecting).toHaveBeenCalledWith('1', undefined, 's1', undefined)
     })
 
-    // Р8: a recovery sign-in closes the sockets of the token it rotated, not those of a session
+    // A recovery sign-in closes the sockets of the token it rotated, not those of a session
     // signed in with the new token meanwhile.
     it('closes only the connections whose session carries the given user token', () => {
         const rotated = connection('1', 'a', 's1', 'old')
@@ -181,7 +181,7 @@ describe('closeUserConnections', () => {
     })
 })
 
-// feat-210: a logout of one session deletes the stored session and rotates nothing.
+// A logout of one session deletes the stored session and rotates nothing.
 describe('recheckSessions: stored sessions (feat-210)', () => {
     const tokens = (): void => {
         findSessionTokensByIds.mockResolvedValue(

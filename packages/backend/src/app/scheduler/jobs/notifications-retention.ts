@@ -8,7 +8,7 @@ import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 
 import { defineJob, type Job } from '../job.js'
 
-// feat-236 (Р10): deletes notifications older than NOTIFICATIONS_RETENTION_DAYS, read or not
+// Deletes notifications older than NOTIFICATIONS_RETENTION_DAYS, read or not
 // (documentation/backend/notifications.md).
 
 const DAY_MS = 24 * 60 * 60 * 1000

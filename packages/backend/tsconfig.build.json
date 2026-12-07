@@ -4,7 +4,7 @@
         "composite": false,
         "declaration": false,
         "declarationMap": false,
-        // feat-331: out of dist/, which is copied into the image as is. tsc --build still checks
+        // Out of dist/, which is copied into the image as is. tsc --build still checks
         // every output file, so a deleted dist/ (or one file of it) is rebuilt even when this
         // file remains; `pnpm clean` removes both.
         "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.build.tsbuildinfo"

@@ -31,7 +31,7 @@ describe('pushNotificationLogTransformer', () => {
         })
     })
 
-    // feat-104: the transport error text could carry what an internal host answered.
+    // The transport error text could carry what an internal host answered.
     it('never sends the error text or the raw response', () => {
         const serialized = pushNotificationLogTransformer.serialize({
             ...row,

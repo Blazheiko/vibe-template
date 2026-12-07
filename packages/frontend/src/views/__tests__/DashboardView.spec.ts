@@ -14,9 +14,9 @@ import { useUserStore, type User } from '@/stores/user'
 import { adminPagesFor } from '@/views/admin/admin-pages'
 import DashboardView from '../DashboardView.vue'
 
-// feat-296 (Р13): the first version of the dashboard — only what the client already knows.
+// The first version of the dashboard — only what the client already knows.
 
-// feat-347: with a signed-in user the notifications store reads the count 300 ms later
+// With a signed-in user the notifications store reads the count 300 ms later
 // (refreshSoon). Through the real API that fetch fails in jsdom ("Network error" on
 // console.error), and a slow run caught it in a later test; the count here is set by hand, so the
 // read never answers.
@@ -38,7 +38,7 @@ const mountDashboard = (
     return mount(DashboardView, {
         global: {
             plugins: [createI18n({ legacy: false, locale, messages: { en, uk, pl } })],
-            // feat-303: the security card reads the API; DashboardSecurityCard.spec.ts tests it.
+            // The security card reads the API; DashboardSecurityCard.spec.ts tests it.
             stubs: { RouterLink, DashboardSecurityCard: SecurityCard },
         },
     })

@@ -5,8 +5,8 @@ import type { NotificationItem } from 'shared'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { oauthProviderLabel } from '@/utils/oauth-provider-label'
 
-// feat-236 (Р3): one notification. The text comes from the kind and its params in the language
-// of the interface; a click opens it through /notifications/:id/open (Р7).
+// One notification. The text comes from the kind and its params in the language
+// of the interface; a click opens it through /notifications/:id/open.
 const props = defineProps<{ item: NotificationItem; compact?: boolean }>()
 const emit = defineEmits<{ open: [] }>()
 
@@ -14,7 +14,7 @@ const { t } = useI18n()
 const { formatRelative, formatDateTime } = useDateFormat()
 
 const key = computed(() => `notifications.kinds.${props.item.kind.replace(/\./g, '_')}`)
-// feat-330: the params are narrowed by the kind (the item is a union over the kinds, feat-321);
+// The params are narrowed by the kind (the item is a union over the kinds);
 // a kind without a device or a provider fills the placeholders with ''.
 const values = computed((): { device: string; provider: string } => {
     const item = props.item

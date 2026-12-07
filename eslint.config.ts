@@ -17,7 +17,7 @@ const localRules = {
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
 // contract (`defineRoute` of app/routes/contract-schemas). The schema-only helper is for the
-// tests of the HTTP machinery (feat-170).
+// tests of the HTTP machinery.
 const ROUTE_CONTRACT_IMPORT_PATHS = [
     {
         name: '#app/routing/define-raw-route.js',
@@ -31,9 +31,9 @@ const ROUTE_CONTRACT_IMPORT_PATHS = [
     },
 ]
 
-// feat-275: Node built-ins only with the node: prefix ('node:crypto', not 'crypto'). The legacy
+// Node built-ins only with the node: prefix ('node:crypto', not 'crypto'). The legacy
 // _http_* / _stream_* / _tls_* names are importable without the prefix too, so they stay in the
-// list (feat-276).
+// list.
 const NODE_BUILTIN_IMPORT_PATHS = builtinModules
     .filter((name) => !name.startsWith('node:'))
     .map((name) => ({
@@ -41,11 +41,11 @@ const NODE_BUILTIN_IMPORT_PATHS = builtinModules
         message: `Import Node built-ins with the node: prefix: 'node:${name}'.`,
     }))
 
-// feat-322: test-support is left out of the build (tsconfig.build.json), so production backend
+// test-support is left out of the build (tsconfig.build.json), so production backend
 // code cannot import it.
 const TEST_SUPPORT_IMPORT_PATTERN = {
     regex: '(^|/)test-support(/|$)',
-    message: 'test-support is for tests only and is not part of the build (feat-322).',
+    message: 'test-support is for tests only and is not part of the build.',
 }
 
 // packages/frontend, packages/api-playground and packages/landing have their own eslint.config.ts: ESLint 10
@@ -68,7 +68,7 @@ export default tseslint.config(
             '**/coverage/**',
             '**/coverage-pg/**',
             '**/coverage-redis/**',
-            // Playwright output: the html reports carry bundled trace-viewer scripts (feat-339)
+            // Playwright output: the html reports carry bundled trace-viewer scripts
             '**/playwright-report/**',
             '**/test-results/**',
             '**/generated/**',
@@ -126,9 +126,9 @@ export default tseslint.config(
         },
     },
     {
-        // ADR 0007 (feat-263): a branded type (UserId, PasskeyId, EntityId…) comes from its
+        // ADR 0007: a branded type (UserId, PasskeyId, EntityId…) comes from its
         // constructor module or a schema, never from a cast or a type predicate in the code that
-        // uses it; `as unknown as` stays only with a reason (feat-327). The constructor modules
+        // uses it; `as unknown as` stays only with a reason. The constructor modules
         // and the tests, the places that may cast, are listed in the rule (CONSTRUCTOR_MODULES,
         // TEST_FILES); the tests are also left out here, so the rule does not run there.
         files: ['packages/backend/src/**/*.ts', 'packages/shared/src/**/*.ts'],
@@ -141,7 +141,7 @@ export default tseslint.config(
         rules: { 'local/no-brand-cast': 'error' },
     },
     {
-        // ADR 0004 (feat-326): a better-result Result that is computed and dropped is an
+        // ADR 0004: a better-result Result that is computed and dropped is an
         // unhandled expected error. `shared` has no Results. Tests are out of scope: there a
         // service call made only for its side effect (the "arrange" step) is deliberate, and a
         // swallowed error fails the assertions that follow.
@@ -155,7 +155,7 @@ export default tseslint.config(
         rules: { 'local/no-floating-result': 'error' },
     },
     {
-        // feat-325: external JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
+        // External JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
         // never cast: `JSON.parse(raw) as T` is banned outside tests. Its own rule, not an entry of
         // no-restricted-syntax, so a block that sets that rule cannot drop it (see the rule).
         files: ['**/*.{ts,mts,cts,tsx}'],
@@ -180,7 +180,7 @@ export default tseslint.config(
         },
     },
     {
-        // feat-322: the backend's tool configs are typed by their own tsconfig (part of the
+        // The backend's tool configs are typed by their own tsconfig (part of the
         // backend `typecheck`), which the project service does not find from the package root.
         files: [
             'packages/backend/drizzle.config.ts',
@@ -218,7 +218,7 @@ export default tseslint.config(
         },
     },
     {
-        // feat-341: make check runs neither the PG nor the Redis suite, so lint is the only local
+        // Make check runs neither the PG nor the Redis suite, so lint is the only local
         // guard against a forgotten .only there; the unit suite also fails on it (--allowOnly=false).
         files: ['packages/backend/**/*.spec.ts', 'packages/backend/**/*.test.ts'],
         plugins: { vitest: pluginVitest },
@@ -236,7 +236,7 @@ export default tseslint.config(
         },
     },
     {
-        // feat-345: an expect inside if/catch/&& silently does not run when the branch is not taken.
+        // An expect inside if/catch/&& silently does not run when the branch is not taken.
         // Error for every backend test except the files that had reports when the rule was enabled
         // (2026-12-04). This list only shrinks: fix a file and remove it, never add one.
         files: ['packages/backend/**/*.spec.ts', 'packages/backend/**/*.test.ts'],
@@ -293,9 +293,9 @@ export default tseslint.config(
     },
     // no-restricted-imports: a later block that sets the rule for the same file replaces its
     // options, it does not add to them. So every block below repeats the lists that apply to its
-    // files (feat-275), and a new restriction goes into each block that covers the file.
+    // files, and a new restriction goes into each block that covers the file.
     {
-        // ADR 0005/0006 and node: built-ins (feat-275) for the backend, tests left out.
+        // ADR 0005/0006 and node: built-ins for the backend, tests left out.
         files: ['packages/backend/src/**/*.ts'],
         ignores: [
             '**/*.spec.ts',
@@ -327,7 +327,7 @@ export default tseslint.config(
         },
     },
     {
-        // feat-275: inside vendor, imports go through #vendor/* (no ../) and the logger through
+        // Inside vendor, imports go through #vendor/* (no ../) and the logger through
         // #vendor/utils/logger.js (#logger stays the alias of the rest of the backend). Repeats
         // the lists of the backend block above, see the note on no-restricted-imports.
         files: ['packages/backend/src/vendor/**/*.ts'],
@@ -357,9 +357,9 @@ export default tseslint.config(
         },
     },
     {
-        // feat-270 (plan Р7, T39): ioredis takes an expiry as a bare number, so EX seconds and
+        // ioredis takes an expiry as a bare number, so EX seconds and
         // PX milliseconds mix up silently. App code sets an expiry through the typed helpers of
-        // vendor/utils/redis/redis-ttl.ts. feat-272: the session layer in vendor/ too.
+        // vendor/utils/redis/redis-ttl.ts. The session layer in vendor/ too.
         files: ['packages/backend/src/**/*.ts'],
         ignores: [
             '**/*.spec.ts',
@@ -373,19 +373,19 @@ export default tseslint.config(
                     selector:
                         'CallExpression[callee.property.name=/^(setex|psetex|expire|pexpire|expireat|pexpireat|getex)$/]',
                     message:
-                        'Set a Redis expiry through vendor/utils/redis/redis-ttl.ts: its helpers take Seconds or Milliseconds (plan Р7).',
+                        'Set a Redis expiry through vendor/utils/redis/redis-ttl.ts: its helpers take Seconds or Milliseconds.',
                 },
                 {
                     selector:
                         "CallExpression[callee.property.name='set'] > Literal[value=/^(EX|PX|EXAT|PXAT)$/i]",
                     message:
-                        'Set a Redis expiry through vendor/utils/redis/redis-ttl.ts: its helpers take Seconds or Milliseconds (plan Р7).',
+                        'Set a Redis expiry through vendor/utils/redis/redis-ttl.ts: its helpers take Seconds or Milliseconds.',
                 },
             ],
         },
     },
     {
-        // feat-328: backend app invariants. Configuration is read in packages/backend/src/config
+        // Backend app invariants. Configuration is read in packages/backend/src/config
         // only, and the current instant comes from nowUnixMs() (shared/brand), so it is a UnixMs
         // and fake timers still apply. No other block sets no-restricted-properties for these
         // files; a later one that does replaces these options (see the no-restricted-imports note).
@@ -398,13 +398,13 @@ export default tseslint.config(
                     object: 'process',
                     property: 'env',
                     message:
-                        'Read configuration in packages/backend/src/config (#config/*) and import it here (feat-328).',
+                        'Read configuration in packages/backend/src/config (#config/*) and import it here.',
                 },
                 {
                     object: 'Date',
                     property: 'now',
                     message:
-                        "Use nowUnixMs() from 'shared/brand': the current instant as a UnixMs (feat-328).",
+                        "Use nowUnixMs() from 'shared/brand': the current instant as a UnixMs.",
                 },
             ],
         },

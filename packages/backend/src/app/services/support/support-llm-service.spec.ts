@@ -63,7 +63,7 @@ describe('supportLlmService.chatStream system prompt (feat-105)', () => {
     })
 })
 
-// Review 2026-11-12 (feat-185): the run reserves the answer only when its adapter will make the
+// Review 2026-11-12: the run reserves the answer only when its adapter will make the
 // call, the adapter of the model the stage's prompt names.
 describe('supportLlmService.isConfigured', () => {
     it.each(['SUPPORT_SYSTEM', 'SUPPORT_FIRST_CHAT'] as const)(

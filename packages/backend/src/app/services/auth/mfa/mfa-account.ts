@@ -9,7 +9,7 @@ import {
 import type { DbExecutor, TotpFactorRow } from '#app/repositories/index.js'
 import { type UserId } from '#app/domain/ids.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р1, Р12): what the MFA flows need to know about an
+// What the MFA flows need to know about an
 // account, read from the database (inside the caller's transaction when it holds the row lock).
 
 export interface MfaUserFields {
@@ -24,11 +24,11 @@ export interface MfaAccount {
     userId: UserId
     hasPassword: boolean
     totp: TotpFactorRow | undefined
-    /** The number of passkeys (feat-246). */
+    /** The number of passkeys. */
     passkeys: number
     recoveryCodesRemaining: number
     /**
-     * A verified channel through which the owner can set a password again (Р12): a verified email,
+     * A verified channel through which the owner can set a password again: a verified email,
      * or a phone while phone auth (and so the phone reset) is on.
      */
     hasRecoveryContact: boolean
@@ -62,7 +62,7 @@ export async function loadMfaAccount(
     }
 }
 
-/** The second factors of a user, without the rest of the account (the sign-in gate, Р4). */
+/** The second factors of a user, without the rest of the account (the sign-in gate). */
 export async function loadMfaFactors(
     userId: UserId,
     executor?: DbExecutor,

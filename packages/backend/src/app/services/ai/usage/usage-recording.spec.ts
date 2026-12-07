@@ -46,7 +46,7 @@ afterEach(() => {
     usageConfig.storePrompts = true
 })
 
-// feat-065: the usage log is an audit of tokens and cost. A prompt holds what the user wrote
+// The usage log is an audit of tokens and cost. A prompt holds what the user wrote
 // (and, for the support chat, their chat history), kept for ever and shown to every admin:
 // by default only a hash and a length are kept.
 describe('llmUsageService.recordText: what is kept of the prompt', () => {
@@ -216,7 +216,7 @@ describe('adapters report usage, known or not', () => {
         )
     })
 
-    // feat-118: without reported usage the row gets an estimate of every text, marked as such.
+    // Without reported usage the row gets an estimate of every text, marked as such.
     it('embeddings without usage report an estimate, marked as estimated', async () => {
         embeddingsCreate.mockResolvedValue({
             data: [
@@ -254,7 +254,7 @@ describe('adapters report usage, known or not', () => {
         expect(onComplete.mock.calls[0]?.[0]).toMatchObject({ promptTokens: 4, totalTokens: 4 })
     })
 
-    // feat-118: the audited adapter writes one row however the call ends.
+    // The audited adapter writes one row however the call ends.
     it('mistral cut off on its last chunk is one aborted row with the reported tokens', async () => {
         mistralStream.mockResolvedValue(
             (async function* () {

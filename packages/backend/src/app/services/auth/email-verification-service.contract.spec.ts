@@ -13,7 +13,7 @@ import type { emailVerificationService } from './email-verification-service.js'
 import { testRequest } from '../../../test-support/audit-actor.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 // feat-069 (G1): emailVerificationService, state -> answer, before it is split (H2-H5). Every
@@ -48,7 +48,7 @@ const loggerMock = { warn: vi.fn(), error: vi.fn(), info: vi.fn() }
 const TX = vi.hoisted(() => ({ transaction: true }))
 const withTransactionMock = vi.fn(<T>(work: (tx: unknown) => Promise<T>): Promise<T> => work(TX))
 
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
+// The audit write of each write point is covered by its *.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -134,7 +134,7 @@ const record = (over: Record<string, unknown> = {}) => ({
 const linkRecord = (over: Record<string, unknown> = {}) =>
     record({ targetEmail: 'New@Example.com', ...over })
 
-/** feat-097: the link is opened from the current session of the account it belongs to. */
+/** The link is opened from the current session of the account it belongs to. */
 const OWN_SESSION = { userId: uid(7), presentedSessionToken: SESSION }
 const verify =
     (token = 'tok') =>
@@ -144,7 +144,7 @@ const verify =
 /** A verification token (not a link token) that is found, and a user to confirm. */
 function arrangeVerify(over: Record<string, unknown> = {}): void {
     verificationRepositoryMock.findByTokenHash.mockResolvedValue(record())
-    // feat-097: the owner check reads the account before the transaction.
+    // The owner check reads the account before the transaction.
     userRepositoryMock.findById.mockResolvedValue(user(over))
     userRepositoryMock.lockById.mockResolvedValue(user(over))
     verificationRepositoryMock.markUsed.mockResolvedValue(record())
@@ -252,7 +252,7 @@ const ROWS: readonly Row[] = [
             expect(created.tokenHash).not.toContain(raw)
             expect(created.expiresAt.getTime() - Date.now()).toBeGreaterThan(23 * 3_600_000)
             expect(created.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(24 * 3_600_000)
-            // feat-096: lock, retire and store in one transaction, in that order.
+            // Lock, retire and store in one transaction, in that order.
             expect(withTransactionMock).toHaveBeenCalledTimes(1)
             expect(userRepositoryMock.lockById).toHaveBeenCalledWith(7n, TX)
             expect(verificationRepositoryMock.invalidatePendingByUserId).toHaveBeenCalledWith(
@@ -666,7 +666,7 @@ const ROWS: readonly Row[] = [
         },
     },
     {
-        // feat-129: a logout in another tab deleted the session record after the request was let in.
+        // A logout in another tab deleted the session record after the request was let in.
         name: 'queueVerificationEmail · session record gone: 401, no mail',
         arrange: () => {
             userRepositoryMock.findById.mockResolvedValue(user())

@@ -30,15 +30,15 @@ const emit = defineEmits(['close', 'show-login', 'show-register', 'auth-success'
 type ForgotStep = 'email' | 'phone' | 'sent'
 type RegisterMode = 'loading' | 'form'
 
-// feat-351 (Р1): phone registration sends a code, so it is offered only with an SMS provider.
+// Phone registration sends a code, so it is offered only with an SMS provider.
 // A modal opened before the answer (a direct /register) waits for it a short while, then shows
 // the form; once shown, the form is not switched by a later answer (what is typed stays), the
-// next opening uses it. feat-352 (Р2): one form, the way follows what is typed.
+// next opening uses it. One form, the way follows what is typed.
 const REGISTER_MODE_WINDOW_MS = 1500
 const authMethods = useAuthMethods()
 // Whether the shown registration form offers a number: read when the form appears.
 const registerPhoneSms = ref(false)
-// feat-352: a registration that found the number taken opens the sign-in with it.
+// A registration that found the number taken opens the sign-in with it.
 let loginPrefill: { identifier: string; notice: string } | null = null
 
 const loginView = ref<'login' | 'forgot'>('login')
@@ -125,7 +125,7 @@ function switchToLogin(): void {
     emit('show-login')
 }
 
-// feat-352 (Р2): the number is registered already (409): the sign-in, with the number in it.
+// The number is registered already (409): the sign-in, with the number in it.
 function switchToLoginWithPhone(phone: string): void {
     loginPrefill = { identifier: phone, notice: t('auth.phoneAccountExists') }
     switchToLogin()

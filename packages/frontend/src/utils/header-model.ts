@@ -1,10 +1,10 @@
 /**
- * feat-295 (Р4): the one header of the application and its variants.
+ * The one header of the application and its variants.
  * - `admin`: `/admin/*` — the "Admin Panel" title and the way out of the admin area;
  * - `app`: whoever is signed in, on every other page, public ones included;
  * - `public`: an anonymous visitor — the logo and Back (or Home), nothing else.
  * A recovery session gets `app` without the navigation, the bell and the connection status; its
- * logo leads to the account page, the only one it may open, and it has no Back (feat-306).
+ * logo leads to the account page, the only one it may open, and it has no Back.
  */
 import { signedInHome } from '@/utils/navigation-target'
 
@@ -20,7 +20,7 @@ export interface HeaderModel {
     readonly bell: boolean
     readonly connection: boolean
     readonly menu: boolean
-    /** feat-296 (Р13): the menu's Dashboard item, not for a recovery session. */
+    /** The menu's Dashboard item, not for a recovery session. */
     readonly dashboardItem: boolean
 }
 
@@ -29,7 +29,7 @@ export interface HeaderInput {
     readonly hideHeader: boolean
     /** The route is in the admin area. */
     readonly admin: boolean
-    /** feat-296 (Р6): the route is `/dashboard`, where the logo replaces Back. */
+    /** The route is `/dashboard`, where the logo replaces Back. */
     readonly dashboard: boolean
     readonly signedIn: boolean
     readonly recovery: boolean
@@ -71,7 +71,7 @@ export function headerModel({
 export type SocketStatus = 'OPEN' | 'CONNECTING' | 'CLOSED'
 
 /**
- * Р10: the connection status shows only a problem. The first CONNECTING is not one; after the
+ * The connection status shows only a problem. The first CONNECTING is not one; after the
  * socket has opened once, CONNECTING means reconnecting and CLOSED offline.
  */
 export function connectionIndicator(

@@ -61,7 +61,7 @@ describe('every route of the application has a contract', () => {
         expect(contractProblems(httpRoutes)).toEqual([])
     })
 
-    // feat-186: a duplicate is not lost in a Set. Two contracts with one `<method> <path>` would
+    // A duplicate is not lost in a Set. Two contracts with one `<method> <path>` would
     // share one registry entry and one route; two routes with one key would shadow each other.
     it('every contract of shared/contracts has its own method and path, and an entry', async () => {
         const exported: unknown[] = Object.values(await import('shared/contracts'))

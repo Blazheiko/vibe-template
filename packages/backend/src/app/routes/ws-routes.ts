@@ -21,7 +21,7 @@ export default [
         rateLimit: { windowMs: 60_000, maxRequests: 120 },
     },
     {
-        // feat-240 (Р8): leaving the admin channel opens nothing, so any socket may do it, also
+        // Leaving the admin channel opens nothing, so any socket may do it, also
         // one whose role was lowered or whose channel is paused; it is idempotent.
         group: [
             defineWsRoute({

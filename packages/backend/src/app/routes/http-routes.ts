@@ -56,13 +56,13 @@ export default [
         description: 'Readiness: 200 when PostgreSQL and Redis answer, 503 otherwise',
     }),
     {
-        // feat-351 (Р1): read by the sign-in page before any session exists. Without session_web
+        // Read by the sign-in page before any session exists. Without session_web
         // and csrf_guard no cookie is created; the answer does not depend on the caller.
         group: [
             defineRoute({
                 contract: authContracts.methods,
                 handler: AuthController.methods.bind(AuthController),
-                description: 'Phone capabilities of this backend (feat-351)',
+                description: 'Phone capabilities of this backend',
             }),
         ],
         description: 'Public auth capabilities',
@@ -99,19 +99,17 @@ export default [
             defineRoute({
                 contract: authContracts.mfaVerify,
                 handler: AuthController.mfaVerify.bind(AuthController),
-                description:
-                    'Second sign-in step (feat-245): TOTP or recovery code against the ticket cookie',
+                description: 'Second sign-in step: TOTP or recovery code against the ticket cookie',
             }),
             defineRoute({
                 contract: authContracts.mfaState,
                 handler: AuthController.mfaState.bind(AuthController),
-                description:
-                    'Whether this browser holds a second sign-in step (feat-245), after a reload',
+                description: 'Whether this browser holds a second sign-in step, after a reload',
             }),
             defineRoute({
                 contract: authContracts.mfaWebauthnOptions,
                 handler: AuthController.mfaWebauthnOptions.bind(AuthController),
-                description: 'Options of a passkey as the second sign-in step (feat-246)',
+                description: 'Options of a passkey as the second sign-in step',
             }),
             defineRoute({
                 contract: authContracts.logout,
@@ -123,26 +121,25 @@ export default [
             defineRoute({
                 contract: authContracts.reauthOptions,
                 handler: AuthController.reauthOptions.bind(AuthController),
-                description: 'Step-up proofs this account can give (feat-245)',
+                description: 'Step-up proofs this account can give',
                 middlewares: ['auth_guard'],
             }),
             defineRoute({
                 contract: authContracts.reauth,
                 handler: AuthController.reauth.bind(AuthController),
-                description:
-                    'Step-up of this session by a password, a TOTP code or a passkey (feat-245, feat-246)',
+                description: 'Step-up of this session by a password, a TOTP code or a passkey',
                 middlewares: ['auth_guard'],
             }),
             defineRoute({
                 contract: authContracts.reauthWebauthnOptions,
                 handler: AuthController.reauthWebauthnOptions.bind(AuthController),
-                description: 'Options of a passkey step-up of this session (feat-246)',
+                description: 'Options of a passkey step-up of this session',
                 middlewares: ['auth_guard'],
             }),
             defineRoute({
                 contract: authContracts.recoveryFinish,
                 handler: AuthController.recoveryFinish.bind(AuthController),
-                description: 'End a recovery session (feat-245); sign in again afterwards',
+                description: 'End a recovery session; sign in again afterwards',
                 middlewares: ['auth_guard'],
                 allowInRecovery: true,
             }),
@@ -235,17 +232,17 @@ export default [
             defineRoute({
                 contract: authContracts.passkeyOptions,
                 handler: AuthController.passkeyOptions.bind(AuthController),
-                description: 'Options of a passwordless sign-in with a passkey (feat-246)',
+                description: 'Options of a passwordless sign-in with a passkey',
             }),
             defineRoute({
                 contract: authContracts.passkeyVerify,
                 handler: AuthController.passkeyVerify.bind(AuthController),
-                description: 'Sign in with a passkey alone (feat-246): a full, level-2 sign-in',
+                description: 'Sign in with a passkey alone: a full, level-2 sign-in',
             }),
         ],
-        // feat-246: the sign-in page asks for passkey options for its autofill; they must not
+        // The sign-in page asks for passkey options for its autofill; they must not
         // spend the budget of the password sign-in. verify keeps the login IP budget.
-        description: 'Passkey sign-in routes (feat-246)',
+        description: 'Passkey sign-in routes',
         middlewares: ['session_web', 'csrf_guard'],
         prefix: 'auth/passkey',
         rateLimit: { windowMs: 60_000, maxRequests: 30 },
@@ -293,7 +290,7 @@ export default [
                 description: 'Initialize app state',
                 middlewares: ['auth_guard'],
                 allowInRecovery: true,
-                // feat-308: answers with a working session even to a dead session cookie.
+                // Answers with a working session even to a dead session cookie.
                 sessionBootstrap: true,
             }),
             defineRoute({
@@ -321,7 +318,7 @@ export default [
                 handler: PushSubscriptionController.testPush.bind(PushSubscriptionController),
                 description: 'Send a test push notification to the current user',
                 middlewares: ['auth_guard'],
-                // feat-104: every call fans out to all the user's devices.
+                // Every call fans out to all the user's devices.
                 rateLimit: { windowMs: 60_000, maxRequests: 5 },
             }),
             defineRoute({
@@ -391,7 +388,7 @@ export default [
                 contract: avatarContracts.upload,
                 handler: AvatarController.uploadAvatar.bind(AvatarController),
                 maxBodySize: multipartBodyLimit(AVATAR_MAX_FILE_BYTES),
-                // feat-202: no upload is buffered for a request without a signed-in cookie.
+                // No upload is buffered for a request without a signed-in cookie.
                 signedInBeforeBody: true,
                 description: 'Upload user avatar',
             }),
@@ -416,7 +413,7 @@ export default [
             defineRoute({
                 contract: accountContracts.getAccess,
                 handler: AccountController.getAccess.bind(AccountController),
-                description: 'Role of the current user (feat-240), read again by a tab',
+                description: 'Role of the current user, read again by a tab',
             }),
             defineRoute({
                 contract: accountContracts.updateProfile,
@@ -442,7 +439,7 @@ export default [
                 description: 'End every session of the current user but this one, which is renewed',
             }),
         ],
-        description: 'Account profile and session routes (feat-232, feat-233)',
+        description: 'Account profile and session routes',
         middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
         prefix: 'account',
     },
@@ -452,7 +449,7 @@ export default [
                 contract: mfaContracts.status,
                 handler: MfaController.status.bind(MfaController),
                 allowInRecovery: true,
-                description: 'Second factors and recovery codes of the current user (feat-245)',
+                description: 'Second factors and recovery codes of the current user',
             }),
             defineRoute({
                 contract: mfaContracts.totpSetup,
@@ -481,7 +478,7 @@ export default [
                 description: 'Issue new recovery codes; the previous ones stop working',
             }),
         ],
-        description: 'Second factors of the account (feat-245)',
+        description: 'Second factors of the account',
         middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
         prefix: 'account/mfa',
         rateLimit: { windowMs: 60_000, maxRequests: 20 },
@@ -492,7 +489,7 @@ export default [
                 contract: passkeyContracts.list,
                 handler: PasskeyController.list.bind(PasskeyController),
                 allowInRecovery: true,
-                description: 'Passkeys of the current user (feat-246)',
+                description: 'Passkeys of the current user',
             }),
             defineRoute({
                 contract: passkeyContracts.registerOptions,
@@ -520,7 +517,7 @@ export default [
                     'Remove a passkey (needs a fresh second factor; keeps the last way in)',
             }),
         ],
-        description: 'Passkeys of the account (feat-246)',
+        description: 'Passkeys of the account',
         middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
         prefix: 'account/passkeys',
         rateLimit: { windowMs: 60_000, maxRequests: 20 },
@@ -558,7 +555,7 @@ export default [
                 description: 'Mark one notification read; answers its link (idempotent)',
             }),
         ],
-        description: 'Notification center (feat-236)',
+        description: 'Notification center',
         middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
         prefix: 'notifications',
     },
@@ -605,7 +602,7 @@ export default [
                 description: 'Get knowledge base initialization status',
             }),
         ],
-        description: 'Admin Knowledge Base: read (feat-240)',
+        description: 'Admin Knowledge Base: read',
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:kb.read'],
         prefix: 'admin',
     },
@@ -634,7 +631,7 @@ export default [
                     AdminKnowledgeBaseController,
                 ),
                 maxBodySize: multipartBodyLimit(KB_SCREENSHOT_MAX_FILE_BYTES),
-                // feat-202: this group had no rate limit, and the body is read before the
+                // This group had no rate limit, and the body is read before the
                 // session and permission checks.
                 signedInBeforeBody: true,
                 rateLimit: { windowMs: 60_000, maxRequests: 10 },
@@ -653,7 +650,7 @@ export default [
                 description: 'Reindex a knowledge base article',
             }),
         ],
-        description: 'Admin Knowledge Base: edit articles (feat-240)',
+        description: 'Admin Knowledge Base: edit articles',
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:kb.write'],
         prefix: 'admin',
     },
@@ -670,7 +667,7 @@ export default [
                 description: 'Initialize knowledge base from docs/support-knowledge-base',
             }),
         ],
-        description: 'Admin Knowledge Base: bulk provider calls (feat-240)',
+        description: 'Admin Knowledge Base: bulk provider calls',
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:kb.manage'],
         prefix: 'admin',
     },
@@ -732,7 +729,7 @@ export default [
                 description: 'List users with filters (admin)',
             }),
         ],
-        description: 'Admin users and online users (feat-240)',
+        description: 'Admin users and online users',
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:users.read'],
         prefix: 'admin',
     },
@@ -741,10 +738,10 @@ export default [
             defineRoute({
                 contract: adminContracts.setUserRole,
                 handler: AdminUserController.setRole.bind(AdminUserController),
-                description: 'Change the role of a user (feat-241)',
+                description: 'Change the role of a user',
             }),
         ],
-        description: 'Admin role assignment (feat-241)',
+        description: 'Admin role assignment',
         rateLimit: { windowMs: 60_000, maxRequests: 30 },
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:users.roles.assign'],
         prefix: 'admin',
@@ -755,10 +752,10 @@ export default [
                 contract: adminContracts.resetUserMfa,
                 handler: AdminUserController.resetMfa.bind(AdminUserController),
                 description:
-                    'Reset the second factors of another account (feat-247): needs a fresh proof; keeps the last way in',
+                    'Reset the second factors of another account: needs a fresh proof; keeps the last way in',
             }),
         ],
-        description: 'Admin MFA reset (feat-247)',
+        description: 'Admin MFA reset',
         rateLimit: { windowMs: 60_000, maxRequests: 10 },
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:users.mfa.reset'],
         prefix: 'admin',
@@ -776,7 +773,7 @@ export default [
                 description: 'Get online user detail (admin)',
             }),
         ],
-        description: 'Admin online user detail and history: phone, IP, user agent (feat-240)',
+        description: 'Admin online user detail and history: phone, IP, user agent',
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:users.sensitive.read'],
         prefix: 'admin',
     },
@@ -789,8 +786,7 @@ export default [
                 description: 'List the audit log, newest first, by filters',
             }),
         ],
-        description:
-            'Admin audit log (feat-235); without audit.read only sign-in and sessions (feat-240)',
+        description: 'Admin audit log; without audit.read only sign-in and sessions',
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:audit.read.account'],
         prefix: 'admin',
     },

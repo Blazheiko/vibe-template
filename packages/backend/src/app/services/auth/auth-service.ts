@@ -104,14 +104,14 @@ const genericEmailRegistrationAnswer = (): AppResult<GenericAcceptedPayload> =>
     Result.ok({ status: 'success', message: GENERIC_EMAIL_REGISTRATION_MESSAGE })
 
 /**
- * The registration lost a race: the email or phone was taken after the lookup (feat-100).
+ * The registration lost a race: the email or phone was taken after the lookup.
  * Compared by reference; each caller turns it into its own answer and never returns it as is.
  */
 const REGISTRATION_TAKEN = conflict('Registration identifier already taken')
 
 const isRegistrationTaken = (error: unknown): boolean => error === REGISTRATION_TAKEN
 
-// feat-351 (Р1): registration and linking send a code, so they need an SMS provider.
+// Registration and linking send a code, so they need an SMS provider.
 function assertPhoneSmsEnabled(): AppResult<never> | undefined {
     if (authConfig.phoneSms) {
         return undefined
@@ -139,7 +139,7 @@ export function resolveLoginKey(identifier: string): LoginKey | null {
     return Result.isError(phone) ? null : { kind: 'phone', value: phone.value }
 }
 
-/** The hourly SMS budget of a number, for the start that opens its challenge (feat-214). */
+/** The hourly SMS budget of a number, for the start that opens its challenge. */
 function spendSmsBudget(phone: string): Promise<AppResult<void>> {
     return enforceThrottle(
         throttlePolicies.smsSendPhone,
@@ -165,10 +165,10 @@ async function resetThrottleQuietly(
 /**
  * The user, once the request's session is still current and the password is right.
  * `presentedSessionToken` is `Auth.getPresentedUserToken()`: a session revoked after the
- * request was let in (a claim, a password change elsewhere) is refused here (feat-096).
+ * request was let in (a claim, a password change elsewhere) is refused here.
  */
 /**
- * feat-123 (L5): a logout in another tab deletes this session's record without rotating
+ * A logout in another tab deletes this session's record without rotating
  * users.session_token. An operation that does not write to the session asks right before its
  * irreversible step (a mail, an SMS, a link) whether the record is still there, and stops with 401.
  */
@@ -182,10 +182,10 @@ async function requireSessionStored(sessionStored: SessionStillStored): Promise<
 }
 
 /**
- * feat-245 (rows 6–7 of Р3): the user of a sensitive action of their own account, once the session
+ * The user of a sensitive action of their own account, once the session
  * still is the current one and the proof matrix lets it through (a fresh password without MFA, a
  * fresh second factor with it, a recent OAuth sign-in of an account without a password), with the
- * proof that let it through (Р14).
+ * proof that let it through.
  */
 async function requireStepUp(
     userId: UserId,
@@ -242,7 +242,7 @@ async function persistRegisteredUser(
             password: createUserInput.passwordHash,
         })
     } catch (err: unknown) {
-        // feat-100: a concurrent registration took the email or phone between the lookup and
+        // A concurrent registration took the email or phone between the lookup and
         // this insert. Any unique violation is read as that: a registration fills only one of
         // email/phone, and the other unique column, session_token, is a random nanoid. A new
         // unique column filled at registration would have to check the index name here.
@@ -317,7 +317,7 @@ async function resendVerificationAfterUnverifiedLogin(userId: UserId): Promise<v
             String(userId),
         )
         if (!throttle.allowed) return
-        // feat-203 (L-2): the interval alone allowed 12 mails an hour, 288 a day, to an address
+        // The interval alone allowed 12 mails an hour, 288 a day, to an address
         // somebody else may have registered. This path spends the same hourly budget as the
         // resend button, and the daily one.
         for (const policy of [
@@ -364,7 +364,7 @@ async function registerEmailFlow(
     // one: otherwise the duration of the answer says whether the address is registered.
     const passwordHash = await hashPassword(password)
 
-    // feat-157: in strict mode the answer is the same whatever the address is, and so is what
+    // In strict mode the answer is the same whatever the address is, and so is what
     // happens to the caller's stored session: it ends in every branch. It used to end only
     // when the address was free, which told the caller whether the email was registered. (The
     // non-strict mode signs a free address in, so it has nothing to hide here.)
@@ -425,9 +425,9 @@ async function registerEmailFlow(
 }
 
 /**
- * feat-254: the push record of the browser that signed out, removed once its session is gone, so
+ * The push record of the browser that signed out, removed once its session is gone, so
  * the account's notifications stop arriving there. After the deletion, not before it: a logout the
- * row lock defers (`logout_retry`, Р13) keeps the session, and a record removed ahead of it would
+ * row lock defers (`logout_retry`) keeps the session, and a record removed ahead of it would
  * leave a signed-in browser without push and the client to put the record back, which raced with
  * the next sign-out. Not inside the lock either: the lock guards the session record only, and
  * push work there would hold the user's row lock longer and tie the logout to the push table.
@@ -494,7 +494,7 @@ export const authService = {
 
         const issuedChallengeResult = await issueSmsChallenge({
             phone,
-            // feat-214: the hourly SMS budget of the number, spent under the lock by the start
+            // The hourly SMS budget of the number, spent under the lock by the start
             // that opens a challenge. Spent before it, a start the cooldown refused paid too.
             spendBudget: () => spendSmsBudget(phone),
             flow: REGISTER_PHONE_FLOW,
@@ -660,9 +660,9 @@ export const authService = {
             ipAddress: string
             sessionId: string | null
             presentedSessionToken: SessionToken | undefined
-            /** feat-123: checked right before the irreversible step. */
+            /** Checked right before the irreversible step. */
             sessionStored: SessionStillStored
-            /** feat-245 (row 7 of Р3): how the session was authenticated. */
+            /** How the session was authenticated. */
             sessionAuth: SessionAuthState | undefined
         },
     ): Promise<
@@ -713,7 +713,7 @@ export const authService = {
             return Result.err(ipThrottle.error)
         }
 
-        // feat-117 (D4): the answer below says whether the number is taken. Per account as well
+        // The answer below says whether the number is taken. Per account as well
         // as per IP and per number, so one account cannot sweep numbers from many addresses.
         const userThrottle = await enforceThrottle(
             throttlePolicies.linkPhoneUser,
@@ -746,7 +746,7 @@ export const authService = {
         }
         const issuedChallengeResult = await issueSmsChallenge({
             phone,
-            // feat-214: the hourly SMS budget of the number, spent under the lock by the start
+            // The hourly SMS budget of the number, spent under the lock by the start
             // that opens a challenge. Spent before it, a start the cooldown refused paid too.
             spendBudget: () => spendSmsBudget(phone),
             flow: LINK_PHONE_FLOW,
@@ -772,10 +772,10 @@ export const authService = {
             ipAddress: string
             sessionId: string | null
             presentedSessionToken: SessionToken | undefined
-            /** feat-123: checked right before the irreversible step. */
+            /** Checked right before the irreversible step. */
             sessionStored: SessionStillStored
         },
-        /** feat-235: who links it: the signed-in user of the request. */
+        /** Who links it: the signed-in user of the request. */
         actor: UserAuditActor,
     ): Promise<
         AppResult<{
@@ -856,7 +856,7 @@ export const authService = {
             return Result.err(stillStored.error)
         }
 
-        // feat-235 (Р3): the code is confirmed in the transaction that links the number and
+        // The code is confirmed in the transaction that links the number and
         // records the event, so a failure of either leaves the code unconfirmed and usable again.
         // withTransactionResult, not withTransaction: a refusal after the confirmation must roll
         // it back too. The row is locked first and checked again under the lock: two requests of
@@ -869,7 +869,7 @@ export const authService = {
                 if (locked === undefined) {
                     return Result.err(notFound('User', 'User not found'))
                 }
-                // feat-096: a revocation that committed after the check above wins.
+                // A revocation that committed after the check above wins.
                 if (locked.sessionToken !== presentedSessionToken) {
                     return Result.err(sessionRevoked())
                 }
@@ -905,7 +905,7 @@ export const authService = {
                 return Result.ok({ user: updated, events })
             })
         } catch (err: unknown) {
-            // feat-100: another account linked or registered the number after the check above;
+            // Another account linked or registered the number after the check above;
             // the unique index answers. The transaction rolled back with it, so the challenge is
             // not confirmed; the same code meets the check above again.
             if (isUniqueViolation(err)) {
@@ -930,7 +930,7 @@ export const authService = {
         payload: LinkEmailStartInput,
         presentedSessionToken: SessionToken | undefined,
         sessionStored: SessionStillStored,
-        /** feat-245 (row 7 of Р3): how the session was authenticated. */
+        /** How the session was authenticated. */
         sessionAuth: SessionAuthState | undefined,
     ): Promise<AppResult<{ status: 'success'; message: string }>> {
         const reauthResult = await requireStepUp(
@@ -1053,7 +1053,7 @@ export const authService = {
         // The correct password resets the per-account budget; the IP budget stays.
         await resetThrottleQuietly(throttlePolicies.loginIdentifier, loginKey.value, 'Login')
 
-        // feat-245 (Р4): an account with a second factor gets a ticket, not a session.
+        // An account with a second factor gets a ticket, not a session.
         const second = await startSecondStepIfRequired(auth, user, { method: 'password' })
         if (Result.isError(second)) return Result.err(second.error)
         if (second.value !== null) {
@@ -1073,7 +1073,7 @@ export const authService = {
     },
 
     /**
-     * `pushEndpoint` (feat-254): this browser's push subscription; its record of the user goes
+     * `pushEndpoint`: this browser's push subscription; its record of the user goes
      * with the session (releasePushRecord).
      */
     async logout(
@@ -1081,7 +1081,7 @@ export const authService = {
         session: Session,
         options: { pushEndpoint?: string | undefined } = {},
     ): Promise<AppResult<{ status: 'success'; csrfToken: string }>> {
-        // feat-195: the WebSocket connections opened from this session close with it; the
+        // The WebSocket connections opened from this session close with it; the
         // other sessions of the user keep theirs.
         const userId = auth.getUserId()
         const sessionId = session.sessionInfo?.id
@@ -1094,7 +1094,7 @@ export const authService = {
         try {
             result = await auth.logout()
         } catch (err) {
-            // Р13: the record was not deleted under the row lock; the session (and its sockets)
+            // The record was not deleted under the row lock; the session (and its sockets)
             // stays signed in and the browser sends the logout again.
             if (err instanceof SessionDeletionDeferredError) return Result.err(logoutRetry())
             throw err
@@ -1141,10 +1141,10 @@ export const authService = {
             return Result.err(internalMessage('No signed-in session to renew'))
         }
 
-        // feat-233 (Р3): the renewed session keeps how and where the user signed in. Its record is
+        // The renewed session keeps how and where the user signed in. Its record is
         // gone by now, but the request still holds what it read.
         const device = session.sessionInfo?.data.device
-        // feat-245 (Р2): and how it was authenticated, so a renewal never lowers the level.
+        // And how it was authenticated, so a renewal never lowers the level.
         const previousAuth = session.sessionInfo?.data.auth
         await auth.login(
             userId,
@@ -1167,21 +1167,21 @@ export const authService = {
     async logoutAll(
         auth: Auth,
         session: Session,
-        /** feat-235: who ends the sessions: the signed-in user of the request. */
+        /** Who ends the sessions: the signed-in user of the request. */
         actor: UserAuditActor,
     ): Promise<AppResult<{ status: 'success'; deletedCount: number; csrfToken: string }>> {
         const userId = auth.getUserId()
-        // feat-272 (Р13, T15): read once by its brand constructor (getUserId already refuses a
+        // Read once by its brand constructor (getUserId already refuses a
         // non-row id; this keeps a throwing asUserId off the session boundary).
         const owner = parseUserId(userId)
         // ADR 0002: rotating the sessionToken is the revocation. It comes first and its
         // failure fails the request; auth.logoutAll() below only deletes the records,
         // and every one of them is already rejected if that step fails.
-        // feat-096: only while the session that asked is still current; a request let in
+        // Only while the session that asked is still current; a request let in
         // before a revocation must not rotate the owner's new token away.
         if (owner !== null) {
             const presented = presentedSessionTokenOf(auth.getPresentedUserToken())
-            // feat-109: the pending password-reset links are retired with the rotation, in one
+            // The pending password-reset links are retired with the rotation, in one
             // transaction: "log out everywhere" also ends a reset somebody else asked for.
             const rotated =
                 presented === undefined
@@ -1194,10 +1194,10 @@ export const authService = {
                               tx,
                           )
                           if (done === undefined) return undefined
-                          // feat-121 (M4): the SMS challenges of the phone too, as an email
+                          // The SMS challenges of the phone too, as an email
                           // reset does: a phone reset started before cannot finish after.
                           await retirePendingResets(done, tx)
-                          // feat-235: the event commits with the rotation; a failed insert
+                          // The event commits with the rotation; a failed insert
                           // leaves the previous token valid.
                           const stamp = await auditService.stamp(tx)
                           const events = await auditService.record(
@@ -1223,7 +1223,7 @@ export const authService = {
             }
             auditService.logCommitted(actor.logger, rotated.events)
         }
-        // feat-195: every session is revoked, so every WebSocket connection of the user closes.
+        // Every session is revoked, so every WebSocket connection of the user closes.
         if (owner !== null) wsSessionRevocation.closeUserConnections(owner)
         // The sessions are revoked by now; what follows is memory cleanup and must not turn
         // the answer into an error. auth.logoutAll() issues the anonymous session either way.
@@ -1261,24 +1261,24 @@ export const authService = {
         payload: ChangePasswordInput,
         presentedSessionToken: SessionToken | undefined,
         /**
-         * feat-134 (L1): checked right before the password is written. A logout in another tab
+         * Checked right before the password is written. A logout in another tab
          * deletes this session's record without rotating users.session_token; the change would
          * go through and the controller's renewSession sign the browser in again.
          */
         sessionStored: SessionStillStored,
         /**
-         * feat-221: the session that asks. Its connections are not closed here: the controller
+         * The session that asks. Its connections are not closed here: the controller
          * renews it first, and its client then replaces the socket itself.
          */
         requestingSessionId: string | undefined,
-        /** feat-235: who changes it: the signed-in user of the request. */
+        /** Who changes it: the signed-in user of the request. */
         actor: UserAuditActor,
-        /** feat-245 (row 6 of Р3): how the session was authenticated. */
+        /** How the session was authenticated. */
         sessionAuth: SessionAuthState | undefined,
     ): Promise<AppResult<{ status: 'success'; sessionToken: SessionToken }>> {
-        // feat-096: the row read here may already be the one a claim left (password NULL,
+        // The row read here may already be the one a claim left (password NULL,
         // token rotated). The session must still be the current one, here and in the update.
-        // feat-245: the change is allowed by the proof matrix, not by a password in the form.
+        // The change is allowed by the proof matrix, not by a password in the form.
         const stepUp = await requireStepUp(
             userId,
             presentedSessionToken,
@@ -1303,10 +1303,10 @@ export const authService = {
         // UPDATE. Every other session of the user stops working with it, whether or not
         // the Redis cleanup below finishes; of two concurrent changes made against the
         // same current password only one finds it still in place; and a change let in
-        // before a revocation finds the presented sessionToken gone (feat-096).
+        // before a revocation finds the presented sessionToken gone.
         const previousSessionToken = user.sessionToken
         const rotatedSessionToken = newSessionToken()
-        // feat-109: the pending password-reset links go in the same transaction: a link asked
+        // The pending password-reset links go in the same transaction: a link asked
         // for before the change cannot reset the password after it, and a failure retiring
         // them rolls the change back.
         const updated = await withTransaction(async (tx) => {
@@ -1318,10 +1318,10 @@ export const authService = {
                 tx,
             )
             if (changed === undefined) return undefined
-            // feat-121 (M4): and the pending SMS challenges of the phone, as an email reset does:
+            // And the pending SMS challenges of the phone, as an email reset does:
             // a phone reset started before the change cannot set the password after it.
             await retirePendingResets(changed, tx)
-            // feat-235: the event commits with the change; a failed insert keeps the old
+            // The event commits with the change; a failed insert keeps the old
             // password and token.
             const stamp = await auditService.stamp(tx)
             const proven = withProof(actor, proof)
@@ -1360,7 +1360,7 @@ export const authService = {
             'Change password',
         )
 
-        // feat-195: the connections of every other session close at once. feat-221: not those of
+        // The connections of every other session close at once. Not those of
         // the session that asked. A 4001 here reached the client before the HTTP answer; it
         // asked for a new WS token with the old cookie, got 401 and signed out, although its
         // session was renewed. The controller closes them when the renewal fails; after a

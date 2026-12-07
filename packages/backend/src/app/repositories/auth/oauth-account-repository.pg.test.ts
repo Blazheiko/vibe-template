@@ -9,7 +9,7 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-064: the provider's access and refresh tokens are not stored. The migrations are
+// The provider's access and refresh tokens are not stored. The migrations are
 // applied by the global setup, so what the database really looks like is what is checked.
 describe.skipIf(!hasPg)('oauth_accounts on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')

@@ -14,13 +14,13 @@ export const isUniqueViolation = (err: unknown): boolean =>
 const SQLSTATE = /^[0-9A-Z]{5}$/
 
 /**
- * feat-130: true when PostgreSQL itself answered the statement with an error (the driver error,
+ * True when PostgreSQL itself answered the statement with an error (the driver error,
  * as is or wrapped by Drizzle, carries a SQLSTATE `code`): the transaction is rolled back. False
  * when no answer came (a client timeout, a dropped connection): the COMMIT may have gone through
  * and may not even be visible to another connection yet.
  */
 export const isServerRejection = (err: unknown): boolean => {
-    // feat-135 (sixth review L5): a five-capital code alone is not enough, Node errno codes look
+    // A five-capital code alone is not enough, Node errno codes look
     // the same (EPIPE, EPERM). An ErrorResponse from PostgreSQL always carries a severity too.
     const rejected = (value: unknown): boolean => {
         const code = codeOf(value)

@@ -13,7 +13,7 @@ import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.j
 import { testProofHolder, testRequest } from '../../../test-support/audit-actor.js'
 import type { OneTimeTokenRowId, UserId } from '#app/domain/ids.js'
 
-// feat-060: the reset, email-verification and email-link tokens are single-use. They
+// The reset, email-verification and email-link tokens are single-use. They
 // used to be read, checked, applied and only then marked used, with `UPDATE ... WHERE
 // id = ?` (no `used_at IS NULL`): two concurrent requests with one token both applied
 // it. Now the token is claimed and the effect applied in ONE transaction. Real
@@ -95,7 +95,7 @@ describe.skipIf(!hasPg)('one-time tokens on PostgreSQL', async () => {
 
     const newResetToken = async (userId: UserId, expiresAt = future()) => {
         const raw = `reset-${crypto.randomUUID()}`
-        // feat-097: a reset link is for the address it was mailed to.
+        // A reset link is for the address it was mailed to.
         const [owner] = await db
             .select({ email: users.email })
             .from(users)
@@ -267,7 +267,7 @@ describe.skipIf(!hasPg)('one-time tokens on PostgreSQL', async () => {
     })
 
     describe('email verification token', () => {
-        // feat-097: a registration link needs the account's password from a signed-out browser.
+        // A registration link needs the account's password from a signed-out browser.
         const verify = (token: string) =>
             emailVerificationService.verifyEmail(
                 token,
@@ -310,7 +310,7 @@ describe.skipIf(!hasPg)('one-time tokens on PostgreSQL', async () => {
     })
 
     describe('email link token', () => {
-        // feat-097: an email link works only from a current session of the account that asked.
+        // An email link works only from a current session of the account that asked.
         const link = (token: string, user: { id: UserId; sessionToken: SessionToken }) =>
             emailVerificationService.verifyEmail(
                 token,
@@ -336,7 +336,7 @@ describe.skipIf(!hasPg)('one-time tokens on PostgreSQL', async () => {
             expect(await usedAt(emailLinkVerifications, token.id)).not.toBeNull()
         })
 
-        // feat-090: the race the conflict check above cannot see. Another account holds the
+        // The race the conflict check above cannot see. Another account holds the
         // address by the time of the update; the real unique index answers, wrapped by
         // Drizzle, and isUniqueViolation must still read it as a 409, not a 500.
         it('answers 409 when the unique index rejects the address, and keeps the link', async () => {
@@ -371,7 +371,7 @@ describe.skipIf(!hasPg)('one-time tokens on PostgreSQL', async () => {
         })
     })
 
-    // feat-096: the transaction contract itself, against real row locks.
+    // The transaction contract itself, against real row locks.
     describe('runTokenTransaction and issueTokenLocked', () => {
         /** Holds the user's row lock in another transaction until `release` is called. */
         const holdUserLock = async (userId: UserId) => {

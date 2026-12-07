@@ -34,7 +34,7 @@ interface AvatarUserPayload {
     avatar: string | null
 }
 
-// The declared multipart type must match the file's bytes (code-issues item 46).
+// The declared multipart type must match the file's bytes.
 function verifiedImageType(file: UploadedFile): DetectedImageType | undefined {
     const detected = detectImageType(file.data)
     return detected !== undefined && ALLOWED_TYPES.has(detected) && detected === file.type
@@ -60,7 +60,7 @@ function serializeUser(user: {
 async function deleteAvatarObject(key: string): Promise<void> {
     // users.avatar of an account created through OAuth holds the provider's picture URL, not a
     // key of this storage: there is no object to delete, and asking for one would be a
-    // DeleteObject for a key like `<prefix>/https://…` (feat-161).
+    // DeleteObject for a key like `<prefix>/https://…`.
     if (/^https?:\/\//i.test(key)) return
     try {
         await deleteFromS3(key)
@@ -72,7 +72,7 @@ async function deleteAvatarObject(key: string): Promise<void> {
 export const avatarService = {
     /**
      * `presentedSessionToken`: `Auth.getPresentedUserToken()`. The row changes only while it
-     * is still the user's current sessionToken (feat-096).
+     * is still the user's current sessionToken.
      */
     async uploadAvatar(
         userId: UserId,
@@ -103,10 +103,10 @@ export const avatarService = {
         // Extension from the verified type; the client's file name is not used.
         const s3Key = `avatars/${String(userId)}/${randomUUID()}.${IMAGE_EXTENSIONS[imageType]}`
 
-        // Public like KB screenshots: the frontend loads avatars from CDN_URL (decision R1).
+        // Public like KB screenshots: the frontend loads avatars from CDN_URL.
         await uploadToS3(s3Key, Buffer.from(file.data), imageType, { publicRead: true })
 
-        // feat-116: the row first, the old object after, and the old key is the one the row held
+        // The row first, the old object after, and the old key is the one the row held
         // when it was swapped (not `user.avatar` read above): of two concurrent changes each
         // deletes what the other set, so no object is left behind. A refused or failed swap
         // (session revoked meanwhile) leaves the current avatar and takes back the new upload.
@@ -118,7 +118,7 @@ export const avatarService = {
                 s3Key,
             )
         } catch (err: unknown) {
-            // feat-130: the new object goes only when PostgreSQL answered with an error, i.e. the
+            // The new object goes only when PostgreSQL answered with an error, i.e. the
             // transaction rolled back. Without an answer (a timeout, a dropped connection) the
             // COMMIT may have gone through and may not be visible to a re-read yet: the object
             // stays (an orphan beats a broken avatar).

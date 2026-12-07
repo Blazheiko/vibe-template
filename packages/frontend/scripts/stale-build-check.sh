@@ -1,12 +1,12 @@
 #!/bin/bash
-# feat-278 (T6): a real deploy under an open tab. Builds the production app twice, A and B,
+# A real deploy under an open tab. Builds the production app twice, A and B,
 # where B changes the About page (a marker the test looks for), then runs
 # e2e-stale-build/: the backend serves A, a tab opens with an active service worker, the
 # backend restarts on B (it indexes its static files at start, so swapping files under a
 # running process is not a deploy), and the tab opens the lazy About page.
 #
 # Not part of the required CI: .github/workflows/e2e-extra.yml runs it on frontend PRs, nightly
-# and on dispatch (feat-307). Requires PostgreSQL and Redis from packages/backend/.env (or the
+# and on dispatch. Requires PostgreSQL and Redis from packages/backend/.env (or the
 # environment), like the other prod-local runs.
 #
 # Usage: packages/frontend/scripts/stale-build-check.sh   (from anywhere)
@@ -18,7 +18,7 @@ WORK=$(mktemp -d)
 VIEW="$ROOT/packages/frontend/src/views/ManifestoSocial.vue"
 PUBLIC="$ROOT/packages/backend/public"
 export PORT="${PORT:-3300}"
-# A and B are two releases: each build takes its own mark (feat-307), never one from the shell.
+# A and B are two releases: each build takes its own mark, never one from the shell.
 unset BUILD_TIMESTAMP
 
 restore() {

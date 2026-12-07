@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-350 (T9, Р4, Р5): a page for the e2e scroll scenarios only (e2e/mock/query-scroll.spec.ts).
+// A page for the e2e scroll scenarios only (e2e/mock/query-scroll.spec.ts).
 // Its route exists only in a build with VITE_E2E_SCROLL_FIXTURE=true (the mock e2e build), so the
 // normal build has neither the route nor this chunk. A long list with anchors: `#filters`, `#1abc`
 // (an id that is not a valid selector) below the first screen, `#results` in the middle. The

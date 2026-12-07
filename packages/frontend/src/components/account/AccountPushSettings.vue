@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-286: Web Push on this device: subscribe, unsubscribe, send a test.
+// Web Push on this device: subscribe, unsubscribe, send a test.
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AccountSection from './AccountSection.vue'
@@ -72,7 +72,7 @@ async function sendTestPush(): Promise<void> {
     }
 }
 
-// The account page renders this section only outside a recovery session (feat-245, Р8).
+// The account page renders this section only outside a recovery session.
 onMounted(() => {
     void pushStore.ensurePushSubscriptionsLoaded()
 })

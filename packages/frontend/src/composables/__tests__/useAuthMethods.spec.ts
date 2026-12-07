@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, watch } from 'vue'
 
-// feat-351 (Р1): the phone capabilities of the backend, loaded once per page, closed until known.
+// The phone capabilities of the backend, loaded once per page, closed until known.
 const getAuthMethods = vi.hoisted(() => vi.fn())
 vi.mock('@/utils/api', () => ({ authApi: { getAuthMethods } }))
 

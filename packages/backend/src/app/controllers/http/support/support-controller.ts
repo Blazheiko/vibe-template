@@ -25,7 +25,7 @@ export default {
         }
 
         const { before: rawBefore, limit } = context.httpData.query
-        // feat-270: the cursor is read by its brand here, like every id of a request; the schema
+        // The cursor is read by its brand here, like every id of a request; the schema
         // has already refused a value that is not a row id (422), so this is the last guard.
         const before = rawBefore === undefined ? undefined : parseSupportMessageId(rawBefore)
         if (before === null) return mapControllerError(context, badRequest('Invalid before'))

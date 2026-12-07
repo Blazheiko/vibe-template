@@ -10,7 +10,7 @@ import type { AuditEvent } from 'shared/responses'
 import en from '@/locales/en'
 import { asEntityId, asIsoDateTime, testUser } from '../../../__tests__/brands'
 
-// feat-235 (Р10): the audit log page with the API replaced: the filters live in the URL, a row
+// The audit log page with the API replaced: the filters live in the URL, a row
 // opens its changes, "Load more" appends the next page, a proof holder is shown without a user.
 
 const api = vi.hoisted(() => ({ list: vi.fn() }))
@@ -177,7 +177,7 @@ describe('AdminAuditLogView', () => {
 
     // feat-235 review: every repeated `action` of the URL is kept, in the form, the request and
     // the request of the next page.
-    // feat-330: a group, target type or action outside the catalog (a hand-edited URL) is not
+    // A group, target type or action outside the catalog (a hand-edited URL) is not
     // sent; the known filters still are.
     it('drops values of the URL that are not in the catalog', async () => {
         await mountAt(
@@ -242,7 +242,7 @@ describe('AdminAuditLogView', () => {
         expect(wrapper.find('[data-testid="audit-load-more"]').exists()).toBe(false)
     })
 
-    // feat-240 (Р5, Р10): without audit.read the filters offer the account events only.
+    // Without audit.read the filters offer the account events only.
     it('offers a support_operator only the sign-in and session groups, actions and user targets', async () => {
         useUserStore().setUser(testUser({ id: asEntityId('1'), role: 'support_operator' }))
         const { wrapper } = await mountAt('/admin/audit-log')

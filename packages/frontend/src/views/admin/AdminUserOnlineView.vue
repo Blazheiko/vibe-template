@@ -11,7 +11,7 @@ import type { AdminOnlineUserListItem } from 'shared/responses'
 
 const eventBus = useEventBus()
 const userStore = useUserStore()
-// feat-240: the detail (phone, IP of the connections) needs users.sensitive.read.
+// The detail (phone, IP of the connections) needs users.sensitive.read.
 const canOpenDetail = computed(() => userStore.can('users.sensitive.read'))
 
 function openDetail(id: string) {

@@ -17,10 +17,10 @@ import {
     type SchedulerState,
 } from './scheduler-state.js'
 
-// feat-222 (scheduler plan Р3–Р8, Р10): one loop per process. Every tick (with ±20 % jitter) it
+// One loop per process. Every tick (with ±20 % jitter) it
 // walks the registry in order and runs at most one job at a time. A job runs under its lease
 // (withJobLease) when its latest slot has not succeeded yet and its backoff is over; missed slots
-// collapse into one run. The state (Р3) is read and written under the same lease.
+// collapse into one run. The state is read and written under the same lease.
 
 export const DEFAULT_STOP_DRAIN_MS = 5_000
 
@@ -61,11 +61,11 @@ export interface RunOnceResult {
 
 export interface Scheduler {
     start(): void
-    /** Р10: no new runs, abort the one in flight, wait for it up to the drain, abandon the lease otherwise. */
+    /** No new runs, abort the one in flight, wait for it up to the drain, abandon the lease otherwise. */
     stop(): Promise<void>
     /** One pass over the registry; the loop calls it every tick. */
     tick(): Promise<void>
-    /** A manual run (`job:run`): the same lease, no Р3 state read or written. */
+    /** A manual run (`job:run`): the same lease, no scheduler state read or written. */
     runOnce(
         name: string,
         options?: { dryRun?: boolean; signal?: AbortSignal },
@@ -192,7 +192,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
     ): Promise<{ outcome: Outcome; result?: JobResult; err?: unknown; durationMs: number }> => {
         const startedAt = performance.now()
         let result: JobResult | undefined
-        // feat-230: whether run() threw is its own flag; `err` can be undefined (`Promise.reject()`).
+        // Whether run() threw is its own flag; `err` can be undefined (`Promise.reject()`).
         let failed = false
         let err: unknown
         try {
@@ -210,7 +210,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
             err = error
         }
         const durationMs = Math.round(performance.now() - startedAt)
-        // Р7: a run whose signal was aborted is never a success, even when run() returned.
+        // A run whose signal was aborted is never a success, even when run() returned.
         if (scope.signal.aborted) {
             return { outcome: abortedOutcome(scope.signal.reason), err, durationMs }
         }
@@ -255,7 +255,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                     return
                 }
                 if (current.nextRetryAt !== undefined && now < current.nextRetryAt) {
-                    // Р3: the backoff is shared; keep it locally so the next ticks skip Redis.
+                    // The backoff is shared; keep it locally so the next ticks skip Redis.
                     localRetry.set(job.name, {
                         nextRetryAt: current.nextRetryAt,
                         failures: current.consecutiveFailures,
@@ -311,12 +311,12 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                             holdLocally(job, current.consecutiveFailures)
                         }
                     } else if (outcome === 'lease-lost') {
-                        // Р3: the state is not touched, but the job is held back locally: the key
+                        // The state is not touched, but the job is held back locally: the key
                         // may be free again at once, and another run right away would repeat
                         // whatever made the lease go.
                         holdLocally(job, current.consecutiveFailures)
                     }
-                    // shutdown: the state is not touched (Р3).
+                    // shutdown: the state is not touched.
                 } catch (writeError: unknown) {
                     // Redis failed on the write: the slot stays due, retried after a local backoff.
                     stateWritten = false
@@ -422,7 +422,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                     ])
                     drain.abort()
                     if (!finished) {
-                        // Р10: SQL may still be running; the key stays to its TTL so no other
+                        // SQL may still be running; the key stays to its TTL so no other
                         // replica starts in the middle of it. The wrapper's release is then a no-op.
                         try {
                             flight.lease?.abandon()

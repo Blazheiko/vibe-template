@@ -17,7 +17,7 @@ const sign = (data: string): string =>
         .substring(0, SIGNATURE_LENGTH)
 
 /**
- * Whether the cookie is a well-signed cookie of a stored signed-in session (feat-202). One HMAC,
+ * Whether the cookie is a well-signed cookie of a stored signed-in session. One HMAC,
  * no I/O and no log line: the server asks this before it reads the body of a route that takes
  * one only from a signed-in user. It does not say the session still exists (the session
  * middleware checks that); it says the request is not anonymous, which nobody can fake without

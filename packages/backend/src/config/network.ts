@@ -19,7 +19,7 @@ export interface NetworkConfig {
     trustedProxyCidrs: readonly string[]
     /**
      * With APP_UNIX_PATH: the unix socket belongs to the reverse proxy, so the client IP is read
-     * from its X-Forwarded-For / X-Real-IP (feat-110). Without it every client is `unknown`.
+     * from its X-Forwarded-For / X-Real-IP. Without it every client is `unknown`.
      */
     trustUnixSocketProxy: boolean
     configError: string | null
@@ -28,8 +28,8 @@ export interface NetworkConfig {
 export function readNetworkConfig(env: NodeJS.ProcessEnv = processEnv): NetworkConfig {
     const reader = createEnvReader(env)
     const trustedProxyCidrs = parseList(env['TRUSTED_PROXY_CIDRS'])
-    // feat-132 (P2): an entry that is neither an address nor a CIDR stops the start. A prefix
-    // typo (`10.0.0.0/`) used to read as /0 and trust every client.
+    // An entry that is neither an address nor a CIDR stops the start. A prefix
+    // typo (`10.0.0.0/`) must not read as /0 and trust every client.
     const invalid = trustedProxyCidrs.filter((entry) => !isValidCidrEntry(entry))
     const cidrError =
         invalid.length === 0

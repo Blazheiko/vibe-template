@@ -53,9 +53,9 @@ export const mistralaiTextAdapter: ITextAdapter = {
 
         for await (const event of stream) {
             // Usage is provided in the last chunk. Kept before that chunk's text is handed on, so
-            // a consumer that stops on it still leaves real tokens (feat-118).
+            // a consumer that stops on it still leaves real tokens.
             const usage = event.data.usage
-            // feat-136 (L6): a usage object without token counts is no usage, not 0 real tokens.
+            // A usage object without token counts is no usage, not 0 real tokens.
             if (
                 usage !== undefined &&
                 typeof usage.promptTokens === 'number' &&

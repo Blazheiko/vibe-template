@@ -25,7 +25,7 @@ import type { UserId } from '#app/domain/ids.js'
 
 /**
  * Whether the session record of the request is still stored: a logout in another tab deletes it
- * without rotating users.session_token (feat-123). The controller passes `session.isStored`.
+ * without rotating users.session_token. The controller passes `session.isStored`.
  */
 export type SessionStillStored = () => Promise<boolean>
 
@@ -56,7 +56,7 @@ export const accountService = {
     },
 
     /**
-     * PATCH /account/profile (feat-232, Р2–Р5, Р12). The name and the preferences are one
+     * PATCH /account/profile. The name and the preferences are one
      * transaction; every repository call in it gets the same `tx`. The write happens only while
      * the session is still current, as in a password change: a logout everywhere or a claim
      * rotates users.session_token, a logout in another tab deletes the session record.
@@ -67,7 +67,7 @@ export const accountService = {
         presentedSessionToken: SessionToken | undefined,
         sessionStored: SessionStillStored,
     ): Promise<AppResult<Profile>> {
-        // One rule for writing and reading (Р3): a zone this runtime does not know is refused.
+        // One rule for writing and reading: a zone this runtime does not know is refused.
         if (typeof body.timeZone === 'string' && !isAllowedTimeZone(body.timeZone)) {
             return Result.err(badRequest('Unknown time zone', UNKNOWN_TIME_ZONE_REASON))
         }
@@ -99,7 +99,7 @@ export const accountService = {
                           tx,
                       )
             if (user === undefined) return undefined
-            // An empty patch (the name only) still adds one to the revision (Р12).
+            // An empty patch (the name only) still adds one to the revision.
             const row = await userPreferencesRepository.applyPatch(userId, patch, tx)
             return profileTransformer.serialize(user.name, row)
         })
@@ -110,7 +110,7 @@ export const accountService = {
                 current === undefined ? notFound('User', 'User not found') : sessionRevoked(),
             )
         }
-        // Р9 B: after the commit, to every connection of the user on every instance, this tab
+        // After the commit, to every connection of the user on every instance, this tab
         // included (the client applies it by revision). The answer does not wait for it.
         userEventBus
             .publishToUser(String(userId), 'user_profile_updated', saved)

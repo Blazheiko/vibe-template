@@ -3,7 +3,7 @@ import { makeJson } from '#vendor/utils/helpers/json-handlers.js'
 import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'
 
 /**
- * feat-232: tells the client its socket is registered; the app calls it right after
+ * Tells the client its socket is registered; the app calls it right after
  * `registerConnection`. From then on events to its user reach the socket, so a re-read of pushed
  * state done after this signal misses nothing. `service:connection_established` (ws-handlers.ts
  * onOpen) is sent earlier, before the session and role checks of the app.

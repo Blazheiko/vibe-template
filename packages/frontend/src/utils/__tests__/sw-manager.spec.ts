@@ -240,7 +240,7 @@ describe('startServiceWorker', () => {
 
     it('does not listen at all outside production', () => {
         vi.stubEnv('PROD', false)
-        // feat-347: no controlling worker. With one, the dev clean-up reloads the page after the
+        // No controlling worker. With one, the dev clean-up reloads the page after the
         // test has ended, and jsdom reports "Not implemented: navigation to another Document".
         const listeners = stubWorkerHost({ controller: null })
         startServiceWorker({

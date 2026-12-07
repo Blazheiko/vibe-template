@@ -14,7 +14,7 @@ export interface UserSetRoleIo {
 }
 
 /**
- * The work of `user:set-role` (feat-240, docs/plan/roles-permissions-plan.md Р7), apart from the
+ * The work of `user:set-role`, apart from the
  * process around it so a test runs it as it is. Returns the exit code.
  */
 export async function runUserSetRole(argv: readonly string[], io: UserSetRoleIo): Promise<number> {

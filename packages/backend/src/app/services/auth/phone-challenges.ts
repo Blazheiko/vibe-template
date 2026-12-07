@@ -6,7 +6,7 @@ import { LINK_PHONE_FLOW, RESET_PHONE_FLOW } from '#app/services/auth/auth-norma
 /**
  * Retires the pending SMS challenges of a phone (reset and link), in `executor`'s transaction
  * when given. Used by every flow that ends what was asked for the account before it: a claim, an
- * email reset, and (feat-121, M4) change-password and logout-all.
+ * email reset, change-password and logout-all.
  */
 export async function invalidatePendingPhoneChallenges(
     phone: string,
@@ -22,8 +22,8 @@ export async function invalidatePendingPhoneChallenges(
 }
 
 /**
- * feat-233 (Р9): what every revocation of the other sessions retires in its own transaction: the
- * pending password-reset links (feat-109) and the SMS challenges of the phone (feat-121, M4).
+ * What every revocation of the other sessions retires in its own transaction: the
+ * pending password-reset links and the SMS challenges of the phone.
  * Logout-all, change-password and "end all other sessions" call it; a reset asked for before
  * cannot finish after.
  */

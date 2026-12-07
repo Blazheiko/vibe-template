@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-296 (Р5): a card — a surface with a thin border, an optional icon and title, the content
+// A card — a surface with a thin border, an optional icon and title, the content
 // and a footer. `interactive` is for a card that is one link: put a link with the class
 // `ui-card__link` in the title slot and its click area covers the whole card.
 withDefaults(

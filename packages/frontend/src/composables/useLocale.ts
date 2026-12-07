@@ -22,7 +22,7 @@ export function browserLocale(): SupportedLocale {
 }
 
 /**
- * The language the interface shows (feat-232, Р7): the profile's, else the browser's, else
+ * The language the interface shows: the profile's, else the browser's, else
  * English. `null` is "no choice in the profile".
  */
 export function resolveInterfaceLocale(profileLocale: string | null | undefined): SupportedLocale {

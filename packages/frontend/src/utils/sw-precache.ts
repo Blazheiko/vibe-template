@@ -6,10 +6,10 @@
 export const PRECACHE_FILES: readonly string[] = [
     '/',
     '/manifest.json',
-    // The first frame (feat-304, Р14): the saved palette and mode offline too.
+    // The first frame: the saved palette and mode offline too.
     '/theme-boot.js',
     '/favicon.svg',
-    // Self-hosted Inter (feat-302): the font must work offline too.
+    // Self-hosted Inter: the font must work offline too.
     '/fonts/inter-var-latin.woff2',
     '/fonts/inter-var-latin-ext.woff2',
     '/fonts/inter-var-cyrillic.woff2',

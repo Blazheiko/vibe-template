@@ -12,7 +12,7 @@ export interface SessionViewSource {
 }
 
 export const sessionTransformer = {
-    /** feat-233 (Р6, Р7): the device is parsed here, at read time; the raw User-Agent goes along. */
+    /** The device is parsed here, at read time; the raw User-Agent goes along. */
     serialize({ device, lastSeenAtMs, current, online }: SessionViewSource): SessionView {
         const { browser, os, deviceType } = parseUserAgent(device.userAgent)
         return {

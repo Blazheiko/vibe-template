@@ -175,7 +175,7 @@ describe('redactQueryText', () => {
     })
 })
 
-// feat-126: the bypasses the fourth review found.
+// The bypasses the fourth review found.
 describe('scrubbing everywhere an error can hide (feat-126)', () => {
     it('keeps no message line that looks like a frame in the rebuilt stack', () => {
         const err = new pg.DatabaseError(

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import { driftConfigSource, hashTree, listEntries, newEntries } from './migration-drift.js'
 
-// Checks that src/database/schema.ts matches the migration snapshots (feat-340):
+// Checks that src/database/schema.ts matches the migration snapshots:
 //
 //   pnpm --filter backend db:check-drift      (make check-migration-drift, part of make check)
 //

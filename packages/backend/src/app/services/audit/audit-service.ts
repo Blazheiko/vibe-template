@@ -21,7 +21,7 @@ import type { UserId } from '#app/domain/ids.js'
 declare const stampBrand: unique symbol
 
 /**
- * The moment of a change (Р3): `clock_timestamp()` read in its transaction after the statement
+ * The moment of a change: `clock_timestamp()` read in its transaction after the statement
  * that took the row lock. Only `auditService.stamp` makes one, so an event cannot be written with
  * a time taken anywhere else.
  */
@@ -41,14 +41,14 @@ export type AuditEventInput = {
     }
 }[AuditAction]
 
-/** What was written, for the log line after the commit (Р12). */
+/** What was written, for the log line after the commit. */
 export interface RecordedAuditEvent {
     action: AuditAction
     targetType: AuditTargetType
     targetId: string
 }
 
-/** Throws when the serialized `{ changes, metadata }` is larger than the bound (Р5). */
+/** Throws when the serialized `{ changes, metadata }` is larger than the bound. */
 export function assertAuditPayloadSize(payload: AuditPayload): void {
     const bytes = Buffer.byteLength(JSON.stringify(payload), 'utf8')
     if (bytes > AUDIT_PAYLOAD_MAX_BYTES) {
@@ -64,13 +64,13 @@ function assertActor(action: AuditAction, actor: AuditActor): void {
     if (!allowed.includes(actor.kind)) {
         throw new AuditPayloadError(`audit: ${action} cannot be done by a ${actor.kind} actor`)
     }
-    // The types say so already; this holds for a caller that went around them (Р6).
+    // The types say so already; this holds for a caller that went around them.
     if (actor.kind !== 'system' && (actor.requestId as string | null) == null) {
         throw new AuditPayloadError(`audit: ${action} by a ${actor.kind} needs its request id`)
     }
     const proofs: readonly string[] = definition.proofs
     const proof = actor.proof as string | null
-    // feat-247: a system actor (the CLI, the seed) carries its source, never a proof, even for
+    // A system actor (the CLI, the seed) carries its source, never a proof, even for
     // an action whose user actor proves itself (user.role.changed).
     if (actor.kind === 'system') {
         if (proof != null) {
@@ -138,7 +138,7 @@ export const auditService = {
     },
 
     /**
-     * One log line per event, after the commit (Р12): the request logger carries the request id,
+     * One log line per event, after the commit: the request logger carries the request id,
      * so an event is found in the logs by it too. No `changes`.
      */
     logCommitted(log: AuditLogger, events: readonly RecordedAuditEvent[]): void {

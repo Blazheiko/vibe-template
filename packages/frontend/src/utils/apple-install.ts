@@ -1,4 +1,4 @@
-// feat-292: which Apple install instructions this browser gets, if any. Safari has no
+// Which Apple install instructions this browser gets, if any. Safari has no
 // `beforeinstallprompt`: the app is installed from the browser's own menu, and the dialog of the
 // "Install App" item tells how. Chromium browsers use their native prompt (utils/pwa-install.ts)
 // and get `null` here.

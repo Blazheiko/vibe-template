@@ -3,7 +3,7 @@ import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 
 import { parseScheduleDuration, validateSchedule, type Schedule } from './schedule.js'
 
-// feat-222 (scheduler plan Р7, Р8): the contract of a scheduled job.
+// The contract of a scheduled job.
 //
 // A job must be idempotent (a failed run may repeat) and safe to run as two copies at once (a
 // lost lease key lets another replica start while this one still works). It calls

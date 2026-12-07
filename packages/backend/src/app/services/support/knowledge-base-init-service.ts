@@ -17,11 +17,11 @@ import { toSafeError } from '#vendor/utils/errors/scrub-error.js'
 
 const INIT_DELAY_MS = 100
 
-// feat-115 (R11c): one import at a time across every instance. The in-memory state answers only
+// One import at a time across every instance. The in-memory state answers only
 // for this process; the Redis lease (redis-lease.ts) admits one instance. A run that cannot renew
 // it stops before its next write, so two instances never both write articles.
 export const KB_INIT_LOCK_KEY = 'support:kb-init'
-// feat-135: told lost the longest database write before the key can expire, so an article insert
+// Told lost the longest database write before the key can expire, so an article insert
 // or a vector write started just before the loss cannot land under the next holder.
 const KB_INIT_LEASE: Lease = leaseForDatabaseWrites({
     ttlMs: ms(30_000),
@@ -179,7 +179,7 @@ export function createKnowledgeBaseInitService({
             status.totalFiles = files.length
             setProgress()
 
-            // feat-125: read every file first, then insert every article in ONE statement, then
+            // Read every file first, then insert every article in ONE statement, then
             // index. A run that loses its lease (or fails) before the insert leaves nothing; after
             // it the base is complete and only vectors may be missing, which reindex-all adds.
             // Before, the articles went in one by one between the provider calls, and a run
@@ -206,11 +206,11 @@ export function createKnowledgeBaseInitService({
             try {
                 created = await supportKnowledgeRepository.createMany(articles)
             } catch (err) {
-                // feat-130: without an answer from PostgreSQL (a timeout, a dropped connection)
+                // Without an answer from PostgreSQL (a timeout, a dropped connection)
                 // the INSERT may have committed. The base then holds the articles without vectors
                 // and refuses every later init (NOT_EMPTY), so the status says what is there.
                 if (isServerRejection(err)) throw err
-                // feat-135 (L9): the re-read can fail too (the database still away); the count is
+                // The re-read can fail too (the database still away); the count is
                 // then unknown, and the status still says what to check and what to run.
                 const stored = await supportKnowledgeRepository
                     .findAll({ limit: 1, offset: 0 })
@@ -242,7 +242,7 @@ export function createKnowledgeBaseInitService({
                 status.currentFile = article.title
                 ensureHeld(lock)
                 try {
-                    // feat-119 (F3): the lease is checked again right before the vector write,
+                    // The lease is checked again right before the vector write,
                     // after the provider wait, and its loss cancels that wait.
                     await supportEmbeddingService.indexArticle(article, { signal: lock.lost })
                 } catch (err) {
@@ -282,7 +282,7 @@ export function createKnowledgeBaseInitService({
                 return
             }
             logger.error({ err }, 'Knowledge base init: unexpected failure')
-            // feat-126: the status goes to the admin API; a database error shows only its safe
+            // The status goes to the admin API; a database error shows only its safe
             // message (`Database error (code=…)`), not the text PostgreSQL quoted.
             finish(
                 'failed',

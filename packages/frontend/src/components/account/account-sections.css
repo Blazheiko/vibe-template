@@ -1,4 +1,4 @@
-/* The shared look of the account sections' content. feat-298: the frame (title, description,
+/* The shared look of the account sections' content. The frame (title, description,
    card) is AccountSection; text fields and selects are UiInput/UiSelect, buttons UiButton. */
 
 .form-message {
@@ -7,7 +7,7 @@
     font-size: var(--font-size-sm);
 }
 
-/* feat-306: a message is not pressed against the button or field above it. In .profile-form the
+/* A message is not pressed against the button or field above it. In .profile-form the
    grid gap spaces it already. */
 * + .form-message {
     margin-top: var(--space-3);
@@ -17,7 +17,7 @@
     margin-top: 0;
 }
 
-/* feat-306: --warning-color is a fill and a border; as text it is below 4.5:1. */
+/* --warning-color is a fill and a border; as text it is below 4.5:1. */
 .status-warning {
     color: var(--warning-text);
 }
@@ -180,7 +180,7 @@
     outline-offset: 2px;
 }
 
-/* feat-294: the swatch carries data-theme and reads only --accent-color of that palette. */
+/* The swatch carries data-theme and reads only --accent-color of that palette. */
 .theme-swatch {
     display: inline-block;
     width: 10px;

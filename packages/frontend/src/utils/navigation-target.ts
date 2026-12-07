@@ -2,20 +2,20 @@ import { normalizeRoutePath } from '@/utils/route-path'
 import { safeRedirectTarget } from '@/utils/safe-redirect'
 
 /**
- * feat-295, feat-296 (Р6, Р13): where the navigation of a signed-in user starts: the sign-in, the
+ * Where the navigation of a signed-in user starts: the sign-in, the
  * logo, the menu, the way out of the admin area and Back with nowhere to go back to.
  */
 export const SIGNED_IN_HOME = '/dashboard'
 
 /**
- * Р13: the account page, where only the actions about the account lead: a recovery session (its
+ * The account page, where only the actions about the account lead: a recovery session (its
  * recovery wizard), the staff MFA refusal, the verified email, "My account" and the backend's
  * emails. Anything else starts at `SIGNED_IN_HOME`; `navigation-whitelist.spec.ts` keeps it so.
  */
 const ACCOUNT_PAGE = '/account'
 
 /**
- * feat-306: the home of a session, where the header's logo leads and where a recovery session
+ * The home of a session, where the header's logo leads and where a recovery session
  * starts whatever the address: the account page for a recovery session (the only page it may
  * open), `SIGNED_IN_HOME` otherwise.
  */
@@ -39,7 +39,7 @@ export interface SignedInInput {
 }
 
 /**
- * Р13: where a sign-in ends. A recovery session opens its account page. A form sign-in goes to a
+ * Where a sign-in ends. A recovery session opens its account page. A form sign-in goes to a
  * safe `?redirect=` (the OAuth target of an unfinished sign-in is not its own); a start (an
  * OAuth return included) to a safe `?redirect=`, then the kept OAuth target; an OAuth link
  * confirmation to the kept target. Otherwise the dashboard.
@@ -63,7 +63,7 @@ export interface GuardInput {
 }
 
 /**
- * Р13 (feat-245 Р8): a recovery session may open only its account page among the protected
+ * A recovery session may open only its account page among the protected
  * routes; every other one answers 403 `recovery_session`. Returns where to go instead, or null.
  */
 export function recoveryGuardTarget({ path, requiresAuth, recovery }: GuardInput): string | null {
@@ -75,8 +75,8 @@ export function recoveryGuardTarget({ path, requiresAuth, recovery }: GuardInput
 const SIGN_IN_PAGES: readonly string[] = ['/', '/login', '/register']
 
 /**
- * Whether a path is a sign-in page, in every spelling the router opens it for (feat-306:
- * `/Login`, `/login/`): a start with a valid session there goes on, Back never returns there.
+ * Whether a path is a sign-in page, in every spelling the router opens it for
+ * (`/Login`, `/login/`): a start with a valid session there goes on, Back never returns there.
  */
 export const isSignInPage = (path: string): boolean =>
     SIGN_IN_PAGES.includes(normalizeRoutePath(path))

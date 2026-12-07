@@ -13,7 +13,7 @@ import { waitForLockWaiters } from '../../../../test-support/race-barrier.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 
-// feat-248 (docs/plan/passkeys-mfa-plan.md, Р12; tasks X2) on a real PostgreSQL: removing a
+// feat-248 on a real PostgreSQL: removing a
 // factor of a staff account while MFA_REQUIRED_FOR_STAFF is on keeps the factor its role needs,
 // counted on the state after the change under the user's row lock, in both modes of
 // MFA_STAFF_FACTOR. `any`: a passkey may go while TOTP stays, the last factor may not. `passkey`:
@@ -361,7 +361,7 @@ describe.skipIf(!hasPg)(
             },
         )
 
-        // Review item 6 (Р14): the audit records the proof the row accepted. In the passkey mode
+        // Review item 6: the audit records the proof the row accepted. In the passkey mode
         // rows 9–10 accept only a passkey, so a fresher TOTP mark is not what allowed the reset.
         it('MFA_STAFF_FACTOR=passkey: the reset records passkey even after a fresher TOTP', async () => {
             mfaConfig.staffFactor = 'passkey'

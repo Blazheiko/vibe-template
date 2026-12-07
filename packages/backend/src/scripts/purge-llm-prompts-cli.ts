@@ -4,7 +4,7 @@ import type { PurgePlan } from '#app/services/ai/usage/prompt-purge-plan.js'
 import type { Checkpoint } from '#app/services/shared/checkpoint.js'
 import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 
-// feat-224: what `llm:purge-prompts` does once its flags are planned. It takes the lease of the
+// What `llm:purge-prompts` does once its flags are planned. It takes the lease of the
 // `llm-prompt-retention` job (sched:lease:llm-prompt-retention), so the CLI and the scheduled
 // run never purge side by side; it does not touch the schedule state. Exit codes as `job:run`:
 // 0 done, 1 failed (timeout, lost lease, an error), 75 busy, 130 interrupted.

@@ -17,7 +17,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 
 import { parse } from 'dotenv'
 
-// feat-260: how mfa:keys reads and writes one variable of packages/backend/.env. It reads the
+// How mfa:keys reads and writes one variable of packages/backend/.env. It reads the
 // file with dotenv, as the server does (`export`, spaces around `=`, comments, the last definition
 // wins), and writes only a single plain `KEY=value` line, so what it writes is what the server
 // reads.

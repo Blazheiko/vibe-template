@@ -6,7 +6,7 @@ const reader = createEnvReader()
 
 const rawFakeSmsCode = process.env['AUTH_FAKE_SMS_CODE']
 
-// feat-351 (Р1): AUTH_SMS_PROVIDER as written (blank is "no provider"); an unknown name is kept
+// AUTH_SMS_PROVIDER as written (blank is "no provider"); an unknown name is kept
 // so validateRuntimeConfig can refuse it, and is never a provider.
 const rawSmsProvider = process.env['AUTH_SMS_PROVIDER']
 const smsProvider =
@@ -29,14 +29,14 @@ export const authConfig = {
     smsResendCooldownSeconds: seconds(
         reader.int('AUTH_SMS_RESEND_COOLDOWN_SECONDS', 60, { min: 0 }),
     ),
-    // feat-121 (M3): at least 1; with 0 no code, the right one included, could ever be accepted.
+    // At least 1; with 0 no code, the right one included, could ever be accepted.
     smsMaxInvalidAttempts: reader.int('AUTH_SMS_MAX_INVALID_ATTEMPTS', 5, { min: 1 }),
     smsMaxConfirmAttemptsPerIpPerHour: reader.int(
         'AUTH_SMS_MAX_CONFIRM_ATTEMPTS_PER_IP_PER_HOUR',
         20,
         { min: 0 },
     ),
-    // feat-204 (accepted risk): anyone who knows a number spends this budget, and three starts
+    // Accepted risk: anyone who knows a number spends this budget, and three starts
     // lock the owner out of SMS flows for the hour. It is what keeps SMS to a number, and their
     // cost, bounded; see documentation/backend/auth.md.
     smsMaxSendsPerPhonePerHour: reader.int('AUTH_SMS_MAX_SENDS_PER_PHONE_PER_HOUR', 3, { min: 0 }),
@@ -62,7 +62,7 @@ export const authConfig = {
         { min: 0 },
     ),
     emailLinkCooldownSeconds: reader.int('AUTH_EMAIL_LINK_COOLDOWN_SECONDS', 60, { min: 0 }),
-    // feat-117 (D4): linking a phone tells the user whether the number is taken; this bounds how
+    // Linking a phone tells the user whether the number is taken; this bounds how
     // many numbers one account can try, whatever IPs it uses.
     phoneLinkMaxAttemptsPerUserPerHour: reader.int(
         'AUTH_PHONE_LINK_MAX_ATTEMPTS_PER_USER_PER_HOUR',

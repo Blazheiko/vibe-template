@@ -20,7 +20,7 @@ import { badRequest, forbidden, type AppResult } from '#app/services/shared/erro
 import { auditEventTransformer } from '#app/transformers/index.js'
 import { type UserId, parseAuditEventId } from '#app/domain/ids.js'
 
-/** One page of the audit log (Р7). */
+/** One page of the audit log. */
 export const AUDIT_EVENTS_PAGE_SIZE = 50
 
 const OCCURRED_AT_TEXT = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?$/
@@ -87,7 +87,7 @@ function actionsOf(query: AuditEventsQuery): readonly AuditAction[] | undefined 
 }
 
 /**
- * What the reader may see (feat-240, Р5): `all` with `audit.read`; `account` with only
+ * What the reader may see: `all` with `audit.read`; `account` with only
  * `audit.read.account` — the sign-in and session events of user accounts.
  */
 export type AuditReadScope = 'all' | 'account'

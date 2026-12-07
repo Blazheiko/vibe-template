@@ -22,7 +22,7 @@ export async function enforceThrottle(
 
 /**
  * The three budgets of a mail that confirms an address for an account: per address, per
- * account, and the per-account cooldown (feat-098). Every path that issues such a link
+ * account, and the per-account cooldown. Every path that issues such a link
  * consumes them before the token and the mail: linking an address from the account page,
  * the mailed OAuth link to an existing account, and the first address of a new OAuth
  * account with its resend. They stop repeated mail to one mailbox and the cancelling of

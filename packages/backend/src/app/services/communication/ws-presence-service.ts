@@ -22,7 +22,7 @@ async function broadcastOnlineToAdminsOnConnect(userId: string): Promise<void> {
     try {
         const user = await adminOnlineUsersService.getOnlineUserSnapshot(userId)
         if (user === null) return
-        // feat-124: the snapshot reads the database. A user who went offline meanwhile has had
+        // The snapshot reads the database. A user who went offline meanwhile has had
         // the remove sent already; an upsert after it would leave a ghost in the admin list.
         if (!wsConnectionRegistry.isUserOnline(userId)) return
         broadcastService.broadcastMessageToChannel('admin', 'admin_user_online_upsert', {
@@ -43,7 +43,7 @@ async function broadcastOnlineToAdminsOnConnect(userId: string): Promise<void> {
 
 async function broadcastOnlineToAdminsOnDisconnect(userId: string): Promise<void> {
     if (!adminWsChannelService.hasSubscribers()) return
-    // The vendor event keeps the id as text (Р13); one that is not an id names no listed user.
+    // The vendor event keeps the id as text; one that is not an id names no listed user.
     const id = parseUserId(userId)
     if (id === null) return
 

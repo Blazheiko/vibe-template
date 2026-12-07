@@ -51,7 +51,7 @@ test('register by e-mail, confirm the link, sign in', async ({ browser, sink }) 
     await page.goto(first)
     await expect(page.getByRole('heading', { name: 'Verification failed' })).toBeVisible()
 
-    // feat-097: a registration link confirms the account only with its password.
+    // A registration link confirms the account only with its password.
     await page.goto(second)
     await page.getByLabel('Password').fill(account.password)
     await page.getByRole('button', { name: 'Confirm email' }).click()
@@ -83,7 +83,7 @@ test('a password of 100 characters registers, confirms the address and signs in'
     expect(wrong.status()).toBe(401)
 })
 
-// feat-211: the router opens a mailed link under another spelling of its path too. The token
+// The router opens a mailed link under another spelling of its path too. The token
 // used to stay in the address for it, a signed-out visitor was sent to /login (the page was not
 // in the list of public paths under that spelling), and the password field took 32 characters.
 test('a verification link opened as /Verify-Email/ shows no token, takes a 100-character password and confirms', async ({

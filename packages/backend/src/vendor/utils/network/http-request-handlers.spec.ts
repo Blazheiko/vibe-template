@@ -7,7 +7,7 @@ vi.mock('#config/app.js', () => ({
     default: {
         maxBodySize: 1,
         maxJsonBodySize: 20,
-        // feat-202: what a JSON route gets without a limit of its own.
+        // What a JSON route gets without a limit of its own.
         defaultJsonBodySize: 2,
         maxMultipartBodySize: 3,
         maxOctetStreamBodySize: 4,

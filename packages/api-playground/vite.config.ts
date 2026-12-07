@@ -14,7 +14,7 @@ const BACKEND_ENV_FILE = fileURLToPath(new URL('../backend/.env', import.meta.ur
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
     // One source for the backend address and the API prefix, as in frontend/vite.backend.ts:
-    // PORT, HOST and API_PATH_PREFIX from the shell, else packages/backend/.env (feat-192). The
+    // PORT, HOST and API_PATH_PREFIX from the shell, else packages/backend/.env. The
     // proxy follows them and the prefix reaches the bundle as VITE_API_PATH_PREFIX; a different
     // value set by hand fails here.
     const backend = resolveDevBackend(

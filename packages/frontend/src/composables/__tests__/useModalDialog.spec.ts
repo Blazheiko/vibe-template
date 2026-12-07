@@ -271,7 +271,7 @@ describe('useModalDialog', () => {
         expect(opener.isConnected).toBe(true)
     })
 
-    // feat-350 (Р6): the page scrolls in the window, so an open dialog locks the window: the
+    // The page scrolls in the window, so an open dialog locks the window: the
     // wheel over the overlay must not move the page behind it.
     describe('the page behind', () => {
         const root = document.documentElement

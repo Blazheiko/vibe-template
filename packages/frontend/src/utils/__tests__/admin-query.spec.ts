@@ -63,7 +63,7 @@ describe('the admin list requests', () => {
         expect(lastRequest()).toEqual(['GET', '/api/admin/knowledge-base'])
     })
 
-    // feat-162: a failed list is an error, not an empty knowledge base.
+    // A failed list is an error, not an empty knowledge base.
     it('knowledge base: a failed list throws the message of the response', async () => {
         const { adminKnowledgeBaseApi } = await import('../api')
         http.mockResolvedValue({

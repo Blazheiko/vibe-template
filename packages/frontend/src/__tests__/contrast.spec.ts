@@ -14,7 +14,7 @@ import {
 } from '../../vite.palette'
 
 /**
- * feat-305 (Р15): WCAG 2 contrast of every palette in both modes, from the tokens of styles.css.
+ * WCAG 2 contrast of every palette in both modes, from the tokens of styles.css.
  * Text pairs need 4.5:1, borders and the focus ring 3:1. A palette that fails is corrected in
  * styles.css; for the default one also run palette-consistency.spec.ts and `make pwa-images`.
  */
@@ -43,14 +43,14 @@ const PAIRS: readonly Pair[] = [
         // The outline-button border and the focused-field border.
         { fg: '--accent-color', bg, min: 3, role: 'outline border / focused field' },
     ]),
-    // feat-295 (Р9): the keyboard focus on every surface, and the text of a hovered control on
+    // The keyboard focus on every surface, and the text of a hovered control on
     // the neutral fill (--surface-2, the header's Back button).
     ...SURFACES.map((bg): Pair => ({ fg: '--focus-ring', bg, min: 3, role: 'focus ring' })),
     { fg: '--text-primary', bg: '--surface-2', min: 4.5, role: 'hovered control' },
     { fg: '--text-secondary', bg: '--surface-2', min: 4.5, role: 'hovered control, secondary' },
-    // Review fix (feat-299): error text (field errors, form errors) on every surface.
+    // Review fix: error text (field errors, form errors) on every surface.
     ...SURFACES.map((bg): Pair => ({ fg: '--danger-text', bg, min: 4.5, role: 'error text' })),
-    // feat-306: a warning as text (.status-warning) on every surface.
+    // A warning as text (.status-warning) on every surface.
     ...SURFACES.map((bg): Pair => ({ fg: '--warning-text', bg, min: 4.5, role: 'warning text' })),
 ]
 
@@ -134,7 +134,7 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
         }
     })
 
-    // feat-306: in dark mode --accent-color on the dark --accent-light fill was 3.8–4.4:1. In
+    // In dark mode --accent-color on the dark --accent-light fill was 3.8–4.4:1. In
     // light mode a palette may set a darker --accent-text of its own (ocean, whose --accent-hover
     // feeds the icons and the landing).
     it('--accent-text is --accent-hover or darker in light mode and --accent-hover in dark', () => {
@@ -237,7 +237,7 @@ describe('accent text keeps the contrast (Р15)', () => {
 })
 
 describe('error text uses --danger-text (Р15)', () => {
-    // Review fix (feat-299): dark mode had literal reds instead of a dark --danger-text.
+    // Review fix: dark mode had literal reds instead of a dark --danger-text.
     it('no dark-mode rule sets an error colour of its own', () => {
         const offenders = styleFiles(SRC).flatMap((path) =>
             rules(cssOf(path))

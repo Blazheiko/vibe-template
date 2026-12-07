@@ -27,7 +27,7 @@ export const userTransformer = {
             id,
             password: _password,
             sessionToken: _sessionToken,
-            // feat-246: the WebAuthn user.id is told to the authenticator only, never to the page.
+            // The WebAuthn user.id is told to the authenticator only, never to the page.
             webauthnUserHandle: _webauthnUserHandle,
             createdAt,
             updatedAt,

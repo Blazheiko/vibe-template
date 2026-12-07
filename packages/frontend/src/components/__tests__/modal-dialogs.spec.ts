@@ -5,7 +5,7 @@ import en from '@/locales/en'
 import pl from '@/locales/pl'
 import uk from '@/locales/uk'
 
-// The dates of the details use the profile time zone of the state store (feat-232).
+// The dates of the details use the profile time zone of the state store.
 vi.mock('@/stores/state', () => ({ useStateStore: () => ({ timeZone: null }) }))
 
 // feat-164 (review 2026-11-10): the three modals are dialogs for assistive technology and the
@@ -30,7 +30,7 @@ const pressEscape = async (): Promise<void> => {
     await flushPromises()
 }
 
-// feat-350 (Р6): the overlays are teleported to <body>, so the dialogs are looked up there.
+// The overlays are teleported to <body>, so the dialogs are looked up there.
 const body = () => new DOMWrapper(document.body)
 
 const labelOf = (dialog: Element): string | undefined => {

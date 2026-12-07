@@ -3,7 +3,7 @@ import { adminKnowledgeBaseApi } from '@/utils/api'
 import type { KnowledgeBaseInitStatus } from '@/utils/api'
 
 /**
- * feat-287: the initialisation of the knowledge base from docs/support-knowledge-base — start
+ * The initialisation of the knowledge base from docs/support-knowledge-base — start
  * it, follow its progress (polled every second while it runs, also when the page opens on a
  * running one), stop following when the page goes.
  *
@@ -14,7 +14,7 @@ export function useKnowledgeBaseInit(onFinished: () => Promise<void>) {
     const initError = ref<string | null>(null)
     const isInitStarting = ref(false)
     let initPollTimer: number | null = null
-    // feat-290: a status that answers after the page is gone starts no polling and reloads
+    // A status that answers after the page is gone starts no polling and reloads
     // nothing.
     let active = true
 
@@ -61,7 +61,7 @@ export function useKnowledgeBaseInit(onFinished: () => Promise<void>) {
 
         try {
             const result = await adminKnowledgeBaseApi.startInit()
-            // feat-291: the page went while the start was asked for: nothing to show.
+            // The page went while the start was asked for: nothing to show.
             if (!active) return
             if (!result.ok) {
                 initStatus.value = result.status

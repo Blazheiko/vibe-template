@@ -17,7 +17,7 @@ import type {
 } from 'shared/responses'
 import { type UserId, parsePasskeyId } from '#app/domain/ids.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6): the passkeys of the signed-in account.
+// The passkeys of the signed-in account.
 
 const requestOf = (context: HttpContext, userId: UserId): PasskeyRequest => ({
     userId,

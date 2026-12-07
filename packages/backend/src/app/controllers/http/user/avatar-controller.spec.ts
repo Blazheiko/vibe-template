@@ -59,7 +59,7 @@ describe('AvatarController.uploadAvatar when storage fails', () => {
     })
 })
 
-// feat-096: the controller hands the service the token the request presented.
+// The controller hands the service the token the request presented.
 describe('AvatarController passes the presented session token', () => {
     it('uploadAvatar and deleteAvatar refuse a presented token that is no longer current', async () => {
         userRepositoryMock.findById.mockResolvedValue({

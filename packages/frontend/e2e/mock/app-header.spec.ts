@@ -4,7 +4,7 @@ import { serveAccount } from './account-fakes.js'
 import { scrollY } from './scroll-helpers.js'
 import { CSRF_TOKEN, expect, NO_PREFERENCES, test } from './support.js'
 
-// feat-295 (Р4, Р6, Р10, Р11): one header on every page but the sign-in page, its height the
+// One header on every page but the sign-in page, its height the
 // --header-height token, and where its Back button goes.
 
 const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
@@ -156,7 +156,7 @@ test.describe('header variants', () => {
         await expect(page.getByTestId('notification-bell')).toHaveCount(0)
         await expect(header(page).locator('.main-nav')).toHaveCount(0)
         await expect(page.getByTestId('connection-status')).toHaveCount(0)
-        // feat-306: the account page is the only one it may open: no Back, the logo leads there.
+        // The account page is the only one it may open: no Back, the logo leads there.
         await expect(page.getByTestId('header-back')).toHaveCount(0)
         await expect(header(page).locator('.brand')).toHaveAttribute('href', '/account')
     })

@@ -8,7 +8,7 @@ import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 
 import { defineJob, type Job } from '../job.js'
 
-// feat-235 (Р9): deletes audit events older than AUDIT_EVENTS_RETENTION_DAYS
+// Deletes audit events older than AUDIT_EVENTS_RETENTION_DAYS
 // (documentation/backend/audit-log.md).
 
 const DAY_MS = 24 * 60 * 60 * 1000

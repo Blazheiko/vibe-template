@@ -20,7 +20,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-// The editor is mounted while it is shown (feat-285: the frame and keyboard are UiModal's).
+// The editor is mounted while it is shown (the frame and keyboard are UiModal's).
 
 const cropperRef = ref<InstanceType<typeof Cropper> | null>(null)
 const isSaving = ref(false)

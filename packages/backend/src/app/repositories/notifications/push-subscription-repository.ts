@@ -66,7 +66,7 @@ export interface IPushSubscriptionRepository {
     deactivate(userId: UserId, id: PushSubscriptionId): Promise<PushSubscriptionRow | undefined>
     touchLastUsed(userId: UserId, ids: PushSubscriptionId[]): Promise<void>
     delete(userId: UserId, id: PushSubscriptionId): Promise<boolean>
-    /** Removes every subscription of the user: the devices of a claimed account (feat-097). */
+    /** Removes every subscription of the user: the devices of a claimed account. */
     deleteByUserId(userId: UserId, executor: DbExecutor): Promise<number>
     getLogsBySubscriptionId(
         userId: UserId,

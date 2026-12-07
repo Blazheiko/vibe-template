@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-// No mock of uWebSockets.js: the real getParts splits the body (feat-275).
+// No mock of uWebSockets.js: the real getParts splits the body.
 vi.mock('#vendor/utils/logger.js', () => ({
     default: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))

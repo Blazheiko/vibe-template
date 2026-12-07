@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineRawWsRoute } from '#app/routing/define-ws-route.js'
 import type { RouteItem } from '#vendor/types/types.js'
 
-// feat-048: every transport error of the WS dispatcher has status 'error', data null and
+// Every transport error of the WS dispatcher has status 'error', data null and
 // the error envelope — the client can rely on data === null.
 
 const executeMiddlewaresMock = vi.fn()
@@ -53,7 +53,7 @@ describe('ws-api-dispatcher transport errors (feat-048)', () => {
         })
     })
 
-    // feat-149: the route map is looked up by a name the client sends; members of
+    // The route map is looked up by a name the client sends; members of
     // Object.prototype are not routes.
     it.each(['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf'])(
         'answers not_found for %s, without an error log',

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // feat-149 (review 2026-11-10, M1): a connection has a budget of messages a minute, checked
 // before anything that costs a Redis command or a PostgreSQL query. The counter below is that
 // cost: wsSessionHandler reads the session from Redis and the session token from PostgreSQL.
-// feat-196: the WS token is consumed by the upgrade, so a message no longer refreshes it.
+// The WS token is consumed by the upgrade, so a message no longer refreshes it.
 const logger = vi.hoisted(() => ({ debug: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 vi.mock('#database/redis-rate-limit.js', () => ({ default: { eval: vi.fn() } }))
@@ -17,7 +17,7 @@ vi.mock('../session/session-handler.js', () => ({ wsSessionHandler }))
 
 const handlers = await import('./ws-handlers.js')
 
-// feat-197: an event no route answers is refused before the session is read, so the events of
+// An event no route answers is refused before the session is read, so the events of
 // these tests need a route. The dispatcher is mocked: only the names matter.
 const ROUTES = {
     main: {},
@@ -228,7 +228,7 @@ describe('WS message budget of a connection', () => {
     })
 })
 
-// Review 2026-11-12 (feat-185): the early refusal answers the request's id like every other
+// Review 2026-11-12: the early refusal answers the request's id like every other
 // reply (ADR 0006, feat-180); without it the client cannot match it and waits for its timeout.
 describe('early refusal keeps the request id', () => {
     const withId = (n: number, id: unknown): string =>

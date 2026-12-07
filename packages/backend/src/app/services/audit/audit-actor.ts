@@ -11,7 +11,7 @@ export type AuditActorRole = UserRow['role']
 export type AuditLogger = Pick<Logger, 'info'>
 
 /**
- * Who made a change (feat-235, Р6), passed down explicitly from the controller (the project has no
+ * Who made a change, passed down explicitly from the controller (the project has no
  * AsyncLocalStorage). `logger` is the one the committed event is logged with: for HTTP the request
  * logger, which carries the request id.
  *
@@ -81,7 +81,7 @@ export function withRole(actor: UserAuditActor, role: AuditActorRole): UserAudit
 }
 
 /**
- * The request a service acts for, when it learns the actor itself (feat-235): the e-mail link
+ * The request a service acts for, when it learns the actor itself: the e-mail link
  * knows its account only once the link is found, an OAuth callback once the provider answered.
  */
 export interface AuditRequest {

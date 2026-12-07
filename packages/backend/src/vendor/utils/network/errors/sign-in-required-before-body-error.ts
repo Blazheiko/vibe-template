@@ -2,7 +2,7 @@ import { HttpError } from './http-error.js'
 
 /**
  * A route that reads its body only for a signed-in user got a request without the cookie of a
- * signed-in session (feat-202). Answered 401 before a byte of the body is read; the
+ * signed-in session. Answered 401 before a byte of the body is read; the
  * connection is closed with the answer, so the upload stops.
  */
 export class SignInRequiredBeforeBodyError extends HttpError {

@@ -94,7 +94,7 @@ const verifySignedToken = (
     }
 }
 
-// Anonymous session held in the cookie itself (feat-057). The `anon-v1` prefix keeps
+// Anonymous session held in the cookie itself. The `anon-v1` prefix keeps
 // its signatures apart from session cookies (`<userToken>.<sessionId>`): neither kind
 // verifies as the other.
 const ANON_PREFIX = 'anon-v1'

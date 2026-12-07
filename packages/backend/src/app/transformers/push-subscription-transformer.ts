@@ -6,7 +6,7 @@ import {
     type SerializedPushLogSummary,
 } from './push-notification-log-transformer.js'
 
-// feat-208: the encryption keys of a subscription and the address it was created from stay on
+// The encryption keys of a subscription and the address it was created from stay on
 // the server. The owner's browser has the keys already, and no client reads them back.
 type ServerOnlyField = 'p256dhKey' | 'authKey' | 'ipAddress'
 

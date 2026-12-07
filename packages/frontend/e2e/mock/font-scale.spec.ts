@@ -1,7 +1,7 @@
 import { expect, test } from './support.js'
 import type { Page } from '@playwright/test'
 
-// feat-297 (Р9): spacing and type are in rem, so the user's font size scales the whole scale,
+// Spacing and type are in rem, so the user's font size scales the whole scale,
 // from the first frame (theme-boot.js sets the root font size before any module runs).
 
 interface Measured {

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-// feat-350 (Р1): the page scrolls in the window. The e2e tsconfig has no DOM library, so the page
+// The page scrolls in the window. The e2e tsconfig has no DOM library, so the page
 // is read through string expressions and a typed view of `globalThis`.
 
 interface ScrollingWindow {
@@ -20,7 +20,7 @@ export const scrollTo = (page: Page, y: number): Promise<void> =>
 /**
  * Scrolls the window to `y` at once as the user would: a wheel event first (it does not move the
  * window itself), which the router takes as the user's input. After a fragment landing the router
- * holds the target for up to 3 s (Р5) and would put it back on the next change of the content,
+ * holds the target for up to 3 s and would put it back on the next change of the content,
  * as it does to any scroll the user did not make.
  */
 export const userScrollTo = async (page: Page, y: number): Promise<void> => {
@@ -53,7 +53,7 @@ export const hasScrollAnchoring = (page: Page): Promise<boolean> =>
 
 /**
  * Where an anchor lands and where a pinned element sits, in px from the top of the window:
- * `--app-header-offset + --space-4` (Р5), measured with a probe inside `.app-container`.
+ * `--app-header-offset + --space-4`, measured with a probe inside `.app-container`.
  */
 export const anchorTop = (page: Page): Promise<number> =>
     page.evaluate<number>(

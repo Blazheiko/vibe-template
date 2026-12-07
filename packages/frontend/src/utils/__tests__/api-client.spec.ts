@@ -312,7 +312,7 @@ describe('callApi: the options reach the transport', () => {
     })
 })
 
-// feat-177: a multipart contract goes through the same transport as a JSON one (the CSRF token,
+// A multipart contract goes through the same transport as a JSON one (the CSRF token,
 // the session gate), with a FormData body the browser frames itself.
 describe('callApi: a multipart contract', () => {
     it('sends the files and the fields as FormData, with the CSRF token', async () => {
@@ -420,7 +420,7 @@ async function typeChecks(): Promise<void> {
     await callApi(pushSubscriptionContracts.list, { body: {} })
     // @ts-expect-error — a query key the contract does not have
     await callApi(adminContracts.users, { query: { page: 2 } })
-    // feat-186: a query with a required key has to be given, as the body and the path do.
+    // A query with a required key has to be given, as the body and the path do.
     const search = contract<undefined, { email: string }, { status: 'success' }>()(
         'get',
         '/admin/users/search',
@@ -451,7 +451,7 @@ async function typeChecks(): Promise<void> {
     console.log(answer.data?.items)
 }
 
-// noUnusedLocals (feat-316): the checks above are referenced, so they stay compiled.
+// noUnusedLocals: the checks above are referenced, so they stay compiled.
 describe('the compile-time checks above', () => {
     it('are compiled with the spec (the function is never called)', () => {
         expect(typeChecks).toBeTypeOf('function')

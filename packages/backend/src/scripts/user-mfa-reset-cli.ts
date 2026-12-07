@@ -13,7 +13,7 @@ export interface UserMfaResetIo {
 }
 
 /**
- * The work of `user:mfa-reset` (feat-247, Р13), apart from the process around it so a test runs it
+ * The work of `user:mfa-reset`, apart from the process around it so a test runs it
  * as it is. The way back in for the last administrator: the same service as the admin API, as the
  * `system` actor with source `cli` and the same rules (the account keeps a way to sign in).
  * Returns the exit code.

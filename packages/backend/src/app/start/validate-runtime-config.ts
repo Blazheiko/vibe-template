@@ -32,7 +32,7 @@ import { NO_SMS_PROVIDER, SMS_PROVIDER_NAMES } from '#app/services/auth/sms-prov
 /** Per-IP limits are only as good as the client IP: warn when it is the proxy's. */
 export function getProxyWarning(): string | null {
     if (!appConfig.isProductionLike) return null
-    // feat-110: on a unix socket the peer has no address; only the explicit flag makes the proxy's
+    // On a unix socket the peer has no address; only the explicit flag makes the proxy's
     // headers the client IP.
     if (appConfig.unixPath !== undefined) {
         return networkConfig.trustUnixSocketProxy
@@ -54,7 +54,7 @@ export function getDatabaseSslWarning(): string | null {
     return 'PGSQL_SSL=false: the connection to PostgreSQL is not encrypted; use PGSQL_SSL=true (verified) or require unless the database is reachable only over a trusted private network'
 }
 
-// feat-112: sockaddr_un.sun_path holds 104 bytes on macOS and the BSDs, 108 on Linux, the
+// sockaddr_un.sun_path holds 104 bytes on macOS and the BSDs, 108 on Linux, the
 // terminating NUL included. uWS does not report a longer APP_UNIX_PATH: the process aborts in
 // native code with no log line, so it is refused here, before listen_unix.
 const UNIX_PATH_MAX_BYTES = process.platform === 'linux' ? 107 : 103
@@ -67,7 +67,7 @@ export function getUnixPathError(unixPath: string | undefined = appConfig.unixPa
 }
 
 /**
- * feat-248 (Р10, Д11): MFA_STAFF_FACTOR=passkey without a usable relying party would lock every
+ * MFA_STAFF_FACTOR=passkey without a usable relying party would lock every
  * staff member out of staff access, so it is refused at start.
  */
 export function getStaffPasskeyModeError(
@@ -89,7 +89,7 @@ export function validateRuntimeConfig(): void {
     const unixPathError = getUnixPathError()
     if (unixPathError !== null) throw new Error(`Invalid app configuration: ${unixPathError}`)
 
-    // Booleans and integers of the .env, read by one contract (feat-082)
+    // Booleans and integers of the .env, read by one contract
     const unreadable: [string, string | null][] = [
         ['app', appConfig.configError],
         ['auth', authConfig.configError],
@@ -171,7 +171,7 @@ export function validateRuntimeConfig(): void {
         logger.warn(databaseSslWarning)
     }
 
-    // feat-206: `.env.example` used to ship SESSION_COOKIE_HOST_PREFIX=false, and a copy of it
+    // `.env.example` used to ship SESSION_COOKIE_HOST_PREFIX=false, and a copy of it
     // with APP_IS_PRODUCTION=true started with a plain `uapi` cookie, which a sibling
     // subdomain can overwrite (Domain=<parent>). Production-like means the prefix, always.
     if (appConfig.isProductionLike) {
@@ -199,7 +199,7 @@ export function validateRuntimeConfig(): void {
         }
     }
 
-    // feat-351 (Р1): a misspelt provider is refused here, not turned into "no SMS" in silence.
+    // A misspelt provider is refused here, not turned into "no SMS" in silence.
     if (authConfig.smsProviderName === null && authConfig.smsProvider !== NO_SMS_PROVIDER) {
         throw new Error(
             `AUTH_SMS_PROVIDER=${authConfig.smsProvider} is not a known provider: ${[...SMS_PROVIDER_NAMES, NO_SMS_PROVIDER].join(', ')}`,
@@ -229,7 +229,7 @@ export function validateRuntimeConfig(): void {
         }
     }
 
-    // feat-245 (Р9): a production-like environment refuses to start without the keys.
+    // A production-like environment refuses to start without the keys.
     if (mfaConfig.configError !== null) {
         throw new Error(`Invalid MFA configuration: ${mfaConfig.configError}`)
     }
@@ -244,7 +244,7 @@ export function validateRuntimeConfig(): void {
         throw new Error(`Invalid MFA configuration: ${staffPasskeyModeError}`)
     }
 
-    // feat-246 (Р6): a passkey is bound to its RP ID for good; production names it explicitly.
+    // A passkey is bound to its RP ID for good; production names it explicitly.
     if (webauthnConfig.configError !== null) {
         throw new Error(`Invalid WebAuthn configuration: ${webauthnConfig.configError}`)
     }

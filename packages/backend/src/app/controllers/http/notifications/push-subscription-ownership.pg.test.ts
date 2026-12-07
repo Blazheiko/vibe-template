@@ -88,7 +88,7 @@ vi.mock('#app/middlewares/csrf-guard.js', () => ({
     },
 }))
 
-// feat-058: PUT /push-subscriptions/:id and PUT /:id/deactivate used to re-read the
+// PUT /push-subscriptions/:id and PUT /:id/deactivate used to re-read the
 // row by id alone after a user-scoped UPDATE, so a foreign id answered 200 with
 // another user's subscription (endpoint, push keys, IP, user agent). Requests go
 // through a real uWebSockets.js server with the real route table and PostgreSQL.
@@ -405,7 +405,7 @@ describe.skipIf(!hasPg)('push subscription ownership over HTTP on PostgreSQL', a
             expect((await rowOf(id))?.userId).toBe(ids.owner)
         })
 
-        // feat-125: another spelling of the same endpoint is the same endpoint.
+        // Another spelling of the same endpoint is the same endpoint.
         it('answers 409 for the owner endpoint written in capitals with a trailing dot', async () => {
             const id = await insertSubscription(ids.owner, 'respelled')
             const row = await rowOf(id)
@@ -431,7 +431,7 @@ describe.skipIf(!hasPg)('push subscription ownership over HTTP on PostgreSQL', a
         })
     })
 
-    // feat-098: a request whose session was revoked (a claim rotated the token) after it
+    // A request whose session was revoked (a claim rotated the token) after it
     // was admitted writes nothing.
     describe('POST /push-subscriptions from a revoked session', () => {
         it('answers 401 session_revoked and inserts nothing', async () => {
@@ -673,7 +673,7 @@ describe.skipIf(!hasPg)('push subscription ownership over HTTP on PostgreSQL', a
             expect(row.p256dhKey).toBe('p'.repeat(87))
         })
 
-        // feat-236 (Р4): the per-device filter is gone; preferences are per category.
+        // The per-device filter is gone; preferences are per category.
         it('answers 422 for `notificationTypes`, a field the subscription no longer has', async () => {
             const result = await call('POST', '', {
                 user,
@@ -733,7 +733,7 @@ describe.skipIf(!hasPg)('push subscription ownership over HTTP on PostgreSQL', a
         })
     })
 
-    // feat-252: a sign-out the server refused puts back the record it removed as it was, so the
+    // A sign-out the server refused puts back the record it removed as it was, so the
     // create takes the state; without it a record is active, as before.
     describe('POST /push-subscriptions with isActive', () => {
         let user = uid(0)

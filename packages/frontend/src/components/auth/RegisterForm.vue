@@ -11,12 +11,12 @@ import UiInput from '@/components/ui/UiInput.vue'
 import SocialAuthButtons from '../SocialAuthButtons.vue'
 import RegisterPhoneCode from './RegisterPhoneCode.vue'
 
-// feat-352 (Р2): the one registration form. What is typed in the identifier field decides the
+// The one registration form. What is typed in the identifier field decides the
 // way: an email registers at once (with strict registration the answer is "check your inbox"),
 // a number in the international format gets a code first (useRegisterPhone). Name, password and
 // consent are asked once either way; the OAuth buttons are always here.
 const props = defineProps<{
-    /** The backend sends SMS: a number is offered. Fixed when the modal opened (feat-351). */
+    /** The backend sends SMS: a number is offered. Fixed when the modal opened. */
     phoneSms: boolean
 }>()
 

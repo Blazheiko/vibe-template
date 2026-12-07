@@ -7,7 +7,7 @@ import { adminRedirect } from '@/views/admin/admin-pages'
 import { recoveryGuardTarget } from '@/utils/navigation-target'
 import { useUserStore, waitForApp } from '@/stores/user'
 
-// feat-278: every page except Login is a lazy chunk, so a cold /login loads only the sign-in
+// Every page except Login is a lazy chunk, so a cold /login loads only the sign-in
 // page. A chunk that fails to load is recovered by utils/preload-recovery.ts.
 // Do not call a store outside a navigation guard
 // const userStore = useUserStore()
@@ -37,7 +37,7 @@ const routes: RouteRecordRaw[] = [
         meta: { public: true },
     },
     {
-        // feat-097: the mailed link that confirms an OAuth sign-in into an existing account.
+        // The mailed link that confirms an OAuth sign-in into an existing account.
         path: '/oauth/link/confirm',
         name: 'OAuthLinkConfirm',
         component: () => import('@/views/OAuthLinkConfirmView.vue'),
@@ -58,7 +58,7 @@ const routes: RouteRecordRaw[] = [
             ownScroll: true,
         },
     },
-    // feat-296 (Р13): where a sign-in ends, the logo and the menu lead.
+    // Where a sign-in ends, the logo and the menu lead.
     {
         path: '/dashboard',
         name: 'Dashboard',
@@ -73,7 +73,7 @@ const routes: RouteRecordRaw[] = [
             requiresAuth: true,
         },
     },
-    // feat-236 (Р7, Р11): the notification center.
+    // The notification center.
     {
         path: '/notifications',
         name: 'Notifications',
@@ -119,7 +119,7 @@ const routes: RouteRecordRaw[] = [
     {
         path: '/admin',
         component: () => import('@/views/admin/AdminLayout.vue'),
-        // feat-240: `/admin` itself goes to the first page the role may see (the guard below).
+        // `/admin` itself goes to the first page the role may see (the guard below).
         meta: { requiresAuth: true, requiresStaff: true, ownScroll: true },
         children: [
             {
@@ -154,7 +154,7 @@ const routes: RouteRecordRaw[] = [
             },
         ],
     },
-    // feat-350 (T9): the e2e scroll fixture, only in the mock e2e build (playwright.config.ts).
+    // The e2e scroll fixture, only in the mock e2e build (playwright.config.ts).
     // The condition is a build-time constant, so the normal build drops the route and its chunk.
     ...(import.meta.env.VITE_E2E_SCROLL_FIXTURE === 'true'
         ? [
@@ -167,7 +167,7 @@ const routes: RouteRecordRaw[] = [
           ]
         : []),
     {
-        // feat-284: an address no route has. Public, so App.vue does not send an anonymous
+        // An address no route has. Public, so App.vue does not send an anonymous
         // visitor from it to /login; the server still answers the SPA shell with 200.
         path: '/:pathMatch(.*)*',
         name: 'NotFound',
@@ -176,11 +176,11 @@ const routes: RouteRecordRaw[] = [
     },
 ]
 
-// feat-350 (Р4): the page scrolls in the window. A new page starts at the top, or at its fragment
-// (feat-236 Р7: `/account#sessions` from a notification opens the page at that section, below the
-// sticky header: the document's scroll-padding-top plus the anchor's scroll-margin-top, Р5);
+// The page scrolls in the window. A new page starts at the top, or at its fragment
+// (`/account#sessions` from a notification opens the page at that section, below the sticky
+// header: the document's scroll-padding-top plus the anchor's scroll-margin-top);
 // Back and Forward bring the position of that history entry back, waiting for a page that loads
-// its data (feat-306). scroll-restore.ts decides and waits; `scrollBehavior` is only the adapter to
+// its data. scroll-restore.ts decides and waits; `scrollBehavior` is only the adapter to
 // it (deprecated in vue-router 5.4).
 const restore = createScrollRestore({
     win: window,
@@ -196,7 +196,7 @@ const history = createWebHistory(import.meta.env.BASE_URL)
 const router = createRouter({
     history,
     routes,
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- feat-350 Р4: a temporary adapter; the guarantees are tested in scroll-integration.spec.ts, not the API
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- a temporary adapter; the guarantees are tested in scroll-integration.spec.ts, not the API
     scrollBehavior: restore.behavior,
 })
 // The user scrolling while a position or a fragment is still waited for takes over.
@@ -204,12 +204,12 @@ restore.listenUserIntent()
 
 // The first global guard: a newer navigation ends the old wait before it waits for anything
 // (waitForApp below). A navigation blocked in a component's beforeRouteLeave, which runs earlier,
-// does not (the documented bound of Р4).
+// does not (a documented bound of the scroll restore).
 router.beforeEach(() => {
     restore.cancel()
 })
 
-// feat-205: the one-time token of a mailed link does not stay in the address. main.ts takes it
+// The one-time token of a mailed link does not stay in the address. main.ts takes it
 // out before the first navigation (strip-url-token.ts); this guard does the same for a
 // navigation that carries one inside the application. The page reads it with readUrlToken.
 router.beforeEach((to) => redirectWithoutUrlToken(to))
@@ -232,7 +232,7 @@ router.beforeEach(async (to) => {
         const redirect = to.fullPath !== '/' ? to.fullPath : undefined
         return redirect !== undefined ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login'
     }
-    // feat-296 (Р13): a recovery session opens only the recovery wizard of the account page.
+    // A recovery session opens only the recovery wizard of the account page.
     const recovery = recoveryGuardTarget({
         path: to.path,
         requiresAuth,
@@ -241,7 +241,7 @@ router.beforeEach(async (to) => {
     })
     if (recovery !== null) return recovery
     if (requiresStaff) {
-        // feat-240 (Р10): a page the role may not see goes to the first one it may; feat-247: a
+        // A page the role may not see goes to the first one it may; A
         // session refused for the staff MFA rule goes to the account's security section.
         const redirect = adminRedirect(
             to.path,

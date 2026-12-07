@@ -5,7 +5,7 @@ import LoginForm, { resetPageLoadAsk } from '../auth/LoginForm.vue'
 import en from '../../locales/en'
 import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4): the second step of a password sign-in lives only
+// The second step of a password sign-in lives only
 // in memory. After a reload the form asks POST /auth/mfa/state before a new sign-in and, for a
 // ticket of this browser, shows the second step again instead of the password form.
 
@@ -41,7 +41,7 @@ const mountForm = (active = true) =>
     })
 
 beforeEach(() => {
-    // feat-351: the backend signs in by number and sends SMS.
+    // The backend signs in by number and sends SMS.
     setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: true })
     // Each test is a new page load of the sign-in page.
     resetPageLoadAsk('/login')
@@ -125,7 +125,7 @@ describe('LoginForm after a sign-out within the app', () => {
     })
 })
 
-// feat-257 (docs/plan/mfa-review-fixes-7-plan.md, item 2): an OAuth return shows the second step
+// An OAuth return shows the second step
 // from the query at once; after a reload of that page (or the reload of `account_changed`) the
 // ticket may be finishing, and the page-load answer makes the form continue it.
 describe('LoginForm on an OAuth return (?mfa=required)', () => {
@@ -162,7 +162,7 @@ describe('LoginForm on an OAuth return (?mfa=required)', () => {
     })
 })
 
-// feat-351 (Р1): the identifier field follows the backend's sign-in by number, not its SMS.
+// The identifier field follows the backend's sign-in by number, not its SMS.
 describe('LoginForm and the phone capabilities', () => {
     const label = (wrapper: ReturnType<typeof mountForm>) =>
         wrapper.get('label[for="login-identifier"]').text()
@@ -211,7 +211,7 @@ describe('LoginForm and the phone capabilities', () => {
     })
 })
 
-// feat-352 (Р2): a number only in the international format, as registration takes it.
+// A number only in the international format, as registration takes it.
 describe('LoginForm and the number format', () => {
     beforeEach(() => {
         mfaStateMock.mockResolvedValue({ data: { status: 'none' }, error: null })

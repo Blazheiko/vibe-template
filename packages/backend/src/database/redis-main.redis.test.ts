@@ -70,7 +70,7 @@ const session = (id: string, value: string) => ({
     id,
     data: { userToken: USER_TOKEN, value },
     // Now, not a fixed date: a record older than SESSION_MAX_AGE_DAYS is refused by getSession
-    // (feat-119), so a fixed date made these tests fail 30 days after it.
+    // , so a fixed date made these tests fail 30 days after it.
     createdAt: new Date().toISOString(),
 })
 
@@ -201,7 +201,7 @@ describe.skipIf(!hasRedis)('main Redis client against a real server', () => {
         })
 
         it('saveSession is not resent: the key never appears', async () => {
-            // feat-272: saveSession writes SET … EX through the typed TTL helper.
+            // saveSession writes SET … EX through the typed TTL helper.
             const outcome = await postponeAndKill(client, 'set', () =>
                 storage.saveSession(session('write', 'A')),
             )
@@ -218,7 +218,7 @@ describe.skipIf(!hasRedis)('main Redis client against a real server', () => {
 
         it('destroySession is not resent: the session stays until a repeated logout', async () => {
             await storage.saveSession(session('logout', 'A'))
-            // feat-233: a signed-in session is deleted with its index member by one script.
+            // A signed-in session is deleted with its index member by one script.
             const outcome = await postponeAndKill(client, 'eval', () =>
                 storage.destroySession('logout', USER_TOKEN),
             )

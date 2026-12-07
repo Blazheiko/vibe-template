@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The three live E2E suites of the frontend (feat-339, docs/testing-analysis-2026-12-03.md 3.2):
+// The three live E2E suites of the frontend:
 // `pnpm --filter frontend test:e2e:live` runs this from packages/frontend. Each step is a pnpm
 // script of that package. A suite runs when the build it needs succeeded, even if an earlier
 // suite failed, so one failure does not hide the state of the others; the exit code is 1 when
@@ -28,7 +28,7 @@ export const STEPS = [
 export const SUITES = STEPS.filter((step) => step.needs !== undefined).map((step) => step.id)
 
 /**
- * Removes the report and results of every live suite under `frontendRoot` (feat-344): a suite
+ * Removes the report and results of every live suite under `frontendRoot`: a suite
  * that is skipped in this run would otherwise leave the html report of an earlier run, which
  * reads as this run's result. Other suites' output (the mock e2e report) is left alone.
  */

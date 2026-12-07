@@ -27,7 +27,7 @@ const NormalizedProfileName = type('string')
     )
 
 /**
- * A profile name (feat-232, Р3): NFC-normalized and trimmed, then 1–100 characters without
+ * A profile name: NFC-normalized and trimmed, then 1–100 characters without
  * control characters or line breaks. The raw input is bounded first so a huge string is never
  * normalized. The registration schemas keep their own simpler rule for now.
  */

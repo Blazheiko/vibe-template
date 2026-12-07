@@ -109,7 +109,7 @@ describe('logger sentry forwarding', () => {
         )
     })
 
-    // feat-325: a line that is not a JSON object is read as nothing, without an exception.
+    // A line that is not a JSON object is read as nothing, without an exception.
     it.each(['null', '42', '"text"', '{not json'])(
         'reports nothing for a stream line of %s',
         async (line) => {
@@ -255,7 +255,7 @@ describe('logger error scrubbing', () => {
         expect(err.message).toContain('secret-hash')
     })
 
-    // feat-126: an error outside `err` / `error`.
+    // An error outside `err` / `error`.
     it('scrubs and serializes an error nested in the record, without touching it', async () => {
         const err = await failedQuery()
         const context = { attempt: 2, failure: err }
@@ -270,7 +270,7 @@ describe('logger error scrubbing', () => {
         expect(context.failure).toBe(err)
     })
 
-    // feat-127: pino takes msg from the error when the call gives none, before any serializer.
+    // Pino takes msg from the error when the call gives none, before any serializer.
     it.each([
         [
             'error alone',

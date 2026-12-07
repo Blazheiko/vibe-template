@@ -9,10 +9,10 @@ import type * as OtpHashModule from './otp-verification-hash.js'
 import { testProofHolder, testUserActor } from '../../../test-support/audit-actor.js'
 import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
-// feat-103: the budget of wrong SMS codes holds under concurrency. Every request reads the
+// The budget of wrong SMS codes holds under concurrency. Every request reads the
 // challenge before any of them spends a try (the barrier below), so all of them hold the same
 // stale row with attempt_count 0; only the atomic consumeAttempt decides how many codes are
 // compared. Before feat-103 each request compared its code, whatever the budget said.

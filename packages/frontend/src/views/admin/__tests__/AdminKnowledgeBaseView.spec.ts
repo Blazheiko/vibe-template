@@ -38,11 +38,11 @@ const article = {
 
 const mountView = async () => {
     const { default: View } = await import('../AdminKnowledgeBaseView.vue')
-    // feat-283: the delete confirmation is ConfirmDialog, with texts from i18n.
+    // The delete confirmation is ConfirmDialog, with texts from i18n.
     const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
-    // feat-347: the view is mounted without a router; the History link is a RouterLinkStub.
+    // The view is mounted without a router; the History link is a RouterLinkStub.
     const wrapper = mount(View, {
-        // feat-350 (Р6): the modal overlay is teleported to <body>; kept in the wrapper here.
+        // The modal overlay is teleported to <body>; kept in the wrapper here.
         global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub, teleport: true } },
     })
     await flushPromises()
@@ -102,7 +102,7 @@ describe('AdminKnowledgeBaseView', () => {
 
         await button(wrapper, label).trigger('click')
         await flushPromises()
-        // feat-283: a delete asks first, in the app's own dialog.
+        // A delete asks first, in the app's own dialog.
         if (label === 'Delete') {
             await wrapper.get('[data-testid="confirm-accept"]').trigger('click')
             await flushPromises()
@@ -155,7 +155,7 @@ describe('AdminKnowledgeBaseView', () => {
         )
     })
 
-    // feat-240 (Р10): what each role may do decides what the page offers.
+    // What each role may do decides what the page offers.
     describe('by role (feat-240)', () => {
         const labels = (wrapper: Awaited<ReturnType<typeof mountView>>) =>
             wrapper.findAll('button').map((item) => item.text())
@@ -231,7 +231,7 @@ describe('AdminKnowledgeBaseView', () => {
         }
     })
 
-    // feat-291: an init started just before the page went changes nothing afterwards.
+    // An init started just before the page went changes nothing afterwards.
     it('ignores the answer of an init started before the page went', async () => {
         vi.useFakeTimers()
         try {

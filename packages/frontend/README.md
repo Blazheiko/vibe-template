@@ -85,7 +85,7 @@ Copy `.env.example` to `.env` and set the `VITE_*` variables as needed:
   it. The dev proxy target follows the backend `HOST`/`PORT` the same way, and a
   different `VITE_API_PATH_PREFIX` in a frontend `.env` fails the config
 - No build flag for the phone: whether sign-in, registration and the reset by
-  phone are offered comes from the backend (`GET /auth/methods`, feat-351)
+  phone are offered comes from the backend (`GET /auth/methods`)
 - `VITE_SENTRY_DSN` / `VITE_SENTRY_ENABLED` — enable frontend Sentry (disabled
   unless a DSN is set and `VITE_SENTRY_ENABLED` is not `false`)
 - `VITE_SENTRY_ENVIRONMENT` / `VITE_SENTRY_RELEASE` — environment and release

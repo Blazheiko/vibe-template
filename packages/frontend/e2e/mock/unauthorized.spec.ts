@@ -20,7 +20,7 @@ test.describe('a 401 that is an answer, not a lost session', () => {
             page.getByText('Your session has ended. Sign in again, then open the link again.'),
         ).toBeVisible()
         // Still on that page, not sent to the sign-in page. The token is no longer in the
-        // address (feat-205): it is taken out of it and kept for the page.
+        // address: it is taken out of it and kept for the page.
         await expect(page).toHaveURL(/\/verify-email$/)
         expect(api.callsTo('auth/verify-email')).toHaveLength(1)
     })

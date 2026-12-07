@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as VitePalette from '../../vite.palette'
 
-// Review fix (feat-294, feat-304): the dev server does not rebuild /theme-boot.js on every request
+// Review fix: the dev server does not rebuild /theme-boot.js on every request
 // nor parse styles.css again for every index.html; it caches both and drops a cache when the dev
 // server's watcher sees a change of a file it was made from.
 
@@ -144,7 +144,7 @@ describe('index.html colours in dev', () => {
         expect(render()).toBe('<html data-theme="ocean">')
         expect(palette.reads).toBe(2)
 
-        // feat-306: an editor that saves by replacing the file reports unlink + add, not change.
+        // An editor that saves by replacing the file reports unlink + add, not change.
         // A page loaded in between keeps the last colours read; the add reads the new file.
         dev.watcher.emit('unlink', STYLES)
         palette.missing = true

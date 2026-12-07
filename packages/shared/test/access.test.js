@@ -12,7 +12,7 @@ import {
     roleHasPermission,
 } from '../dist/access/index.js'
 
-// feat-240 (Р2, Р11): the expectations are written here, not read from the catalog, so a mistake
+// The expectations are written here, not read from the catalog, so a mistake
 // in the catalog cannot confirm itself.
 const EXPECTED_PERMISSIONS = {
     user: [],

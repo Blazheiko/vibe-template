@@ -10,7 +10,7 @@ import {
 } from './support'
 import type { Account } from './support'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, Р8, Р15, tasks M13) against the real backend: an
+// feat-245 against the real backend: an
 // authenticator app set up from the account page, the two-step sign-in, a password change
 // allowed by the fresh TOTP of the second step, and the whole recovery path (the only app lost,
 // the last recovery code, a new app, new codes, an ordinary sign-in). The test computes the TOTP

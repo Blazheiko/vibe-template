@@ -3,7 +3,7 @@ import type { SessionToken } from '#app/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-232: the account service with the repositories, the transaction and the throttle mocked.
+// The account service with the repositories, the transaction and the throttle mocked.
 // The PG suites (account-preferences.pg.test.ts, account-service.pg.test.ts) cover the SQL.
 
 const TX = { tx: true }

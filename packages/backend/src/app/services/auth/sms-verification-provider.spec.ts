@@ -42,7 +42,7 @@ describe('fakeSmsVerificationProvider', () => {
     })
 })
 
-// feat-351 (Р1): the implementation comes from the provider registry.
+// The implementation comes from the provider registry.
 describe('createSmsVerificationProvider', () => {
     afterEach(() => {
         vi.resetModules()

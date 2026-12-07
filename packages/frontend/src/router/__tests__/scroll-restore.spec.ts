@@ -15,10 +15,10 @@ import {
     type ScrollTarget,
 } from '../scroll-restore'
 
-// feat-350 (Р4, Р5): the window scrolls, and the router's scrollBehavior is a thin adapter to this
+// The window scrolls, and the router's scrollBehavior is a thin adapter to this
 // module. Window, document, the content watcher and the scroll range are injected, so nothing here
 // depends on the jsdom layout (jsdom lays nothing out). Ported from the suite of the former
-// `.app-main` scroll module (feat-293, feat-306).
+// `.app-main` scroll module.
 
 const view = { render: () => null }
 const router = createRouter({
@@ -147,7 +147,7 @@ describe('the rules, in the order of Р4', () => {
         expect(restore.behavior(at('/support#chat'), at('/a'), null)).toBe(false)
     })
 
-    // Р5: a page that needs another rule (pagination: to the top) scrolls the window itself.
+    // A page that needs another rule (pagination: to the top) scrolls the window itself.
     it('only the query changed, by push and by replace: the window does not move', async () => {
         const spy = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
         const restore = make()
@@ -263,7 +263,7 @@ describe('a fragment: the wait for its element', () => {
         expect(make().behavior(at('/account#sessions'), at('/a'), null)).toEqual({ top: 320 })
     })
 
-    // T5 (Р5): the sticky header is the document's scroll-padding-top, so that scroll anchoring
+    // T5: the sticky header is the document's scroll-padding-top, so that scroll anchoring
     // picks its anchor below the header, not in the tail of the section above hidden under it.
     it('the scroll-padding-top of the document (the header) is taken off too', () => {
         win.scrollY = 100
@@ -272,7 +272,7 @@ describe('a fragment: the wait for its element', () => {
         expect(make().behavior(at('/account#sessions'), at('/a'), null)).toEqual({ top: 332 })
     })
 
-    // T2 (Р5): the router decodes the fragment once; the id is looked up as it is.
+    // T2: the router decodes the fragment once; the id is looked up as it is.
     it('finds the id the router decoded, never decoding it again', () => {
         section('100%', 400)
         section('phase%2Ftwo', 700)
@@ -494,7 +494,7 @@ describe('a fragment: the target is held while the content above it settles', ()
         released()
     })
 
-    // Back and Forward wait for the height instead (Р4 rule 2); the owner asked for fragments.
+    // Back and Forward wait for the height instead; the owner asked for fragments.
     it('Back and Forward, a new page and a missing fragment are not held', async () => {
         const restore = make()
         await land(restore.behavior(at('/a'), at('/b'), saved(900)))
@@ -689,7 +689,7 @@ describe('the user scrolling cancels a wait (listenUserIntent)', () => {
     })
 })
 
-// feat-306, moved to the window (Р4): what the wait watches. The page in `#app` can be a `v-if`
+// feat-306, moved to the window: what the wait watches. The page in `#app` can be a `v-if`
 // (a comment node at first), can be swapped for another root, or can keep a fixed height while its
 // content overflows it: so the whole subtree is watched (a MutationObserver) and the size of `#app`
 // and of whichever roots are in it now (a ResizeObserver, re-attached on each change: an image or
@@ -814,7 +814,7 @@ describe('watchContentOf', () => {
         expect(callback).not.toHaveBeenCalled()
     })
 
-    // The restore with the real watcher: the document scroll range (Р4) is what is compared, and
+    // The restore with the real watcher: the document scroll range is what is compared, and
     // every way a wait ends leaves no timer and no observer behind.
     describe('with the restore', () => {
         const restoreOn = (app: HTMLElement) =>

@@ -1,4 +1,4 @@
-// feat-149 (review 2026-11-10, M1): what one WebSocket connection may send in a minute.
+// What one WebSocket connection may send in a minute.
 //
 // The per-route limiter runs in the dispatcher, after the message has already cost a Redis
 // command (the token refresh) and, for a valid message, a session read with a PostgreSQL query —

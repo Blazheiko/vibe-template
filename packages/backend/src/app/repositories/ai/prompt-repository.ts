@@ -17,7 +17,7 @@ export interface PromptUpdate {
 export interface IPromptRepository {
     findAll(): Promise<PromptRow[]>
     findByType(type: PromptType): Promise<PromptRow | undefined>
-    /** The row, locked until the end of `tx` (feat-235): the "before" of an audited change. */
+    /** The row, locked until the end of `tx`: the "before" of an audited change. */
     lockByType(type: PromptType, tx: DbTransaction): Promise<PromptRow | undefined>
     /** Sets the given fields and returns the row as stored: the "after" of the change. */
     update(

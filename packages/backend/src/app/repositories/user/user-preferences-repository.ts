@@ -8,7 +8,7 @@ import type { UserId } from '#app/domain/ids.js'
 export type UserPreferencesRow = InferSelectModel<typeof userPreferences>
 
 /**
- * The preferences a PATCH changes (feat-232, Р2): a key that is absent is left as it is, a key
+ * The preferences a PATCH changes: a key that is absent is left as it is, a key
  * set to `null` writes NULL. An empty patch (a change of the name only) still bumps `revision`.
  */
 export type UserPreferencesPatch = Partial<
@@ -42,7 +42,7 @@ export interface IUserPreferencesRepository {
      */
     findProfileByUserId(userId: UserId, executor?: DbExecutor): Promise<ProfileRow | undefined>
     /**
-     * One upsert (Р12): the first change inserts the row with `revision = 1` and the passed
+     * One upsert: the first change inserts the row with `revision = 1` and the passed
      * fields; a later one updates only the passed fields and adds one to `revision`. The row
      * lock of the conflicting UPDATE orders concurrent changes: changes of different fields
      * both stay, of the same field the later commit wins, and each adds one.

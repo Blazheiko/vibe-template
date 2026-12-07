@@ -68,7 +68,7 @@ export type QueryOutputChecks = [
 
 type Feature = 'SUPPORT_CHAT' | 'SUPPORT_QUERY_TRANSLATION' | 'PROMPT_TEST' | 'SUPPORT_EMBEDDING'
 
-// What a client sends, derived from the same schemas by `QueryInputOf` (feat-183): every key with
+// What a client sends, derived from the same schemas by `QueryInputOf`: every key with
 // a default or a `?` is optional, a parsed number may go as a number or its text, a date as text.
 // These are the types the client side was written against before they were derived.
 export type QueryInputChecks = [
@@ -112,14 +112,14 @@ export type QueryInputChecks = [
     Expect<AssertEqual<OAuthCallbackQueryInput, { code?: string; state?: string }>>,
 ]
 
-// feat-268 (plan Р8): a branded field of a query. The handler gets the brand from the parsed
+// A branded field of a query. The handler gets the brand from the parsed
 // query, and the client sends plain text: the URL builder never asks the frontend for a brand.
 interface BrandedIdQuery {
     readonly infer: { userId: EntityId; page?: number }
     readonly inferIn: { userId: string; page?: string }
 }
 
-// feat-271: the same through a real ArkType schema, with the shapes a hand-written interface does
+// The same through a real ArkType schema, with the shapes a hand-written interface does
 // not reach: an optional brand, a nullable brand, a list of brands and a parsed number.
 const _BrandedProbeQuerySchema = type({
     owner: EntityIdSchema,

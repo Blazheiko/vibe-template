@@ -18,7 +18,7 @@ export const MULTIPART_OVERHEAD_BYTES = 64 * 1024
 export const multipartBodyLimit = (maxFileBytes: number): number =>
     maxFileBytes + MULTIPART_OVERHEAD_BYTES
 
-// feat-202: a JSON route takes at most APP_DEFAULT_JSON_BODY_SIZE (100 KB) unless it says
+// A JSON route takes at most APP_DEFAULT_JSON_BODY_SIZE (100 KB) unless it says
 // otherwise. The two routes below carry one long text field each.
 
 /** Longest knowledge-base article content the schema accepts, in characters. */

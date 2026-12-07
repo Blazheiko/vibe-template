@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-148, feat-254: a sign-out names this browser's push endpoint in its request (the server
+// A sign-out names this browser's push endpoint in its request (the server
 // deletes the record with the session) and unsubscribes the browser only once the sign-out went
 // through; a session the server kept (Р13 `logout_retry`) keeps both, and no push-subscription
 // API is called. A push failure never holds the sign-out.
@@ -120,7 +120,7 @@ describe('useSessionLifecycle: logout', () => {
     })
 })
 
-// docs/plan/passkeys-mfa-plan.md (Р13): a 503 `logout_retry` means the server kept the session.
+// docs/plan/passkeys-mfa-plan.md: a 503 `logout_retry` means the server kept the session.
 describe('useSessionLifecycle: a logout the server asks to repeat', () => {
     const retryAnswer = () =>
         Promise.resolve({
@@ -242,7 +242,7 @@ describe('useSessionLifecycle: a logout sent from a session a renewal replaced',
     })
 })
 
-// feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 5): a recovery session ends only once the
+// A recovery session ends only once the
 // end is confirmed: by the answer, or by main/init after an outcome the browser cannot tell.
 describe('useSessionLifecycle: finishing a recovery session', () => {
     const retryAnswer = () =>

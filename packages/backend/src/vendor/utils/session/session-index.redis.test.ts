@@ -9,7 +9,7 @@ import {
 } from '../../../test-support/redis-test-client.js'
 import { readBlockedClients, waitForPostponed } from '../../../test-support/redis-postponed.js'
 
-// feat-233 (Р2, Р4, Р7, Р14) on a real Redis with the production main-client contract: the
+// feat-233 on a real Redis with the production main-client contract: the
 // session record, its index member and its meta field change together (Lua scripts with a type
 // check first), lastSeenAt writes bring nothing back, and the pages of the list neither skip nor
 // repeat a session, whatever dies or ties in between.
@@ -380,7 +380,7 @@ describe.skipIf(!hasRedis)('pages of the session list (feat-233, Р7)', () => {
         expect(second.next).toBeNull()
     })
 
-    // feat-318: the list reads a record through the decoder of the session storage, so a record
+    // The list reads a record through the decoder of the session storage, so a record
     // getSession treats as gone is not shown as a device, and is dropped with its member.
     it('a record of another shape is dead for the list and is deleted with its member', async () => {
         const broken = await create('broken', BASE)

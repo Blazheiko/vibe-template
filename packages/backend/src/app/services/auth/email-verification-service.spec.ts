@@ -5,7 +5,7 @@ import { uid } from '../../../test-support/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testRequest } from '../../../test-support/audit-actor.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 const userRepositoryMock = {
@@ -42,7 +42,7 @@ const loggerMock = {
 const originalEnv = { ...process.env }
 
 const consumeAuthThrottleMock = vi.fn()
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
+// The audit write of each write point is covered by its *.pg.test.ts.
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -75,7 +75,7 @@ vi.mock('#logger', () => ({
 const validatePasswordMock = vi.hoisted(() => vi.fn())
 vi.mock('metautil', () => ({ validatePassword: validatePasswordMock }))
 
-// feat-097: who opens the link. The registration link's owner signed in to that account; the
+// Who opens the link. The registration link's owner signed in to that account; the
 // email link's requester is the session of the account that asked for it.
 const OWN_SESSION_7 = { userId: uid(7), presentedSessionToken: 'session-7' as SessionToken }
 const OWN_SESSION_8 = { userId: uid(8), presentedSessionToken: 'session-8' as SessionToken }
@@ -142,7 +142,7 @@ describe('emailVerificationService', () => {
         if (Result.isOk(result)) {
             expect(result.value).toEqual({ message: 'Verification email sent' })
         }
-        // feat-096: issued under the user lock, in the same transaction.
+        // Issued under the user lock, in the same transaction.
         expect(userRepositoryMock.lockById).toHaveBeenCalledWith(7n, TX)
         expect(emailVerificationRepositoryMock.invalidatePendingByUserId).toHaveBeenCalledWith(
             7n,
@@ -328,7 +328,7 @@ describe('emailVerificationService', () => {
         )
     })
 
-    // feat-060: a concurrent request claimed the token first (markUsed -> undefined).
+    // A concurrent request claimed the token first (markUsed -> undefined).
     it('does not confirm the email when another request already claimed the token', async () => {
         emailVerificationRepositoryMock.findByTokenHash.mockResolvedValue({
             id: 11n,
@@ -453,7 +453,7 @@ describe('emailVerificationService', () => {
         )
     })
 
-    // feat-096: the account got an address after the link was mailed (another link, a
+    // The account got an address after the link was mailed (another link, a
     // change); the locked row says so, the link is spent and nothing is overwritten.
     it('does not link the email when the locked user already has one', async () => {
         emailVerificationRepositoryMock.findByTokenHash.mockResolvedValue(undefined)
@@ -659,7 +659,7 @@ describe('verification throttles', () => {
     })
 })
 
-// feat-097: a registration link confirms the account only for its owner: a session of that
+// A registration link confirms the account only for its owner: a session of that
 // account, or the account's password. A refusal before the transaction leaves the link usable.
 describe('verifyEmail · the owner of a registration link', () => {
     const registrationToken = () => ({
@@ -844,7 +844,7 @@ describe('verifyEmail · the owner of a registration link', () => {
     })
 })
 
-// feat-097: an email link works only in a session of the account that asked for it.
+// An email link works only in a session of the account that asked for it.
 describe('verifyEmail · the session of an email link', () => {
     function arrange(): void {
         emailVerificationRepositoryMock.findByTokenHash.mockResolvedValue(undefined)

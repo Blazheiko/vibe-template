@@ -57,7 +57,7 @@ const png = { filename: 'a.png', type: 'image/png', data: PNG_BYTES } as never
 const objectsUnder = (prefix: string): string[] =>
     [...s3.objects.keys()].filter((key) => key.startsWith(prefix)).sort()
 
-// feat-130: an error PostgreSQL answered (it carries a SQLSTATE): the transaction rolled back.
+// An error PostgreSQL answered (it carries a SQLSTATE): the transaction rolled back.
 const pgRejection = (): Error =>
     Object.assign(new Error('could not serialize access due to concurrent update'), {
         code: '40001',
@@ -153,7 +153,7 @@ describe.skipIf(!hasPg)('storage object replacement (feat-116)', async () => {
             await expectKbConsistent(id)
         })
 
-        // feat-130: PostgreSQL answered with an error (a SQLSTATE): the transaction rolled back.
+        // PostgreSQL answered with an error (a SQLSTATE): the transaction rolled back.
         it('a database rejection after the upload takes the new object back, the old stays', async () => {
             const id = await newArticle()
             await knowledgeBaseService.uploadScreenshot(id, png, actor)
@@ -170,7 +170,7 @@ describe.skipIf(!hasPg)('storage object replacement (feat-116)', async () => {
             await expectKbConsistent(id)
         })
 
-        // feat-125: the COMMIT went through but its answer was lost.
+        // The COMMIT went through but its answer was lost.
         it('a swap that committed but answered with an error keeps the new object', async () => {
             const id = await newArticle()
             await knowledgeBaseService.uploadScreenshot(id, png, actor)
@@ -307,7 +307,7 @@ describe.skipIf(!hasPg)('storage object replacement (feat-116)', async () => {
             expect(objectsUnder(`avatars/${String(user.id)}/`)).toHaveLength(1)
         })
 
-        // feat-130: PostgreSQL answered with an error (a SQLSTATE): the transaction rolled back.
+        // PostgreSQL answered with an error (a SQLSTATE): the transaction rolled back.
         it('a database rejection after the upload takes the new object back, the old stays', async () => {
             const user = await newUser()
             await avatarService.uploadAvatar(user.id, png, user.sessionToken)

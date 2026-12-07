@@ -8,7 +8,7 @@ import {
 } from '../../test-support/raw-http.js'
 
 /**
- * feat-063: a route can set its own `maxBodySize`, on top of the global per-kind limit
+ * A route can set its own `maxBodySize`, on top of the global per-kind limit
  * (the smaller of the two wins). Real uWebSockets.js server and raw sockets: what a
  * client that sends too much actually receives, and how much of it the server reads.
  */

@@ -6,7 +6,7 @@ import { COLOR_THEMES, type ColorTheme } from '../shared/src/enums/preferences'
  * The palettes of src/styles.css as plain values, for the files a browser or an OS reads before
  * any CSS: index.html, manifest.json (vite.product.ts), and the tests that check the files which
  * cannot import anything (palette-consistency.spec.ts, pwa-images.spec.ts). styles.css stays the
- * one place a palette colour is written (feat-294, Р3).
+ * one place a palette colour is written.
  */
 
 export const STYLES_CSS_URL = new URL('./src/styles.css', import.meta.url)
@@ -86,7 +86,7 @@ const rulesOf = (rules: readonly Rule[], selector: string): Record<string, strin
 }
 
 /**
- * feat-295 (Р9): an alias (`--bg-primary: var(--surface-0)`) gets the value it ends up with in
+ * An alias (`--bg-primary: var(--surface-0)`) gets the value it ends up with in
  * that palette and mode, so a reader of `--bg-primary` sees a colour. Other values stay as written.
  */
 const resolveAliases = (tokens: Record<string, string>): Tokens => {
@@ -114,7 +114,7 @@ export function readPalettes(css: string = readFileSync(STYLES_CSS_URL, 'utf8'))
     for (const theme of COLOR_THEMES) {
         const own = rulesOf(source, `[data-theme='${theme}']`)
         if (!own['--accent-color']) throw new Error(`styles.css: no palette for "${theme}"`)
-        // feat-306: without its own dark rule a palette would keep the light accent in dark mode.
+        // Without its own dark rule a palette would keep the light accent in dark mode.
         const ownDark = rulesOf(source, `.dark-theme[data-theme='${theme}']`)
         if (!ownDark['--accent-color'])
             throw new Error(`styles.css: no dark palette for "${theme}"`)
@@ -142,7 +142,7 @@ const luminance = (hex: string): number => {
     return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 }
 
-/** The WCAG 2 contrast ratio of two `#rrggbb` colours (1…21); feat-305 builds on it. */
+/** The WCAG 2 contrast ratio of two `#rrggbb` colours (1…21). */
 export function contrastRatio(a: string, b: string): number {
     const [high = 0, low = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x)
     return (high + 0.05) / (low + 0.05)
@@ -150,7 +150,7 @@ export function contrastRatio(a: string, b: string): number {
 
 /**
  * The value a token ends up with: follows `var(--x)` and `var(--x, fallback)` through `tokens`
- * (as returned by readPalettes), so `--accent-text: var(--accent-hover)` gives a hex (feat-305).
+ * (as returned by readPalettes), so `--accent-text: var(--accent-hover)` gives a hex.
  */
 export function resolveToken(tokens: Tokens, name: string, seen: readonly string[] = []): string {
     if (seen.includes(name)) throw new Error(`styles.css: cyclic ${[...seen, name].join(' -> ')}`)

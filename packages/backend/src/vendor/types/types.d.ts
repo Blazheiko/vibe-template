@@ -23,22 +23,22 @@ export interface UserConnection {
     appType: 'web' | 'pwa'
     isAdminChannelSubscribed?: boolean
     /**
-     * feat-240 (Р8): set when the role read of this connection failed; the admin channel is left
+     * Set when the role read of this connection failed; the admin channel is left
      * and `ws_can:` refuses until the next successful read clears it.
      */
     adminChannelPaused?: boolean
     /**
-     * feat-247 (Р11): the auth state of the session the connection was opened from, copied at
+     * The auth state of the session the connection was opened from, copied at
      * upgrade and refreshed after a step-up; none: as AAL1.
      */
     auth?: SessionAuthState
     /**
-     * feat-247 (Р11): when this connection stops meeting the staff MFA rule; set while it is
-     * subscribed to the admin channel. feat-273: always a finite instant; absent while the rule
+     * When this connection stops meeting the staff MFA rule; set while it is
+     * subscribed to the admin channel. Always a finite instant; absent while the rule
      * is off (the admin channel names that state 'none').
      */
     staffAccessDeadline?: UnixMs
-    /** feat-247 (Р11): the admin channel was left because the staff MFA proof went stale. */
+    /** The admin channel was left because the staff MFA proof went stale. */
     mfaStale?: boolean
     uuid: string
     sessionId: string | undefined
@@ -47,18 +47,18 @@ export interface UserConnection {
     timeStart: UnixMs
     /**
      * Set synchronously when uWS runs the close handler: from then on the socket is dead and
-     * every access to it throws. Work that awaited before touching the socket checks it (feat-107).
+     * every access to it throws. Work that awaited before touching the socket checks it.
      */
     closed?: boolean
-    /** feat-197: the place among the connections of its user and address; freed on close. */
+    /** The place among the connections of its user and address; freed on close. */
     connectionSlot?: { userId: string; ipKey: string } | undefined
-    /** feat-233 (Р4): when this connection last wrote lastSeenAt of its session. */
+    /** When this connection last wrote lastSeenAt of its session. */
     sessionTouchedAt?: UnixMs
-    /** feat-233: a touch of this connection is in flight (one at a time). */
+    /** A touch of this connection is in flight (one at a time). */
     sessionTouchInFlight?: boolean
-    /** feat-233: when a failed touch was last logged (at most once a minute). */
+    /** When a failed touch was last logged (at most once a minute). */
     sessionTouchWarnedAt?: number
-    /** feat-149: what the connection sent this minute; created with its first message. */
+    /** What the connection sent this minute; created with its first message. */
     messageBudget?: WsMessageBudgetState
 }
 
@@ -72,7 +72,7 @@ export interface Header {
     name: string
     value: string
 }
-/** feat-330: the values of the SameSite cookie attribute. */
+/** The values of the SameSite cookie attribute. */
 export type CookieSameSite = 'Strict' | 'Lax' | 'None'
 
 export interface Cookie {
@@ -89,7 +89,7 @@ export interface Cookie {
 /**
  * The context of an HTTP handler. `TParams` are the path parameters: `defineRoute` passes those of
  * the route's contract (`:name` segments), so a handler that names another parameter does not
- * compile (feat-186).
+ * compile.
  */
 export interface HttpContext<TPayload = unknown, TQuery = null, TParams = Params> {
     requestId: string
@@ -107,7 +107,7 @@ export interface WsContext<TPayload = unknown> {
     wsData: WsData<TPayload>
     responseData: WsResponseData
     /**
-     * The connection's data, the same object as `ws.getUserData()` (feat-274: no session or auth
+     * The connection's data, the same object as `ws.getUserData()` (no session or auth
      * on WsContext; the session is checked before dispatch, the user comes from here).
      */
     userData: UserConnection | null
@@ -132,7 +132,7 @@ export interface Auth {
     getPresentedUserToken: () => string | undefined
     check: () => boolean
     /**
-     * Replaces the session with a new signed-in one (feat-233: with its device). Answers the
+     * Replaces the session with a new signed-in one (with its device). Answers the
      * device of the new session, or null when nothing was signed in.
      */
     login: (
@@ -140,7 +140,7 @@ export interface Auth {
         userToken: string | undefined,
         origin: LoginOrigin,
         /**
-         * feat-245 (Р2): how the new session was authenticated. Left out: a level-1 sign-in by the
+         * How the new session was authenticated. Left out: a level-1 sign-in by the
          * origin's method, proven now; for a renewal (`inherit`) the caller passes the state of
          * the session it replaces.
          */
@@ -148,17 +148,17 @@ export interface Auth {
     ) => Promise<SessionDevice | null>
     logout: () => Promise<boolean>
     logoutAll: () => Promise<DestroyAllSessionsResult>
-    /** feat-245 (Р4): the second-step ticket id of the request's cookie. */
+    /** The second-step ticket id of the request's cookie. */
     getMfaTicketCookie: () => string | undefined
-    /** feat-257: the value of the cookie the second-step ticket is bound to. */
+    /** The value of the cookie the second-step ticket is bound to. */
     getMfaBindCookie: () => string | undefined
     /**
-     * feat-245 (Р4): sets (or with null clears) the second-step ticket cookie. feat-257: a ticket
+     * Sets (or with null clears) the second-step ticket cookie. A ticket
      * comes with the value of its binding cookie (`bind`), set and cleared with it.
      */
     setMfaTicketCookie: (ticketId: string | null, maxAgeSeconds: Seconds, bind?: string) => void
     /**
-     * feat-245 (Р4): what a second-step sign-in will create, fixed once so a repeat creates the same
+     * What a second-step sign-in will create, fixed once so a repeat creates the same
      * session (same id, device, auth state and recovery expiry). Pure: nothing is written.
      */
     planLogin: (
@@ -168,7 +168,7 @@ export interface Auth {
         expectedUserToken: string,
     ) => LoginPlan
     /**
-     * feat-245 (Р4): writes the planned session as pending (not in the index, refused by restore),
+     * Writes the planned session as pending (not in the index, refused by restore),
      * before the transaction of the second step commits. Idempotent per completion.
      */
     prepareLogin: (
@@ -177,12 +177,12 @@ export interface Auth {
         ttlSeconds: Seconds,
     ) => Promise<'created' | 'exists' | 'conflict'>
     /**
-     * feat-245 (Р4): after the commit, makes the planned session active in one Redis transition
+     * After the commit, makes the planned session active in one Redis transition
      * with the ticket. `activated`: this request did it; `already`: an earlier request did, and the
      * cookie of that same session is issued again while its record exists; `gone`: nothing to
      * activate. After the transition, in this order: the cleanup hook, the effects' claim (and,
      * when claimed, the effects), the deletion of the previous session (a signed-in one's under its
-     * user's row lock, Р13: SessionDeletionDeferredError when the lock is not taken, nothing
+     * user's row lock: SessionDeletionDeferredError when the lock is not taken, nothing
      * deleted), then the cookie. Anything that throws leaves the activation done, issues no cookie
      * and, except a deletion that failed half-way, keeps the browser's previous session: the
      * caller answers 503 and the repeat, with the cookie the browser holds, finds it `already`.
@@ -195,7 +195,7 @@ export interface Auth {
     ) => Promise<'activated' | 'already' | 'gone'>
 }
 
-/** feat-245 (Р4, Р8): what the caller of `activateLogin` runs before the previous session goes. */
+/** What the caller of `activateLogin` runs before the previous session goes. */
 export interface ActivationHooks {
     /**
      * Run by every request that gets past the transition (`activated` and `already`), before the
@@ -213,7 +213,7 @@ export interface ActivationHooks {
     onEffects?: () => void
 }
 
-/** feat-245 (Р4): a second-step sign-in planned once, stored in the ticket. */
+/** A second-step sign-in planned once, stored in the ticket. */
 export interface LoginPlan {
     sessionId: string
     userId: string
@@ -244,7 +244,7 @@ export interface Session {
     updateSessionData: (newData: SessionData) => Promise<SessionInfo | null>
     changeSessionData: (newData: SessionData) => Promise<SessionInfo | null>
     /**
-     * Removes `keys` only while every `expected` value is still stored, atomically (feat-119): of
+     * Removes `keys` only while every `expected` value is still stored, atomically: of
      * two requests consuming the same single-use value one gets `consumed`, and a value replaced
      * meanwhile gives `mismatch` and stays.
      */
@@ -253,27 +253,27 @@ export interface Session {
         keys: readonly string[],
     ) => Promise<'consumed' | 'mismatch' | 'gone'>
     /**
-     * Whether the session's record is still stored (feat-123): a logout in another tab deletes
+     * Whether the session's record is still stored: a logout in another tab deletes
      * it without rotating users.session_token, so an operation that does not write to the session
      * asks right before its irreversible step (a mail, an SMS, a link). A cookie-held anonymous
      * session has no record: false.
      */
     isStored: () => Promise<boolean>
     /**
-     * feat-245 (Р2): the one way to change `data.auth`. Applies `apply` to the stored state (a
+     * The one way to change `data.auth`. Applies `apply` to the stored state (a
      * compare-and-set that reads again on a conflict) and merges: every freshness mark keeps the
      * later time, the level and the sign-in methods never change, a removed recovery state is not
      * brought back. Null when the record is gone.
      */
     updateSessionAuth: (
         apply: (current: SessionAuthState) => SessionAuthState,
-        /** Data keys removed in the same write (a consumed TOTP setup, Р7). */
+        /** Data keys removed in the same write (a consumed TOTP setup). */
         options?: { removeKeys?: readonly string[] },
     ) => Promise<SessionInfo | null>
     /** Deletes the current session's record; it does not issue a new session. */
     destroySession: () => Promise<void>
     /**
-     * feat-308: the request presented a stored session that no longer opens, and its new
+     * The request presented a stored session that no longer opens, and its new
      * anonymous session gets no cookie in this response: its CSRF token is not handed out.
      */
     isCookieWithheld?: () => boolean
@@ -281,15 +281,15 @@ export interface Session {
     beforeSend?: () => Promise<void>
 }
 
-/** How a session was signed in (feat-233, Р3); see shared `SIGN_IN_METHODS`. */
+/** How a session was signed in; see shared `SIGN_IN_METHODS`. */
 export type SessionSignInMethod = 'password' | 'oauth' | 'register' | 'passkey'
 
 /**
- * The device of a signed-in session (feat-233, Р3), written when it is created. A renewal
+ * The device of a signed-in session, written when it is created. A renewal
  * (password change, "end all other sessions") keeps every field but `publicId`.
  */
 export interface SessionDevice {
-    /** HMAC of the session id, computed once at creation (Р5); the id the API shows. */
+    /** HMAC of the session id, computed once at creation; the id the API shows. */
     publicId: string
     ip: string
     /** At most USER_AGENT_MAX_LENGTH characters. */
@@ -313,12 +313,12 @@ export interface SessionData extends Record<string, unknown> {
     wsToken?: string
     csrfToken?: string
     device?: SessionDevice
-    /** feat-245 (Р4): a planned sign-in written before its commit; restore refuses it. */
+    /** A planned sign-in written before its commit; restore refuses it. */
     pending?: boolean
-    /** feat-245 (Р4): the second-step completion that created this session. */
+    /** The second-step completion that created this session. */
     completionId?: string
     /**
-     * feat-245 (Р2): how the session was authenticated. Written at sign-in and by
+     * How the session was authenticated. Written at sign-in and by
      * updateSessionAuth only: updateSessionData and changeSessionData keep the stored one.
      */
     auth?: SessionAuthState
@@ -341,9 +341,9 @@ export interface UploadedFile {
 
 export interface HttpData<TPayload = unknown, TQuery = null, TParams = Params> {
     method: Method
-    /** feat-245 (Р8): the route lets a recovery session in (RouteConfig.allowInRecovery). */
+    /** The route lets a recovery session in (RouteConfig.allowInRecovery). */
     allowInRecovery?: boolean
-    /** feat-308: the route hands the browser its session (RouteConfig.sessionBootstrap). */
+    /** The route hands the browser its session (RouteConfig.sessionBootstrap). */
     sessionBootstrap?: boolean
     ip: string | null | undefined
     params: TParams
@@ -369,13 +369,13 @@ export interface HttpData<TPayload = unknown, TQuery = null, TParams = Params> {
     hasFile: (name: string) => boolean
 }
 
-/** The error envelope of a refused request (shared/ws-client, feat-184). */
+/** The error envelope of a refused request (shared/ws-client). */
 export type ErrorResponse = WsErrorBody
 
-/** A WS request as the server receives it: the envelope of shared/ws-client (feat-184). */
+/** A WS request as the server receives it: the envelope of shared/ws-client. */
 export type WsMessage = WsRequestEnvelope
 
-/** A WS reply as the server sends it: the envelope of shared/ws-client (feat-184). */
+/** A WS reply as the server sends it: the envelope of shared/ws-client. */
 export type WsResponseData = WsReplyEnvelope<Payload>
 
 export interface WsData<TPayload = unknown> {
@@ -438,7 +438,7 @@ export type RouteHandler<TPayload = unknown, TQuery = null> = BivariantHandler<
 >
 // Same bivariance trick as BivariantHandler, with a typed result, for the routes from schemas
 // (defineRawRoute / defineRawWsRoute), which are erased to RouteItem. The routes of a contract
-// (defineRoute / defineWsRoute) take a plain function of their context instead (feat-324).
+// (defineRoute / defineWsRoute) take a plain function of their context instead.
 export type TypedHandler<TContext, TOut> = {
     bivarianceHack(context: TContext): TOut | Promise<TOut>
 }['bivarianceHack']
@@ -446,7 +446,7 @@ export type TypedHandler<TContext, TOut> = {
 /**
  * Base route configuration without handler (for defineRoute and defineRawRoute). `TMiddleware`
  * is the set of middleware names: the vendor layer knows none of them (`string`), the
- * application narrows it to the names of its kernel (app/routing, feat-324).
+ * application narrows it to the names of its kernel (app/routing).
  */
 export interface RouteConfig<
     TValidator extends Validator<unknown> | undefined = undefined,
@@ -497,18 +497,18 @@ export interface RouteConfig<
     maxBodySize?: number | undefined
     /**
      * The body is read only when the request carries the cookie of a signed-in session
-     * (feat-202); otherwise 401 before a byte is buffered. For routes behind `auth_guard`
+     * ; otherwise 401 before a byte is buffered. For routes behind `auth_guard`
      * that take a large body: the body is read before the middlewares run, so without this
      * an anonymous client makes the server buffer the whole upload to answer 401.
      */
     signedInBeforeBody?: boolean | undefined
     /**
-     * feat-245 (Р8): a recovery session may use this route. Every other route behind
+     * A recovery session may use this route. Every other route behind
      * `session_web` answers 403 `recovery_session` to such a session.
      */
     allowInRecovery?: boolean | undefined
     /**
-     * feat-308: the route is how the client learns its session and CSRF token (main/init). A
+     * The route is how the client learns its session and CSRF token (main/init). A
      * request that presents a stored session that no longer opens gets an anonymous cookie only
      * from such a route (or when it stores anonymous state): elsewhere that cookie could overwrite
      * the one a password change or sign-in of the same browser has just issued.

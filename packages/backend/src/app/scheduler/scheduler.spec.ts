@@ -791,7 +791,7 @@ describe('review fixes', () => {
     })
 })
 
-// feat-230: a run that rejects with undefined is a failure. The failure used to be told by
+// A run that rejects with undefined is a failure. The failure used to be told by
 // `err !== undefined`, so `Promise.reject()` and `throw undefined` were recorded as successes.
 describe('a run that rejects without a reason', () => {
     const rejections: [string, Run][] = [

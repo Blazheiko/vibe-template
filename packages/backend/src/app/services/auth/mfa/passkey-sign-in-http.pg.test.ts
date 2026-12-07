@@ -14,7 +14,7 @@ import {
 import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, tasks P3) over HTTP: a real uWebSockets.js server
+// feat-246 over HTTP: a real uWebSockets.js server
 // with the real routes and session layer, a real PostgreSQL and Redis, and real WebAuthn answers
 // (a software authenticator). A passkey alone signs in at level 2 without a second step; an
 // unknown key, a bad signature, another account's handle, a spent challenge and a counter that

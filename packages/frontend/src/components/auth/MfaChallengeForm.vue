@@ -9,9 +9,9 @@ import { authApi } from '@/utils/api'
 import UiInput from '@/components/ui/UiInput.vue'
 import { getErrorReason } from '@/utils/response-normalizer'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, Р15): the second sign-in step. The ticket is an
+// The second sign-in step. The ticket is an
 // HttpOnly cookie the password (or OAuth) answer set; this form sends a TOTP code, a recovery
-// code or (feat-246) a passkey signature. A 503 `mfa_completion_pending` means the server
+// code or a passkey signature. A 503 `mfa_completion_pending` means the server
 // confirmed the sign-in and is finishing it: the SAME request is sent again after a pause, and,
 // when the pauses run out, by the "Try again" button, until the server gives a final answer. A
 // passkey answer is not replaced by a new ceremony meanwhile: the server finishes the one it
@@ -25,9 +25,9 @@ import { getErrorReason } from '@/utils/response-normalizer'
 // still the one "Try again" sends, without asking for the factor again. While a completion is
 // pending the other factors are hidden: the retry sends the kept request, not a new one. Mounted
 // after a reload for a ticket that is finishing (`completing`, from POST /auth/mfa/state), the
-// form sends `continue` at once. A recovery sign-in's answer carries the recovery state (Р8): it
+// form sends `continue` at once. A recovery sign-in's answer carries the recovery state: it
 // goes to the store before the account page opens, so that page never asks what a recovery
-// session is refused. feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 6): every proof
+// session is refused. Every proof
 // carries a new `attemptId`, kept in the pending request, so a repeat of that request is the same
 // attempt (a wrong proof counted once) while a new submission, even of the same code, is a new one.
 type Method = 'webauthn' | 'totp' | 'recovery_code'
@@ -51,7 +51,7 @@ const pendingBody = ref<MfaVerifyInput | null>(null)
 const PENDING_RETRIES = 5
 const PENDING_DELAY_MS = 1000
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
-/** A new logical attempt for each submission of a proof (feat-256). */
+/** A new logical attempt for each submission of a proof. */
 const newAttemptId = (): string => crypto.randomUUID()
 const FINAL_REASONS = new Set([
     'invalid_code',
@@ -111,7 +111,7 @@ async function send(body: MfaVerifyInput): Promise<void> {
         }
         // A final answer ends the pending request; any other failure (the network, a 503
         // without a reason) keeps it, so the retry still continues the confirmed attempt.
-        // feat-258 (docs/plan/mfa-review-fixes-7-plan.md, 8.3): a 403 the client could not repeat
+        // A 403 the client could not repeat
         // (its CSRF refresh failed, or the session belongs to another account now) is no answer
         // to this request: csrf_guard refused it before the proof was looked at, and the server
         // may have confirmed an earlier send of it, so it stays for "Try again".
@@ -189,7 +189,7 @@ async function continueCompleting(): Promise<void> {
     }
 }
 onMounted(continueCompleting)
-// feat-257 (docs/plan/mfa-review-fixes-7-plan.md, item 2): the form may be up before the page
+// The form may be up before the page
 // load's POST /auth/mfa/state says the ticket is finishing (an OAuth return shows it from the
 // query at once): it continues as soon as that answer arrives.
 watch(
@@ -199,7 +199,7 @@ watch(
     },
 )
 
-/** feat-246: the options of the ticket, the passkey dialog, then the same verify request. */
+/** The options of the ticket, the passkey dialog, then the same verify request. */
 async function withPasskey(): Promise<void> {
     busy.value = true
     error.value = ''

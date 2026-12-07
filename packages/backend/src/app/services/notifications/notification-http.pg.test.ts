@@ -13,7 +13,7 @@ import {
 } from '../../../test-support/redis-test-client.js'
 import type { NotificationId, UserId } from '#app/domain/ids.js'
 
-// feat-236 T5 (Р4, Р6): the notification center over HTTP — a real uWebSockets.js server with the
+// feat-236 T5: the notification center over HTTP — a real uWebSockets.js server with the
 // real route table and the real session_web, csrf_guard and auth_guard, against a real PostgreSQL
 // and Redis. The sign-in notices are replaced, so a test owns every notification it reads.
 
@@ -363,7 +363,7 @@ describe.skipIf(!hasPg || !hasRedis)('notification center over HTTP', async () =
         const user = await insertUser(`notif-bounds-${String(now)}`)
         const browser = await signedIn(user.email ?? '')
 
-        // feat-262: the schema refuses an id past bigint (and 0, a leading zero) with 422.
+        // The schema refuses an id past bigint (and 0, a leading zero) with 422.
         for (const value of [OUT_OF_RANGE, '0', '007']) {
             const cursor = await browser.request('GET', `/notifications?before=${value}`)
             expect(cursor.status, value).toBe(422)

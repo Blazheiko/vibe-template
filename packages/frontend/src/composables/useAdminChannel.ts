@@ -6,7 +6,7 @@ import { useEventBus } from '@/utils/event-bus'
 import { callWs } from '@/utils/ws-client'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
 
-// feat-240 (docs/plan/roles-permissions-plan.md Р8, Р10): the subscription of the admin area to the
+// The subscription of the admin area to the
 // online updates (the WS channel `admin`).
 //
 // It is wanted while the admin area is mounted and the role has users.read, and confirmed for one
@@ -24,7 +24,7 @@ import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
 // the channel unconfirmed. `admin_channel_ready` also makes the answer in flight stale (it may
 // precede the pause), so that answer confirms nothing and the retry decides.
 //
-// feat-243 (second review): leaving makes the answer in flight stale too (the unsubscribe may have
+// Leaving makes the answer in flight stale too (the unsubscribe may have
 // reached the server after the subscribe it answers), and a subscribe waits for the unsubscribe
 // still running, so the server never ends up unsubscribed behind a confirmed subscription.
 
@@ -45,10 +45,10 @@ export function createAdminChannel(deps: AdminChannelDeps) {
     let retryRequested = false
     /**
      * Bumped by `admin_channel_ready` and by leaving: an answer to a subscribe sent before confirms
-     * nothing (the server may have left the channel after answering it). feat-243.
+     * nothing (the server may have left the channel after answering it).
      */
     let staleEpoch = 0
-    /** The unsubscribe still running; the next subscribe is sent after it (feat-243). */
+    /** The unsubscribe still running; the next subscribe is sent after it. */
     let leaving: Promise<void> | null = null
     /** The socket (generation) the running unsubscribe was sent through. */
     let leavingFor: number | null = null
@@ -97,7 +97,7 @@ export function createAdminChannel(deps: AdminChannelDeps) {
         resumePending = false
         retryRequested = false
         staleEpoch += 1
-        // feat-244 (review 2026-11-21): losing users.read leaves twice (access_changed and the
+        // Losing users.read leaves twice (access_changed and the
         // permission watcher). A second unsubscribe of the same socket joins the one running:
         // two of them could finish out of order, a subscribe sent after the first to finish would
         // be undone on the server by the other. No subscribe is sent while one runs, so joining it
@@ -175,7 +175,7 @@ export function useAdminChannel(onResumed: () => void = () => undefined): void {
         void channel.ensure()
     }
     const onAccessChanged = (payload: { reason?: string | undefined }): void => {
-        // feat-247: the staff session lost the channel to its MFA freshness; no subscribe until
+        // The staff session lost the channel to its MFA freshness; no subscribe until
         // a new sign-in with the factor (the page is left for the sign-in page meanwhile).
         if (payload.reason === 'mfa_session_required') {
             void channel.leave()

@@ -19,7 +19,7 @@ const responseData = {
 } as unknown as WsResponseData
 const userData = { userId: '9', sessionId: 's1', userToken: 'u1' } as unknown as UserConnection
 
-// feat-274: the session is checked before dispatch; the context carries no session or auth.
+// The session is checked before dispatch; the context carries no session or auth.
 describe('createWsContext', () => {
     it('has no session and no auth, and passes the connection data through', () => {
         const context = createWsContext(wsData, responseData, userData)

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { filesMatching, SRC } from './source-files'
 
 /**
- * feat-307: the styles from before the design tokens (feat-297) are gone. A button is UiButton,
+ * The styles from before the design tokens are gone. A button is UiButton,
  * and a size follows the user's font size through `rem`, not through a hand-made scale
  * (`calc(Npx * var(--app-font-scale))`). The browser side of the scaling is
  * e2e/mock/font-scale.spec.ts.

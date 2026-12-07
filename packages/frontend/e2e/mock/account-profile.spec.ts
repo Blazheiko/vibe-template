@@ -110,7 +110,7 @@ test.describe('account profile form', () => {
         ])
     })
 
-    // feat-283: a rejected file is explained next to the avatar, not in a blocking alert.
+    // A rejected file is explained next to the avatar, not in a blocking alert.
     test('a file that is not an image, or too big, is explained under the avatar', async ({
         page,
     }) => {

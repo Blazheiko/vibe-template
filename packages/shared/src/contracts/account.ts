@@ -15,15 +15,15 @@ import { contract } from './core.js'
 
 export const accountContracts = {
     getProfile: contract<undefined, undefined, GetProfileResponse>()('get', '/account/profile'),
-    // feat-240 (Р8): the current role, read again on reconnect and when the tab is shown.
+    // The current role, read again on reconnect and when the tab is shown.
     getAccess: contract<undefined, undefined, GetAccessResponse>()('get', '/account/access'),
-    // Partial body: an absent field is unchanged, `null` resets a preference (feat-232, Р2).
+    // Partial body: an absent field is unchanged, `null` resets a preference.
     updateProfile: contract<
         typeof UpdateProfileInputSchema.inferIn,
         undefined,
         UpdateProfileResponse
     >()('patch', '/account/profile'),
-    // feat-233 (Р7): the current session apart, then pages of the others, newest first.
+    // The current session apart, then pages of the others, newest first.
     listSessions: contract<undefined, ListSessionsQueryInput, ListSessionsResponse>()(
         'get',
         '/account/sessions',
@@ -33,7 +33,7 @@ export const accountContracts = {
         'delete',
         '/account/sessions/:id',
     ),
-    // Ends every session but this one, which is renewed (Р9).
+    // Ends every session but this one, which is renewed.
     revokeOtherSessions: contract<
         typeof EmptyFormInputSchema.inferIn,
         undefined,

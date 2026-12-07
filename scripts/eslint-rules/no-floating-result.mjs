@@ -1,4 +1,4 @@
-// no-floating-result (feat-326, ADR 0004): a better-result Result that is computed and dropped is
+// no-floating-result (ADR 0004): a better-result Result that is computed and dropped is
 // an expected error nobody handled (a forbidden, a conflict, a rate limit). The rule reports a
 // Result, or the awaited value of a Promise of one, that stands as an expression statement or
 // under `void`. A Result is found by the declaration of its type, not by a name: an instance of
@@ -6,7 +6,7 @@
 // `declare module 'better-result'`, as in the rule tests), so AppResult, any other alias and a
 // renamed import are all caught. A union is a Result when one of its members is (an optional call
 // gives `AppResult<T> | undefined`); so is an intersection, and a type parameter whose constraint
-// is one (feat-331). A Result dropped on purpose carries an
+// is one. A Result dropped on purpose carries an
 // `eslint-disable-next-line local/no-floating-result -- <reason>`.
 
 import ts from 'typescript'
@@ -50,7 +50,7 @@ const rule = {
         const checker = services.program.getTypeChecker()
 
         /**
-         * feat-331: an intersection is a Result when one of its members is, and a type parameter
+         * An intersection is a Result when one of its members is, and a type parameter
          * when its constraint is (`<R extends AppResult<void>>(fn: () => R) => { fn() }`); an
          * unconstrained one is not. `seen` cuts a cycle through constraints.
          * @param {import('typescript').Type} type

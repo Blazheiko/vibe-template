@@ -8,7 +8,7 @@ vi.mock('@/utils/api', () => ({ accountApi: { updateProfile: vi.fn() } }))
 import { createProfileSaveQueue, type ProfileChanges, type SendResult } from '../useProfileSave'
 import { at } from '../../__tests__/at'
 
-// feat-232 T11 (Р10, Р11): the save queue with the API replaced by requests the test answers
+// feat-232 T11: the save queue with the API replaced by requests the test answers
 // in the order it wants.
 
 const profile = (fields: Partial<Profile['preferences']> = {}, revision = '1'): Profile => ({

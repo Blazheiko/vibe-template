@@ -1,5 +1,5 @@
 // What a prompt purge is asked to do: the `llm:purge-prompts` CLI (with its flags) and the
-// `llm-prompt-retention` job (with none, feat-224) plan it here, so both follow one rule. A purge
+// `llm-prompt-retention` job (with none) plan it here, so both follow one rule. A purge
 // cannot be undone, so anything it does not understand is an error, not a guess.
 
 const DAY_MS = 86_400_000
@@ -39,7 +39,7 @@ export function planPurge(
     // Prompts not kept: whatever text is still in the table is a leftover (from before, or from
     // a switch-off) and goes. Kept: only what is past the retention.
     const purgeAll = all || !usage.storePrompts
-    // feat-136 (L8): --days that cannot apply is an error, not ignored: the purge would remove
+    // --days that cannot apply is an error, not ignored: the purge would remove
     // all stored text, wider than the operator asked for, and that cannot be undone.
     if (daysGiven && purgeAll) {
         throw new Error(
@@ -55,7 +55,7 @@ export function planPurge(
 }
 
 /**
- * feat-136 (L8): the script reads the database pool and the AI settings outside the server's start
+ * The script reads the database pool and the AI settings outside the server's start
  * checks; a configuration error stops it instead of running on fallbacks. Null when both are fine.
  */
 export function purgeConfigError(errors: {

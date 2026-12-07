@@ -196,7 +196,7 @@ describe('useWebSocketConnection: a socket closed on purpose', () => {
 })
 
 describe('useWebSocketConnection: a lost connection', () => {
-    // feat-196: a WS token opens one connection. The token of the lost socket is spent, so a
+    // A WS token opens one connection. The token of the lost socket is spent, so a
     // reconnect asks for a new one instead of trying the old one again.
     const newToken = () => {
         updateWsToken.mockResolvedValue({
@@ -352,7 +352,7 @@ describe('useWebSocketConnection: request correlation by id', () => {
     })
 })
 
-// feat-221: a password change renews the session in its HTTP answer, but the server closes the
+// A password change renews the session in its HTTP answer, but the server closes the
 // old session's sockets with 4001 first. A token refresh started by that close carried the old
 // cookie, got 401 and signed the user out.
 describe('useWebSocketConnection: reconnect suspended while the session is renewed', () => {
@@ -472,7 +472,7 @@ describe('useWebSocketConnection: ready signal', () => {
     })
 })
 
-// feat-306 (Р10): the header shows "Offline"/"Reconnecting…" only for a session whose socket has
+// The header shows "Offline"/"Reconnecting…" only for a session whose socket has
 // been open. socketGeneration never goes back (useAdminChannel relies on it), so the header reads
 // hasOpenedInSession: a sign-out ends the session, a stop for a 4000-4099 code does not.
 describe('useWebSocketConnection: hasOpenedInSession', () => {

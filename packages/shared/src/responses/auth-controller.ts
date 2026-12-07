@@ -18,7 +18,7 @@ const AuthUserSchema = type({
     'created_at?': IsoDateTimeSchema.or('null'),
     'updated_at?': IsoDateTimeSchema.or('null'),
 })
-/** The account as a sign-in, a registration or a contact change answers it (feat-268: the user store). */
+/** The account as a sign-in, a registration or a contact change answers it (the user store). */
 export type AuthUser = typeof AuthUserSchema.infer
 
 const PhoneChallengeResponseSchema = type.or(
@@ -114,13 +114,13 @@ export const LoginResponseSchema = type.or(
         'wsToken?': 'string',
         'csrfToken?': 'string',
         /**
-         * feat-245 (Р8): the created session is a recovery session (a recovery code, also when a
+         * The created session is a recovery session (a recovery code, also when a
          * `continue` finished it): the client shows only the recovery wizard from the start, as
          * main/init says later. Absent for every other sign-in.
          */
         'recovery?': { expiresAt: IsoDateTimeSchema, replaced: 'boolean' },
     },
-    // feat-245 (Р4): the first factor was right and the account has a second one; the second step
+    // The first factor was right and the account has a second one; the second step
     // (POST /auth/mfa/verify) finishes the sign-in. The ticket travels in an HttpOnly cookie.
     {
         status: "'mfa_required'",
@@ -132,12 +132,12 @@ export const LoginResponseSchema = type.or(
 export type LoginResponse = typeof LoginResponseSchema.infer
 
 /**
- * feat-245 (Р4): POST /auth/mfa/state. The sign-in page, before a new sign-in, asks whether this
+ * POST /auth/mfa/state. The sign-in page, before a new sign-in, asks whether this
  * browser holds a second step (its ticket cookie, bound to this browser) that a reload took out of
  * memory. `completing`: a confirmed attempt is finishing; `{ method: 'continue' }` finishes it.
  * A missing, expired or foreign ticket is `none`, with nothing more.
  */
-// feat-351 (Р1): which phone capabilities the backend offers; the sign-in and registration forms
+// Which phone capabilities the backend offers; the sign-in and registration forms
 // show a phone only for what it can do.
 export const AuthMethodsResponseSchema = type({
     status: "'success'",
@@ -198,12 +198,12 @@ type ResetPasswordReason =
     'invalid_token' | 'expired_token' | 'used_token' | 'token_required' | 'passwords_mismatch'
 // The canonical error already accepts `reason: string`; a second error branch with the
 // ResetPasswordReason enum would overlap it, and an overlapping union cannot get the
-// undeclared-key strip (feat-046). The exact reason stays in ResetPasswordResponse.
+// undeclared-key strip. The exact reason stays in ResetPasswordResponse.
 export const ResetPasswordResponseSchema = type.or(
     {
         status: "'success'",
         'message?': 'string',
-        // feat-199: the OAuth providers still linked to the account after the reset.
+        // The OAuth providers still linked to the account after the reset.
         'signInMethods?': 'string[]',
     },
     CanonicalErrorResponseSchema,
@@ -231,7 +231,7 @@ export const ResendVerificationEmailResponseSchema = type.or(
 )
 export type ResendVerificationEmailResponse = typeof ResendVerificationEmailResponseSchema.infer
 
-// feat-199: the sign-in methods linked to the account (identities of OAuth providers).
+// The sign-in methods linked to the account (identities of OAuth providers).
 const SignInMethodSchema = type({
     id: EntityIdSchema,
     provider: 'string',

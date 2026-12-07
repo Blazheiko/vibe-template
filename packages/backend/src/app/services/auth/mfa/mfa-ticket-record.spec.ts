@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-315: a ticket read back from Redis is checked before it is used. One that does not parse
+// A ticket read back from Redis is checked before it is used. One that does not parse
 // or has another shape is a gone ticket (the sign-in starts again), with one warning that never
 // carries the record (it holds the session plan). The Redis-level cases, with the Lua scripts,
 // are in mfa-ticket.redis.test.ts.
@@ -63,7 +63,7 @@ const BROKEN: [string, unknown][] = [
     ['a numeric redirect', { ...TICKET, redirect: 5 }],
     ['an OAuth link of another shape', { ...TICKET, pendingOAuthLink: { proof: 'guess' } }],
     ['failures as text', { ...TICKET, failures: '1' }],
-    // feat-320: a count of failures is a whole number from zero; the lists a script keeps are there.
+    // A count of failures is a whole number from zero; the lists a script keeps are there.
     ['negative failures', { ...TICKET, failures: -1 }],
     ['fractional failures', { ...TICKET, failures: 0.5 }],
     ['no reservations', { ...TICKET, reservations: undefined }],

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import ConfirmDialog from '../UiConfirmDialog.vue'
 
-// feat-283: `busy` while the confirmed action runs, and the look of the confirm button.
+// `busy` while the confirmed action runs, and the look of the confirm button.
 
 const props = { title: 'Delete?', text: 'It goes.', confirmLabel: 'Delete', cancelLabel: 'Cancel' }
 const mounted: { unmount: () => void }[] = []
@@ -16,7 +16,7 @@ const pressEscape = async (): Promise<void> => {
 function open(extra: Record<string, unknown> = {}) {
     const wrapper = mount(ConfirmDialog, {
         props: { ...props, ...extra },
-        // feat-350 (Р6): the modal overlay is teleported to <body>; kept in the wrapper here.
+        // The modal overlay is teleported to <body>; kept in the wrapper here.
         global: { stubs: { teleport: true } },
         attachTo: document.body,
     })
@@ -48,7 +48,7 @@ describe('ConfirmDialog', () => {
             'disabled',
         )
         expect(wrapper.get('[role="alertdialog"]').attributes('aria-busy')).toBe('true')
-        // feat-291: the confirm button is the one loading.
+        // The confirm button is the one loading.
         expect(wrapper.get('[data-testid="confirm-accept"]').attributes('aria-busy')).toBe('true')
         await pressEscape()
         await wrapper.get('.ui-modal-overlay').trigger('click')

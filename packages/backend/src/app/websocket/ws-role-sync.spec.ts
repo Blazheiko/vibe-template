@@ -309,7 +309,7 @@ describe('wsRoleSync.refreshAll', () => {
     })
 })
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р11): mayUseChannel also needs the staff MFA rule.
+// mayUseChannel also needs the staff MFA rule.
 describe('wsRoleSync with the staff MFA rule (feat-247)', () => {
     it('a staff connection whose session does not meet the rule leaves the channel and is told once', async () => {
         mfaConfig.requiredForStaff = true
@@ -354,7 +354,7 @@ describe('wsRoleSync with the staff MFA rule (feat-247)', () => {
     })
 })
 
-// feat-248 (Р11, Д11): the same pass in both modes: a TOTP sign-in keeps the channel with `any`
+// The same pass in both modes: a TOTP sign-in keeps the channel with `any`
 // and loses it with `passkey`; a passkey sign-in keeps it in both.
 describe('wsRoleSync in both staff factor modes (feat-248)', () => {
     const now = Date.now()

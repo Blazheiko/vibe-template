@@ -53,7 +53,7 @@ function buildVerificationUrl(token: string): string {
     return `${baseUrl}/verify-email?token=${encodeURIComponent(token)}`
 }
 
-// feat-203 (L-1): the address is not confirmed yet, so the mail greets nobody by name: the
+// The address is not confirmed yet, so the mail greets nobody by name: the
 // name of the account was chosen by whoever asked for this mail, and that need not be the
 // owner of the mailbox.
 function buildLinkEmailContent(verificationUrl: string): RenderedEmail {
@@ -101,7 +101,7 @@ export const EMAIL_LINK_WRONG_SESSION = 'email_link_wrong_session'
 export const VERIFY_PASSWORD_REQUIRED = 'password_required'
 export const VERIFY_PASSWORD_INVALID = 'invalid_password'
 
-/** The registration link's owner check by password (feat-097). */
+/** The registration link's owner check by password. */
 async function checkOwnerPassword(
     owner: { id: UserId; password: string | null },
     password: string | undefined,
@@ -193,7 +193,7 @@ export const emailVerificationService = {
     },
 
     /**
-     * `requester` is who opens the link (feat-097). A registration link confirms the account
+     * `requester` is who opens the link. A registration link confirms the account
      * only from a session of that account or with its password, and an email link only from
      * a session of the account that asked for it: a link mailed to somebody who did not ask
      * for it does nothing when clicked.
@@ -206,7 +206,7 @@ export const emailVerificationService = {
             presentedSessionToken: SessionToken | undefined
             password?: string
         },
-        /** feat-235: the request, for the audit event of an e-mail link. */
+        /** The request, for the audit event of an e-mail link. */
         request: AuditRequest,
     ): Promise<AppResult<{ message: string }>> {
         const throttle = await enforceThrottle(
@@ -272,7 +272,7 @@ export const emailVerificationService = {
                 return Result.err(conflict('Email is already linked to another account'))
             }
 
-            // feat-096: lock the user, check the row, consume the token and link the
+            // Lock the user, check the row, consume the token and link the
             // address in ONE transaction; a failure rolls all of it back (the link stays
             // usable).
             let linked: TokenTransactionOutcome<RecordedAuditEvent[]>
@@ -304,7 +304,7 @@ export const emailVerificationService = {
                             )
                             if (updated === undefined)
                                 throw new Error('User disappeared during linking')
-                            // feat-235: the owner of the session that opened the link, with the
+                            // The owner of the session that opened the link, with the
                             // link as its proof; committed with the address.
                             const actor = withProof(
                                 withRole(userActorOf(user.id, request), user.role),
@@ -343,7 +343,7 @@ export const emailVerificationService = {
             return Result.ok({ message: 'Email linked successfully' })
         }
 
-        // feat-097: who opens a registration link must be the account's owner: signed in to
+        // Who opens a registration link must be the account's owner: signed in to
         // it, or knowing its password. Checked before the transaction, so a wrong password
         // does not use the link up.
         const owner = await userRepository.findById(verification.userId)
@@ -359,7 +359,7 @@ export const emailVerificationService = {
             if (Result.isError(passwordResult)) return Result.err(passwordResult.error)
         }
 
-        // feat-096: the verification is applied under the user lock, see the link branch.
+        // The verification is applied under the user lock, see the link branch.
         const verified = await runTokenTransaction(emailVerificationRepository, verification, {
             apply: async (user, tx) => {
                 if (user.emailVerifiedAt === null) {
@@ -383,7 +383,7 @@ export const emailVerificationService = {
     async queueVerificationEmail(
         userId: UserId,
         /**
-         * feat-129: checked right before the mail is queued; a logout in another tab deletes this
+         * Checked right before the mail is queued; a logout in another tab deletes this
          * session's record without rotating users.session_token.
          */
         sessionStored: () => Promise<boolean>,
@@ -396,7 +396,7 @@ export const emailVerificationService = {
         if (Result.isError(throttle)) {
             return Result.err(throttle.error)
         }
-        // feat-203 (L-2): and the daily budget, shared with the mail a sign-in sends.
+        // And the daily budget, shared with the mail a sign-in sends.
         const daily = await enforceThrottle(
             throttlePolicies.verificationMailUserDaily,
             String(userId),
@@ -453,7 +453,7 @@ export const emailVerificationService = {
 
     /**
      * `presentedSessionToken`: the token of the session that asked (`Auth.getPresentedUserToken`).
-     * The link is issued only while it is still the user's current one (feat-096).
+     * The link is issued only while it is still the user's current one.
      */
     async sendLinkVerificationEmail(
         userId: UserId,

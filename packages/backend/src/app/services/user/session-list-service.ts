@@ -35,12 +35,12 @@ import {
 import { sessionListChanged } from '#vendor/utils/session/session-list-events.js'
 import { parseUserId, type UserId } from '#app/domain/ids.js'
 
-// feat-233: the account page's list of active sessions (Р7), ending one of them (Р8) and ending
-// all but the current one (Р9). The list lives in Redis next to the records (Р1, Р2); `online`
-// comes from the WebSocket registry of this instance (Р13).
+// The account page's list of active sessions, ending one of them and ending
+// all but the current one. The list lives in Redis next to the records; `online`
+// comes from the WebSocket registry of this instance.
 
 /**
- * Р13: runs `work` (the deletion of a session record) in a transaction that holds the user's row
+ * Runs `work` (the deletion of a session record) in a transaction that holds the user's row
  * lock, the lock a role change or an MFA reset of another account reads its session record under
  * (privileged-actor). Ending one session here, a plain logout and a sign-in replacing a signed-in
  * session (registered for the session layer in app/start) all use it.
@@ -54,7 +54,7 @@ export async function underUserRowLock<T>(userId: UserId, work: () => Promise<T>
 
 /**
  * The deletion lock of the session layer (registered in app/start): the layer hands over the
- * user id of a record as text. feat-271 (Р13): it is read by its brand constructor; a record
+ * user id of a record as text. It is read by its brand constructor; a record
  * whose id is not a row id belongs to no user whose row could be locked, so it is deleted
  * without the lock instead of throwing.
  */
@@ -72,7 +72,7 @@ export interface SessionListPage {
     nextCursor: Cursor | null
 }
 
-/** Whether the session that asks still has its record (feat-134): checked before a change. */
+/** Whether the session that asks still has its record: checked before a change. */
 type SessionStillStored = () => Promise<boolean>
 
 const onlineSessionIds = (userId: string): Set<string> =>
@@ -136,7 +136,7 @@ export const sessionListService = {
     },
 
     /**
-     * Ends one other session (Р8), as a logout of it would: its record goes, its sockets on this
+     * Ends one other session, as a logout of it would: its record goes, its sockets on this
      * instance close at once, those on other instances at the next re-check. No token rotation,
      * so the record is deleted under the user's row lock (see privileged-actor).
      * An unknown id, an id of another user and an already ended session are all 404.
@@ -178,9 +178,9 @@ export const sessionListService = {
     },
 
     /**
-     * Ends every session but the one that asks (Р9): the path of a password change, without the
+     * Ends every session but the one that asks: the path of a password change, without the
      * password. The rotation of users.session_token is the revocation (ADR 0002) and happens only
-     * while the presented token is current (feat-096); the pending resets go in its transaction.
+     * while the presented token is current; the pending resets go in its transaction.
      * Answers the rotated token: the controller renews the session under it.
      */
     async revokeOthers(input: {
@@ -188,7 +188,7 @@ export const sessionListService = {
         presentedSessionToken: SessionToken | undefined
         requestingSessionId: string | undefined
         sessionStored: SessionStillStored
-        /** feat-235: who ends them: the signed-in user of the request. */
+        /** Who ends them: the signed-in user of the request. */
         actor: UserAuditActor
     }): Promise<AppResult<{ sessionToken: SessionToken }>> {
         const { userId, presentedSessionToken: presented } = input
@@ -206,7 +206,7 @@ export const sessionListService = {
             )
             if (done === undefined) return undefined
             await retirePendingResets(done, tx)
-            // feat-235: the event commits with the rotation; a failed insert leaves the previous
+            // The event commits with the rotation; a failed insert leaves the previous
             // token valid.
             const stamp = await auditService.stamp(tx)
             return auditService.record(tx, stamp, withRole(actor, done.role), [
@@ -226,7 +226,7 @@ export const sessionListService = {
         }
         auditService.logCommitted(actor.logger, rotated)
 
-        // feat-221: the sockets of the session that asks stay; the controller renews it and the
+        // The sockets of the session that asks stay; the controller renews it and the
         // client replaces its socket. Without a renewal the controller closes them.
         wsSessionRevocation.closeUserConnections(
             userId,

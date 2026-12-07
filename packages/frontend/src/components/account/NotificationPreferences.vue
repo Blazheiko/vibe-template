@@ -6,7 +6,7 @@ import type { NotificationPreference } from 'shared/notifications'
 import { notificationsApi } from '@/utils/api'
 import { useEventBus } from '@/utils/event-bus'
 
-// feat-236 (Р4, Р11): the channels of each notification category. A locked channel is shown on
+// The channels of each notification category. A locked channel is shown on
 // and cannot be changed. Read again on every `ws_ready` and when another tab changes it.
 const { t } = useI18n()
 const eventBus = useEventBus()

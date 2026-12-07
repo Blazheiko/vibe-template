@@ -1,5 +1,5 @@
 /**
- * Interface preferences a user keeps in their profile (`user_preferences`, feat-232). The
+ * Interface preferences a user keeps in their profile (`user_preferences`). The
  * database `CHECK` constraints, the request schema and the account page read these lists, so a
  * new color theme is added here (and to the frontend styles) and nowhere else.
  */
@@ -12,7 +12,7 @@ export type ColorTheme = (typeof COLOR_THEMES)[number]
 /**
  * The palette shown while the profile has none (`color_theme = NULL`) and to anonymous visitors.
  * The frontend writes index.html, manifest.json and the PWA colours from this palette of its
- * styles.css (feat-294), so changing it here changes them all.
+ * styles.css, so changing it here changes them all.
  */
 export const DEFAULT_COLOR_THEME: ColorTheme = 'ocean'
 

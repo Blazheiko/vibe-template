@@ -68,7 +68,7 @@ test('the admin user list loads the next page through the cursor of the first', 
     expect(listRequests[1]?.searchParams.get('cursor')).toBe('2')
 })
 
-// feat-241 (Р10): a user_admin changes a role from the list; the dialog offers only the roles it
+// A user_admin changes a role from the list; the dialog offers only the roles it
 // manages, and a refusal shows the server's reason.
 test('a user_admin changes the role of a user from the list', async ({ page, api }) => {
     api.setSession({ id: '1', name: 'People', email: 'people@example.test', role: 'user_admin' })
@@ -93,7 +93,7 @@ test('a user_admin changes the role of a user from the list', async ({ page, api
     const dialog = page.getByRole('dialog', { name: 'Change role' })
     await expect(dialog.getByRole('radio')).toHaveCount(2)
     await dialog.getByLabel('Knowledge base editor').check()
-    // feat-243: after the change the list reads the selection again; the server now has the role.
+    // After the change the list reads the selection again; the server now has the role.
     await api.answer('admin/users?*', 200, {
         status: 'success',
         items: [

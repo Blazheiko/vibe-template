@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// feat-286: a labelled form field. The control comes in the slot, which receives what it must
+// A labelled form field. The control comes in the slot, which receives what it must
 // carry: `describedBy` (the id of the error while it is shown, otherwise undefined), `invalid`
 // and `controlId`.
 //
-// The field is a <label> around its control. feat-290: with `controlId` it is a <div> whose
+// The field is a <label> around its control. With `controlId` it is a <div> whose
 // <label for> names that one control: for a field with more than one (a filter next to a
 // select), since a <label> names only the first control inside it.
 import { computed, useId } from 'vue'
@@ -21,7 +21,7 @@ const props = defineProps<{
 
 const generatedId = useId()
 const errorElementId = computed(() => props.errorId ?? `${generatedId}-error`)
-// feat-290: no aria-describedby pointing at an error that is not in the DOM.
+// No aria-describedby pointing at an error that is not in the DOM.
 const describedBy = computed(() => (props.error ? errorElementId.value : undefined))
 </script>
 

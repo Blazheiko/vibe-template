@@ -17,11 +17,11 @@ export interface TextStatRow {
     totalCalls: number
     /** Sum of the tokens the provider reported; NULL tokens are not counted as 0. */
     totalTokens: number
-    /** Sum of the estimated tokens of calls the provider reported no usage for (feat-118). */
+    /** Sum of the estimated tokens of calls the provider reported no usage for. */
     estimatedTokens: number
-    /** Calls without reported usage: estimated (feat-118) or NULL (rows written before). */
+    /** Calls without reported usage: estimated or NULL (rows written before). */
     callsWithoutUsage: number
-    /** Calls cut off by the caller, and calls that failed or timed out (feat-118). */
+    /** Calls cut off by the caller, and calls that failed or timed out. */
     abortedCalls: number
     failedCalls: number
 }
@@ -52,7 +52,7 @@ export interface ILlmUsageRepository {
     }): Promise<PurgeCounts>
 }
 
-/** Rows emptied per statement by the prompt purge (feat-125). */
+/** Rows emptied per statement by the prompt purge. */
 export const PURGE_BATCH_SIZE = 1000
 
 /** The rows with prompt text created at or before `olderThan` (all of them when null). */
@@ -74,12 +74,12 @@ export interface PromptPurgeCursor {
 }
 
 /**
- * feat-224: one batch of the purge, or of its dry-run count (exported for the plan test). The
+ * One batch of the purge, or of its dry-run count (exported for the plan test). The
  * batch walks the partial index `llm_text_usage_prompt_text_created_at_idx` (`created_at`,
  * `id` WHERE text is kept) from the cursor on: every statement reads at most `limit` index
  * entries, also on a table where every row still holds text (a first run) and while entries of
- * rows emptied earlier are not yet cleaned up (a long snapshot elsewhere keeps them). feat-130
- * paged the whole table by id for the same reason; this walks only the rows that hold text.
+ * rows emptied earlier are not yet cleaned up (a long snapshot elsewhere keeps them). Paging the
+ * whole table by id would bound it too; this walks only the rows that hold text.
  *
  * The UPDATE repeats `final_prompt <> ''`, so a row another run emptied meanwhile is skipped,
  * not counted twice. The hash and the length are filled only where missing (a row written before

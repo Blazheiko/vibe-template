@@ -9,7 +9,7 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-235 (Р3, Р5, Р13): an edit of a prompt and its `ai.prompt.updated` event commit together,
+// An edit of a prompt and its `ai.prompt.updated` event commit together,
 // the "before" is the row locked by the edit, and an edit to the stored values changes nothing.
 describe.skipIf(!hasPg)('prompt edits in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')

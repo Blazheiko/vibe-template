@@ -207,7 +207,7 @@ describe.skipIf(!hasPg)('llm_text_usage prompt retention on PostgreSQL', async (
             expect(again.matched).toBe(0)
         })
 
-        // feat-224: the batch walks the partial index of the rows that still hold text, in
+        // The batch walks the partial index of the rows that still hold text, in
         // (created_at, id) order from a keyset cursor, so a statement reads at most n entries
         // (feat-130 paged the whole table by id for the same bound). The tables are small and not
         // analysed here, so a sequential scan and a (incremental) sort are switched off: the

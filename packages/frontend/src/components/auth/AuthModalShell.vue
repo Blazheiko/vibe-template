@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useModalDialog } from '@/composables/useModalDialog'
 
 // The frame of an auth modal: the dimmed overlay, the panel, the title and the close button. What
-// is inside is the slot's; the forms' styles are in assets/auth-forms.css. feat-350 (Р6): the
+// is inside is the slot's; the forms' styles are in assets/auth-forms.css. The
 // overlay is teleported to <body> (no page container is its ancestor) and useModalDialog locks
 // the scroll of the document while it is shown.
 const props = defineProps<{
@@ -61,8 +61,8 @@ useModalDialog({
 </template>
 
 <style scoped>
-/* feat-299 (story 60): the panel is a --surface-1 card; the title has no divider line under it,
-   the space between them is enough. Not moved onto UiModal (feat-285): the e2e selectors and
+/* The panel is a --surface-1 card; the title has no divider line under it, the space between
+   them is enough. Not moved onto UiModal: the e2e selectors and
    the always-mounted, class-shown dialogs stay as they are. */
 .modal-overlay {
     position: fixed;

@@ -1,6 +1,6 @@
 import { expect, test } from './support.js'
 
-// feat-240 (docs/plan/roles-permissions-plan.md Р10): each role sees the admin pages it may use,
+// Each role sees the admin pages it may use,
 // `/admin` opens the first of them, a page it may not use goes to that first page, and a role
 // without admin permissions goes to the account page. The backend checks every request anyway.
 

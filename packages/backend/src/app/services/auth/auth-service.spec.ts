@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionAuthState } from 'shared/mfa'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 const ORIGINAL_ENV = { ...process.env }
@@ -30,7 +30,7 @@ const SESSION_REVOKED_ERROR = {
     reason: 'session_revoked',
 }
 
-// feat-245 (rows 6–7 of Р3): the session proved the password through POST /auth/reauth just now.
+// The session proved the password through POST /auth/reauth just now.
 const FRESH_PASSWORD: SessionAuthState = {
     v: 1,
     amr: ['pwd'],
@@ -48,8 +48,8 @@ const authMock = {
 }
 
 const securityNotice = vi.fn()
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
-// feat-245: these accounts have no second factor; the second step has its own tests.
+// The audit write of each write point is covered by its *.pg.test.ts.
+// These accounts have no second factor; the second step has its own tests.
 vi.mock('#app/services/auth/mfa/mfa-sign-in.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
@@ -111,19 +111,19 @@ const moduleLogger = vi.hoisted(() => {
 })
 vi.mock('#vendor/utils/logger.js', () => ({ default: moduleLogger }))
 
-// feat-195: the WebSocket connections of a revoked session are closed by the flow that revokes it.
+// The WebSocket connections of a revoked session are closed by the flow that revokes it.
 const closeUserConnections = vi.hoisted(() => vi.fn(() => 0))
 vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections },
 }))
 
 vi.mock('#app/repositories/index.js', () => ({
-    // feat-109: change-password and logout-all retire the pending reset links.
+    // change-password and logout-all retire the pending reset links.
     passwordResetRepository: { invalidatePendingByUserId: vi.fn().mockResolvedValue(0) },
     smsAuthChallengeRepository: { invalidatePendingForPhoneFlow: vi.fn().mockResolvedValue(0) },
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
     userRepository: userRepositoryMock,
-    // feat-245: these accounts have no second factor.
+    // These accounts have no second factor.
     totpFactorRepository: { findByUserId: () => Promise.resolve(undefined) },
     webauthnCredentialRepository: { countByUserId: () => Promise.resolve(0) },
     recoveryCodeRepository: { countUnused: () => Promise.resolve(0) },
@@ -315,7 +315,7 @@ describe('authService', () => {
         expect(userRepositoryMock.create).not.toHaveBeenCalled()
     })
 
-    // F2 (feat-066): hashing a password costs tens of milliseconds. When only a NEW address was
+    // F2: hashing a password costs tens of milliseconds. When only a NEW address was
     // hashed, the time of the answer told an attacker whether the address was taken.
     describe('registration cost does not depend on whether the address is taken', () => {
         const HASH_MS = 40
@@ -515,7 +515,7 @@ describe('authService', () => {
         )
 
         expect(Result.isOk(result)).toBe(true)
-        // feat-233 (Р11): the push names the device, the mail follows its own rules.
+        // The push names the device, the mail follows its own rules.
         expect(authMock.login).toHaveBeenCalledWith('7', 'session-token', { method: 'password' })
         expect(notifyNewSignIn).toHaveBeenCalledWith(7n, device, { mail: true })
     })
@@ -549,7 +549,7 @@ describe('authService', () => {
         )
 
         expect(Result.isOk(result)).toBe(true)
-        // feat-245: the fresh proof is checked without a counter (the password budget is spent
+        // The fresh proof is checked without a counter (the password budget is spent
         // by POST /auth/reauth); the link counters follow.
         expect(consumeAuthThrottleMock).not.toHaveBeenCalledWith(
             expect.objectContaining({ scope: 'change_password_user' }),
@@ -713,7 +713,7 @@ describe('authService', () => {
         expect(authMock.login).not.toHaveBeenCalled()
     })
 
-    // F2 (feat-066): a correct password for an unverified account used to answer 400 "Email
+    // F2: a correct password for an unverified account used to answer 400 "Email
     // verification required": an oracle for "this account exists AND this password is right".
     // It answers exactly what a wrong password answers.
     describe('login of an unverified account (strict registration)', () => {
@@ -1048,7 +1048,7 @@ describe('authService', () => {
             expect(securityNotice).not.toHaveBeenCalled()
         })
 
-        // feat-101: after the rotation the sessions are revoked; the cleanup is memory and
+        // After the rotation the sessions are revoked; the cleanup is memory and
         // cannot turn the answer into an error.
         it('succeeds when the cleanup stops after the rotation: partial count, warning, notice', async () => {
             userRepositoryMock.updateIfSessionToken.mockResolvedValue({ id: 7n })
@@ -1113,7 +1113,7 @@ describe('authService', () => {
             expect(securityNotice).toHaveBeenCalledWith(7n, 'logout_all')
         })
 
-        // feat-096: a request let in before a revocation must not rotate the new token away.
+        // A request let in before a revocation must not rotate the new token away.
         it('refuses a request without a presented token: 401 session_revoked, nothing rotated', async () => {
             authMock.getPresentedUserToken.mockReturnValueOnce(undefined)
             userRepositoryMock.findSessionToken.mockResolvedValue('current-token')
@@ -1282,7 +1282,7 @@ describe('authService', () => {
 
             expect(Result.isOk(result)).toBe(true)
             expect(closeUserConnections).toHaveBeenCalledTimes(1)
-            // feat-221: not the session that asked; the controller renews it first.
+            // Not the session that asked; the controller renews it first.
             expect(closeUserConnections).toHaveBeenCalledWith(7n, {
                 exceptSessionId: 'asking-session',
             })
@@ -1491,7 +1491,7 @@ describe('authService', () => {
             expect(securityNotice).not.toHaveBeenCalled()
         })
 
-        // feat-245 (row 6 of Р3): the password in the form is gone; a fresh proof of the session
+        // The password in the form is gone; a fresh proof of the session
         // allows the change, and its absence answers 403 reauth_required.
         it.each([
             ['no auth state (a session from before feat-245)', undefined],
@@ -1535,7 +1535,7 @@ describe('authService', () => {
             expect(consumeAuthThrottleMock).not.toHaveBeenCalled()
         })
 
-        // feat-096: the row read may already be the one a claim or a logout-all left.
+        // The row read may already be the one a claim or a logout-all left.
         it.each([
             ['no presented token', undefined],
             ['a presented token that is no longer current', 'stale-session-token'],

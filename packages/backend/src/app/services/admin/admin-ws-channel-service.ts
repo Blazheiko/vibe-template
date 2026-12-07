@@ -15,11 +15,11 @@ import logger from '#vendor/utils/logger.js'
 import { isClosedSocketError } from '#vendor/utils/network/ws-session-expired.js'
 import { ADMIN_CHANNEL, adminChannelSubscribers } from './admin-channel-subscribers.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р11): a staff connection joins the admin channel
+// A staff connection joins the admin channel
 // only while its session meets the staff MFA rule, and only until `staffAccessDeadline`. The
 // subscribers are kept ordered by it (admin-channel-subscribers.ts), so the publish drops the
 // expired ones first; a timer per subscriber tells the client in time. While the rule is off the
-// deadline is Infinity: no timer, nothing expires, the channel works as in feat-240.
+// deadline is Infinity: no timer, nothing expires, the channel works without a deadline.
 
 /** setTimeout keeps a delay in 32 bits; a later deadline is reached in steps. */
 const MAX_TIMER_DELAY_MS = 2_147_483_647
@@ -145,7 +145,7 @@ export const adminWsChannelService = {
     },
 
     /**
-     * feat-247 (Р11): the session of this connection has a new auth state (a step-up). A
+     * The session of this connection has a new auth state (a step-up). A
      * subscribed connection gets its new deadline (or leaves, when the session does not meet the
      * rule); true when a connection the deadline had taken out may join again, so the caller
      * sends it `admin_channel_ready` (the client decides whether to subscribe).
@@ -182,7 +182,7 @@ export const adminWsChannelService = {
     },
 
     /**
-     * feat-247 (Р11): the periodic role pass found a connection that may read users but whose
+     * The periodic role pass found a connection that may read users but whose
      * session no longer meets the staff rule: it leaves the channel and is told once.
      */
     expireStaffAccess(ws: MyWebSocket): void {

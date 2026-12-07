@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import UiCard from '../UiCard.vue'
 
-// feat-296 (Р5): a card. feat-306: the head is drawn for any of its slots, and its heading only
+// A card. The head is drawn for any of its slots, and its heading only
 // when there is a title (no empty `h2` next to an icon or an aside).
 
 describe('UiCard', () => {

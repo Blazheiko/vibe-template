@@ -4,7 +4,7 @@ import { accountLoaded, serveAccount } from './account-fakes.js'
 import { scrollTo, scrollY, wheel } from './scroll-helpers.js'
 import { expect, openLogin, registerModal, test } from './support.js'
 
-// feat-350 (Р6): an open modal keeps the page behind it still. The overlay is teleported to
+// An open modal keeps the page behind it still. The overlay is teleported to
 // <body> (no page container under the wheel) and <html> gets `overflow: hidden` while a dialog is
 // open; the position is the same after it closes. Runs in mock, mock-firefox and mock-webkit.
 

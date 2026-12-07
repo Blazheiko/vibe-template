@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { unixSecondsOf, type UnixMs } from 'shared/brand'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р7): TOTP of RFC 6238 on node:crypto, the profile
+// TOTP of RFC 6238 on node:crypto, the profile
 // authenticator apps support: HMAC-SHA1, 30-second steps, 6 digits, a window of one step either
 // way for clock skew. The step a code matched is what the factor stores as spent.
 
@@ -49,7 +49,7 @@ export function base32Decode(text: string): Buffer {
 
 export const generateTotpSecret = (): Buffer => randomBytes(SECRET_BYTES)
 
-/** The TOTP step of an instant (feat-271, plan Р7: an instant, rounded down to whole seconds). */
+/** The TOTP step of an instant (rounded down to whole seconds). */
 export const totpStepAt = (at: UnixMs): bigint =>
     BigInt(Math.floor(unixSecondsOf(at) / TOTP_PERIOD_SECONDS))
 

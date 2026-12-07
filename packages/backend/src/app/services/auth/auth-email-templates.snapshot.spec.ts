@@ -81,7 +81,7 @@ afterEach(() => {
 
 const USERS = [
     { slug: 'plain', name: 'Jane Doe' },
-    // No closing tag: a name with a slash is not quoted at all (feat-203), and this one is
+    // No closing tag: a name with a slash is not quoted at all, and this one is
     // here to pin the escaping.
     { slug: 'markup', name: `<b>"Jane" & 'Co'` },
     { slug: 'blank', name: '   ' },
@@ -121,7 +121,7 @@ function configure(): void {
 const SESSION = 'session-7' as SessionToken
 
 function arrange(name: string, over: Record<string, unknown> = {}): void {
-    // feat-096: the token is issued on the locked user row.
+    // The token is issued on the locked user row.
     userRepositoryMock.lockById.mockResolvedValue({
         id: 7n,
         name,
@@ -143,7 +143,7 @@ function arrange(name: string, over: Record<string, unknown> = {}): void {
 
 describe.each(USERS)('auth mails for a user named $slug', ({ slug, name }) => {
     it('password reset', async () => {
-        // feat-203: the reset mail greets by name only an account whose address is confirmed.
+        // The reset mail greets by name only an account whose address is confirmed.
         arrange(name, { emailVerifiedAt: new Date('2026-01-01T00:00:00Z') })
         configure()
         const { passwordResetService } = await import('./password-reset-service.js')
@@ -240,7 +240,7 @@ describe('a name is not mailed to an address that is not confirmed', () => {
     })
 })
 
-// feat-191: the product name comes from shared/product only. With another name every mail
+// The product name comes from shared/product only. With another name every mail
 // carries it in the HTML (escaped) and no trace of the template's own anywhere.
 describe('auth mails with another product name', () => {
     const NAME = `Acme <Notes> & Co`

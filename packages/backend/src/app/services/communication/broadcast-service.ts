@@ -20,8 +20,7 @@ import type { WsChannel } from 'shared/guards'
 import type { MyWebSocket } from '#vendor/types/types.js'
 
 // Every event is checked against its schema in shared/schemas/ws/broadcast-events.ts once,
-// before serialization and before the loop over connections
-// (docs/plan/archive/ws-async-message-validation-plan.md §4.3). The mode is the response one:
+// before serialization and before the loop over connections. The mode is the response one:
 // undeclared keys are stripped in log and drop the event in strict; a mismatch drops it
 // in both. There is nobody to answer 500 to, so a dropped event is only logged.
 export interface BroadcastService {
@@ -40,12 +39,12 @@ export interface BroadcastService {
 }
 
 // uWS ws.send: 1 sent, 0 buffered under backpressure (it still goes out), 2 dropped because the
-// socket is over maxBackpressure. feat-124 (L9): 0 is delivered, so a slow tab is not taken for a
+// socket is over maxBackpressure. 0 is delivered, so a slow tab is not taken for a
 // missing one; a dropped event leaves the client out of step, so the connection is ended with 1013
 // (as sendJson does for replies) and the client reconnects and resyncs.
 const SEND_DROPPED = 2
 
-// feat-128 (N3): events a client can lose without falling out of step. A stream token is a
+// Events a client can lose without falling out of step. A stream token is a
 // preview: support_chat_complete carries the whole reply, so a dropped token only leaves a gap in
 // the preview. Ending the connection there would abort the run (onClose cancels it) and lose the
 // reply already paid for; the final event, when dropped, still ends the connection.
@@ -158,7 +157,7 @@ export const createBroadcastService = (options: ResponseCheckOptions): Broadcast
             logger.info({ channel, event }, 'broadcastMessageToChannel')
             const message = serialize(event, payload)
             if (message === null) return false
-            // feat-247 (Р11): the one publish to the admin channel (the only channel today). The
+            // The one publish to the admin channel (the only channel today). The
             // admin subscribers whose staff deadline has passed leave the topic first, with
             // nothing awaited before the publish: an event published at t never reaches a socket
             // whose deadline is ≤ t, whenever its timer runs.

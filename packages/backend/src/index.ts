@@ -31,7 +31,7 @@ import schedulerConfig from '#config/scheduler.js'
 import { createAppScheduler } from '#app/scheduler/app-scheduler.js'
 import type { Scheduler } from '#app/scheduler/scheduler.js'
 
-// feat-222: built at startup (a SCHEDULER_DISABLED_JOBS typo stops it before the server listens),
+// Built at startup (a SCHEDULER_DISABLED_JOBS typo stops it before the server listens),
 // started after initServer when SCHEDULER_ENABLED, stopped before the pools and Redis close.
 let scheduler: Scheduler | null = null
 
@@ -72,23 +72,23 @@ const start = async (): Promise<void> => {
 
         wsRoleSync.start()
         wsSessionRevocation.start()
-        // feat-240 (Р8): a role changed anywhere makes this instance re-read the role of the
+        // A role changed anywhere makes this instance re-read the role of the
         // user's open connections here.
-        // feat-247 (Р11): a step-up on another instance makes this one read the session again for
+        // A step-up on another instance makes this one read the session again for
         // its connections of it.
         userEventBus.handleServerEvents((event, userId, payload) => {
             if (event === 'user_role_changed') void wsRoleSync.onRoleChanged(userId)
             else if (payload !== undefined)
                 void wsSessionAuthSync.refresh(userId, payload.sessionId)
         })
-        // feat-232: events to a user's connections on every instance. Not awaited: SUBSCRIBE
+        // Events to a user's connections on every instance. Not awaited: SUBSCRIBE
         // waits for Redis, and until it answers events still reach this process's connections.
         void userEventBus.start().catch((err: unknown) => {
             logger.warn({ err }, 'User event bus not subscribed at startup')
         })
-        // feat-233: a sign-in or a logout changes the user's session list on every device.
+        // A sign-in or a logout changes the user's session list on every device.
         onSessionListChanged(announceSessionListChanged)
-        // feat-247 (Р11): a step-up gives the session's sockets their new auth state everywhere.
+        // A step-up gives the session's sockets their new auth state everywhere.
         onSessionAuthRaised(announceSessionAuthChanged)
         if (schedulerConfig.enabled) scheduler.start()
         else logger.info('Scheduler: off on this process (SCHEDULER_ENABLED=false)')
@@ -103,7 +103,7 @@ const start = async (): Promise<void> => {
         process.on('uncaughtException', stopUncaughtException)
     } catch (err: unknown) {
         logger.error({ err }, 'Failed to start application')
-        // feat-126: the same scrubbed copy the logger writes (no query params on stderr).
+        // The same scrubbed copy the logger writes (no query params on stderr).
         console.error('Failed to start application:', toSafeError(err))
         process.exit(1)
     }
@@ -123,7 +123,7 @@ const stopHandler = async (type: string): Promise<void> => {
     userEventBus.handleServerEvents(null)
     wsSessionRevocation.stop()
     await userEventBus.stop()
-    // Р10: aborts the job in flight and waits for it up to the drain; never throws.
+    // Aborts the job in flight and waits for it up to the drain; never throws.
     await scheduler?.stop()
     await stopServer(type)
 }
@@ -139,7 +139,7 @@ const stopGracefully = async (type: string): Promise<void> => {
     isStopping = true
     try {
         await stopHandler(type)
-        // feat-138 (sixth review L12): the sockets closeAllWs ended start their user_online
+        // The sockets closeAllWs ended start their user_online
         // disconnect UPDATEs; they finish before the pool ends (bounded), or their rows stay open.
         await new Promise((resolve) => setImmediate(resolve))
         const drained = await websocketCoordinator.drainDisconnects(SHUTDOWN_DRAIN_MS)

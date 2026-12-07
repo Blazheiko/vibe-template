@@ -10,11 +10,11 @@ const route = useRoute()
 const userStore = useUserStore()
 const eventBus = useEventBus()
 
-// feat-240 (Р10): only the pages the role may see. feat-295 (Р4): the title and the way out of
+// Only the pages the role may see. The title and the way out of
 // the admin area are in the app header (its `admin` variant).
 const navItems = computed(() => adminPagesFor(userStore.user?.role))
 
-// feat-240 (Р8): the online updates follow users.read and the socket; after a paused channel is
+// The online updates follow users.read and the socket; after a paused channel is
 // joined again the online list is read again.
 useAdminChannel(() => {
     eventBus.emit('admin_online_reload')
@@ -190,7 +190,7 @@ useAdminChannel(() => {
     color: var(--accent-text);
 }
 
-/* feat-306: the current item keeps its fill on hover (the hover rule above outranked it). */
+/* The current item keeps its fill on hover (the hover rule above outranked it). */
 .admin-sidebar__item--active,
 .admin-sidebar__item--active:hover {
     background-color: var(--accent-color);
@@ -222,7 +222,7 @@ useAdminChannel(() => {
     }
 }
 
-/* feat-301: on a phone the sidebar is a strip of tabs above the page, which keeps its width. */
+/* On a phone the sidebar is a strip of tabs above the page, which keeps its width. */
 @media (max-width: 767.98px) {
     .admin-body {
         flex-direction: column;
@@ -246,7 +246,7 @@ useAdminChannel(() => {
     }
 }
 
-/* feat-350 (Р7): the admin area is an ownScroll page, so its print is its own. The shell and the
+/* The admin area is an ownScroll page, so its print is its own. The shell and the
    main area drop their window-high box and their scrolling, so the page prints to its end; the
    side navigation is not printed. The table card is in assets/admin.css. */
 @media print {

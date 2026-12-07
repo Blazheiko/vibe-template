@@ -1,6 +1,6 @@
 import { env } from 'node:process'
 
-// Pino level for the backend log (code-issues item 34). An invalid value keeps
+// Pino level for the backend log. An invalid value keeps
 // `info` so the logger still works and validateRuntimeConfig() stops the start
 // with the message below.
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const

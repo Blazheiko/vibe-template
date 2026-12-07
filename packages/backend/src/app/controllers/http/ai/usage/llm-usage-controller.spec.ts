@@ -47,7 +47,7 @@ describe('LlmUsageController.getTextUsage (item 53)', () => {
         expect(GetTextUsageResponseSchema(response) instanceof type.errors).toBe(false)
     })
 
-    // feat-065: a row written while the prompt text is not kept has an empty text. It is answered
+    // A row written while the prompt text is not kept has an empty text. It is answered
     // as "no text" (null), not as an empty prompt, and its hash and length are still there.
     it('answers no text for a row that kept none, with the hash and the length', async () => {
         getTextUsage.mockResolvedValue({

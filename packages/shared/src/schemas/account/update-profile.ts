@@ -7,7 +7,7 @@ import { ProfileNameSchema } from './profile-name.js'
 export const PROFILE_TIME_ZONE_MAX_LENGTH = 64
 
 /**
- * PATCH /account/profile (feat-232, Р2–Р4). An absent field is left unchanged; `null` resets a
+ * PATCH /account/profile. An absent field is left unchanged; `null` resets a
  * preference to its default (the browser language and zone, the system theme, the default color
  * and font size). `name` cannot be reset. Whether `timeZone` is a known IANA zone is checked by
  * the server with `isAllowedTimeZone`: the list depends on the ICU of the runtime.

@@ -35,7 +35,7 @@ function createFakeStore(existingUsers: Record<string, ExistingUser> = {}): Fake
             insertedUsers.push(user)
             const id = BigInt(users.size + 1)
             users.set(user.email, { id, role: user.role })
-            // feat-235: the Drizzle store writes the event of an admin in the same transaction.
+            // The Drizzle store writes the event of an admin in the same transaction.
             return Promise.resolve(
                 user.role === 'admin'
                     ? [{ action: 'user.admin.created', targetType: 'user', targetId: String(id) }]
@@ -207,7 +207,7 @@ describe('runSeed', () => {
         ).rejects.toThrow('insert failed')
     })
 
-    // feat-235 (Р12): the event of the created admin comes back in the report, to be logged once
+    // The event of the created admin comes back in the report, to be logged once
     // the seed's transaction committed; an admin that already exists writes none.
     it('reports the user.admin.created event of the created admin only', async () => {
         const store = createFakeStore()
@@ -231,7 +231,7 @@ describe('runSeed', () => {
     })
 })
 
-// feat-247 (Р10): the demo admin gets a TOTP factor, so it meets MFA_REQUIRED_FOR_STAFF.
+// The demo admin gets a TOTP factor, so it meets MFA_REQUIRED_FOR_STAFF.
 describe('runSeed: the TOTP factor of the demo admin', () => {
     const KNOWN = Buffer.alloc(20, 7)
     const GENERATED = Buffer.alloc(20, 9)

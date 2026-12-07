@@ -6,7 +6,7 @@ import { adminUsersApi } from '@/utils/api'
 import { useEventBus } from '@/utils/event-bus'
 import { getErrorReason } from '@/utils/response-normalizer'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р12, Р13): an administrator resets the second factors
+// An administrator resets the second factors
 // of another account. The change asks the admin to confirm it is them (step-up); the server
 // refuses a reset that would leave the account without a way to sign in.
 
@@ -72,7 +72,7 @@ async function confirm() {
 </script>
 
 <template>
-    <!-- feat-285: the frame and keyboard are UiModal's; the title stays in the content. -->
+    <!-- The frame and keyboard are UiModal's; the title stays in the content. -->
     <UiModal
         v-if="open && target !== null"
         title="Reset two-step sign-in"

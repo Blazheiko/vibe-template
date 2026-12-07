@@ -81,8 +81,8 @@ const withCsrfToken = (data: SessionData): SessionData => ({
 })
 
 /**
- * feat-245 (Р2): the auth state of a sign-in that did not pass one: level 1 by the origin's
- * method, proven now. A renewal without a state keeps none (a session stored before feat-245).
+ * The auth state of a sign-in that did not pass one: level 1 by the origin's
+ * method, proven now. A renewal without a state keeps none.
  */
 const defaultSignInAuth = (origin: LoginOrigin, now: Date): SessionAuthState | undefined => {
     if ('inherit' in origin) return undefined
@@ -98,12 +98,12 @@ const defaultSignInAuth = (origin: LoginOrigin, now: Date): SessionAuthState | u
     }
 }
 
-/** feat-245 (Р4): `__Host-mfa` where the session cookie has the prefix, `mfa` elsewhere. */
+/** `__Host-mfa` where the session cookie has the prefix, `mfa` elsewhere. */
 export const mfaTicketCookieName = (): string =>
     sessionConfig.useHostPrefix ? '__Host-mfa' : 'mfa'
 
 /**
- * feat-257 (docs/plan/mfa-review-fixes-7-plan.md, item 2): the cookie the ticket is bound to, a
+ * The cookie the ticket is bound to, a
  * random value of its own for each ticket, set and cleared with the ticket cookie. It outlives a
  * replaced or deleted session, so a sign-in confirmed before a lost answer can still be finished.
  */
@@ -111,7 +111,7 @@ export const mfaBindCookieName = (): string =>
     sessionConfig.useHostPrefix ? '__Host-mfa_bind' : 'mfa_bind'
 
 /**
- * feat-245 (Р4): what the application does when a request comes with the session a second-step
+ * What the application does when a request comes with the session a second-step
  * sign-in created and with the ticket cookie (the browser got the answer): it retires the ticket.
  * Registered at start (app/start), so this module does not import the application.
  */
@@ -139,7 +139,7 @@ const newAnonSessionInfo = (): SessionInfo => ({
 })
 
 /**
- * A new stored session for a signed-in user, with its device (feat-233): written together with
+ * A new stored session for a signed-in user, with its device: written together with
  * its index member and meta field.
  */
 const createSessionInfo = async (
@@ -183,7 +183,7 @@ const touchSeen = async (sessionId: string, userToken: string): Promise<void> =>
 const clientUserAgent = (context: HttpContext): string =>
     (context.httpData.headers.get('user-agent') ?? '').slice(0, USER_AGENT_MAX_LENGTH)
 
-// The age check lives with the session store (feat-119); re-exported for existing importers.
+// The age check lives with the session store; re-exported for existing importers.
 export { isPastMaxAge } from '#vendor/utils/session/session-age.js'
 
 // Memory cleanup only: the revocation itself is the rotated sessionToken, so a Redis
@@ -201,7 +201,7 @@ const dropRevokedSession = async (sessionId: string, userToken: string): Promise
 
 /** What the session cookie of the request said, already verified by the caller. */
 export type IncomingSession =
-    /** A valid cookie-held anonymous session (feat-057): nothing is stored for it. */
+    /** A valid cookie-held anonymous session: nothing is stored for it. */
     | { kind: 'anonymous-cookie'; sessionId: string; csrfToken: string; issuedAt: number }
     /** A signed cookie of a session stored in Redis. */
     | { kind: 'stored'; sessionId: string; userToken: string }
@@ -243,7 +243,7 @@ export class RequestSession {
     private swapped = false
     private preSendCheck: PreSendCheck | null = null
     /**
-     * feat-308: the request presented a stored session that no longer opens and goes on as a new
+     * The request presented a stored session that no longer opens and goes on as a new
      * anonymous one whose cookie is not sent (see `restore`). Its CSRF token must not be handed
      * out either: the browser never gets the session it belongs to. Cleared by any cookie this
      * request sets (a sign-in, a sign-out, a move to Redis).
@@ -258,7 +258,7 @@ export class RequestSession {
      */
     private readonly presentedUserToken: string | undefined
     /**
-     * feat-245 (Р4): the session id the request's cookie named, verified by its signature, whatever
+     * The session id the request's cookie named, verified by its signature, whatever
      * became of that session (an anonymous one replaced by a sign-in whose answer was lost).
      */
 
@@ -300,9 +300,9 @@ export class RequestSession {
             presentedId = incoming.sessionId
             presentedUserToken = incoming.userToken
             // A record past SESSION_MAX_AGE_DAYS comes back null and is deleted by the store
-            // (feat-119: the same check for HTTP and WebSocket).
+            // (the same check for HTTP and WebSocket).
             info = await getSession(incoming.sessionId, incoming.userToken)
-            // feat-245 (Р4): a pending record is a sign-in not confirmed yet: it opens nothing.
+            // A pending record is a sign-in not confirmed yet: it opens nothing.
             if (info !== null && info.data.pending === true) info = null
             if (info === null) {
                 // The record expired or was deleted: the cookie names nothing. The new
@@ -326,7 +326,7 @@ export class RequestSession {
                     info.data.auth?.recovery !== undefined &&
                     !isActiveRecovery(info.data.auth, nowUnixMs())
                 ) {
-                    // feat-245 (Р8): a recovery session ends at its absolute expiry, whatever the
+                    // A recovery session ends at its absolute expiry, whatever the
                     // record's TTL says; the request goes on as a new anonymous session.
                     await destroySession(incoming.sessionId, incoming.userToken)
                     info = null
@@ -336,7 +336,7 @@ export class RequestSession {
             }
         }
 
-        // A stored session without a valid CSRF token gets one. feat-111: the update never
+        // A stored session without a valid CSRF token gets one. The update never
         // recreates a record; when it is gone (a logout in another tab got there first) the
         // loaded info is dropped and the request goes on as a new anonymous session.
         if (info !== null && !cookieHeld && !isValidCsrfToken(info.data.csrfToken)) {
@@ -378,7 +378,7 @@ export class RequestSession {
         })
 
         if (startsNew) {
-            // feat-308: a stored cookie that no longer opens (revoked, deleted) may be one the
+            // A stored cookie that no longer opens (revoked, deleted) may be one the
             // browser has already replaced: a request sent with it before a password change, a
             // sign-in or a sign-out of this browser answered. An anonymous cookie in its answer
             // would land over the new session's. So it gets one only from the session bootstrap
@@ -408,7 +408,7 @@ export class RequestSession {
                     sessionId: info.id,
                     userToken: userToken ?? ANON_TOKEN,
                 })
-                // feat-233 (Р4): lastSeenAt rides on the hourly refresh, so a request writes no
+                // lastSeenAt rides on the hourly refresh, so a request writes no
                 // more than it did. A failed write gives the marker back for the next request.
                 if (signedInToken !== undefined) await touchSeen(info.id, signedInToken)
             }
@@ -457,7 +457,7 @@ export class RequestSession {
     }
 
     /**
-     * feat-245 (Р2): a signed-in session's auth state; a cookie-held (anonymous) session has none
+     * A signed-in session's auth state; a cookie-held (anonymous) session has none
      * to change.
      */
     private async updateAuth(
@@ -483,7 +483,7 @@ export class RequestSession {
     }
 
     /**
-     * feat-119: removes single-use values only while they are still the expected ones. A
+     * Removes single-use values only while they are still the expected ones. A
      * cookie-held session has nothing stored to consume.
      */
     private async consumeData(
@@ -496,7 +496,7 @@ export class RequestSession {
         return result.kind
     }
 
-    /** feat-123: whether this session's record still exists; a cookie-held one has none. */
+    /** Whether this session's record still exists; a cookie-held one has none. */
     private async isStored(): Promise<boolean> {
         if (this.cookieHeld) return false
         return sessionExists(this.info.id, this.storageToken)
@@ -516,7 +516,7 @@ export class RequestSession {
 
     /**
      * The id of the signed-in user, or null. A stored id that is not the canonical id of a row
-     * (feat-263, ADR 0007 Р13) is no user: the app brands it as a UserId from here, and a record
+     * (ADR 0007) is no user: the app brands it as a UserId from here, and a record
      * that holds anything else is answered like an anonymous session (and logged once).
      */
     private userId(): string | null {
@@ -552,7 +552,7 @@ export class RequestSession {
 
     /**
      * Replaces the current session, whatever it was, with a new signed-in one, and answers its
-     * device (feat-233). A renewal (`inherit`) keeps how and where the user signed in.
+     * device. A renewal (`inherit`) keeps how and where the user signed in.
      */
     private async login(
         userId: string | undefined,
@@ -654,14 +654,14 @@ export class RequestSession {
                 : await getSession(plan.sessionId, plan.expectedUserToken)
         if (active === null || active.data.pending === true) return 'gone'
         const replaces = this.info.id !== active.id
-        // Р4: everything that can fail and must be repeated runs BEFORE the previous session is
+        // Everything that can fail and must be repeated runs BEFORE the previous session is
         // deleted. A request that throws from here answers 503 `mfa_completion_pending` without the
         // new cookie, and the browser repeats with the cookie it holds: its session (the CSRF
         // token, the ticket's binding) must still be there for the repeat to get this far.
-        // Р8: the recovery cleanup, on every request that finishes the sign-in (it is idempotent);
+        // The recovery cleanup, on every request that finishes the sign-in (it is idempotent);
         // it spares the request's own session, which destroyReplaced deletes under the lock.
         await hooks.cleanup?.(this.info.id)
-        // Р4: the effects belong to whichever request first gets this far, the activating one or a
+        // The effects belong to whichever request first gets this far, the activating one or a
         // repeat after its cleanup or claim threw: one claim per completion. A claim that fails
         // (Redis) throws: the effects stay `pending` for the repeat. A claim whose answer was lost
         // is `done` already: the effects are skipped rather than run twice.
@@ -675,7 +675,7 @@ export class RequestSession {
             sessionListChanged(plan.userId)
             hooks.onEffects?.()
         }
-        // Р13: last of what can fail. A deletion deferred by the lock deleted nothing; the repeat
+        // Last of what can fail. A deletion deferred by the lock deleted nothing; the repeat
         // (`already`, the claim `done`) deletes it, without the effects, and issues the cookie.
         if (replaces) {
             const replacedUserId = this.info.data.userId
@@ -695,7 +695,7 @@ export class RequestSession {
      * must not re-issue its anonymous cookie over the sign-in's one. A cookie-held session may still
      * have a record: a parallel request can have moved it to Redis.
      *
-     * Р13: a signed-in predecessor goes under ITS user's row lock (that may be another account than
+     * A signed-in predecessor goes under ITS user's row lock (that may be another account than
      * the new sign-in), as a logout's record does: a role change or an MFA reset that read it under
      * that lock commits first, or sees it gone. When the lock is not taken the sign-in fails with
      * SessionDeletionDeferredError before anything of the new session is written or issued.
@@ -819,7 +819,7 @@ export class RequestSession {
     }
 
     /**
-     * feat-245 (Р4): the second-step ticket id, or null to clear it. feat-257: with its binding
+     * The second-step ticket id, or null to clear it. With its binding
      * cookie (`bind`, required with a ticket), set and cleared together, with the same attributes.
      */
     private setMfaTicketCookie(
@@ -856,7 +856,7 @@ export class RequestSession {
         this.setCookie(createSignedToken(`${userToken ?? ANON_TOKEN}.${sessionId}`), maxAge)
     }
 
-    // feat-057: an anonymous session is kept in its signed cookie, not in Redis, so a
+    // An anonymous session is kept in its signed cookie, not in Redis, so a
     // request without a cookie (a bot hitting main/init) writes nothing.
     private issueAnonymousCookie(): void {
         const csrfToken = this.info.data.csrfToken
@@ -915,7 +915,7 @@ export class RequestSession {
     }
 
     /**
-     * Holds back the cookie when `isStale` says the session is gone or replaced: then (feat-308)
+     * Holds back the cookie when `isStale` says the session is gone or replaced: then
      * the answer also loses that session's CSRF token. A check that cannot answer (Redis) says
      * nothing about the session: only the cookie is held back, the token stays.
      */
@@ -937,7 +937,7 @@ export class RequestSession {
     }
 
     /**
-     * feat-308: the cookie of a session that is gone or replaced is held back, and with it that
+     * The cookie of a session that is gone or replaced is held back, and with it that
      * session's CSRF token: the browser keeps no session it belongs to. Before sending is the
      * earliest this is known; `attachCsrfToken` has run by then, so the token is taken out of the
      * answer here. Tokens travel only at the top level of an answer (`csrfToken`), and only this

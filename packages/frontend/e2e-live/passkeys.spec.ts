@@ -10,7 +10,7 @@ import {
 } from './support'
 import type { Account } from './support'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р8, Р15; tasks P5) against the real backend, with
+// feat-246 against the real backend, with
 // a Chrome virtual authenticator (CDP) in each browser: a passkey added on the account page, a
 // sign-in with the passkey alone, the passkey as the second step after the password, and the
 // recovery that replaces a lost passkey (the last recovery code, a new passkey, the lost one
@@ -68,13 +68,13 @@ test('a passkey added on the account page signs in alone, from the autofill and 
         await expect(first.page.getByText(account.email)).toBeVisible()
 
         // The button: the autofill request waits (no user), the button replaces it.
-        // feat-288: with presence off, a request that has started never resolves, even when
+        // With presence off, a request that has started never resolves, even when
         // presence is turned on later (WebAuthn.setAutomaticPresenceSimulation applies to the
         // requests that start after it). So the waiting one is the autofill request, and presence
         // is on again before the button starts its own.
         await first.context.clearCookies()
         await authenticator.present(false)
-        // feat-291: count the calls of navigator.credentials.get, so the step waits for the
+        // Count the calls of navigator.credentials.get, so the step waits for the
         // autofill request itself to start (it was a fixed 500 ms after its options).
         await first.context.addInitScript(() => {
             const credentials = navigator.credentials

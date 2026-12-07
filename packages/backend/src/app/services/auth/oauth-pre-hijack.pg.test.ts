@@ -12,7 +12,7 @@ import { appErrorMessage } from '../shared/errors.js'
 import { testProofHolder, testRequest } from '../../../test-support/audit-actor.js'
 import type { OneTimeTokenRowId, UserId } from '#app/domain/ids.js'
 
-// feat-097: account pre-hijacking through OAuth, against a real PostgreSQL. The paths are
+// Account pre-hijacking through OAuth, against a real PostgreSQL. The paths are
 // those of docs/plan/archive/oauth-pre-hijack-plan.md («Шляхи атаки»): an attacker prepares an
 // account with the victim's address; after the fix, every way of keeping access to it ends
 // when the owner proves the mailbox. Providers, mail, push and Redis are stubbed.
@@ -196,7 +196,7 @@ describe.skipIf(!hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
                 },
                 logout: () => Promise.resolve(true),
                 logoutAll: () => Promise.resolve({ deleted: 0, complete: true }),
-                // feat-245: a second-step sign-in is not exercised here.
+                // A second-step sign-in is not exercised here.
                 getMfaTicketCookie: () => undefined,
                 getMfaBindCookie: () => undefined,
                 setMfaTicketCookie: () => undefined,
@@ -549,7 +549,7 @@ describe.skipIf(!hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
             expect(pending).toHaveLength(0)
         })
     })
-    // feat-098: what a request admitted before a claim may still write after it.
+    // What a request admitted before a claim may still write after it.
     describe('a push subscription from a session a claim revoked', () => {
         const subscription = (label: string) => ({
             endpoint: `https://fcm.googleapis.com/fcm/send/${label}-${String(now)}-${String(counter)}`,
@@ -687,7 +687,7 @@ describe.skipIf(!hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
         const oauthRowsFor = async (providerUserId: string) =>
             db.select().from(oauthAccounts).where(eq(oauthAccounts.providerUserId, providerUserId))
 
-        // feat-126: the error body reads like a full profile, id included, so only the status
+        // The error body reads like a full profile, id included, so only the status
         // check stops it (before, an empty id stopped it and the test passed without that check).
         it('a provider error answer signs nobody in and stores nothing', async () => {
             const email = address('provider-error')
@@ -761,7 +761,7 @@ describe.skipIf(!hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
             expect(Result.isOk(result) && result.value.redirectUrl).toBe('/?oauth=link_pending')
             const sent = mail.sent.find((m) => m.to === email)
             expect(sent?.html).not.toContain('<a href="https://evil.example">')
-            // feat-203: a profile name that carries a link is not quoted at all, escaped or
+            // A profile name that carries a link is not quoted at all, escaped or
             // not: a mail client would make the address clickable again.
             expect(sent?.html).not.toContain('evil.example')
             expect(sent?.text).not.toContain('evil.example')

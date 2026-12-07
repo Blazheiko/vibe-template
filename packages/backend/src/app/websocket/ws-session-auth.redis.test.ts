@@ -107,7 +107,7 @@ describe.skipIf(!hasRedis)('verifyUpgradeToken: the userId of the token record',
     })
 })
 
-// feat-320: the session record must be the one its key names; refused, it is deleted only while
+// The session record must be the one its key names; refused, it is deleted only while
 // the key still holds it.
 describe.skipIf(!hasRedis)("verifyUpgradeToken: a record that is not its key's (feat-320)", () => {
     it('refuses the record of another session and deletes it', async () => {

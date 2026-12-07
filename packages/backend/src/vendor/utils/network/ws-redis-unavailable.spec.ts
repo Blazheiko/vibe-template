@@ -22,7 +22,7 @@ const onUpgrade = vi.fn()
 
 const handlers = await import('./ws-handlers.js')
 
-// feat-197: an event no route answers is refused before the session is read, so the events of
+// An event no route answers is refused before the session is read, so the events of
 // these tests need a route. The dispatcher is mocked: only the names matter.
 const ROUTES = {
     main: {},
@@ -75,7 +75,7 @@ beforeEach(() => {
 })
 
 describe('onMessage heartbeat', () => {
-    // feat-196: the WS token is consumed by the upgrade, so a heartbeat has nothing to refresh
+    // The WS token is consumed by the upgrade, so a heartbeat has nothing to refresh
     // and costs no Redis command at all.
     it('answers pong without reading the session or touching Redis', async () => {
         const ws = createWs()
@@ -131,7 +131,7 @@ describe('onMessage application requests', () => {
 
         await handlers.onMessage(ws as never, message(APP_MESSAGE), false, ROUTES)
 
-        // feat-274: the dispatcher gets no session, the user comes from the connection.
+        // The dispatcher gets no session, the user comes from the connection.
         expect(wsApiHandler).toHaveBeenCalledWith(expect.anything(), ws, expect.anything(), ROUTES)
     })
 })

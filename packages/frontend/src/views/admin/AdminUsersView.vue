@@ -26,7 +26,7 @@ const PAGE_LIMIT = 100
 
 const users = ref<AdminUserListItem[]>([])
 const total = ref(0)
-// feat-155: the list is paged by the id of the last user shown.
+// The list is paged by the id of the last user shown.
 const nextCursor = ref<string | null>(null)
 const hasMore = ref(false)
 const loading = ref(false)
@@ -35,15 +35,15 @@ const error = ref<string | null>(null)
 const { isModalOpen, selectedUser, detailLoading, detailError, openUserModal, closeModal } =
     useAdminUserDetailModal()
 
-// feat-241 (Р10): the role column and filter; the change-role action needs users.roles.assign and
-// a target the delegation policy allows. The detail needs users.sensitive.read (feat-240), the
+// The role column and filter; the change-role action needs users.roles.assign and
+// a target the delegation policy allows. The detail needs users.sensitive.read, the
 // history audit.read.account.
 const userStore = useUserStore()
 const roleFilter = ref<Role | ''>('')
 const canOpenDetail = computed(() => userStore.can('users.sensitive.read'))
 const canReadLog = computed(() => userStore.can('audit.read.account'))
 const roleTarget = ref<AdminUserListItem | null>(null)
-// feat-247 (Р13): the MFA reset of another account needs users.mfa.reset (the admin's).
+// The MFA reset of another account needs users.mfa.reset (the admin's).
 const mfaTarget = ref<AdminUserListItem | null>(null)
 const notice = ref<string | null>(null)
 const mayResetMfa = (user: AdminUserListItem): boolean =>
@@ -63,9 +63,8 @@ function openDetail(id: string) {
     if (canOpenDetail.value) void openUserModal(id)
 }
 
-// feat-242 (review 2026-11-21): the list shown is the selection of the role filter; a row whose new
-// role no longer matches it leaves the list at once. feat-243 (second review): a page asked for
-// before the change would bring the old row or total back, so the change starts a new generation
+// The list shown is the selection of the role filter; a row whose new role no longer matches it
+// leaves the list at once. A page asked for before the change would bring the old row or total back, so the change starts a new generation
 // and reads the current selection again, without hiding the table meanwhile.
 function onRoleChanged(role: Role) {
     const target = roleTarget.value
@@ -87,7 +86,7 @@ const filters = ref<UserFilters>({
     dateTo: '',
 })
 
-// feat-242 (review 2026-11-21): every first page starts a new generation; the answer of an older
+// Every first page starts a new generation; the answer of an older
 // one (a page of the filters before the change) is dropped instead of replacing the list, the
 // total and the cursor.
 let generation = 0
@@ -149,7 +148,7 @@ function resetFilters() {
     void loadUsers()
 }
 
-// feat-232 (Р8): in the time zone of the profile, or of the browser.
+// In the time zone of the profile, or of the browser.
 const { formatDateTime: formatDate } = useDateFormat()
 
 onMounted(() => {
@@ -184,7 +183,7 @@ onMounted(() => {
             </select>
         </label>
 
-        <!-- feat-306: above the table card, which scrolls its rows: after the table it was out of
+        <!-- Above the table card, which scrolls its rows: after the table it was out of
              sight with a long list. -->
         <div
             v-if="!loading && error !== null && users.length > 0"
@@ -256,7 +255,7 @@ onMounted(() => {
                                 >
                                     Reset 2FA
                                 </UiButton>
-                                <!-- feat-235: what was done to this account, in the audit log. -->
+                                <!-- What was done to this account, in the audit log. -->
                                 <router-link
                                     v-if="canReadLog"
                                     class="audit-link"
@@ -314,7 +313,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* feat-301 (story 62): the page column, the table card and the cells are in assets/admin.css. */
+/* The page column, the table card and the cells are in assets/admin.css. */
 .admin-users__role-filter {
     display: inline-flex;
     align-items: center;

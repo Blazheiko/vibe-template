@@ -95,7 +95,7 @@ function getSessionIdForPhoneBoundFlow(
 }
 
 export default {
-    // feat-351 (Р1): what the forms may offer; no session, nothing about the caller.
+    // What the forms may offer; no session, nothing about the caller.
     methods(): AuthMethodsResponse {
         return {
             status: 'success',
@@ -163,7 +163,7 @@ export default {
         return respond(context, result)
     },
 
-    /** feat-245 (Р4): the second sign-in step against the ticket cookie. */
+    /** The second sign-in step against the ticket cookie. */
     async mfaVerify(context: HttpContext<MfaVerifyInput>): Promise<LoginResponse> {
         const payload = getTypedPayload(context)
         const result = await completeSecondStep(
@@ -174,13 +174,13 @@ export default {
         return respond(context, result)
     },
 
-    /** feat-245 (Р4): whether this browser holds a second step (the sign-in page after a reload). */
+    /** Whether this browser holds a second step (the sign-in page after a reload). */
     async mfaState(context: HttpContext<EmptyFormInput>): Promise<MfaStateResponse> {
         const result = await secondStepState({ auth: context.auth, session: context.session })
         return respond(context, result)
     },
 
-    /** feat-246 (Р6): the options of a passwordless sign-in. */
+    /** The options of a passwordless sign-in. */
     async passkeyOptions(
         context: HttpContext<EmptyFormInput>,
     ): Promise<PasskeyLoginOptionsResponse> {
@@ -193,7 +193,7 @@ export default {
         }))
     },
 
-    /** feat-246 (Р6): a sign-in with a passkey alone. */
+    /** A sign-in with a passkey alone. */
     async passkeyVerify(context: HttpContext<PasskeyLoginInput>): Promise<LoginResponse> {
         const payload = getTypedPayload(context)
         const result = await passkeySignIn.verify(
@@ -208,14 +208,14 @@ export default {
         return respond(context, result)
     },
 
-    /** feat-245 (Р8): a recovery session ends like a logout. */
+    /** A recovery session ends like a logout. */
     async recoveryFinish(context: HttpContext<EmptyFormInput>): Promise<LogoutResponse> {
         const result = await authService.logout(context.auth, context.session)
         return respond(context, result)
     },
 
     async logout(context: HttpContext<LogoutInput>): Promise<LogoutResponse> {
-        // feat-254: without `pushEndpoint` the logout leaves the push records alone.
+        // Without `pushEndpoint` the logout leaves the push records alone.
         const pushEndpoint = context.httpData.payload?.pushEndpoint
         const result = await authService.logout(context.auth, context.session, { pushEndpoint })
         return respond(context, result)
@@ -267,7 +267,7 @@ export default {
                 { err: renewed.error },
                 'Session renewal after password change failed',
             )
-            // feat-221: the service spared this session's connections for the renewal. Without
+            // The service spared this session's connections for the renewal. Without
             // one they belong to a revoked session; the client signs in again.
             if (sessionId !== undefined) {
                 wsSessionRevocation.closeUserConnections(userId, {
@@ -439,7 +439,7 @@ export default {
         return respond(context, result)
     },
 
-    /** feat-245 (Р3): the step-up proofs this account can give. */
+    /** The step-up proofs this account can give. */
     async reauthOptions(context: HttpContext<EmptyFormInput>): Promise<ReauthOptionsResponse> {
         const userId = requireUserId(context)
         if (userId === null) return mapControllerError(context, unauthorized())
@@ -451,7 +451,7 @@ export default {
         return respond(context, result, (value) => ({ status: 'success' as const, ...value }))
     },
 
-    /** feat-245 (Р3): a step-up of this session. */
+    /** A step-up of this session. */
     async reauth(context: HttpContext<ReauthInput>): Promise<ReauthResponse> {
         const userId = requireUserId(context)
         if (userId === null) return mapControllerError(context, unauthorized())
@@ -475,7 +475,7 @@ export default {
         return respond(context, result, () => ({ status: 'success' as const }))
     },
 
-    /** feat-246 (Р6): the options of a passkey signature as the second sign-in step. */
+    /** The options of a passkey signature as the second sign-in step. */
     async mfaWebauthnOptions(
         context: HttpContext<EmptyFormInput>,
     ): Promise<PasskeyChallengeResponse> {
@@ -489,7 +489,7 @@ export default {
         }))
     },
 
-    /** feat-246 (Р6): the options of a passkey signature as a step-up of this session. */
+    /** The options of a passkey signature as a step-up of this session. */
     async reauthWebauthnOptions(
         context: HttpContext<EmptyFormInput>,
     ): Promise<PasskeyChallengeResponse> {

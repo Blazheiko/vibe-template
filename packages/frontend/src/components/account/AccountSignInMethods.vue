@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-286: the OAuth identities linked to the account, each of which can be removed.
+// The OAuth identities linked to the account, each of which can be removed.
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AccountSection from './AccountSection.vue'
@@ -15,7 +15,7 @@ const { t } = useI18n()
 const { formatDate } = useDateFormat()
 const signInAgain = useSignInAgain()
 
-// feat-199: the OAuth identities linked to the account. Each of them signs in whatever happens
+// The OAuth identities linked to the account. Each of them signs in whatever happens
 // to the password, so the owner sees them here and can remove one. An account with a password
 // confirms with it; one without must have signed in recently and keeps its last method.
 interface SignInMethod {
@@ -79,7 +79,7 @@ async function unlinkSignInMethod(method: SignInMethod): Promise<void> {
     }
 }
 
-// The account page renders this section only outside a recovery session (feat-245, Р8).
+// The account page renders this section only outside a recovery session.
 onMounted(() => {
     void loadSignInMethods()
 })

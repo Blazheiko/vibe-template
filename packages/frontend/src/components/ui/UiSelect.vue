@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-298 (Р9): a select drawn as UiInput, with the chevron of the icon set. The options come
+// A select drawn as UiInput, with the chevron of the icon set. The options come
 // in the default slot; `v-model` is a string. `class` and `style` stay on the frame (for the
 // layout), every other attribute and listener goes to the <select>.
 import { computed, useAttrs } from 'vue'

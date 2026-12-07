@@ -54,7 +54,7 @@ describe('supportLanguage', () => {
     )
 })
 
-// feat-232 T12 (Р7): the profile language, then the browser's, then English.
+// feat-232 T12: the profile language, then the browser's, then English.
 describe('applyLocalePreference', () => {
     async function applyIn(browser: string, profileLocale: string | null): Promise<string> {
         vi.stubGlobal('navigator', { language: browser })

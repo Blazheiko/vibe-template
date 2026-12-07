@@ -4,7 +4,7 @@ import { nonEmpty } from '#vendor/utils/env/non-empty.js'
 
 const reader = createEnvReader()
 
-// feat-111: the prefix becomes part of every key and of the logout-all SCAN pattern, which
+// The prefix becomes part of every key and of the logout-all SCAN pattern, which
 // sanitizeRedisKey checks against [A-Za-z0-9:_*-] and 86 characters; an unchecked prefix made
 // every logout-all throw. `session:<21-char user token>:*` takes 31 of them, so 32 leave room.
 const PREFIX_RE = /^[A-Za-z0-9:_-]{1,32}$/

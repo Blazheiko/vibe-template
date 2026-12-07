@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { parseJson } from '../dist/utils/index.js'
 
-// feat-325: external JSON (storage, Redis, a file) is read into `unknown`; a broken entry is the
+// External JSON (storage, Redis, a file) is read into `unknown`; a broken entry is the
 // same as a missing one, and the caller checks the shape before use.
 
 test('parseJson returns the parsed value', () => {

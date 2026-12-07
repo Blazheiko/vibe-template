@@ -21,7 +21,7 @@ const router = useRouter()
 const { t } = useI18n()
 const userStore = useUserStore()
 
-// `password`: a registration link opened without a session of its account (feat-097) needs
+// `password`: a registration link opened without a session of its account needs
 // the account's password; the link stays usable until the right one is entered.
 const status = ref<'loading' | 'password' | 'success' | 'error'>('loading')
 const message = ref('')
@@ -29,7 +29,7 @@ const password = ref('')
 const passwordError = ref('')
 const isSubmitting = ref(false)
 
-// feat-205: the token of the mailed link is taken out of the address before this page is
+// The token of the mailed link is taken out of the address before this page is
 // shown and kept for it; the query is only what a caller that bypassed the router left.
 const token = computed(() => {
     const kept = readUrlToken(route.path)
@@ -201,7 +201,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* feat-301 (story 63): a service page in the reading column (UiReadingPage). */
+/* A service page in the reading column (UiReadingPage). */
 .verify-email-state {
     color: var(--text-secondary);
 }

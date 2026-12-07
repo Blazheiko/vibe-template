@@ -1,6 +1,6 @@
 import logger from '#vendor/utils/logger.js'
 
-// feat-233 (Р12): the session layer says when the list of a user's sessions changed (a sign-in,
+// The session layer says when the list of a user's sessions changed (a sign-in,
 // a logout). The app decides how the clients learn it (the user event bus); the session layer
 // imports nothing of the app.
 

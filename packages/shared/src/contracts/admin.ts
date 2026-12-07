@@ -51,18 +51,18 @@ export const adminContracts = {
         'get',
         '/admin/usage/stats',
     ),
-    /** feat-241 (Р6): changes the role of a user (can:users.roles.assign, the delegation policy). */
+    /** Changes the role of a user (can:users.roles.assign, the delegation policy). */
     setUserRole: contract<typeof SetUserRoleInputSchema.inferIn, undefined, SetUserRoleResponse>()(
         'patch',
         '/admin/users/:id/role',
     ),
-    // feat-247 (Р13): reset the second factors of another account (users.mfa.reset).
+    // Reset the second factors of another account (users.mfa.reset).
     resetUserMfa: contract<
         typeof ResetUserMfaInputSchema.inferIn,
         undefined,
         ResetUserMfaResponse
     >()('post', '/admin/users/:id/mfa/reset'),
-    /** feat-235 (Р7): the audit log, newest first, by the filters of the query. */
+    /** The audit log, newest first, by the filters of the query. */
     auditEvents: contract<undefined, AdminAuditEventsQueryInput, AdminAuditEventsResponse>()(
         'get',
         '/admin/audit-events',

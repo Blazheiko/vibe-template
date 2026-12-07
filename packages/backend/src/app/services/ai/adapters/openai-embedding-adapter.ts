@@ -15,13 +15,13 @@ function getClient(): OpenAI {
 
 export interface EmbedOptions {
     signal?: AbortSignal
-    /** Called once per request with the provider's usage (code-issues item 53). */
+    /** Called once per request with the provider's usage. */
     onComplete?: TextUsageCompleteHandler
 }
 
-// Embeddings have no completion tokens. feat-118: the request is audited however it ends; without
+// Embeddings have no completion tokens. The request is audited however it ends; without
 // reported usage the prompt tokens are an estimate (characters / 2) and the row says so.
-// feat-119 (F4): reading the result is part of the audited call, so a response without the
+// Reading the result is part of the audited call, so a response without the
 // vectors is one `failed` row (with the usage it reported), not `completed` followed by an error.
 async function audited<T extends { usage?: { prompt_tokens?: number; total_tokens?: number } }, R>(
     request: () => Promise<T>,

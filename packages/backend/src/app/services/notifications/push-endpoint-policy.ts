@@ -2,7 +2,7 @@ import { isIP } from 'node:net'
 
 import pushConfig from '#config/push.js'
 
-// feat-104 (R03): the server POSTs to the endpoint a browser hands it, so only the push services
+// The server POSTs to the endpoint a browser hands it, so only the push services
 // in PUSH_ALLOWED_ENDPOINT_HOSTS are accepted: https, the default port, no credentials, no IP
 // literal, and a host that is an allowed entry or a subdomain of a `.domain` entry. Checked when a
 // subscription is stored and again before every send.
@@ -52,8 +52,8 @@ function normalizePercentEncoding(component: string): string {
 }
 
 /**
- * The form an endpoint is stored and looked up in (feat-125): host lowercased and without the
- * trailing dot, the default port dropped. feat-130: path and query percent-encoding normalized
+ * The form an endpoint is stored and looked up in: host lowercased and without the
+ * trailing dot, the default port dropped. Path and query percent-encoding normalized
  * (`%41` is `A`, `%3d` is `%3D`), so two spellings of one endpoint are one, and the "belongs to
  * another user" check sees them as one. A different query (`?x=1` added) stays a different
  * endpoint: WNS carries its token in the query, so the query cannot be dropped. null for an

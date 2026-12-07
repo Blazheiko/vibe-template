@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р11): the admin channel with the staff MFA rule on.
+// The admin channel with the staff MFA rule on.
 // The broadcast service is the real one; only the uWS publish is replaced. A fake topic records
 // which sockets are subscribed at the moment of each publish.
 
@@ -150,7 +150,7 @@ describe('admin channel deadline (feat-247, Р11)', () => {
         })
         expect(topic.has('a')).toBe(false)
 
-        // AAL1 stays AAL1 after a step-up (Р2): no channel.
+        // AAL1 stays AAL1 after a step-up: no channel.
         expect(
             adminWsChannelService.refreshConnectionAuth(ws, {
                 ...aal2(T0),
@@ -219,7 +219,7 @@ describe('admin channel deadline (feat-247, Р11)', () => {
         mfaConfig.requiredForStaff = false
         const { ws, userData } = socket('a', undefined)
         expect(Result.isOk(adminWsChannelService.subscribeCurrentAdminConnection(ws))).toBe(true)
-        // feat-273: never is no number: the vendor field stays absent, the registry names it.
+        // Never is no number: the vendor field stays absent, the registry names it.
         expect(userData.staffAccessDeadline).toBeUndefined()
         expect(adminChannelSubscribers.deadlineOf(ws)).toBe(NO_STAFF_DEADLINE)
         expect(vi.getTimerCount()).toBe(0)

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '../../locales/en'
 import { useRegisterPhone } from '../useRegisterPhone'
 
-// feat-352 (Р2): confirm → complete with partial success, one test per row of the plan's table.
+// Confirm → complete with partial success, one test per row of the plan's table.
 
 const NOW = Date.parse('2026-12-06T10:00:00.000Z')
 const PHONE = '+380 67 123 45 67'

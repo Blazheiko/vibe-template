@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
 
-// The source, not the package: see vite.product.ts (feat-193).
+// The source, not the package: see vite.product.ts.
 import {
     assertSameApiPrefix,
     resolveDevBackend,

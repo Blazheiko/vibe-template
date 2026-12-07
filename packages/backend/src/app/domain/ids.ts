@@ -1,9 +1,9 @@
-// Constructors of the branded row ids (feat-263, ADR 0007, plan Р4). Ids from outside (a path,
+// Constructors of the branded row ids (ADR 0007). Ids from outside (a path,
 // a query, a session) become branded only here, after isValidEntityId; a row read from the
 // database is branded by its column type already. One constructor per brand: a generic
 // parseId<B> would let the caller pick the brand, which is the same unchecked cast.
 //
-// No # imports in app/domain (plan Р3, Р10): database/schema.ts may import these modules with a
+// No # imports in app/domain: database/schema.ts may import these modules with a
 // relative path, and drizzle-kit loads the schema without the aliases.
 
 import { nanoid } from 'nanoid'
@@ -131,7 +131,7 @@ export const parseAuditEventId = (raw: string | null | undefined): AuditEventId 
  * characters (sms_auth_challenges.id is varchar(24)): any other text names no challenge.
  */
 /**
- * feat-273: a new SMS challenge id, the default of sms_auth_challenges.id (a nanoid of 21
+ * A new SMS challenge id, the default of sms_auth_challenges.id (a nanoid of 21
  * characters, within the varchar(24) parseSmsChallengeId accepts).
  */
 export const newSmsChallengeId = (): SmsChallengeId => nanoid<SmsChallengeId>()
@@ -140,7 +140,7 @@ export const parseSmsChallengeId = (raw: string | null | undefined): SmsChalleng
     typeof raw === 'string' && /^[\w-]{1,24}$/.test(raw) ? (raw as SmsChallengeId) : null
 
 /**
- * The id of any table row (feat-272): the bigint brands of database/ids.ts. A bare bigint (0n,
+ * The id of any table row: the bigint brands of database/ids.ts. A bare bigint (0n,
  * -1n, 2n ** 63n) is none, so `toEntityId` cannot make an EntityId the shared validator refuses.
  */
 export type RowId =

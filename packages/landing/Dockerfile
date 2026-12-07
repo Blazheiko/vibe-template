@@ -1,4 +1,4 @@
-# The landing as a static site: built with Node, served by nginx (docs/plan/landing-plan.md).
+# The landing as a static site: built with Node, served by nginx.
 # Build from the repository root, it needs the workspace and packages/shared:
 #   docker build -f packages/landing/Dockerfile \
 #     --build-arg LANDING_APP_URL=https://app.example.com \

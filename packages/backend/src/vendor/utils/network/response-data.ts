@@ -62,7 +62,7 @@ export const createResponseData = (): ResponseData => {
         })
     }
 
-    // feat-275: sets, does not append. A second call with the same name (any case) replaces
+    // Sets, does not append. A second call with the same name (any case) replaces
     // the value and keeps the first spelling and position. Cookies go through setCookie.
     const setHeader: ResponseData['setHeader'] = (name: string, value: string): void => {
         const lower = name.toLowerCase()

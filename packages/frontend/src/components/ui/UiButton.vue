@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// feat-286: the button of the app's forms. `type` is `button` unless asked otherwise, so a button
-// inside a form never submits it by accident; `loading` disables it and says so. feat-291:
+// The button of the app's forms. `type` is `button` unless asked otherwise, so a button
+// inside a form never submits it by accident; `loading` disables it and says so.
 // `danger` for a destructive action; a visible keyboard focus; the disabled and loading looks.
-// feat-297 (Р9): sizes `sm`/`md`/`lg` (in `rem`, so they follow the font size) and `ghost`, a
+// Sizes `sm`/`md`/`lg` (in `rem`, so they follow the font size) and `ghost`, a
 // quiet action without a frame; the look comes from the tokens of styles.css.
 withDefaults(
     defineProps<{
@@ -88,7 +88,7 @@ withDefaults(
     border-color: var(--danger-color);
 }
 
-/* feat-306: the danger button answers the pointer as the primary one does. */
+/* The danger button answers the pointer as the primary one does. */
 .ui-button--danger:hover:not(:disabled) {
     background: var(--danger-hover);
     border-color: var(--danger-hover);

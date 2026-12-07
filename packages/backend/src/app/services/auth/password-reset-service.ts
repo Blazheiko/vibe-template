@@ -75,7 +75,7 @@ import type { UserId } from '#app/domain/ids.js'
 const PASSWORD_RESET_TTL_MS = ms(60 * 60 * 1000)
 export const GENERIC_RESET_MESSAGE =
     'If an account with that email exists, a reset link will be sent shortly.'
-/** feat-204: live reset challenges one number may have at once, one per browser session. */
+/** Live reset challenges one number may have at once, one per browser session. */
 const MAX_LIVE_RESET_CHALLENGES = 2
 
 export const GENERIC_PHONE_RESET_MESSAGE =
@@ -161,11 +161,11 @@ export const passwordResetService = {
 
     async sendPasswordResetEmail(userId: UserId): Promise<AppResult<{ message: string }>> {
         const NO_EMAIL = 'no_email'
-        // feat-096: issued under the user lock; an account without an address gets no token.
+        // Issued under the user lock; an account without an address gets no token.
         const issued = await issueTokenLocked(passwordResetRepository, {
             userId,
             ttlMs: PASSWORD_RESET_TTL_MS,
-            // feat-097: the reset proves this address; it claims the account only while the
+            // The reset proves this address; it claims the account only while the
             // account still has it.
             extra: (user) => ({ targetEmail: user.email }),
             check: (user) =>
@@ -186,7 +186,7 @@ export const passwordResetService = {
         }
 
         const resetUrl = buildResetUrl(rawToken)
-        // feat-203: the name only of an account whose address was confirmed.
+        // The name only of an account whose address was confirmed.
         const emailContent = buildResetEmailContent(mailAddresseeName(user), resetUrl)
         const sendResult = await emailService.send({
             to: user.email,
@@ -234,7 +234,7 @@ export const passwordResetService = {
             return Result.err(ipThrottle.error)
         }
 
-        // The resend cooldown first (feat-160): a start refused because a code was sent a moment
+        // The resend cooldown first: a start refused because a code was sent a moment
         // ago sends nothing, so it does not spend the hourly SMS budget of the number either.
         // The answer is the same for a known and an unknown number: both have a challenge.
         const pendingChallengeResult = await findPendingChallenge(normalizedPhone, RESET_PHONE_FLOW)
@@ -242,8 +242,8 @@ export const passwordResetService = {
             return Result.err(pendingChallengeResult.error)
         }
 
-        // feat-204 (L-3): a live challenge belongs to the session that started it, and only
-        // that session replaces it (feat-160). Another session used to get the generic answer
+        // A live challenge belongs to the session that started it, and only
+        // that session replaces it. Another session used to get the generic answer
         // with no challenge at all, so whoever started first held the only one: the owner got
         // the codes by SMS and no `challengeId` to use them with. Now another session opens a
         // challenge of its own next to it, up to MAX_LIVE_RESET_CHALLENGES per number; nobody
@@ -277,8 +277,8 @@ export const passwordResetService = {
         const user = lookup.user
         const shouldSendSms = user?.email === null
 
-        // After the cooldown the session that started the reset gets a new code (feat-160,
-        // decision Д5): its waiting challenge is retired and a new one opened.
+        // After the cooldown the session that started the reset gets a new code:
+        // its waiting challenge is retired and a new one opened.
         const metadata = {
             ...(shouldSendSms ? { userId: String(user.id) } : { blind: true }),
             ipAddress: requestMeta.ipAddress,
@@ -296,7 +296,7 @@ export const passwordResetService = {
             metadata,
             sessionId: requestMeta.sessionId,
             maxLive: MAX_LIVE_RESET_CHALLENGES,
-            // feat-212: the hourly SMS budget of the number, spent under the lock by the start
+            // The hourly SMS budget of the number, spent under the lock by the start
             // that opens a challenge. Spent before the lock, every start of a parallel burst
             // paid, though the cooldown checked under the lock refused all but one.
             spendBudget: () =>
@@ -313,7 +313,7 @@ export const passwordResetService = {
         }
         const created = opened.value
 
-        // feat-204 (L-4): the code is sent after the answer, as the reset mail is. Waiting
+        // The code is sent after the answer, as the reset mail is. Waiting
         // for the SMS provider here made a number that gets an SMS answer later than one that
         // does not, which told which numbers are phone-only accounts. A failed send leaves
         // no live challenge (deliverChallenge invalidates it) and is logged.
@@ -354,7 +354,7 @@ export const passwordResetService = {
         password: string,
         passwordConfirm: string,
         requestMeta: { ipAddress: string },
-        /** feat-235: the holder of the mailed link, in its request. */
+        /** The holder of the mailed link, in its request. */
         actor: ProofHolderAuditActor,
     ): Promise<AppResult<{ status: 'success'; signInMethods: string[] }>> {
         const throttle = await enforceThrottle(
@@ -390,7 +390,7 @@ export const passwordResetService = {
 
         const newPasswordHash = await hashPassword(password)
 
-        // feat-096/097: lock the user, check the address, consume the token and set the
+        // Lock the user, check the address, consume the token and set the
         // password with the rotated sessionToken (ADR 0002) in ONE transaction. On an
         // account whose address was never verified the reset is a claim: the mailbox owner
         // gets the account and everything set up before the address was proven goes away.
@@ -413,7 +413,7 @@ export const passwordResetService = {
                 if (!outcome.claimed && user.phone !== null && user.phone !== '') {
                     await invalidatePendingPhoneChallenges(user.phone, tx)
                 }
-                // feat-235: the reset and, for an unverified account, the claim, as one change of
+                // The reset and, for an unverified account, the claim, as one change of
                 // the locked row: one stamp, committed with it.
                 const stamp = await auditService.stamp(tx)
                 const events = await auditService.record(tx, stamp, actor, [
@@ -461,7 +461,7 @@ export const passwordResetService = {
             user.userId,
             user.claimed ? 'account_claimed' : 'password_reset',
         )
-        // feat-199: the reset leaves the linked sign-in methods in place; say which.
+        // The reset leaves the linked sign-in methods in place; say which.
         const signInMethods = await announcePasswordReset(user)
         return Result.ok({ status: 'success', signInMethods })
     },
@@ -472,7 +472,7 @@ export const passwordResetService = {
         password: string,
         passwordConfirm: string,
         requestMeta: { ipAddress: string },
-        /** feat-235: the holder of the SMS code, in its request. */
+        /** The holder of the SMS code, in its request. */
         actor: ProofHolderAuditActor,
     ): Promise<AppResult<{ status: 'success'; signInMethods: string[] }>> {
         if (!authConfig.phoneSms) {
@@ -507,7 +507,7 @@ export const passwordResetService = {
             return Result.err(badRequest('Phone reset challenge is no longer valid'))
         }
 
-        // feat-204 (L-4): every code tried against this number spends a daily budget that a
+        // Every code tried against this number spends a daily budget that a
         // new challenge does not renew. Spent before the comparison, like every other budget.
         const attempts = await enforceThrottle(
             throttlePolicies.resetPhoneCodeAttemptsPhone,
@@ -533,7 +533,7 @@ export const passwordResetService = {
         // Hashed before the lock: the row stays locked only for the statements below.
         const newPasswordHash = await hashPassword(password)
 
-        // feat-106: the user is locked first (feat-096) and the account re-checked on the locked
+        // The user is locked first and the account re-checked on the locked
         // row; the challenge is confirmed, the phone challenges and reset links retired and the
         // password rotated in one transaction. A refusal or a failure on the way rolls all of it
         // back, the confirmation included, so the code can be used again within its budget. The
@@ -565,7 +565,7 @@ export const passwordResetService = {
                 return Result.err(internalMessage('Failed to update password'))
             }
 
-            // feat-235: committed with the reset; a failed insert leaves the code unconfirmed.
+            // Committed with the reset; a failed insert leaves the code unconfirmed.
             const stamp = await auditService.stamp(tx)
             const events = await auditService.record(tx, stamp, actor, [
                 {
@@ -591,7 +591,7 @@ export const passwordResetService = {
         // ADR 0002: best-effort memory cleanup, see the email reset above.
         await destroySessionsQuietly(previousSessionToken, updatedUser.id)
 
-        // feat-204: the owner proved the number; the day's budget of code attempts starts anew.
+        // The owner proved the number; the day's budget of code attempts starts anew.
         try {
             await resetAuthThrottle(throttlePolicies.resetPhoneCodeAttemptsPhone, challenge.phone)
         } catch (err: unknown) {
@@ -599,7 +599,7 @@ export const passwordResetService = {
         }
 
         userNotificationService.security(updatedUser.id, 'password_reset')
-        // feat-199: a phone-only account has no address to mail; the page still shows the list.
+        // A phone-only account has no address to mail; the page still shows the list.
         const signInMethods = await announcePasswordReset({
             userId: updatedUser.id,
             email: updatedUser.email,

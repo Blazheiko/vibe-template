@@ -13,7 +13,7 @@ vi.mock('#config/cookies.js', () => ({
 import { createResponseData } from '#vendor/utils/network/response-data.js'
 import { mainService } from './main-service.js'
 
-// feat-276: the demo route sets its header through setHeader, the documented way, so a second
+// The demo route sets its header through setHeader, the documented way, so a second
 // call replaces the value instead of sending the header twice.
 describe('mainService.setHeaderAndCookie', () => {
     it('sets test-header once, however many times it runs', () => {

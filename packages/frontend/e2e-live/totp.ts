@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 
-// feat-245/feat-247: the TOTP codes an authenticator app shows (RFC 6238: SHA-1, 30 s, 6 digits).
+// The TOTP codes an authenticator app shows (RFC 6238: SHA-1, 30 s, 6 digits).
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 const fromBase32 = (text: string): Buffer => {
     let bits = 0

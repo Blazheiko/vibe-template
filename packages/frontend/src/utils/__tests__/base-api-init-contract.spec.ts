@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as SharedContracts from 'shared/contracts'
 
-// feat-186: the transport calls main/init itself (the session refresh cannot go through callApi,
+// The transport calls main/init itself (the session refresh cannot go through callApi,
 // which waits for it), but the path and the method are the ones of `mainContracts.init`. Here
 // the contract is moved: the transport has to follow it, with no second copy of the route.
 

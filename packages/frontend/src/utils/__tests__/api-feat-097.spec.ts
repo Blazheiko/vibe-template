@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-097: the new OAuth endpoints, and a 401 `session_revoked` (a claim of the account
+// The new OAuth endpoints, and a 401 `session_revoked` (a claim of the account
 // rotated its session) handled like any lost session.
 
 const emitMock = vi.hoisted(() => vi.fn())

@@ -65,7 +65,7 @@ describe('MenuButton mode toggle', () => {
     })
 })
 
-// feat-296 (Р13): the Dashboard item and the navigation group.
+// The Dashboard item and the navigation group.
 describe('MenuButton navigation', () => {
     beforeEach(() => {
         router.push.mockClear()
@@ -128,7 +128,7 @@ describe('MenuButton navigation', () => {
         const elsewhere = await open(true)
         expect(navigationItems(elsewhere)[0]?.attributes('aria-current')).toBeUndefined()
 
-        // feat-306: by the route, not the spelling of the address (/Dashboard/ is the same page).
+        // By the route, not the spelling of the address (/Dashboard/ is the same page).
         route.path = '/Dashboard/'
         route.name = 'Dashboard'
         const onDashboard = await open(true)

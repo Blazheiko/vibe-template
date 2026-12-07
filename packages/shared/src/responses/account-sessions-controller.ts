@@ -4,7 +4,7 @@ import { CursorSchema, IsoDateTimeSchema, SessionPublicIdSchema } from '../brand
 import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-response.js'
 
 /**
- * How a session was signed in (feat-233, Р3): a password (email or phone), an OAuth provider (its
+ * How a session was signed in: a password (email or phone), an OAuth provider (its
  * name in `provider`), or the registration that created the account. A renewed session (password
  * change, "end all other sessions") keeps the method it was signed in with.
  */
@@ -12,9 +12,9 @@ export const SIGN_IN_METHODS = ['password', 'oauth', 'register', 'passkey'] as c
 export type SignInMethod = (typeof SIGN_IN_METHODS)[number]
 
 /**
- * One active session of the user (Р7). `browser` / `os` come from the User-Agent (`unknown` when
+ * One active session of the user. `browser` / `os` come from the User-Agent (`unknown` when
  * it cannot be told); `userAgent` and `ip` are shown as stored. `lastSeenAt` is accurate to an
- * hour (Р4); `online` means a WebSocket of this session is open on the instance that answered (Р13).
+ * hour; `online` means a WebSocket of this session is open on the instance that answered.
  */
 export const SessionViewSchema = type({
     id: SessionPublicIdSchema,
@@ -35,7 +35,7 @@ export type SessionView = typeof SessionViewSchema.infer
 /**
  * A page of the user's sessions, newest first. `current` is set on the first page only (no
  * cursor) and is never among `others`. `nextCursor` is null once the list is exhausted; a page may
- * be shorter than 50, even empty, and still have one (Р7): ask again with it.
+ * be shorter than 50, even empty, and still have one: ask again with it.
  */
 export const ListSessionsResponseSchema = type.or(
     {
@@ -55,7 +55,7 @@ export const RevokeSessionResponseSchema = type.or(
 export type RevokeSessionResponse = WithCanonicalError<typeof RevokeSessionResponseSchema.infer>
 
 /**
- * "End all other sessions" (Р9). The other sessions are ended in both success branches;
+ * "End all other sessions". The other sessions are ended in both success branches;
  * `sessionRenewed: false` means this session could not be renewed afterwards and the client signs
  * in again, as after a password change.
  */

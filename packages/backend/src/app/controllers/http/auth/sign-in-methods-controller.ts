@@ -10,7 +10,7 @@ import { parseOAuthAccountId } from '#app/domain/ids.js'
 import type { UnlinkSignInMethodInput } from 'shared/schemas'
 import type { GetSignInMethodsResponse, UnlinkSignInMethodResponse } from 'shared/responses'
 
-// feat-199: the sign-in methods linked to the signed-in account.
+// The sign-in methods linked to the signed-in account.
 const signInMethodNotFound = (): AppError => notFound('SignInMethod', 'Sign-in method not found')
 
 export default {
@@ -29,7 +29,7 @@ export default {
         if (userId === null) return mapControllerError(context, unauthorized())
 
         // The schema has refused anything that is not an id (422); parsing again keeps the bigint
-        // bound here too, so the service never sees a value PostgreSQL cannot hold (feat-262).
+        // bound here too, so the service never sees a value PostgreSQL cannot hold.
         const linkId = parseOAuthAccountId(getTypedPayload(context).id)
         if (linkId === null) return mapControllerError(context, signInMethodNotFound())
         const result = await signInMethodsService.unlink(userId, {

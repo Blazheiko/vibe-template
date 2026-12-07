@@ -80,20 +80,20 @@ Returned values:
 - `support_chat_token`, `support_chat_complete`, `support_chat_error`: the streamed Support AI reply;
 - `admin_user_online_upsert`, `admin_user_online_remove`: the online status of users in the admin panel.
 
-Service events (`connection_established`, `connection_ready`, `connection_closed`, `pong`) are handled inside the composable. The server sends `connection_ready` (feat-232) after it registers the socket; on it the composable emits `ws_ready` on the event bus, and the profile is reloaded.
+Service events (`connection_established`, `connection_ready`, `connection_closed`, `pong`) are handled inside the composable. The server sends `connection_ready` after it registers the socket; on it the composable emits `ws_ready` on the event bus, and the profile is reloaded.
 
 ## Other composables
 
-| File                         | Purpose                                                                                                               |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `useBroadcastHandler.ts`     | parsing WebSocket broadcast events (see above)                                                                        |
-| `useLocale.ts`               | the browser language: the initial locale and the Support reply language                                               |
-| `useAdminUserDetailModal.ts` | the "user details" modal in the admin panel: loads on `openUserModal(userId)`, resets on `closeModal()`               |
-| `useAuthRequest.ts`          | wraps an auth form request: a loading flag, "server error" on an exception, `failureMessage` for an error reply       |
-| `useCompleteSignIn.ts`       | after sign-in/sign-up: store the user, go to `?redirect=` (or the account), then `init_app`                           |
-| `useModalDialog.ts`          | modal keyboard handling: focus moves inside, Tab stays within the panel, Escape closes, focus returns                 |
-| `useOAuthProviders.ts`       | the OAuth provider list from the backend, loaded once per page                                                        |
-| `useAuthMethods.ts`          | the phone capabilities from the backend (`GET /auth/methods`), closed until the reply, timeout and retries (feat-351) |
-| `useRegisterPhone.ts`        | phone sign-up: a code, then account creation; partial success and late replies (feat-352)                             |
-| `usePwaInstallButton.ts`     | the "Install App" menu item: the browser's install prompt or Safari instructions (`AppleInstallDialog`, feat-292)     |
-| `useSessionLifecycle.ts`     | reacting to the end of a session (`redirectToLogin`)                                                                  |
+| File                         | Purpose                                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `useBroadcastHandler.ts`     | parsing WebSocket broadcast events (see above)                                                                  |
+| `useLocale.ts`               | the browser language: the initial locale and the Support reply language                                         |
+| `useAdminUserDetailModal.ts` | the "user details" modal in the admin panel: loads on `openUserModal(userId)`, resets on `closeModal()`         |
+| `useAuthRequest.ts`          | wraps an auth form request: a loading flag, "server error" on an exception, `failureMessage` for an error reply |
+| `useCompleteSignIn.ts`       | after sign-in/sign-up: store the user, go to `?redirect=` (or the account), then `init_app`                     |
+| `useModalDialog.ts`          | modal keyboard handling: focus moves inside, Tab stays within the panel, Escape closes, focus returns           |
+| `useOAuthProviders.ts`       | the OAuth provider list from the backend, loaded once per page                                                  |
+| `useAuthMethods.ts`          | the phone capabilities from the backend (`GET /auth/methods`), closed until the reply, timeout and retries      |
+| `useRegisterPhone.ts`        | phone sign-up: a code, then account creation; partial success and late replies                                  |
+| `usePwaInstallButton.ts`     | the "Install App" menu item: the browser's install prompt or Safari instructions (`AppleInstallDialog`)         |
+| `useSessionLifecycle.ts`     | reacting to the end of a session (`redirectToLogin`)                                                            |

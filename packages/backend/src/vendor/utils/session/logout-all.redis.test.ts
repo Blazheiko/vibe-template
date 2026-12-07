@@ -11,7 +11,7 @@ import {
 // auth_guard → AuthController.logoutAll) on the production main-client contract against a
 // real Redis. ADR 0002: logout-all first rotates users.sessionToken, so the sessions are
 // revoked before the cleanup starts; a cleanup stopped by Redis is memory left behind and
-// does not fail the request (feat-101). The users table is a Map here; the real database
+// does not fail the request. The users table is a Map here; the real database
 // is in session-revocation*.pg.test.ts.
 
 const { PREFIX } = vi.hoisted(() => {
@@ -44,11 +44,11 @@ vi.mock('#app/repositories/index.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return {
         ...actual,
-        // feat-109: logout-all rotates the token and retires the reset links in one
+        // logout-all rotates the token and retires the reset links in one
         // transaction; there is no database in this suite.
         withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
         passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
-        // feat-235: the audit event of the rotation; written nowhere in this suite.
+        // The audit event of the rotation; written nowhere in this suite.
         readClockTimestamp: () => Promise.resolve('2026-11-20 00:00:00'),
         auditEventsRepository: { insert: () => Promise.resolve() },
         userRepository: {
@@ -59,7 +59,7 @@ vi.mock('#app/repositories/index.js', async (importActual) => {
                 }
                 return Promise.resolve({ id })
             },
-            // feat-096: logout-all rotates only while the presented token is current.
+            // logout-all rotates only while the presented token is current.
             updateIfSessionToken: (
                 id: bigint,
                 expected: string,
@@ -208,7 +208,7 @@ describe.skipIf(!hasRedis)('destroyAllSessions on a real Redis', () => {
         expect(await admin.keys(`${PREFIX}logout_all:*`)).toEqual([])
     })
 
-    // Р8: a recovery sign-in deletes the browser's own session separately, under the lock.
+    // A recovery sign-in deletes the browser's own session separately, under the lock.
     it('keepSessionId spares that one record and the index its deletion updates', async () => {
         for (let i = 0; i < 150; i++) await save(`s${String(i)}`)
         await admin.zadd(`session_index:${USER_TOKEN}`, '1', 'p')

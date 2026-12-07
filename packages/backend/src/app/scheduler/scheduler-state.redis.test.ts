@@ -8,7 +8,7 @@ import {
     hasRedis,
 } from '../../test-support/redis-test-client.js'
 
-// feat-222 (scheduler plan Р3, Р11): the job state in Redis, written only by the lease owner.
+// The job state in Redis, written only by the lease owner.
 
 const { PREFIX } = vi.hoisted(() => ({ PREFIX: `test:${crypto.randomUUID()}:` }))
 
@@ -166,7 +166,7 @@ describe.skipIf(!hasRedis)('scheduler state', () => {
         await held.release()
     })
 
-    // Р11: A took the lease, its key vanished, B took a new lease and wrote a success. A's late
+    // A took the lease, its key vanished, B took a new lease and wrote a success. A's late
     // write must not touch B's state.
     it('refuses a write from a former owner after another replica took the lease', async () => {
         const job = freshJob()

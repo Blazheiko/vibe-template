@@ -21,7 +21,7 @@ const withTimeout = async (check: () => Promise<unknown>, ms: number): Promise<v
     }
 }
 
-// Readiness (code-issues item 35): the instance can serve traffic only when
+// Readiness: the instance can serve traffic only when
 // PostgreSQL and Redis answer. /ping stays a pure liveness check.
 export const readinessService = {
     async check(): Promise<{ ready: boolean }> {

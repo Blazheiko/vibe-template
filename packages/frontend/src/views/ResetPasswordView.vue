@@ -31,7 +31,7 @@ const passwordConfirmError = ref('')
 const message = ref('')
 const linkedMethods = ref<string[]>([])
 
-// feat-205: the token of the mailed link is taken out of the address before this page is
+// The token of the mailed link is taken out of the address before this page is
 // shown and kept for it; the query is only what a caller that bypassed the router left.
 const token = computed(() => {
     const kept = readUrlToken(route.path)
@@ -111,7 +111,7 @@ async function submitResetPassword(): Promise<void> {
     clearUrlToken(route.path)
     status.value = 'success'
     message.value = t('auth.resetPasswordSuccess')
-    // feat-199: a reset does not remove the linked sign-in methods; say which are still there.
+    // A reset does not remove the linked sign-in methods; say which are still there.
     linkedMethods.value = (data.signInMethods ?? []).map(oauthProviderLabel)
 }
 
@@ -225,7 +225,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* feat-301 (story 63): a service page in the reading column (UiReadingPage). */
+/* A service page in the reading column (UiReadingPage). */
 .reset-password-state {
     color: var(--text-secondary);
 }

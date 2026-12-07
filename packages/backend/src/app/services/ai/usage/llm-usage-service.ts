@@ -31,7 +31,7 @@ export interface TextUsageRecord {
     promptTokens: number | null
     completionTokens: number | null
     totalTokens: number | null
-    /** How the call ended (feat-118); `completed` when not given. */
+    /** How the call ended; `completed` when not given. */
     status?: TextCallStatus
     tokensEstimated?: boolean
 }
@@ -87,7 +87,7 @@ export const llmUsageService = {
     },
 
     /**
-     * `onComplete` handler for one adapter call: it writes exactly one usage row (feat-118), with
+     * `onComplete` handler for one adapter call: it writes exactly one usage row, with
      * the status and the token origin the adapter's audit gives; a second report is ignored.
      * `onUsage` sees what the provider reported (the daily budget settles with it), never an
      * estimate: without a report the budget keeps its own estimate (ADR 0003). Its failure never
@@ -136,13 +136,13 @@ export const llmUsageService = {
     },
 
     /**
-     * Empties the stored prompt text (feat-065), keeping its hash and length. `olderThan: null`
+     * Empties the stored prompt text, keeping its hash and length. `olderThan: null`
      * purges all of it. With `dryRun` only counts.
      */
     purgePromptText(options: {
         olderThan: Date | null
         dryRun: boolean
-        /** feat-224: called right before every statement; throws to stop between batches. */
+        /** Called right before every statement; throws to stop between batches. */
         checkpoint?: Checkpoint
     }): Promise<PurgeCounts> {
         return llmUsageRepository.purgePromptText(options)

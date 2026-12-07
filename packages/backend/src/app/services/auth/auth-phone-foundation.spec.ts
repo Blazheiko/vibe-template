@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionAuthState } from 'shared/mfa'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 
-// feat-245 (row 7 of Р3): the session proved the password through POST /auth/reauth just now.
+// The session proved the password through POST /auth/reauth just now.
 const FRESH_PASSWORD: SessionAuthState = {
     v: 1,
     amr: ['pwd'],
@@ -15,7 +15,7 @@ const FRESH_PASSWORD: SessionAuthState = {
     verified: { pwd: new Date().toISOString() },
 }
 
-// feat-129: the session-still-stored guard is required; these cases keep the session.
+// The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 const userRepositoryMock = {
@@ -26,7 +26,7 @@ const userRepositoryMock = {
     create: vi.fn(),
     update: vi.fn(),
     updateIfSessionToken: vi.fn(),
-    // feat-235: confirmPhoneLink locks the row it read; by default the lock sees that row.
+    // confirmPhoneLink locks the row it read; by default the lock sees that row.
     lockById: vi.fn((id: bigint): unknown => userRepositoryMock.findById(id)),
 }
 
@@ -69,8 +69,8 @@ const consumeAuthThrottleMock = vi.fn()
 const resetAuthThrottleMock = vi.fn()
 const issueVerificationCodeMock = vi.fn()
 
-// feat-235: the audit write of each write point is covered by its *.pg.test.ts.
-// feat-245: these accounts have no second factor; the second step has its own tests.
+// The audit write of each write point is covered by its *.pg.test.ts.
+// These accounts have no second factor; the second step has its own tests.
 vi.mock('#app/services/auth/mfa/mfa-sign-in.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
@@ -86,7 +86,7 @@ vi.mock('#app/repositories/index.js', () => ({
     userRepository: userRepositoryMock,
     smsAuthChallengeRepository: smsAuthChallengeRepositoryMock,
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
-    // feat-245: these accounts have no second factor.
+    // These accounts have no second factor.
     totpFactorRepository: { findByUserId: () => Promise.resolve(undefined) },
     webauthnCredentialRepository: { countByUserId: () => Promise.resolve(0) },
     recoveryCodeRepository: { countUnused: () => Promise.resolve(0) },
@@ -159,7 +159,7 @@ function hashOtp(code: string): string {
 }
 
 beforeEach(() => {
-    // feat-103: every code check spends a try first; by default the try succeeds on the row
+    // Every code check spends a try first; by default the try succeeds on the row
     // findById returns.
     smsAuthChallengeRepositoryMock.consumeAttempt.mockImplementation(async (id: string) => {
         const found = (await smsAuthChallengeRepositoryMock.findById(id)) as
@@ -944,7 +944,7 @@ describe('authService phone foundation', () => {
         )
 
         expect(Result.isOk(result)).toBe(true)
-        // feat-235: on the row locked in the transaction that confirmed the code.
+        // On the row locked in the transaction that confirmed the code.
         expect(userRepositoryMock.lockById).toHaveBeenCalledWith(7n, expect.anything())
         expect(userRepositoryMock.update).toHaveBeenCalledWith(
             7n,
@@ -1091,7 +1091,7 @@ describe('authService phone foundation', () => {
     })
 })
 
-// feat-096: a phone is linked only from the session that is still the user's current one.
+// A phone is linked only from the session that is still the user's current one.
 describe('phone linking session guard (feat-096)', () => {
     const SESSION_REVOKED_ERROR = {
         _tag: 'Unauthorized',
@@ -1183,7 +1183,7 @@ describe('phone linking session guard (feat-096)', () => {
         expect(userRepositoryMock.update).not.toHaveBeenCalled()
     })
 
-    // feat-235: the decisive check is on the locked row, before the code is confirmed.
+    // The decisive check is on the locked row, before the code is confirmed.
     it('confirmPhoneLink answers 401 when the session is revoked before the lock', async () => {
         arrangeConfirm()
         userRepositoryMock.lockById.mockResolvedValueOnce({
@@ -1417,7 +1417,7 @@ describe('login throttle', () => {
     })
 })
 
-// feat-100: the number was taken after the lookup; the unique index answers. The same 409 as
+// The number was taken after the lookup; the unique index answers. The same 409 as
 // the lookup, not 500, and nothing after the write runs.
 describe('phone writes losing the race to the unique index', () => {
     const uniqueViolation = new Error('Failed query', {
@@ -1531,7 +1531,7 @@ describe('phone writes losing the race to the unique index', () => {
     })
 })
 
-// feat-351 (Р1): AUTH_PHONE_ENABLED without an SMS provider. An account with only a phone still
+// AUTH_PHONE_ENABLED without an SMS provider. An account with only a phone still
 // signs in by number and password; nothing that sends a code is available, and the phone is no
 // MFA recovery contact.
 describe('a phone account without an SMS provider (feat-351)', () => {

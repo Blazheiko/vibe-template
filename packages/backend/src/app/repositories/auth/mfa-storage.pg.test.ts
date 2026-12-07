@@ -10,7 +10,7 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р7–Р9, tasks M3): the TOTP factors and the recovery
+// The TOTP factors and the recovery
 // codes as the migrations created them, and the conditional updates that make a code one-time.
 describe.skipIf(!hasPg)('MFA storage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')

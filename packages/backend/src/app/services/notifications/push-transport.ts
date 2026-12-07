@@ -17,7 +17,7 @@ export interface PushTransportOptions {
     /** The whole request, from connect to the last byte of the answer. */
     deadlineMs: number
     vapidDetails?: RequestOptions['vapidDetails']
-    /** Tests only (a throwaway CA). The app passes none: no proxy or agent (feat-104). */
+    /** Tests only (a throwaway CA). The app passes none: no proxy or agent. */
     agent?: Agent
 }
 
@@ -26,7 +26,7 @@ export interface PushTransportResponse {
 }
 
 /**
- * feat-139 (Q4): web-push's own `timeout` is the socket idle timeout, so a push service that
+ * Web-push's own `timeout` is the socket idle timeout, so a push service that
  * answers a byte at a time held the send for as long as it liked. This is the request web-push
  * makes (its request details: headers, encrypted body), sent with a deadline over the whole
  * exchange. Like web-push it does not follow redirects and rejects any status outside 2xx with a

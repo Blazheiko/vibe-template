@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-292: how to install the app in Safari, which has no install prompt of its own. Opened only
+// How to install the app in Safari, which has no install prompt of its own. Opened only
 // from the "Install App" item of the menu, never by itself. The steps follow Safari's own menus,
 // named as the localised Safari shows them.
 //

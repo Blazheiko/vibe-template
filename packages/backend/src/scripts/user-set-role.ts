@@ -4,7 +4,7 @@ import { pool } from '../database/db.js'
 import redis, { redisHealth } from '../database/redis.js'
 import { runUserSetRole } from './user-set-role-cli.js'
 
-// Gives a user a role (feat-240, docs/plan/roles-permissions-plan.md Р7):
+// Gives a user a role:
 //
 //   pnpm --filter backend user:set-role --email <email> --role <role>
 //   make user-role ARGS="--email <email> --role <role>"

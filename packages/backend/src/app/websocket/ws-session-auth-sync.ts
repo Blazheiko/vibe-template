@@ -11,12 +11,12 @@ import logger from '#vendor/utils/logger.js'
 import { isClosedSocketError } from '#vendor/utils/network/ws-session-expired.js'
 import { readStoredSession } from '#vendor/utils/session/redis-session-storage.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р11): the auth state of a session rose (a step-up).
+// The auth state of a session rose (a step-up).
 // Its connections carry a copy taken at upgrade; this module refreshes it, and with it the
 // admin channel deadline. The instance that handled the step-up applies the state it wrote;
 // the others get `session_auth_changed { sessionId }` on the server bus and read the session
 // from Redis. A connection the deadline had taken out of the admin channel gets
-// `admin_channel_ready`: the client decides whether to subscribe again (as in feat-240).
+// `admin_channel_ready`: the client decides whether to subscribe again.
 
 export interface WsSessionAuthSyncDeps {
     listUserConnections(userId: string): readonly ListedConnection[]

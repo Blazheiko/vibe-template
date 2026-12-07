@@ -35,7 +35,7 @@ const SESSION_DATA = JSON.stringify({
     createdAt: new Date().toISOString(),
 })
 
-/** feat-320: the record was deleted by the compare-and-delete of the value refused, not a DEL. */
+/** The record was deleted by the compare-and-delete of the value refused, not a DEL. */
 const expectDeletedIfUnchanged = (raw: string, publicId = ''): void => {
     expect(redis.del).not.toHaveBeenCalled()
     const [script, keyCount, ...rest] = redis.eval.mock.calls[0] as unknown[]
@@ -69,7 +69,7 @@ describe('verifyUpgradeToken', () => {
         },
     )
 
-    // feat-325: a token record that is not a JSON object is the same as one with invalid fields:
+    // A token record that is not a JSON object is the same as one with invalid fields:
     // a warning and no socket, not a TypeError logged as an error.
     it.each([['null'], ['42'], ['"text"'], ['[]'], ['{not json']])(
         'missing for a token record %s, with a warning and no session lookup',
@@ -98,14 +98,14 @@ describe('verifyUpgradeToken', () => {
         })
     })
 
-    // feat-315: the session record goes through the decoder the HTTP storage uses; a record of
+    // The session record goes through the decoder the HTTP storage uses; a record of
     // another shape opens no socket and costs no sessionToken lookup.
     it.each([
         ['data that is not an object', { data: 'x' }],
         ['an auth state of another shape', { data: { userId: '1', auth: { v: 1, aal: 9 } } }],
         ['a pending flag as text', { data: { userId: '1', pending: 'no' } }],
         ['a numeric createdAt', { createdAt: Date.now() }],
-        // feat-320: the record must be the one its key names.
+        // The record must be the one its key names.
         ['the id of another session', { id: 's2' }],
         ['another user token', { data: { userId: '1', userToken: 'u2' } }],
         ['no user token (an anonymous record)', { data: { userId: '1' } }],
@@ -116,7 +116,7 @@ describe('verifyUpgradeToken', () => {
         redis.eval.mockResolvedValueOnce(1)
         await expect(wsSessionAuth.verifyUpgradeToken('t')).resolves.toEqual({ kind: 'missing' })
         expect(checkSessionToken).not.toHaveBeenCalled()
-        // feat-318: deleted once read, as by the HTTP storage; feat-320: only while unchanged.
+        // Deleted once read, as by the HTTP storage; Only while unchanged.
         expectDeletedIfUnchanged(raw)
     })
 
@@ -144,7 +144,7 @@ describe('verifyUpgradeToken', () => {
         await expect(wsSessionAuth.verifyUpgradeToken('t')).resolves.toEqual({ kind: 'missing' })
 
         expect(checkSessionToken).not.toHaveBeenCalled()
-        // feat-320: with its index member, as the HTTP storage deletes one past its age.
+        // With its index member, as the HTTP storage deletes one past its age.
         expectDeletedIfUnchanged(old, 'p1')
     })
 
@@ -203,7 +203,7 @@ describe('verifyUpgradeToken', () => {
         })
     })
 
-    // feat-325: a broken token record is no longer such an error (see the cases above).
+    // A broken token record is no longer such an error (see the cases above).
     it('missing (logged) on other errors, as before', async () => {
         redis.getdel.mockResolvedValueOnce(TOKEN_DATA)
         redis.get.mockRejectedValueOnce(new Error('boom'))

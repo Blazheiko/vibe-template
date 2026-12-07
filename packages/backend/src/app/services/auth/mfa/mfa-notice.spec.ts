@@ -2,7 +2,7 @@ import { Result } from 'better-result'
 import { uid } from '../../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р14): every change of the second factors is told by
+// Every change of the second factors is told by
 // the notification center and by a mail to the account's address.
 const mocks = vi.hoisted(() => ({
     security: vi.fn(),
