@@ -193,7 +193,8 @@ type ErrorContext = Pick<HttpContext<unknown, unknown>, 'responseData' | 'logger
 /**
  * Adapts a handler that answers an AppResult, for a route whose success answers carry
  * `status: 'success'`: an error becomes the canonical error answer (`mapControllerError`), a value
- * the body with `status: 'success'`. The status is set last, so a value cannot replace it.
+ * the body with `status: 'success'`. The status is set last, so a value cannot replace it, and
+ * the type says the same: a `status` of the value is replaced, never intersected into `never`.
  */
 export function fromResult<
     TContext extends ErrorContext,
@@ -201,7 +202,10 @@ export function fromResult<
     T extends object,
 >(
     handler: (context: TContext, ...rest: TArgs) => AppResult<T> | Promise<AppResult<T>>,
-): (context: TContext, ...rest: TArgs) => Promise<ErrorAnswer | (T & { status: 'success' })> {
+): (
+    context: TContext,
+    ...rest: TArgs
+) => Promise<ErrorAnswer | (DistributiveOmit<T, 'status'> & { status: 'success' })> {
     return async (context, ...rest) => {
         const result = await handler(context, ...rest)
         if (Result.isError(result)) return mapControllerError(context, result.error)

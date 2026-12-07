@@ -274,6 +274,27 @@ function compileTimeChecks(): void {
         // @ts-expect-error fromResult answers status success, a contract without it refuses it
         handler: fromResult((_context: HttpContext) => Result.ok({})),
     })
+    // A literal `status` of the value is replaced by the route, in the type as at run time: the
+    // body is not `never` (which every answer type would accept), so a wrong field still shows.
+    defineRoute({
+        contract: notes.remove,
+        schemas: { response: NoteResponseSchema },
+        // @ts-expect-error a numeric id where the schema wants a string, behind status: 'ok'
+        handler: fromResult((_context: HttpContext) => Result.ok({ status: 'ok' as const, id: 1 })),
+    })
+    const ErrorOnlySchema = type.or({ status: "'ok'", id: 'string' }, CanonicalErrorResponseSchema)
+    const errorOnly = contract<undefined, undefined, typeof ErrorOnlySchema.infer>()(
+        'get',
+        '/notes/error-only',
+    )
+    defineRoute({
+        contract: errorOnly,
+        schemas: { response: ErrorOnlySchema },
+        // @ts-expect-error the schema has no success branch, only `ok` and the canonical error
+        handler: fromResult((_context: HttpContext) =>
+            Result.ok({ status: 'ok' as const, id: '1' }),
+        ),
+    })
     defineRoute({
         contract: notes.create,
         schemas: { body: NoteInputSchema, response: NoteResponseSchema },

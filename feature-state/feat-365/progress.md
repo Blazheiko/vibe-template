@@ -43,6 +43,15 @@ Implemented; status `review`: the owner accepts the pilot before step 3 (rollout
   response schema accepts: `/ready`, redirects); `fromResult` is the AppResult adapter for
   `status: 'success'` routes.
 
+## Second review fixes (review of 224948f1)
+
+- P2: the type of `fromResult` replaces the value's `status`
+  (`DistributiveOmit<T, 'status'> & { status: 'success' }`) instead of intersecting it, which
+  collapsed to `never` for a literal `status: 'ok'` and let any body through. Negative type tests: a
+  numeric id behind `status: 'ok'`; `fromResult` on a schema without a success branch. With the old
+  type both `@ts-expect-error` are unused (typecheck red); restored → clean.
+- `make check`: exit 0 (backend 4194, frontend 2017, landing 103, playground 129).
+
 ## Evidence of Completion
 
 - Baseline: `./init.sh` in a clean worktree of `origin/dev` 840bc0e1: exit 0 (backend 4171,
