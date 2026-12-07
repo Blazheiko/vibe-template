@@ -96,7 +96,7 @@ vi.mock('#app/repositories/index.js', () => ({
     withTransaction: (work: (tx: unknown) => Promise<unknown>) => withTransactionMock(work),
 }))
 vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityNotice, supportReply: vi.fn() },
 }))
 // What the reset says about the sign-in methods still linked (own spec).

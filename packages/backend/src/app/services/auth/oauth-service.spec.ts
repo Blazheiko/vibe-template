@@ -163,7 +163,7 @@ vi.mock('#app/services/auth/enforce-throttle.js', () => ({
 
 vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
 
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityMock },
 }))
 

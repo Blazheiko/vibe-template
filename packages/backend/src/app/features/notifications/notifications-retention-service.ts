@@ -1,4 +1,4 @@
-import { notificationRepository } from '#app/repositories/index.js'
+import { notificationRepository } from './notification-repository.js'
 import { noCheckpoint, type Checkpoint } from '#app/services/shared/checkpoint.js'
 import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 

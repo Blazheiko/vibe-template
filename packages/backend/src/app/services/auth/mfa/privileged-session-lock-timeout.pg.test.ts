@@ -64,7 +64,7 @@ vi.mock('#database/redis.js', async () => {
     })
     return { default: client, redisHealth, withRedis: createWithRedis(client, redisHealth) }
 })
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
 vi.mock('#app/services/notifications/email-service.js', () => ({

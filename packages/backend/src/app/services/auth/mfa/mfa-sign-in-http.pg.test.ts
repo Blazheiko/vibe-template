@@ -125,7 +125,7 @@ vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
 const security = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
 const newSignIn = vi.hoisted(() => vi.fn())

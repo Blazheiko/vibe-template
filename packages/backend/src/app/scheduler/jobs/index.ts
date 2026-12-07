@@ -2,7 +2,7 @@ import type { Job } from '../job.js'
 import { authTokenCleanupJob } from './auth-token-cleanup.js'
 import { llmPromptRetentionJob } from './llm-prompt-retention.js'
 import { auditEventsRetentionJob } from './audit-events-retention.js'
-import { notificationsRetentionJob } from './notifications-retention.js'
+import { notificationsRetentionJob } from '#app/features/notifications/jobs.js'
 
 // The registry of scheduled jobs, run in this order. A job is added here with
 // defineJob (documentation/backend/scheduler.md). Names are unique; createScheduler checks it.

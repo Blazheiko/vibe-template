@@ -4,6 +4,8 @@ import {
     buildNotificationLink,
     isNotificationLink,
     notificationCategoryOf,
+    resolveNotificationPreferences,
+    type NotificationCategory,
     type NotificationKind,
     type NotificationParams,
 } from 'shared/notifications'
@@ -11,9 +13,10 @@ import { NotificationParamsSchemas } from 'shared/schemas'
 
 import logger from '#vendor/utils/logger.js'
 import type * as UserEventBusModule from '#app/services/communication/user-event-bus.js'
-import { notificationRepository } from '#app/repositories/index.js'
 import { pushNotificationSenderService } from '#app/services/notifications/push-notification-sender-service.js'
-import { pushTextOf } from '#app/services/notifications/notification-push-texts.js'
+import { notificationPreferenceRepository } from './notification-preference-repository.js'
+import { notificationRepository } from './notification-repository.js'
+import { pushTextOf } from './notification-push-texts.js'
 import type { NotificationId, UserId } from '#app/domain/ids.js'
 
 // A notification is stored first, then the user's connections are told and the
@@ -26,6 +29,31 @@ import type { NotificationId, UserId } from '#app/domain/ids.js'
 let busModule: Promise<typeof UserEventBusModule> | undefined
 const loadBus = (): Promise<typeof UserEventBusModule> =>
     (busModule ??= import('#app/services/communication/user-event-bus.js'))
+
+/**
+ * Whether the user takes pushes of this category. When the preferences cannot be read the push is
+ * skipped: the default of the category could override a stored `false`.
+ */
+async function pushAllowed(
+    userId: UserId,
+    category: NotificationCategory,
+    log: Record<string, unknown>,
+): Promise<boolean> {
+    let rows
+    try {
+        rows = await notificationPreferenceRepository.findByUserId(userId)
+    } catch (err: unknown) {
+        logger.warn(
+            { ...log, category, err },
+            'Notification preferences not read: the push is skipped',
+        )
+        return false
+    }
+    const cell = resolveNotificationPreferences(rows).find(
+        (preference) => preference.category === category && preference.channel === 'push',
+    )
+    return cell?.enabled ?? false
+}
 
 /** The page a push opens when its notification is stored: it marks it read, then goes on. */
 export const notificationOpenPath = (id: NotificationId): string =>
@@ -107,18 +135,26 @@ async function deliver<K extends NotificationKind>(
         }
     }
 
-    // 4. The push, under the user's preferences of the category.
+    // 4. The push, under the user's preferences of the category: a category turned off reaches
+    //    no device.
     try {
-        const text = pushTextOf(kind, params)
-        await pushNotificationSenderService.sendToUser(
-            userId,
-            {
-                ...text,
-                url: outcome.id !== null ? notificationOpenPath(outcome.id) : (checked.link ?? '/'),
-                ...(outcome.id !== null ? { data: { notificationId: String(outcome.id) } } : {}),
-            },
-            { category, ...(SKIP_PUSH_IF_ONLINE.has(kind) ? { skipIfOnline: true } : {}) },
-        )
+        if (await pushAllowed(userId, category, log)) {
+            const text = pushTextOf(kind, params)
+            await pushNotificationSenderService.sendToUser(
+                userId,
+                {
+                    ...text,
+                    url:
+                        outcome.id !== null
+                            ? notificationOpenPath(outcome.id)
+                            : (checked.link ?? '/'),
+                    ...(outcome.id !== null
+                        ? { data: { notificationId: String(outcome.id) } }
+                        : {}),
+                },
+                SKIP_PUSH_IF_ONLINE.has(kind) ? { skipIfOnline: true } : {},
+            )
+        }
         outcome.pushed = true
     } catch (err: unknown) {
         logger.warn({ ...log, err }, 'Push for a notification failed')

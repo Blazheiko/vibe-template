@@ -61,7 +61,7 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityNotice, supportReply: vi.fn() },
 }))
 const notifyNewSignIn = vi.fn()

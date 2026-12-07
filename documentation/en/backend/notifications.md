@@ -8,7 +8,7 @@ sidebar:
 
 Every notification of a user is stored in the application first, and only then pushed under the user's preferences. The history is on every device, also when push is closed or never allowed; unread notifications are marked and counted in the header; a click, in the list or in a push, opens the object and marks the notification read on every device. The account page has the push setting of each category; mandatory channels are shown but cannot be turned off (feat-236).
 
-Sources: the catalog [`shared/src/notifications/catalog.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/notifications/catalog.ts), the params schemas [`schemas/notifications/params.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/notifications/params.ts), the delivery [`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-service.ts), the API [`notification-center-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-center-service.ts), the store [`stores/notifications.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/stores/notifications.ts).
+Sources: the catalog [`shared/src/notifications/catalog.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/notifications/catalog.ts), the params schemas [`schemas/notifications/params.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/notifications/params.ts), the delivery [`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-service.ts), the API [`notification-center-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-center-service.ts), the store [`stores/notifications.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/stores/notifications.ts).
 
 ## Guarantee: best effort
 
@@ -39,7 +39,7 @@ Indexes: `(user_id, id DESC)` for pages, a partial one with `WHERE read_at IS NU
 
 ## Catalog of kinds
 
-The text is not stored: the client builds it from `kind` and `params` in the language of the interface (`notifications.kinds.<kind with _ for .>` in the locales). The push and the mails stay in English on the server ([`notification-push-texts.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-push-texts.ts)).
+The text is not stored: the client builds it from `kind` and `params` in the language of the interface (`notifications.kinds.<kind with _ for .>` in the locales). The push and the mails stay in English on the server ([`notification-push-texts.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-push-texts.ts)).
 
 | Kind                                  | Category   | `params`       | `link`              | Mail (at the call site, unchanged)                                                                                                                       |
 | ------------------------------------- | ---------- | -------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

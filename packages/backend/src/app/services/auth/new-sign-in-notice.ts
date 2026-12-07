@@ -13,7 +13,7 @@ import {
     mailAddresseeName,
     renderBrandedEmail,
 } from '#app/services/notifications/email-templates.js'
-import { userNotificationService } from '#app/services/notifications/user-notification-service.js'
+import { userNotificationService } from '#app/features/notifications/index.js'
 import type { SessionDevice } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { listSessions } from '#vendor/utils/session/redis-session-storage.js'

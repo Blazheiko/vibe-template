@@ -68,6 +68,15 @@ flowchart LR
 - сервіси не імпортують `#database/db.js` і `#database/schema.js` — лише репозиторії;
 - у графі runtime-імпортів бекенду (`src/**`, без тестів і `src/test-support/**`, як у `tsconfig.build.json`) немає циклів; імпорти лише типів (`import type`, `export type … from`) у графі не враховуються, бо стираються при компіляції; `import { type A }` враховується, бо під `verbatimModuleSyntax` лишається порожній `import {}`, який завантажує модуль. Відомий цикл можна тимчасово занести до `KNOWN_CYCLES` у тесті з датою і фічею, що його розірве.
 
+## Фічі (app/features/)
+
+Домен, перенесений у [`app/features/<name>/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/index.ts) (план спрощення шаблону, Ф3; перша — `notifications`), тримає всі свої шари в одній папці. Шар файлу визначає його назва: `*-repository.ts`, `*-service.ts`, `*-controller.ts`, `*-transformer.ts`, `routes.ts`, `jobs.ts` (задачі планувальника); тести лежать поруч. Решта доменів поки що живе в `app/controllers`, `app/services`, `app/repositories` і переїжджає по одному на PR.
+
+- **Вхід у фічу — `index.ts`.** Код поза папкою фічі імпортує лише його; `index.ts` експортує сервіси і їхні типи, але не репозиторії, контролер, трансформер чи маршрути. `routes.ts` імпортує лише [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), `jobs.ts` — лише реєстр задач [`scheduler/jobs/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/scheduler/jobs/index.ts). `index.ts` лишається легким: споживач завантажує все, що він реекспортує, а тест із `vi.resetModules()` — щоразу заново (у feat-368 реекспорт одного хелпера з `shared/responses` уповільнив `support-service.spec.ts` з 2 до 11 с). Хелпер, потрібний лише одному споживачу, живе в нього.
+- **Ті самі правила шарів:** контролер, `routes.ts` і `jobs.ts` фічі не імпортують репозиторії й модулі БД, репозиторії не логують, сервіси не звертаються до `#database/*`, трансформер не імпортує сервіси й репозиторії під час виконання. Репозиторії фічі не входять у barrel `#app/repositories/index.js`: сервіси фічі імпортують їх напряму.
+- Усе це перевіряє `layering.spec.ts`, з негативними контролями для імпорту в обхід `index.ts`.
+- Тести (`*.spec.ts`, `*.test.ts`) у графі не враховуються: вони можуть мокати й імпортувати внутрішні модулі фічі (`vi.mock` модуля діє й через реекспорт в `index.ts`).
+
 ## Контракти в packages/shared
 
 Пакет `shared` ([index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/index.ts)) експортує `schemas` (вхідні схеми, напр. `VerifyEmailInputSchema`), `responses` (схеми відповідей, напр. `InitResponseSchema`), `enums`, `errors`, `brands`, `utils`. Окремий subpath `shared/contracts` містить контракти маршрутів (метод, шлях і типи; без схем під час виконання), які імпортують і бекенд, і фронтенд. Реєстр схем бекенду (`app/routes/contract-schemas/`) імпортує схеми як `shared/schemas` і `shared/responses`, а контролери — типи відповідей (`InitResponse`, `PingResponse`) з `shared`.

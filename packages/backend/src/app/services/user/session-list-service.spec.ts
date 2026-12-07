@@ -47,7 +47,7 @@ vi.mock('#app/services/auth/phone-challenges.js', () => ({ retirePendingResets }
 vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections },
 }))
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security },
 }))
 vi.mock('#vendor/utils/session/session-list-events.js', () => ({ sessionListChanged }))

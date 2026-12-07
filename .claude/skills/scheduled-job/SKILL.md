@@ -40,7 +40,8 @@ Each step is done when its check holds.
    widely imported config module (`config/auth.ts` and the like) gained an import, and the job's
    `run` throws on `configError` before any work.
 4. **Job.** `app/scheduler/jobs/<name>.ts` through `defineJob` (kebab-case name, schedule,
-   timeout), wired into `jobs/index.ts`. Done: the job is in the registry and its `run` passes
+   timeout), wired into `jobs/index.ts`. A job of a feature in `app/features/<name>/` goes in that
+   feature's `jobs.ts` instead (only `jobs/index.ts` imports it; `layering.spec.ts`). Done: the job is in the registry and its `run` passes
    `ctx.checkpoint` and `ctx.dryRun` to the service.
 5. **Tests**, every one listed under "Tests" in "Adding a job": the job's unit test, and the PG
    test of the service (cut-off on either side to the minute, batch loop, throwing `checkpoint`,

@@ -8,7 +8,7 @@ sidebar:
 
 Кожне сповіщення користувача спершу зберігається в застосунку, і лише потім, за налаштуваннями користувача, надсилається push. Історію видно на будь-якому пристрої, навіть якщо push закрито або ніколи не дозволено. Непрочитані позначені й пораховані в шапці. Клік по сповіщенню, у списку чи в push, відкриває об'єкт і позначає сповіщення прочитаним на всіх пристроях. На сторінці акаунта є налаштування push для кожної категорії; обов'язкові канали показано, але вимкнути їх не можна (feat-236).
 
-Джерела: каталог [`shared/src/notifications/catalog.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/notifications/catalog.ts), схеми параметрів [`schemas/notifications/params.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/notifications/params.ts), доставка [`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-service.ts), API [`notification-center-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-center-service.ts), store [`stores/notifications.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/stores/notifications.ts).
+Джерела: каталог [`shared/src/notifications/catalog.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/notifications/catalog.ts), схеми параметрів [`schemas/notifications/params.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/notifications/params.ts), доставка [`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-service.ts), API [`notification-center-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-center-service.ts), store [`stores/notifications.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/stores/notifications.ts).
 
 ## Гарантія: best effort
 
@@ -39,7 +39,7 @@ sidebar:
 
 ## Каталог видів
 
-Текст не зберігається: клієнт будує його з `kind` і `params` мовою інтерфейсу (`notifications.kinds.<вид, де . замінено на _>` у локалях). Push і листи лишаються англійською на сервері ([`notification-push-texts.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-push-texts.ts)).
+Текст не зберігається: клієнт будує його з `kind` і `params` мовою інтерфейсу (`notifications.kinds.<вид, де . замінено на _>` у локалях). Push і листи лишаються англійською на сервері ([`notification-push-texts.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-push-texts.ts)).
 
 | Вид                                   | Категорія  | `params`       | `link`              | Лист (у місці виклику, без змін)                                                                                                                  |
 | ------------------------------------- | ---------- | -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |

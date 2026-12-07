@@ -7,9 +7,13 @@ import type { NotificationId } from '#app/domain/ids.js'
 const insert = vi.hoisted(() => vi.fn())
 const publishToUser = vi.hoisted(() => vi.fn())
 const sendToUser = vi.hoisted(() => vi.fn())
+const findPreferences = vi.hoisted(() => vi.fn())
 const log = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }))
 
-vi.mock('#app/repositories/index.js', () => ({ notificationRepository: { insert } }))
+vi.mock('./notification-repository.js', () => ({ notificationRepository: { insert } }))
+vi.mock('./notification-preference-repository.js', () => ({
+    notificationPreferenceRepository: { findByUserId: findPreferences },
+}))
 vi.mock('#app/services/communication/user-event-bus.js', () => ({
     userEventBus: { publishToUser },
 }))
@@ -24,6 +28,7 @@ beforeEach(() => {
     insert.mockResolvedValue(41n)
     publishToUser.mockResolvedValue(undefined)
     sendToUser.mockResolvedValue({ sent: 1, failed: 0 })
+    findPreferences.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -54,7 +59,7 @@ describe('notificationService.deliver', () => {
                 url: '/notifications/41/open',
                 data: { notificationId: '41' },
             },
-            { category: 'security' },
+            {},
         )
         expect(notificationOpenPath(41n as NotificationId)).toBe('/notifications/41/open')
     })
@@ -122,7 +127,7 @@ describe('notificationService.deliver', () => {
         expect(sendToUser).toHaveBeenCalledWith(
             7n,
             expect.objectContaining({ url: '/notifications/41/open' }),
-            { category: 'support', skipIfOnline: true },
+            { skipIfOnline: true },
         )
         expect(insert).toHaveBeenCalledWith(
             expect.objectContaining({ category: 'support', link: '/support' }),
@@ -144,5 +149,49 @@ describe('notificationService.notify', () => {
         await vi.waitFor(() => {
             expect(sendToUser).toHaveBeenCalledOnce()
         })
+    })
+})
+
+// The push of a category follows the user's preferences; the push sender knows none of them.
+describe('notificationService.deliver: preferences of the push', () => {
+    it('no stored row: the default of the category applies and the push goes', async () => {
+        const outcome = await notificationService.deliver(uid(7), 'support.reply', {})
+
+        expect(findPreferences).toHaveBeenCalledWith(7n)
+        expect(sendToUser).toHaveBeenCalledOnce()
+        expect(outcome.pushed).toBe(true)
+    })
+
+    it('a category turned off reaches no device; the row and the signal still go', async () => {
+        findPreferences.mockResolvedValue([
+            { category: 'support', channel: 'push', enabled: false },
+        ])
+
+        const outcome = await notificationService.deliver(uid(7), 'support.reply', {})
+
+        expect(sendToUser).not.toHaveBeenCalled()
+        expect(outcome).toEqual({ valid: true, id: 41n, signalled: true, pushed: true })
+    })
+
+    it('another category turned off does not stop this one', async () => {
+        findPreferences.mockResolvedValue([
+            { category: 'support', channel: 'push', enabled: false },
+        ])
+
+        await notificationService.deliver(uid(7), 'security.new_sign_in', { device: 'Firefox' })
+
+        expect(sendToUser).toHaveBeenCalledOnce()
+    })
+
+    it('preferences that cannot be read skip the push, not fall back to the default', async () => {
+        findPreferences.mockRejectedValue(new Error('db down'))
+
+        await notificationService.deliver(uid(7), 'support.reply', {})
+
+        expect(sendToUser).not.toHaveBeenCalled()
+        expect(log.warn).toHaveBeenCalledWith(
+            expect.objectContaining({ userId: '7', category: 'support' }),
+            'Notification preferences not read: the push is skipped',
+        )
     })
 })

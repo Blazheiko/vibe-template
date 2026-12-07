@@ -11,7 +11,7 @@ import { auditService } from '#app/services/audit/audit-service.js'
 import { sessionTransformer } from '#app/transformers/index.js'
 import { retirePendingResets } from '#app/services/auth/phone-challenges.js'
 import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
-import { userNotificationService } from '#app/services/notifications/user-notification-service.js'
+import { userNotificationService } from '#app/features/notifications/index.js'
 import {
     badRequest,
     conflict,

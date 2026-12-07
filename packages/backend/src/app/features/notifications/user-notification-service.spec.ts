@@ -5,7 +5,7 @@ import { uid } from '../../../test-support/ids.js'
 // the notification catalog with its params, and a support reply is `support.reply`. The delivery
 // itself (row, signal, push) is notification-service.ts; here only what is handed to it.
 const notify = vi.fn()
-vi.mock('#app/services/notifications/notification-service.js', () => ({
+vi.mock('./notification-service.js', () => ({
     notificationService: { notify },
 }))
 

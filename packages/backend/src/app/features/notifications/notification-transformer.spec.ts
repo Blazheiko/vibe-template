@@ -3,8 +3,8 @@ import { NotificationItemSchema } from 'shared/responses'
 import { NOTIFICATION_KINDS, NOTIFICATION_KIND_NAMES } from 'shared/notifications'
 import type { NotificationKind, NotificationParamsMap } from 'shared/notifications'
 import type { NotificationId } from '#app/domain/ids.js'
-import type { NotificationRow } from '#app/repositories/index.js'
-import { uid } from '../../test-support/ids.js'
+import type { NotificationRow } from './notification-repository.js'
+import { uid } from '../../../test-support/ids.js'
 
 import { notificationTransformer } from './notification-transformer.js'
 

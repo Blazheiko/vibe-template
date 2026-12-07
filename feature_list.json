@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-368-features-notifications",
             "dependencies": ["feat-367"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]

@@ -5,7 +5,7 @@ import appConfig from '#config/app.js'
 import { userRepository } from '#app/repositories/index.js'
 import { emailService } from '#app/services/notifications/email-service.js'
 import { renderBrandedEmail } from '#app/services/notifications/email-templates.js'
-import { userNotificationService } from '#app/services/notifications/user-notification-service.js'
+import { userNotificationService } from '#app/features/notifications/index.js'
 import logger from '#vendor/utils/logger.js'
 import type { UserId } from '#app/domain/ids.js'
 

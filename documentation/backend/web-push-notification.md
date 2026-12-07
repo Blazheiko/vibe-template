@@ -126,10 +126,10 @@ Endpoint зберігається й шукається в **канонічні�
 
 ## Відправка та формат payload
 
-`pushNotificationSenderService.sendToUser(userId, payload, { skipIfOnline?, category? })`:
+`pushNotificationSenderService.sendToUser(userId, payload, { skipIfOnline? })`:
 
 1. Якщо `skipIfOnline` і користувач має активне WebSocket-з'єднання (`wsConnectionRegistry.isUserOnline`) — push пропускається (див. [WebSocket](/backend/websocket)).
-2. З `category` читаються налаштування користувача: категорія з вимкненим push нічого не надсилає, і налаштування, які не вдалося прочитати, теж пропускають push (значення за замовчуванням могло б перекрити збережене `false`). Тестовий push категорії не має. Потім береться список активних підписок.
+2. Береться список активних підписок. Налаштування сповіщень відправник не читає: їх перевіряє [`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-service.ts) до виклику. Категорія з вимкненим push нічого не надсилає, і налаштування, які не вдалося прочитати, теж пропускають push (значення за замовчуванням могло б перекрити збережене `false`). Тестовий push налаштувань не стосується.
 3. Для кожної підписки запит іде з дедлайном 10 с на весь обмін, від з'єднання до останнього байта відповіді (`PUSH_SEND_TIMEOUT_MS`; feat-138, feat-139: push-сервіс, що завис або віддає відповідь по байту, не тримає відправку, і запис стає `network_error`). Запит будує web-push (`generateRequestDetails`: заголовки VAPID, зашифроване тіло), а надсилає [`push-transport.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-transport.ts): власний таймаут web-push — лише таймаут простою сокета. Редиректи, як і раніше, не виконуються. Тіло запиту — JSON:
 
 ```json
@@ -154,7 +154,7 @@ Endpoint зберігається й шукається в **канонічні�
 
 **Прострочені підписки:** відповідь push-сервісу `410` або `404` деактивує підписку (`pushSubscriptionRepository.deactivate`). Окремої фонової очистки чи видалення неактивних записів немає.
 
-**Бізнес-події** проходять через [центр сповіщень](/backend/notifications): кожна спершу зберігається, потім про неї сигналізують відкритим вкладкам користувача, і push надсилається за налаштуваннями її категорії ([`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-service.ts)). Push відкриває `/notifications/<id>/open` (позначає прочитаним, потім сторінка події) і несе `data.notificationId`; якщо рядок не вдалося зберегти, відкриває сторінку події напряму. Нічого не очікується: збій або повільний push-сервіс не змінює й не затримує відповідь.
+**Бізнес-події** проходять через [центр сповіщень](/backend/notifications): кожна спершу зберігається, потім про неї сигналізують відкритим вкладкам користувача, і push надсилається за налаштуваннями її категорії ([`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-service.ts)). Push відкриває `/notifications/<id>/open` (позначає прочитаним, потім сторінка події) і несе `data.notificationId`; якщо рядок не вдалося зберегти, відкриває сторінку події напряму. Нічого не очікується: збій або повільний push-сервіс не змінює й не затримує відповідь.
 
 | Подія                                             | Де                                                                                                                                                                                                                                   | Категорія  | `skipIfOnline` |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | -------------- |

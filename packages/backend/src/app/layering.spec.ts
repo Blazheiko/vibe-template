@@ -157,7 +157,25 @@ const offenders = (
         )
         .map((edge) => `${edge.from} -> ${edge.specifier}`)
 
-const isRepositoryFile = (path: string): boolean => path.startsWith('app/repositories/')
+// A feature (app/features/<name>/) holds every layer of one domain in one folder; a file's
+// layer is its name: `*-repository.ts`, `*-service.ts`, `*-controller.ts`, `*-transformer.ts`,
+// `routes.ts`. The layer rules below apply to it as to app/repositories, app/services and the rest.
+const FEATURE = /^app\/features\/([^/]+)\//
+const featureOf = (path: string): string | undefined => FEATURE.exec(path)?.[1]
+const inFeatureAs =
+    (suffix: RegExp) =>
+    (path: string): boolean =>
+        featureOf(path) !== undefined && suffix.test(path)
+const isFeatureRepository = inFeatureAs(/-repository\.ts$/)
+const isFeatureService = inFeatureAs(/-service\.ts$/)
+const isFeatureController = inFeatureAs(/-controller\.ts$/)
+const isFeatureTransformer = inFeatureAs(/-transformer\.ts$/)
+const isFeatureRoutes = inFeatureAs(/\/routes\.ts$/)
+const isFeatureJobs = inFeatureAs(/\/jobs\.ts$/)
+
+const isRepositoryFile = (path: string): boolean =>
+    path.startsWith('app/repositories/') || isFeatureRepository(path)
+/** A module of the app/repositories barrel (feature repositories have none). */
 const isRepositoryModule = (path: string): boolean =>
     /^app\/repositories\/.+-repository\.ts$/.test(path)
 
@@ -246,14 +264,20 @@ describe('layering', () => {
     it('controllers, middlewares and websocket do not import repositories', () => {
         expect(
             offenders(
-                (path) => /^app\/(controllers|middlewares|websocket)\//.test(path),
+                (path) =>
+                    /^app\/(controllers|middlewares|websocket)\//.test(path) ||
+                    isFeatureController(path) ||
+                    isFeatureRoutes(path) ||
+                    isFeatureJobs(path),
                 isRepositoryFile,
             ),
         ).toEqual([])
     })
 
     it('outside app/repositories, repositories are imported through the barrel', () => {
-        expect(offenders((path) => !isRepositoryFile(path), isRepositoryModule)).toEqual([])
+        expect(
+            offenders((path) => !path.startsWith('app/repositories/'), isRepositoryModule),
+        ).toEqual([])
     })
 
     // By a runtime export: an `export type { … } from` line exports no value, so a
@@ -320,7 +344,7 @@ describe('layering', () => {
     it('services do not query the database directly', () => {
         expect(
             offenders(
-                (path) => path.startsWith('app/services/'),
+                (path) => path.startsWith('app/services/') || isFeatureService(path),
                 (to) => to === 'database/db.ts' || to === 'database/schema.ts',
             ),
         ).toEqual([])
@@ -331,7 +355,10 @@ describe('layering', () => {
     // type from a repository is closed to them by the rule on repositories above. `shared` cannot
     // import the backend at all (it is not one of its dependencies).
     const isAnswerLayer = (path: string): boolean =>
-        /^app\/(controllers|routes|routing|middlewares|websocket)\//.test(path)
+        /^app\/(controllers|routes|routing|middlewares|websocket)\//.test(path) ||
+        isFeatureController(path) ||
+        isFeatureRoutes(path) ||
+        isFeatureJobs(path)
     // The tables and the client (Redis is not a row store: its keys are read through services).
     const isDatabaseModule = (to: string): boolean =>
         to === 'database/schema.ts' || to === 'database/relations.ts' || to === 'database/db.ts'
@@ -342,21 +369,22 @@ describe('layering', () => {
 
     it('names a row type leaking into a controller', () => {
         const leak: ImportEdge = {
-            from: 'app/controllers/http/notifications/notification-controller.ts',
+            from: 'app/features/notifications/notification-controller.ts',
             to: 'database/schema.ts',
             specifier: '#database/schema.js',
             kind: 'import',
             typeOnly: true,
         }
         expect(offenders(isAnswerLayer, isDatabaseModule, [...edges, leak])).toEqual([
-            'app/controllers/http/notifications/notification-controller.ts -> #database/schema.js',
+            'app/features/notifications/notification-controller.ts -> #database/schema.js',
         ])
     })
 
     // A transformer is a pure function of a row: it reads the row type of a repository and
     // calls nothing.
     it('transformers import no service and no repository at run time', () => {
-        const isTransformer = (path: string): boolean => path.startsWith('app/transformers/')
+        const isTransformer = (path: string): boolean =>
+            path.startsWith('app/transformers/') || isFeatureTransformer(path)
         expect(
             offenders(
                 isTransformer,
@@ -373,6 +401,89 @@ describe('layering', () => {
                         !edge.typeOnly,
                 )
                 .map((edge) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
+    })
+
+    // A feature is entered through its index.ts; the two registries take its other entries,
+    // http-routes.ts its routes.ts and the job registry its jobs.ts, so a service that calls a
+    // feature loads neither the HTTP layer nor its jobs. Inside the feature its files import each
+    // other freely; tests are left out of the graph.
+    const FEATURE_ROUTE_TABLE = 'app/routes/http-routes.ts'
+    const FEATURE_JOB_REGISTRY = 'app/scheduler/jobs/index.ts'
+    const featureBoundaryOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter((edge) => {
+                const target = edge.to === undefined ? undefined : featureOf(edge.to)
+                if (target === undefined || featureOf(edge.from) === target) return false
+                if (edge.to === `app/features/${target}/index.ts`) return false
+                const to = edge.to ?? ''
+                if (edge.from === FEATURE_ROUTE_TABLE && isFeatureRoutes(to)) return false
+                return !(edge.from === FEATURE_JOB_REGISTRY && isFeatureJobs(to))
+            })
+            .map((edge) => `${edge.from} -> ${edge.specifier}`)
+
+    it('outside a feature, only its index.ts is imported (routes.ts and jobs.ts by their registries)', () => {
+        expect(edges.some((edge) => edge.to?.startsWith('app/features/') === true)).toBe(true)
+        expect(featureBoundaryOffenders(edges)).toEqual([])
+    })
+
+    it('names an import into a feature that bypasses its index.ts', () => {
+        const bypass: ImportEdge = {
+            from: 'app/services/auth/auth-service.ts',
+            to: 'app/features/notifications/notification-service.ts',
+            specifier: '#app/features/notifications/notification-service.js',
+            kind: 'import',
+            typeOnly: true,
+        }
+        const routesElsewhere: ImportEdge = {
+            from: FEATURE_JOB_REGISTRY,
+            to: 'app/features/notifications/routes.ts',
+            specifier: '#app/features/notifications/routes.js',
+            kind: 'import',
+            typeOnly: false,
+        }
+        const jobsElsewhere: ImportEdge = {
+            from: FEATURE_ROUTE_TABLE,
+            to: 'app/features/notifications/jobs.ts',
+            specifier: '#app/features/notifications/jobs.js',
+            kind: 'import',
+            typeOnly: false,
+        }
+        expect(
+            featureBoundaryOffenders([...edges, bypass, routesElsewhere, jobsElsewhere]),
+        ).toEqual([
+            'app/services/auth/auth-service.ts -> #app/features/notifications/notification-service.js',
+            `${FEATURE_JOB_REGISTRY} -> #app/features/notifications/routes.js`,
+            `${FEATURE_ROUTE_TABLE} -> #app/features/notifications/jobs.js`,
+        ])
+    })
+
+    // The public surface of a feature is its services and their types: never a repository, the
+    // controller or the routes (those reach http-routes.ts through routes.ts).
+    it("a feature's index.ts exports no repository, controller, transformer, routes or jobs", () => {
+        expect(
+            edges
+                .filter(
+                    (edge) =>
+                        /^app\/features\/[^/]+\/index\.ts$/.test(edge.from) &&
+                        edge.to !== undefined &&
+                        (isFeatureRepository(edge.to) ||
+                            isFeatureController(edge.to) ||
+                            isFeatureTransformer(edge.to) ||
+                            isFeatureRoutes(edge.to) ||
+                            isFeatureJobs(edge.to)),
+                )
+                .map((edge) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
+    })
+
+    // A feature's files are only one domain's: no other feature's internals, no app/controllers.
+    it('feature files import no controller outside their feature', () => {
+        expect(
+            offenders(
+                (path) => featureOf(path) !== undefined,
+                (to) => to.startsWith('app/controllers/'),
+            ),
         ).toEqual([])
     })
 

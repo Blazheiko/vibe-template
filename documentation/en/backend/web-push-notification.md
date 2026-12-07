@@ -126,10 +126,10 @@ In `createSubscription`, [`push-subscription-service.ts`](https://github.com/Bla
 
 ## Sending and the payload format
 
-`pushNotificationSenderService.sendToUser(userId, payload, { skipIfOnline?, category? })`:
+`pushNotificationSenderService.sendToUser(userId, payload, { skipIfOnline? })`:
 
 1. If `skipIfOnline` is set and the user has an active WebSocket connection (`wsConnectionRegistry.isUserOnline`), the push is skipped (see [WebSocket](/en/backend/websocket)).
-2. With a `category`, the user's preferences are read: a category whose push is off sends nothing, and preferences that cannot be read skip the push too (the default could override a stored `false`). The test push has no category. Then the list of active subscriptions is taken.
+2. The list of active subscriptions is taken. The sender reads no notification preferences: [`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-service.ts) checks them before it calls. A category whose push is off sends nothing, and preferences that cannot be read skip the push too (the default could override a stored `false`). The test push has nothing to do with preferences.
 3. For each subscription, the request runs with a 10 s deadline for the whole exchange, from connection to the last byte of the response (`PUSH_SEND_TIMEOUT_MS`; feat-138, feat-139: a push service that hangs or answers byte by byte does not hold up sending, and the record becomes `network_error`). The request is built by web-push (`generateRequestDetails`: VAPID headers, an encrypted body), and sent by [`push-transport.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-transport.ts): web-push's own timeout is only a socket idle timeout. Redirects are still not followed. The request body is JSON:
 
 ```json
@@ -154,7 +154,7 @@ Active subscriptions are processed in parallel, with at most `PUSH_SEND_CONCURRE
 
 **Expired subscriptions:** a push service response of `410` or `404` deactivates the subscription (`pushSubscriptionRepository.deactivate`). There is no separate background cleanup or deletion of inactive records.
 
-**Business events** go through the [notification center](/en/backend/notifications): each one is stored first, then signalled to the user's open tabs and pushed under the preferences of its category ([`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-service.ts)). The push opens `/notifications/<id>/open` (marks it read, then the page of the event) and carries `data.notificationId`; when the row could not be stored it opens the page of the event directly. Nothing is awaited: a failure or a slow push service does not change or delay the response.
+**Business events** go through the [notification center](/en/backend/notifications): each one is stored first, then signalled to the user's open tabs and pushed under the preferences of its category ([`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-service.ts)). The push opens `/notifications/<id>/open` (marks it read, then the page of the event) and carries `data.notificationId`; when the row could not be stored it opens the page of the event directly. Nothing is awaited: a failure or a slow push service does not change or delay the response.
 
 | Event                                              | Where                                                                                                                                                                                                                                 | Category   | `skipIfOnline` |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------- |

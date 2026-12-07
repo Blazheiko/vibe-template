@@ -1,6 +1,6 @@
 import type { NotificationKind, NotificationParams } from 'shared/notifications'
 
-import { notificationService } from '#app/services/notifications/notification-service.js'
+import { notificationService } from './notification-service.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // Business events that notify the user. Each one is stored in the

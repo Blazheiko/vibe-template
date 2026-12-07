@@ -80,7 +80,7 @@ vi.mock('#app/services/notifications/push-notification-sender-service.js', () =>
 vi.mock('#app/services/auth/mfa/passkey-service.js', () => ({
     passkeyService: { rename: mocks.renamePasskey },
 }))
-vi.mock('#app/services/notifications/notification-center-service.js', () => ({
+vi.mock('#app/features/notifications/notification-center-service.js', () => ({
     notificationCenterService: {
         markRead: mocks.markRead,
         list: mocks.listNotifications,
@@ -108,7 +108,7 @@ const { default: PushSubscriptionController } =
     await import('./notifications/push-subscription-controller.js')
 const { default: PasskeyController } = await import('./auth/passkey-controller.js')
 const { default: NotificationController } =
-    await import('./notifications/notification-controller.js')
+    await import('#app/features/notifications/notification-controller.js')
 const { default: SignInMethodsController } = await import('./auth/sign-in-methods-controller.js')
 const { default: LlmUsageController } = await import('./ai/usage/llm-usage-controller.js')
 // The service module is mocked above; the cursor codec is read from the real one.

@@ -3,13 +3,6 @@ export { userPreferencesRepository } from './user/user-preferences-repository.js
 export { llmUsageRepository } from './ai/usage/llm-usage-repository.js'
 export { pushSubscriptionRepository } from './notifications/push-subscription-repository.js'
 export { pushNotificationLogRepository } from './notifications/push-notification-log-repository.js'
-export type {
-    NotificationInsert,
-    NotificationPage,
-    NotificationRow,
-} from './notifications/notification-repository.js'
-export { notificationRepository } from './notifications/notification-repository.js'
-export { notificationPreferenceRepository } from './notifications/notification-preference-repository.js'
 export { oauthAccountRepository } from './auth/oauth-account-repository.js'
 export { totpFactorRepository } from './auth/totp-factor-repository.js'
 export type { TotpFactorRow, NewTotpFactor } from './auth/totp-factor-repository.js'

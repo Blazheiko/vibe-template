@@ -6,8 +6,8 @@ import { oauthAccountRepository, userRepository, withTransaction } from '#app/re
 import type { DbExecutor, OAuthAccountRow, UserRow } from '#app/repositories/index.js'
 import { withProof, withRole } from '#app/services/audit/audit-actor.js'
 import { mailSafeDisplayName } from '#app/services/notifications/email-templates.js'
-import { asNotificationProvider } from '#app/services/notifications/notification-provider.js'
-import { userNotificationService } from '#app/services/notifications/user-notification-service.js'
+import { asNotificationProvider } from '#app/services/auth/notification-provider.js'
+import { userNotificationService } from '#app/features/notifications/index.js'
 import { conflict, notFound, sessionRevoked, type AppResult } from '#app/services/shared/errors.js'
 import type { SessionAuthState } from 'shared/mfa'
 import {
