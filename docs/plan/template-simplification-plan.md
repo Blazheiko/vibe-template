@@ -236,9 +236,12 @@ PR, що змінюють патерн (вимога AGENTS.md).
 - `pnpm gen:resource <name>` створює повну фічу: таблицю, міграцію (через `drizzle-kit`),
   репозиторій, сервіс, контролер, контракт, тест, сторінку-заготовку документації. Skill
   `backend-feature` викликає генератор, а не пише файли сам.
-- Опційні бренди: `RowId` / `parseXId` генеруються з таблиці або бренд не обов'язковий для нових
-  таблиць (`UserId` лишається брендованим). Об'єднати `shared/src/brand` і `shared/src/brands`,
-  прибрати дублікати `Cursor` / `IsoDateTime`.
+- Id рядка оголошується в одному місці (рішення власника, 2026-12-07, варіант «один рядок на
+  таблицю»; feat-367): `export const NoteId = defineRowId('NoteId')` + `export type NoteId =
+RowIdOf<typeof NoteId>` у `database/ids.ts` дають і бренд, і `NoteId.parse` / `NoteId.of`;
+  `RowId` — будь-який бренд `bigint`, без переліку. Бренд лишається обов'язковим (ADR 0007).
+  `shared/brand` і `shared/brands` не об'єднуємо: перший без ArkType (його імпортує фронтенд як
+  значення), другий — схеми; збіг їхніх типів уже перевіряє `brands/type-checks.ts`.
 - Прибрати ручну перебудову `shared` для `typecheck` і тестів: project references або умова
   `shared-source` у tsc/vitest.
 
