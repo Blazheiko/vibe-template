@@ -88,7 +88,7 @@ import {
     startSecondStepIfRequired,
     type SecondStepRequired,
 } from '#app/services/auth/mfa/mfa-sign-in.js'
-import { toEntityId, parseUserId, type UserId, type SmsChallengeId } from '#app/domain/ids.js'
+import { toEntityId, UserId, type SmsChallengeId } from '#app/domain/ids.js'
 
 interface GenericAcceptedPayload {
     status: 'success'
@@ -1099,7 +1099,7 @@ export const authService = {
             if (err instanceof SessionDeletionDeferredError) return Result.err(logoutRetry())
             throw err
         }
-        const owner = parseUserId(userId)
+        const owner = UserId.parse(userId)
         if (owner !== null && sessionId !== undefined) {
             wsSessionRevocation.closeUserConnections(owner, { sessionId: sessionIdOf(sessionId) })
         }
@@ -1108,7 +1108,7 @@ export const authService = {
             return Result.err(internalMessage('Failed to log out user'))
         }
         if (signedInUserId !== null && options.pushEndpoint !== undefined) {
-            const owner = parseUserId(signedInUserId)
+            const owner = UserId.parse(signedInUserId)
             if (owner !== null) await releasePushRecord(owner, options.pushEndpoint)
         }
 
@@ -1172,8 +1172,8 @@ export const authService = {
     ): Promise<AppResult<{ status: 'success'; deletedCount: number; csrfToken: string }>> {
         const userId = auth.getUserId()
         // Read once by its brand constructor (getUserId already refuses a
-        // non-row id; this keeps a throwing asUserId off the session boundary).
-        const owner = parseUserId(userId)
+        // non-row id; this keeps a throwing UserId.of off the session boundary).
+        const owner = UserId.parse(userId)
         // ADR 0002: rotating the sessionToken is the revocation. It comes first and its
         // failure fails the request; auth.logoutAll() below only deletes the records,
         // and every one of them is already rejected if that step fails.

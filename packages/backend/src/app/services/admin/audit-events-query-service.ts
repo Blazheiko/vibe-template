@@ -18,7 +18,7 @@ import {
 } from '#app/repositories/index.js'
 import { badRequest, forbidden, type AppResult } from '#app/services/shared/errors.js'
 import { auditEventTransformer } from '#app/transformers/index.js'
-import { type UserId, parseAuditEventId } from '#app/domain/ids.js'
+import { type UserId, AuditEventId } from '#app/domain/ids.js'
 
 /** One page of the audit log. */
 export const AUDIT_EVENTS_PAGE_SIZE = 50
@@ -60,7 +60,7 @@ export function decodeAuditCursor(text: string): AuditEventCursor | null {
     if (rest.length > 0 || occurredAt === undefined || id === undefined) return null
     if (!OCCURRED_AT_TEXT.test(occurredAt)) return null
     // A real timestamp and an id PostgreSQL can hold: anything else would come back as a 500.
-    const eventId = parseAuditEventId(id)
+    const eventId = AuditEventId.parse(id)
     if (eventId === null || !isCalendarTimestamp(occurredAt)) return null
     return { occurredAt, id: eventId }
 }

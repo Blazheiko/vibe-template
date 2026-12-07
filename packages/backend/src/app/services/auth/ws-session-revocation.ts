@@ -1,6 +1,6 @@
 import { userRepository } from '#app/repositories/index.js'
 import type { SessionId, SessionToken } from '#app/domain/secrets.js'
-import { asUserId, type UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 import {
     wsConnectionRegistry,
     type ListedConnection,
@@ -132,7 +132,7 @@ export const wsSessionRevocation = {
         for (let from = 0; from < userIds.length; from += RECHECK_BATCH_SIZE) {
             const batch = userIds.slice(from, from + RECHECK_BATCH_SIZE)
             const tokens = await userRepository.findSessionTokensByIds(
-                batch.map((id) => asUserId(id)),
+                batch.map((id) => UserId.of(id)),
             )
             for (const [id, token] of tokens) current.set(id, token)
         }

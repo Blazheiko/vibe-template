@@ -1,6 +1,6 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { presentedSessionTokenOf } from '#app/domain/secrets.js'
-import { parsePushSubscriptionId, type PushSubscriptionId } from '#app/domain/ids.js'
+import { PushSubscriptionId } from '#app/domain/ids.js'
 import type { ParamsOf } from '#app/routing/contract-registry.js'
 import type { pushSubscriptionContracts } from 'shared/contracts'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
@@ -41,7 +41,7 @@ import type {
 function resolveSubscriptionId(params: {
     readonly subscriptionId: string
 }): PushSubscriptionId | null {
-    return parsePushSubscriptionId(params.subscriptionId)
+    return PushSubscriptionId.parse(params.subscriptionId)
 }
 
 type Pc = typeof pushSubscriptionContracts

@@ -125,12 +125,13 @@ export const notes = pgTable(
 )
 ```
 
-- Branded ids (ADR 0007): declare `export type NoteId = Brand<bigint, 'NoteId'>` in
-  `src/database/ids.ts`, add it to the relative `import type` at the top of `schema.ts`, and every
-  user id column takes `.$type<UserId>()`. In `src/app/domain/ids.ts` re-export the type, add it to
-  the `RowId` union (`toEntityId` takes only a `RowId`, feat-272) and add `parseNoteId` next to
-  `parseUserId` (no `#` imports there: drizzle-kit loads the schema without
-  aliases). `$type` changes no SQL; `db:generate` must report no schema change for it.
+- Branded ids (ADR 0007): declare the id once in `src/database/ids.ts`, a value and a type of one
+  name — `export const NoteId = defineRowId('NoteId')` and
+  `export type NoteId = RowIdOf<typeof NoteId>` — and add `NoteId` to the relative `import type` at
+  the top of `schema.ts`; every user id column takes `.$type<UserId>()`. Nothing else: the value
+  holds `NoteId.parse` / `NoteId.of`, `src/app/domain/ids.ts` re-exports the module, and
+  `toEntityId` takes any row id brand. `$type` changes no SQL; `db:generate` must report no schema
+  change for it.
 - `timestamp` without time zone; connections run with `TimeZone=UTC` (`database/pool-options.ts`).
 - Relations, if needed, go into `src/database/relations.ts` (Relational Queries v2, `defineRelations`).
 - Generate (no DB needed): `pnpm --filter backend db:generate --name add_notes` → folder
@@ -308,7 +309,7 @@ object. Transport only. Use the shared helpers — don't write local status maps
 
 - `requireUserId(context)` (`#app/controllers/shared/require-user-id.js`) → `UserId | null`;
   on `null` return `mapControllerError(context, unauthorized())`.
-- `parseNoteId(raw)` (`#app/domain/ids.js`, one constructor per brand) for path ids — anything that
+- `NoteId.parse(raw)` (`#app/domain/ids.js`, the constructors of the brand) for path ids — anything that
   is not a row id (`0`, `007`, past `bigint`) is a 404, never a `BigInt` 500. Never cast an id
   (`as NoteId`): `local/no-brand-cast` fails the lint outside `app/domain` and tests.
 - `respond(context, result, toBody)` (`#app/controllers/shared/controller-error.js`) ends a handler.
@@ -324,7 +325,7 @@ import type { noteContracts } from 'shared/contracts'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { requireUserId } from '#app/controllers/shared/require-user-id.js'
-import { parseNoteId } from '#app/domain/ids.js'
+import { NoteId } from '#app/domain/ids.js'
 import { presentedSessionTokenOf } from '#app/domain/secrets.js'
 import { noteService } from '#app/services/note/note-service.js'
 import { notFound, unauthorized } from '#app/services/shared/errors.js'
@@ -347,7 +348,7 @@ export default {
     ): Promise<GetNoteResponse> {
         const userId = requireUserId(context)
         if (userId === null) return mapControllerError(context, unauthorized())
-        const noteId = parseNoteId(context.httpData.params.noteId)
+        const noteId = NoteId.parse(context.httpData.params.noteId)
         if (noteId === null) return mapControllerError(context, notFound('Note', 'Note not found'))
 
         const result = await noteService.getNote(userId, noteId)
@@ -513,14 +514,14 @@ Same chain (ADR 0006, `docs/adr/0006-websocket-contracts.md`): contract → regi
    then add it to `mergeContractSchemas(...)`.
 3. **Controller** in `backend/src/app/controllers/ws/`. `WsContext` has no `session`/`auth`; the user
    is `context.userData` (`null` when anonymous); its `userId` is text the app wrote itself, so
-   `asUserId` (`#app/domain/ids.js`) brands it. Errors via `respondWs` / `mapWsControllerError`.
+   `UserId.of` (`#app/domain/ids.js`) brands it. Errors via `respondWs` / `mapWsControllerError`.
 
     ```ts
     async update(context: WsContext<UpdateNoteWsInput>): Promise<UpdateNoteWsResponse> {
         const { userData } = context
         if (userData?.userId === undefined) return appErrorToPayload(unauthorized())
         const payload = getTypedPayload(context)
-        const result = await noteService.updateNote(asUserId(userData.userId), …)
+        const result = await noteService.updateNote(UserId.of(userData.userId), …)
         return respondWs(context, result, (value) => ({ status: 'ok', note: value.note }))
     }
     ```
@@ -535,7 +536,7 @@ Same chain (ADR 0006, `docs/adr/0006-websocket-contracts.md`): contract → regi
 - [ ] Feature row + branch + `feature-state/<feat-id>/progress.md` (Step 0)
 - [ ] Input schemas (`@arktype/type`, bounded, `'+': 'reject'`) exported from `schemas/index.ts`
 - [ ] Response schemas (`type.or(..., CanonicalErrorResponseSchema)`, allow-list) exported from `responses/index.ts`
-- [ ] Table + generated migration folder (`db:generate --name …`), relations if needed; id brand in `database/ids.ts` + `$type`, constructor in `app/domain/ids.ts`
+- [ ] Table + generated migration folder (`db:generate --name …`), relations if needed; id declared once in `database/ids.ts` (`defineRowId`) + `$type`
 - [ ] Repository in a domain subfolder, interface + object, exported (value + types) from the barrel
 - [ ] Transformer (string ids, ISO dates, explicit fields) exported from `transformers/index.ts`
 - [ ] Service returns `AppResult`, uses `errors.ts` helpers, `withCurrentSession` where a claim must undo the write

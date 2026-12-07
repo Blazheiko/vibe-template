@@ -1,5 +1,5 @@
 import { userRepository } from '#app/repositories/index.js'
-import { parseUserId, type UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 import { sessionTokenOf, type SessionToken } from '#app/domain/secrets.js'
 import logger from '#logger'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
@@ -39,7 +39,7 @@ export const checkSessionTokenText = (
     userId: string,
     userToken: string,
 ): Promise<SessionTokenStatus> => {
-    const id = parseUserId(userId)
+    const id = UserId.parse(userId)
     if (id === null) return Promise.resolve('mismatch')
     return checkSessionToken(id, sessionTokenOf(userToken))
 }

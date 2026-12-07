@@ -1,6 +1,6 @@
 import { rateLimited, type AppError } from '#app/services/shared/errors.js'
 import { diffMs, nowUnixMs, seconds, toSecondsCeil, unixMs } from 'shared/brand'
-import { parseUserId, type UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 
 export function extractChallengeUserId(metadata: unknown): UserId | null {
     if (
@@ -9,7 +9,7 @@ export function extractChallengeUserId(metadata: unknown): UserId | null {
         'userId' in metadata &&
         typeof metadata.userId === 'string'
     ) {
-        return parseUserId(metadata.userId)
+        return UserId.parse(metadata.userId)
     }
 
     return null

@@ -1,5 +1,5 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import { parseSupportArticleId, parseSupportMessageId } from '#app/domain/ids.js'
+import { SupportArticleId, SupportMessageId } from '#app/domain/ids.js'
 import type { ParamsOf } from '#app/routing/contract-registry.js'
 import type { supportContracts } from 'shared/contracts'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
@@ -27,7 +27,7 @@ export default {
         const { before: rawBefore, limit } = context.httpData.query
         // The cursor is read by its brand here, like every id of a request; the schema
         // has already refused a value that is not a row id (422), so this is the last guard.
-        const before = rawBefore === undefined ? undefined : parseSupportMessageId(rawBefore)
+        const before = rawBefore === undefined ? undefined : SupportMessageId.parse(rawBefore)
         if (before === null) return mapControllerError(context, badRequest('Invalid before'))
         const result = await supportService.getChatHistory(userId, { before, limit })
         return respond(context, result, (value) => ({
@@ -55,7 +55,7 @@ export default {
 
         // The router fills every segment of the contract's path; an empty or non-numeric one is
         // refused here.
-        const articleId = parseSupportArticleId(context.httpData.params.articleId)
+        const articleId = SupportArticleId.parse(context.httpData.params.articleId)
         if (articleId === null) {
             return mapControllerError(context, badRequest('Invalid articleId'))
         }

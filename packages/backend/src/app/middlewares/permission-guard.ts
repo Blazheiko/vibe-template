@@ -1,6 +1,6 @@
 import { nowUnixMs } from 'shared/brand'
 import { roleHasPermission, type Permission } from 'shared/access'
-import { parseUserId, type UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 import { MFA_REASONS } from 'shared/mfa'
 
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
@@ -47,7 +47,7 @@ export function permissionGuard(permission: Permission): Middleware {
     return async (context: HttpContext, next: () => Promise<void>): Promise<void> => {
         // Read once by its brand constructor; a session id that is not a row id
         // is refused like an anonymous request, never a 500.
-        const userId = parseUserId(context.auth.getUserId())
+        const userId = UserId.parse(context.auth.getUserId())
         if (userId === null) {
             deny(context)
             return

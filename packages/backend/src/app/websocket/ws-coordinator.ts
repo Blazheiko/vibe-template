@@ -1,6 +1,6 @@
 import { ms, nowUnixMs } from 'shared/brand'
 import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'
-import { parseUserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 import { presentedSessionTokenOf, sessionIdOf } from '#app/domain/secrets.js'
 import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
 import { announceSessionListChanged } from '#app/services/communication/session-list-announcer.js'
@@ -63,7 +63,7 @@ const handleConnected = async (ws: MyWebSocket, userData: UserConnection): Promi
     // The id the upgrade checked, read by its brand constructor once.
     // One that is not a row id is logged and its socket closed, as a revoked session is; a bare
     // return would leave an unregistered socket open.
-    const ownerId = parseUserId(userId)
+    const ownerId = UserId.parse(userId)
     if (ownerId === null) {
         logger.warn(
             { socketUuid: userData.uuid },

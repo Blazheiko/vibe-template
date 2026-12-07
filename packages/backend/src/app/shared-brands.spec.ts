@@ -3,17 +3,14 @@ import { EntityIdSchema, type EntityId } from 'shared'
 import { describe, expect, it } from 'vitest'
 
 import {
-    asUserId,
-    parseOAuthAccountId,
+    UserId,
+    OAuthAccountId,
     parseSmsChallengeId,
-    parseUserId,
     toEntityId,
     type NotificationId,
-    type OAuthAccountId,
     type PasskeyId,
     type PushSubscriptionId,
     type SmsChallengeId,
-    type UserId,
 } from '#app/domain/ids.js'
 import {
     oauthAccountRepository,
@@ -81,7 +78,7 @@ describe('row id brands', () => {
     })
 
     it('refuses a plain bigint or string where a branded id is expected', () => {
-        // @ts-expect-error a bigint is not a UserId before parseUserId
+        // @ts-expect-error a bigint is not a UserId before UserId.parse
         const id: UserId = 5n
         // @ts-expect-error a string is not an SMS challenge id before parseSmsChallengeId
         const challenge: SmsChallengeId = 'abc'
@@ -89,13 +86,13 @@ describe('row id brands', () => {
     })
 
     it('brands text only through the constructors', () => {
-        expect(parseUserId('42')).toBe(42n)
-        expect(parseUserId('007')).toBeNull()
-        expect(parseUserId(undefined)).toBeNull()
-        expect(parseOAuthAccountId('9223372036854775808')).toBeNull()
+        expect(UserId.parse('42')).toBe(42n)
+        expect(UserId.parse('007')).toBeNull()
+        expect(UserId.parse(undefined)).toBeNull()
+        expect(OAuthAccountId.parse('9223372036854775808')).toBeNull()
         expect(parseSmsChallengeId('V1StGXR8_Z5jdHi6B-myT')).toBe('V1StGXR8_Z5jdHi6B-myT')
         expect(parseSmsChallengeId('x'.repeat(25))).toBeNull()
-        expect(() => asUserId('abc')).toThrow('not a row id')
+        expect(() => UserId.of('abc')).toThrow('not a row id')
         expect(toEntityId(uid(42))).toBe('42')
     })
 })

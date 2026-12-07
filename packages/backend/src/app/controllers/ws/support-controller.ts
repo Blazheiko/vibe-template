@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import { parseUserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 import type { WsContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { supportService } from '#app/services/support/support-service.js'
@@ -18,7 +18,7 @@ export default {
     async openChat(context: WsContext<SupportOpenChatInput>): Promise<SupportOpenChatResponse> {
         const { userData } = context
         // The connection's user id, read by its brand constructor.
-        const userId = parseUserId(userData?.userId)
+        const userId = UserId.parse(userData?.userId)
         if (userData === null || userId === null) {
             return appErrorToPayload(unauthorized())
         }
@@ -42,7 +42,7 @@ export default {
     async chat(context: WsContext<SupportChatInput>): Promise<SupportChatResponse> {
         const { userData } = context
         // The connection's user id, read by its brand constructor.
-        const userId = parseUserId(userData?.userId)
+        const userId = UserId.parse(userData?.userId)
         if (userData === null || userId === null) {
             return appErrorToPayload(unauthorized())
         }

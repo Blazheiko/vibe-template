@@ -7,7 +7,7 @@ import type { SessionData } from '#vendor/types/types.js'
 import type { UpgradeTokenResult } from '#vendor/utils/network/ws-handlers.js'
 import { RedisUnavailableError } from '#vendor/utils/network/errors/redis-unavailable-error.js'
 import { checkSessionToken } from '#app/services/auth/session-token-check.js'
-import { parseUserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 import { sessionTokenOf } from '#app/domain/secrets.js'
 import { isPastMaxAge } from '#vendor/utils/session/session-age.js'
 import { decodeSessionRecordAt } from '#vendor/utils/session/session-record.js'
@@ -61,7 +61,7 @@ const verifyUpgradeToken = async (token: string): Promise<UpgradeTokenResult> =>
             logger.warn({ sessionId, userId }, 'verifyUpgradeToken: invalid token data')
             return MISSING
         }
-        const ownerId = parseUserId(userId)
+        const ownerId = UserId.parse(userId)
         if (ownerId === null) {
             logger.warn({ sessionId, userId }, 'verifyUpgradeToken: invalid token data')
             return MISSING
