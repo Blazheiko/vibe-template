@@ -460,11 +460,11 @@ Before deploying, make sure you have:
 
 ## Workflow & conventions
 
-This template is set up for coordinated multi-developer (and AI agent) work.
-`feature_list.json` on `dev` is the single source of truth for who owns which
-feature (finished features are indexed in `docs/history/features-archive.json`); per-feature state (`feature-state/<feat-id>/progress.md` and
-`session-handoff.md`) lives on feature branches. Read **`AGENTS.md`** for the full startup workflow, Definition of
-Done, coding style, and testing guidelines before contributing.
+Work by humans and AI agents is tracked in `feature_list.json` (finished features are indexed
+in `docs/history/features-archive.json`). By default one PR carries a whole feature: its registry
+row, code and evidence (solo mode, `docs/agents/workflow.md`); `docs/agents/team-mode.md` covers
+several owners in parallel. Read **`AGENTS.md`** for the rules, Definition of Done, coding style
+and testing guidelines before contributing.
 
 ## Troubleshooting
 

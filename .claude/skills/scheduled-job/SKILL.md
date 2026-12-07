@@ -17,8 +17,9 @@ below has its counterpart there.
 
 ## Step 0: Process (AGENTS.md)
 
-The job needs its own `feat-XXX` row in `feature_list.json` (PR to `dev`), branch and
-`feature-state/<feat-id>/progress.md`. A new env variable or migration is public backend
+The job is a `feat-XXX` feature of its own: a branch from `origin/dev` whose first commit sets its
+row in `feature_list.json` and adds `feature-state/<feat-id>/progress.md`
+(`docs/agents/workflow.md`). A new env variable or migration is public backend
 behaviour: the pages in `documentation/backend/` and `documentation/en/backend/` change in the
 same PR.
 
