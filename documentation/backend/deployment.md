@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 280
+---
+
 # Деплой
 
 Ця сторінка описує, як зібрати застосунок для production, що міститься в [`Dockerfile`](https://github.com/Blazheiko/vibe-template/blob/main/Dockerfile) і які умови потрібні під час запуску. Змінні оточення детально описано на сторінці [Конфігурація](/backend/configuration), а безпеку — на сторінці [Безпека](/backend/security). Тут вони лише згадуються.

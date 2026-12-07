@@ -1,3 +1,13 @@
+---
+sidebar:
+    - group: first-day
+      order: 30
+      label: '3. How the backend works'
+    - group: backend
+      order: 10
+      label: How it works (for beginners)
+---
+
 # How the backend works
 
 ::: info Before you read

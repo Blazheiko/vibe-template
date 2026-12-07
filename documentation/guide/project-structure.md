@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: guide
+    order: 10
+---
+
 # Структура проєкту
 
 Репозиторій — pnpm workspace. До нього входять усі пакети з `packages/*` і пакет `documentation` ([pnpm-workspace.yaml](https://github.com/Blazheiko/vibe-template/blob/main/pnpm-workspace.yaml)):

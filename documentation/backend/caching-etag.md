@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 230
+---
+
 # Кешування та ETag
 
 Бекенд має два шари кешування: in-memory кеш статики з ETag/`Cache-Control` для браузера та кілька процесних кешів у пам'яті. JSON API за замовчуванням не кешується: відповіді мають `Cache-Control: no-store`. Як увімкнути роздачу статики (`SERVE_STATIC`, `CDN_URL`), описано в [Розгортанні](/backend/deployment). Як запит проходить через сервер, описано в [Життєвому циклі запиту](/backend/request-lifecycle).

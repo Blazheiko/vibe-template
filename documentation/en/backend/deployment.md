@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 280
+---
+
 # Deployment
 
 This page describes how to build the application for production, what the [`Dockerfile`](https://github.com/Blazheiko/vibe-template/blob/main/Dockerfile) contains and what conditions are required at startup. Environment variables are described in detail on the [Configuration](/en/backend/configuration) page, and security on the [Security](/en/backend/security) page. Here they are only mentioned.

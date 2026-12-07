@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 110
+---
+
 # Response validation
 
 A route can declare a `ResponseSchema`: an ArkType schema of what the controller returns. Besides route documentation (`GET /<prefix>/doc/routes`), the server checks every response against it at runtime, and the schema works as a **field allow-list**: the client receives only the fields described in it. The reaction to a violation is set by the `RESPONSE_VALIDATION_CONTRACT` variable.

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 70
+---
+
 # About the author
 
 **vibe-template** was created by **Олександр Блажейко**, a full-stack developer working with TypeScript, Node.js and Vue.

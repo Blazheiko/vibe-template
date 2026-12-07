@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 270
+---
+
 # Notification center
 
 Every notification of a user is stored in the application first, and only then pushed under the user's preferences. The history is on every device, also when push is closed or never allowed; unread notifications are marked and counted in the header; a click, in the list or in a push, opens the object and marks the notification read on every device. The account page has the push setting of each category; mandatory channels are shown but cannot be turned off (feat-236).

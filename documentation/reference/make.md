@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 10
+---
+
 # Команди make
 
 [`Makefile`](https://github.com/Blazheiko/vibe-template/blob/main/Makefile) у корені репозиторію — єдина точка входу для операцій розробника. Не треба пам'ятати, яка команда живе в кореневому `package.json`, яка в пакеті (`pnpm --filter backend …`), а яка в `docker compose`: усе запускається як `make <ціль>` з кореня.

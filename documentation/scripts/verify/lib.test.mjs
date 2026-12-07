@@ -5,7 +5,9 @@ import {
     countMermaidBlocks,
     deriveMarkers,
     extractIncludes,
+    keyPagesOf,
     markdownToDist,
+    missingTwins,
     resolveInternalUrl,
     srcsetUrls,
     stripInlineMarkdown,
@@ -156,5 +158,37 @@ describe('workflowPaths', () => {
             { pr: ['a/**'], push: ['a/**'] },
         )
         assert.deepEqual(workflowPaths({ on: { workflow_dispatch: null } }), { pr: [], push: [] })
+    })
+})
+
+describe('keyPagesOf', () => {
+    it('takes every page but the home pages, with the text of the first heading', () => {
+        const pages = [
+            { file: 'index.md', markdown: '---\nlayout: home\n---\n\n# Home\n' },
+            {
+                file: 'a.md',
+                markdown: '---\nsidebar:\n    group: g\n    order: 1\n---\n# The `a` page\n\ntext',
+            },
+            { file: 'b.md', markdown: 'no heading' },
+        ]
+        assert.deepEqual(keyPagesOf(pages), [
+            { page: 'a.md', h1: 'The a page' },
+            { page: 'b.md', h1: null },
+        ])
+    })
+
+    it('ignores a `# ` line inside the frontmatter', () => {
+        const pages = [{ file: 'c.md', markdown: '---\n# comment\nsidebar: false\n---\n# Real\n' }]
+        assert.deepEqual(keyPagesOf(pages), [{ page: 'c.md', h1: 'Real' }])
+    })
+})
+
+describe('missingTwins', () => {
+    it('reports pages of either locale without a twin', () => {
+        const files = ['a.md', 'en/a.md', 'b.md', 'en/c.md']
+        assert.deepEqual(missingTwins(files), [
+            { page: 'b.md', message: 'no en twin at en/b.md' },
+            { page: 'en/c.md', message: 'no twin in the root locale' },
+        ])
     })
 })

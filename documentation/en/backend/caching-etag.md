@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 230
+---
+
 # Caching and ETag
 
 The backend has two caching layers: an in-memory static file cache with ETag/`Cache-Control` for the browser, and several in-process in-memory caches. The JSON API is not cached by default: responses carry `Cache-Control: no-store`. How to enable static serving (`SERVE_STATIC`, `CDN_URL`) is described in [Deployment](/en/backend/deployment). How a request passes through the server is described in [Request lifecycle](/en/backend/request-lifecycle).

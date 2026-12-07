@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 50
+---
+
 # Configuration
 
 The backend is configured only through environment variables. The defaults and the rules for which variables are required below come from the configuration modules in the code, not from the `.env.example` templates.

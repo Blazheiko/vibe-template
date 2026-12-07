@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: guide
+    order: 20
+---
+
 # Процес роботи
 
 Цей розділ описує, як у репозиторії організовано роботу людей і агентів: як обрати фічу, де зберігається її стан, коли вона вважається завершеною і що оновити в документації. Правила взято з [`AGENTS.md`](https://github.com/Blazheiko/vibe-template/blob/main/AGENTS.md) і [`docs/agents/`](https://github.com/Blazheiko/vibe-template/tree/main/docs/agents).
@@ -98,7 +104,7 @@ stateDiagram-v2
 
 - Якщо змінюється публічна поведінка бекенду (маршрут, змінна оточення, middleware, міграція або схема БД), відповідну сторінку в `documentation/backend/` оновлюють у тому ж PR. Наприклад: [Маршрутизація](/backend/routing), [Конфігурація](/backend/configuration), [База даних](/backend/database).
 - Сторінки пишуться з коду, з посиланнями на джерела на GitHub. Те, що ще не реалізовано, позначають `::: warning План`. Для секретів використовують плейсхолдери.
-- Сайт двомовний: українська сторінка `documentation/<path>.md` і англійська `documentation/en/<path>.md` змінюються в одному PR. Нову сторінку додають у sidebar обох локалей у [`documentation/.vitepress/config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/.vitepress/config.ts) і в `KEY_PAGES` та `EN_KEY_PAGES` у [`documentation/scripts/verify-dist.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify-dist.mjs).
+- Сайт двомовний: українська сторінка `documentation/<path>.md` і англійська `documentation/en/<path>.md` змінюються в одному PR. Нова сторінка — це один файл на локаль: її frontmatter задає місце в sidebar (`sidebar:` з `group`, `order` і необов'язковим `label`, інакше береться заголовок сторінки; групи — у [`documentation/.vitepress/config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/.vitepress/config.ts), збирач — у [`sidebar.ts`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/.vitepress/sidebar.ts)). [`docs:verify`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify-dist.mjs) перевіряє кожну статтю без списку сторінок: вона зібрана, починається із заголовка свого джерела, має достатньо тексту, запис `sidebar` (або `sidebar: false`) і двійника в іншій локалі. Правило двійників — налаштування `TWINS`: `error` у шаблоні; застосунок може поставити `warn` або `off` для сайту однією мовою.
 - Якщо сторінка використовує `<!--@include-->`, шлях до джерела має бути в `paths` у `docs.yml`.
 - Перед merge запускають `pnpm docs:build && pnpm docs:verify`.
 

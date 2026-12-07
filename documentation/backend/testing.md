@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 220
+---
+
 # Тестування
 
 У монорепозиторії кожен пакет тестується окремо: backend і frontend — через Vitest, `shared` і `documentation` — через вбудований `node:test`. Кореневий скрипт `pnpm test` запускає `pnpm -r test` для всіх пакетів ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)). Нижче основна увага — backend.

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 80
+---
+
 # Repositories
 
 A repository is the **data access layer**: the only place where (by design) SQL is written through Drizzle. Each repository is responsible for one table or a closely related group of tables and gives services a set of named operations — `findById`, `findByEmail`, `create`, `markUsed` — instead of raw queries.

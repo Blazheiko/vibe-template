@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 180
+---
+
 # Two-step sign-in (MFA)
 
 An account can have a second factor: an authenticator app (TOTP), passkeys (WebAuthn) and one-time recovery codes. A passkey also signs in on its own, without a password. After the password or a social sign-in such an account gets a second-step ticket instead of a session; only the right code creates the session. Sensitive actions (changing the password, linking contacts, removing a sign-in method, managing the factors) are confirmed again (step-up) by one matrix. A recovery code opens a limited recovery session in which the only thing to do is to replace the factor.

@@ -12,7 +12,10 @@ import {
     countMermaidBlocks,
     deriveMarkers,
     extractIncludes,
+    frontmatterText,
+    keyPagesOf,
     markdownToDist,
+    missingTwins,
     normalizeText,
     resolveInternalUrl,
     srcsetUrls,
@@ -29,129 +32,11 @@ const WORKFLOW = path.join(REPO, '.github', 'workflows', 'docs.yml')
 const SKIP_DIRS = new Set(['.vitepress', 'node_modules', 'public', 'scripts'])
 
 /**
- * Key article pages (T2.3). Add each page here in the same task that writes it.
- * `h1` is the expected article title.
+ * A page without a twin in the other locale: 'error' (this template keeps both locales in
+ * step), 'warn', or 'off' for a site in one language. An app built on the template sets it here.
  */
-const KEY_PAGES = [
-    { page: 'guide/introduction.md', h1: 'Вступ' },
-    { page: 'guide/getting-started.md', h1: 'Швидкий старт' },
-    { page: 'guide/how-backend-works.md', h1: 'Як влаштований бекенд' },
-    { page: 'guide/http-request.md', h1: 'Від HTTP-запиту до контролера' },
-    { page: 'guide/http-response.md', h1: 'Від контролера до HTTP-відповіді' },
-    { page: 'guide/first-endpoint.md', h1: 'Перший маршрут' },
-    { page: 'guide/your-project.md', h1: 'Свій проєкт на шаблоні' },
-    { page: 'guide/project-structure.md', h1: 'Структура проєкту' },
-    { page: 'guide/csrf.md', h1: 'CSRF простими словами' },
-    { page: 'backend/index.md', h1: 'Огляд бекенду' },
-    { page: 'backend/architecture.md', h1: 'Архітектура бекенду' },
-    { page: 'backend/request-lifecycle.md', h1: 'Життєвий цикл запиту' },
-    { page: 'backend/configuration.md', h1: 'Конфігурація' },
-    { page: 'backend/routing.md', h1: 'Маршрутизація' },
-    { page: 'backend/middlewares.md', h1: 'Middleware' },
-    { page: 'backend/web-and-api-routes.md', h1: 'Веб-маршрути і публічний API' },
-    { page: 'backend/database.md', h1: 'База даних' },
-    { page: 'backend/auth.md', h1: 'Автентифікація' },
-    { page: 'backend/oauth.md', h1: 'Вхід через соцмережі' },
-    { page: 'backend/security.md', h1: 'Безпека' },
-    { page: 'backend/websocket.md', h1: 'WebSocket' },
-    { page: 'backend/controllers.md', h1: 'Контролери' },
-    { page: 'backend/services.md', h1: 'Сервіси' },
-    { page: 'backend/repositories.md', h1: 'Репозиторії' },
-    { page: 'backend/transformers.md', h1: 'Трансформери' },
-    { page: 'backend/validation.md', h1: 'Валідація' },
-    { page: 'backend/response-validation.md', h1: 'Перевірка відповідей' },
-    { page: 'backend/deployment.md', h1: 'Деплой' },
-    { page: 'backend/observability.md', h1: 'Observability' },
-    { page: 'backend/scheduler.md', h1: 'Фонові задачі' },
-    { page: 'backend/audit-log.md', h1: 'Журнал дій' },
-    { page: 'backend/notifications.md', h1: 'Центр сповіщень' },
-    { page: 'backend/account.md', h1: 'Акаунт, профіль і сесії' },
-    { page: 'backend/mfa.md', h1: 'Двоетапний вхід (MFA)' },
-    { page: 'backend/testing.md', h1: 'Тестування' },
-    { page: 'backend/caching-etag.md', h1: 'Кешування та ETag' },
-    { page: 'backend/storage.md', h1: 'Сховище файлів (S3)' },
-    { page: 'backend/mail.md', h1: 'Пошта' },
-    { page: 'backend/web-push-notification.md', h1: 'Web Push сповіщення' },
-    { page: 'backend/ai.md', h1: 'AI-інтеграції' },
-    { page: 'backend/adding-a-feature.md', h1: 'Як додати фічу в бекенд' },
-    { page: 'reference/make.md', h1: 'Команди make' },
-    { page: 'reference/scripts.md', h1: 'Скрипти' },
-    { page: 'guide/workflow.md', h1: 'Процес роботи' },
-    { page: 'reference/toolchain.md', h1: 'Toolchain' },
-    { page: 'reference/glossary.md', h1: 'Глосарій' },
-    { page: 'reference/roles-capabilities.md', h1: 'Ролі та можливості' },
-    { page: 'reference/implemented-features.md', h1: 'Що вже реалізовано: акаунт і адмінка' },
-    { page: 'reference/author.md', h1: 'Про автора' },
-    { page: 'shared/index.md', h1: 'Пакет shared' },
-    { page: 'frontend/index.md', h1: 'Фронтенд' },
-    { page: 'playground/index.md', h1: 'API Playground' },
-    { page: 'landing/index.md', h1: 'Лендінг' },
-    { page: 'guide/deployment-dokploy.md', h1: 'Деплой на Hetzner через Dokploy' },
-]
-
-/**
- * English key pages (`en/` locale). Same files as KEY_PAGES, so the list is keyed by the page
- * path without the locale prefix; `h1` is the expected English title.
- */
-const EN_KEY_PAGES = [
-    { page: 'en/guide/introduction.md', h1: 'Introduction' },
-    { page: 'en/guide/getting-started.md', h1: 'Quick start' },
-    { page: 'en/guide/how-backend-works.md', h1: 'How the backend works' },
-    { page: 'en/guide/http-request.md', h1: 'From HTTP request to controller' },
-    { page: 'en/guide/http-response.md', h1: 'From controller to HTTP response' },
-    { page: 'en/guide/first-endpoint.md', h1: 'First route' },
-    { page: 'en/guide/your-project.md', h1: 'Your project on the template' },
-    { page: 'en/guide/project-structure.md', h1: 'Project structure' },
-    { page: 'en/guide/csrf.md', h1: 'CSRF in plain words' },
-    { page: 'en/backend/index.md', h1: 'Backend overview' },
-    { page: 'en/backend/architecture.md', h1: 'Backend architecture' },
-    { page: 'en/backend/request-lifecycle.md', h1: 'Request lifecycle' },
-    { page: 'en/backend/configuration.md', h1: 'Configuration' },
-    { page: 'en/backend/routing.md', h1: 'Routing' },
-    { page: 'en/backend/middlewares.md', h1: 'Middleware' },
-    { page: 'en/backend/web-and-api-routes.md', h1: 'Web routes and public API' },
-    { page: 'en/backend/database.md', h1: 'Database' },
-    { page: 'en/backend/auth.md', h1: 'Authentication' },
-    { page: 'en/backend/oauth.md', h1: 'Social login' },
-    { page: 'en/backend/security.md', h1: 'Security' },
-    { page: 'en/backend/websocket.md', h1: 'WebSocket' },
-    { page: 'en/backend/controllers.md', h1: 'Controllers' },
-    { page: 'en/backend/services.md', h1: 'Services' },
-    { page: 'en/backend/repositories.md', h1: 'Repositories' },
-    { page: 'en/backend/transformers.md', h1: 'Transformers' },
-    { page: 'en/backend/validation.md', h1: 'Validation' },
-    { page: 'en/backend/response-validation.md', h1: 'Response validation' },
-    { page: 'en/backend/deployment.md', h1: 'Deployment' },
-    { page: 'en/backend/observability.md', h1: 'Observability' },
-    { page: 'en/backend/scheduler.md', h1: 'Background jobs' },
-    { page: 'en/backend/audit-log.md', h1: 'Audit log' },
-    { page: 'en/backend/notifications.md', h1: 'Notification center' },
-    { page: 'en/backend/account.md', h1: 'Account, profile and sessions' },
-    { page: 'en/backend/mfa.md', h1: 'Two-step sign-in (MFA)' },
-    { page: 'en/backend/testing.md', h1: 'Testing' },
-    { page: 'en/backend/caching-etag.md', h1: 'Caching and ETag' },
-    { page: 'en/backend/storage.md', h1: 'File storage (S3)' },
-    { page: 'en/backend/mail.md', h1: 'Mail' },
-    { page: 'en/backend/web-push-notification.md', h1: 'Web Push notifications' },
-    { page: 'en/backend/ai.md', h1: 'AI integrations' },
-    { page: 'en/backend/adding-a-feature.md', h1: 'How to add a feature to the backend' },
-    { page: 'en/reference/make.md', h1: 'make commands' },
-    { page: 'en/reference/scripts.md', h1: 'Scripts' },
-    { page: 'en/guide/workflow.md', h1: 'Workflow' },
-    { page: 'en/reference/toolchain.md', h1: 'Toolchain' },
-    { page: 'en/reference/glossary.md', h1: 'Glossary' },
-    { page: 'en/reference/roles-capabilities.md', h1: 'Roles and capabilities' },
-    {
-        page: 'en/reference/implemented-features.md',
-        h1: 'What is implemented: account and admin area',
-    },
-    { page: 'en/reference/author.md', h1: 'About the author' },
-    { page: 'en/shared/index.md', h1: 'The shared package' },
-    { page: 'en/frontend/index.md', h1: 'Frontend' },
-    { page: 'en/playground/index.md', h1: 'API Playground' },
-    { page: 'en/landing/index.md', h1: 'Landing page' },
-    { page: 'en/guide/deployment-dokploy.md', h1: 'Deploying to Hetzner with Dokploy' },
-]
+const TWINS = 'error'
+const SECOND_LOCALE = 'en'
 
 /** Home page (layout: home) checks (T2.3a), one per locale. */
 const HOMES = [
@@ -273,9 +158,23 @@ function checkSources() {
     }
 }
 
-// T2.3: key article pages exist, have the expected h1 and enough text.
+/** Every page of the site: [{ file, markdown }], file relative to the docs root. */
+function sitePages() {
+    return walk(ROOT, (name) => name.endsWith('.md')).map((abs) => ({
+        file: path.relative(ROOT, abs).split(path.sep).join('/'),
+        markdown: readFileSync(abs, 'utf8'),
+    }))
+}
+
+// Every article page (all but the home pages) is built, starts with the h1 of its source and has
+// enough text; it is in a sidebar unless its frontmatter says `sidebar: false`.
 function checkKeyPages() {
-    for (const { page, h1 } of [...KEY_PAGES, ...EN_KEY_PAGES]) {
+    const pages = sitePages()
+    for (const { page, h1 } of keyPagesOf(pages)) {
+        if (h1 === null) {
+            fail(page, 'no `# ` heading')
+            continue
+        }
         const article = articleOf(markdownToDist(page, BASE).html, page)
         if (article === null) continue
         const firstH1 = article.querySelector('h1')
@@ -285,6 +184,10 @@ function checkKeyPages() {
         const chars = textWithoutHeadings(article).length
         if (chars < MIN_ARTICLE_CHARS) {
             fail(page, `article has ${chars} chars without headings, need ≥ ${MIN_ARTICLE_CHARS}`)
+        }
+        const markdown = pages.find((p) => p.file === page)?.markdown ?? ''
+        if (!/^sidebar:/m.test(frontmatterText(markdown))) {
+            fail(page, 'no `sidebar` in the frontmatter (group and order, or `sidebar: false`)')
         }
     }
 }
@@ -309,24 +212,15 @@ function checkHomePage(HOME) {
     // Action hrefs are validated by checkUrls like every other link.
 }
 
-// i18n: every Ukrainian page has an English twin under en/ and vice versa, and each
-// English page is a key page with its own expected h1.
+// i18n: every page of the root locale has a twin under en/ and vice versa (TWINS above).
 function checkTranslations() {
-    const mdFiles = walk(ROOT, (name) => name.endsWith('.md')).map((abs) =>
-        path.relative(ROOT, abs).split(path.sep).join('/'),
-    )
-    const uk = new Set(mdFiles.filter((f) => !f.startsWith('en/')))
-    const en = new Set(mdFiles.filter((f) => f.startsWith('en/')).map((f) => f.slice(3)))
-    for (const f of uk) if (!en.has(f)) fail(f, 'no English translation at en/' + f)
-    for (const f of en) if (!uk.has(f)) fail('en/' + f, 'English page has no Ukrainian original')
-
-    const expected = new Set(KEY_PAGES.map((k) => k.page))
-    const covered = new Set(EN_KEY_PAGES.map((k) => k.page))
-    for (const page of expected) {
-        if (!covered.has('en/' + page)) fail('en/' + page, 'missing in EN_KEY_PAGES')
-    }
-    for (const page of covered) {
-        if (!expected.has(page.slice(3))) fail(page, 'EN_KEY_PAGES entry has no KEY_PAGES twin')
+    if (TWINS === 'off') return
+    for (const { page, message } of missingTwins(
+        sitePages().map((p) => p.file),
+        SECOND_LOCALE,
+    )) {
+        if (TWINS === 'error') fail(page, message)
+        else console.warn(`verify-dist: warning: ${page}: ${message}`)
     }
 }
 

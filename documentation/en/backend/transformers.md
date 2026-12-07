@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 90
+---
+
 # Transformers
 
 A transformer is a **pure serialization function**: it takes a row returned by a repository (with a `bigint` id, `Date` objects and internal fields) and turns it into a public DTO that is safe to send to the client as JSON.

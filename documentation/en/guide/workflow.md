@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: guide
+    order: 20
+---
+
 # Workflow
 
 This section describes how work by humans and agents is organized in the repository: how to pick a feature, where its state is stored, when it counts as complete and what to update in the documentation. The rules are taken from [`AGENTS.md`](https://github.com/Blazheiko/vibe-template/blob/main/AGENTS.md) and [`docs/agents/`](https://github.com/Blazheiko/vibe-template/tree/main/docs/agents).
@@ -98,7 +104,7 @@ The site in `documentation/` is published to GitHub Pages from `main` via [`.git
 
 - If public backend behaviour changes (a route, an environment variable, a middleware, a migration or the DB schema), the matching page in `documentation/backend/` is updated in the same PR. For example: [Routing](/en/backend/routing), [Configuration](/en/backend/configuration), [Database](/en/backend/database).
 - Pages are written from the code, with links to sources on GitHub. Things that are not implemented yet are marked with `::: warning Plan`. Use placeholders for secrets.
-- The site is bilingual: the Ukrainian page `documentation/<path>.md` and the English `documentation/en/<path>.md` change in one PR. A new page is added to the sidebars of both locales in [`documentation/.vitepress/config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/.vitepress/config.ts) and to `KEY_PAGES` and `EN_KEY_PAGES` in [`documentation/scripts/verify-dist.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify-dist.mjs).
+- The site is bilingual: the Ukrainian page `documentation/<path>.md` and the English `documentation/en/<path>.md` change in one PR. A new page is one file per locale: its frontmatter places it in the sidebar (`sidebar:` with `group`, `order` and an optional `label`, else the page's heading is used; the groups are in [`documentation/.vitepress/config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/.vitepress/config.ts), the builder in [`sidebar.ts`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/.vitepress/sidebar.ts)). [`docs:verify`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify-dist.mjs) checks every article without a list of pages: it is built, starts with the heading of its source, has enough text, has a `sidebar` entry (or `sidebar: false`) and a twin in the other locale. The twin rule is the `TWINS` setting: `error` in the template; an app can set `warn`, or `off` for a site in one language.
 - If a page uses `<!--@include-->`, the source path must be in `paths` in `docs.yml`.
 - Before merging, run `pnpm docs:build && pnpm docs:verify`.
 

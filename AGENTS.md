@@ -30,7 +30,7 @@ The root `Makefile` is the entry point (`make help`). Targets only delegate to p
 ## Documentation
 
 - A change to public backend behaviour (a route, an env variable, a middleware, a migration, the DB schema) updates its page in `documentation/backend/` in the same PR.
-- Bilingual site: Ukrainian `documentation/<path>.md`, English `documentation/en/<path>.md`, changed together; `en/` links carry `/en`. A new page goes into both sidebars in `documentation/.vitepress/config.ts` and into `KEY_PAGES` / `EN_KEY_PAGES` in `documentation/scripts/verify-dist.mjs`. An `<!--@include-->` source must be in the `paths` of `.github/workflows/docs.yml`.
+- Bilingual site: Ukrainian `documentation/<path>.md`, English `documentation/en/<path>.md`, changed together; `en/` links carry `/en`. A new page is one file per locale: its frontmatter `sidebar: { group, order, label? }` places it (groups in `documentation/.vitepress/config.ts`), and `docs:verify` checks every article's h1, text, sidebar entry and twin (`TWINS` in `documentation/scripts/verify-dist.mjs`: error here). An `<!--@include-->` source must be in the `paths` of `.github/workflows/docs.yml`.
 - Pages are written from the code with GitHub links; unimplemented things under `::: warning План`; placeholders for secrets.
 
 ## Skills and domain docs

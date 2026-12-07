@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 210
+---
+
 # WebSocket
 
 The backend keeps a single WebSocket endpoint `/<pathPrefix>/websocket` (by default `/api/websocket`) on the same uWebSockets.js server as HTTP. Through it, the client calls WS routes in a request-response style, and the server sends push events (`broadcast:*`). The general upgrade and message path is described on the [Request lifecycle](/en/backend/request-lifecycle) page, the token scheme in the [WebSocket authorization](/en/backend/auth#websocket-authorization) section, and the `defineWsRoute` syntax on the [Routing](/en/backend/routing) and [Middleware](/en/backend/middlewares) pages. This page collects everything specific to WS: the server structure, the protocol, push events, heartbeat, the client and the limits.

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: integrations
+    order: 10
+---
+
 # File storage (S3)
 
 The backend stores user files in S3-compatible storage (AWS S3, MinIO, DigitalOcean Spaces, etc.). All work with it goes through a single wrapper module over `@aws-sdk/client-s3`: [`s3.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/storage/s3.ts). Currently two features use the storage: user avatars and knowledge base (support) article screenshots.

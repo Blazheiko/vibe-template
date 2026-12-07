@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 100
+---
+
 # Валідація
 
 Вхідні дані (тіло HTTP-запиту, query, payload WS-повідомлення та сам конверт WS-повідомлення) перевіряються схемами ArkType (`@arktype/type`). Ядро сервера (`vendor/`) працює не з ArkType, а з нейтральним контрактом `Validator<T>`; конкретну бібліотеку підключає адаптер в `app/validate`. Загальний порядок обробки запиту описано в [Життєвому циклі запиту](/backend/request-lifecycle), поля маршруту — в [Маршрутизації та middleware](/backend/routing). Перевірку вихідних даних за `ResponseSchema` описано в [Перевірці відповідей](/backend/response-validation).

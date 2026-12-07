@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 40
+---
+
 # Глосарій
 
 Терміни, які трапляються в коді та в цій документації. Назви термінів залишено англійською, як у коді. Основу взято з [`docs/reference/template-glossary.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/reference/template-glossary.md); кожне визначення звірено з кодом і доповнено термінами з інших сторінок сайту.

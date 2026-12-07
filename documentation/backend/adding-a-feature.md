@@ -1,3 +1,13 @@
+---
+sidebar:
+    - group: first-day
+      order: 70
+      label: '7. Як додати фічу'
+    - group: tutorials
+      order: 10
+      label: '7. Як додати фічу'
+---
+
 # Як додати фічу в бекенд
 
 Цей туторіал крок за кроком додає новий ресурс **`notes`** (нотатки поточного користувача) з двома ендпоінтами, `GET /api/notes` і `POST /api/notes`, і проходить усі шари архітектури проєкту: shared-схеми → Drizzle-таблиця й міграція → repository → transformer → service → controller → контракт і реєстрація маршруту → unit-тест на Vitest.

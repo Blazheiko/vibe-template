@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: backend
+    order: 20
+    label: Огляд
+---
+
 # Огляд бекенду
 
 ::: tip Вперше тут?

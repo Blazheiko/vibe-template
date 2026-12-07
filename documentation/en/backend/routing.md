@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 120
+---
+
 # Routing
 
 Backend routes are described declaratively in two files: HTTP in [`src/app/routes/http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), WebSocket in [`src/app/routes/ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts). At startup the router ([`src/vendor/start/router.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts)) expands the groups, joins the prefixes and middleware lists, and registers the routes in uWebSockets.js. The general path of a request is described on the [Request lifecycle](/en/backend/request-lifecycle) page, and the chain of checks before the handler on the [Middleware](/en/backend/middlewares) page.

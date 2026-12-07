@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 40
+---
+
 # Glossary
 
 Terms that appear in the code and in this documentation. Term names are kept in English, as in the code. The basis is taken from [`docs/reference/template-glossary.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/reference/template-glossary.md); each definition was checked against the code and supplemented with terms from other pages of the site.

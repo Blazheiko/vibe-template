@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: integrations
+    order: 20
+---
+
 # Mail
 
 The backend sends emails over SMTP using [nodemailer](https://nodemailer.com/). The channel is disabled until the `SMTP_*` variables are set: the list and default values are described in [Configuration](/en/backend/configuration). Push notifications are described separately: [Web Push notifications](/en/backend/web-push-notification).

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: guide
+    order: 40
+---
+
 # Деплой на Hetzner через Dokploy
 
 Ця сторінка покроково описує, як розгорнути застосунок (бекенд із SPA) і лендінг на сервері Hetzner Cloud за допомогою [Dokploy](https://docs.dokploy.com/). Застосунок описано файлом [`docker-compose-prod.yml`](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose-prod.yml) у корені репозиторію, а зразок змінних — файлом [`.env.prod.example`](https://github.com/Blazheiko/vibe-template/blob/main/.env.prod.example).

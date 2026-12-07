@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: backend
+    order: 30
+    label: Architecture
+---
+
 # Backend architecture
 
 The backend (`packages/backend`) is a TypeScript server on uWebSockets.js with no third-party web framework. The code is split into two parts: `src/vendor/` is the actual "framework core" (HTTP/WS server, router, request body reading, rate limit, sessions, logger), and `src/app/` is the application code (routes, controllers, services, repositories, transformers, middleware). The contracts between the backend and the frontend (validation schemas, response types, enums) live in the `shared` workspace package.

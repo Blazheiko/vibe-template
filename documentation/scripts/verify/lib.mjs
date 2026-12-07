@@ -137,3 +137,45 @@ export function workflowPaths(workflow) {
     const push = on.push?.paths ?? []
     return { pr, push }
 }
+
+/** The frontmatter block of a page as text, or '' (no YAML parsing here). */
+export function frontmatterText(markdown) {
+    return /^---\n([\s\S]*?)\n---\n/.exec(markdown)?.[1] ?? ''
+}
+
+/**
+ * The article pages and their expected h1, from the pages themselves: every page but a home
+ * page (`layout: home`), with the text of its first `# ` heading.
+ * `pages`: [{ file, markdown }]
+ */
+export function keyPagesOf(pages) {
+    return pages
+        .filter(({ markdown }) => !/^layout:\s*home\s*$/m.test(frontmatterText(markdown)))
+        .map(({ file, markdown }) => {
+            const body = markdown.slice(
+                frontmatterText(markdown) === '' ? 0 : markdown.indexOf('\n---\n', 3) + 5,
+            )
+            const heading = /^# (.+)$/m.exec(body)?.[1]
+            return { page: file, h1: heading === undefined ? null : stripInlineMarkdown(heading) }
+        })
+}
+
+/**
+ * Pages of one locale with no twin in the other (`en/<path>.md` ↔ `<path>.md`).
+ * Returns [{ page, message }].
+ */
+export function missingTwins(files, secondLocale = 'en') {
+    const prefix = `${secondLocale}/`
+    const root = new Set(files.filter((f) => !f.startsWith(prefix)))
+    const second = new Set(
+        files.filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length)),
+    )
+    return [
+        ...[...root]
+            .filter((f) => !second.has(f))
+            .map((f) => ({ page: f, message: `no ${secondLocale} twin at ${prefix}${f}` })),
+        ...[...second]
+            .filter((f) => !root.has(f))
+            .map((f) => ({ page: prefix + f, message: 'no twin in the root locale' })),
+    ]
+}

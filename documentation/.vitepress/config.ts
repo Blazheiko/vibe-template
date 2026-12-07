@@ -1,68 +1,23 @@
 import { defineConfig, type DefaultTheme } from 'vitepress'
+import { fileURLToPath } from 'node:url'
 import { withMermaid } from 'vitepress-plugin-mermaid'
+
+import { buildSidebar, sidebarPages, type SidebarGroup } from './sidebar'
 
 const repoUrl = 'https://github.com/Blazheiko/vibe-template'
 const author = 'Олександр Блажейко'
 const authorEmail = 'blazheiko@gmail.com'
 
 const ukSide = {
-    shared: 'Пакет shared',
     frontend: 'Фронтенд',
     playground: 'API Playground',
     landing: 'Лендінг',
     packages: 'Пакети',
     firstDay: 'Перший день',
-    g1: '1. Вступ',
-    g2: '2. Швидкий старт',
-    g3: '3. Як влаштований бекенд',
-    g4: '4. Від запиту до контролера',
-    g5: '5. Від контролера до відповіді',
-    g6: '6. Перший маршрут',
-    g7: '7. Як додати фічу',
-    g8: '8. Свій проєкт на шаблоні',
     guide: 'Гайд',
-    projectStructure: 'Структура проєкту',
-    workflow: 'Процес роботи',
-    csrf: 'CSRF простими словами',
-    deployDokploy: 'Деплой на Hetzner через Dokploy',
     backend: 'Бекенд',
-    howItWorks: 'Як влаштований (для новачків)',
-    overview: 'Огляд',
-    architecture: 'Архітектура',
-    lifecycle: 'Життєвий цикл запиту',
-    configuration: 'Конфігурація',
-    controllers: 'Контролери',
-    services: 'Сервіси',
-    repositories: 'Репозиторії',
-    transformers: 'Трансформери',
-    validation: 'Валідація',
-    responseValidation: 'Перевірка відповідей',
-    routing: 'Маршрутизація',
-    webRoutes: 'Веб-маршрути і публічний API',
-    database: 'База даних',
-    auth: 'Автентифікація',
-    account: 'Акаунт, профіль і сесії',
-    mfa: 'Двоетапний вхід (MFA)',
-    oauth: 'Вхід через соцмережі',
-    security: 'Безпека',
-    testing: 'Тестування',
-    caching: 'Кешування та ETag',
-    deployment: 'Деплой',
-    scheduler: 'Фонові задачі',
-    auditLog: 'Журнал дій',
-    notifications: 'Центр сповіщень',
     integrations: 'Інтеграції',
-    storage: 'Сховище файлів (S3)',
-    mail: 'Пошта',
-    webPush: 'Web Push сповіщення',
-    ai: 'AI-інтеграції',
     tutorials: 'Туторіали',
-    make: 'Команди make',
-    scripts: 'Скрипти',
-    glossary: 'Глосарій',
-    roles: 'Ролі та можливості',
-    implemented: 'Що вже реалізовано',
-    author: 'Про автора',
 }
 
 type Side = typeof ukSide
@@ -75,18 +30,29 @@ const ukNav = {
 }
 type Nav = typeof ukNav
 
+/** Sidebar groups of one locale, in display order; pages join them through their frontmatter. */
+const sidebarGroups = (side: Side, nav: Nav): SidebarGroup[] => [
+    { id: 'first-day', title: side.firstDay, roots: ['/guide/'] },
+    { id: 'guide', title: side.guide, roots: ['/guide/'] },
+    { id: 'backend', title: side.backend, roots: ['/backend/'] },
+    { id: 'integrations', title: side.integrations, roots: ['/backend/'] },
+    { id: 'tutorials', title: side.tutorials, roots: ['/backend/'] },
+    {
+        id: 'packages',
+        title: side.packages,
+        roots: ['/shared/', '/frontend/', '/playground/', '/landing/'],
+    },
+    { id: 'reference', title: nav.reference, roots: ['/reference/'] },
+]
+
+const DOCS_ROOT = fileURLToPath(new URL('..', import.meta.url))
+
 /** Nav + sidebar for one locale. `p` is the URL prefix ('' for uk, '/en' for en). */
 function localeTheme(t: { p: string; nav: Nav; side: Side }): {
     nav: DefaultTheme.NavItem[]
     sidebar: DefaultTheme.Sidebar
 } {
     const { p, nav, side } = t
-    const packagesItems = [
-        { text: side.shared, link: `${p}/shared/` },
-        { text: side.frontend, link: `${p}/frontend/` },
-        { text: side.playground, link: `${p}/playground/` },
-        { text: side.landing, link: `${p}/landing/` },
-    ]
     return {
         nav: [
             { text: nav.start, link: `${p}/guide/introduction` },
@@ -102,159 +68,24 @@ function localeTheme(t: { p: string; nav: Nav; side: Side }): {
             },
             { text: nav.reference, link: `${p}/reference/scripts` },
         ],
-        sidebar: {
-            [`${p}/guide/`]: [
-                {
-                    text: side.firstDay,
-                    items: [
-                        { text: side.g1, link: `${p}/guide/introduction` },
-                        { text: side.g2, link: `${p}/guide/getting-started` },
-                        { text: side.g3, link: `${p}/guide/how-backend-works` },
-                        { text: side.g4, link: `${p}/guide/http-request` },
-                        { text: side.g5, link: `${p}/guide/http-response` },
-                        { text: side.g6, link: `${p}/guide/first-endpoint` },
-                        { text: side.g7, link: `${p}/backend/adding-a-feature` },
-                        { text: side.g8, link: `${p}/guide/your-project` },
-                    ],
-                },
-                {
-                    text: side.guide,
-                    items: [
-                        { text: side.projectStructure, link: `${p}/guide/project-structure` },
-                        { text: side.workflow, link: `${p}/guide/workflow` },
-                        { text: side.csrf, link: `${p}/guide/csrf` },
-                        { text: side.deployDokploy, link: `${p}/guide/deployment-dokploy` },
-                    ],
-                },
-            ],
-            [`${p}/backend/`]: [
-                {
-                    text: side.backend,
-                    items: [
-                        { text: side.howItWorks, link: `${p}/guide/how-backend-works` },
-                        { text: side.overview, link: `${p}/backend/` },
-                        { text: side.architecture, link: `${p}/backend/architecture` },
-                        { text: side.lifecycle, link: `${p}/backend/request-lifecycle` },
-                        { text: side.configuration, link: `${p}/backend/configuration` },
-                        { text: side.controllers, link: `${p}/backend/controllers` },
-                        { text: side.services, link: `${p}/backend/services` },
-                        { text: side.repositories, link: `${p}/backend/repositories` },
-                        { text: side.transformers, link: `${p}/backend/transformers` },
-                        { text: side.validation, link: `${p}/backend/validation` },
-                        { text: side.responseValidation, link: `${p}/backend/response-validation` },
-                        { text: side.routing, link: `${p}/backend/routing` },
-                        { text: 'Middleware', link: `${p}/backend/middlewares` },
-                        { text: side.webRoutes, link: `${p}/backend/web-and-api-routes` },
-                        { text: side.database, link: `${p}/backend/database` },
-                        { text: side.auth, link: `${p}/backend/auth` },
-                        { text: side.account, link: `${p}/backend/account` },
-                        { text: side.mfa, link: `${p}/backend/mfa` },
-                        { text: side.oauth, link: `${p}/backend/oauth` },
-                        { text: side.security, link: `${p}/backend/security` },
-                        { text: 'WebSocket', link: `${p}/backend/websocket` },
-                        { text: side.testing, link: `${p}/backend/testing` },
-                        { text: side.caching, link: `${p}/backend/caching-etag` },
-                        { text: 'Observability', link: `${p}/backend/observability` },
-                        { text: side.scheduler, link: `${p}/backend/scheduler` },
-                        { text: side.auditLog, link: `${p}/backend/audit-log` },
-                        { text: side.notifications, link: `${p}/backend/notifications` },
-                        { text: side.deployment, link: `${p}/backend/deployment` },
-                    ],
-                },
-                {
-                    text: side.integrations,
-                    items: [
-                        { text: side.storage, link: `${p}/backend/storage` },
-                        { text: side.mail, link: `${p}/backend/mail` },
-                        { text: side.webPush, link: `${p}/backend/web-push-notification` },
-                        { text: side.ai, link: `${p}/backend/ai` },
-                    ],
-                },
-                {
-                    text: side.tutorials,
-                    items: [{ text: side.g7, link: `${p}/backend/adding-a-feature` }],
-                },
-            ],
-            [`${p}/shared/`]: [{ text: side.packages, items: packagesItems }],
-            [`${p}/frontend/`]: [{ text: side.packages, items: packagesItems }],
-            [`${p}/playground/`]: [{ text: side.packages, items: packagesItems }],
-            [`${p}/landing/`]: [{ text: side.packages, items: packagesItems }],
-            [`${p}/reference/`]: [
-                {
-                    text: nav.reference,
-                    items: [
-                        { text: side.make, link: `${p}/reference/make` },
-                        { text: side.scripts, link: `${p}/reference/scripts` },
-                        { text: 'Toolchain', link: `${p}/reference/toolchain` },
-                        { text: side.glossary, link: `${p}/reference/glossary` },
-                        { text: side.roles, link: `${p}/reference/roles-capabilities` },
-                        { text: side.implemented, link: `${p}/reference/implemented-features` },
-                        { text: side.author, link: `${p}/reference/author` },
-                    ],
-                },
-            ],
-        },
+        sidebar: buildSidebar(
+            sidebarPages(DOCS_ROOT, p.replace(/^\//, '')),
+            sidebarGroups(side, nav),
+            p,
+        ),
     }
 }
 
 const enSide: Side = {
-    shared: 'The shared package',
     frontend: 'Frontend',
     playground: 'API Playground',
     landing: 'Landing page',
     packages: 'Packages',
     firstDay: 'Day one',
-    g1: '1. Introduction',
-    g2: '2. Quick start',
-    g3: '3. How the backend works',
-    g4: '4. From request to controller',
-    g5: '5. From controller to response',
-    g6: '6. Your first route',
-    g7: '7. How to add a feature',
-    g8: '8. Your project on the template',
     guide: 'Guide',
-    projectStructure: 'Project structure',
-    workflow: 'Workflow',
-    csrf: 'CSRF in plain words',
-    deployDokploy: 'Deploying to Hetzner with Dokploy',
     backend: 'Backend',
-    howItWorks: 'How it works (for beginners)',
-    overview: 'Overview',
-    architecture: 'Architecture',
-    lifecycle: 'Request lifecycle',
-    configuration: 'Configuration',
-    controllers: 'Controllers',
-    services: 'Services',
-    repositories: 'Repositories',
-    transformers: 'Transformers',
-    validation: 'Validation',
-    responseValidation: 'Response validation',
-    routing: 'Routing',
-    webRoutes: 'Web routes and public API',
-    database: 'Database',
-    auth: 'Authentication',
-    account: 'Account, profile and sessions',
-    mfa: 'Two-step sign-in (MFA)',
-    oauth: 'Social login',
-    security: 'Security',
-    testing: 'Testing',
-    caching: 'Caching and ETag',
-    deployment: 'Deployment',
-    scheduler: 'Background jobs',
-    auditLog: 'Audit log',
-    notifications: 'Notification center',
     integrations: 'Integrations',
-    storage: 'File storage (S3)',
-    mail: 'Mail',
-    webPush: 'Web Push notifications',
-    ai: 'AI integrations',
     tutorials: 'Tutorials',
-    make: 'make commands',
-    scripts: 'Scripts',
-    glossary: 'Glossary',
-    roles: 'Roles and capabilities',
-    implemented: 'What is implemented',
-    author: 'About the author',
 }
 
 const enNav: Nav = {
