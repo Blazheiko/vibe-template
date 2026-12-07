@@ -2,8 +2,8 @@
 
 - **Статус:** прийнято 2026-11-25; реалізація — feat-262 (спільний валідатор id і `shared/brand`), feat-263 і далі.
 - **Дата запису:** 2026-11-25.
-- **Джерело:** план [`docs/plan/branded-types-plan.md`](../plan/branded-types-plan.md) (редакція 5, рішення Р1–Р13), task
-  list [`docs/plan/branded-types-tasks.md`](../plan/branded-types-tasks.md).
+- **Джерело:** план [`docs/plan/branded-types-plan.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/branded-types-plan.md) (редакція 5, рішення Р1–Р13), task
+  list [`docs/plan/branded-types-tasks.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/branded-types-tasks.md).
 
 ## Контекст
 

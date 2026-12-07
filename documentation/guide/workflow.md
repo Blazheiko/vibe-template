@@ -26,18 +26,20 @@
 
 Файл канонічний на `dev` і є єдиним джерелом правди про те, хто над чим працює. Його блок `schema` задає поля і допустимі статуси:
 
-| Поле           | Зміст                                                      |
-| -------------- | ---------------------------------------------------------- |
-| `id`           | Ідентифікатор виду `feat-XXX`                              |
-| `name`         | Назва фічі                                                 |
-| `description`  | Опис, часто з посиланням на план у `docs/plan/`            |
-| `owner`        | Людина або агент, відповідальні за фічу (рівно один)       |
-| `branch`       | Гілка, де живе `feature-state/<feat-id>/`                  |
-| `dependencies` | Список `id`, які мають бути `done` перед стартом           |
-| `status`       | `not-started`, `in_progress`, `blocked`, `review`, `done`  |
-| `evidence`     | Посилання на PR/коміт або вивід, що підтверджує завершення |
+| Поле           | Зміст                                                                  |
+| -------------- | ---------------------------------------------------------------------- |
+| `id`           | Ідентифікатор виду `feat-XXX`                                          |
+| `name`         | Назва фічі                                                             |
+| `description`  | Опис, часто з посиланням на план у `docs/plan/`                        |
+| `owner`        | Людина або агент, відповідальні за фічу (рівно один)                   |
+| `branch`       | Гілка, де живе `feature-state/<feat-id>/`                              |
+| `dependencies` | Список `id`, які мають бути `done` перед стартом                       |
+| `status`       | `not-started`, `in_progress`, `blocked`, `review`, `done`, `cancelled` |
+| `evidence`     | Посилання на PR/коміт або вивід, що підтверджує завершення             |
 
 Рядок фічі редагує тільки її owner. Усі інші пропонують зміни через PR. Двоє людей не можуть ділити один рядок `in_progress`. Допомога з чужою фічею означає PR у її гілку, а не правки в її `feature-state/<feat-id>/progress.md`.
+
+Фічі, завершені до 2026-12-07, у живому реєстрі не лежать: їх перелічує [`docs/history/features-archive.json`](https://github.com/Blazheiko/vibe-template/blob/main/docs/history/features-archive.json) (id, назва, статус, PR), а повні рядки — у [`feature_list.json` на тезі `history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json). Для `dependencies` вони вважаються `done`, а їхні id зарезервовані: новий id — наступний після найбільшого в обох файлах.
 
 ## Статуси
 
@@ -68,7 +70,7 @@ stateDiagram-v2
 - для PG і Redis: локальний вивід тестів із кількістю виконаних і пропущених перевірок (CI на PR у `dev` не запускається, тож посилання на CI job у фічі немає): набори пропускаються без `PG_TEST_URL` / `REDIS_TEST_URL`, тож запущені сервіси чи зелений `pnpm test` нічого не доводять;
 - описано ручну перевірку golden path.
 
-**Закриття фічі.** Після рев'ю та merge реалізаційного PR окремий PR «Mark feat-XXX done» переводить рядок у `feature_list.json` у `done`, записує постійні докази (merge-коміт у `dev` і локальний вивід тестів) у `evidence` і видаляє `feature-state/<feat-id>/`.
+**Закриття фічі.** Після рев'ю та merge реалізаційного PR окремий PR «Mark feat-XXX done» переводить рядок у `feature_list.json` у `done`, записує стислі постійні докази (PR, merge-коміт у `dev`, один рядок результатів перевірок) у `evidence` і видаляє `feature-state/<feat-id>/`.
 
 Рев'юер перевіряє блок evidence у `progress.md` гілки перед тим, як схвалити merge. Команди описано в розділі [Скрипти](/reference/scripts), тести в розділі [Тестування](/backend/testing).
 
@@ -98,4 +100,4 @@ stateDiagram-v2
 
 ## Беклог наступних фіч
 
-Проблеми в коді, знайдені під час написання документації, зібрано в [`docs/plan/archive/code-issues-found-during-docs.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/archive/code-issues-found-during-docs.md). Це джерело для майбутніх записів `feat-XXX`: кожен пункт, який вирішили виправляти, оформлюють новим рядком у `feature_list.json` через PR у `dev`.
+Проблеми в коді, знайдені під час написання документації, зібрано в [`docs/plan/archive/code-issues-found-during-docs.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/code-issues-found-during-docs.md). Це джерело для майбутніх записів `feat-XXX`: кожен пункт, який вирішили виправляти, оформлюють новим рядком у `feature_list.json` через PR у `dev`.

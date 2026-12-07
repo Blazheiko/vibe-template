@@ -1,8 +1,8 @@
 # Що вже реалізовано: акаунт і адмінка
 
-Одна сторінка про те, які сценарії керування акаунтом і адмін-панель шаблон уже має, а які ще ні. Вона зведена з реєстру фіч (`feature_list.json` у `main`) і коду; кожен рядок веде на сторінку, де це описано докладно. Загальний огляд усіх можливостей шаблону — на [головній](/#що-вже-реалізовано).
+Одна сторінка про те, які сценарії керування акаунтом і адмін-панель шаблон уже має, а які ще ні. Вона зведена з реєстру фіч (`feature_list.json` на тезі [`history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json)) і коду; кожен рядок веде на сторінку, де це описано докладно. Загальний огляд усіх можливостей шаблону — на [головній](/#що-вже-реалізовано).
 
-Список сценаріїв походить із внутрішнього аналізу [`template-functionality-recommendations.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/future/template-functionality-recommendations.md). Він містить пропозиції, а не погоджений план: те, чого тут немає, не обіцяне.
+Список сценаріїв походить із внутрішнього аналізу [`template-functionality-recommendations.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/future/template-functionality-recommendations.md). Він містить пропозиції, а не погоджений план: те, чого тут немає, не обіцяне.
 
 ## Сценарії акаунта
 

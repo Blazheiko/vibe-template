@@ -8,12 +8,10 @@
 # docs/ is internal; only the support knowledge base is copied into the image (Dockerfile).
 # documentation/ stays: it is a pnpm workspace member, and --frozen-lockfile needs its package.json.
 docs/adr
+docs/history
 docs/plan
-docs/presentations
 docs/reference
 docs/requirements
-docs/screenshots
-docs/security
 **/node_modules
 **/dist
 **/coverage

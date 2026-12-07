@@ -9,7 +9,7 @@ import { useUserStore, waitForApp } from '@/stores/user'
 
 // feat-278: every page except Login is a lazy chunk, so a cold /login loads only the sign-in
 // page. A chunk that fails to load is recovered by utils/preload-recovery.ts.
-// Не вызывайте store вне функции навигационной защиты
+// Do not call a store outside a navigation guard
 // const userStore = useUserStore()
 const routes: RouteRecordRaw[] = [
     {
@@ -214,8 +214,8 @@ router.beforeEach(() => {
 // navigation that carries one inside the application. The page reads it with readUrlToken.
 router.beforeEach((to) => redirectWithoutUrlToken(to))
 
-// Ждём initializeApp только для защищённых маршрутов, чтобы публичные token-flow
-// страницы не зависали до инициализации auth.
+// Wait for initializeApp only on protected routes, so public token-flow pages do not
+// hang until auth is initialized.
 router.beforeEach(async (to) => {
     const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
     const requiresStaff = to.matched.some((record) => record.meta.requiresStaff)

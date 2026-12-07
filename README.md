@@ -461,8 +461,8 @@ Before deploying, make sure you have:
 ## Workflow & conventions
 
 This template is set up for coordinated multi-developer (and AI agent) work.
-`feature_list.json` on `main` is the single source of truth for who owns which
-feature; per-feature state (`feature-state/<feat-id>/progress.md` and
+`feature_list.json` on `dev` is the single source of truth for who owns which
+feature (finished features are indexed in `docs/history/features-archive.json`); per-feature state (`feature-state/<feat-id>/progress.md` and
 `session-handoff.md`) lives on feature branches. Read **`AGENTS.md`** for the full startup workflow, Definition of
 Done, coding style, and testing guidelines before contributing.
 

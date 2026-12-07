@@ -12,6 +12,7 @@ The workflow below applies to **implementation** sessions. Analysis, code review
     - `cancelled`: decided not to build; the reason is in `evidence`. Do not start it; the id stays reserved because docs reference it.
     - `not-started`: start it only when the request asks for it and its `dependencies` are `done`; flip it to `in_progress` through a PR to `dev`, then create its branch from `origin/dev` and `progress.md`.
     - no matching feature: do not expand scope; propose a new `feat-XXX` entry via PR to `dev` and wait for it.
+    - Features finished before 2026-12-07 are not in the live registry: `docs/history/features-archive.json` indexes them (full rows at the git tag `history-2026-12`). They count as `done` for `dependencies`, and their ids stay reserved: a new id is the next after the highest in both files.
 3. Switch to the feature's `branch` (see step 1). The feature's state files live **on that branch** under `feature-state/<feat-id>/` (`progress.md`, `session-handoff.md`).
 4. Read `progress.md` for last session's state, blockers, and "Notes for Next Session". If resuming, also read `session-handoff.md`.
 5. Run `./init.sh` (install, `make check`, build) before making changes. If it fails, record the failure (command and output) in `progress.md`. Then either fix it, when fixing the baseline is the request, or stop and report; do not build features on a red baseline. Reading and review sessions skip `init.sh`.
@@ -46,7 +47,7 @@ Lifecycle: local checks and evidence → set `review` → review → merge the i
 - The PG and Redis suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`, so a running service or a green `pnpm test` proves nothing. Evidence must be the local test output with the executed and skipped counts: CI does not run on PRs to `dev`, so a feature has no CI job to link
 - Manual verification of the golden path documented
 
-**Closing the feature.** After review and the merge of the implementation PR, a separate "Mark feat-XXX done" PR flips the entry in `feature_list.json` to `done`, puts the permanent evidence (the merge commit on `dev` and the local test output) in `evidence`, and deletes `feature-state/<feat-id>/`.
+**Closing the feature.** After review and the merge of the implementation PR, a separate "Mark feat-XXX done" PR flips the entry in `feature_list.json` to `done`, puts the permanent evidence in `evidence`, and deletes `feature-state/<feat-id>/`. Keep `evidence` short: the PRs, the merge commit on `dev` and one line of check results (counts); the full output stays in `progress.md` in the history of the merge commit.
 
 ## Documentation
 

@@ -40,14 +40,14 @@ const eventBus = useEventBus()
 
 const getApiSettings = () => useApiSettingsStore().settings
 
-// Функция для проверки доступности сервера
+// Whether the server is reachable
 const checkServerHealth = async (baseUrl: string): Promise<boolean> => {
     try {
         // The backend liveness route; there is no /health (feat-009 follow-up).
         const response = await fetch(apiUrl(baseUrl, 'ping'), {
             method: 'GET',
             headers: { 'Content-Type': 'application/json' },
-            signal: AbortSignal.timeout(5000), // 5 секунд таймаут
+            signal: AbortSignal.timeout(5000),
         })
         return response.ok
     } catch {

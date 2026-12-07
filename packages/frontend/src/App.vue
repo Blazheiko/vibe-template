@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// Главный компонент приложения
 import { onMounted, ref, computed, onBeforeUnmount, watch, defineAsyncComponent } from 'vue'
 import { takePostSignInTarget } from '@/utils/post-sign-in-target'
 import { isPublicAddress, normalizeRoutePath } from '@/utils/route-path'
@@ -73,7 +72,6 @@ const onSignInAgain = (returnTo: string): void => {
     void redirectToLogin(returnTo)
 }
 
-// Объявляем функции заранее
 const onReauthorize = async () => {
     console.error('onReauthorize')
     await redirectToLogin()
@@ -112,7 +110,6 @@ const onUnauthorizedEvent = () => {
     void onReauthorize()
 }
 
-// Определяем тему при загрузке приложения
 onMounted(async () => {
     // Р13 (feat-232): the store follows the system theme only while no theme is chosen.
     // feat-291: a named listener, given back on unmount.
@@ -129,7 +126,6 @@ onMounted(async () => {
     eventBus.on('update_available', handleUpdateAvailable)
 })
 
-// Удаляем слушатель при размонтировании компонента
 onBeforeUnmount(() => {
     systemDark?.removeEventListener('change', onSystemDarkChange)
     eventBus.off('init_app', onInitAppEvent)
@@ -138,7 +134,7 @@ onBeforeUnmount(() => {
     eventBus.off('update_available', handleUpdateAvailable)
 })
 
-// Обработка broadcast событий теперь происходит в useBroadcastHandler composable
+// Broadcast events are handled by the useBroadcastHandler composable
 
 const initializeApp = async () => {
     try {

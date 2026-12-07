@@ -193,7 +193,7 @@
    Color Themes — Light
    ═══════════════════════════════════════ */
 
-/* Ocean Breeze — глубокий стальной синий (DEFAULT_COLOR_THEME, feat-294) */
+/* Ocean Breeze — deep steel blue (DEFAULT_COLOR_THEME, feat-294) */
 [data-theme='ocean'] {
     --accent-color: #4a79a0;
     --accent-hover: #3d6e97;
@@ -205,7 +205,7 @@
     --accent-text: #39678e;
 }
 
-/* Mint Tea — тёмно-зелёный шалфей */
+/* Mint Tea — dark sage green */
 [data-theme='mint'] {
     --accent-color: #3a825c;
     --accent-hover: #2e7452;
@@ -214,7 +214,7 @@
     --surface-0: #eef6f2;
 }
 
-/* Lavender Dream — тёмная лаванда / сливовый */
+/* Lavender Dream — dark lavender / plum */
 [data-theme='lavender'] {
     --accent-color: #7059a6;
     --accent-hover: #5e4a92;
@@ -223,7 +223,7 @@
     --surface-0: #f0edf8;
 }
 
-/* Rose Petal — пыльная роза / мэйв */
+/* Rose Petal — dusty rose / mauve */
 [data-theme='rose'] {
     --accent-color: #a75f78;
     --accent-hover: #96516a;
@@ -232,7 +232,7 @@
     --surface-0: #faf0f3;
 }
 
-/* Sunset Glow — терракота / жжёная умбра */
+/* Sunset Glow — terracotta / burnt umber */
 [data-theme='sunset'] {
     --accent-color: #ac6238;
     /* feat-306: darker, so it reaches 4.5:1 as --accent-text on the --accent-light hover. */
@@ -242,7 +242,7 @@
     --surface-0: #faf1eb;
 }
 
-/* Soft Monochrome — глубокий сланцево-серый */
+/* Soft Monochrome — deep slate grey */
 [data-theme='monochrome'] {
     --accent-color: #5e6b78;
     --accent-hover: #4e5a66;
@@ -279,7 +279,7 @@
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
-/* Dark тема — более светлые/яркие акценты для читаемости на тёмном фоне.
+/* Dark theme: lighter, brighter accents for legibility on a dark background.
    feat-294: the descendant selector lets a swatch (data-theme on a span) show the dark accent. */
 .dark-theme[data-theme='ocean'],
 .dark-theme [data-theme='ocean'] {
