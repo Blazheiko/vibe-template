@@ -14,5 +14,16 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": []
+    "features": [
+        {
+            "id": "feat-369",
+            "name": "Ф3: avatar moved to app/features/ in the new route syntax",
+            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (with Ф2 step 3): the avatar routes, controller, service and tests move to app/features/avatar/; the routes take defineAuthenticatedRoute with their schemas next to them (multipart upload, status ok answers without fromResult), the registry entry contract-schemas/avatar.ts goes.",
+            "owner": "Blazheiko",
+            "branch": "refactor/feat-369-features-avatar",
+            "dependencies": ["feat-368"],
+            "status": "in_progress",
+            "evidence": ""
+        }
+    ]
 }
