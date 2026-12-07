@@ -32,8 +32,8 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-358-comment-markers",
             "dependencies": ["feat-357"],
-            "status": "review",
-            "evidence": ""
+            "status": "done",
+            "evidence": "PR #1155 (merge 91a693c9 into dev), registry #1154, #1156. Non-test source: 5 feat-NNN left (2 applied migrations, 2 strings used by e2e/benchmark, 1 lint message), from ~1700; 732 left in tests/e2e/configs, from 3491. Guard (comments stripped vs HEAD): only route descriptions, 3 lint messages and 4 READMEs changed outside comments. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); docs:build && docs:verify passed."
         }
     ]
 }
