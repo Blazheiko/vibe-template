@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-364",
-            "name": "Second review fixes of Ф1",
-            "description": "Second review of feat-363 (dev @ 2c5fc1d7): (1) check-fast missed a change staged and then undone in the working tree: changed paths are the union of base→HEAD, the index and the working tree; (2) the dependency rule was ambiguous for archived cancelled entries: only status done satisfies a dependency.",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-364-review-2-fixes",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
-        }
-    ]
+    "features": []
 }
