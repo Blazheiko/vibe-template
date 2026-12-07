@@ -60,7 +60,7 @@ const closeAuthModals = () => {
     }
 }
 
-// Автоматический показ модального окна в PWA режиме или по маршруту
+// Show the sign-in modal in PWA mode or when the route asks for one
 const checkAndShowModal = () => {
     const authModal = route.meta.authModal as string | undefined
     if (authModal === 'login') {
@@ -74,7 +74,6 @@ const checkAndShowModal = () => {
     }
 }
 
-// Отслеживаем изменения PWA режима
 watch(
     () => stateStore.isPWAMode,
     () => {
@@ -83,7 +82,6 @@ watch(
     { immediate: true },
 )
 
-// Отслеживаем изменения маршрута
 watch(
     () => route.meta.authModal,
     () => {
@@ -91,7 +89,6 @@ watch(
     },
 )
 
-// Эффект печатающего текста для лого
 onMounted(() => {
     // Handle OAuth success redirect
     const queryOauth = route.query.oauth
@@ -126,7 +123,7 @@ onMounted(() => {
         void router.replace({ query: {} })
     }
 
-    // Проверяем PWA и маршрут сразу
+    // Check the PWA mode and the route right away
     checkAndShowModal()
 })
 </script>

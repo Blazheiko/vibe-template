@@ -26,18 +26,20 @@ This applies to **implementation** sessions. Analysis, code review and questions
 
 The file is canonical on `dev` and is the single source of truth about who is working on what. Its `schema` block defines the fields and allowed statuses:
 
-| Field          | Meaning                                                      |
-| -------------- | ------------------------------------------------------------ |
-| `id`           | Identifier of the form `feat-XXX`                            |
-| `name`         | Feature name                                                 |
-| `description`  | Description, often with a link to the plan in `docs/plan/`   |
-| `owner`        | The human or agent responsible for the feature (exactly one) |
-| `branch`       | The branch where `feature-state/<feat-id>/` lives            |
-| `dependencies` | List of `id`s that must be `done` before starting            |
-| `status`       | `not-started`, `in_progress`, `blocked`, `review`, `done`    |
-| `evidence`     | Link to a PR/commit or output that confirms completion       |
+| Field          | Meaning                                                                |
+| -------------- | ---------------------------------------------------------------------- |
+| `id`           | Identifier of the form `feat-XXX`                                      |
+| `name`         | Feature name                                                           |
+| `description`  | Description, often with a link to the plan in `docs/plan/`             |
+| `owner`        | The human or agent responsible for the feature (exactly one)           |
+| `branch`       | The branch where `feature-state/<feat-id>/` lives                      |
+| `dependencies` | List of `id`s that must be `done` before starting                      |
+| `status`       | `not-started`, `in_progress`, `blocked`, `review`, `done`, `cancelled` |
+| `evidence`     | Link to a PR/commit or output that confirms completion                 |
 
 A feature's row is edited only by its owner. Everyone else proposes changes via a PR. Two people cannot share one `in_progress` row. Helping with someone else's feature means a PR to its branch, not edits to its `feature-state/<feat-id>/progress.md`.
+
+Features finished before 2026-12-07 are not in the live registry: [`docs/history/features-archive.json`](https://github.com/Blazheiko/vibe-template/blob/main/docs/history/features-archive.json) indexes them (id, name, status, PRs), and their full rows are in [`feature_list.json` at the tag `history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json). They count as `done` for `dependencies`, and their ids stay reserved: a new id is the next after the highest in both files.
 
 ## Statuses
 
@@ -68,7 +70,7 @@ Lifecycle: local checks and evidence → status `review` → review → merge of
 - for PG and Redis, the local test output with the executed and skipped counts (CI does not run on PRs to `dev`, so a feature has no CI job to link): the suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`, so a running service or a green `pnpm test` proves nothing;
 - the manual verification of the golden path is described.
 
-**Closing the feature.** After review and the merge of the implementation PR, a separate "Mark feat-XXX done" PR flips the row in `feature_list.json` to `done`, puts the permanent evidence (the merge commit on `dev` and the local test output) in `evidence` and deletes `feature-state/<feat-id>/`.
+**Closing the feature.** After review and the merge of the implementation PR, a separate "Mark feat-XXX done" PR flips the row in `feature_list.json` to `done`, puts short permanent evidence (the PRs, the merge commit on `dev`, one line of check results) in `evidence` and deletes `feature-state/<feat-id>/`.
 
 The reviewer checks the evidence block in the branch's `progress.md` before approving the merge. Commands are described in the [Scripts](/en/reference/scripts) section, tests in the [Testing](/en/backend/testing) section.
 
@@ -98,4 +100,4 @@ The site in `documentation/` is published to GitHub Pages from `main` via [`.git
 
 ## Backlog of upcoming features
 
-Code issues found while writing the documentation are collected in [`docs/plan/archive/code-issues-found-during-docs.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/archive/code-issues-found-during-docs.md). This is the source for future `feat-XXX` entries: each item that is decided to be fixed is recorded as a new row in `feature_list.json` via a PR to `dev`.
+Code issues found while writing the documentation are collected in [`docs/plan/archive/code-issues-found-during-docs.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/code-issues-found-during-docs.md). This is the source for future `feat-XXX` entries: each item that is decided to be fixed is recorded as a new row in `feature_list.json` via a PR to `dev`.

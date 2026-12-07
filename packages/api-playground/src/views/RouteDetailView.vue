@@ -40,7 +40,7 @@ onMounted(async () => {
     if (!currentRoute.value || routeId.value === 0) {
         void router.push('/')
     } else {
-        // Устанавливаем selectedRoute для корректной подсветки в навигации
+        // selectedRoute drives the highlight in the navigation
         apiStore.setSelectedRoute(routeId.value)
         apiStore.setActiveRoute(routeId.value)
     }

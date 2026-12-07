@@ -55,10 +55,10 @@ const config = Object.freeze({
     pathPrefix: normalizeApiPrefix(env['API_PATH_PREFIX']),
     // `APP_UNIX_PATH=` from .env.example must mean "listen on HOST:PORT", not listen_unix('')
     unixPath: nonEmpty(env['APP_UNIX_PATH']),
-    // Примеры использования логических значений:
+    // Boolean values:
     // SERVE_STATIC=true, SERVE_STATIC=1, SERVE_STATIC=yes, SERVE_STATIC=on
     serveStatic: reader.bool('SERVE_STATIC', false),
-    // DOC_PAGE=false, DOC_PAGE=0, DOC_PAGE=no, DOC_PAGE=off или не указано
+    // DOC_PAGE=false, DOC_PAGE=0, DOC_PAGE=no, DOC_PAGE=off or unset
     docPage: reader.bool('DOC_PAGE', false),
     characters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
     reasonableCookieLimit: 10000, // Reasonable limit for cookie value

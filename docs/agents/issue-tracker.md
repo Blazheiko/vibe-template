@@ -4,7 +4,7 @@ This repo does not use GitHub Issues. Work is tracked by the feature registry an
 under the rules in `AGENTS.md` ("Agent Startup Workflow", "Team Coordination").
 
 - **Ticket** = one entry in `feature_list.json` (`features[]`): `id` (`feat-XXX`, next free
-  number), `name`, `description`, `owner`, `branch`, `dependencies` (feat ids), `status`
+  number, see Archive below), `name`, `description`, `owner`, `branch`, `dependencies` (feat ids), `status`
   (`not-started` | `in_progress` | `review` | `blocked` | `done` | `cancelled`), `evidence`.
 - **Canonical copy is on `dev`** (the integration branch, see `AGENTS.md`, "Branches and CI").
   Read it with `git fetch && git show origin/dev:feature_list.json`; a feature branch's copy may
@@ -23,8 +23,13 @@ under the rules in `AGENTS.md` ("Agent Startup Workflow", "Team Coordination").
 - **Read a ticket**: find the entry by `id` in `origin/dev:feature_list.json`, then its plan in
   `docs/plan/`, and on its branch `feature-state/<feat-id>/progress.md`.
 - **List open tickets**: entries whose `status` is not `done` or `cancelled`.
+- **Archive**: features finished before 2026-12-07 are indexed in
+  `docs/history/features-archive.json` (id, name, status, PRs); their full rows are in
+  `feature_list.json` at the git tag `history-2026-12`
+  (`git show history-2026-12:feature_list.json`). They count as `done`, and their ids stay
+  reserved: the next free number is after the highest id in both files.
 - **Blocking / dependencies**: the `dependencies` array. A ticket is startable when every
-  dependency is `done`.
+  dependency is `done` (in the registry or in the archive).
 - **Parent / child**: a plan in `docs/plan/` groups its feat entries; children reference the
   plan in `description`. There is no sub-ticket mechanism beyond that.
 - **Comment / discussion**: on the PR that changes the entry or implements the feature

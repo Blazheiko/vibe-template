@@ -1,8 +1,8 @@
 # What is implemented: account and admin area
 
-A single page on which account-management scenarios and admin features the template already has, and which it does not. It is compiled from the feature registry (`feature_list.json` on `main`) and the code; every row links to the page that describes it in detail. For an overview of everything the template offers, see the [home page](/en/#what-is-already-implemented).
+A single page on which account-management scenarios and admin features the template already has, and which it does not. It is compiled from the feature registry (`feature_list.json` at the tag [`history-2026-12`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/feature_list.json)) and the code; every row links to the page that describes it in detail. For an overview of everything the template offers, see the [home page](/en/#what-is-already-implemented).
 
-The list of scenarios comes from an internal analysis, [`template-functionality-recommendations.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/future/template-functionality-recommendations.md). It holds proposals, not an agreed plan: what is missing here is not promised.
+The list of scenarios comes from an internal analysis, [`template-functionality-recommendations.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/future/template-functionality-recommendations.md). It holds proposals, not an agreed plan: what is missing here is not promised.
 
 ## Account scenarios
 

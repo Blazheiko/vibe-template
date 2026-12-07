@@ -19,25 +19,22 @@ interface TocItem {
 const tocItems = ref<TocItem[]>([])
 const activeId = ref<string>('')
 
-// Используем готовую плоскую структуру из store
 const currentRoutes = computed(() => {
-    // Если есть выбранный маршрут (isSelected = true), показываем только его группу
+    // With a selected route, show only its group
     const selectedRoute = apiStore.filteredFlatRoutes.find((route) => route.isSelected)
     if (selectedRoute) {
         const groupKey = selectedRoute.fullUrl?.split('/').slice(0, -1).join('/') || 'root'
 
-        // Фильтруем маршруты той же группы
         return apiStore.filteredFlatRoutes.filter((route) => {
             const routeGroupKey = route.fullUrl?.split('/').slice(0, -1).join('/') || 'root'
             return routeGroupKey === groupKey
         })
     }
 
-    // Иначе показываем все отфильтрованные маршруты
+    // Otherwise every filtered route
     return apiStore.filteredFlatRoutes
 })
 
-// Computed для группировки маршрутов
 const groupedRoutes = computed(() => {
     const groups: Record<string, ApiRoute[]> = {}
 
@@ -63,20 +60,17 @@ const getRouteDisplayUrl = (route: ApiRoute, groupPath: string) => {
     return routeUrl.replace(groupPath, '') || '/'
 }
 
-// Генерируем TOC на основе текущих маршрутов
+// The TOC of the current routes: a group is level 1, its routes level 2
 const generateToc = () => {
     const items: TocItem[] = []
 
-    // Создаем TOC элементы
     Object.entries(groupedRoutes.value).forEach(([groupPath, routes]) => {
-        // Добавляем группу как заголовок первого уровня
         items.push({
             id: `group-${groupPath}`,
             label: groupPath === 'root' ? 'Root' : groupPath,
             level: 1,
         })
 
-        // Добавляем маршруты как элементы второго уровня
         routes.forEach((route) => {
             const displayUrl = getRouteDisplayUrl(route, groupPath)
             if (!displayUrl) {
@@ -98,9 +92,9 @@ const generateToc = () => {
     tocItems.value = items
 }
 
-// Скролл к элементу
+// Scroll to an item
 const selectRoute = async (id: string) => {
-    // Если это маршрут, находим его по ID и устанавливаем isSelected
+    // A route is found by its id and selected
     console.log('selectRoute', id)
     if (id.startsWith('route-')) {
         const routeId = Number(id.replace('route-', ''))
@@ -113,7 +107,6 @@ const selectRoute = async (id: string) => {
         const route = apiStore.findRouteById(routeId)
 
         if (route) {
-            // Используем метод store для установки выбранного маршрута
             apiStore.setSelectedRoute(routeId)
 
             activeId.value = ''
@@ -124,9 +117,9 @@ const selectRoute = async (id: string) => {
         }
     }
 
-    // Для групп используем обычный скролл
+    // A group uses a plain scroll
     if (id.startsWith('group-')) {
-        // Сбрасываем isSelected только для маршрутов в текущем контексте
+        // Clear isSelected only for the routes in the current context
         apiStore.clearSelectedRoutes(currentRoutes.value)
 
         activeId.value = id
@@ -134,7 +127,6 @@ const selectRoute = async (id: string) => {
 
     const element = document.getElementById(id)
     if (element) {
-        // Используем метод из store для консистентности
         apiStore.scrollToElement(id, 100)
     }
 }
@@ -161,11 +153,11 @@ watch(
     { immediate: true },
 )
 
-// Отслеживаем изменения isSelected для обновления подсветки
+// Track isSelected to refresh the highlight
 watch(
     () => currentRoutes.value.map((route) => route.isSelected),
     () => {
-        // Принудительно обновляем подсветку при изменении isSelected
+        // Force a highlight refresh when isSelected changes
     },
     { immediate: true, deep: true },
 )

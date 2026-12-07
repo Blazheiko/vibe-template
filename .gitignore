@@ -25,9 +25,6 @@ coverage-redis/
 .claude/*
 !.claude/skills/
 .ssh/
-docs/tech_spec/LANGUAGE_SETTINGS_SIMPLIFICATION_PLAN.md
-packages/backend/.windsurf/
-packages/backend/openspec/
 
 # VitePress
 documentation/.vitepress/cache/

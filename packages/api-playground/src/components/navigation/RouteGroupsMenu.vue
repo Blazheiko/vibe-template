@@ -79,21 +79,19 @@ const isRouteActive = (routeId: number) => {
         <!-- Header -->
         <div class="p-6 border-b border-gray-200 dark:border-gray-700">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                    Группы маршрутов
-                </h2>
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Route groups</h2>
                 <div class="flex gap-2">
                     <button
                         @click="expandAllGroups"
                         class="px-3 py-1 text-xs bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-200 rounded hover:bg-green-200 dark:hover:bg-green-800 transition-colors"
                     >
-                        Развернуть
+                        Expand
                     </button>
                     <button
                         @click="collapseAllGroups"
                         class="px-3 py-1 text-xs bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
                     >
-                        Свернуть
+                        Collapse
                     </button>
                 </div>
             </div>
@@ -149,7 +147,7 @@ const isRouteActive = (routeId: number) => {
                                 <span
                                     class="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 px-2 py-1 rounded"
                                 >
-                                    {{ group.group.length }} маршрутов
+                                    {{ group.group.length }} routes
                                 </span>
                                 <span
                                     v-if="group.middlewares?.length"
@@ -294,7 +292,7 @@ const isRouteActive = (routeId: number) => {
                                     @click="navigateToRoute((route as ApiRoute).id)"
                                     class="w-full mt-3 px-3 py-2 bg-primary-600 text-white text-xs font-medium rounded hover:bg-primary-700 transition-colors"
                                 >
-                                    Открыть детали
+                                    Open details
                                 </button>
                             </div>
                         </div>
@@ -306,13 +304,9 @@ const isRouteActive = (routeId: number) => {
             <div v-if="currentGroups.length === 0" class="text-center py-8">
                 <div class="text-gray-400 dark:text-gray-500 mb-2">📋</div>
                 <p class="text-sm text-gray-600 dark:text-gray-400">
-                    {{ apiStore.searchTerm ? 'Маршруты не найдены' : 'Нет доступных групп' }}
+                    {{ apiStore.searchTerm ? 'No routes found' : 'No groups available' }}
                 </p>
             </div>
         </div>
     </aside>
 </template>
-
-<style scoped>
-/* Дополнительные стили при необходимости */
-</style>
