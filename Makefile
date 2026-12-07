@@ -18,9 +18,9 @@ PKG ?=
 ARGS ?=
 ENV_FILE := packages/backend/.env
 
-.PHONY: help setup init doctor install env build-shared \
+.PHONY: help setup first-run init doctor install env build-shared \
 	dev dev-backend dev-frontend dev-landing dev-playground prod-local prod-smoke start \
-	check check-static verify-makefile verify-compose check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
+	check check-fast check-static verify-makefile verify-compose check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
 	db-create db-migrate db-generate db-seed db-studio user-role user-mfa-reset mfa-keys \
@@ -39,6 +39,12 @@ help: ## Show this list
 
 setup: doctor install env build-shared ## First run: check tools, install deps, create .env, build shared
 
+first-run: setup services-up db-create db-migrate ## From a clean clone to a running app: setup, services, database, demo accounts
+	$(PNPM) --filter backend db:seed --demo
+	@echo ''
+	@echo 'Ready. Start the app with: make dev (SPA http://localhost:5173, landing http://localhost:5175)'
+	@echo 'Demo accounts: SEED_* in packages/backend/.env. Mail, S3, AI and more: .env.optional.example'
+
 init: install build-shared check build ## Session start for agents (init.sh): install, check, build
 
 doctor: ## Check Node, pnpm, Docker and .env
@@ -47,13 +53,8 @@ doctor: ## Check Node, pnpm, Docker and .env
 install: ## Install workspace dependencies
 	$(PNPM) install $(ARGS)
 
-env: ## Create packages/backend/.env from .env.example if it is missing
-	@if [ -f $(ENV_FILE) ]; then \
-		echo '$(ENV_FILE) already exists, left as is'; \
-	else \
-		cp $(ENV_FILE).example $(ENV_FILE) && \
-		echo 'Created $(ENV_FILE) from .env.example, review it before the first run'; \
-	fi
+env: ## Create packages/backend/.env from .env.example with new secrets and demo accounts, if it is missing
+	@node scripts/env-init.mjs
 
 build-shared: ## Build the shared package (typecheck and tests import it)
 	$(PNPM) build:shared
@@ -87,6 +88,9 @@ start: ## Start the built backend
 ##@ Quality
 
 check: check-static test ## Everything the CI quality job checks: check-static and the unit tests
+
+check-fast: ## Fast inner loop: format, lint, typecheck and tests of what changed since origin/dev (ARGS=--dry-run)
+	@node scripts/check-fast.mjs $(ARGS)
 
 check-static: build-shared verify-makefile verify-compose format-check typecheck lint check-bundle-graph check-cold-start check-migration-drift ## make check without the unit tests (CI runs them with coverage)
 

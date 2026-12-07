@@ -12,6 +12,7 @@ coverage-redis/
 .env
 .env.*
 !.env.example
+!.env.optional.example
 # The template of the production Environment (feat-218): placeholders only.
 !.env.prod.example
 .omx/

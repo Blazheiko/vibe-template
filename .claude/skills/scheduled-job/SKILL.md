@@ -36,7 +36,7 @@ Each step is done when its check holds.
    condition's column has an index (a migration if it is missing). Model: `expired-rows.ts`.
    Done: `ORDER BY` names the indexed column, and the index exists in `database/schema.ts`.
 3. **Config.** Job variables live in `config/<job>.ts` with a `configError`, registered in
-   `app/start/validate-runtime-config.ts`, and in `packages/backend/.env.example`. Done: no
+   `app/start/validate-runtime-config.ts`, and in `packages/backend/.env.optional.example`. Done: no
    widely imported config module (`config/auth.ts` and the like) gained an import, and the job's
    `run` throws on `configError` before any work.
 4. **Job.** `app/scheduler/jobs/<name>.ts` through `defineJob` (kebab-case name, schedule,

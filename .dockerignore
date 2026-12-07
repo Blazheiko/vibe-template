@@ -22,6 +22,7 @@ docs/requirements
 **/.env
 **/.env.*
 !**/.env.example
+!**/.env.optional.example
 documentation/.vitepress/cache
 documentation/.vitepress/dist
 graphify-out

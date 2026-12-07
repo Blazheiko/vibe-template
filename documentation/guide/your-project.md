@@ -65,7 +65,7 @@
 
 У `.env` змініть:
 
-| Змінна                              | Значення в `.env.example`  | Навіщо                                                            |
+| Змінна                              | Приклад значення           | Навіщо                                                            |
 | ----------------------------------- | -------------------------- | ----------------------------------------------------------------- |
 | `APP_NAME`                          | `uwebsockets-api`          | Назва процесу (`process.title`); назву продукту бере `PRODUCT`    |
 | `REDIS_PREFIX`                      | `uwebsocket:`              | Префікс ключів Redis; різні проєкти на одному Redis не змішаються |
@@ -119,7 +119,7 @@
 2. Групу маршрутів у `packages/backend/src/app/routes/http-routes.ts` (і `ws-routes.ts`, якщо є WS-маршрути). Наприклад, AI-підтримка — це групи з `prefix: 'support'` і `prefix: 'prompts'`, адмінські маршрути бази знань і WS-маршрути `support_open_chat`, `support_chat`.
 3. Контролери, сервіси, репозиторії і transformers функції, разом з їхніми `*.spec.ts`.
 4. Таблиці: приберіть їх зі `schema.ts` і згенеруйте міграцію (`db:generate`). Розширення pgvector потрібне, доки в схемі є колонка `vector`.
-5. Змінні з `.env.example` і перевірки з `validate-runtime-config.ts`.
+5. Змінні з `.env.optional.example` і перевірки з `validate-runtime-config.ts`.
 
 Після кожного кроку запускайте:
 

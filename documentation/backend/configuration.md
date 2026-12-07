@@ -1,6 +1,6 @@
 # Конфігурація
 
-Бекенд налаштовується лише через змінні оточення. Значення за замовчуванням і правила обов'язковості нижче взято з коду конфігураційних модулів, а не з `.env.example`.
+Бекенд налаштовується лише через змінні оточення. Значення за замовчуванням і правила обов'язковості нижче взято з коду конфігураційних модулів, а не з шаблонів `.env.example`.
 
 ## Як завантажується конфігурація
 
@@ -403,9 +403,9 @@ DOMAIN=127.0.0.1:4000
 
 Модуль [`support.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/support.ts) містить системні промпти AI-підтримки і читає `SUPPORT_DEFAULT_LANGUAGE`, `SUPPORT_SEARCH_MAX_DISTANCE` та `SUPPORT_EMBEDDING_BATCH_SIZE` (див. [AI](#ai)); недопустиме значення зупиняє старт.
 
-## Відповідність .env.example
+## Відповідність шаблонам env
 
-[`packages/backend/.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) містить усі змінні, які читає бекенд, крім `NODE_ENV` (запасне джерело для `APP_ENV`). Змінних, яких код не читає, у файлі немає.
+[`packages/backend/.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) (те, що потрібно для локального запуску; `make env` копіює його й заповнює секрети) і [`packages/backend/.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example) (усі інші налаштування з коментарями) разом містять усі змінні, які читає бекенд, крім `NODE_ENV` (запасне джерело для `APP_ENV`); кожна змінна є в одному з них, ніколи в обох. Змінних, яких код не читає, у них немає.
 
 - `TURN_SECRET` і `TURN_HOST` читає [`config/turn.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/turn.ts), але цей модуль поки ніхто не імпортує.
 - Назва `CREDENTIONALS_CORS` містить друкарську помилку, але саме так її читає код, тому змінювати її не можна.

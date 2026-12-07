@@ -23,10 +23,10 @@ pgvector потрібен для пошуку в базі знань Support AI,
 git clone https://github.com/Blazheiko/vibe-template.git
 cd vibe-template
 nvm use          # бере версію з .nvmrc
-make setup       # перевірка Node/pnpm/Docker, pnpm install, .env з .env.example, збірка shared
+make setup       # перевірка Node/pnpm/Docker, pnpm install, .env з новими секретами, збірка shared
 ```
 
-`make setup` — перший крок через [Makefile](/reference/make), єдину точку входу для команд розробника; `make` без аргументів показує всі цілі.
+`make first-run` робить кроки 1–3 одразу: `make setup`, `make services-up`, `db-create`, `db-migrate` і `db-seed --demo`; після нього лишається тільки `make dev`. `make setup` — перший крок через [Makefile](/reference/make), єдину точку входу для команд розробника; `make` без аргументів показує всі цілі.
 
 ::: tip Альтернатива: pnpm без make
 `make` не обов'язковий. Кожна ціль лише викликає pnpm-скрипт, тому весь цей гайд можна пройти через `pnpm`: `pnpm install` замість `make setup`, `pnpm services:up` замість `make services-up`, `pnpm --filter backend db:migrate` замість `make db-migrate`, `pnpm dev` замість `make dev`, `pnpm app:up` / `pnpm app:down` для застосунку в Docker. Відповідність усіх цілей і скриптів — у [Команди make](/reference/make); `make -n <ціль>` друкує команду без запуску.
@@ -34,13 +34,13 @@ make setup       # перевірка Node/pnpm/Docker, pnpm install, .env з .e
 
 ## 2. Файл `.env` для backend
 
-`make setup` уже створив файл з `.env.example` (окремо: `make env`; наявний `.env` не перезаписується). Без `make`:
+`make setup` уже створив файл (окремо: `make env`, [`scripts/env-init.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs); наявний `.env` не перезаписується). Він копіює [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example), де лише те, що потрібно для локального запуску (близько 30 змінних), і заповнює новий `APP_KEY`, `MFA_ENCRYPTION_KEYS` (один ключ `k1`) та демо-акаунти: `admin@example.com` і `user@example.com` з випадковими паролями, які друкуються один раз і лишаються в `.env`. Усі інші налаштування (пошта, S3, AI, OAuth, push, Sentry, ліміти) мають значення за замовчуванням у коді й перелічені з коментарями в [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example): скопіюйте потрібні рядки в `.env`. Без `make`:
 
 ```bash
-cp packages/backend/.env.example packages/backend/.env
+node scripts/env-init.mjs
 ```
 
-Для локальної розробки змініть у `packages/backend/.env` такі змінні:
+Значення, важливі для локальної розробки (як у `.env.example`, із заповненими секретами):
 
 ```dotenv
 APP_KEY=<random-string-at-least-32-chars>
@@ -64,15 +64,13 @@ SEED_ADMIN_PASSWORD=<admin-password-8-32-chars>
 SEED_USER_EMAIL=user@example.com
 SEED_USER_PASSWORD=<user-password-8-32-chars>
 
-# у репозиторії немає каталогу packages/backend/public
-SERVE_STATIC=false
 ```
 
 Пояснення:
 
 - **База даних** читається лише зі змінних `PGSQL_*` ([config/database.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/database.ts)); ті самі значення бере drizzle-kit ([`drizzle.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/drizzle.config.ts)). Незадані змінні отримують defaults `127.0.0.1:5432`, `postgres`, база `vibe_template`.
 - **Redis**: `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_PREFIX` ([config/redis.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/redis.ts)). Якщо Redis запущено без пароля, залиште `REDIS_PASSWORD` порожнім.
-- **`SERVE_STATIC`**: у `.env.example` стоїть `false`, бо в dev фронтенд віддає Vite. `true` потрібне лише тоді, коли в `packages/backend/public` лежить зібраний фронтенд; без цього каталогу сервер пише попередження і стартує без статики.
+- **`SERVE_STATIC`** (за замовчуванням `false`): у dev фронтенд віддає Vite. `true` потрібне лише тоді, коли в `packages/backend/public` лежить зібраний фронтенд; без цього каталогу сервер пише попередження і стартує без статики.
 - **`DOMAIN`** разом з портом: фронтенд підключається до WebSocket за адресою `ws://<DOMAIN>/api/websocket`. Без порту браузер піде на порт 80, вхід працюватиме, але в шапці буде статус **Disconnected** і real-time функції не працюватимуть.
 - **`SEED_*`** — логіни й паролі demo-акаунтів, які створить `db:seed --demo`. Пароль має бути від 8 до 32 символів (як у формі входу). Це локальні тестові значення, не використовуйте їх деінде.
 - **`APP_KEY`** потрібен для хешування OTP, коли ввімкнено phone-auth (мінімум 32 символи, див. [validate-runtime-config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/validate-runtime-config.ts)). Із `AUTH_PHONE_ENABLED=false` сервер стартує і без нього, але краще задати його одразу.
@@ -183,7 +181,7 @@ make services-down   # зупинити все
 
 ### Що потрібно зараз, а що можна налаштувати пізніше
 
-Для першого запуску потрібні лише PostgreSQL (з pgvector) і Redis. Усі інтеграції в `.env.example` вимкнені або порожні, і сервер з ними стартує. Поведінку без кожного сервісу перевірено на чистому `.env` з `.env.example`.
+Для першого запуску потрібні лише PostgreSQL (з pgvector) і Redis. Інтеграції вимкнені, доки ви не скопіюєте їхні рядки з `.env.optional.example`, і сервер стартує без них. Поведінку без кожного сервісу перевірено на чистому `.env`, створеному `make env`.
 
 | Сервіс                                   | Для запуску     | Змінні                                             | Що відбувається без нього                                                                                                                                                                                                                                                                                                                                         | Детальніше                                                  |
 | ---------------------------------------- | --------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |

@@ -212,7 +212,7 @@ discord: {
 },
 ```
 
-Додайте ці три змінні в `packages/backend/.env.example` і в таблицю на сторінці [Конфігурація](/backend/configuration#oauth).
+Додайте ці три змінні в `packages/backend/.env.optional.example` і в таблицю на сторінці [Конфігурація](/backend/configuration#oauth).
 
 ### 2. Сервіс
 
