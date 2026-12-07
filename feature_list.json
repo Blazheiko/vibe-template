@@ -34,6 +34,46 @@
             "dependencies": ["feat-357"],
             "status": "done",
             "evidence": "PR #1155 (merge 91a693c9 into dev), registry #1154, #1156. Non-test source: 5 feat-NNN left (2 applied migrations, 2 strings used by e2e/benchmark, 1 lint message), from ~1700; 732 left in tests/e2e/configs, from 3491. Guard (comments stripped vs HEAD): only route descriptions, 3 lint messages and 4 READMEs changed outside comments. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-359",
+            "name": "Short AGENTS.md and solo mode",
+            "description": "Phase Ф1 of docs/plan/template-simplification-plan.md: AGENTS.md shrinks to commands, architecture and pointers (about 60 lines); the startup workflow moves to docs/agents/workflow.md. Solo mode becomes the default: one PR per feature carries the registry row (in_progress while open, done with short evidence before merge) and deletes feature-state/<id>/ itself, no separate status or Mark-done PRs. The multi-worker rules (coordination branches, status PRs on dev) move to docs/agents/team-mode.md, chosen when several owners work in parallel. Skills, docs/agents and the Workflow page (both locales) follow.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-359-solo-mode",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
+        },
+        {
+            "id": "feat-360",
+            "name": "Fast check, first run and a minimal .env",
+            "description": "Phase Ф1 of docs/plan/template-simplification-plan.md: make check-fast for the inner loop (format, lint and typecheck of changed packages, tests of a package, no vite build); make first-run from a clean clone to a running app (setup, services, database create/migrate/seed, secrets); packages/backend/.env.example split into a minimal file and .env.optional.example; make env generates APP_KEY and MFA_ENCRYPTION_KEYS.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-360-dev-commands",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-361",
+            "name": "Docs sidebar and key pages from the file tree",
+            "description": "Phase Ф1 of docs/plan/template-simplification-plan.md: The sidebars of both locales in documentation/.vitepress/config.ts and KEY_PAGES / EN_KEY_PAGES in verify-dist.mjs are derived from the page tree (order from frontmatter), so a new page is one file per locale. The twin check of docs:verify becomes a setting: it stays an error in the template; an app can switch it to a warning or drop the second locale.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-361-docs-tree",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-362",
+            "name": "CI setup action and script hygiene",
+            "description": "Phase Ф1 of docs/plan/template-simplification-plan.md: A composite action .github/actions/setup replaces the repeated Node/pnpm/cache steps; the apt retry scripts move from scripts/ to .github/scripts/; every pnpm.overrides entry gets its reason and a review date. Changed workflows are run by hand on the branch (gh workflow run) and the runs recorded, as AGENTS.md requires.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-362-ci-setup",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
