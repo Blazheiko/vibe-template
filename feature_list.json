@@ -32,7 +32,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-358-comment-markers",
             "dependencies": ["feat-357"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
