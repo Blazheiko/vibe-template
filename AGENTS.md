@@ -25,7 +25,7 @@ The root `Makefile` is the entry point (`make help`). Targets only delegate to p
 
 - `make setup` first run; `make dev` (backend, frontend, landing); `make services-up ARGS="redis s3 mailpit"`; `make db-seed ARGS=--demo`; `make test PKG=backend`.
 - `make check`: build `shared`, Makefile and compose checks, `format:check`, `typecheck`, `lint`, bundle graph (ADR 0005), `/login` cold-start budget, migration drift, `test`. Run one `make check` at a time on a machine.
-- Node `^24.22.2` (`.nvmrc`), pnpm `>=9`. Dev servers read `shared` from `src/` (`shared-source` condition); typecheck, tests, builds and Docker read its `dist/`.
+- Node `^24.22.2` (`.nvmrc`), pnpm `>=9`. Dev servers and Vitest read `shared` from `src/` (`shared-source` condition); typecheck and lint build its `dist/` themselves (`tsc --build`, incremental); builds and Docker read `dist/`.
 
 ## Documentation
 

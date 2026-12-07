@@ -292,7 +292,7 @@ export type LoginInput = typeof LoginInputSchema.infer // тип виведен�
 - **контролер** отримує вже типізовані дані: `login(context: HttpContext<LoginInput>)`;
 - **фронтенд** надсилає запит того самого типу: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` у [`api.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api.ts).
 
-Що це дає: перейменуйте в схемі `identifier` на `login`, перезберіть `shared` і запустіть `pnpm typecheck`. Помилки з'являться з обох боків одразу (вивід скорочено):
+Що це дає: перейменуйте в схемі `identifier` на `login` і запустіть `pnpm typecheck` (він сам збирає `shared`). Помилки з'являться з обох боків одразу (вивід скорочено):
 
 ```text
 packages/frontend typecheck: src/components/AuthModals.vue(222,13): error TS2353:

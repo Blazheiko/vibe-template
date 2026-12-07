@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-366-shared-without-rebuild",
             "dependencies": ["feat-365"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]

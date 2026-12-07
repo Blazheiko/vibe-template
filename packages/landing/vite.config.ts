@@ -6,14 +6,14 @@ import { landing } from './build/landing-plugin'
 import { loadLandingUrls } from './build/load-urls'
 
 // https://vite.dev/config/
-export default defineConfig(({ command, mode, isSsrBuild }) => {
+export default defineConfig(({ command, isSsrBuild }) => {
     // The address contract (build/urls.ts): LANDING_APP_URL / LANDING_SITE_URL from the shell,
     // else FRONTEND_URL / LANDING_URL from packages/backend/.env, else the dev servers. The
     // landing needs no .env of its own.
     const urls = loadLandingUrls()
-    // The dev server reads `shared` from its src/ (the `shared-source` export condition), so a
-    // change there needs no rebuild; `vite build` and Vitest stay on dist/ (frontend/vite.shared-source.ts).
-    const sharedSource = command === 'serve' && mode !== 'test'
+    // The dev server and Vitest read `shared` from its src/ (the `shared-source` export condition),
+    // so a change there needs no rebuild; `vite build` stays on dist/ (frontend/vite.shared-source.ts).
+    const sharedSource = command === 'serve'
     return {
         // Not a SPA: an unknown path is a 404, as on nginx, and not index.html with 200.
         appType: 'mpa',

@@ -114,11 +114,7 @@ export type CreateNoteResponse = typeof CreateNoteResponseSchema.infer
 export * from './note-controller.js'
 ```
 
-Бекенд споживає `shared` через `dist/` (див. `exports` у [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)), тому після змін **обов'язково** перезберіть пакет. Лише dev-сервер (`pnpm dev`) читає `src/` через умову `shared-source` і бачить зміни без збірки:
-
-```bash
-pnpm --filter shared build
-```
+Перезбирати пакет вручну не треба. Dev-сервер (`pnpm dev`) і Vitest читають `src/` через умову `shared-source` (див. `exports` у [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)), а `pnpm typecheck` і `pnpm lint` самі інкрементально збирають `dist/` (`tsc --build`), з якого читають типи.
 
 ## Крок 3. Таблиця й міграція
 
@@ -345,7 +341,7 @@ export const noteContracts = {
 } as const
 ```
 
-Експортуйте групу з [packages/shared/src/contracts/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (звідти її імпортують як `shared/contracts`) і знову перезберіть `shared`:
+Експортуйте групу з [packages/shared/src/contracts/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (звідти її імпортують як `shared/contracts`) (перезбирати `shared` не треба):
 
 ```ts
 export { noteContracts } from './notes.js'

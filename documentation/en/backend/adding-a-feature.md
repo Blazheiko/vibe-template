@@ -114,11 +114,7 @@ Add a line to [packages/shared/src/responses/index.ts](https://github.com/Blazhe
 export * from './note-controller.js'
 ```
 
-The backend consumes `shared` through `dist/` (see `exports` in [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)), so after the changes you **must** rebuild the package. Only the dev server (`pnpm dev`) reads `src/` through the `shared-source` condition and sees changes without a build:
-
-```bash
-pnpm --filter shared build
-```
+No manual rebuild of the package is needed. The dev server (`pnpm dev`) and Vitest read `src/` through the `shared-source` condition (see `exports` in [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)), and `pnpm typecheck` and `pnpm lint` build `dist/`, which they read the types from, incrementally themselves (`tsc --build`).
 
 ## Step 3. Table and migration
 
@@ -345,7 +341,7 @@ export const noteContracts = {
 } as const
 ```
 
-Export the group from [packages/shared/src/contracts/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (it is imported from there as `shared/contracts`) and rebuild `shared` again:
+Export the group from [packages/shared/src/contracts/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (it is imported from there as `shared/contracts`) (no rebuild of `shared` needed):
 
 ```ts
 export { noteContracts } from './notes.js'

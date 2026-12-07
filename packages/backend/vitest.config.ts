@@ -1,5 +1,6 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { defaultServerConditions } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 const packageRoot = dirname(fileURLToPath(import.meta.url))
@@ -38,6 +39,19 @@ export default defineConfig({
             // A ratchet 2–3 points below the 2026-12-03 baseline. Enforced only by the
             // coverage run (CI on the release PR dev → main), not by `make check`.
             thresholds: { statements: 69, branches: 66, functions: 63, lines: 70 },
+        },
+    },
+    // `shared` from its src/ (the `shared-source` export condition), as `pnpm dev` reads it: a
+    // change there reaches the tests without rebuilding the package. The build, the bundle graph and
+    // Docker read its dist/.
+    // The rest is Vitest's own default: Vite's server conditions without `module`, which points
+    // some packages (@opentelemetry/api) at an ESM build Node cannot load.
+    ssr: {
+        resolve: {
+            conditions: [
+                'shared-source',
+                ...defaultServerConditions.filter((condition) => condition !== 'module'),
+            ],
         },
     },
     resolve: {
