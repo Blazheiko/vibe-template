@@ -6,7 +6,7 @@ identifier slice of auth moved to `app/features/auth/` in the new route syntax. 
 
 ## Current state
 
-Implemented; PR open for review. The details (what moved, what stays in `services/auth` and why,
+Implemented; PR #1187 open for review. The details (what moved, what stays in `services/auth` and why,
 the index surface, the pinning specs, the docs) are in the PR description.
 
 ## Evidence of Completion
