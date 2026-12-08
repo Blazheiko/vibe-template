@@ -196,6 +196,7 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
         const before = Object.fromEntries(
             [...EDITED, ...SHARED_INDEXES].map((path) => [path, read(root, path)]),
         )
+        const hadFeatures = existsSync(join(root, 'packages/shared/src/features'))
         const { written, edited } = await generate({
             root,
             name: 'probe-widgets',
@@ -297,8 +298,9 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
         remove({ root, name: 'probe-widgets', log: silent })
         for (const path of written) assert.equal(existsSync(join(root, path)), false, path)
         assert.equal(existsSync(join(root, shared)), false, shared)
-        // The fixture had no shared/src/features/: it does not stay behind empty.
-        assert.equal(existsSync(join(root, 'packages/shared/src/features')), false)
+        // shared/src/features/ is as before: gone when this feature made it (no empty folder
+        // left), kept when the tree has other feature folders (a generated demo-items).
+        assert.equal(existsSync(join(root, 'packages/shared/src/features')), hadFeatures)
         assert.ok(existsSync(join(root, 'packages/backend/src/app/features/notifications')))
         for (const path of [...EDITED, ...SHARED_INDEXES]) {
             assert.equal(read(root, path), before[path], path)
@@ -335,6 +337,7 @@ test('takes back what it wrote when a registration point is missing', async () =
         const without = read(root, http).replace('] satisfies HttpRouteList', ']')
         writeFileSync(join(root, http), without)
         const ids = read(root, 'packages/backend/src/database/ids.ts')
+        const hadFeatures = existsSync(join(root, 'packages/shared/src/features'))
 
         await assert.rejects(
             generate({ root, name: 'probe-widgets', migration: false, log: silent }),
@@ -344,7 +347,8 @@ test('takes back what it wrote when a registration point is missing', async () =
             existsSync(join(root, 'packages/backend/src/app/features/probe-widgets')),
             false,
         )
-        assert.equal(existsSync(join(root, 'packages/shared/src/features')), false)
+        assert.equal(existsSync(join(root, 'packages/shared/src/features')), hadFeatures)
+        assert.equal(existsSync(join(root, 'packages/shared/src/features/probe-widgets')), false)
         assert.equal(read(root, 'packages/backend/src/database/ids.ts'), ids)
         assert.equal(read(root, http), without)
     } finally {
@@ -453,5 +457,24 @@ test('refuses a generated feature that is on a shared branch, unless --force', a
         )
     } finally {
         rmSync(root, { recursive: true, force: true })
+    }
+})
+
+test('removes shared/src/features/ when the removed feature leaves it empty, not otherwise', async () => {
+    for (const other of [false, true]) {
+        const root = fixture()
+        try {
+            const features = join(root, 'packages/shared/src/features')
+            rmSync(features, { recursive: true, force: true })
+            if (other) {
+                mkdirSync(join(features, 'kept'), { recursive: true })
+                writeFileSync(join(features, 'kept', 'contract.ts'), 'export {}\n')
+            }
+            await generate({ root, name: 'probe-widgets', migration: false, log: silent })
+            remove({ root, name: 'probe-widgets', log: silent })
+            assert.equal(existsSync(features), other, `other feature: ${String(other)}`)
+        } finally {
+            rmSync(root, { recursive: true, force: true })
+        }
     }
 })
