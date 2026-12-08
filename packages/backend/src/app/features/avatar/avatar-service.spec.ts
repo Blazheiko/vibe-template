@@ -80,14 +80,12 @@ describe('avatarService', () => {
         )
 
         expect(Result.isOk(result)).toBe(true)
-        if (Result.isOk(result)) {
-            expect(result.value.user).toEqual({
-                id: '7',
-                name: 'Alice',
-                email: 'alice@example.com',
-                avatar: 'avatars/7/avatar.webp',
-            })
-        }
+        expect(Result.isOk(result) ? result.value.user : result).toEqual({
+            id: '7',
+            name: 'Alice',
+            email: 'alice@example.com',
+            avatar: 'avatars/7/avatar.webp',
+        })
     })
 
     describe('content check and storage (code-issues items 44, 45, 46)', () => {
@@ -148,9 +146,9 @@ describe('avatarService', () => {
             )
 
             expect(Result.isError(result)).toBe(true)
-            if (Result.isError(result)) {
-                expect(result.error).toMatchObject({ _tag: 'BadRequest' })
-            }
+            expect(Result.isError(result) ? result.error : result).toMatchObject({
+                _tag: 'BadRequest',
+            })
             expect(uploadToS3Mock).not.toHaveBeenCalled()
         })
 
@@ -226,13 +224,11 @@ describe('avatarService', () => {
         const result = await avatarService.deleteAvatar(uid(7), SESSION_TOKEN)
 
         expect(Result.isError(result)).toBe(true)
-        if (Result.isError(result)) {
-            expect(result.error).toEqual({
-                _tag: 'NotFound',
-                resource: 'User',
-                message: 'User not found',
-            })
-        }
+        expect(Result.isError(result) ? result.error : result).toEqual({
+            _tag: 'NotFound',
+            resource: 'User',
+            message: 'User not found',
+        })
     })
     // The avatar changes only while the session that asked is still current.
     describe('session guard (feat-096)', () => {
@@ -264,7 +260,7 @@ describe('avatarService', () => {
             )
 
             expect(Result.isError(result)).toBe(true)
-            if (Result.isError(result)) expect(result.error).toEqual(revoked)
+            expect(Result.isError(result) ? result.error : result).toEqual(revoked)
             expect(uploadToS3Mock).not.toHaveBeenCalled()
             expect(userRepositoryMock.replaceAvatarIfSessionToken).not.toHaveBeenCalled()
             expect(userRepositoryMock.update).not.toHaveBeenCalled()
@@ -281,7 +277,7 @@ describe('avatarService', () => {
             const result = await avatarService.uploadAvatar(uid(7), webp, SESSION_TOKEN)
 
             expect(Result.isError(result)).toBe(true)
-            if (Result.isError(result)) expect(result.error).toEqual(revoked)
+            expect(Result.isError(result) ? result.error : result).toEqual(revoked)
             const newKey = uploadToS3Mock.mock.calls[0]?.[0] as string
             expect(newKey).toMatch(/^avatars\/7\/[0-9a-f-]{36}\.webp$/)
             expect(userRepositoryMock.replaceAvatarIfSessionToken).toHaveBeenCalledWith(
@@ -323,7 +319,7 @@ describe('avatarService', () => {
             const result = await avatarService.deleteAvatar(uid(7), undefined)
 
             expect(Result.isError(result)).toBe(true)
-            if (Result.isError(result)) expect(result.error).toEqual(revoked)
+            expect(Result.isError(result) ? result.error : result).toEqual(revoked)
             expect(userRepositoryMock.replaceAvatarIfSessionToken).not.toHaveBeenCalled()
             expect(userRepositoryMock.update).not.toHaveBeenCalled()
             expect(deleteFromS3Mock).not.toHaveBeenCalled()
@@ -337,7 +333,7 @@ describe('avatarService', () => {
             const result = await avatarService.deleteAvatar(uid(7), 'stale-token' as SessionToken)
 
             expect(Result.isError(result)).toBe(true)
-            if (Result.isError(result)) expect(result.error).toEqual(revoked)
+            expect(Result.isError(result) ? result.error : result).toEqual(revoked)
             expect(userRepositoryMock.replaceAvatarIfSessionToken).toHaveBeenCalledWith(
                 7n,
                 'stale-token',

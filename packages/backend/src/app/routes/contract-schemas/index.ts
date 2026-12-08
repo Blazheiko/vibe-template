@@ -5,7 +5,6 @@ import {
 } from '#app/routing/contract-registry.js'
 import { accountSchemas } from './account.js'
 import { adminSchemas } from './admin.js'
-import { avatarSchemas } from './avatar.js'
 import { authSchemas } from './auth.js'
 import { knowledgeBaseSchemas } from './knowledge-base.js'
 import { mainSchemas } from './main.js'
@@ -24,7 +23,6 @@ import { adminWsSchemas, supportWsSchemas } from './ws.js'
 export const contractSchemaRegistry = mergeContractSchemas(
     accountSchemas,
     adminSchemas,
-    avatarSchemas,
     authSchemas,
     knowledgeBaseSchemas,
     mainSchemas,

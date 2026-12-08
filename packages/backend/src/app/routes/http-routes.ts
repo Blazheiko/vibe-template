@@ -9,7 +9,6 @@ import AdminOnlineHistoryController from '#app/controllers/http/admin/admin-onli
 import SupportController from '#app/controllers/http/support/support-controller.js'
 import AdminKnowledgeBaseController from '#app/controllers/http/admin/admin-knowledge-base-controller.js'
 import PushSubscriptionController from '#app/controllers/http/notifications/push-subscription-controller.js'
-import AvatarController from '#app/controllers/http/user/avatar-controller.js'
 import AccountController from '#app/controllers/http/user/account-controller.js'
 import AccountSessionsController from '#app/controllers/http/user/account-sessions-controller.js'
 import MfaController from '#app/controllers/http/auth/mfa-controller.js'
@@ -18,6 +17,7 @@ import OAuthController from '#app/controllers/http/auth/oauth-controller.js'
 import PromptController from '#app/controllers/http/ai/prompt-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
+import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
 import {
@@ -26,7 +26,6 @@ import {
     passkeyContracts,
     adminContracts,
     authContracts,
-    avatarContracts,
     knowledgeBaseContracts,
     mainContracts,
     oauthContracts,
@@ -36,7 +35,6 @@ import {
 } from 'shared/contracts'
 
 import {
-    AVATAR_MAX_FILE_BYTES,
     KB_ARTICLE_MAX_BODY_BYTES,
     KB_SCREENSHOT_MAX_FILE_BYTES,
     PROMPT_MAX_BODY_BYTES,
@@ -381,27 +379,7 @@ export default [
         middlewares: ['session_web', 'csrf_guard'],
         prefix: 'push-subscriptions',
     },
-    {
-        group: [
-            defineRoute({
-                contract: avatarContracts.upload,
-                handler: AvatarController.uploadAvatar.bind(AvatarController),
-                maxBodySize: multipartBodyLimit(AVATAR_MAX_FILE_BYTES),
-                // No upload is buffered for a request without a signed-in cookie.
-                signedInBeforeBody: true,
-                description: 'Upload user avatar',
-            }),
-            defineRoute({
-                contract: avatarContracts.remove,
-                handler: AvatarController.deleteAvatar.bind(AvatarController),
-                description: 'Delete user avatar',
-            }),
-        ],
-        description: 'Avatar routes',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-        prefix: 'avatar',
-        rateLimit: { windowMs: 60_000, maxRequests: 10 },
-    },
+    avatarRoutes,
     {
         group: [
             defineRoute({
