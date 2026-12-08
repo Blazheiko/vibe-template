@@ -2209,6 +2209,13 @@
             "status": "done",
             "prs": [1171],
             "evidence": "PR #1171. app/features/notifications with index/routes/jobs entries; layering rules by file role and feature boundary; push sender reads no preferences. make check exit 0 (backend 4205, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-369",
+            "name": "Ф3: avatar moved to app/features/ in the new route syntax",
+            "status": "done",
+            "prs": [1172],
+            "evidence": "PR #1172. avatar in app/features/avatar with defineAuthenticatedRoute (multipart), registry entry removed; avatar-service.spec left the no-conditional-expect exceptions. make check exit 0 (backend 4205, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         }
     ]
 }
