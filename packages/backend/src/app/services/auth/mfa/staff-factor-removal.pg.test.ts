@@ -67,7 +67,7 @@ describe.skipIf(!hasPg)(
         const { totpFactorRepository, webauthnCredentialRepository, withTransaction } =
             await import('#app/repositories/index.js')
         const { totpService } = await import('./totp-service.js')
-        const { passkeyService } = await import('./passkey-service.js')
+        const { passkeyService } = await import('#app/features/mfa/passkey-service.js')
         const { mfaResetService } = await import('./mfa-reset-service.js')
         const { roleAssignmentService } =
             await import('#app/services/user/role-assignment-service.js')

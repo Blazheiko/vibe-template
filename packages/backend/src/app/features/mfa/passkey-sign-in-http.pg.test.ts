@@ -5,13 +5,13 @@ import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { hasPg } from '../../../test-support/pg-test-db.js'
 import {
     cleanupTestRedis,
     createTestRedis,
     hasRedis,
-} from '../../../../test-support/redis-test-client.js'
-import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.js'
+} from '../../../test-support/redis-test-client.js'
+import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // feat-246 over HTTP: a real uWebSockets.js server
@@ -122,7 +122,7 @@ describe.skipIf(!hasPg || !hasRedis)('passwordless sign-in over HTTP (feat-246 P
     const { webauthnCredentialRepository, withTransaction } =
         await import('#app/repositories/index.js')
     const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
-        await import('./webauthn-ceremony.js')
+        await import('#app/services/auth/mfa/webauthn-ceremony.js')
 
     await import('#app/start/index.js')
 

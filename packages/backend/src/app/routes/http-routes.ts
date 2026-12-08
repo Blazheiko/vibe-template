@@ -7,25 +7,19 @@ import { AUDIT_EVENTS_QUERY_ARRAYS } from 'shared/schemas'
 import AdminOnlineUserController from '#app/controllers/http/admin/admin-online-user-controller.js'
 import AdminOnlineHistoryController from '#app/controllers/http/admin/admin-online-history-controller.js'
 import MfaController from '#app/controllers/http/auth/mfa-controller.js'
-import PasskeyController from '#app/controllers/http/auth/passkey-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { accountRoutes } from '#app/features/account/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { mainRoutes } from '#app/features/main/routes.js'
+import { passkeyRoutes, passkeySignInRoutes } from '#app/features/mfa/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
 import { oauthRoutes } from '#app/features/oauth/routes.js'
 import { promptRoutes } from '#app/features/prompts/routes.js'
 import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
 import { supportRoutes } from '#app/features/support/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
-import {
-    mfaContracts,
-    passkeyContracts,
-    adminContracts,
-    authContracts,
-    mainContracts,
-} from 'shared/contracts'
+import { mfaContracts, adminContracts, authContracts, mainContracts } from 'shared/contracts'
 
 export default [
     defineRoute({
@@ -210,26 +204,7 @@ export default [
         prefix: 'auth',
         rateLimit: { windowMs: 60_000, maxRequests: 10 },
     },
-    {
-        group: [
-            defineRoute({
-                contract: authContracts.passkeyOptions,
-                handler: AuthController.passkeyOptions.bind(AuthController),
-                description: 'Options of a passwordless sign-in with a passkey',
-            }),
-            defineRoute({
-                contract: authContracts.passkeyVerify,
-                handler: AuthController.passkeyVerify.bind(AuthController),
-                description: 'Sign in with a passkey alone: a full, level-2 sign-in',
-            }),
-        ],
-        // The sign-in page asks for passkey options for its autofill; they must not
-        // spend the budget of the password sign-in. verify keeps the login IP budget.
-        description: 'Passkey sign-in routes',
-        middlewares: ['session_web', 'csrf_guard'],
-        prefix: 'auth/passkey',
-        rateLimit: { windowMs: 60_000, maxRequests: 30 },
-    },
+    passkeySignInRoutes,
     ...oauthRoutes,
     mainRoutes,
     ...pushSubscriptionRoutes,
@@ -275,45 +250,7 @@ export default [
         prefix: 'account/mfa',
         rateLimit: { windowMs: 60_000, maxRequests: 20 },
     },
-    {
-        group: [
-            defineRoute({
-                contract: passkeyContracts.list,
-                handler: PasskeyController.list.bind(PasskeyController),
-                allowInRecovery: true,
-                description: 'Passkeys of the current user',
-            }),
-            defineRoute({
-                contract: passkeyContracts.registerOptions,
-                handler: PasskeyController.registerOptions.bind(PasskeyController),
-                allowInRecovery: true,
-                description:
-                    'Options of a new passkey (needs a fresh proof); the challenge stays in this session',
-            }),
-            defineRoute({
-                contract: passkeyContracts.register,
-                handler: PasskeyController.register.bind(PasskeyController),
-                allowInRecovery: true,
-                description: 'Store the new passkey; idempotent by the enrollment id',
-            }),
-            defineRoute({
-                contract: passkeyContracts.rename,
-                handler: PasskeyController.rename.bind(PasskeyController),
-                description: 'Rename a passkey of the current user',
-            }),
-            defineRoute({
-                contract: passkeyContracts.remove,
-                handler: PasskeyController.remove.bind(PasskeyController),
-                allowInRecovery: true,
-                description:
-                    'Remove a passkey (needs a fresh second factor; keeps the last way in)',
-            }),
-        ],
-        description: 'Passkeys of the account',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-        prefix: 'account/passkeys',
-        rateLimit: { windowMs: 60_000, maxRequests: 20 },
-    },
+    passkeyRoutes,
     notificationRoutes,
     ...supportRoutes,
     promptRoutes,

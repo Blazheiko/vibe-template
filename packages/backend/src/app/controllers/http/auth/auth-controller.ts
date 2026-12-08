@@ -6,7 +6,6 @@ import {
     secondStepPasskeyOptions,
     secondStepState,
 } from '#app/services/auth/mfa/mfa-sign-in.js'
-import { passkeySignIn } from '#app/services/auth/mfa/passkey-sign-in.js'
 import type { HttpContext } from '#vendor/types/types.js'
 import { authConfig } from '#config/auth.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
@@ -37,7 +36,6 @@ import type {
     LinkEmailStartResponse,
     ResetPhoneStartResponse,
     ResetPhoneCompleteResponse,
-    PasskeyLoginOptionsResponse,
     PasskeyChallengeResponse,
     WebAuthnRequestOptions,
 } from 'shared'
@@ -48,7 +46,6 @@ import type {
     LoginInput,
     LogoutInput,
     MfaVerifyInput,
-    PasskeyLoginInput,
     ReauthInput,
     ResetPasswordInput,
     VerifyEmailInput,
@@ -177,34 +174,6 @@ export default {
     /** Whether this browser holds a second step (the sign-in page after a reload). */
     async mfaState(context: HttpContext<EmptyFormInput>): Promise<MfaStateResponse> {
         const result = await secondStepState({ auth: context.auth, session: context.session })
-        return respond(context, result)
-    },
-
-    /** The options of a passwordless sign-in. */
-    async passkeyOptions(
-        context: HttpContext<EmptyFormInput>,
-    ): Promise<PasskeyLoginOptionsResponse> {
-        const result = await passkeySignIn.options()
-        return respond(context, result, (value) => ({
-            status: 'success' as const,
-            challengeId: value.challengeId,
-            // The library's JSON options; the response schema checks every field of them.
-            options: value.options as WebAuthnRequestOptions,
-        }))
-    },
-
-    /** A sign-in with a passkey alone. */
-    async passkeyVerify(context: HttpContext<PasskeyLoginInput>): Promise<LoginResponse> {
-        const payload = getTypedPayload(context)
-        const result = await passkeySignIn.verify(
-            { challengeId: payload.challengeId, response: payload.response },
-            {
-                auth: context.auth,
-                session: context.session,
-                ipAddress: context.httpData.ip ?? '',
-                request: { requestId: context.requestId, logger: context.logger },
-            },
-        )
         return respond(context, result)
     },
 

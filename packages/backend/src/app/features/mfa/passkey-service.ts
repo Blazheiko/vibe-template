@@ -41,19 +41,27 @@ import {
 import type { Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { isUniqueViolation } from '#app/repositories/db-errors.js'
-import { retirePendingContactLinks } from './contact-links.js'
-import { hasRecoveryContactOf, loadMfaAccount, mfaEnabledOf } from './mfa-account.js'
-import { announceMfaChange } from './mfa-notice.js'
-import { recoveryCodes } from './recovery-codes.js'
-import { isAcceptedProof, keptProofRefusal, requireProof } from './require-proof.js'
-import { staffFactorLossError } from './staff-policy.js'
+import { retirePendingContactLinks } from '#app/services/auth/mfa/contact-links.js'
+import {
+    hasRecoveryContactOf,
+    loadMfaAccount,
+    mfaEnabledOf,
+} from '#app/services/auth/mfa/mfa-account.js'
+import { announceMfaChange } from '#app/services/auth/mfa/mfa-notice.js'
+import { recoveryCodes } from '#app/services/auth/mfa/recovery-codes.js'
+import {
+    isAcceptedProof,
+    keptProofRefusal,
+    requireProof,
+} from '#app/services/auth/mfa/require-proof.js'
+import { staffFactorLossError } from '#app/services/auth/mfa/staff-policy.js'
 import {
     ceremonyBinding,
     fromBase64Url,
     newUserHandle,
     registrationOptions,
     verifyWebAuthnCeremony,
-} from './webauthn-ceremony.js'
+} from '#app/services/auth/mfa/webauthn-ceremony.js'
 import { type UserId, type PasskeyId, toEntityId } from '#app/domain/ids.js'
 
 // The passkeys of the signed-in

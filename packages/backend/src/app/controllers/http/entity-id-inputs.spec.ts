@@ -77,7 +77,7 @@ vi.mock('#app/features/push-subscriptions/push-subscription-service.js', () => (
 vi.mock('#app/features/push-subscriptions/push-notification-sender-service.js', () => ({
     pushNotificationSenderService: {},
 }))
-vi.mock('#app/services/auth/mfa/passkey-service.js', () => ({
+vi.mock('#app/features/mfa/passkey-service.js', () => ({
     passkeyService: { rename: mocks.renamePasskey },
 }))
 vi.mock('#app/features/notifications/notification-center-service.js', () => ({
@@ -106,7 +106,7 @@ const { default: AdminKnowledgeBaseController } =
 const { default: SupportController } = await import('#app/features/support/support-controller.js')
 const { default: PushSubscriptionController } =
     await import('#app/features/push-subscriptions/push-subscription-controller.js')
-const { default: PasskeyController } = await import('./auth/passkey-controller.js')
+const { default: PasskeyController } = await import('#app/features/mfa/passkey-controller.js')
 const { default: NotificationController } =
     await import('#app/features/notifications/notification-controller.js')
 const { default: SignInMethodsController } = await import('./auth/sign-in-methods-controller.js')
@@ -311,7 +311,7 @@ describe('feat-262 contract table: controller inputs', () => {
         {
             name: 'passkey :id',
             run: (raw: string) =>
-                call((c) => PasskeyController.rename(c), {
+                call((c) => PasskeyController.rename(c, USER_7), {
                     params: { id: raw },
                     payload: { name: 'Key' },
                 }),

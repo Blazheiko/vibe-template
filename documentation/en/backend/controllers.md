@@ -301,7 +301,7 @@ A typical controller method is shown in [Step 7](/en/backend/adding-a-feature#st
 | Folder   | Responsibility                                       | Example route                       |
 | -------- | ---------------------------------------------------- | ----------------------------------- |
 | `core/`  | Liveness and readiness probes                        | `ping`, `ready`                     |
-| `auth/`  | Registration, login, password reset, MFA, passkeys   | `auth/login`, `account/passkeys`    |
+| `auth/`  | Registration, login, password reset, MFA             | `auth/login`, `account/mfa`         |
 | `admin/` | Users and roles, online users, online history, audit | `admin/users`, `admin/users-online` |
 | `ai/`    | LLM usage statistics                                 | `admin/usage/stats`                 |
 

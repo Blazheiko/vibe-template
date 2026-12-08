@@ -20,7 +20,7 @@ const CONSUMERS = [
     // meetsStaffMfa and the factor removals.
     'app/services/auth/sign-in-methods-service.ts',
     'app/services/auth/mfa/totp-service.ts',
-    'app/services/auth/mfa/passkey-service.ts',
+    'app/features/mfa/passkey-service.ts',
 ]
 
 function sources(dir: string): string[] {
