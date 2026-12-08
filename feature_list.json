@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-383-features-auth-sign-in",
             "dependencies": ["feat-382"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "PR #1186. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; route table identical except 9 handler names."
         },
         {
             "id": "feat-384",

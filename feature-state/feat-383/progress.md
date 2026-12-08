@@ -19,7 +19,7 @@ and sign-out slice of auth moved to `app/features/auth/` in the new route syntax
 
 ## Current state
 
-Implemented; PR open, not merged.
+Implemented; PR #1186 open (review), not merged.
 
 ## Evidence of Completion
 
