@@ -41,7 +41,7 @@ describe.skipIf(!hasPg)('auth token cleanup on PostgreSQL', async () => {
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
     const { authTokenCleanupService } =
-        await import('#app/services/auth/auth-token-cleanup-service.js')
+        await import('#app/features/auth/auth-token-cleanup-service.js')
     const { emailVerificationRepository } = await import('#app/repositories/index.js')
     const { expiredBatchDelete } = await import('#app/repositories/auth/expired-rows.js')
 

@@ -60,7 +60,8 @@ vi.mock('#logger', () => ({ default: log }))
 
 const { notifyNewSignIn } = await import('#app/services/auth/new-sign-in-notice.js')
 const { notifySignInMethodAdded } = await import('#app/services/auth/sign-in-method-notice.js')
-const { announcePasswordReset } = await import('#app/services/auth/password-reset-notice.js')
+const { announcePasswordReset } =
+    await import('#app/features/auth/password-reset-notice-service.js')
 const { userNotificationService } =
     await import('#app/features/notifications/user-notification-service.js')
 

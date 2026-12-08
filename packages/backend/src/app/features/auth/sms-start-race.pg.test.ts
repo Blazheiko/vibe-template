@@ -14,7 +14,7 @@ describe.skipIf(!hasPg)('two SMS starts for one phone on PostgreSQL', async () =
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges } = await import('#database/schema.js')
     const { smsAuthChallengeRepository } = await import('#app/repositories/index.js')
-    const { findPendingChallenge, openChallenge } = await import('./sms-challenge.js')
+    const { findPendingChallenge, openChallenge } = await import('./sms-challenge-service.js')
 
     const phones: string[] = []
 

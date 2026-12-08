@@ -12,8 +12,10 @@ description: >
 The source of truth is "Adding a job" in `documentation/en/backend/scheduler.md` (UA twin:
 `documentation/backend/scheduler.md`), with the guarantees and their limits on the same page.
 **Read that page first.** If it and this checklist disagree, the page and the code win: tell the
-user the skill is stale. The living model is `auth-token-cleanup` (feat-223): every file named
-below has its counterpart there.
+user the skill is stale. The living model is `auth-token-cleanup` (feat-223), a job of the `auth`
+feature: its service is `app/features/auth/auth-token-cleanup-service.ts` and its job
+`app/features/auth/jobs.ts`, the feature form of steps 1 and 4; every other file named below has
+its counterpart there.
 
 ## Step 0: Process (AGENTS.md)
 
@@ -27,7 +29,8 @@ same PR.
 
 Each step is done when its check holds.
 
-1. **Service method.** In `app/services/<domain>/<job>-service.ts`, it takes the cut-off or plan,
+1. **Service method.** In `app/services/<domain>/<job>-service.ts` (a feature's job:
+   `app/features/<name>/<job>-service.ts`), it takes the cut-off or plan,
    `dryRun` and `checkpoint`, and returns `PurgeCounts`; it calls `checkpoint()` immediately before every query
    and loops until a batch comes back short. Done: the service imports no `app/scheduler`, and
    no query runs without a `checkpoint()` right before it.

@@ -3,31 +3,26 @@ import { presentedSessionTokenOf } from '#app/domain/secrets.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
 import { signInMethodsService } from '#app/services/auth/sign-in-methods-service.js'
-import { notFound, unauthorized, type AppError } from '#app/services/shared/errors.js'
-import { OAuthAccountId } from '#app/domain/ids.js'
+import { notFound, type AppError } from '#app/services/shared/errors.js'
+import { OAuthAccountId, type UserId } from '#app/domain/ids.js'
 import type { UnlinkSignInMethodInput } from 'shared/schemas'
 import type { GetSignInMethodsResponse, UnlinkSignInMethodResponse } from 'shared/responses'
 
-// The sign-in methods linked to the signed-in account.
+// The sign-in methods linked to the signed-in account; the handlers get its id from signedInRoute
+// (routes.ts).
 const signInMethodNotFound = (): AppError => notFound('SignInMethod', 'Sign-in method not found')
 
 export default {
-    async list(context: HttpContext): Promise<GetSignInMethodsResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
-
+    list: async (context: HttpContext, userId: UserId): Promise<GetSignInMethodsResponse> => {
         const result = await signInMethodsService.list(userId)
         return respond(context, result, (value) => ({ status: 'success' as const, ...value }))
     },
 
-    async unlink(
+    unlink: async (
         context: HttpContext<UnlinkSignInMethodInput>,
-    ): Promise<UnlinkSignInMethodResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
-
+        userId: UserId,
+    ): Promise<UnlinkSignInMethodResponse> => {
         // The schema has refused anything that is not an id (422); parsing again keeps the bigint
         // bound here too, so the service never sees a value PostgreSQL cannot hold.
         const linkId = OAuthAccountId.parse(getTypedPayload(context).id)

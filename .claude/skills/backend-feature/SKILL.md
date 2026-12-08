@@ -376,13 +376,13 @@ Controllers never import repositories or `db` (`layering.spec.ts`).
 
 Every HTTP route goes through a contract (ADR 0005, `docs/adr/0005-route-contracts.md`).
 
-The registry below is still the default this skill writes for a new feature. Most groups of the
-application already use schemas next to the route: each feature's `app/features/<name>/routes.ts`
-(`app/routing/contract-route.ts`: `defineRoute` / `defineAuthenticatedRoute` / `authenticatedGroup`
-/ `fromResult`, ADR 0005 addendum 2026-12-07); the registry form remains only for the password,
-email verification, link and sign-in method routes of the `auth` group, `ping` and `ready`, declared
-in `http-routes.ts`. Use the feature form when the user asks for it; this skill switches to it when
-the last groups migrate (Ф3).
+The registry below is still the default this skill writes for a new feature, as the tutorial does.
+Every HTTP group of the application already uses schemas next to the route: each feature's
+`app/features/<name>/routes.ts` (`app/routing/contract-route.ts`: `defineRoute` /
+`defineAuthenticatedRoute` / `authenticatedGroup` / `signedInRoute` / `fromResult`, ADR 0005
+addenda 2026-12-07 and 2026-12-08); the registry form remains only for `ping` and `ready`, declared
+in `http-routes.ts` outside every feature. Use the feature form when the user asks for it; this
+skill switches to it together with the tutorial (Ф3).
 
 **Contract** — `packages/shared/src/contracts/<resources>.ts`, schemas imported **only as types**;
 export the group from `contracts/index.ts` (no rebuild of `shared`: Vitest reads its `src/`,

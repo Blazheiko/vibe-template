@@ -33,13 +33,13 @@ flowchart LR
 
 Контролери лежать у [`src/app/controllers`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/controllers):
 
-- `http/` — обробники HTTP-маршрутів, згруповані за доменом;
+- `http/` — обробники HTTP-маршрутів поза фічами (`core/`: перевірки живучості й готовності);
 - `ws/` — обробники WebSocket-подій ([admin-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/admin-ws-controller.ts), [support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts));
 - `shared/` — `respond` / `respondWs` і `mapControllerError` / `mapWsControllerError` ([controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/shared/controller-error.ts)) і `requireUserId` ([require-user-id.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/shared/require-user-id.ts)): id користувача сесії як `UserId` (брендований `bigint`, ADR 0007) або `null`, і тоді контролер відповідає `mapControllerError(context, unauthorized())`.
 
 Окремої теки `static/` у контролерах немає: роздача статики живе у vendor-шарі.
 
-Контролер — це об'єкт за замовчуванням (`export default { ... }`) з async-методами. У маршрутах метод передається як `handler: AuthController.forgotPassword.bind(AuthController)` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)).
+Контролер — це об'єкт за замовчуванням (`export default { ... }`) з async-методами. У маршрутах метод передається як `handler: HealthController.ping.bind(HealthController)` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)); контролер фічі має стрілкові властивості, які передаються без `.bind` (`handler: CredentialsController.forgotPassword` у [features/auth/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts)).
 
 ::: tip Числові id у шляху й query
 Id з параметра шляху чи query (`:id`, `:subscriptionId`, `:articleId`, `userId`, `cursor`) читає конструктор його бренду з [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`UserId.parse`, `PushSubscriptionId.parse`, `SupportArticleId.parse`…; ADR 0007), і він приймає лише канонічний id рядка, тобто десяткові цифри без провідного нуля, від `1` до `9223372036854775807` (межа `bigint` PostgreSQL). Перевірку робить спільна функція [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262); тією самою функцією користуються схеми і фронтенд. Значення поза цим (`0`, `007`, `' 1'`, 30 цифр, `0x10`, `-5`) контролер відхиляє так само, як нечисловий id (`400` або `404`), а не доводить до запиту, де воно дало б `500` (feat-161). Поле id у схемі запиту ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) відхиляє такі значення ще до контролера, і це дає `422` `validation_failed`.
@@ -298,10 +298,9 @@ export function mapControllerError(
 
 ## Групи HTTP-контролерів
 
-| Тека    | Відповідальність                                                       | Приклад маршруту                               |
-| ------- | ---------------------------------------------------------------------- | ---------------------------------------------- |
-| `core/` | Перевірки живучості й готовності                                       | `ping`, `ready`                                |
-| `auth/` | Зміна й скидання пароля, підтвердження email, прив'язки, способи входу | `auth/forgot-password`, `auth/sign-in-methods` |
+| Тека    | Відповідальність                 | Приклад маршруту |
+| ------- | -------------------------------- | ---------------- |
+| `core/` | Перевірки живучості й готовності | `ping`, `ready`  |
 
 Контролери фіч лежать не тут, а в папці фічі `app/features/<назва>/` разом з її `routes.ts` (див. [Фічі](/backend/architecture#фічі-app-features) і [Схеми біля маршруту](/backend/routing#схеми-біля-маршруту-и-захищена-група-пілот)).
 

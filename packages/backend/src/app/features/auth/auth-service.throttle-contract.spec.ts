@@ -84,7 +84,7 @@ vi.mock('#app/services/communication/get-ws-url-service.js', () => ({ getWsUrl: 
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
-vi.mock('#app/services/auth/email-verification-service.js', () => ({
+vi.mock('#app/features/auth/email-verification-service.js', () => ({
     emailVerificationService: {
         sendVerificationEmailAfterRegistration: vi.fn(),
         sendLinkVerificationEmail: sendLinkVerificationEmailMock,

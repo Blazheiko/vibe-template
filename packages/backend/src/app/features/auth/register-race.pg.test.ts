@@ -34,7 +34,7 @@ vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
-vi.mock('#app/services/auth/email-verification-service.js', () => ({
+vi.mock('#app/features/auth/email-verification-service.js', () => ({
     emailVerificationService: { sendVerificationEmailAfterRegistration: vi.fn() },
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({

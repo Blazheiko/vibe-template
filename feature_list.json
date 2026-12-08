@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-384-features-auth-credentials",
             "dependencies": ["feat-383"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "Credentials and identifiers moved to app/features/auth/ (credentialRoutes, credentials-controller, sign-in-methods-controller, password reset, email verification, account claim, SMS challenge, token clean-up job, mixed PG suites); contract-schemas/auth.ts removed, the registry keeps ping and ready; files read by mfa, vendor, config, scripts stay shared in services/auth (reasons in the PR). Route table identical except 12 handler names. make check green (backend 4224), test-pg 734/0 skipped, test-redis 257/0 skipped, docs build+verify passed."
         }
     ]
 }

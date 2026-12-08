@@ -4,8 +4,8 @@ import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { auditActorFrom, proofHolderActor } from '#app/controllers/shared/audit-actor.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
-import { authService, getSessionIdForPhoneBoundFlow } from '#app/features/auth/index.js'
+import { authService } from './auth-service.js'
+import { getSessionIdForPhoneBoundFlow } from './phone-bound-session.js'
 import { Result } from 'better-result'
 import type {
     ChangePasswordResponse,
@@ -31,23 +31,18 @@ import type {
     ResetPhoneStartInput,
     ResetPhoneCompleteInput,
 } from 'shared/schemas'
-import { emailVerificationService } from '#app/services/auth/email-verification-service.js'
-import {
-    GENERIC_RESET_MESSAGE,
-    passwordResetService,
-} from '#app/services/auth/password-reset-service.js'
-import { unauthorized } from '#app/services/shared/errors.js'
+import { emailVerificationService } from './email-verification-service.js'
+import { GENERIC_RESET_MESSAGE, passwordResetService } from './password-reset-service.js'
 import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
 
+// The password change and reset, the email verification and the phone and email links. The
+// handlers of the signed-in routes get the user id from signedInRoute (routes.ts); the reset and
+// verification routes are open to a caller without a session.
 export default {
-    async changePassword(
+    changePassword: async (
         context: HttpContext<ChangePasswordInput>,
-    ): Promise<ChangePasswordResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<ChangePasswordResponse> => {
         const payload = getTypedPayload(context)
         // Before the renewal replaces it: the connections were opened from this id.
         const sessionId = context.session.sessionInfo?.id
@@ -90,9 +85,9 @@ export default {
         return { status: 'success', sessionRenewed: true, ...renewed.value }
     },
 
-    async forgotPassword(
+    forgotPassword: async (
         context: HttpContext<ForgotPasswordInput>,
-    ): Promise<ForgotPasswordResponse> {
+    ): Promise<ForgotPasswordResponse> => {
         const payload = getTypedPayload(context)
         const result = await passwordResetService.requestPasswordReset(payload.email, {
             ipAddress: context.httpData.ip ?? '',
@@ -103,9 +98,9 @@ export default {
         }
     },
 
-    async startPhonePasswordReset(
+    startPhonePasswordReset: async (
         context: HttpContext<ResetPhoneStartInput>,
-    ): Promise<ResetPhoneStartResponse> {
+    ): Promise<ResetPhoneStartResponse> => {
         const payload = getTypedPayload(context)
         const result = await passwordResetService.startPhonePasswordReset(
             payload.phone,
@@ -118,7 +113,9 @@ export default {
         return respond(context, result, (value) => ({ status: 'success', ...value }))
     },
 
-    async resetPassword(context: HttpContext<ResetPasswordInput>): Promise<ResetPasswordResponse> {
+    resetPassword: async (
+        context: HttpContext<ResetPasswordInput>,
+    ): Promise<ResetPasswordResponse> => {
         const payload = getTypedPayload(context)
         const result = await passwordResetService.resetPassword(
             payload.token,
@@ -135,9 +132,9 @@ export default {
         }))
     },
 
-    async completePhonePasswordReset(
+    completePhonePasswordReset: async (
         context: HttpContext<ResetPhoneCompleteInput>,
-    ): Promise<ResetPhoneCompleteResponse> {
+    ): Promise<ResetPhoneCompleteResponse> => {
         const payload = getTypedPayload(context)
         const result = await passwordResetService.completePhonePasswordReset(
             payload.challengeId,
@@ -154,7 +151,7 @@ export default {
         }))
     },
 
-    async verifyEmail(context: HttpContext<VerifyEmailInput>): Promise<VerifyEmailResponse> {
+    verifyEmail: async (context: HttpContext<VerifyEmailInput>): Promise<VerifyEmailResponse> => {
         const payload = getTypedPayload(context)
         const userId = context.auth.getUserId()
         const result = await emailVerificationService.verifyEmail(
@@ -172,28 +169,20 @@ export default {
         return respond(context, result, (value) => ({ status: 'success', message: value.message }))
     },
 
-    async resendVerificationEmail(
+    resendVerificationEmail: async (
         context: HttpContext<EmptyFormInput>,
-    ): Promise<ResendVerificationEmailResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<ResendVerificationEmailResponse> => {
         const result = await emailVerificationService.queueVerificationEmail(userId, () =>
             context.session.isStored(),
         )
         return respond(context, result, (value) => ({ status: 'success', message: value.message }))
     },
 
-    async startPhoneLink(
+    startPhoneLink: async (
         context: HttpContext<LinkPhoneStartInput>,
-    ): Promise<LinkPhoneStartResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<LinkPhoneStartResponse> => {
         const payload = getTypedPayload(context)
         const result = await authService.startPhoneLink(userId, payload, {
             ipAddress: context.httpData.ip ?? '',
@@ -205,14 +194,10 @@ export default {
         return respond(context, result)
     },
 
-    async confirmPhoneLink(
+    confirmPhoneLink: async (
         context: HttpContext<LinkPhoneConfirmInput>,
-    ): Promise<LinkPhoneConfirmResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<LinkPhoneConfirmResponse> => {
         const payload = getTypedPayload(context)
         const result = await authService.confirmPhoneLink(
             userId,
@@ -230,14 +215,10 @@ export default {
         return respond(context, result)
     },
 
-    async startEmailLink(
+    startEmailLink: async (
         context: HttpContext<LinkEmailStartInput>,
-    ): Promise<LinkEmailStartResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<LinkEmailStartResponse> => {
         const payload = getTypedPayload(context)
         const result = await authService.startEmailLink(
             userId,

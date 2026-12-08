@@ -16,7 +16,8 @@ describe.skipIf(!hasPg)('phone reset challenges per session on PostgreSQL', asyn
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges } = await import('#database/schema.js')
-    const { openSessionChallenge, SESSION_CHALLENGES_FULL } = await import('./sms-challenge.js')
+    const { openSessionChallenge, SESSION_CHALLENGES_FULL } =
+        await import('./sms-challenge-service.js')
 
     const phones: string[] = []
     let counter = 0

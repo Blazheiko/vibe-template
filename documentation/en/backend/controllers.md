@@ -33,13 +33,13 @@ flowchart LR
 
 Controllers live in [`src/app/controllers`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/controllers):
 
-- `http/` — HTTP route handlers, grouped by domain;
+- `http/` — the HTTP route handlers outside the features (`core/`: the liveness and readiness probes);
 - `ws/` — WebSocket event handlers ([admin-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/admin-ws-controller.ts), [support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts));
 - `shared/` — `respond` / `respondWs` and `mapControllerError` / `mapWsControllerError` ([controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/shared/controller-error.ts)) and `requireUserId` ([require-user-id.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/shared/require-user-id.ts)): the session user's id as a `UserId` (a branded `bigint`, ADR 0007) or `null`, in which case the controller responds with `mapControllerError(context, unauthorized())`.
 
 There is no separate `static/` folder in controllers: static file serving lives in the vendor layer.
 
-A controller is a default-exported object (`export default { ... }`) with async methods. In routes a method is passed as `handler: AuthController.forgotPassword.bind(AuthController)` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)).
+A controller is a default-exported object (`export default { ... }`) with async methods. In routes a method is passed as `handler: HealthController.ping.bind(HealthController)` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)); the controller of a feature has arrow properties, passed without `.bind` (`handler: CredentialsController.forgotPassword` in [features/auth/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts)).
 
 ::: tip Numeric ids in the path and the query
 An id from a path parameter or the query (`:id`, `:subscriptionId`, `:articleId`, `userId`, `cursor`) is read by the constructor of its brand in [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`UserId.parse`, `PushSubscriptionId.parse`, `SupportArticleId.parse`…; ADR 0007), which accepts only the canonical id of a row: decimal digits without a leading zero, from `1` to `9223372036854775807` (PostgreSQL's `bigint` bound). The check is the shared [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262), which the schemas and the frontend use too. A value outside that (`0`, `007`, `' 1'`, 30 digits, `0x10`, `-5`) is refused by the controller the same way as a non-numeric id (`400` or `404`) instead of reaching the query, where it would be a `500` (feat-161). An id field of a request schema ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) refuses such values before the controller, with `422` `validation_failed`.
@@ -298,10 +298,9 @@ A typical controller method is shown in [Step 7](/en/backend/adding-a-feature#st
 
 ## HTTP controller groups
 
-| Folder  | Responsibility                                                        | Example route                                  |
-| ------- | --------------------------------------------------------------------- | ---------------------------------------------- |
-| `core/` | Liveness and readiness probes                                         | `ping`, `ready`                                |
-| `auth/` | Password change and reset, email verification, links, sign-in methods | `auth/forgot-password`, `auth/sign-in-methods` |
+| Folder  | Responsibility                | Example route   |
+| ------- | ----------------------------- | --------------- |
+| `core/` | Liveness and readiness probes | `ping`, `ready` |
 
 Feature controllers do not live here but in the feature folder `app/features/<name>/`, next to its `routes.ts` (see [Features](/en/backend/architecture#features-app-features) and [Schemas next to the route](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)).
 

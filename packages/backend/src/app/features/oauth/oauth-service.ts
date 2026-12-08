@@ -36,8 +36,8 @@ import {
     claimEvent,
     claimLocked,
     destroySessionsQuietly,
-} from '#app/services/auth/account-claim-service.js'
-import { emailVerificationService } from '#app/services/auth/email-verification-service.js'
+    emailVerificationService,
+} from '#app/features/auth/index.js'
 import { enforceEmailLinkThrottles } from '#app/services/auth/enforce-throttle.js'
 import {
     findUsableToken,

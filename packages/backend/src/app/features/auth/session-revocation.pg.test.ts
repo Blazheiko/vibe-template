@@ -541,7 +541,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation on PostgreSQL and Redis
         const { wsConnectionRegistry } = await import('#app/websocket/ws-connection-registry.js')
         const { wsSessionRevocation } = await import('#app/services/auth/ws-session-revocation.js')
         const { passwordResetService } =
-            await import('#app/services/auth/password-reset-service.js')
+            await import('#app/features/auth/password-reset-service.js')
         const { passwordResetRepository } = await import('#app/repositories/index.js')
         const { hashToken } = await import('#app/services/auth/one-time-token.js')
 

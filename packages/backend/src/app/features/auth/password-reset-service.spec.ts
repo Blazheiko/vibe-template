@@ -76,7 +76,7 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/services/auth/password-reset-notice.js', () => ({
+vi.mock('#app/features/auth/password-reset-notice-service.js', () => ({
     announcePasswordReset: announcePasswordResetMock,
 }))
 vi.mock('#app/repositories/index.js', () => ({

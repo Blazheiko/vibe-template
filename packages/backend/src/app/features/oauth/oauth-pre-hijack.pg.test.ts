@@ -97,8 +97,8 @@ describe.skipIf(!hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
     const { emailVerificationRepository } = await import('#app/repositories/index.js')
     const { oauthService } = await import('./oauth-service.js')
     const { emailVerificationService } =
-        await import('#app/services/auth/email-verification-service.js')
-    const { passwordResetService } = await import('#app/services/auth/password-reset-service.js')
+        await import('#app/features/auth/email-verification-service.js')
+    const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { pushSubscriptionService } =
         await import('#app/features/push-subscriptions/push-subscription-service.js')
     const { hashPassword } = await import('metautil')

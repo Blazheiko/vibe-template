@@ -56,9 +56,9 @@ describe.skipIf(!hasPg)('one-time tokens on PostgreSQL', async () => {
         emailVerificationRepository,
         emailLinkVerificationRepository,
     } = await import('#app/repositories/index.js')
-    const { passwordResetService } = await import('#app/services/auth/password-reset-service.js')
+    const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { emailVerificationService } =
-        await import('#app/services/auth/email-verification-service.js')
+        await import('#app/features/auth/email-verification-service.js')
     const { hashPassword, validatePassword } = await import('metautil')
     const { runTokenTransaction, issueTokenLocked } =
         await import('#app/services/auth/one-time-token.js')

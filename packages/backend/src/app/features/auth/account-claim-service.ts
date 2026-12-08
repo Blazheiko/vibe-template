@@ -18,7 +18,7 @@ import type { AuditEventInput } from '#app/services/audit/audit-service.js'
 import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import { destroyAllSessions } from '#vendor/utils/session/redis-session-storage.js'
-import { invalidatePendingPhoneChallenges } from '#app/services/auth/phone-challenges.js'
+import { invalidatePendingPhoneChallenges } from './phone-challenge-service.js'
 import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
 import type { UserId } from '#app/domain/ids.js'
 
@@ -42,7 +42,7 @@ export function addressMatches(user: UserRow, provenEmail: NormalizedEmail): boo
     return user.email !== null && normalizeEmail(user.email) === normalizeEmail(provenEmail)
 }
 
-// Moved to phone-challenges.ts so auth-service can use it without this module.
+// Defined in phone-challenge-service.ts, so auth-service can use it without this module.
 export { invalidatePendingPhoneChallenges }
 
 // ADR 0002: the rotated sessionToken is the revocation; deleting the old records is memory

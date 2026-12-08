@@ -49,29 +49,30 @@ Dev-сервери (Vite фронтенду й playground, `tsx watch --conditio
 
 ## Використання в backend
 
-Маршрут вказує контракт з `shared/contracts`, а його схеми названо поруч з маршрутом у `routes.ts` фічі (`schemas: { body, response }`) або записано в реєстрі [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) для маршрутів поза фічами: схеми вводу — із `shared/schemas`, схеми відповідей — з `shared/responses` як простір імен. Таблиця маршрутів — [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts):
+Маршрут вказує контракт з `shared/contracts`, а його схеми названо поруч з маршрутом у `routes.ts` фічі (`schemas: { body, response }`) або, для `ping` і `ready`, двох маршрутів поза фічами, записано в реєстрі [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts): схеми вводу — із `shared/schemas`, схеми відповідей — з `shared/responses`. Таблиця маршрутів, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), збирає `routes.ts` фіч:
 
 ```ts
-// packages/backend/src/app/routes/contract-schemas/auth.ts
+// packages/backend/src/app/features/auth/routes.ts
 import { ForgotPasswordInputSchema /* … */ } from 'shared/schemas'
-import * as ResponseSchemas from 'shared/responses'
+import { ForgotPasswordResponseSchema /* … */ } from 'shared/responses'
 import { authContracts } from 'shared/contracts'
 
-export const authSchemas = contractSchemas(routedHere, {
-    forgotPassword: {
-        body: ForgotPasswordInputSchema,
-        response: ResponseSchemas.ForgotPasswordResponseSchema,
-    },
-    // …
-})
-
-// packages/backend/src/app/routes/http-routes.ts
 defineRoute({
     contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
+    schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+    handler: CredentialsController.forgotPassword,
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
+
+// packages/backend/src/app/routes/contract-schemas/main.ts — реєстр: `ping` і `ready`, поза фічами
+export const mainSchemas = contractSchemas(
+    { ping: mainContracts.ping, ready: mainContracts.ready },
+    {
+        ping: { response: ResponseSchemas.PingResponseSchema },
+        ready: { response: ResponseSchemas.ReadyResponseSchema },
+    },
+)
 ```
 
 Схема `response` потрапляє в doc-серіалізацію маршрутів і під час виконання перевіряє кожну відповідь (див. [«Перевірка відповідей»](/backend/response-validation)). Контролери імпортують лише типи, напр. `import type { SupportChatInput } from 'shared/schemas'` у [ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts). Сервіси користуються утилітами, як-от `resolveLanguageName` з `shared/enums` у [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-llm-service.ts).

@@ -131,7 +131,7 @@ WHERE o.provider <> 'google' AND (u.email_verified_at IS NULL OR o.created_at < 
 
 Після відв'язування власник отримує push `sign_in_method_removed`.
 
-**Скидання пароля** прив'язок не прибирає. Відповідь `reset-password` і `reset-phone/complete` містить `signInMethods` — провайдерів, що лишилися прив'язаними; сторінка після скидання їх показує. На адресу акаунта йде лист «пароль скинуто» з тим самим списком і посиланням на сторінку акаунта ([`password-reset-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/password-reset-notice.ts)). Лист надсилається без очікування; його збій скидання не скасовує.
+**Скидання пароля** прив'язок не прибирає. Відповідь `reset-password` і `reset-phone/complete` містить `signInMethods` — провайдерів, що лишилися прив'язаними; сторінка після скидання їх показує. На адресу акаунта йде лист «пароль скинуто» з тим самим списком і посиланням на сторінку акаунта ([`password-reset-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/password-reset-notice-service.ts)). Лист надсилається без очікування; його збій скидання не скасовує.
 
 ## Що потрібно, щоб це запрацювало
 

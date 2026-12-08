@@ -83,24 +83,18 @@ export { arkValidator as defaultValidator, arkValidator } from './adapters/arkty
 
 ## How a route gets its validator
 
-A route gets a **schema**, not a validator. An HTTP route takes its schemas from the registry entry of its contract (`body`, `query`, `response` in [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts)), and `defineRoute` ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts)) wraps them itself via `defaultValidator` into the `validator` and `queryValidator` fields. A WS route likewise takes its payload schema from the registry entry of its WS contract (key `ws <event>`), and `defineWsRoute` wraps it ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts), ADR 0006). There is no need to wrap `arkValidator(...)` manually.
+A route gets a **schema**, not a validator. An HTTP route names its schemas next to it (`schemas: { body, query, response }` of `defineRoute` in a feature's `routes.ts`, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts)); `ping` and `ready`, outside the features, take them from the registry entry of their contract ([`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts)). Either way `defineRoute` ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts)) wraps them itself via `defaultValidator` into the `validator` and `queryValidator` fields. A WS route likewise takes its payload schema from the registry entry of its WS contract (key `ws <event>`), and `defineWsRoute` wraps it ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts), ADR 0006). There is no need to wrap `arkValidator(...)` manually.
 
-- `validator` is the schema of the body (HTTP, from `body` of the registry entry) or payload (WS). On HTTP it is allowed only for `post`, `put` and `patch` (for them the `route-contracts.spec.ts` test requires it); on `get`/`delete` it causes a startup error, because the body is not read there ([Methods and request body](/en/backend/routing#methods-and-request-body)). Without `Content-Type` and without a body, `{}` is validated, so a handler with a `validator` never receives `payload = null` (except for `octet` routes).
-- `queryValidator` is the query schema (HTTP only, from `query` of the registry entry). `defineRoute` applies `onUndeclaredKey("reject")` to it (extra keys cause an error) or, with `queryAllowExtra: true`, `onUndeclaredKey("delete")` (extra keys are removed). `queryArrays` lists the keys that may repeat (collected into `string[]`); see [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/flatten-query.ts).
+- `validator` is the schema of the body (HTTP, the route's `body` schema) or payload (WS). On HTTP it is allowed only for `post`, `put` and `patch` (for them the `route-contracts.spec.ts` test requires it); on `get`/`delete` it causes a startup error, because the body is not read there ([Methods and request body](/en/backend/routing#methods-and-request-body)). Without `Content-Type` and without a body, `{}` is validated, so a handler with a `validator` never receives `payload = null` (except for `octet` routes).
+- `queryValidator` is the query schema (HTTP only, the route's `query` schema). `defineRoute` applies `onUndeclaredKey("reject")` to it (extra keys cause an error) or, with `queryAllowExtra: true`, `onUndeclaredKey("delete")` (extra keys are removed). `queryArrays` lists the keys that may repeat (collected into `string[]`); see [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/flatten-query.ts).
 
-Example from [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts):
+Example from [features/auth/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts):
 
 ```ts
-// app/routes/contract-schemas/auth.ts — the registry entry
-forgotPassword: {
-    body: ForgotPasswordInputSchema,
-    response: ResponseSchemas.ForgotPasswordResponseSchema,
-},
-
-// app/routes/http-routes.ts — the route
 defineRoute({
     contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
+    schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+    handler: CredentialsController.forgotPassword,
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
@@ -108,7 +102,7 @@ defineRoute({
 
 ### Type inference
 
-`defineRoute` infers the `payload` type from the output of the registry entry's `body` schema, and the `query` type from the output of the `query` schema (or `null` if the entry has none). The handler result is checked against the input type (`inferIn`) of the `response` schema; see [Handler response type](/en/backend/routing#handler-response-type). For handlers declared separately (controller methods) there is the helper `InferQuery<typeof Schema>` in [app/validate/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/index.ts); at the contract level there is `InferPayload<V>`. In shared schemas the type is usually exported next to the schema via `typeof Schema.infer` / `["inferIn"]`.
+`defineRoute` infers the `payload` type from the output of the route's `body` schema, and the `query` type from the output of the `query` schema (or `null` if the route has none). The handler result is checked against the input type (`inferIn`) of the `response` schema; see [Handler response type](/en/backend/routing#handler-response-type). For handlers declared separately (controller methods) there is the helper `InferQuery<typeof Schema>` in [app/validate/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/index.ts); at the contract level there is `InferPayload<V>`. In shared schemas the type is usually exported next to the schema via `typeof Schema.infer` / `["inferIn"]`.
 
 ## Where validation runs
 

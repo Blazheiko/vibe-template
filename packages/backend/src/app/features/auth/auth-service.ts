@@ -33,7 +33,7 @@ import {
 } from '#app/services/shared/errors.js'
 import { generateWsToken } from '#app/services/auth/generate-ws-token-service.js'
 import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
-import { emailVerificationService } from '#app/services/auth/email-verification-service.js'
+import { emailVerificationService } from './email-verification-service.js'
 import { isUniqueViolation } from '#app/repositories/db-errors.js'
 import { getDummyPasswordHash } from './dummy-password-hash.js'
 import type { AcceptedProof, SessionAuthState } from 'shared/mfa'
@@ -44,14 +44,14 @@ import { maskPhoneForLogs } from '#vendor/utils/helpers/mask-sensitive.js'
 import { authConfig } from '#config/auth.js'
 import { consumeAuthThrottle, resetAuthThrottle } from '#app/services/auth/auth-throttle-service.js'
 import { enforceEmailLinkThrottles, enforceThrottle } from '#app/services/auth/enforce-throttle.js'
-import { retirePendingResets } from '#app/services/auth/phone-challenges.js'
+import { retirePendingResets } from './phone-challenge-service.js'
 import {
     findSmsChallenge,
     confirmChallenge,
     findPendingChallenge,
     issueSmsChallenge,
     verifySmsCode,
-} from '#app/services/auth/sms-challenge.js'
+} from './sms-challenge-service.js'
 import {
     isChallengeExpired,
     LINK_PHONE_FLOW,
@@ -60,10 +60,7 @@ import {
     REGISTER_PHONE_FLOW,
 } from '#app/services/auth/auth-normalize.js'
 import { throttlePolicies, type ThrottlePolicy } from '#config/throttle-policies.js'
-import {
-    extractChallengeSessionId,
-    extractChallengeUserId,
-} from '#app/services/auth/sms-auth-challenge-metadata.js'
+import { extractChallengeSessionId, extractChallengeUserId } from './sms-auth-challenge-metadata.js'
 import { looksLikePhoneNumber } from 'shared/utils'
 import type {
     ChangePasswordInput,

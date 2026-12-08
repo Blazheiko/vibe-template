@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import { uid } from '../../../../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Partial success of POST /auth/change-password: the password is written to
@@ -27,15 +27,15 @@ vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
 vi.mock('#app/features/auth/auth-service.js', () => ({
     authService: { changePassword, renewSession },
 }))
-vi.mock('#app/services/auth/email-verification-service.js', () => ({
+vi.mock('#app/features/auth/email-verification-service.js', () => ({
     emailVerificationService: {},
 }))
-vi.mock('#app/services/auth/password-reset-service.js', () => ({
+vi.mock('#app/features/auth/password-reset-service.js', () => ({
     passwordResetService: {},
     GENERIC_RESET_MESSAGE: '',
 }))
 
-const { default: AuthController } = await import('./auth-controller.js')
+const { default: CredentialsController } = await import('./credentials-controller.js')
 
 // The session's auth state the step-up of POST /auth/reauth left.
 const sessionAuth = {
@@ -59,12 +59,12 @@ const createContext = () => {
         },
         session: { sessionInfo: { id: 's1', data: { userId: '7', auth: sessionAuth } } },
         signal: new AbortController().signal,
-    } as never as Parameters<typeof AuthController.changePassword>[0] & {
+    } as never as Parameters<typeof CredentialsController.changePassword>[0] & {
         logger: typeof logger
     }
 }
 
-describe('AuthController.changePassword', () => {
+describe('CredentialsController.changePassword', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         changePassword.mockResolvedValue(Result.ok({ status: 'success' }))
@@ -75,7 +75,7 @@ describe('AuthController.changePassword', () => {
             Result.ok({ csrfToken: 'c'.repeat(43), wsUrl: 'wss://x/ws', wsToken: 'ws-token' }),
         )
 
-        const response = await AuthController.changePassword(createContext())
+        const response = await CredentialsController.changePassword(createContext(), uid(7))
 
         expect(response).toEqual({
             status: 'success',
@@ -90,7 +90,7 @@ describe('AuthController.changePassword', () => {
         renewSession.mockResolvedValue(Result.err({ kind: 'unavailable', message: 'Redis down' }))
         const context = createContext()
 
-        const response = await AuthController.changePassword(context)
+        const response = await CredentialsController.changePassword(context, uid(7))
 
         expect(changePassword).toHaveBeenCalledOnce()
         expect(response).toEqual({ status: 'success', sessionRenewed: false })
@@ -108,7 +108,7 @@ describe('AuthController.changePassword', () => {
         renewSession.mockRejectedValue(redisError)
         const context = createContext()
 
-        const response = await AuthController.changePassword(context)
+        const response = await CredentialsController.changePassword(context, uid(7))
 
         expect(response).toEqual({ status: 'success', sessionRenewed: false })
         expect(context.responseData.status).toBe(200)
@@ -121,7 +121,7 @@ describe('AuthController.changePassword', () => {
     it('does not renew the session when the password change fails', async () => {
         changePassword.mockResolvedValue(Result.err({ kind: 'bad_request', message: 'Wrong' }))
 
-        await AuthController.changePassword(createContext())
+        await CredentialsController.changePassword(createContext(), uid(7))
 
         expect(renewSession).not.toHaveBeenCalled()
     })
@@ -133,7 +133,7 @@ describe('AuthController.changePassword', () => {
             Result.ok({ csrfToken: 'c'.repeat(43), wsUrl: 'wss://x/ws', wsToken: 'ws-token' }),
         )
 
-        await AuthController.changePassword(createContext())
+        await CredentialsController.changePassword(createContext(), uid(7))
 
         expect(changePassword).toHaveBeenCalledWith(
             7n,
@@ -154,7 +154,7 @@ describe('AuthController.changePassword', () => {
             Result.ok({ csrfToken: 'c'.repeat(43), wsUrl: 'wss://x/ws', wsToken: 'ws-token' }),
         )
 
-        await AuthController.changePassword(createContext())
+        await CredentialsController.changePassword(createContext(), uid(7))
 
         expect(closeUserConnections).not.toHaveBeenCalled()
     })
@@ -162,7 +162,7 @@ describe('AuthController.changePassword', () => {
     it('closes the sockets of the session when it could not be renewed', async () => {
         renewSession.mockRejectedValue(new Error('Command timed out'))
 
-        const response = await AuthController.changePassword(createContext())
+        const response = await CredentialsController.changePassword(createContext(), uid(7))
 
         expect(response).toEqual({ status: 'success', sessionRenewed: false })
         expect(closeUserConnections).toHaveBeenCalledWith(7n, { sessionId: 's1' })
@@ -171,7 +171,7 @@ describe('AuthController.changePassword', () => {
     it('closes nothing itself when the password change fails', async () => {
         changePassword.mockResolvedValue(Result.err({ kind: 'bad_request', message: 'Wrong' }))
 
-        await AuthController.changePassword(createContext())
+        await CredentialsController.changePassword(createContext(), uid(7))
 
         expect(closeUserConnections).not.toHaveBeenCalled()
     })
@@ -181,7 +181,7 @@ describe('AuthController.changePassword', () => {
         changePassword.mockResolvedValue(Result.err(sessionRevoked()))
         const context = createContext()
 
-        const response = await AuthController.changePassword(context)
+        const response = await CredentialsController.changePassword(context, uid(7))
 
         expect(context.responseData.status).toBe(401)
         expect(response).toMatchObject({ code: 'unauthorized', reason: 'session_revoked' })

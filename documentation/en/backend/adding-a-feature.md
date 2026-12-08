@@ -368,8 +368,8 @@ Add the group to `mergeContractSchemas(...)` in [contract-schemas/index.ts](http
 import { noteSchemas } from './notes.js'
 // ...
 export const contractSchemaRegistry = mergeContractSchemas(
-    authSchemas,
-    // ...
+    mainSchemas,
+    adminWsSchemas,
     supportWsSchemas,
     noteSchemas,
 )

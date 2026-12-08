@@ -83,24 +83,18 @@ export { arkValidator as defaultValidator, arkValidator } from './adapters/arkty
 
 ## Як маршрут отримує валідатор
 
-Маршрут отримує **схему**, а не валідатор. HTTP-маршрут бере схеми із запису реєстру свого контракту (`body`, `query`, `response` у [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts)), і `defineRoute` ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts)) сам загортає їх через `defaultValidator` у поля `validator` і `queryValidator`. WS-маршрут так само бере схему payload із запису реєстру свого WS-контракту (ключ `ws <подія>`), і її загортає `defineWsRoute` ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts), ADR 0006). Вручну обгортати `arkValidator(...)` не потрібно.
+Маршрут отримує **схему**, а не валідатор. HTTP-маршрут називає схеми поруч із собою (`schemas: { body, query, response }` у `defineRoute` з `routes.ts` фічі, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts)); `ping` і `ready`, поза фічами, беруть їх із запису реєстру свого контракту ([`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts)). В обох випадках `defineRoute` ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts)) сам загортає їх через `defaultValidator` у поля `validator` і `queryValidator`. WS-маршрут так само бере схему payload із запису реєстру свого WS-контракту (ключ `ws <подія>`), і її загортає `defineWsRoute` ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts), ADR 0006). Вручну обгортати `arkValidator(...)` не потрібно.
 
-- `validator` — схема тіла (HTTP, з `body` запису реєстру) або payload (WS). На HTTP він дозволений лише для `post`, `put` і `patch` (для них тест `route-contracts.spec.ts` його вимагає); на `get`/`delete` дає помилку на старті, бо тіло там не читається ([Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту)). Без `Content-Type` і без тіла валідується `{}`, тож handler з `validator` не отримує `payload = null` (крім `octet`-маршрутів).
-- `queryValidator` — схема query (лише HTTP, з `query` запису реєстру). До неї `defineRoute` застосовує `onUndeclaredKey("reject")` (зайві ключі → помилка) або, з `queryAllowExtra: true`, `onUndeclaredKey("delete")` (зайві ключі видаляються). `queryArrays` перелічує ключі, які можуть повторюватися (збираються в `string[]`); див. [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/flatten-query.ts).
+- `validator` — схема тіла (HTTP, схема `body` маршруту) або payload (WS). На HTTP він дозволений лише для `post`, `put` і `patch` (для них тест `route-contracts.spec.ts` його вимагає); на `get`/`delete` дає помилку на старті, бо тіло там не читається ([Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту)). Без `Content-Type` і без тіла валідується `{}`, тож handler з `validator` не отримує `payload = null` (крім `octet`-маршрутів).
+- `queryValidator` — схема query (лише HTTP, схема `query` маршруту). До неї `defineRoute` застосовує `onUndeclaredKey("reject")` (зайві ключі → помилка) або, з `queryAllowExtra: true`, `onUndeclaredKey("delete")` (зайві ключі видаляються). `queryArrays` перелічує ключі, які можуть повторюватися (збираються в `string[]`); див. [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/flatten-query.ts).
 
-Приклад з [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts):
+Приклад з [features/auth/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts):
 
 ```ts
-// app/routes/contract-schemas/auth.ts — запис реєстру
-forgotPassword: {
-    body: ForgotPasswordInputSchema,
-    response: ResponseSchemas.ForgotPasswordResponseSchema,
-},
-
-// app/routes/http-routes.ts — маршрут
 defineRoute({
     contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
+    schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+    handler: CredentialsController.forgotPassword,
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
@@ -108,7 +102,7 @@ defineRoute({
 
 ### Виведення типів
 
-`defineRoute` виводить тип `payload` з виходу схеми `body` запису реєстру, а тип `query` — з виходу схеми `query` (або `null`, якщо в записі її немає). Результат хендлера звіряється з вхідним типом (`inferIn`) схеми `response` — див. [Тип відповіді хендлера](/backend/routing#тип-відповіді-хендлера). Для обробників, оголошених окремо (методи контролерів), є хелпер `InferQuery<typeof Schema>` в [app/validate/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/index.ts); на рівні контракту — `InferPayload<V>`. У shared-схемах тип зазвичай експортується поруч зі схемою через `typeof Schema.infer` / `["inferIn"]`.
+`defineRoute` виводить тип `payload` з виходу схеми `body` маршруту, а тип `query` — з виходу схеми `query` (або `null`, якщо в маршруту її немає). Результат хендлера звіряється з вхідним типом (`inferIn`) схеми `response` — див. [Тип відповіді хендлера](/backend/routing#тип-відповіді-хендлера). Для обробників, оголошених окремо (методи контролерів), є хелпер `InferQuery<typeof Schema>` в [app/validate/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/index.ts); на рівні контракту — `InferPayload<V>`. У shared-схемах тип зазвичай експортується поруч зі схемою через `typeof Schema.infer` / `["inferIn"]`.
 
 ## Де виконується валідація
 

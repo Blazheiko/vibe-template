@@ -101,11 +101,13 @@ The controller checks the result and turns the error into the right HTTP status 
 
 A route answers the question "what happens when someone calls this address". The template does not write it as one big object. It is made of **three small parts**, each responsible for one thing. Think of a restaurant:
 
-| Part                      | Analogy                                                | What is in it                                                  | Where it lives                                      |
-| ------------------------- | ------------------------------------------------------ | -------------------------------------------------------------- | --------------------------------------------------- |
-| **Contract**              | A line on the menu: name, what you order, what you get | method, path, request body type, query type, response type     | `packages/shared/src/contracts/`                    |
-| **Schema registry entry** | The kitchen check: are all ingredients present         | schemas that validate the body, query and response at run time | `packages/backend/src/app/routes/contract-schemas/` |
-| **Route**                 | Who cooks the dish and who is let into the dining room | controller handler, middleware, rate limit, description        | `packages/backend/src/app/routes/http-routes.ts`    |
+| Part         | Analogy                                                | What is in it                                                  | Where it lives                                       |
+| ------------ | ------------------------------------------------------ | -------------------------------------------------------------- | ---------------------------------------------------- |
+| **Contract** | A line on the menu: name, what you order, what you get | method, path, request body type, query type, response type     | `packages/shared/src/contracts/`                     |
+| **Schemas**  | The kitchen check: are all ingredients present         | schemas that validate the body, query and response at run time | next to the route, in the feature's `routes.ts`      |
+| **Route**    | Who cooks the dish and who is let into the dining room | controller handler, middleware, rate limit, description        | `packages/backend/src/app/features/<name>/routes.ts` |
+
+The schemas and the route are written in one call, but each answers its own question. `app/routes/http-routes.ts` only collects the routes of the features into the route table.
 
 There is one new word: **contract**. It is an agreement between client and server about what a call looks like and what comes back. It is written once, and both sides read it.
 
@@ -125,21 +127,16 @@ forgotPassword: contract<
 
 The path is written without `/api`: the prefix is added separately, in one place (`API_PATH_PREFIX`).
 
-**2. The schema registry entry** ([`contract-schemas/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/auth.ts)): the real schemas the server checks data with.
-
-```ts
-forgotPassword: {
-    body: ForgotPasswordInputSchema,
-    response: ResponseSchemas.ForgotPasswordResponseSchema,
-},
-```
-
-**3. The route** ([`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts)): what to call and with which restrictions.
+**2. The schemas and 3. the route** ([`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts)): the real schemas the server checks data with, what to call and with which restrictions.
 
 ```ts
 defineRoute({
     contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
+    schemas: {
+        body: ForgotPasswordInputSchema,               // checks the body before the handler
+        response: ForgotPasswordResponseSchema,        // checks what the handler answers
+    },
+    handler: CredentialsController.forgotPassword,
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },   // request limit per IP for this route
     // Optional fields (not needed here, so commented out):
@@ -152,11 +149,11 @@ defineRoute({
 }),
 ```
 
-Only `contract` and `handler` are required here; the rest is optional. The full list of fields with explanations is in [Routing](/en/backend/routing#all-route-fields).
+Only `contract`, `schemas` and `handler` are required here; the rest is optional. The full list of fields with explanations is in [Routing](/en/backend/routing#all-route-fields).
 
-Note what the route does **not** contain: no URL, no method, no schemas. `defineRoute` takes them from the contract and the registry. So they cannot be written twice and drift apart.
+Note what the route does **not** contain: no URL and no method. `defineRoute` takes them from the contract, and the compiler checks the schemas against the contract's types: the body schema of another route does not compile. So nothing is written twice, and nothing can drift apart.
 
-The feature routes of `app/features/<name>/routes.ts` (among them `POST /api/auth/login` in [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts)) have no registry entry: they name their schemas in the same call, `defineRoute({ contract, schemas: { body, response }, handler })`, and the compiler checks them against the contract the same way ([Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)).
+**The schema registry.** `ping` and `ready`, the two routes outside the features, keep their schemas in a registry, [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts): an entry per contract in [`main.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/main.ts), `ping: { response: ResponseSchemas.PingResponseSchema }`. Their route, in `http-routes.ts`, names no schemas: the `defineRoute` of `contract-schemas/index.ts` takes them from the entry, `defineRoute({ contract: mainContracts.ping, handler: HealthController.ping.bind(HealthController), description: 'Ping' })`. The compiler checks an entry against its contract the same way. The [Adding a feature](/en/backend/adding-a-feature) tutorial still declares its routes in this form ([Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)).
 
 ```mermaid
 flowchart LR
@@ -165,7 +162,7 @@ flowchart LR
     S["arktype schemas<br/>ForgotPasswordInputSchema"]
   end
   subgraph backend["packages/backend"]
-    R["Registry entry<br/>body + response schemas"]
+    R["Schemas of the route<br/>body + response"]
     D["defineRoute<br/>handler, middlewares, rateLimit"]
     H["Router: POST /api/auth/forgot-password"]
   end
@@ -242,7 +239,7 @@ The contract turns typical mistakes into **compile errors** instead of productio
 
 - the frontend passes an extra or wrong field in `body`: `pnpm typecheck` fails;
 - `params` forgotten for a path with `:id`: fails;
-- `defineRoute` is given the body schema of another route, or the registry entry is missing: fails (and the server does not start);
+- `defineRoute` is given the body schema of another route: fails; a registry route without its entry: fails, and the server does not start;
 - the controller returns something other than the contract promises: fails;
 - two contracts with the same `method + path`: the server does not start.
 
@@ -250,8 +247,8 @@ The contract turns typical mistakes into **compile errors** instead of productio
 
 1. **Schemas and response types** in `packages/shared` (`schemas/…`, `responses/…`): the shape of the body and the response.
 2. **The contract** in `shared/src/contracts/<group>.ts`: `contract<Body, Query, Response>()(method, path)`.
-3. **The registry entry** in `contract-schemas/<group>.ts`: which schemas check this contract. The compiler requires an entry for every contract.
-4. **The route** in `http-routes.ts` through `defineRoute` (controller, middleware, limits) and **the call on the frontend** through `callApi(contract, …)` in `api.ts`.
+3. **The schemas**: which schemas check this contract, next to the route in `defineRoute({ contract, schemas, handler })`, or an entry in `contract-schemas/<group>.ts` for a route that takes them from the registry (the tutorial's form). The compiler checks them against the contract.
+4. **The route** through `defineRoute` (controller, middleware, limits), placed in `http-routes.ts`, and **the call on the frontend** through `callApi(contract, …)` in `api.ts`.
 
 A full step-by-step example with a service, a repository and tests is in [Adding a feature](/en/backend/adding-a-feature). All routing rules are in [Routing](/en/backend/routing).
 
@@ -302,7 +299,7 @@ What this gives: rename `identifier` to `login` in the schema and run `pnpm type
 ```text
 packages/frontend typecheck: src/components/AuthModals.vue(222,13): error TS2353:
   Object literal may only specify known properties, and 'identifier' does not exist in type ...
-packages/backend typecheck: src/app/features/auth/auth-service.ts(992,50): error TS2339:
+packages/backend typecheck: src/app/features/auth/auth-service.ts(989,50): error TS2339:
   Property 'identifier' does not exist on type ...
 ```
 
@@ -335,7 +332,7 @@ Then the type goes down the chain: [`user-transformer.ts`](https://github.com/Bl
 
 - **API and DB are different contracts, and this is deliberate.** The response type is not derived from the table automatically: between them stands a transformer that removes secrets and turns dates and `bigint` into strings.
 - **The protection works where the type is actually imported.** If a component declares its own type instead of importing from `shared`, TypeScript will not notice a schema change in it. There is only one exception inside `shared` itself: in `CanonicalErrorResponse` the `details` field has a more precise TypeScript type than the schema can describe ([error-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/error-response.ts)).
-- **Runtime response validation depends on the mode.** Besides TypeScript at compile time, the server validates the response of every route against its response schema (`ResponseSchema`; for HTTP, `response` of the registry entry). Outside production the mode is `strict`: a schema mismatch or an extra field gives a `500`. In production the default is `log`: extra fields are stripped with a warning in the log, a schema mismatch still gives a `500`. The check cannot be turned off; a route without a `ResponseSchema` is not checked. See [Response validation](/en/backend/response-validation).
+- **Runtime response validation depends on the mode.** Besides TypeScript at compile time, the server validates the response of every route against its response schema (`ResponseSchema`; for HTTP, the route's `response` schema). Outside production the mode is `strict`: a schema mismatch or an extra field gives a `500`. In production the default is `log`: extra fields are stripped with a warning in the log, a schema mismatch still gives a `500`. The check cannot be turned off; a route without a `ResponseSchema` is not checked. See [Response validation](/en/backend/response-validation).
 
 More in [Validation](/en/backend/validation), [The shared package](/en/shared/), [Database](/en/backend/database).
 

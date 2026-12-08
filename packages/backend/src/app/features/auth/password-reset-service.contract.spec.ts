@@ -106,7 +106,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 const announcePasswordResetMock = vi.hoisted(() =>
     vi.fn((_account: { userId: UserId }) => Promise.resolve(['github'])),
 )
-vi.mock('#app/services/auth/password-reset-notice.js', () => ({
+vi.mock('#app/features/auth/password-reset-notice-service.js', () => ({
     announcePasswordReset: announcePasswordResetMock,
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
