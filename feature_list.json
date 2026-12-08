@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-377-upload-limits-flake",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "blocked",
+            "evidence": "Not reproduced in 109 runs under load; root cause open, see feature-state/feat-377/progress.md. The 20-parallel assertion now prints the raw answer."
         }
     ]
 }
