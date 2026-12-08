@@ -226,7 +226,7 @@ Run in the backend package (`pnpm --filter ./packages/backend <script>`):
 - For each record, the report prints `inserted` or `skipped (<reason>)`: `already_exists`, `exists_without_admin_role`, `missing_credentials`, `demo_disabled`.
 
 ::: info Prompt cache
-The backend reads prompts at startup (`promptService.load()` in [`src/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts)) and reloads them in the background once the cache is older than `PROMPT_CACHE_TTL_MS` (60 s by default, [`prompt-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/prompt-service.ts)). Prompts inserted by a seed while the backend runs show up without a restart, within the TTL.
+The backend reads prompts at startup (`promptService.load()` in [`src/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts)) and reloads them in the background once the cache is older than `PROMPT_CACHE_TTL_MS` (60 s by default, [`prompt-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/prompts/prompt-service.ts)). Prompts inserted by a seed while the backend runs show up without a restart, within the TTL.
 :::
 
 ### The first admin in production

@@ -1,12 +1,13 @@
 import { Result } from 'better-result'
-import { uid } from '../../../../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { HttpContext } from '#vendor/types/types.js'
 
 const run = vi.fn()
-vi.mock('#app/services/ai/prompt-test-service.js', () => ({ promptTestService: { run } }))
-vi.mock('#app/services/ai/prompt-service.js', () => ({
+vi.mock('./prompt-test-service.js', () => ({ promptTestService: { run } }))
+vi.mock('./prompt-service.js', () => ({
+    isPromptType: (value: string) => value === 'SUPPORT_SYSTEM',
     promptService: {
         get: vi.fn(() => ({ id: 3n, type: 'SUPPORT_SYSTEM', content: 'system prompt' })),
     },
@@ -33,7 +34,7 @@ describe('PromptController.testPrompt', () => {
         run.mockResolvedValue(Result.ok('answer'))
         const controller = new AbortController()
 
-        const response = await PromptController.testPrompt(context(controller.signal))
+        const response = await PromptController.testPrompt(context(controller.signal), uid(1))
 
         expect(run).toHaveBeenCalledWith('system prompt', 'hi', controller.signal, {
             userId: uid(1),
@@ -49,7 +50,7 @@ describe('PromptController.testPrompt', () => {
         run.mockResolvedValue(Result.err(error))
         const ctx = context(new AbortController().signal)
 
-        const response = await PromptController.testPrompt(ctx)
+        const response = await PromptController.testPrompt(ctx, uid(1))
 
         expect(ctx.responseData.status).toBe(status)
         expect(response).toMatchObject({ status: 'error', code })

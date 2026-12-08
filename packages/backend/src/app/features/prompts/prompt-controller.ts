@@ -1,17 +1,13 @@
 import { Result } from 'better-result'
-import { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/domain/ids.js'
 import type { HttpContext } from '#vendor/types/types.js'
 import type { ParamsOf } from '#app/routing/contract-registry.js'
 import type { promptContracts } from 'shared/contracts'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
 import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import {
-    promptService,
-    type PromptType,
-    type PromptUpdate,
-} from '#app/services/ai/prompt-service.js'
-import { promptTestService } from '#app/services/ai/prompt-test-service.js'
+import { isPromptType, promptService, type PromptUpdate } from './prompt-service.js'
+import { promptTestService } from './prompt-test-service.js'
 import { badRequest, notFound } from '#app/services/shared/errors.js'
 import type { PromptTestInput, PromptUpdateInput } from 'shared/schemas'
 import type {
@@ -20,45 +16,34 @@ import type {
     PromptUpdateResponse,
     PromptTestResponse,
 } from 'shared'
-import { promptTransformer } from '#app/transformers/index.js'
-
-const PROMPT_TYPES: PromptType[] = [
-    'SUPPORT_SYSTEM',
-    'SUPPORT_FIRST_CHAT',
-    'SUPPORT_QUERY_TRANSLATION',
-]
-
-function isPromptType(value: string): value is PromptType {
-    return (PROMPT_TYPES as string[]).includes(value)
-}
 
 export default {
-    list(_context: HttpContext): PromptGetListResponse {
+    list: (_context: HttpContext, _userId: UserId): PromptGetListResponse => {
         return {
             status: 'success',
-            data: promptTransformer.serializeArray(
-                promptService.all().filter((prompt) => isPromptType(prompt.type)),
-            ),
+            data: promptService.views(),
         }
     },
 
-    getByType(
+    getByType: (
         context: HttpContext<unknown, null, ParamsOf<typeof promptContracts.get>>,
-    ): PromptGetByTypeResponse {
+        _userId: UserId,
+    ): PromptGetByTypeResponse => {
         const { type } = context.httpData.params
         if (!isPromptType(type)) {
             return mapControllerError(context, badRequest(`Unknown prompt type: ${type}`))
         }
-        const prompt = promptService.get(type)
+        const prompt = promptService.view(type)
         if (prompt === undefined) {
             return mapControllerError(context, notFound('Prompt', 'Prompt not found'))
         }
-        return { status: 'success', data: promptTransformer.serialize(prompt) }
+        return { status: 'success', data: prompt }
     },
 
-    async testPrompt(
+    testPrompt: async (
         context: HttpContext<PromptTestInput, null, ParamsOf<typeof promptContracts.test>>,
-    ): Promise<PromptTestResponse> {
+        userId: UserId,
+    ): Promise<PromptTestResponse> => {
         const { type } = context.httpData.params
         if (!isPromptType(type)) {
             return mapControllerError(context, badRequest(`Unknown prompt type: ${type}`))
@@ -72,9 +57,8 @@ export default {
         const { message } = getTypedPayload(context)
 
         // context.signal: a client that went away cancels the provider call.
-        const adminId = context.auth.getUserId()
         const result = await promptTestService.run(prompt.content, message, context.signal, {
-            userId: adminId === null ? null : UserId.of(adminId),
+            userId,
             llmSystemPromptId: prompt.id,
         })
         if (Result.isError(result)) {
@@ -83,9 +67,10 @@ export default {
         return { status: 'success', result: result.value }
     },
 
-    async update(
+    update: async (
         context: HttpContext<PromptUpdateInput, null, ParamsOf<typeof promptContracts.update>>,
-    ): Promise<PromptUpdateResponse> {
+        _userId: UserId,
+    ): Promise<PromptUpdateResponse> => {
         const { type } = context.httpData.params
         if (!isPromptType(type)) {
             return mapControllerError(context, badRequest(`Unknown prompt type: ${type}`))

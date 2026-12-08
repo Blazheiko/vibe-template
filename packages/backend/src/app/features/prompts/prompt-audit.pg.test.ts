@@ -14,9 +14,9 @@ vi.mock('#logger', () => ({
 describe.skipIf(!hasPg)('prompt edits in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents, llmSystemPrompts } = await import('#database/schema.js')
-    const { promptRepository } = await import('#app/repositories/index.js')
+    const { promptRepository } = await import('./prompt-repository.js')
     const { auditService } = await import('#app/services/audit/audit-service.js')
-    const { promptService } = await import('#app/services/ai/prompt-service.js')
+    const { promptService } = await import('./prompt-service.js')
 
     const type = 'SUPPORT_QUERY_TRANSLATION' as const
     let inserted = false

@@ -3,7 +3,7 @@ import { uid } from '../../../test-support/ids.js'
 
 const adapter = { isConfigured: vi.fn(() => true), streamText: vi.fn() }
 vi.mock('#app/services/ai/ai-provider.js', () => ({ getTextAdapterForModel: () => adapter }))
-vi.mock('#app/services/ai/prompt-service.js', () => ({
+vi.mock('#app/features/prompts/prompt-service.js', () => ({
     promptService: {
         getModel: vi.fn(() => null),
         getTemperature: vi.fn(() => null),

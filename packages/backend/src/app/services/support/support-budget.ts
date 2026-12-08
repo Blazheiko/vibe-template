@@ -1,4 +1,4 @@
-import { promptService } from '#app/services/ai/prompt-service.js'
+import { promptService } from '#app/features/prompts/index.js'
 import aiConfig from '#config/ai.js'
 import supportConfig from '#config/support.js'
 import { tokensOfText } from '#app/services/ai/usage/token-estimate.js'

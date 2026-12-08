@@ -123,9 +123,10 @@ describe.skipIf(!hasPg || !hasRedis)('GET /admin/audit-events (feat-235)', async
         }
     const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
-    const { auditEventsRepository, promptRepository, supportKnowledgeRepository } =
+    const { auditEventsRepository, supportKnowledgeRepository } =
         await import('#app/repositories/index.js')
-    const { promptService } = await import('#app/services/ai/prompt-service.js')
+    const { promptRepository } = await import('#app/features/prompts/prompt-repository.js')
+    const { promptService } = await import('#app/features/prompts/prompt-service.js')
     const { knowledgeBaseService } = await import('#app/services/support/knowledge-base-service.js')
 
     await import('#app/start/index.js')

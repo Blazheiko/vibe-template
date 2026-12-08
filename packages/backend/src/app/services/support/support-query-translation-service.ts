@@ -1,5 +1,5 @@
 import { getTextAdapterForModel } from '#app/services/ai/ai-provider.js'
-import { promptService } from '#app/services/ai/prompt-service.js'
+import { promptService } from '#app/features/prompts/index.js'
 import { llmUsageService } from '#app/services/ai/usage/llm-usage-service.js'
 import type { TokenUsage } from '#app/services/ai/types.js'
 import logger from '#logger'

@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-371-features-prompts",
             "dependencies": ["feat-370"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]

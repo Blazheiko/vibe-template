@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // and the configured limits of the output.
 
 const getMaxTokens = vi.fn<(type: string) => number | null>()
-vi.mock('#app/services/ai/prompt-service.js', () => ({
+vi.mock('#app/features/prompts/prompt-service.js', () => ({
     promptService: { getMaxTokens },
 }))
 vi.mock('#config/ai.js', () => ({

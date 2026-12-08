@@ -11,7 +11,6 @@ import { mainSchemas } from './main.js'
 import { mfaSchemas } from './mfa.js'
 import { passkeySchemas } from './passkeys.js'
 import { oauthSchemas } from './oauth.js'
-import { promptSchemas } from './prompts.js'
 import { pushSubscriptionSchemas } from './push-subscriptions.js'
 import { supportSchemas } from './support.js'
 import { adminWsSchemas, supportWsSchemas } from './ws.js'
@@ -29,7 +28,6 @@ export const contractSchemaRegistry = mergeContractSchemas(
     mfaSchemas,
     passkeySchemas,
     oauthSchemas,
-    promptSchemas,
     pushSubscriptionSchemas,
     supportSchemas,
     adminWsSchemas,
