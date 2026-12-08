@@ -178,9 +178,13 @@ async function admit(
     // back, since this admission took it and no run will ever release it.
     let reserved: Awaited<ReturnType<typeof reserveDailyTokens>>
     try {
-        reserved = await reserveDailyTokens(userId, estimateSupportParts(message), {
-            limit: aiConfig.supportDailyTokenBudget,
-        })
+        reserved = await reserveDailyTokens(
+            userId,
+            estimateSupportParts(message, (type) => promptService.getMaxTokens(type)),
+            {
+                limit: aiConfig.supportDailyTokenBudget,
+            },
+        )
     } catch (err: unknown) {
         await releaseLock()
         throw err

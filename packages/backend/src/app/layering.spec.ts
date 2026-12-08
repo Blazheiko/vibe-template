@@ -25,7 +25,40 @@ interface ImportEdge {
     // emit an empty `import {}` / `export {} from`, which still loads the module and fixes the
     // evaluation order, so they stay runtime edges.
     readonly typeOnly: boolean
+    // The names the edge takes from its target: `imported` is the name in the target, `local`
+    // the name in the importer (for `export { a as b } from`, `b`). undefined when the edge
+    // reaches the whole module: a namespace import or export, `export *`, a side-effect or
+    // dynamic import, `typeof import(...)`.
+    readonly bindings?: readonly ImportBinding[] | undefined
 }
+
+interface ImportBinding {
+    readonly imported: string
+    readonly local: string
+}
+
+const bindingOf = (element: ts.ImportSpecifier | ts.ExportSpecifier): ImportBinding => ({
+    imported: (element.propertyName ?? element.name).text,
+    local: element.name.text,
+})
+
+// What an import declaration takes, by name; undefined for the whole module. An empty list
+// (`import {} from`) still loads the module and counts as the whole of it.
+const importBindings = (clause: ts.ImportClause | undefined): ImportBinding[] | undefined => {
+    if (clause === undefined) return undefined
+    const named = clause.namedBindings
+    if (named !== undefined && !ts.isNamedImports(named)) return undefined
+    const bindings: ImportBinding[] = [
+        ...(clause.name === undefined ? [] : [{ imported: 'default', local: clause.name.text }]),
+        ...(named?.elements.map(bindingOf) ?? []),
+    ]
+    return bindings.length === 0 ? undefined : bindings
+}
+
+const exportBindings = (clause: ts.NamedExportBindings | undefined): ImportBinding[] | undefined =>
+    clause === undefined || !ts.isNamedExports(clause) || clause.elements.length === 0
+        ? undefined
+        : clause.elements.map(bindingOf)
 
 const toSrcPath = (fileName: string): string | undefined => {
     const path = relative(srcDir, fileName)
@@ -98,10 +131,15 @@ const collectImports = (): { edges: ImportEdge[]; files: string[] } => {
         if (from === undefined || sourceFile.isDeclarationFile || isTestFile(from)) continue
         files.push(from)
 
-        const add = (literal: ts.StringLiteralLike, kind: ImportKind, typeOnly: boolean) => {
+        const add = (
+            literal: ts.StringLiteralLike,
+            kind: ImportKind,
+            typeOnly: boolean,
+            bindings?: readonly ImportBinding[],
+        ) => {
             const mode = ts.getModeForUsageLocation(sourceFile, literal, options)
             const to = resolveImport(literal.text, sourceFile.fileName, mode)
-            edges.push({ from, to, specifier: literal.text, kind, typeOnly })
+            edges.push({ from, to, specifier: literal.text, kind, typeOnly, bindings })
         }
 
         const visit = (node: ts.Node): void => {
@@ -110,13 +148,19 @@ const collectImports = (): { edges: ImportEdge[]; files: string[] } => {
                     node.moduleSpecifier,
                     'import',
                     node.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword,
+                    importBindings(node.importClause),
                 )
             } else if (
                 ts.isExportDeclaration(node) &&
                 node.moduleSpecifier !== undefined &&
                 ts.isStringLiteral(node.moduleSpecifier)
             ) {
-                add(node.moduleSpecifier, 'export', node.isTypeOnly)
+                add(
+                    node.moduleSpecifier,
+                    'export',
+                    node.isTypeOnly,
+                    exportBindings(node.exportClause),
+                )
             } else if (
                 ts.isCallExpression(node) &&
                 node.expression.kind === ts.SyntaxKind.ImportKeyword &&
@@ -645,6 +689,215 @@ describe('layering', () => {
         }
         expect(helperOffenders([...edges, store])).toEqual([
             'app/features/notifications/notification-store.ts -> #database/db.js',
+        ])
+    })
+
+    // Across features the same order holds. Another feature is entered through its index.ts, and
+    // an import of it takes the layer of what it takes: each name is followed through the index's
+    // `export … from` lines to the file that declares it, and the role of that file (its name, as
+    // inside a feature) must be one the importer may import. A name the index does not re-export
+    // by name, and a whole-module import (namespace, side effect, dynamic, `typeof import`),
+    // reach every file the index imports. So a helper may take another feature's helper through
+    // its index, never its service; a service or a controller may take its service.
+    const isFeatureIndex = (path: string): boolean => /^app\/features\/[^/]+\/index\.ts$/.test(path)
+    // A file outside the features that an index re-exports is held to the role of its folder.
+    const roleReached = (path: string): FeatureRole => {
+        if (featureOf(path) !== undefined) return featureRoleOf(path)
+        if (isRepositoryFile(path) || isDatabaseModule(path)) return 'repository'
+        return path.startsWith('app/services/') ? 'service' : 'helper'
+    }
+    const filesThroughIndex = (
+        among: readonly ImportEdge[],
+        index: string,
+        name: string | undefined,
+        seen: ReadonlySet<string> = new Set(),
+    ): string[] => {
+        if (seen.has(index)) return []
+        const visited = new Set([...seen, index])
+        const out = among.filter((edge) => edge.from === index && edge.to !== undefined)
+        const byName =
+            name === undefined
+                ? undefined
+                : out
+                      .filter((edge) => edge.kind === 'export')
+                      .flatMap((edge) =>
+                          (edge.bindings ?? [])
+                              .filter((binding) => binding.local === name)
+                              .map((binding) => ({ edge, imported: binding.imported })),
+                      )[0]
+        const via =
+            byName === undefined ? out.map((edge) => ({ edge, imported: undefined })) : [byName]
+        return via.flatMap(({ edge, imported }) => {
+            const to = edge.to ?? ''
+            return isFeatureIndex(to) ? filesThroughIndex(among, to, imported, visited) : [to]
+        })
+    }
+    const isCrossFeatureIndexEdge = (edge: ImportEdge): boolean =>
+        featureOf(edge.from) !== undefined &&
+        edge.to !== undefined &&
+        isFeatureIndex(edge.to) &&
+        featureOf(edge.to) !== featureOf(edge.from)
+
+    const crossFeatureLayerOffenders = (among: readonly ImportEdge[]): string[] =>
+        among.filter(isCrossFeatureIndexEdge).flatMap((edge) => {
+            const from = featureRoleOf(edge.from)
+            const names: readonly (string | undefined)[] = edge.bindings?.map(
+                (binding) => binding.imported,
+            ) ?? [undefined]
+            return names.flatMap((name) => {
+                const above = [
+                    ...new Set(filesThroughIndex(among, edge.to ?? '', name).map(roleReached)),
+                ].filter((role) => !FEATURE_LAYER_IMPORTS[from].includes(role))
+                if (above.length === 0) return []
+                const taken = name === undefined ? '' : ` { ${name} }`
+                return [`${edge.from} (${from}) -> ${edge.specifier}${taken} (${above.join(', ')})`]
+            })
+        })
+
+    it("across features, an import of another feature's index.ts keeps the layer order", () => {
+        const crossing = edges.filter(isCrossFeatureIndexEdge)
+        expect(crossing.length).toBeGreaterThan(0)
+        // Every crossing is followed to files; an index that led nowhere would pass anything.
+        expect(
+            crossing
+                .flatMap((edge) =>
+                    (edge.bindings ?? [{ imported: undefined }]).map((binding) => ({
+                        edge,
+                        files: filesThroughIndex(edges, edge.to ?? '', binding.imported),
+                    })),
+                )
+                .filter(({ files: reached }) => reached.length === 0)
+                .map(({ edge }) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
+        expect(crossFeatureLayerOffenders(edges)).toEqual([])
+    })
+
+    it("names a layer that reaches a layer above it through another feature's index.ts", () => {
+        // Both spellings of another feature's index meet at one file, so neither escapes the rule.
+        const helper = 'app/features/support/support-budget.ts'
+        const prompts = 'app/features/prompts/index.ts'
+        expect(resolveFrom(helper, '../prompts/index.js')).toBe(prompts)
+        expect(resolveFrom(helper, '#app/features/prompts/index.js')).toBe(prompts)
+        const take = (
+            from: string,
+            to: string,
+            specifier: string,
+            names: readonly string[] | undefined,
+            typeOnly = false,
+        ): ImportEdge => ({
+            from,
+            to,
+            specifier,
+            kind: 'import',
+            typeOnly,
+            bindings: names?.map((name) => ({ imported: name, local: name })),
+        })
+        const mfa = 'app/features/mfa/index.ts'
+        const helperToService = take(helper, prompts, '../prompts/index.js', ['promptService'])
+        const helperToServiceAlias = take(helper, prompts, '#app/features/prompts/index.js', [
+            'promptService',
+        ])
+        // A type counts as the file that declares it, as inside a feature.
+        const helperToServiceType = take(
+            'app/features/support/support-inflight-lock.ts',
+            mfa,
+            '#app/features/mfa/index.js',
+            ['SecondStepMethod'],
+            true,
+        )
+        // A whole-module import reaches every file of the index.
+        const helperToWholeIndex = take(
+            'app/features/support/support-inflight-lock.ts',
+            mfa,
+            '#app/features/mfa/index.js',
+            undefined,
+        )
+        const transformerToService = take(
+            'app/features/support/support-transformer.ts',
+            prompts,
+            '#app/features/prompts/index.js',
+            ['promptService'],
+        )
+        const routesToService = take(
+            'app/features/support/routes.ts',
+            prompts,
+            '#app/features/prompts/index.js',
+            ['promptService'],
+        )
+        // Allowed: a helper takes a helper of another feature, a service and a controller its
+        // service.
+        const helperToHelper = take(
+            'app/features/support/support-inflight-lock.ts',
+            mfa,
+            '#app/features/mfa/index.js',
+            ['PendingOAuthLink'],
+            true,
+        )
+        const serviceToService = take(
+            'app/features/support/support-service.ts',
+            prompts,
+            '#app/features/prompts/index.js',
+            ['promptService'],
+        )
+        const controllerToService = take(
+            'app/features/support/support-controller.ts',
+            mfa,
+            '#app/features/mfa/index.js',
+            ['mfaResetService'],
+        )
+        expect(
+            crossFeatureLayerOffenders([
+                ...edges,
+                helperToService,
+                helperToServiceAlias,
+                helperToServiceType,
+                helperToWholeIndex,
+                transformerToService,
+                routesToService,
+                helperToHelper,
+                serviceToService,
+                controllerToService,
+            ]),
+        ).toEqual([
+            `${helper} (helper) -> ../prompts/index.js { promptService } (service)`,
+            `${helper} (helper) -> #app/features/prompts/index.js { promptService } (service)`,
+            'app/features/support/support-inflight-lock.ts (helper) -> #app/features/mfa/index.js { SecondStepMethod } (service)',
+            'app/features/support/support-inflight-lock.ts (helper) -> #app/features/mfa/index.js (service)',
+            'app/features/support/support-transformer.ts (transformer) -> #app/features/prompts/index.js { promptService } (service)',
+            'app/features/support/routes.ts (routes) -> #app/features/prompts/index.js { promptService } (service)',
+        ])
+    })
+
+    // A name re-exported by an index from another index is followed to the file that declares it.
+    it("follows a name through an index that re-exports another feature's index", () => {
+        const relay: ImportEdge = {
+            from: 'app/features/support/index.ts',
+            to: 'app/features/mfa/index.ts',
+            specifier: '#app/features/mfa/index.js',
+            kind: 'export',
+            typeOnly: true,
+            bindings: [
+                { imported: 'PendingOAuthLink', local: 'RelayedLink' },
+                { imported: 'SecondStepMethod', local: 'RelayedMethod' },
+            ],
+        }
+        const take = (name: string): ImportEdge => ({
+            from: 'app/features/prompts/prompt-texts.ts',
+            to: 'app/features/support/index.ts',
+            specifier: '#app/features/support/index.js',
+            kind: 'import',
+            typeOnly: true,
+            bindings: [{ imported: name, local: name }],
+        })
+        expect(
+            crossFeatureLayerOffenders([
+                ...edges,
+                relay,
+                take('RelayedLink'),
+                take('RelayedMethod'),
+            ]),
+        ).toEqual([
+            'app/features/prompts/prompt-texts.ts (helper) -> #app/features/support/index.js { RelayedMethod } (service)',
         ])
     })
 

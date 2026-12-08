@@ -44,7 +44,7 @@ const llmUsageServiceMock = {
 
 const promptServiceMock = {
     get: vi.fn(() => ({ id: 'prompt-id' })),
-    getMaxTokens: vi.fn(() => null),
+    getMaxTokens: vi.fn<(type: string) => number | null>(() => null),
 }
 
 const reserveDailyTokensMock = vi.fn()
@@ -878,6 +878,32 @@ describe('supportService', () => {
                     7n,
                     // 500 tokens of message; defaults: translation 500, answer 2048, allowance 8000
                     { translation: 1_000, embedding: 500, chat: 10_548 },
+                    { limit: aiConfig.supportDailyTokenBudget },
+                )
+            })
+
+            // support-budget.ts is a pure helper: the service hands it the limits of the prompts.
+            it('reserves with the output limits an admin set on the prompts', async () => {
+                consumeAuthThrottleMock.mockResolvedValue({ allowed: true, count: 1 })
+                lockOk()
+                promptServiceMock.getMaxTokens.mockImplementation((type) =>
+                    type === 'SUPPORT_SYSTEM'
+                        ? 4_096
+                        : type === 'SUPPORT_QUERY_TRANSLATION'
+                          ? 100
+                          : null,
+                )
+
+                try {
+                    const { supportService } = await loadSupportService()
+                    await supportService.admitChat(uid(7), 'abcd')
+                } finally {
+                    promptServiceMock.getMaxTokens.mockImplementation(() => null)
+                }
+
+                expect(reserveDailyTokensMock).toHaveBeenCalledWith(
+                    7n,
+                    { translation: 2 + 100, embedding: 2, chat: 8_000 + 2 + 4_096 },
                     { limit: aiConfig.supportDailyTokenBudget },
                 )
             })
