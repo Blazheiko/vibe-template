@@ -47,7 +47,27 @@ byte (git status clean), a taken name refused (`notifications`). HTTP calls agai
 were not made; the routes are covered by route-contracts/route-access/web-and-api-routes specs
 with the feature in the tree, and the repository by its PG test.
 
+## Review fixes (after merging origin/dev with #1188, be920c86)
+
+Review of #1189: `--remove` could delete a hand-written feature. Now every generated file carries
+a marker and `--remove` refuses anything without it, files added by hand, and anything on
+origin/dev, origin/main, dev or main (`--force` skips only that), with a `git fetch` warning.
+Names that clash with imports, globals or shared exports are refused; a failed run restores the
+saved text; drizzle-kit has a minimal env, 300 s timeout and its signal in the error.
+
+Final run on ba16e05f (lock; pgvector:pg16 on 5442, redis:7-alpine on 6392):
+
+- generator tests 12/12; `make check` green (backend 283 / 4228, frontend 142 / 2020, landing
+  6 / 103, api-playground 12 / 129, scripts 171 / 171, no schema drift);
+- `make test-pg` 73 / 734, 0 skipped; `make test-redis` 22 / 257, 0 skipped; docs build + verify;
+- acceptance (throwaway worktree): `gen:resource demo-items && make check` green (backend
+  285 / 4237), generated PG test 1 / 2, docs build + verify with the stubs,
+  `--remove demo-items` → empty `git status`, `make check` green (283 / 4228);
+- live golden path (app on 127.0.0.1:3386 against the throwaway PG/Redis, two registered users
+  verified in SQL): anonymous 401; create 200 ×2; list newest first; get; patch `body: null`;
+  empty patch 400 `nothing_to_update`; empty title / extra field 422; the other user lists [] and
+  gets 404 on get/patch/delete of the row; `abc` id 404; delete answers the id, then get 404.
+
 ## Notes for Next Session
 
-- After #1188 merges: merge origin/dev, check the http-routes.ts anchors (last
-  `from '#app/features/…/routes.js'` import, `] satisfies HttpRouteList`), rerun the acceptance.
+- None: closed in the last commit of the branch.
