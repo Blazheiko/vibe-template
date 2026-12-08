@@ -23,7 +23,7 @@
             "branch": "refactor/feat-382-features-ai-usage",
             "dependencies": ["feat-381"],
             "status": "review",
-            "evidence": "make check green (backend 4224, frontend 2020); test-pg 731/0 skipped; test-redis 257/0 skipped; docs build+verify passed; route table 99 routes identical except 2 handler names."
+            "evidence": "PR #1185: make check green (backend 4224, frontend 2020); test-pg 731/0 skipped; test-redis 257/0 skipped; docs build+verify passed; route table 99 routes identical except 2 handler names."
         }
     ]
 }

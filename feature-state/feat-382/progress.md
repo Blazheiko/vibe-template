@@ -6,7 +6,7 @@
 
 ## Current state
 
-Implemented, checks green, PR open. Next: review, then the Close commit (archive move) and merge.
+Implemented, checks green, PR #1185 open. Next: review, then the Close commit (archive move) and merge.
 
 ## Decisions
 
