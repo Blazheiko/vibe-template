@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-384",
-            "name": "Ф3: auth step 2 of 2, credentials and identifiers moved to app/features/auth/",
-            "description": "Plan docs/plan/template-simplification-plan.md, Ф3, auth step 2 of 2 (split recorded in feat-383). Done: the 12 routes changePassword, forgotPassword, resetPhoneStart/Complete, resetPassword, verifyEmail, resendVerificationEmail, linkPhoneStart/Confirm, linkEmailStart, signInMethods, unlinkSignInMethod are credentialRoutes in features/auth/routes.ts with schemas next to the route (signed-in ones via signedInRoute(defineAuthenticatedRoute) with (context, userId) handlers); controllers/http/auth is gone (credentials-controller.ts, sign-in-methods-controller.ts); moved with tests: password-reset-service, email-verification-service, account-claim-service, auth-token-cleanup-service (its job is features/auth/jobs.ts), sms-challenge-service, phone-challenge-service, password-reset-notice-service (renamed: helpers may not reach repositories), sms-auth-challenge metadata and constants, the mixed PG suites and the email snapshots. Stay shared in services/auth, each with its reason in PR #1187: sign-in-methods-service, otp-verification-hash, ws-session-revocation, auth-throttle-service, enforce-throttle, auth-success, new-sign-in-notice, services/auth/mfa/* (read by mfa: import cycle), generate-ws-token-service, session-guard, session-token-check, sms-providers (config), sms-verification-provider, auth-normalize (seed, scripts), one-time-token, sign-in-method-notice, notification-provider, oauth-provider-titles. index.ts exports authService, getDummyPasswordHash, the account-claim helpers and emailVerificationService (oauth), retirePendingResets (account); getSessionIdForPhoneBoundFlow dropped. contract-schemas/auth.ts removed; the registry keeps ping and ready. The auth group frame stays in http-routes.ts. Route table unchanged except 12 handler names.",
-            "owner": "Blazheiko",
-            "branch": "refactor/feat-384-features-auth-credentials",
-            "dependencies": ["feat-383"],
-            "status": "review",
-            "evidence": "Credentials and identifiers moved to app/features/auth/ (credentialRoutes, credentials-controller, sign-in-methods-controller, password reset, email verification, account claim, SMS challenge, token clean-up job, mixed PG suites); contract-schemas/auth.ts removed, the registry keeps ping and ready; files read by mfa, vendor, config, scripts stay shared in services/auth (reasons in the PR). Route table identical except 12 handler names. PR #1187. make check green (backend 4224), test-pg 734/0 skipped, test-redis 257/0 skipped, docs build+verify passed."
-        }
-    ]
+    "features": []
 }

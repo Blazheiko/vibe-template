@@ -2314,6 +2314,13 @@
             "status": "done",
             "prs": [1186],
             "evidence": "PR #1186. Auth step 1 of 2: registration, sign-in and sign-out in app/features/auth (auth/methods group, register/login, logout routes via signedInRoute; auth-service and dummy hash moved with their tests); step 2 is feat-384; route table identical except 9 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-384",
+            "name": "Ф3: auth step 2 of 2, credentials and identifiers moved to app/features/auth/",
+            "status": "done",
+            "prs": [1187],
+            "evidence": "PR #1187. auth credentials and identifiers in app/features/auth (credentialRoutes with schemas next to routes, credentials and sign-in-methods controllers, reset/verification/account-claim/SMS-challenge services, token clean-up job); controllers/http/auth and contract-schemas/auth.ts removed, registry keeps ping and ready; route table unchanged except 12 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         }
     ]
 }
