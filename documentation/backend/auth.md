@@ -103,19 +103,14 @@ async logout(context: HttpContext<EmptyFormInput>): Promise<LogoutResponse> {
 ### Перевірити, хто робить запит
 
 ```ts
-// account-controller.ts
-async getProfile(context: HttpContext): Promise<GetProfileResponse> {
-    const userId = requireUserId(context) // UserId | null
-    if (userId === null) {
-        // сюди не дійде, якщо маршрут закрито auth_guard
-        return mapControllerError(context, unauthorized())
-    }
+// features/account/account-controller.ts
+getProfile: async (context: HttpContext, userId: UserId): Promise<GetProfileResponse> => {
     const result = await accountService.getProfile(userId)
     return respond(context, result, (profile) => ({ status: 'success', profile }))
-}
+},
 ```
 
-Зазвичай перевірку робить не контролер, а `auth_guard` на маршруті (див. [Middleware](/backend/middlewares)). Тоді в контролері `getUserId()` гарантовано не `null`.
+Перевірку робить не контролер, а маршрут. Група [`authenticatedGroup`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) ставить `auth_guard` після своїх `session_web` і `csrf_guard`, а `defineAuthenticatedRoute` викликає обробник лише з користувачем і передає його `userId` другим аргументом; запит без користувача отримує 401 до обробника (див. [Middleware](/backend/middlewares)). Маршрут, оголошений через `defineRoute` з `auth_guard`, бере id сам: `requireUserId(context)` повертає `UserId | null`.
 
 ::: warning WebSocket
 У WS-контексті полів `context.auth` і `context.session` немає: користувач визначається під час підключення, а в обробнику доступний `context.userData` (той самий об'єкт, що й `context.ws.getUserData()`). Сесію перевіряють перед диспетчеризацією, але в контекст вона не потрапляє. Див. [Авторизація WebSocket](#авторизація-websocket).

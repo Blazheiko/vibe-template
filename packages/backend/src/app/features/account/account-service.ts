@@ -10,7 +10,7 @@ import {
     withTransaction,
     type UserPreferencesPatch,
 } from '#app/repositories/index.js'
-import { profileTransformer } from '#app/transformers/index.js'
+import { profileTransformer } from './profile-transformer.js'
 import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
 import { userEventBus } from '#app/services/communication/user-event-bus.js'
 import logger from '#vendor/utils/logger.js'

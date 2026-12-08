@@ -34,21 +34,20 @@ Every HTTP route of the application is declared through a **contract** ([ADR 000
 A new route consists of four parts:
 
 ```ts
-// 1. packages/shared/src/contracts/account.ts — the contract
-export const accountContracts = {
-    updateProfile: contract<
-        typeof UpdateProfileInputSchema.inferIn,
-        undefined,
-        UpdateProfileResponse
-    >()('patch', '/account/profile'),
+// 1. packages/shared/src/contracts/mfa.ts — the contract
+export const mfaContracts = {
+    totpConfirm: contract<typeof TotpConfirmInputSchema.inferIn, undefined, TotpConfirmResponse>()(
+        'post',
+        '/account/mfa/totp/confirm',
+    ),
     // …
-} as const
+}
 
-// 2. packages/backend/src/app/routes/contract-schemas/account.ts — the schemas
-export const accountSchemas = contractSchemas(accountContracts, {
-    updateProfile: {
-        body: UpdateProfileInputSchema,
-        response: ResponseSchemas.UpdateProfileResponseSchema,
+// 2. packages/backend/src/app/routes/contract-schemas/mfa.ts — the schemas
+export const mfaSchemas = contractSchemas(mfaContracts, {
+    totpConfirm: {
+        body: TotpConfirmInputSchema,
+        response: ResponseSchemas.TotpConfirmResponseSchema,
     },
     // …
 })
@@ -57,12 +56,13 @@ export const accountSchemas = contractSchemas(accountContracts, {
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 
 defineRoute({
-    contract: accountContracts.updateProfile,
-    handler: AccountController.updateProfile.bind(AccountController),
+    contract: mfaContracts.totpConfirm,
+    handler: MfaController.totpConfirm.bind(MfaController),
+    allowInRecovery: true,
 })
 
 // 4. packages/frontend/src/utils/api.ts — the call
-callApi(accountContracts.updateProfile, { body })
+callApi(mfaContracts.totpConfirm, { body })
 ```
 
 - The **contract** is declared in [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), one file per group: `contract<Body, Query, Response>()(method, path)`. The path is full, from the API prefix (`/push-subscriptions/:subscriptionId`), not relative to the group. Schema types are imported with `import type`, so the contract's JS contains no schema. The group is exported from [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (the `shared/contracts` subpath).
@@ -97,7 +97,7 @@ The helper that builds a route from schemas without a contract is called `define
 ### Schemas next to the route and the authenticated group (pilot)
 
 ::: warning Plan
-Only the `notifications` group is declared this way so far (the Ф2 pilot of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
+So far only the feature groups of `app/features/` are declared this way: `notifications`, `avatar`, `prompts`, `push-subscriptions` and `account` (Ф3 of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
 :::
 
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) declares a contract route with its schemas in the same call, without a registry entry:

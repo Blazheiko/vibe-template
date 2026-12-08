@@ -103,19 +103,14 @@ The real [`auth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/
 ### Checking who makes the request
 
 ```ts
-// account-controller.ts
-async getProfile(context: HttpContext): Promise<GetProfileResponse> {
-    const userId = requireUserId(context) // UserId | null
-    if (userId === null) {
-        // not reached if the route is protected by auth_guard
-        return mapControllerError(context, unauthorized())
-    }
+// features/account/account-controller.ts
+getProfile: async (context: HttpContext, userId: UserId): Promise<GetProfileResponse> => {
     const result = await accountService.getProfile(userId)
     return respond(context, result, (profile) => ({ status: 'success', profile }))
-}
+},
 ```
 
-Usually the check is done not by the controller but by `auth_guard` on the route (see [Middleware](/en/backend/middlewares)). Then `getUserId()` in the controller is guaranteed not to be `null`.
+The check is done not by the controller but by the route. The [`authenticatedGroup`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) group puts `auth_guard` after its `session_web` and `csrf_guard`, and `defineAuthenticatedRoute` calls the handler only with a user, passing its `userId` as the second argument; a request without a user gets a 401 before the handler (see [Middleware](/en/backend/middlewares)). A route declared with `defineRoute` and `auth_guard` reads the id itself: `requireUserId(context)` returns `UserId | null`.
 
 ::: warning WebSocket
 A WS context has no `context.auth` or `context.session` fields: the user is determined at connection time, and `context.userData` (the same object as `context.ws.getUserData()`) is available in the handler. The session is checked before dispatch but does not get into the context. See [WebSocket authorization](#websocket-authorization).

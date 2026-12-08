@@ -34,21 +34,20 @@ sidebar:
 Новий маршрут складається з чотирьох частин:
 
 ```ts
-// 1. packages/shared/src/contracts/account.ts — контракт
-export const accountContracts = {
-    updateProfile: contract<
-        typeof UpdateProfileInputSchema.inferIn,
-        undefined,
-        UpdateProfileResponse
-    >()('patch', '/account/profile'),
+// 1. packages/shared/src/contracts/mfa.ts — контракт
+export const mfaContracts = {
+    totpConfirm: contract<typeof TotpConfirmInputSchema.inferIn, undefined, TotpConfirmResponse>()(
+        'post',
+        '/account/mfa/totp/confirm',
+    ),
     // …
-} as const
+}
 
-// 2. packages/backend/src/app/routes/contract-schemas/account.ts — схеми
-export const accountSchemas = contractSchemas(accountContracts, {
-    updateProfile: {
-        body: UpdateProfileInputSchema,
-        response: ResponseSchemas.UpdateProfileResponseSchema,
+// 2. packages/backend/src/app/routes/contract-schemas/mfa.ts — схеми
+export const mfaSchemas = contractSchemas(mfaContracts, {
+    totpConfirm: {
+        body: TotpConfirmInputSchema,
+        response: ResponseSchemas.TotpConfirmResponseSchema,
     },
     // …
 })
@@ -57,12 +56,13 @@ export const accountSchemas = contractSchemas(accountContracts, {
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 
 defineRoute({
-    contract: accountContracts.updateProfile,
-    handler: AccountController.updateProfile.bind(AccountController),
+    contract: mfaContracts.totpConfirm,
+    handler: MfaController.totpConfirm.bind(MfaController),
+    allowInRecovery: true,
 })
 
 // 4. packages/frontend/src/utils/api.ts — виклик
-callApi(accountContracts.updateProfile, { body })
+callApi(mfaContracts.totpConfirm, { body })
 ```
 
 - **Контракт** оголошують у [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), по файлу на групу: `contract<Тіло, Query, Відповідь>()(метод, шлях)`. Шлях повний, від API-префікса (`/push-subscriptions/:subscriptionId`), а не відносно групи. Типи схем імпортуються через `import type`, тому в JS контракту немає жодної схеми. Група експортується з [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (subpath `shared/contracts`).
@@ -97,7 +97,7 @@ defineRoute({
 ### Схеми біля маршруту й захищена група (пілот)
 
 ::: warning План
-Поки що так оголошено лише групу `notifications` (пілот Ф2 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Решта маршрутів і туторіал [Як додати фічу](/backend/adding-a-feature) поки що використовують реєстр.
+Поки що так оголошено групи фіч з `app/features/`: `notifications`, `avatar`, `prompts`, `push-subscriptions` і `account` (Ф3 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Решта маршрутів і туторіал [Як додати фічу](/backend/adding-a-feature) поки що використовують реєстр.
 :::
 
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) оголошує маршрут контракту зі схемами в тому самому виклику, без запису в реєстрі:

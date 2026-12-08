@@ -1214,7 +1214,8 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
         const { wsConnectionRegistry } = await import('#app/websocket/ws-connection-registry.js')
         const { registerSessionDeletionLock } =
             await import('#vendor/utils/session/session-deletion-lock.js')
-        const { sessionDeletionLock } = await import('#app/services/user/session-list-service.js')
+        const { sessionDeletionLock } =
+            await import('#app/features/account/session-list-service.js')
         const { sessionExists } = await import('#vendor/utils/session/redis-session-storage.js')
 
         afterEach(() => {

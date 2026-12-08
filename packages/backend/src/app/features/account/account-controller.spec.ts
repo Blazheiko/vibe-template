@@ -1,5 +1,6 @@
 import { Result } from 'better-result'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { uid } from '../../../test-support/ids.js'
 
 // The controller hands the request's own session checks to the service: the token it
 // presented and `session.isStored`, as the password change does.
@@ -8,7 +9,7 @@ const { getProfile, updateProfile } = vi.hoisted(() => ({
     getProfile: vi.fn(),
     updateProfile: vi.fn(),
 }))
-vi.mock('#app/services/user/account-service.js', () => ({
+vi.mock('./account-service.js', () => ({
     accountService: { getProfile, updateProfile },
 }))
 const findRole = vi.hoisted(() => vi.fn())
@@ -22,15 +23,15 @@ const profile = {
     revision: '3',
 }
 
-const createContext = (stored: boolean, signedIn = true) => {
+const createContext = (stored: boolean) => {
     const isStored = vi.fn(() => Promise.resolve(stored))
     const context = {
         logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
         httpData: { ip: '203.0.113.7', payload: { theme: 'dark' } },
         responseData: { status: 200 },
         auth: {
-            check: () => signedIn,
-            getUserId: () => (signedIn ? '7' : null),
+            check: () => true,
+            getUserId: () => '7',
             getPresentedUserToken: () => 'presented-token',
         },
         session: { sessionInfo: { id: 's1', data: { userId: '7' } }, isStored },
@@ -49,7 +50,7 @@ describe('AccountController', () => {
     it('getProfile answers the profile of the signed-in user', async () => {
         const { context } = createContext(true)
 
-        await expect(AccountController.getProfile(context)).resolves.toEqual({
+        await expect(AccountController.getProfile(context, uid(7))).resolves.toEqual({
             status: 'success',
             profile,
         })
@@ -61,7 +62,7 @@ describe('AccountController', () => {
             updateProfile.mockClear()
             const { context, isStored } = createContext(stored)
 
-            await AccountController.updateProfile(context)
+            await AccountController.updateProfile(context, uid(7))
 
             expect(updateProfile).toHaveBeenCalledOnce()
             const [userId, body, token, guard] = updateProfile.mock.calls[0] as [
@@ -84,7 +85,7 @@ describe('AccountController', () => {
         )
         const { context } = createContext(true)
 
-        const reply = await AccountController.updateProfile(context)
+        const reply = await AccountController.updateProfile(context, uid(7))
 
         expect(reply).toMatchObject({ status: 'error', code: 'rate_limited' })
         expect((context as { responseData: { status: number } }).responseData.status).toBe(429)
@@ -95,21 +96,18 @@ describe('AccountController', () => {
         findRole.mockResolvedValue('kb_editor')
         const { context } = createContext(true)
 
-        await expect(AccountController.getAccess(context)).resolves.toEqual({
+        await expect(AccountController.getAccess(context, uid(7))).resolves.toEqual({
             status: 'success',
             role: 'kb_editor',
         })
         expect(findRole).toHaveBeenCalledWith(7n)
     })
 
-    it('getAccess answers 401 without a user and 404 for a user that is gone', async () => {
-        const anonymous = createContext(true, false).context as { responseData: { status: number } }
-        await AccountController.getAccess(anonymous as never)
-        expect(anonymous.responseData.status).toBe(401)
-
+    // A request without a user never reaches the handler: authenticatedGroup answers 401.
+    it('getAccess answers 404 for a user that is gone', async () => {
         findRole.mockResolvedValue(undefined)
         const gone = createContext(true).context as { responseData: { status: number } }
-        await AccountController.getAccess(gone as never)
+        await AccountController.getAccess(gone as never, uid(7))
         expect(gone.responseData.status).toBe(404)
     })
 })
