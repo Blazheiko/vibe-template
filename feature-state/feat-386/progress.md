@@ -2,7 +2,7 @@
 
 ## State
 
-Implemented; PR open to `dev`, waiting for review. Branch `feat/feat-386-gen-resource` from
+Implemented; PR #1189 open to `dev`, waiting for review. Branch `feat/feat-386-gen-resource` from
 `origin/dev` (2855540b). feat-385 (PR #1188) changes the HTTP registry; when it merges, dev is merged
 here and the acceptance run is repeated.
 
