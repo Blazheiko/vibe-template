@@ -1,15 +1,13 @@
 import { nowUnixMs } from 'shared/brand'
 import authTokenCleanupConfig from '#config/auth-token-cleanup.js'
-import {
-    authTokenCleanupService,
-    type PurgeExpiredOptions,
-} from '#app/services/auth/auth-token-cleanup-service.js'
+import { authTokenCleanupService, type PurgeExpiredOptions } from './auth-token-cleanup-service.js'
 import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+import { defineJob, type Job } from '#app/scheduler/job.js'
 
-import { defineJob, type Job } from '../job.js'
-
-// Deletes one-time tokens and SMS challenges whose expires_at is more than
-// AUTH_TOKEN_RETENTION in the past (documentation/backend/scheduler.md).
+// The scheduled jobs of the feature, registered by app/scheduler/jobs/index.ts (the only importer
+// of this file, as http-routes.ts is of routes.ts). Deletes one-time tokens and SMS challenges
+// whose expires_at is more than AUTH_TOKEN_RETENTION in the past
+// (documentation/backend/scheduler.md).
 
 export interface AuthTokenCleanupDeps {
     retentionMs: number

@@ -10,20 +10,20 @@ Backend routes are described declaratively in two files: HTTP in [`src/app/route
 
 ## A route is the single source of truth
 
-Everything the backend knows about an endpoint is written in three places that the compiler checks against each other: the **contract** in `shared/contracts` (method, path, the types of the body, query and response), the **schema registry entry** in the backend (the ArkType schemas of that contract's body, query and response) and the **route object** in `http-routes.ts` (handler, middleware, limits). There is no separate file with access rights and no separate API description: everything is derived from these three places automatically.
+Everything the backend knows about an endpoint is written in three places that the compiler checks against each other: the **contract** in `shared/contracts` (method, path, the types of the body, query and response), the **schemas** in the backend (the ArkType schemas of that contract's body, query and response) and the **route object** (handler, middleware, limits). A route of `app/features/` names its schemas in the route object itself, in the feature's `routes.ts`; `ping` and `ready`, outside the features, take theirs from the schema registry. There is no separate file with access rights and no separate API description: everything is derived from these three places automatically.
 
 | What                           | Where it comes from                                                                                                                            |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | URL and HTTP method            | the contract's `method` and `path` + `API_PATH_PREFIX`; the group prefix must be the start of `path`                                           |
 | Who has access                 | `middlewares` of the route and all its groups                                                                                                  |
-| Body and query validation      | the `body` and `query` schemas of the registry entry, the route's `queryAllowExtra`, `queryArrays` — at runtime                                |
+| Body and query validation      | the route's `body` and `query` schemas, its `queryAllowExtra`, `queryArrays` — at runtime                                                      |
 | `payload` and `query` types    | TypeScript infers them from the same schemas into the `handler` signature — at compile time                                                    |
 | Path parameters (`:id`)        | the router reads them from the contract's `path`                                                                                               |
 | Accepted `Content-Type` values | `allowedContentTypes` (JSON only by default; only `multipart` for a multipart contract)                                                        |
 | Request rate limit             | `rateLimit` of the route or group                                                                                                              |
 | API documentation              | `GET /<prefix>/doc/routes` and the [API Playground](/en/playground/) serialize the same objects: URL, method, middleware, schemas, description |
 
-So the rule is simple: **to change an endpoint's behavior, change its route, its contract or its registry entry.** Add `auth_guard` and the route is closed, which is immediately visible in the playground. Change the body schema in the registry entry and the server-side validation, the `payload` type in the controller and the description in `/doc/routes` all change, and if the schema's input no longer matches the contract's body type, `pnpm typecheck` names the spot. A mismatch between "what the documentation says" and "what the server does" is impossible here, because the documentation is serialized from the same objects.
+So the rule is simple: **to change an endpoint's behavior, change its route, its contract or its schemas.** Add `auth_guard` and the route is closed, which is immediately visible in the playground. Change the route's body schema and the server-side validation, the `payload` type in the controller and the description in `/doc/routes` all change, and if the schema's input no longer matches the contract's body type, `pnpm typecheck` names the spot. A mismatch between "what the documentation says" and "what the server does" is impossible here, because the documentation is serialized from the same objects.
 
 The schemas themselves live in the `shared` package, so they are the single source of truth for the shape of data between frontend and backend, while the route is the source of truth for how the contract is wired to the server. More in [Where types come from](/en/guide/how-backend-works#where-types-come-from-a-single-source-of-truth).
 
@@ -31,41 +31,36 @@ The schemas themselves live in the `shared` package, so they are the single sour
 
 Every HTTP route of the application is declared through a **contract** ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The route table has no other way to declare a route. A contract is a method, a path under the API prefix and three types (body, query, response); at run time it is only `{ method, path }` (and `kind` for non-JSON), so the frontend imports it without schemas and without ArkType.
 
-A new route consists of four parts:
+A route that takes its schemas from the registry consists of four parts. Only `ping` and `ready`, outside every feature, are declared so now (and the routes of the [How to add a feature](/en/backend/adding-a-feature) tutorial); a route of `app/features/` names its schemas next to it, see [Schemas next to the route](#schemas-next-to-the-route-and-the-authenticated-group-pilot).
 
 ```ts
-// 1. packages/shared/src/contracts/auth.ts — the contract
-export const authContracts = {
-    forgotPassword: contract<
-        typeof ForgotPasswordInputSchema.inferIn,
-        undefined,
-        ForgotPasswordResponse
-    >()('post', '/auth/forgot-password'),
+// 1. packages/shared/src/contracts/main.ts — the contract
+export const mainContracts = {
+    ping: contract<undefined, undefined, PingResponse>()('get', '/ping'),
     // …
 }
 
-// 2. packages/backend/src/app/routes/contract-schemas/auth.ts — the schemas
-// routedHere: every contract of authContracts but the routes of app/features/auth and app/features/mfa
-export const authSchemas = contractSchemas(routedHere, {
-    forgotPassword: {
-        body: ForgotPasswordInputSchema,
-        response: ResponseSchemas.ForgotPasswordResponseSchema,
+// 2. packages/backend/src/app/routes/contract-schemas/main.ts — the schemas
+// `ping` and `ready` only: every other HTTP contract is routed by a feature
+export const mainSchemas = contractSchemas(
+    { ping: mainContracts.ping, ready: mainContracts.ready },
+    {
+        ping: { response: ResponseSchemas.PingResponseSchema },
+        ready: { response: ResponseSchemas.ReadyResponseSchema },
     },
-    // …
-})
+)
 
-// 3. packages/backend/src/app/routes/http-routes.ts — the route (in the `auth` group)
+// 3. packages/backend/src/app/routes/http-routes.ts — the route (outside every group)
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 
 defineRoute({
-    contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
-    description: 'Request password reset email',
-    rateLimit: { windowMs: 60_000, maxRequests: 3 },
+    contract: mainContracts.ping,
+    handler: HealthController.ping.bind(HealthController),
+    description: 'Ping',
 })
 
-// 4. packages/frontend/src/utils/api.ts — the call
-callApi(authContracts.forgotPassword, { body }, { csrfRecovery: 'public' })
+// 4. a client: the call
+callApi(mainContracts.ping)
 ```
 
 - The **contract** is declared in [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), one file per group: `contract<Body, Query, Response>()(method, path)`. The path is full, from the API prefix (`/push-subscriptions/:subscriptionId`), not relative to the group. Schema types are imported with `import type`, so the contract's JS contains no schema. The group is exported from [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (the `shared/contracts` subpath).
@@ -100,7 +95,7 @@ The helper that builds a route from schemas without a contract is called `define
 ### Schemas next to the route and the authenticated group (pilot)
 
 ::: warning Plan
-So far only the feature groups of `app/features/` are declared this way: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` together with the admin knowledge-base groups, `oauth`, `main`, `mfa` with its routes in the `auth` group, `admin`, `llm-usage`, and `auth`: registration, sign-in and sign-out (Ф3 of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes (the password change and reset, email verification, links and sign-in methods in the `auth` group, `ping` and `ready` in `http-routes.ts`) and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
+The HTTP routes of the application have moved to this form (Ф3 of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)): every feature group of `app/features/` (`notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` together with the admin knowledge-base groups, `oauth`, `main`, `mfa`, `admin`, `llm-usage`, `auth`), the `auth` group included, which `http-routes.ts` assembles from the routes of `auth` and `mfa`. Only `ping` and `ready`, outside every feature, keep a registry entry. The [How to add a feature](/en/backend/adding-a-feature) tutorial and the WS routes ([ADR 0006](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)) still use the registry.
 :::
 
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) declares a contract route with its schemas in the same call, without a registry entry:
@@ -127,7 +122,7 @@ export const notificationRoutes = authenticatedGroup({
 - The handler returns what the response schema accepts, for any contract (`ok | unavailable`, a redirect).
 - `fromResult(handler)` is an adapter for routes whose success answers carry `status: 'success'`: the handler returns an `AppResult` of the value without `status`, an error becomes the canonical answer (`mapControllerError`), a value becomes the body, and `status: 'success'` is set after the value's fields. A controller declares its result as `AppResult<SuccessValue<SomeResponse>>`.
 - `defineAuthenticatedRoute` passes `userId: UserId` to the handler as its second argument. Such a route is placed only in an `authenticatedGroup`. Middleware order: the group's (`session_web` and `csrf_guard`, explicit; nothing else runs before authentication), `auth_guard`, the group's permissions (`permissions: ['kb.read']` → `can:kb.read`), the route's middlewares. An anonymous request gets 401, never 403. The handler wrapper itself answers 401 without a user, even with `auth_guard` removed from the chain. Outside `authenticatedGroup` such a route does not compile, except through `signedInRoute`.
-- `signedInRoute(defineAuthenticatedRoute({ … }))` places such a route in a group that also serves anonymous routes (the step-up routes of `features/mfa` and the logout routes of `features/auth` in the `auth` group): `auth_guard` becomes its first own middleware, so the chain is the group's middlewares, `auth_guard`, the route's others, as in an `authenticatedGroup`, and the handler gets the `userId` the same way. `signedInRoute` does not see its group, so it cannot refuse one that runs something other than `session_web` / `csrf_guard` before authentication; [`route-access.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-access.spec.ts) checks the whole table instead: on every route with `auth_guard`, only `session_web` and `csrf_guard` run before it ([ADR 0005, addendum 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). A new feature still puts its protected routes in an `authenticatedGroup`.
+- `signedInRoute(defineAuthenticatedRoute({ … }))` places such a route in a group that also serves anonymous routes (the step-up routes of `features/mfa` and the routes for the signed-in user of `features/auth` in the `auth` group): `auth_guard` becomes its first own middleware, so the chain is the group's middlewares, `auth_guard`, the route's others, as in an `authenticatedGroup`, and the handler gets the `userId` the same way. `signedInRoute` does not see its group, so it cannot refuse one that runs something other than `session_web` / `csrf_guard` before authentication; [`route-access.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-access.spec.ts) checks the whole table instead: on every route with `auth_guard`, only `session_web` and `csrf_guard` run before it ([ADR 0005, addendum 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). A new feature still puts its protected routes in an `authenticatedGroup`.
 - `defineRoute` from the same module does the same for a route without authentication.
 - The routes of a feature are its `routes.ts` in [`app/features/<name>/`](/en/backend/architecture#features-app-features); `http-routes.ts` only includes it. Handlers are arrow functions of the controller, without `.bind`.
 - A route takes its schemas from one place: `route-contracts.spec.ts` names a route with schemas next to it whose contract still has a registry entry, even with the same schema objects.
@@ -138,23 +133,23 @@ The fields `defineRoute` takes. The type is `RouteConfig` in [`vendor/types/type
 
 ### Required
 
-| Field      | Type                                       | What it does                                                                                                                                                                                                                                                                    |
-| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract` | a contract from `shared/contracts`         | Gives the route its method and path and the key of its entry in the schema registry. The `:name` segments of the path become parameters: the router collects them into `parametersKey`, and the values arrive in `httpData.params` (`/:provider/callback` → `params.provider`). |
-| `handler`  | `(context) => Payload \| Promise<Payload>` | A controller method bound via `.bind(Controller)`. The type of `context.httpData.payload` is inferred from the `body` schema of the registry entry, the type of `context.httpData.query` from the `query` schema. The returned value becomes the response body.                 |
+| Field      | Type                                       | What it does                                                                                                                                                                                                                                                                                                      |
+| ---------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract` | a contract from `shared/contracts`         | Gives the route its method and path (and, for a route without `schemas`, the key of its entry in the schema registry). The `:name` segments of the path become parameters: the router collects them into `parametersKey`, and the values arrive in `httpData.params` (`/:provider/callback` → `params.provider`). |
+| `handler`  | `(context) => Payload \| Promise<Payload>` | A controller method: an arrow property of a feature's controller, or bound via `.bind(Controller)`. The type of `context.httpData.payload` is inferred from the route's `body` schema, the type of `context.httpData.query` from the `query` schema. The returned value becomes the response body.                |
 
 ### What the contract and the registry provide
 
 These fields exist in `RouteConfig`, but you **do not write them** in `defineRoute`: `defineRoute` fills them in itself, and TypeScript does not accept them in the route.
 
-| Field            | From                             | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ---------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`            | the contract's `path`            | The full path under the API prefix; the group prefix must be its start. Slashes at the edges are normalized.                                                                                                                                                                                                                                                                                                                                                      |
-| `method`         | the contract's `method`          | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete'`. `delete` is converted internally to `del` (the name uWebSockets.js uses). Whether the body is read depends on the method — see [below](#methods-and-request-body).                                                                                                                                                                                                                                             |
-| `validator`      | `body` of the registry entry     | The body schema from `shared/schemas`, wrapped in `defaultValidator`. Only for `post`/`put`/`patch`: `get`/`delete` contracts declare the body as `undefined`, and a `get`/`delete` route with a body schema stops startup. Invalid body → `422`.                                                                                                                                                                                                                 |
-| `queryValidator` | `query` of the registry entry    | The query string schema with the extra-keys policy (see `queryAllowExtra`). If the contract has no query, `httpData.query === null`, and reading any field is a TypeScript error. Query is validated before the body is read.                                                                                                                                                                                                                                     |
-| `ResponseSchema` | `response` of the registry entry | The response schema from `shared/responses`. It ends up in `/doc/routes` (`outputSchema`) and in the playground, and at runtime it works as an allow-list: a mismatch is `500`, extra fields are `500` in `strict` and are stripped in `log` (`RESPONSE_VALIDATION_CONTRACT`, see [Response validation](/en/backend/response-validation)). TypeScript checks the handler's result type against this schema — see [Handler response type](#handler-response-type). |
-| `contractPath`   | the contract's `path`            | Internal: the router checks the group prefix against it, and `route-contracts.spec.ts` checks the registry entry.                                                                                                                                                                                                                                                                                                                                                 |
+| Field            | From                          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`            | the contract's `path`         | The full path under the API prefix; the group prefix must be its start. Slashes at the edges are normalized.                                                                                                                                                                                                                                                                                                                                                      |
+| `method`         | the contract's `method`       | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete'`. `delete` is converted internally to `del` (the name uWebSockets.js uses). Whether the body is read depends on the method — see [below](#methods-and-request-body).                                                                                                                                                                                                                                             |
+| `validator`      | the route's `body` schema     | The body schema from `shared/schemas`, wrapped in `defaultValidator`. Only for `post`/`put`/`patch`: `get`/`delete` contracts declare the body as `undefined`, and a `get`/`delete` route with a body schema stops startup. Invalid body → `422`.                                                                                                                                                                                                                 |
+| `queryValidator` | the route's `query` schema    | The query string schema with the extra-keys policy (see `queryAllowExtra`). If the contract has no query, `httpData.query === null`, and reading any field is a TypeScript error. Query is validated before the body is read.                                                                                                                                                                                                                                     |
+| `ResponseSchema` | the route's `response` schema | The response schema from `shared/responses`. It ends up in `/doc/routes` (`outputSchema`) and in the playground, and at runtime it works as an allow-list: a mismatch is `500`, extra fields are `500` in `strict` and are stripped in `log` (`RESPONSE_VALIDATION_CONTRACT`, see [Response validation](/en/backend/response-validation)). TypeScript checks the handler's result type against this schema — see [Handler response type](#handler-response-type). |
+| `contractPath`   | the contract's `path`         | Internal: the router checks the group prefix against it, and `route-contracts.spec.ts` checks the registry entry.                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Request
 

@@ -49,29 +49,30 @@ For the rules of writing schemas (`'+': 'reject'`, query morphs) see ["Validatio
 
 ## Usage in the backend
 
-A route names a contract from `shared/contracts`, and its schemas are named next to the route in a feature's `routes.ts` (`schemas: { body, response }`) or, for the routes outside the features, written in the [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) registry: input schemas from `shared/schemas`, response schemas from `shared/responses` as a namespace. The route table is [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts):
+A route names a contract from `shared/contracts`, and its schemas are named next to the route in a feature's `routes.ts` (`schemas: { body, response }`) or, for `ping` and `ready`, the two routes outside the features, written in the [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) registry: input schemas from `shared/schemas`, response schemas from `shared/responses`. The route table, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), collects the `routes.ts` of the features:
 
 ```ts
-// packages/backend/src/app/routes/contract-schemas/auth.ts
+// packages/backend/src/app/features/auth/routes.ts
 import { ForgotPasswordInputSchema /* … */ } from 'shared/schemas'
-import * as ResponseSchemas from 'shared/responses'
+import { ForgotPasswordResponseSchema /* … */ } from 'shared/responses'
 import { authContracts } from 'shared/contracts'
 
-export const authSchemas = contractSchemas(routedHere, {
-    forgotPassword: {
-        body: ForgotPasswordInputSchema,
-        response: ResponseSchemas.ForgotPasswordResponseSchema,
-    },
-    // …
-})
-
-// packages/backend/src/app/routes/http-routes.ts
 defineRoute({
     contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
+    schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+    handler: CredentialsController.forgotPassword,
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
+
+// packages/backend/src/app/routes/contract-schemas/main.ts — the registry: `ping` and `ready`, outside the features
+export const mainSchemas = contractSchemas(
+    { ping: mainContracts.ping, ready: mainContracts.ready },
+    {
+        ping: { response: ResponseSchemas.PingResponseSchema },
+        ready: { response: ResponseSchemas.ReadyResponseSchema },
+    },
+)
 ```
 
 The `response` schema ends up in the doc serialization of routes and checks every response at runtime (see ["Response validation"](/en/backend/response-validation)). Controllers import only types, e.g. `import type { SupportChatInput } from 'shared/schemas'` in [ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts). Services use utilities, such as `resolveLanguageName` from `shared/enums` in [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-llm-service.ts).

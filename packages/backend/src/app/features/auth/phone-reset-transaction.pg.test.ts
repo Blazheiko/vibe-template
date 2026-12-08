@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
-import { appErrorMessage } from '../shared/errors.js'
+import { appErrorMessage } from '../../services/shared/errors.js'
 import { testProofHolder } from '../../../test-support/audit-actor.js'
 import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
 
@@ -46,7 +46,7 @@ describe.skipIf(!hasPg)('phone password reset transaction on PostgreSQL', async 
     const { passwordResetTokens, smsAuthChallenges, users } = await import('#database/schema.js')
     const { passwordResetRepository, smsAuthChallengeRepository, userRepository } =
         await import('#app/repositories/index.js')
-    const { passwordResetService } = await import('#app/services/auth/password-reset-service.js')
+    const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { hashOtpVerificationCode } = await import('#app/services/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const authConfig = readonlyAuthConfig as {

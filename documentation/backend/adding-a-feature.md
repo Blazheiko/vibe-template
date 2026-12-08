@@ -368,8 +368,8 @@ export const noteSchemas = contractSchemas(noteContracts, {
 import { noteSchemas } from './notes.js'
 // ...
 export const contractSchemaRegistry = mergeContractSchemas(
-    authSchemas,
-    // ...
+    mainSchemas,
+    adminWsSchemas,
     supportWsSchemas,
     noteSchemas,
 )

@@ -10,20 +10,20 @@ sidebar:
 
 ## Маршрут — єдине джерело істини
 
-Усе, що бекенд знає про ендпоінт, записано у трьох місцях, які звіряє компілятор: **контракт** у `shared/contracts` (метод, шлях, типи тіла, query й відповіді), **запис реєстру схем** у бекенді (ArkType-схеми тіла, query й відповіді цього контракту) і **об'єкт маршруту** в `http-routes.ts` (обробник, middleware, ліміти). Окремого файлу з правами доступу чи окремого опису API немає: з цих трьох місць усе виводиться автоматично.
+Усе, що бекенд знає про ендпоінт, записано у трьох місцях, які звіряє компілятор: **контракт** у `shared/contracts` (метод, шлях, типи тіла, query й відповіді), **схеми** в бекенді (ArkType-схеми тіла, query й відповіді цього контракту) і **об'єкт маршруту** (обробник, middleware, ліміти). Маршрут з `app/features/` називає схеми в самому об'єкті маршруту, у `routes.ts` фічі; `ping` і `ready`, поза фічами, беруть свої з реєстру схем. Окремого файлу з правами доступу чи окремого опису API немає: з цих трьох місць усе виводиться автоматично.
 
 | Що                             | Звідки береться                                                                                                               |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | URL і HTTP-метод               | `method` і `path` контракту + `API_PATH_PREFIX`; префікс групи має бути початком `path`                                       |
 | Хто має доступ                 | `middlewares` маршруту і всіх його груп                                                                                       |
-| Перевірка тіла і query         | схеми `body` і `query` запису реєстру, `queryAllowExtra`, `queryArrays` маршруту — під час виконання                          |
+| Перевірка тіла і query         | схеми `body` і `query` маршруту, його `queryAllowExtra`, `queryArrays` — під час виконання                                    |
 | Типи `payload` і `query`       | TypeScript виводить їх з тих самих схем у сигнатуру `handler` — під час компіляції                                            |
 | Параметри шляху (`:id`)        | роутер читає їх з `path` контракту                                                                                            |
 | Які `Content-Type` приймаються | `allowedContentTypes` (за замовчуванням лише JSON; для multipart-контракту — лише `multipart`)                                |
 | Ліміт частоти запитів          | `rateLimit` маршруту або групи                                                                                                |
 | Документація API               | `GET /<prefix>/doc/routes` і [API Playground](/playground/) серіалізують ті самі об'єкти: URL, метод, middleware, схеми, опис |
 
-Тому правило просте: **щоб змінити поведінку ендпоінту, змініть його маршрут, контракт або запис реєстру.** Додали `auth_guard` — маршрут закрито і це одразу видно в playground. Змінили схему тіла в записі реєстру — змінилися і перевірка на сервері, і тип `payload` у контролері, і опис у `/doc/routes`, а якщо вхід схеми розійшовся з типом тіла контракту, `pnpm typecheck` назве це місце. Розбіжності між «що написано в документації» і «що робить сервер» тут неможливі, бо документацію серіалізовано з тих самих об'єктів.
+Тому правило просте: **щоб змінити поведінку ендпоінту, змініть його маршрут, контракт або схеми.** Додали `auth_guard` — маршрут закрито і це одразу видно в playground. Змінили схему тіла маршруту — змінилися і перевірка на сервері, і тип `payload` у контролері, і опис у `/doc/routes`, а якщо вхід схеми розійшовся з типом тіла контракту, `pnpm typecheck` назве це місце. Розбіжності між «що написано в документації» і «що робить сервер» тут неможливі, бо документацію серіалізовано з тих самих об'єктів.
 
 Схеми самі живуть у пакеті `shared`, тож вони — єдине джерело істини для форми даних між фронтендом і бекендом, а маршрут — для того, як контракт підключено до сервера. Детальніше — [Звідки беруться типи](/guide/how-backend-works#звідки-беруться-типи-єдине-джерело-істини).
 
@@ -31,41 +31,36 @@ sidebar:
 
 Кожен HTTP-маршрут застосунку оголошено через **контракт** ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Інших способів оголосити маршрут у таблиці немає. Контракт — це метод, шлях під API-префіксом і три типи (тіло, query, відповідь); під час виконання він лише `{ method, path }` (і `kind` для не-JSON), тож фронтенд імпортує його без схем і без ArkType.
 
-Новий маршрут складається з чотирьох частин:
+Маршрут, що бере схеми з реєстру, складається з чотирьох частин. Тепер так оголошено лише `ping` і `ready`, поза всіма фічами (і маршрути туторіалу [Як додати фічу](/backend/adding-a-feature)); маршрут з `app/features/` називає схеми поруч із собою, див. [Схеми біля маршруту](#схеми-біля-маршруту-и-захищена-група-пілот).
 
 ```ts
-// 1. packages/shared/src/contracts/auth.ts — контракт
-export const authContracts = {
-    forgotPassword: contract<
-        typeof ForgotPasswordInputSchema.inferIn,
-        undefined,
-        ForgotPasswordResponse
-    >()('post', '/auth/forgot-password'),
+// 1. packages/shared/src/contracts/main.ts — контракт
+export const mainContracts = {
+    ping: contract<undefined, undefined, PingResponse>()('get', '/ping'),
     // …
 }
 
-// 2. packages/backend/src/app/routes/contract-schemas/auth.ts — схеми
-// routedHere: контракти authContracts, крім маршрутів app/features/auth і app/features/mfa
-export const authSchemas = contractSchemas(routedHere, {
-    forgotPassword: {
-        body: ForgotPasswordInputSchema,
-        response: ResponseSchemas.ForgotPasswordResponseSchema,
+// 2. packages/backend/src/app/routes/contract-schemas/main.ts — схеми
+// лише `ping` і `ready`: решту HTTP-контрактів маршрутизують фічі
+export const mainSchemas = contractSchemas(
+    { ping: mainContracts.ping, ready: mainContracts.ready },
+    {
+        ping: { response: ResponseSchemas.PingResponseSchema },
+        ready: { response: ResponseSchemas.ReadyResponseSchema },
     },
-    // …
-})
+)
 
-// 3. packages/backend/src/app/routes/http-routes.ts — маршрут (у групі `auth`)
+// 3. packages/backend/src/app/routes/http-routes.ts — маршрут (поза групами)
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 
 defineRoute({
-    contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
-    description: 'Request password reset email',
-    rateLimit: { windowMs: 60_000, maxRequests: 3 },
+    contract: mainContracts.ping,
+    handler: HealthController.ping.bind(HealthController),
+    description: 'Ping',
 })
 
-// 4. packages/frontend/src/utils/api.ts — виклик
-callApi(authContracts.forgotPassword, { body }, { csrfRecovery: 'public' })
+// 4. клієнт: виклик
+callApi(mainContracts.ping)
 ```
 
 - **Контракт** оголошують у [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), по файлу на групу: `contract<Тіло, Query, Відповідь>()(метод, шлях)`. Шлях повний, від API-префікса (`/push-subscriptions/:subscriptionId`), а не відносно групи. Типи схем імпортуються через `import type`, тому в JS контракту немає жодної схеми. Група експортується з [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (subpath `shared/contracts`).
@@ -100,7 +95,7 @@ defineRoute({
 ### Схеми біля маршруту й захищена група (пілот)
 
 ::: warning План
-Поки що так оголошено групи фіч з `app/features/`: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` разом з адмінськими групами бази знань, `oauth`, `main`, `mfa` разом з її маршрутами в групі `auth`, `admin`, `llm-usage`, а також `auth`: реєстрація, вхід і вихід (Ф3 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Решта маршрутів (зміна й скидання пароля, підтвердження email, прив'язки й способи входу в групі `auth`, `ping` і `ready` у `http-routes.ts`) і туторіал [Як додати фічу](/backend/adding-a-feature) поки що використовують реєстр.
+HTTP-маршрути застосунку перейшли на цю форму (Ф3 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)): усі групи фіч з `app/features/` (`notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` разом з адмінськими групами бази знань, `oauth`, `main`, `mfa`, `admin`, `llm-usage`, `auth`), включно з групою `auth`, яку `http-routes.ts` збирає з маршрутів `auth` і `mfa`. Запис реєстру лишився тільки в `ping` і `ready`, поза всіма фічами. Туторіал [Як додати фічу](/backend/adding-a-feature) і WS-маршрути ([ADR 0006](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)) поки що використовують реєстр.
 :::
 
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) оголошує маршрут контракту зі схемами в тому самому виклику, без запису в реєстрі:
@@ -127,7 +122,7 @@ export const notificationRoutes = authenticatedGroup({
 - Хендлер повертає те, що приймає схема відповіді, для будь-якого контракту (`ok | unavailable`, редірект).
 - `fromResult(handler)` — адаптер для маршрутів, чия успішна відповідь має `status: 'success'`: хендлер повертає `AppResult` значення без `status`, помилка стає канонічною відповіддю (`mapControllerError`), значення — тілом, а `status: 'success'` ставиться після полів значення. Контролер оголошує результат як `AppResult<SuccessValue<SomeResponse>>`.
 - `defineAuthenticatedRoute` передає хендлеру другим аргументом `userId: UserId`. Такий маршрут розміщується лише в `authenticatedGroup`. Порядок middleware: групи (`session_web` і `csrf_guard`, явно; інших до автентифікації немає), `auth_guard`, дозволи групи (`permissions: ['kb.read']` → `can:kb.read`), middleware маршруту. Анонімний запит отримує 401, а не 403. Обгортка хендлера сама відповідає 401 без користувача, навіть коли `auth_guard` прибрано з ланцюжка. Поза `authenticatedGroup` такий маршрут не компілюється, хіба що через `signedInRoute`.
-- `signedInRoute(defineAuthenticatedRoute({ … }))` ставить такий маршрут у групу, де є й анонімні маршрути (маршрути step-up з `features/mfa` і виходу з `features/auth` у групі `auth`): `auth_guard` стає першим власним middleware маршруту, тож ланцюжок — middleware групи, `auth_guard`, решта middleware маршруту, як в `authenticatedGroup`, і хендлер так само отримує `userId`. `signedInRoute` не бачить своєї групи, тож не може відмовити групі, де до автентифікації працює щось, крім `session_web` / `csrf_guard`; замість цього [`route-access.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-access.spec.ts) перевіряє всю таблицю: на кожному маршруті з `auth_guard` перед ним працюють лише `session_web` і `csrf_guard` ([ADR 0005, доповнення 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Нова фіча й надалі кладе захищені маршрути в `authenticatedGroup`.
+- `signedInRoute(defineAuthenticatedRoute({ … }))` ставить такий маршрут у групу, де є й анонімні маршрути (маршрути step-up з `features/mfa` і маршрути для користувача, що увійшов, з `features/auth` у групі `auth`): `auth_guard` стає першим власним middleware маршруту, тож ланцюжок — middleware групи, `auth_guard`, решта middleware маршруту, як в `authenticatedGroup`, і хендлер так само отримує `userId`. `signedInRoute` не бачить своєї групи, тож не може відмовити групі, де до автентифікації працює щось, крім `session_web` / `csrf_guard`; замість цього [`route-access.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-access.spec.ts) перевіряє всю таблицю: на кожному маршруті з `auth_guard` перед ним працюють лише `session_web` і `csrf_guard` ([ADR 0005, доповнення 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Нова фіча й надалі кладе захищені маршрути в `authenticatedGroup`.
 - `defineRoute` з того самого модуля — те саме для маршруту без автентифікації.
 - Маршрути фічі — її `routes.ts` у [`app/features/<name>/`](/backend/architecture#фічі-app-features), `http-routes.ts` його лише підключає. Хендлери — стрілкові функції контролера, без `.bind`.
 - Схеми маршруту беруться з одного джерела: `route-contracts.spec.ts` називає маршрут зі схемами поруч, для контракту якого лишився запис у реєстрі, навіть з тими самими об'єктами схем.
@@ -138,10 +133,10 @@ export const notificationRoutes = authenticatedGroup({
 
 ### Обов'язкові
 
-| Поле       | Тип                                        | Що робить                                                                                                                                                                                                                     |
-| ---------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract` | контракт з `shared/contracts`              | Дає метод і шлях маршруту та ключ запису в реєстрі схем. Сегменти `:name` шляху стають параметрами: роутер збирає їх у `parametersKey`, а значення приходять у `httpData.params` (`/:provider/callback` → `params.provider`). |
-| `handler`  | `(context) => Payload \| Promise<Payload>` | Метод контролера, прив'язаний через `.bind(Controller)`. Тип `context.httpData.payload` виводиться зі схеми `body` запису реєстру, тип `context.httpData.query` — зі схеми `query`. Повернене значення стає тілом відповіді.  |
+| Поле       | Тип                                        | Що робить                                                                                                                                                                                                                                                               |
+| ---------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract` | контракт з `shared/contracts`              | Дає метод і шлях маршруту (а маршрутові без `schemas` — ключ запису в реєстрі схем). Сегменти `:name` шляху стають параметрами: роутер збирає їх у `parametersKey`, а значення приходять у `httpData.params` (`/:provider/callback` → `params.provider`).               |
+| `handler`  | `(context) => Payload \| Promise<Payload>` | Метод контролера: стрілкова властивість контролера фічі або метод, прив'язаний через `.bind(Controller)`. Тип `context.httpData.payload` виводиться зі схеми `body` маршруту, тип `context.httpData.query` — зі схеми `query`. Повернене значення стає тілом відповіді. |
 
 ### Що дає контракт і реєстр
 
@@ -151,9 +146,9 @@ export const notificationRoutes = authenticatedGroup({
 | ---------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `url`            | `path` контракту          | Повний шлях під API-префіксом; префікс групи має бути його початком. Скісні риски на краях нормалізуються.                                                                                                                                                                                                                                                                                                                                  |
 | `method`         | `method` контракту        | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete'`. `delete` всередині перетворюється на `del` (так його називає uWebSockets.js). Чи читається тіло, залежить від методу — див. [нижче](#методи-і-тіло-запиту).                                                                                                                                                                                                                              |
-| `validator`      | `body` запису реєстру     | Схема тіла з `shared/schemas`, загорнута в `defaultValidator`. Лише для `post`/`put`/`patch`: контракти `get`/`delete` оголошують тіло `undefined`, а маршрут `get`/`delete` зі схемою тіла зупиняє старт. Невалідне тіло → `422`.                                                                                                                                                                                                          |
-| `queryValidator` | `query` запису реєстру    | Схема query-рядка з політикою зайвих ключів (див. `queryAllowExtra`). Якщо в контракту немає query, `httpData.query === null`, і читати будь-яке поле — помилка TypeScript. Query перевіряється до читання тіла.                                                                                                                                                                                                                            |
-| `ResponseSchema` | `response` запису реєстру | Схема відповіді з `shared/responses`. Потрапляє в `/doc/routes` (`outputSchema`) і в playground, а під час виконання вона працює як allow-list: невідповідність — `500`, зайві поля — `500` у `strict` і вирізаються в `log` (`RESPONSE_VALIDATION_CONTRACT`, див. [Перевірка відповідей](/backend/response-validation)). Тип результату хендлера TypeScript звіряє з цією схемою — див. [Тип відповіді хендлера](#тип-відповіді-хендлера). |
+| `validator`      | схема `body` маршруту     | Схема тіла з `shared/schemas`, загорнута в `defaultValidator`. Лише для `post`/`put`/`patch`: контракти `get`/`delete` оголошують тіло `undefined`, а маршрут `get`/`delete` зі схемою тіла зупиняє старт. Невалідне тіло → `422`.                                                                                                                                                                                                          |
+| `queryValidator` | схема `query` маршруту    | Схема query-рядка з політикою зайвих ключів (див. `queryAllowExtra`). Якщо в контракту немає query, `httpData.query === null`, і читати будь-яке поле — помилка TypeScript. Query перевіряється до читання тіла.                                                                                                                                                                                                                            |
+| `ResponseSchema` | схема `response` маршруту | Схема відповіді з `shared/responses`. Потрапляє в `/doc/routes` (`outputSchema`) і в playground, а під час виконання вона працює як allow-list: невідповідність — `500`, зайві поля — `500` у `strict` і вирізаються в `log` (`RESPONSE_VALIDATION_CONTRACT`, див. [Перевірка відповідей](/backend/response-validation)). Тип результату хендлера TypeScript звіряє з цією схемою — див. [Тип відповіді хендлера](#тип-відповіді-хендлера). |
 | `contractPath`   | `path` контракту          | Службове: за ним роутер перевіряє префікс групи, а `route-contracts.spec.ts` — наявність запису в реєстрі.                                                                                                                                                                                                                                                                                                                                  |
 
 ### Запит

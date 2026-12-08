@@ -1,5 +1,5 @@
 import type { Job } from '../job.js'
-import { authTokenCleanupJob } from './auth-token-cleanup.js'
+import { authTokenCleanupJob } from '#app/features/auth/jobs.js'
 import { llmPromptRetentionJob } from './llm-prompt-retention.js'
 import { auditEventsRetentionJob } from './audit-events-retention.js'
 import { notificationsRetentionJob } from '#app/features/notifications/jobs.js'

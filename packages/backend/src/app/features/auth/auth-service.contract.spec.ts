@@ -114,7 +114,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 vi.mock('#app/features/push-subscriptions/push-subscription-service.js', () => ({
     pushSubscriptionService: { deleteOwnSubscriptionByEndpoint: deletePushRecordMock },
 }))
-vi.mock('#app/services/auth/email-verification-service.js', () => ({
+vi.mock('#app/features/auth/email-verification-service.js', () => ({
     emailVerificationService: {
         sendVerificationEmailAfterRegistration: vi.fn(),
         sendLinkVerificationEmail: vi.fn(),

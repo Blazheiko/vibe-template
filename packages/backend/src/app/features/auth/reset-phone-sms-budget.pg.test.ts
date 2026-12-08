@@ -44,7 +44,7 @@ describe.skipIf(!hasPg)('SMS budget of a phone reset start on PostgreSQL', async
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges } = await import('#database/schema.js')
-    const { passwordResetService } = await import('#app/services/auth/password-reset-service.js')
+    const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const authConfig = readonlyAuthConfig as {
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]

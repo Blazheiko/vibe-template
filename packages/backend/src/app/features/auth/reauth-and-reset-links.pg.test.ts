@@ -10,7 +10,7 @@ import {
     createTestRedis,
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
-import { appErrorMessage } from '../shared/errors.js'
+import { appErrorMessage } from '../../services/shared/errors.js'
 import type { SessionAuthState } from 'shared/mfa'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 import type { OneTimeTokenRowId, SmsChallengeId, UserId } from '#app/domain/ids.js'
@@ -50,7 +50,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn() },
 }))
-vi.mock('#app/services/auth/email-verification-service.js', async () => {
+vi.mock('#app/features/auth/email-verification-service.js', async () => {
     const { Result } = await import('better-result')
     return {
         emailVerificationService: {
@@ -434,7 +434,7 @@ describe.skipIf(!hasPg || !hasRedis)('re-check budget and reset links (feat-109)
     it('link-email/start with a session deleted meanwhile: 401, no mail, no verification', async () => {
         const user = await insertUser(false)
         const { emailVerificationService } =
-            await import('#app/services/auth/email-verification-service.js')
+            await import('#app/features/auth/email-verification-service.js')
         const sendLink = vi.spyOn(emailVerificationService, 'sendLinkVerificationEmail')
 
         const result = await authService.startEmailLink(

@@ -4,8 +4,8 @@ import type { OtpCode, OtpHash } from '#app/domain/secrets.js'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
-import { appErrorMessage } from '../shared/errors.js'
-import type * as OtpHashModule from './otp-verification-hash.js'
+import { appErrorMessage } from '../../services/shared/errors.js'
+import type * as OtpHashModule from '../../services/auth/otp-verification-hash.js'
 import { testProofHolder, testUserActor } from '../../../test-support/audit-actor.js'
 import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
 
@@ -56,8 +56,9 @@ describe.skipIf(!hasPg)('SMS attempt budget on PostgreSQL', async () => {
     const { smsAuthChallenges, users } = await import('#database/schema.js')
     const { smsAuthChallengeRepository } = await import('#app/repositories/index.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
-    const { passwordResetService } = await import('#app/services/auth/password-reset-service.js')
-    const { confirmChallenge, verifySmsCode } = await import('#app/services/auth/sms-challenge.js')
+    const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
+    const { confirmChallenge, verifySmsCode } =
+        await import('#app/features/auth/sms-challenge-service.js')
     const { hashOtpVerificationCode } = await import('#app/services/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const authConfig = readonlyAuthConfig as {

@@ -131,7 +131,7 @@ Both routes are in the `auth` web group (`session_web`, `csrf_guard`, `auth_guar
 
 After a link is removed the owner gets the `sign_in_method_removed` push.
 
-**A password reset** does not remove links. The answer of `reset-password` and `reset-phone/complete` carries `signInMethods`, the providers still linked; the page after the reset shows them. The account's address gets a "password was reset" email with the same list and a link to the account page ([`password-reset-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/password-reset-notice.ts)). The email is sent without waiting; its failure does not undo the reset.
+**A password reset** does not remove links. The answer of `reset-password` and `reset-phone/complete` carries `signInMethods`, the providers still linked; the page after the reset shows them. The account's address gets a "password was reset" email with the same list and a link to the account page ([`password-reset-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/password-reset-notice-service.ts)). The email is sent without waiting; its failure does not undo the reset.
 
 ## What you need to make it work
 

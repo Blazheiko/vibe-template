@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { JobContext } from '../job.js'
-import { createAuthTokenCleanupJob } from './auth-token-cleanup.js'
+import type { JobContext } from '#app/scheduler/job.js'
+import { createAuthTokenCleanupJob } from './jobs.js'
 
 // The job computes the cut-off from the retention and hands the scheduler's checkpoint
 // and dry-run flag to the service. The deletes themselves are in auth-token-cleanup.pg.test.ts.

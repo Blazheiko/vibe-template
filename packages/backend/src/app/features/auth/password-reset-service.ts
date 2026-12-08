@@ -13,7 +13,7 @@ import {
     claimLocked,
     destroySessionsQuietly,
     invalidatePendingPhoneChallenges,
-} from '#app/services/auth/account-claim-service.js'
+} from './account-claim-service.js'
 import { emailService } from '#app/services/notifications/email-service.js'
 import { consumeAuthThrottle, resetAuthThrottle } from '#app/services/auth/auth-throttle-service.js'
 import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
@@ -26,7 +26,7 @@ import {
     SESSION_CHALLENGES_FULL,
     splitSessionChallenges,
     verifySmsCode,
-} from '#app/services/auth/sms-challenge.js'
+} from './sms-challenge-service.js'
 import { type ProofHolderAuditActor } from '#app/services/audit/audit-actor.js'
 import { auditService } from '#app/services/audit/audit-service.js'
 import { withTransactionResult } from '#app/services/shared/transaction-result.js'
@@ -48,7 +48,7 @@ import {
 } from '#app/services/auth/auth-normalize.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import { authConfig } from '#config/auth.js'
-import { extractChallengeUserId } from '#app/services/auth/sms-auth-challenge-metadata.js'
+import { extractChallengeUserId } from './sms-auth-challenge-metadata.js'
 import { otpHashKey } from '#app/services/auth/otp-verification-hash.js'
 import {
     newSessionToken,
@@ -68,7 +68,7 @@ import {
 } from '#app/services/shared/errors.js'
 import { maskEmailForLogs, maskPhoneForLogs } from '#vendor/utils/helpers/mask-sensitive.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
-import { announcePasswordReset } from '#app/services/auth/password-reset-notice.js'
+import { announcePasswordReset } from './password-reset-notice-service.js'
 import { PRODUCT } from 'shared/product'
 import type { UserId } from '#app/domain/ids.js'
 

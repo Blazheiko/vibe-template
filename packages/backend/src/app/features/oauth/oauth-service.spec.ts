@@ -144,15 +144,13 @@ vi.mock('#app/repositories/index.js', () => ({
 
 // The claim itself is covered by account-claim-service.spec.ts; here only what the OAuth
 // flows do with it. `addressMatches` keeps its rule (case and spaces do not count).
-vi.mock('#app/services/auth/account-claim-service.js', () => ({
+// The account claim and the link mail come through the public surface of the auth feature.
+vi.mock('#app/features/auth/index.js', () => ({
     addressMatches: (user: { email: string | null }, proven: string) =>
         user.email !== null && user.email.trim().toLowerCase() === proven.trim().toLowerCase(),
     claimLocked: claimLockedMock,
     claimEvent: () => [],
     destroySessionsQuietly: destroySessionsQuietlyMock,
-}))
-
-vi.mock('#app/services/auth/email-verification-service.js', () => ({
     emailVerificationService: { sendLinkVerificationEmail: sendLinkVerificationEmailMock },
 }))
 

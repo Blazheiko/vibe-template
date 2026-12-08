@@ -12,15 +12,15 @@ const { resetPassword, startPhonePasswordReset } = vi.hoisted(() => ({
 }))
 
 vi.mock('#app/features/auth/auth-service.js', () => ({ authService: {} }))
-vi.mock('#app/services/auth/email-verification-service.js', () => ({
+vi.mock('#app/features/auth/email-verification-service.js', () => ({
     emailVerificationService: {},
 }))
-vi.mock('#app/services/auth/password-reset-service.js', () => ({
+vi.mock('#app/features/auth/password-reset-service.js', () => ({
     passwordResetService: { resetPassword, startPhonePasswordReset },
     GENERIC_RESET_MESSAGE: '',
 }))
 
-const { default: AuthController } = await import('./auth-controller.js')
+const { default: CredentialsController } = await import('./credentials-controller.js')
 
 const createContext = (payload: Record<string, unknown>) =>
     ({
@@ -35,7 +35,7 @@ beforeEach(() => {
     vi.clearAllMocks()
 })
 
-describe('AuthController.resetPassword', () => {
+describe('CredentialsController.resetPassword', () => {
     it.each([
         'invalid_token',
         'expired_token',
@@ -46,7 +46,7 @@ describe('AuthController.resetPassword', () => {
         resetPassword.mockResolvedValue(Result.err(badRequest('Refused', reason)))
         const context = createContext({ token: 't', password: 'p', passwordConfirm: 'p' })
 
-        const response = await AuthController.resetPassword(context)
+        const response = await CredentialsController.resetPassword(context)
 
         expect(response).toEqual({
             status: 'error',
@@ -60,7 +60,7 @@ describe('AuthController.resetPassword', () => {
     it('answers success', async () => {
         resetPassword.mockResolvedValue(Result.ok({ status: 'success' }))
 
-        const response = await AuthController.resetPassword(
+        const response = await CredentialsController.resetPassword(
             createContext({ token: 't', password: 'p', passwordConfirm: 'p' }),
         )
 
@@ -68,11 +68,11 @@ describe('AuthController.resetPassword', () => {
     })
 })
 
-describe('AuthController.startPhonePasswordReset', () => {
+describe('CredentialsController.startPhonePasswordReset', () => {
     it('answers only the generic message when no challenge was issued', async () => {
         startPhonePasswordReset.mockResolvedValue(Result.ok({ message: 'If the number exists…' }))
 
-        const response = await AuthController.startPhonePasswordReset(
+        const response = await CredentialsController.startPhonePasswordReset(
             createContext({ phone: '+380501234567' }),
         )
 
@@ -88,7 +88,7 @@ describe('AuthController.startPhonePasswordReset', () => {
         }
         startPhonePasswordReset.mockResolvedValue(Result.ok(challenge))
 
-        const response = await AuthController.startPhonePasswordReset(
+        const response = await CredentialsController.startPhonePasswordReset(
             createContext({ phone: '+380501234567' }),
         )
 

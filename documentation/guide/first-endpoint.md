@@ -198,8 +198,8 @@ export const helloSchemas = contractSchemas(helloContracts, {
 import { helloSchemas } from './hello.js'
 // ...
 export const contractSchemaRegistry = mergeContractSchemas(
-    authSchemas,
-    // ...
+    mainSchemas,
+    adminWsSchemas,
     supportWsSchemas,
     helloSchemas,
 )

@@ -50,7 +50,7 @@ afterEach(() => {
     Object.assign(process.env, originalEnv)
 })
 
-const load = () => import('./sms-challenge.js')
+const load = () => import('./sms-challenge-service.js')
 const row = (over: Record<string, unknown> = {}) => ({
     id: 'ch-1',
     phone: PHONE,

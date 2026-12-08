@@ -116,12 +116,13 @@ WebSocket: upgrade рівень 1 (memory) → рівень 2 (Redis) → auth (
 
 ### Як додати ліміт
 
-Захист процесу — `rateLimit` на маршруті (приклад з [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts); контракт маршруту про ліміти нічого не каже):
+Захист процесу — `rateLimit` на маршруті (приклад з [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts); контракт маршруту про ліміти нічого не каже):
 
 ```ts
 defineRoute({
     contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
+    schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+    handler: CredentialsController.forgotPassword,
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),

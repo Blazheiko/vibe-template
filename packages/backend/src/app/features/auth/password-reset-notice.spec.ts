@@ -13,7 +13,7 @@ vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 vi.mock('#config/app.js', () => ({ default: { frontendUrl: 'https://app.example.com' } }))
 
 const { announcePasswordReset, renderPasswordResetNoticeEmail } =
-    await import('./password-reset-notice.js')
+    await import('./password-reset-notice-service.js')
 
 const account = (over: Record<string, unknown> = {}) => ({
     userId: uid(5),

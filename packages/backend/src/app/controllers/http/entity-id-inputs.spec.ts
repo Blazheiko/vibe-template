@@ -110,7 +110,8 @@ const { default: PushSubscriptionController } =
 const { default: PasskeyController } = await import('#app/features/mfa/passkey-controller.js')
 const { default: NotificationController } =
     await import('#app/features/notifications/notification-controller.js')
-const { default: SignInMethodsController } = await import('./auth/sign-in-methods-controller.js')
+const { default: SignInMethodsController } =
+    await import('#app/features/auth/sign-in-methods-controller.js')
 const { default: LlmUsageController } =
     await import('#app/features/llm-usage/llm-usage-controller.js')
 // The service module is mocked above; the cursor codec is read from the real one.
@@ -394,7 +395,9 @@ describe('feat-262 contract table: controller inputs', () => {
     it('unlink: a 2^63 id is 404 without reaching the service', async () => {
         arrangeServices()
         expect(
-            await call((c) => SignInMethodsController.unlink(c), { payload: { id: TOO_BIG } }),
+            await call((c) => SignInMethodsController.unlink(c, USER_7), {
+                payload: { id: TOO_BIG },
+            }),
         ).toBe(404)
         expect(mocks.unlink).not.toHaveBeenCalled()
     })

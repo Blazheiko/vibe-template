@@ -9,7 +9,7 @@ import { userRepository, withTransaction } from '#app/repositories/index.js'
 import { withRole, type UserAuditActor } from '#app/services/audit/audit-actor.js'
 import { auditService } from '#app/services/audit/audit-service.js'
 import { sessionTransformer } from './session-transformer.js'
-import { retirePendingResets } from '#app/services/auth/phone-challenges.js'
+import { retirePendingResets } from '#app/features/auth/index.js'
 import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import {

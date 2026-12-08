@@ -43,7 +43,7 @@ vi.mock('#app/repositories/index.js', () => ({
     userRepository: repositories,
     withTransaction: <T>(work: (tx: unknown) => Promise<T>) => work(TX),
 }))
-vi.mock('#app/services/auth/phone-challenges.js', () => ({ retirePendingResets }))
+vi.mock('#app/features/auth/index.js', () => ({ retirePendingResets }))
 vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections },
 }))

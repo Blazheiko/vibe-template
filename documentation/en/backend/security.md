@@ -116,12 +116,13 @@ Shared limits use a separate connection ([`redis-rate-limit.ts`](https://github.
 
 ### How to add a limit
 
-Protecting the process — `rateLimit` on a route (an example from [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts); the route's contract says nothing about limits):
+Protecting the process — `rateLimit` on a route (an example from [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts); the route's contract says nothing about limits):
 
 ```ts
 defineRoute({
     contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
+    schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+    handler: CredentialsController.forgotPassword,
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),

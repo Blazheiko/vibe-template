@@ -501,7 +501,7 @@ Each group has:
 - `description` — shown in API docs
 - `group` — array of `defineRoute(...)` calls
 
-Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` from `#app/routes/contract-schemas/index.js` takes the method and the full path from the contract, and the body, query and response schemas from the schema registry (`src/app/routes/contract-schemas/*.ts`, keyed `<method> <path>`). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#app/routing/define-raw-route.js` or `#app/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
+Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` takes the method and the full path from the contract, and the body, query and response schemas from the route's `schemas` (the feature routes, `src/app/features/<name>/routes.ts`, through `#app/routing/contract-route.js`) or, for `ping` and `ready`, from the schema registry (`src/app/routes/contract-schemas/*.ts`, keyed `<method> <path>`, through `#app/routes/contract-schemas/index.js`). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#app/routing/define-raw-route.js` or `#app/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
 
 Individual routes can also declare their own `middlewares`, `rateLimit`, `maxBodySize` and `allowedContentTypes` that stack on top of the group's.
 
@@ -510,7 +510,7 @@ Individual routes can also declare their own `middlewares`, `rateLimit`, `maxBod
 | Field                 | Type         | Default     | Description                                                                                                                                             |
 | --------------------- | ------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `contract`            | contract     | —           | Contract from `shared/contracts`: method, full path (`:param` for path params) and the body/query/response types                                        |
-| `handler`             | `Function`   | —           | Controller method; its context and return type are checked against the contract's registry entry                                                        |
+| `handler`             | `Function`   | —           | Controller method; its context and return type are checked against the route's schemas                                                                  |
 | `queryAllowExtra`     | `boolean`    | `false`     | Allows undeclared query keys and strips them from the validated object instead of rejecting the request                                                 |
 | `queryArrays`         | `string[]`   | `[]`        | Declares query keys that may appear multiple times and should be collected as arrays                                                                    |
 | `allowedContentTypes` | `BodyKind[]` | `['json']`  | Allowed request body content-type kinds for POST/PUT. Non-matching requests are rejected with **415**. A multipart contract sets `['multipart']` itself |
@@ -519,7 +519,7 @@ Individual routes can also declare their own `middlewares`, `rateLimit`, `maxBod
 | `rateLimit`           | `RateLimit`  | `undefined` | Per-route rate limit                                                                                                                                    |
 | `description`         | `string`     | `undefined` | Shown in API docs                                                                                                                                       |
 
-The body schema (`validator`), query schema (`queryValidator`) and `ResponseSchema` of the route are not route fields: `defineRoute` fills them from the registry entry of the contract (`body`, `query`, `response`); the response schema drives the docs and the runtime allow-list check (`RESPONSE_VALIDATION_CONTRACT`).
+The body schema (`validator`), query schema (`queryValidator`) and `ResponseSchema` of the route are not route fields: `defineRoute` fills them from the route's schemas (`body`, `query`, `response`); the response schema drives the docs and the runtime allow-list check (`RESPONSE_VALIDATION_CONTRACT`).
 
 `BodyKind` values: `'json'` · `'multipart'` · `'urlencoded'` · `'text'` · `'octet'`
 
@@ -539,41 +539,43 @@ export const authContracts = {
     // …
 }
 
-// src/app/routes/contract-schemas/auth.ts — the schemas of the contracts routed in http-routes.ts
-export const authSchemas = contractSchemas(routedHere, {
-    forgotPassword: {
-        body: ForgotPasswordInputSchema,
-        response: ResponseSchemas.ForgotPasswordResponseSchema,
-    },
-    changePassword: {
-        body: ChangePasswordInputSchema,
-        response: ResponseSchemas.ChangePasswordResponseSchema,
-    },
+// src/app/features/auth/routes.ts — the feature form: schemas next to the route
+export const credentialRoutes: readonly RouteItem[] = [
+    // auth_guard becomes the route's first middleware; the handler gets (context, userId)
+    signedInRoute(
+        defineAuthenticatedRoute({
+            contract: authContracts.changePassword,
+            schemas: { body: ChangePasswordInputSchema, response: ChangePasswordResponseSchema },
+            handler: CredentialsController.changePassword,
+            description: 'Change or set user password',
+        }),
+    ),
+    defineRoute({
+        contract: authContracts.forgotPassword, // post /auth/forgot-password
+        schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+        handler: CredentialsController.forgotPassword,
+        description: 'Request password reset email',
+        rateLimit: { windowMs: 60_000, maxRequests: 3 }, // route-level limit
+    }),
     // …
-})
+]
 
-// src/app/routes/http-routes.ts — the registry form (part of the auth group, ping and ready)
-import AuthController from '#app/controllers/http/auth/auth-controller.js'
+// src/app/routes/http-routes.ts — the route table
+import HealthController from '#app/controllers/http/core/health-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
+import { credentialRoutes, signInRoutes /* … */ } from '#app/features/auth/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
-import { authContracts } from 'shared/contracts'
+import { mainContracts } from 'shared/contracts'
 
 export default [
+    // the registry form, left for ping and ready: the schemas are in contract-schemas/main.ts
+    defineRoute({
+        contract: mainContracts.ping,
+        handler: HealthController.ping.bind(HealthController),
+        description: 'Ping',
+    }),
     {
-        group: [
-            defineRoute({
-                contract: authContracts.forgotPassword, // post /auth/forgot-password
-                handler: AuthController.forgotPassword.bind(AuthController),
-                description: 'Request password reset email',
-                rateLimit: { windowMs: 60_000, maxRequests: 3 }, // route-level limit
-            }),
-            defineRoute({
-                contract: authContracts.changePassword,
-                handler: AuthController.changePassword.bind(AuthController),
-                description: 'Change or set user password',
-                middlewares: ['auth_guard'], // route-level middleware
-            }),
-        ],
+        group: [...signInRoutes, /* … */ ...credentialRoutes],
         description: 'Auth routes',
         middlewares: ['session_web', 'csrf_guard'], // applied to every route in the group
         prefix: 'auth', // every contract path in the group starts with /auth
@@ -651,7 +653,7 @@ Groups can be nested to compose middleware/prefix chains. The prefixes add up, a
   prefix: 'auth',
   middlewares: ['session_web'],
   group: [
-    defineRoute({ contract: authContracts.forgotPassword, handler: AuthController.forgotPassword.bind(AuthController) }),
+    defineRoute({ contract: authContracts.forgotPassword, schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema }, handler: CredentialsController.forgotPassword }),
 
     // nested group — prefix becomes "auth/admin", both session_web and auth_guard apply;
     // its contracts have paths under /auth/admin
@@ -922,7 +924,7 @@ and returns the error response body), and otherwise returns `result.value`.
 
 ```ts
 // A simplified auth controller; the real handlers are in src/app/features/auth/sign-in-controller.ts
-// and src/app/controllers/http/auth/auth-controller.ts
+// and src/app/features/auth/credentials-controller.ts
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'

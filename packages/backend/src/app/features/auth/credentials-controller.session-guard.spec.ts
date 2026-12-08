@@ -1,6 +1,8 @@
 import { Result } from 'better-result'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { uid } from '../../../test-support/ids.js'
+
 // feat-129 (fifth review L5): a logout in another tab deletes the session record without rotating
 // users.session_token, so the services ask right before a mail, an SMS or a link whether the
 // record is still there. These cases pin the wiring: the guard each controller hands over is the
@@ -24,15 +26,15 @@ vi.mock('#app/features/auth/auth-service.js', () => ({
         renewSession: vi.fn(() => Promise.resolve(Result.err('not renewed'))),
     },
 }))
-vi.mock('#app/services/auth/email-verification-service.js', () => ({
+vi.mock('#app/features/auth/email-verification-service.js', () => ({
     emailVerificationService: { queueVerificationEmail },
 }))
-vi.mock('#app/services/auth/password-reset-service.js', () => ({
+vi.mock('#app/features/auth/password-reset-service.js', () => ({
     passwordResetService: {},
     GENERIC_RESET_MESSAGE: '',
 }))
 
-const { default: AuthController } = await import('./auth-controller.js')
+const { default: CredentialsController } = await import('./credentials-controller.js')
 
 type Guard = () => Promise<boolean>
 
@@ -64,37 +66,37 @@ const cases: {
     {
         name: 'startPhoneLink',
         service: startPhoneLink,
-        run: (context) => AuthController.startPhoneLink(context),
+        run: (context) => CredentialsController.startPhoneLink(context, uid(7)),
         guardOf: (call) => (call[2] as { sessionStored: Guard }).sessionStored,
     },
     {
         name: 'confirmPhoneLink',
         service: confirmPhoneLink,
-        run: (context) => AuthController.confirmPhoneLink(context),
+        run: (context) => CredentialsController.confirmPhoneLink(context, uid(7)),
         guardOf: (call) => (call[2] as { sessionStored: Guard }).sessionStored,
     },
     {
         name: 'startEmailLink',
         service: startEmailLink,
-        run: (context) => AuthController.startEmailLink(context),
+        run: (context) => CredentialsController.startEmailLink(context, uid(7)),
         guardOf: (call) => call[3] as Guard,
     },
     {
         // feat-134 (L1): the change itself, before renewSession signs the browser in again.
         name: 'changePassword',
         service: changePassword,
-        run: (context) => AuthController.changePassword(context),
+        run: (context) => CredentialsController.changePassword(context, uid(7)),
         guardOf: (call) => call[3] as Guard,
     },
     {
         name: 'resendVerificationEmail',
         service: queueVerificationEmail,
-        run: (context) => AuthController.resendVerificationEmail(context),
+        run: (context) => CredentialsController.resendVerificationEmail(context, uid(7)),
         guardOf: (call) => call[1] as Guard,
     },
 ]
 
-describe('AuthController session-still-stored guard (feat-129)', () => {
+describe('CredentialsController session-still-stored guard (feat-129)', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         for (const { service } of cases) service.mockResolvedValue(ok)

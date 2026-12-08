@@ -104,7 +104,7 @@ vi.mock('#app/services/communication/get-ws-url-service.js', () => ({
     getWsUrl: vi.fn(() => 'wss://example.com/ws'),
 }))
 
-vi.mock('#app/services/auth/email-verification-service.js', () => ({
+vi.mock('#app/features/auth/email-verification-service.js', () => ({
     emailVerificationService: {
         sendVerificationEmailAfterRegistration: sendVerificationEmailAfterRegistrationMock,
     },
