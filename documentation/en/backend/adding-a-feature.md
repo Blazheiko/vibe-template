@@ -297,7 +297,7 @@ export default {
 
 The handlers are arrow properties: the route passes them as `handler: fromResult(NoteController.getNotes)`, without `.bind`. The `Answer<…>` annotation ties each handler to its response type: if `createNote` answers something other than the success body of `CreateNoteResponse`, `tsc` fails here.
 
-If an action has nothing to return (for example, a delete), the handler returns `null`: the response will be `204 No Content` with no body, while an explicitly set 201 or 202 is preserved. Details are in [Response without data](/en/backend/request-lifecycle#response-without-data).
+If an action has nothing to return (for example, a delete), a handler **not** wrapped in `fromResult` returns `null`: the response will be `204 No Content` with no body, while an explicitly set 201 or 202 is preserved. `fromResult` always answers a body, `{ ...value, status: 'success' }` (its value must be an object), so such a route passes its handler without it and maps an error itself (`respond` or `mapControllerError`). Details are in [Response without data](/en/backend/request-lifecycle#response-without-data).
 
 ## Step 8. Contract and routes
 

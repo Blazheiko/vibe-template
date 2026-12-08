@@ -39,13 +39,14 @@ flowchart LR
 | `ai/`            | Адаптери LLM-провайдерів (OpenAI, Mistral, xAI), промпти, облік використання (`usage/`)  |
 | `auth/`          | Реєстрація/логін, OAuth, скидання пароля, верифікація email/SMS, throttle, WS-токен      |
 | `communication/` | Broadcast, присутність у WS, онлайн-статус, URL WebSocket                                |
-| `core/`          | `healthService` (`ping`), `readinessService` (`ready`)                                   |
 | `notifications/` | Email, push-підписки та відправка push                                                   |
 | `observability/` | Інтеграція із Sentry                                                                     |
 | `shared/`        | `AppError`/`AppResult`, логування 5xx (`reportAppError`), мапінг помилок у HTTP/WS, мова |
 | `statistics/`    | Статистика push-підписок                                                                 |
 | `support/`       | Чат підтримки, база знань, ембединги, LLM, переклад запитів                              |
 | `user/`          | Аватар                                                                                   |
+
+Перевірка готовності `GET /api/ready` — сервіс фічі: [`features/health/readiness-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/readiness-service.ts); у `GET /api/ping` сервісу немає.
 
 ## Як сервіси оголошуються
 
