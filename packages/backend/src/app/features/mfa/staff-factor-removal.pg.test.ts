@@ -7,9 +7,9 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from 'shared/access'
 import type { StaffFactorMode } from 'shared/mfa'
 
-import { hasPg } from '../../../../test-support/pg-test-db.js'
-import { testAdminActor, testUserActor } from '../../../../test-support/audit-actor.js'
-import { waitForLockWaiters } from '../../../../test-support/race-barrier.js'
+import { hasPg } from '../../../test-support/pg-test-db.js'
+import { testAdminActor, testUserActor } from '../../../test-support/audit-actor.js'
+import { waitForLockWaiters } from '../../../test-support/race-barrier.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 
@@ -71,7 +71,7 @@ describe.skipIf(!hasPg)(
         const { mfaResetService } = await import('./mfa-reset-service.js')
         const { roleAssignmentService } =
             await import('#app/services/user/role-assignment-service.js')
-        const { loadMfaFactors } = await import('./mfa-account.js')
+        const { loadMfaFactors } = await import('#app/services/auth/mfa/mfa-account.js')
         const { systemActor } = await import('#app/services/audit/audit-actor.js')
         const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
         const { default: mfaConfig } = (await import('#config/mfa.js')) as unknown as {

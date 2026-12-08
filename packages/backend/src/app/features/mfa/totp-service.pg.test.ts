@@ -4,8 +4,8 @@ import type { NormalizedEmail } from '#app/domain/email.js'
 import type { SessionToken } from '#app/domain/secrets.js'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { hasPg } from '../../../../test-support/pg-test-db.js'
-import { testUserActor } from '../../../../test-support/audit-actor.js'
+import { hasPg } from '../../../test-support/pg-test-db.js'
+import { testUserActor } from '../../../test-support/audit-actor.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 import type { UserId } from '#app/domain/ids.js'
 
@@ -44,7 +44,7 @@ describe.skipIf(!hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => 
     const { users, totpFactors, auditEvents, mfaRecoveryCodes } =
         await import('#database/schema.js')
     const { totpService, TOTP_ENROLLMENT_KEY } = await import('./totp-service.js')
-    const { base32Decode, hotp, totpStepAt } = await import('./totp.js')
+    const { base32Decode, hotp, totpStepAt } = await import('#app/services/auth/mfa/totp.js')
     const { mergeSessionAuth, sessionAuthOf } = await import('shared/mfa')
 
     const created: UserId[] = []

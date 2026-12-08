@@ -9,7 +9,7 @@ import {
     cleanupTestRedis,
     createTestRedis,
     hasRedis,
-} from '../../../../test-support/redis-test-client.js'
+} from '../../../test-support/redis-test-client.js'
 
 // feat-245 on a real Redis: the second-step ticket
 // counts confirmed failures apart from the attempts in flight, lets one attempt win, refuses an

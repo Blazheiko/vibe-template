@@ -118,7 +118,7 @@ vi.mock('#config/oauth.js', () => ({
 }))
 
 // The second step is tested in mfa/; these accounts have no second factor.
-vi.mock('#app/services/auth/mfa/mfa-sign-in.js', async () => {
+vi.mock('#app/features/mfa/index.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
 })

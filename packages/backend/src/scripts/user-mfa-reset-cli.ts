@@ -3,7 +3,7 @@ import { Result } from 'better-result'
 import { userRepository } from '../app/repositories/index.js'
 import { normalizeEmail } from '../app/services/auth/auth-normalize.js'
 import { systemActor } from '../app/services/audit/audit-actor.js'
-import { mfaResetService } from '../app/services/auth/mfa/mfa-reset-service.js'
+import { mfaResetService } from '../app/features/mfa/index.js'
 import { appErrorMessage, appErrorReason } from '../app/services/shared/errors.js'
 import { parseUserMfaResetArgs } from './user-mfa-reset-args.js'
 

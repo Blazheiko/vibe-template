@@ -22,12 +22,12 @@ import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js
 import { conflict, forbidden, notFound, type AppResult } from '#app/services/shared/errors.js'
 import logger from '#vendor/utils/logger.js'
 import { destroyAllSessions } from '#vendor/utils/session/redis-session-storage.js'
-import { retirePendingContactLinks } from './contact-links.js'
-import { loadMfaAccount } from './mfa-account.js'
-import { announceMfaChange } from './mfa-notice.js'
-import { recheckPrivilegedActor } from './privileged-actor.js'
-import { requireProof } from './require-proof.js'
-import { staffPolicy } from './staff-policy.js'
+import { retirePendingContactLinks } from './contact-links-service.js'
+import { loadMfaAccount } from '#app/services/auth/mfa/mfa-account.js'
+import { announceMfaChange } from './mfa-notice-service.js'
+import { recheckPrivilegedActor } from '#app/services/auth/mfa/privileged-actor.js'
+import { requireProof } from '#app/services/auth/mfa/require-proof.js'
+import { staffPolicy } from '#app/services/auth/mfa/staff-policy.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // An administrator (users.mfa.reset)

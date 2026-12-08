@@ -44,20 +44,24 @@ import {
     mfaEnabledOf,
     proofAccountOf,
     type MfaAccount,
-} from './mfa-account.js'
-import { mfaSecretBox, totpSecretOwner } from './mfa-secret-box.js'
-import { retirePendingContactLinks } from './contact-links.js'
-import { announceMfaChange } from './mfa-notice.js'
-import { recoveryCodes } from './recovery-codes.js'
-import { isAcceptedProof, keptProofRefusal, requireProof } from './require-proof.js'
-import { staffFactorFor, staffFactorLossError } from './staff-policy.js'
+} from '#app/services/auth/mfa/mfa-account.js'
+import { mfaSecretBox, totpSecretOwner } from '#app/services/auth/mfa/mfa-secret-box.js'
+import { retirePendingContactLinks } from './contact-links-service.js'
+import { announceMfaChange } from './mfa-notice-service.js'
+import { recoveryCodes } from './recovery-codes-service.js'
+import {
+    isAcceptedProof,
+    keptProofRefusal,
+    requireProof,
+} from '#app/services/auth/mfa/require-proof.js'
+import { staffFactorFor, staffFactorLossError } from '#app/services/auth/mfa/staff-policy.js'
 import {
     base32Decode,
     base32Encode,
     generateTotpSecret,
     matchTotpStep,
     otpauthUri,
-} from './totp.js'
+} from '#app/services/auth/mfa/totp.js'
 import type { TotpFactorId, UserId } from '#app/domain/ids.js'
 
 // The TOTP factor of the signed-in user.

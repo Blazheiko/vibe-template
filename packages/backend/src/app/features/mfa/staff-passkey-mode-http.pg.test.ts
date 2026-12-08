@@ -9,14 +9,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { Role } from 'shared/access'
 import type { StaffFactorMode } from 'shared/mfa'
 
-import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { hasPg } from '../../../test-support/pg-test-db.js'
 import {
     cleanupTestRedis,
     createTestRedis,
     hasRedis,
-} from '../../../../test-support/redis-test-client.js'
-import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.js'
-import { enrollTestTotp, type TestTotp } from '../../../../test-support/test-totp.js'
+} from '../../../test-support/redis-test-client.js'
+import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
+import { enrollTestTotp, type TestTotp } from '../../../test-support/test-totp.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // feat-248 over HTTP with the real
@@ -156,9 +156,9 @@ describe.skipIf(!hasPg || !hasRedis)('staff passkey mode over HTTP (feat-248 X2)
     const { webauthnCredentialRepository, withTransaction } =
         await import('#app/repositories/index.js')
     const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
-        await import('./webauthn-ceremony.js')
-    const { loadMfaFactors } = await import('./mfa-account.js')
-    const { runUserMfaReset } = await import('../../../../scripts/user-mfa-reset-cli.js')
+        await import('./webauthn-ceremony-service.js')
+    const { loadMfaFactors } = await import('#app/services/auth/mfa/mfa-account.js')
+    const { runUserMfaReset } = await import('../../../scripts/user-mfa-reset-cli.js')
 
     await import('#app/start/index.js')
 

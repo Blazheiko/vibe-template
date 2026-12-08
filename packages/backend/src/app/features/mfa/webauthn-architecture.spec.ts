@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 // verifyWebAuthnCeremony, so registration, passwordless sign-in, the second step and step-up
 // share one set of checks. No other module may call the library's verify functions.
 
-const SRC = fileURLToPath(new URL('../../../../', import.meta.url))
-const CEREMONY = 'app/services/auth/mfa/webauthn-ceremony.ts'
+const SRC = fileURLToPath(new URL('../../../', import.meta.url))
+const CEREMONY = 'app/features/mfa/webauthn-ceremony-service.ts'
 
 function sources(dir: string): string[] {
     return readdirSync(dir).flatMap((name) => {
@@ -19,7 +19,7 @@ function sources(dir: string): string[] {
 }
 
 describe('WebAuthn verification has one door', () => {
-    it('only webauthn-ceremony.ts imports the server library', () => {
+    it('only webauthn-ceremony-service.ts imports the server library', () => {
         const importers = sources(SRC)
             .filter((path) => readFileSync(path, 'utf8').includes("from '@simplewebauthn/server'"))
             .map((path) => relative(SRC, path))

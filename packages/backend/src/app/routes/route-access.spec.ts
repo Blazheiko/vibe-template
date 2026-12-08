@@ -29,6 +29,10 @@ const { default: httpRoutes } = await import('./http-routes.js')
 const { default: wsRoutes } = await import('./ws-routes.js')
 const { routesHandler } = await import('#vendor/start/router.js')
 const { createResponseCheck } = await import('#vendor/utils/validation/validate-response.js')
+const { defineAuthenticatedRoute, signedInRoute } = await import('#app/routing/contract-route.js')
+const { authContracts } = await import('shared/contracts')
+const { EmptyFormInputSchema } = await import('shared/schemas')
+const { ReauthOptionsResponseSchema } = await import('shared/responses')
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
 
@@ -162,6 +166,50 @@ describe('route access matrix (code-issues items 48, 67)', () => {
             expect(passed, route.url).toBe(false)
             expect(context.responseData.status, route.url).toBe(401)
         }
+    })
+})
+
+// docs/adr/0005-route-contracts.md: a permission (`can:*`) or any other check never runs before
+// authentication, so an anonymous request gets 401, never 403. authenticatedGroup refuses such a
+// group at start; a signedInRoute does not see its group, so the whole table is checked here.
+const PRE_AUTH = ['session_web', 'csrf_guard']
+const beforeAuthOffenders = (routes: readonly RouteItem[]): string[] =>
+    routes.flatMap((route) => {
+        const chain = route.middlewares ?? []
+        const guard = chain.indexOf('auth_guard')
+        if (guard === -1) return []
+        const before = chain.slice(0, guard).filter((name) => !PRE_AUTH.includes(name))
+        return before.length === 0 ? [] : [`${route.method} ${route.url}: ${before.join(', ')}`]
+    })
+
+describe('authentication runs first (ADR 0005)', () => {
+    it('only session_web and csrf_guard run before auth_guard on any route', () => {
+        expect(http.some((route) => route.middlewares?.includes('auth_guard') === true)).toBe(true)
+        expect(beforeAuthOffenders(http)).toEqual([])
+    })
+
+    it('names a signedInRoute placed in a group that checks a permission first', () => {
+        const misplaced = routesHandler([
+            {
+                group: [
+                    signedInRoute(
+                        defineAuthenticatedRoute({
+                            contract: authContracts.reauthOptions,
+                            schemas: {
+                                body: EmptyFormInputSchema,
+                                response: ReauthOptionsResponseSchema,
+                            },
+                            handler: () => ({ status: 'success' as const, proofs: [] }),
+                        }),
+                    ),
+                ],
+                middlewares: ['session_web', 'can:users.read'],
+                prefix: 'auth',
+            },
+        ])
+        expect(beforeAuthOffenders(misplaced)).toEqual([
+            'post api/auth/reauth/options: can:users.read',
+        ])
     })
 })
 

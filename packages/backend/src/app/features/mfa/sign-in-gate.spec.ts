@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 // gate first. A new call of auth.login( or of the second-step session writes fails this test until
 // it is listed here with the reason it is safe.
 
-const APP = fileURLToPath(new URL('../../../', import.meta.url))
+const APP = fileURLToPath(new URL('../../', import.meta.url))
 
 const sourceFiles = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
@@ -59,8 +59,8 @@ describe('sign-in call sites (feat-245 Р4)', () => {
 
     it('the second-step session writes are used only by the second step', () => {
         expect(callSites(/\.(prepareLogin|activateLogin)\(/)).toEqual([
-            'services/auth/mfa/mfa-sign-in.ts: activate',
-            'services/auth/mfa/mfa-sign-in.ts: attempt',
+            'features/mfa/mfa-sign-in-service.ts: activate',
+            'features/mfa/mfa-sign-in-service.ts: attempt',
         ])
     })
 

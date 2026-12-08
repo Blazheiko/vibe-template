@@ -53,7 +53,7 @@ const sendVerificationEmailAfterRegistrationMock = vi.fn()
 
 // The audit write of each write point is covered by its *.pg.test.ts.
 // These accounts have no second factor; the second step has its own tests.
-vi.mock('#app/services/auth/mfa/mfa-sign-in.js', async () => {
+vi.mock('#app/features/mfa/index.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
 })

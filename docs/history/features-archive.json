@@ -2279,6 +2279,13 @@
             "status": "done",
             "prs": [1182],
             "evidence": "PR #1182. mfa step 1: account/passkeys (authenticatedGroup) and public auth/passkey in app/features/mfa, schemas next to routes; passkey sign-in handlers out of AuthController; index.ts exports recordCounterRegression; route table identical (99 routes, only handler names differ). make check exit 0 (backend 4219, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; security review: nothing blocking."
+        },
+        {
+            "id": "feat-380",
+            "name": "Ф3: the rest of mfa moved to app/features/mfa/ (mfa step 2)",
+            "status": "done",
+            "prs": [1183],
+            "evidence": "PR #1183. The rest of mfa in app/features/mfa (account/mfa authenticatedGroup; second-step and step-up routes kept in the auth group via signedInRoute; index.ts exports the second-step gate, retireCompletedTicket, mfaResetService); route table identical except 11 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         }
     ]
 }

@@ -5,13 +5,13 @@ import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { hasPg } from '../../../test-support/pg-test-db.js'
 import {
     cleanupTestRedis,
     createTestRedis,
     hasRedis,
-} from '../../../../test-support/redis-test-client.js'
-import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.js'
+} from '../../../test-support/redis-test-client.js'
+import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // feat-246 (docs/plan/passkeys-mfa-plan.md, Р12, Р13; tasks P4 «Відновлення акаунта лише з
@@ -136,7 +136,7 @@ describe.skipIf(!hasPg || !hasRedis)(
         const { webauthnCredentialRepository, withTransaction } =
             await import('#app/repositories/index.js')
         const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
-            await import('./webauthn-ceremony.js')
+            await import('./webauthn-ceremony-service.js')
 
         await import('#app/start/index.js')
 
@@ -204,7 +204,7 @@ describe.skipIf(!hasPg || !hasRedis)(
             }
         }
 
-        const { recoveryCodes } = await import('./recovery-codes.js')
+        const { recoveryCodes } = await import('./recovery-codes-service.js')
         const { and, isNull } = await import('drizzle-orm')
         const NEW_PASSWORD = 'recovered-pass-123'
 

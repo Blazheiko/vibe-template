@@ -47,7 +47,7 @@ vi.mock('#app/services/admin/admin-user-service.js', () => ({
 vi.mock('#app/services/user/role-assignment-service.js', () => ({
     roleAssignmentService: { assign: mocks.assign },
 }))
-vi.mock('#app/services/auth/mfa/mfa-reset-service.js', () => ({
+vi.mock('#app/features/mfa/mfa-reset-service.js', () => ({
     mfaResetService: { reset: mocks.reset },
 }))
 vi.mock('#app/services/admin/admin-online-history-service.js', () => ({

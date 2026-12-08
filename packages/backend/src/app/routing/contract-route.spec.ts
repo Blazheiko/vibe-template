@@ -14,8 +14,14 @@ vi.mock('#vendor/utils/logger.js', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-const { authenticatedGroup, defineAuthenticatedRoute, defineRoute, fromResult, hasLocalSchemas } =
-    await import('./contract-route.js')
+const {
+    authenticatedGroup,
+    defineAuthenticatedRoute,
+    defineRoute,
+    fromResult,
+    hasLocalSchemas,
+    signedInRoute,
+} = await import('./contract-route.js')
 const { routesHandler } = await import('#vendor/start/router.js')
 const { notFound } = await import('#app/services/shared/errors.js')
 
@@ -205,6 +211,54 @@ describe('an authenticated group', () => {
         await expect(run(route!, contextOf('not-a-row-id'))).resolves.toMatchObject({
             code: 'unauthorized',
         })
+    })
+})
+
+describe('an authenticated route in a group with anonymous routes', () => {
+    const handler = vi.fn((_context: HttpContext, userId: UserId) => ({
+        status: 'success' as const,
+        id: String(userId),
+    }))
+    const remove = signedInRoute(
+        defineAuthenticatedRoute({
+            contract: notes.remove,
+            schemas: { response: NoteResponseSchema },
+            handler,
+            middlewares: ['can:kb.write'],
+        }),
+    )
+    const group: groupRouteItem = {
+        group: [create, remove],
+        middlewares: ['session_web', 'csrf_guard'],
+        prefix: 'notes',
+    }
+
+    // The same chain as in an authenticatedGroup; the anonymous route of the group keeps its own.
+    it('runs the group middlewares, then auth_guard, then its own', () => {
+        const [anonymous, guarded] = routesHandler([group])
+        expect(anonymous?.middlewares).toEqual(['session_web', 'csrf_guard'])
+        expect(guarded?.middlewares).toEqual([
+            'session_web',
+            'csrf_guard',
+            'auth_guard',
+            'can:kb.write',
+        ])
+        expect(hasLocalSchemas(remove)).toBe(true)
+    })
+
+    it('hands the handler the id of the signed-in user', async () => {
+        await expect(run(remove, contextOf('7'))).resolves.toEqual({ status: 'success', id: '7' })
+    })
+
+    it('answers 401 without a user and never calls the handler', async () => {
+        handler.mockClear()
+        const context = contextOf(null)
+        await expect(run(remove, context)).resolves.toMatchObject({
+            status: 'error',
+            code: 'unauthorized',
+        })
+        expect(context.responseData.status).toBe(401)
+        expect(handler).not.toHaveBeenCalled()
     })
 })
 
