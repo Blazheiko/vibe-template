@@ -14,5 +14,16 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": []
+    "features": [
+        {
+            "id": "feat-385",
+            "name": "Close Ф2 for HTTP: no global HTTP schema registry; the tutorial teaches the feature form",
+            "description": "Plan docs/plan/template-simplification-plan.md, Ф2 (fewer places to declare a contract) and Ф3: ping and ready move to the new route syntax (defineRoute with schemas next to the route); the HTTP part of the global schema registry (contract-schemas/main.ts, the registry defineRoute, contractRouteDefiner) is removed, the WS registry stays until Ф2 step 4; route-contracts.spec keeps its guarantees over local schemas; the unrouted demo handlers (setHeaderAndCookie, testMiddleware*) are deleted; the tutorial (adding-a-feature, first-endpoint, routing, how-backend-works, web-and-api-routes, controllers, architecture, backend README) teaches the feature form; ADR 0005 gets a dated addendum. Route table unchanged except handler names.",
+            "owner": "Blazheiko",
+            "branch": "refactor/feat-385-close-f2-http-registry",
+            "dependencies": ["feat-384"],
+            "status": "in_progress",
+            "evidence": ""
+        }
+    ]
 }
