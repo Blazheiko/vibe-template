@@ -1,9 +1,8 @@
 import { Result } from 'better-result'
-import { SupportArticleId } from '#app/domain/ids.js'
+import { SupportArticleId, type UserId } from '#app/domain/ids.js'
 import type { HttpContext } from '#vendor/types/types.js'
 import type { ParamsOf } from '#app/routing/contract-registry.js'
 import type { knowledgeBaseContracts } from 'shared/contracts'
-import { knowledgeBaseService } from '#app/services/support/knowledge-base-service.js'
 import type {
     SupportKnowledgeBaseDeleteResponse,
     SupportKnowledgeBaseInitResponse,
@@ -20,8 +19,9 @@ import type {
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { badRequest, conflict } from '#app/services/shared/errors.js'
-import { knowledgeBaseInitService } from '#app/services/support/knowledge-base-init-service.js'
 import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
+import { knowledgeBaseService } from './knowledge-base-service.js'
+import { knowledgeBaseInitService } from './knowledge-base-init-service.js'
 
 // Each method reads the `:id` of its own contract: renamed in one, it stops the build.
 const parseId = (context: {
@@ -31,9 +31,10 @@ const parseId = (context: {
 type Kb = typeof knowledgeBaseContracts
 
 export default {
-    async getAll(
+    getAll: async (
         context: HttpContext<unknown, AdminKnowledgeBaseListQuery>,
-    ): Promise<SupportKnowledgeBaseListResponse> {
+        _userId: UserId,
+    ): Promise<SupportKnowledgeBaseListResponse> => {
         const query = context.httpData.query
 
         const result = await knowledgeBaseService.getAll({
@@ -48,9 +49,10 @@ export default {
         }))
     },
 
-    async getById(
+    getById: async (
         context: HttpContext<unknown, null, ParamsOf<Kb['get']>>,
-    ): Promise<SupportKnowledgeBaseItemResponse> {
+        _userId: UserId,
+    ): Promise<SupportKnowledgeBaseItemResponse> => {
         const id = parseId(context)
         if (id === null) return mapControllerError(context, badRequest('Invalid ID'))
 
@@ -58,9 +60,10 @@ export default {
         return respond(context, result, (value) => ({ status: 'ok', data: value.item }))
     },
 
-    async create(
+    create: async (
         context: HttpContext<SupportKnowledgeBaseCreateInput>,
-    ): Promise<SupportKnowledgeBaseItemResponse> {
+        _userId: UserId,
+    ): Promise<SupportKnowledgeBaseItemResponse> => {
         const payload = getTypedPayload(context)
         const result = await knowledgeBaseService.create(
             {
@@ -78,9 +81,10 @@ export default {
         return { status: 'ok', data: result.value.item }
     },
 
-    async update(
+    update: async (
         context: HttpContext<SupportKnowledgeBaseUpdateInput, null, ParamsOf<Kb['update']>>,
-    ): Promise<SupportKnowledgeBaseItemResponse> {
+        _userId: UserId,
+    ): Promise<SupportKnowledgeBaseItemResponse> => {
         const id = parseId(context)
         if (id === null) return mapControllerError(context, badRequest('Invalid ID'))
 
@@ -98,9 +102,10 @@ export default {
         return respond(context, result, (value) => ({ status: 'ok', data: value.item }))
     },
 
-    async delete(
+    delete: async (
         context: HttpContext<unknown, null, ParamsOf<Kb['remove']>>,
-    ): Promise<SupportKnowledgeBaseDeleteResponse> {
+        _userId: UserId,
+    ): Promise<SupportKnowledgeBaseDeleteResponse> => {
         const id = parseId(context)
         if (id === null) return mapControllerError(context, badRequest('Invalid ID'))
 
@@ -108,9 +113,10 @@ export default {
         return respond(context, result, () => ({ status: 'ok' }))
     },
 
-    async uploadScreenshot(
+    uploadScreenshot: async (
         context: HttpContext<EmptyFormInput, null, ParamsOf<Kb['uploadScreenshot']>>,
-    ): Promise<SupportKnowledgeBaseItemResponse> {
+        _userId: UserId,
+    ): Promise<SupportKnowledgeBaseItemResponse> => {
         const id = parseId(context)
         if (id === null) return mapControllerError(context, badRequest('Invalid ID'))
 
@@ -123,9 +129,10 @@ export default {
         return respond(context, result, (value) => ({ status: 'ok', data: value.item }))
     },
 
-    async deleteScreenshot(
+    deleteScreenshot: async (
         context: HttpContext<unknown, null, ParamsOf<Kb['removeScreenshot']>>,
-    ): Promise<SupportKnowledgeBaseItemResponse> {
+        _userId: UserId,
+    ): Promise<SupportKnowledgeBaseItemResponse> => {
         const id = parseId(context)
         if (id === null) return mapControllerError(context, badRequest('Invalid ID'))
 
@@ -133,9 +140,10 @@ export default {
         return respond(context, result, (value) => ({ status: 'ok', data: value.item }))
     },
 
-    async reindex(
+    reindex: async (
         context: HttpContext<EmptyFormInput, null, ParamsOf<Kb['reindex']>>,
-    ): Promise<SupportKnowledgeBaseReindexResponse> {
+        _userId: UserId,
+    ): Promise<SupportKnowledgeBaseReindexResponse> => {
         const id = parseId(context)
         if (id === null) return mapControllerError(context, badRequest('Invalid ID'))
 
@@ -143,9 +151,10 @@ export default {
         return respond(context, result, (value) => ({ status: 'ok', indexed: value.indexed }))
     },
 
-    async reindexAll(
+    reindexAll: async (
         context: HttpContext<EmptyFormInput>,
-    ): Promise<SupportKnowledgeBaseReindexResponse> {
+        _userId: UserId,
+    ): Promise<SupportKnowledgeBaseReindexResponse> => {
         const result = await knowledgeBaseService.reindexAll()
         return respond(context, result, (value) => ({
             status: 'ok',
@@ -155,9 +164,10 @@ export default {
         }))
     },
 
-    async startInit(
+    startInit: async (
         context: HttpContext<EmptyFormInput>,
-    ): Promise<SupportKnowledgeBaseInitResponse> {
+        _userId: UserId,
+    ): Promise<SupportKnowledgeBaseInitResponse> => {
         const result = await knowledgeBaseInitService.start()
         if (!result.ok) {
             const error = mapControllerError(
@@ -176,7 +186,7 @@ export default {
         return { status: 'ok', data: result.status }
     },
 
-    getInitStatus(): SupportKnowledgeBaseInitResponse {
+    getInitStatus: (_context: HttpContext, _userId: UserId): SupportKnowledgeBaseInitResponse => {
         return {
             status: 'ok',
             data: knowledgeBaseInitService.getStatus(),

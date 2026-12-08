@@ -70,9 +70,10 @@ describe.skipIf(!hasPg)('storage object replacement (feat-116)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { supportKnowledgeBase, users } = await import('#database/schema.js')
-    const { supportKnowledgeRepository, userRepository } =
-        await import('#app/repositories/index.js')
-    const { knowledgeBaseService } = await import('#app/services/support/knowledge-base-service.js')
+    const { userRepository } = await import('#app/repositories/index.js')
+    const { supportKnowledgeRepository } =
+        await import('#app/features/support/support-knowledge-repository.js')
+    const { knowledgeBaseService } = await import('#app/features/support/knowledge-base-service.js')
     const { avatarService } = await import('#app/features/avatar/avatar-service.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`

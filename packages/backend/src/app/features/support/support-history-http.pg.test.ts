@@ -93,7 +93,7 @@ describe.skipIf(!hasPg || !hasRedis)('support chat history over HTTP', async () 
             redisHealth: { stop(): void }
         }
     const { hashPassword } = await import('metautil')
-    const { supportRepository } = await import('#app/repositories/index.js')
+    const { supportRepository } = await import('./support-repository.js')
     const { default: sessionConfig } = await import('#config/session.js')
 
     await import('#app/start/index.js')

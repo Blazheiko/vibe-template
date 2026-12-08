@@ -20,10 +20,10 @@ vi.mock('#app/services/ai/adapters/openai-embedding-adapter.js', () => ({
 }))
 const createMany = vi.hoisted(() => vi.fn())
 const findAll = vi.hoisted(() => vi.fn(() => Promise.resolve({ rows: [], total: 0 })))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./support-knowledge-repository.js', () => ({
     supportKnowledgeRepository: { findAll, createMany },
 }))
-vi.mock('#app/services/support/support-embedding-service.js', () => ({
+vi.mock('./support-embedding-service.js', () => ({
     supportEmbeddingService: { indexArticle: vi.fn() },
 }))
 vi.mock('#logger', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))

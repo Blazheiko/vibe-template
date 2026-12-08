@@ -62,19 +62,19 @@ const userNotificationServiceMock = {
 const consumeAuthThrottleMock = vi.fn()
 const acquireSupportLockMock = vi.fn()
 
-vi.mock('#app/repositories/support/support-repository.js', () => ({
+vi.mock('./support-repository.js', () => ({
     supportRepository: supportRepositoryMock,
 }))
 
-vi.mock('#app/services/support/support-embedding-service.js', () => ({
+vi.mock('./support-embedding-service.js', () => ({
     supportEmbeddingService: supportEmbeddingServiceMock,
 }))
 
-vi.mock('#app/services/support/support-llm-service.js', () => ({
+vi.mock('./support-llm-service.js', () => ({
     supportLlmService: supportLlmServiceMock,
 }))
 
-vi.mock('#app/services/support/support-query-translation-service.js', () => ({
+vi.mock('./support-query-translation-service.js', () => ({
     supportQueryTranslationService: supportQueryTranslationServiceMock,
 }))
 
@@ -113,7 +113,7 @@ vi.mock('#app/services/ai/usage/llm-budget-service.js', () => ({
     reserveDailyTokens: reserveDailyTokensMock,
 }))
 
-vi.mock('#app/services/support/support-inflight-lock.js', () => ({
+vi.mock('./support-inflight-lock.js', () => ({
     acquireSupportLock: acquireSupportLockMock,
 }))
 

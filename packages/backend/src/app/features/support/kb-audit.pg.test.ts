@@ -32,11 +32,10 @@ const png = { filename: 'a.png', type: 'image/png', data: PNG_BYTES } as never
 describe.skipIf(!hasPg)('knowledge-base changes in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents, supportKnowledgeBase } = await import('#database/schema.js')
-    const { supportKnowledgeRepository } = await import('#app/repositories/index.js')
+    const { supportKnowledgeRepository } = await import('./support-knowledge-repository.js')
     const { auditService } = await import('#app/services/audit/audit-service.js')
-    const { supportEmbeddingService } =
-        await import('#app/services/support/support-embedding-service.js')
-    const { knowledgeBaseService } = await import('#app/services/support/knowledge-base-service.js')
+    const { supportEmbeddingService } = await import('./support-embedding-service.js')
+    const { knowledgeBaseService } = await import('./knowledge-base-service.js')
 
     const articleIds: SupportArticleId[] = []
 

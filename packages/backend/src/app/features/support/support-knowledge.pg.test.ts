@@ -13,7 +13,7 @@ vi.mock('#logger', () => ({
 describe.skipIf(!hasPg)('supportKnowledgeRepository embeddings on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { supportKnowledgeBase } = await import('#database/schema.js')
-    const { supportKnowledgeRepository } = await import('#app/repositories/index.js')
+    const { supportKnowledgeRepository } = await import('./support-knowledge-repository.js')
 
     const unit = (index: number): number[] =>
         Array.from({ length: 1536 }, (_, i) => (i === index ? 1 : 0))

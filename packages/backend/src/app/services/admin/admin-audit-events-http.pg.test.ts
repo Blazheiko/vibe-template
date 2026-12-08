@@ -102,7 +102,7 @@ vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
-vi.mock('#app/services/support/support-embedding-service.js', () => ({
+vi.mock('#app/features/support/support-embedding-service.js', () => ({
     supportEmbeddingService: {
         indexArticle: () => Promise.resolve(true),
         reindexAll: () => Promise.resolve({ indexed: 0, failed: [] }),
@@ -123,11 +123,12 @@ describe.skipIf(!hasPg || !hasRedis)('GET /admin/audit-events (feat-235)', async
         }
     const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
-    const { auditEventsRepository, supportKnowledgeRepository } =
-        await import('#app/repositories/index.js')
+    const { auditEventsRepository } = await import('#app/repositories/index.js')
+    const { supportKnowledgeRepository } =
+        await import('#app/features/support/support-knowledge-repository.js')
     const { promptRepository } = await import('#app/features/prompts/prompt-repository.js')
     const { promptService } = await import('#app/features/prompts/prompt-service.js')
-    const { knowledgeBaseService } = await import('#app/services/support/knowledge-base-service.js')
+    const { knowledgeBaseService } = await import('#app/features/support/knowledge-base-service.js')
 
     await import('#app/start/index.js')
 

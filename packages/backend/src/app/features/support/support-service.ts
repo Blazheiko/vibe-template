@@ -7,13 +7,13 @@ import {
     type EntityId,
     type IsoDateTime,
 } from 'shared/brand'
-import { supportRepository } from '#app/repositories/index.js'
-import { supportEmbeddingService } from '#app/services/support/support-embedding-service.js'
-import { supportLlmService } from '#app/services/support/support-llm-service.js'
+import { supportRepository } from './support-repository.js'
+import { supportEmbeddingService } from './support-embedding-service.js'
+import { supportLlmService } from './support-llm-service.js'
 import { aiAbortKind } from '#app/services/ai/ai-request-signal.js'
 import supportConfig from '#config/support.js'
 import { isAppLocaleCode } from 'shared/enums'
-import { supportQueryTranslationService } from '#app/services/support/support-query-translation-service.js'
+import { supportQueryTranslationService } from './support-query-translation-service.js'
 import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
 import { broadcastService } from '#app/services/communication/broadcast-service.js'
 import { llmUsageService } from '#app/services/ai/usage/llm-usage-service.js'
@@ -31,15 +31,8 @@ import {
     reserveDailyTokens,
     type TokenReservation,
 } from '#app/services/ai/usage/llm-budget-service.js'
-import {
-    BUDGET_CALLS,
-    estimateSupportParts,
-    reportedTokens,
-} from '#app/services/support/support-budget.js'
-import {
-    acquireSupportLock,
-    type SupportLease,
-} from '#app/services/support/support-inflight-lock.js'
+import { BUDGET_CALLS, estimateSupportParts, reportedTokens } from './support-budget.js'
+import { acquireSupportLock, type SupportLease } from './support-inflight-lock.js'
 import { type SupportMessageId, type UserId, toEntityId } from '#app/domain/ids.js'
 
 export interface SupportChatHistoryItem {

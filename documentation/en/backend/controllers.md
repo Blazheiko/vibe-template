@@ -271,7 +271,7 @@ return { status: 'ok' }
 
 ## Returning data and status
 
-The value a method returns becomes the response body; the status is successful by default, and another one is set through `context.responseData.status` (for example `201` in [admin-knowledge-base-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/admin/admin-knowledge-base-controller.ts), `302` for redirects in OAuth). Response types come from `shared` (`shared/responses`).
+The value a method returns becomes the response body; the status is successful by default, and another one is set through `context.responseData.status` (for example `201` in [admin-knowledge-base-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/admin-knowledge-base-controller.ts), `302` for redirects in OAuth). Response types come from `shared` (`shared/responses`).
 
 ## Error mapping
 

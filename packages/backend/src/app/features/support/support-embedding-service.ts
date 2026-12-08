@@ -1,6 +1,6 @@
 import { openaiEmbeddingAdapter } from '#app/services/ai/adapters/openai-embedding-adapter.js'
-import { supportKnowledgeRepository } from '#app/repositories/index.js'
-import type { KbSearchResult } from '#app/repositories/index.js'
+import { supportKnowledgeRepository } from './support-knowledge-repository.js'
+import type { KbSearchResult } from './support-knowledge-repository.js'
 import { llmUsageService } from '#app/services/ai/usage/llm-usage-service.js'
 import type { TokenUsage } from '#app/services/ai/types.js'
 import logger from '#logger'
