@@ -198,10 +198,11 @@ describe('avatar upload body limit (10 MiB file + framing)', () => {
             if (result.response === null) {
                 expect(result.reset).toBe(true)
             } else {
-                expect([
-                    'HTTP/1.1 413 Payload Too Large',
-                    'HTTP/1.1 429 Too Many Requests',
-                ]).toContain(result.response.statusLine)
+                // The raw answer in the message: a status outside these two has to say who sent it.
+                expect(
+                    ['HTTP/1.1 413 Payload Too Large', 'HTTP/1.1 429 Too Many Requests'],
+                    JSON.stringify(result.head),
+                ).toContain(result.response.statusLine)
             }
             // Without the route limit the answer came only after the global 50 MiB. Here it
             // arrives well before that; the rest is what the socket buffers already held
