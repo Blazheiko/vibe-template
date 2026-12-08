@@ -3,9 +3,9 @@ import { presentedSessionTokenOf } from '#app/domain/secrets.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
-import { passkeyService, type PasskeyRequest } from '#app/services/auth/mfa/passkey-service.js'
-import { notFound, unauthorized, type AppError } from '#app/services/shared/errors.js'
+import type { ParamsOf } from '#app/routing/contract-registry.js'
+import { notFound, type AppError } from '#app/services/shared/errors.js'
+import type { passkeyContracts } from 'shared/contracts'
 import type { PasskeyRegisterInput, PasskeyRenameInput } from 'shared/schemas'
 import type {
     PasskeyDeleteResponse,
@@ -16,6 +16,9 @@ import type {
     WebAuthnCreationOptions,
 } from 'shared/responses'
 import { type UserId, PasskeyId } from '#app/domain/ids.js'
+import { passkeyService, type PasskeyRequest } from './passkey-service.js'
+
+type Pc = typeof passkeyContracts
 
 // The passkeys of the signed-in account.
 
@@ -30,16 +33,15 @@ const requestOf = (context: HttpContext, userId: UserId): PasskeyRequest => ({
 const passkeyNotFound = (): AppError => notFound('Passkey', 'Passkey not found')
 
 export default {
-    async list(context: HttpContext): Promise<PasskeyListResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
+    list: async (context: HttpContext, userId: UserId): Promise<PasskeyListResponse> => {
         const result = await passkeyService.list(userId)
         return respond(context, result, (passkeys) => ({ status: 'success' as const, passkeys }))
     },
 
-    async registerOptions(context: HttpContext): Promise<PasskeyOptionsResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
+    registerOptions: async (
+        context: HttpContext,
+        userId: UserId,
+    ): Promise<PasskeyOptionsResponse> => {
         const result = await passkeyService.registerOptions(requestOf(context, userId))
         return respond(context, result, (value) => ({
             status: 'success' as const,
@@ -49,9 +51,10 @@ export default {
         }))
     },
 
-    async register(context: HttpContext<PasskeyRegisterInput>): Promise<PasskeyRegisterResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
+    register: async (
+        context: HttpContext<PasskeyRegisterInput>,
+        userId: UserId,
+    ): Promise<PasskeyRegisterResponse> => {
         const payload = getTypedPayload(context)
         const result = await passkeyService.register(requestOf(context, userId), {
             enrollmentId: payload.enrollmentId,
@@ -61,22 +64,20 @@ export default {
         return respond(context, result, (value) => ({ status: 'success' as const, ...value }))
     },
 
-    async rename(
-        context: HttpContext<PasskeyRenameInput, null, { id: string }>,
-    ): Promise<PasskeyRenameResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
+    rename: async (
+        context: HttpContext<PasskeyRenameInput, null, ParamsOf<Pc['rename']>>,
+        userId: UserId,
+    ): Promise<PasskeyRenameResponse> => {
         const id = PasskeyId.parse(context.httpData.params.id)
         if (id === null) return mapControllerError(context, passkeyNotFound())
         const result = await passkeyService.rename(userId, id, getTypedPayload(context).name)
         return respond(context, result, (passkey) => ({ status: 'success' as const, passkey }))
     },
 
-    async remove(
-        context: HttpContext<unknown, null, { id: string }>,
-    ): Promise<PasskeyDeleteResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
+    remove: async (
+        context: HttpContext<unknown, null, ParamsOf<Pc['remove']>>,
+        userId: UserId,
+    ): Promise<PasskeyDeleteResponse> => {
         const id = PasskeyId.parse(context.httpData.params.id)
         if (id === null) return mapControllerError(context, passkeyNotFound())
         const result = await passkeyService.remove(requestOf(context, userId), id)

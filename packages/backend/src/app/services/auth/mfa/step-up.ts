@@ -37,7 +37,7 @@ import logger from '#vendor/utils/logger.js'
 import { sessionAuthRaised } from '#vendor/utils/session/session-auth-events.js'
 import { loadMfaAccount, proofAccountOf } from './mfa-account.js'
 import { totpService } from './totp-service.js'
-import { recordCounterRegression } from './passkey-sign-in.js'
+import { recordCounterRegression } from '#app/features/mfa/index.js'
 import {
     authenticationOptions,
     ceremonyBinding,

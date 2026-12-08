@@ -44,6 +44,8 @@ function callSites(pattern: RegExp): string[] {
 describe('sign-in call sites (feat-245 Р4)', () => {
     it('auth.login( is called only where a session may be created without a second step', () => {
         expect(callSites(/\bauth\.login\(/)).toEqual([
+            // A passkey with user verification is itself a level-2 sign-in.
+            'features/mfa/passkey-sign-in-service.ts: verify',
             // The mailed link confirmation (gated in the same function, below the claim).
             'features/oauth/oauth-service.ts: confirmLink',
             // Every OAuth sign-in (gated in the same function).
@@ -52,8 +54,6 @@ describe('sign-in call sites (feat-245 Р4)', () => {
             'services/auth/auth-service.ts: buildAuthSuccess',
             // A renewal of a session that already passed its sign-in; it keeps its auth state.
             'services/auth/auth-service.ts: renewSession',
-            // A passkey with user verification is itself a level-2 sign-in.
-            'services/auth/mfa/passkey-sign-in.ts: verify',
         ])
     })
 

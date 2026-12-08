@@ -77,7 +77,7 @@ import { announceMfaChange } from './mfa-notice.js'
 import { recoveryCodes } from './recovery-codes.js'
 import { totpService } from './totp-service.js'
 import { passkeyTicketChallenges, ticketHash } from './passkey-login-challenges.js'
-import { recordCounterRegression } from './passkey-sign-in.js'
+import { recordCounterRegression } from '#app/features/mfa/index.js'
 import {
     authenticationOptions,
     ceremonyBinding,
