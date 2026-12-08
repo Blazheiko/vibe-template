@@ -214,7 +214,7 @@ HTTP-відповідь (обробник помилок у [server.ts](https://
 
 ## Рецепт: валідація для нового маршруту
 
-1. Опишіть схему в `packages/shared/src/schemas/<домен>/` через `type({...})` з `'+': 'reject'` і експортуйте її разом з типом; додайте в `index.ts` пакета.
+1. Опишіть схему через `type({...})` з `'+': 'reject'` і експортуйте її разом з типом: у новій фічі — в `packages/shared/src/features/<name>/schemas.ts` (імпорт `shared/features/<name>/schemas`, без правки index); у розділі, написаному раніше, — в `packages/shared/src/schemas/<домен>/` з рядком в `index.ts` розділу.
 2. Для HTTP назвіть схему як `body` (і/або `query`) у `schemas` маршруту, у `defineRoute` з `routes.ts` фічі; для WS — як `body` у `schemas` маршруту, у `defineWsRoute` з `ws-routes.ts` фічі. Не обгортайте вручну.
 3. Типізуйте handler: тип payload виводиться автоматично; для окремо оголошених обробників — `InferQuery<typeof Schema>` або тип зі схеми.
 4. Перевірте 422 з `validation_failed` на невалідному тілі. Повний сценарій — [Додавання фічі](/backend/adding-a-feature).

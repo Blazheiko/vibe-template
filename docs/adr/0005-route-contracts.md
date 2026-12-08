@@ -345,14 +345,22 @@ feat-385 включали три правки index у `shared`, три окре
   `utils/api.ts` імпортує `noteContracts`. `route-contracts.spec.ts` знаходить
   `shared/src/features/*/contract.ts` сам (index контрактів немає) і так само вимагає рівно один
   маршрут на контракт; негативний контроль: `notes` без рядка в `http-routes.ts` → `unrouted:
-get /notes, post /notes`. Тести `shared`: зібраний `contract.js` фічі імпортує лише
-  `../../contracts/core.js`; шаблонів `exports` рівно два.
+get /notes, post /notes`; саме виявлення папок перевірено на тимчасовій фікстурі, бо в
+  закоміченому дереві папок фіч у `shared` ще немає. Тести `shared`
+  ([`test/feature-folders.js`](../../packages/shared/test/feature-folders.js)): функція перевірки
+  контракту на рядкових прикладах відхиляє будь-яке завантаження під час виконання, крім
+  `../../contracts/core.js` (`import … from`, `export … from`, `export *`, голий `import '…'`;
+  `import type` / `export type` не рахуються), і її ж застосовано до кожного зібраного
+  `dist/features/*/contract.js` (поки їх немає, ця частина нічого не перевіряє — межу на реальній
+  збірці тримає граф бандла); шаблонів `exports` рівно два; папку без `contract.ts` названо
+  (фікстура).
 - **Генератор** (`scripts/gen-resource.mjs`) пише ту саму розкладку: 13 нових файлів і міграція,
   правки лише `schema.ts`, `ids.ts`, `http-routes.ts` (було 14 файлів і 6 правок, зокрема три index
   `shared`); `--remove` видаляє обидві папки фічі. Відповідь з одним записом — одна схема
   `<One>ResponseSchema` для get, create і update замість трьох псевдонімів. Перевірку зайнятих імен
   виправлено: назва в коментарі (приклад `NoteId` у `database/ids.ts`) більше не блокує
-  `pnpm gen:resource notes`.
+  `pnpm gen:resource notes` (коментарі відкидає сканер, що зберігає рядки: `'a//b'` — текст).
+  `--remove` прибирає й порожню `shared/src/features/`.
 - **Туторіал** ([`adding-a-feature.md`](../../documentation/en/backend/adding-a-feature.md), обидві
   локалі) відкривається швидким шляхом `pnpm gen:resource notes`; його код — вихід генератора для
   `notes`, скорочений до list і create (ті самі імена файлів, ідентифікатори й wire-форма:
@@ -364,7 +372,8 @@ get /notes, post /notes`. Тести `shared`: зібраний `contract.js` ф
   `database/ids.ts`, `app/routes/http-routes.ts`) і згенерована міграція. Було 17: −3 правки index
   `shared`, −1 файл (вхідні й вихідні схеми в одному `schemas.ts`), −1 правка
   `frontend/src/utils/api.ts`, яку туторіал більше не рахує: це код інтерфейсу, генератор його не
-  пише, і сторінка так і каже. Разом із ним — 13.
+  пише, і сторінка так і каже. Разом із ним — 13. Рішення власника (2026-12-08): лік — 12, виклик
+  фронтенду не рахується, **ціль Ф3 «≤ 12» досягнуто**.
 - **Наявні фічі** (`notifications`, `push-subscriptions`, …) лишаються в `shared/src/contracts/`,
   `schemas/`, `responses/`: масової міграції немає, обидві розкладки перевіряються тими самими
   тестами.

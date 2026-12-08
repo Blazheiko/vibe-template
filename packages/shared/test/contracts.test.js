@@ -476,20 +476,49 @@ test('EmailInputSchema takes a valid address of at most 255 characters, as the f
 })
 
 // The browser imports the contract of a feature folder (shared/features/<name>/contract): at run
-// time it may import the contract helper alone, never its schemas.ts or ArkType. The bundle graph
+// time it may load the contract helper alone, never its schemas.ts or ArkType. The bundle graph
 // check proves the same on the frontend build, for the contracts the frontend imports.
-test('a feature contract imports nothing but the contract helper at run time', async () => {
+test('a feature contract may load only the contract helper at run time', async () => {
+    const { contractImportProblems } = await import('./feature-folders.js')
+    assert.deepEqual(
+        contractImportProblems(
+            "import { contract } from '../../contracts/core.js';\nexport const c = {};\n",
+        ),
+        [],
+    )
+    assert.deepEqual(
+        contractImportProblems(
+            "import type { X } from './schemas.js';\nexport type { Y } from './schemas.js';\n",
+        ),
+        [],
+    )
+    assert.deepEqual(contractImportProblems("import { CreateSchema } from './schemas.js';\n"), [
+        'loads ./schemas.js at run time',
+    ])
+    assert.deepEqual(contractImportProblems("export { CreateSchema } from './schemas.js';\n"), [
+        'loads ./schemas.js at run time',
+    ])
+    assert.deepEqual(contractImportProblems("export * from './schemas.js';\n"), [
+        'loads ./schemas.js at run time',
+    ])
+    assert.deepEqual(contractImportProblems("import './schemas.js';\n"), [
+        'loads ./schemas.js at run time',
+    ])
+    assert.deepEqual(
+        contractImportProblems("import {\n    type as t,\n} from '@arktype/type';\n"),
+        ['loads @arktype/type at run time'],
+    )
+})
+
+test('every built feature contract of this package passes that check', async () => {
     const { existsSync, readdirSync, readFileSync } = await import('node:fs')
+    const { contractImportProblems } = await import('./feature-folders.js')
     const features = new URL('../dist/features/', import.meta.url)
+    // No feature folder yet: nothing to check here (the test above shows the check works).
     if (!existsSync(features)) return
     for (const name of readdirSync(features)) {
         const file = new URL(`${name}/contract.js`, features)
         if (!existsSync(file)) continue
-        const imports = [...readFileSync(file, 'utf8').matchAll(/^import [^;]*?from '([^']+)'/gm)]
-        assert.deepEqual(
-            imports.map((m) => m[1]),
-            ['../../contracts/core.js'],
-            name,
-        )
+        assert.deepEqual(contractImportProblems(readFileSync(file, 'utf8')), [], name)
     }
 })

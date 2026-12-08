@@ -1,4 +1,7 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { type } from '@arktype/type'
 import { describe, expect, it, vi } from 'vitest'
@@ -75,12 +78,16 @@ const SHARED_FEATURES = new URL('../../../../shared/src/features/', import.meta.
  * The contract modules: shared/contracts and the contract.ts of every feature folder of shared
  * (imported as shared/features/<name>/contract, with no index to list them in).
  */
-const contractModules = async (): Promise<unknown[]> => {
-    const features = existsSync(SHARED_FEATURES)
-        ? readdirSync(SHARED_FEATURES).filter((name) =>
-              existsSync(new URL(`${name}/contract.ts`, SHARED_FEATURES)),
-          )
+/** The feature folders of `dir` that hold a contract.ts; none when `dir` does not exist. */
+const featureContractNames = (dir: URL): string[] =>
+    existsSync(dir)
+        ? readdirSync(dir)
+              .filter((name) => existsSync(new URL(`${name}/contract.ts`, dir)))
+              .sort()
         : []
+
+const contractModules = async (): Promise<unknown[]> => {
+    const features = featureContractNames(SHARED_FEATURES)
     return [
         await import('shared/contracts'),
         ...(await Promise.all(
@@ -138,6 +145,23 @@ describe('every route of the application has a contract', () => {
             unknown: [],
             twice: [],
         })
+    })
+
+    // The committed tree may have no feature folder in shared yet: the discovery is shown here.
+    it('finds the contract of every feature folder of shared, and only those', () => {
+        const root = mkdtempSync(join(tmpdir(), 'shared-features-'))
+        try {
+            mkdirSync(join(root, 'notes'))
+            writeFileSync(join(root, 'notes', 'contract.ts'), 'export const noteContracts = {}\n')
+            mkdirSync(join(root, 'drafts'))
+            writeFileSync(join(root, 'drafts', 'schemas.ts'), 'export {}\n')
+            const dir = pathToFileURL(`${root}/`)
+
+            expect(featureContractNames(dir)).toEqual(['notes'])
+            expect(featureContractNames(new URL('missing/', dir))).toEqual([])
+        } finally {
+            rmSync(root, { recursive: true, force: true })
+        }
     })
 
     it('no two routes share a method and path', () => {

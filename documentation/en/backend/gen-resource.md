@@ -76,7 +76,7 @@ The tutorial [How to add a feature](/en/backend/adding-a-feature) opens with `pn
 
 ## Removing a generated feature
 
-`pnpm gen:resource --remove <name>` deletes the two feature folders (`app/features/<name>/`, `shared/src/features/<name>/`), the documentation pages and the `*_create_<table>` migration, and takes the lines it added out of `schema.ts`, `ids.ts` and `http-routes.ts`. `make check` is green afterwards, as before the feature was generated. Lines you changed by hand in those files are reported, not guessed at.
+`pnpm gen:resource --remove <name>` deletes the two feature folders (`app/features/<name>/`, `shared/src/features/<name>/`), the documentation pages and the `*_create_<table>` migration, and takes the lines it added out of `schema.ts`, `ids.ts` and `http-routes.ts`; `shared/src/features/` goes too when it is left empty. `make check` is green afterwards, as before the feature was generated. Lines you changed by hand in those files are reported, not guessed at.
 
 It is meant for a feature that is not merged yet, and it changes nothing when any of these fails:
 

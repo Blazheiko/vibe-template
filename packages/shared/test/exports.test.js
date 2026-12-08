@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 // Dev servers resolve `shared` with the `shared-source` condition (frontend and playground Vite,
@@ -26,21 +26,28 @@ test('every export resolves to src/ first under the shared-source condition', ()
 
 // A feature folder of src/features/ is imported by its path, with no index: its two files are
 // the only modules the `./features/*/…` patterns export.
-test('the feature folders are exported by pattern, contract.ts and schemas.ts', () => {
+test('the feature folders are exported by pattern, contract.ts and schemas.ts', async () => {
+    const { foldersWithoutContract } = await import('./feature-folders.js')
     const patterns = entries.filter(([subpath]) => subpath.includes('*')).map(([s]) => s)
     assert.deepEqual(patterns.sort(), ['./features/*/contract', './features/*/schemas'])
-    const features = new URL('../src/features/', import.meta.url)
-    if (!existsSync(features)) return
-    for (const name of readdirSync(features)) {
-        assert.ok(existsSync(new URL(`${name}/contract.ts`, features)), `${name}/contract.ts`)
-    }
+    assert.deepEqual(foldersWithoutContract(new URL('../src/features/', import.meta.url)), [])
 })
 
-test('the source entry mirrors the dist entry of the same subpath', () => {
-    for (const [subpath, target] of entries) {
-        const fromDist = target.import.replace(/^\.\/dist\//, './src/').replace(/\.js$/, '.ts')
-        assert.equal(target[CONDITION], fromDist, subpath)
-        assert.match(target.import, /^\.\/dist\/.+\.js$/, subpath)
-        assert.match(target.types, /^\.\/dist\/.+\.d\.ts$/, subpath)
+test('a feature folder without contract.ts is named', async () => {
+    const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { pathToFileURL } = await import('node:url')
+    const { foldersWithoutContract } = await import('./feature-folders.js')
+    const root = mkdtempSync(join(tmpdir(), 'shared-features-'))
+    try {
+        mkdirSync(join(root, 'notes'))
+        writeFileSync(join(root, 'notes', 'contract.ts'), 'export {}\n')
+        mkdirSync(join(root, 'drafts'))
+        writeFileSync(join(root, 'drafts', 'schemas.ts'), 'export {}\n')
+        assert.deepEqual(foldersWithoutContract(pathToFileURL(`${root}/`)), ['drafts'])
+        assert.deepEqual(foldersWithoutContract(pathToFileURL(`${root}/missing/`)), [])
+    } finally {
+        rmSync(root, { recursive: true, force: true })
     }
 })

@@ -1074,9 +1074,44 @@ export function conflicts(root, n) {
     return problems
 }
 
-/** The code of a TypeScript source without its comments (a `//` after `:` is a URL, kept). */
-const withoutComments = (text) =>
-    text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+/**
+ * A TypeScript source without its comments; strings and template literals are kept as they are
+ * (`'a//b'` and `"/* x *\/"` are text, not comments). A name in a comment takes nothing.
+ */
+export function withoutComments(text) {
+    let out = ''
+    let i = 0
+    while (i < text.length) {
+        const c = text[i]
+        if (c === "'" || c === '"' || c === '`') {
+            let j = i + 1
+            while (j < text.length && text[j] !== c) j += text[j] === '\\' ? 2 : 1
+            out += text.slice(i, j + 1)
+            i = j + 1
+        } else if (c === '/' && text[i + 1] === '/') {
+            while (i < text.length && text[i] !== '\n') i++
+        } else if (c === '/' && text[i + 1] === '*') {
+            const end = text.indexOf('*/', i + 2)
+            i = end === -1 ? text.length : end + 2
+        } else {
+            out += c
+            i++
+        }
+    }
+    return out
+}
+
+/** Removes the folders of `dirs` that are empty, then their parents while those are empty. */
+function removeEmptyFolders(root, dirs) {
+    for (const dir of dirs) {
+        let path = dirname(dir)
+        while (path !== '.' && existsSync(join(root, path))) {
+            if (readdirSync(join(root, path)).length > 0) break
+            rmSync(join(root, path), { recursive: true, force: true })
+            path = dirname(path)
+        }
+    }
+}
 
 /**
  * The contract modules of `shared`, by path from the root: shared/src/contracts/* and the
@@ -1281,6 +1316,7 @@ export async function generate({
         ]) {
             rmSync(join(root, path), { recursive: true, force: true })
         }
+        removeEmptyFolders(root, [p.sharedFeature])
         for (const [path, text] of originals) writeFileSync(join(root, path), text)
         throw error
     }
@@ -1406,6 +1442,8 @@ export function remove({ root = REPO_ROOT, name, singular, force = false, log = 
         rmSync(join(root, path), { recursive: true, force: true })
         removed.push(path)
     }
+    // shared/src/features/ did not exist before the first generated feature: it goes when empty.
+    removeEmptyFolders(root, [p.feature, p.sharedFeature])
     const untouched = []
     for (const edit of edits(n)) {
         const file = join(root, edit.path)

@@ -76,7 +76,7 @@ pnpm gen:resource --remove demo-items         # прибирає ще не зл�
 
 ## Видалення згенерованої фічі
 
-`pnpm gen:resource --remove <name>` видаляє дві папки фічі (`app/features/<name>/`, `shared/src/features/<name>/`), сторінки документації й міграцію `*_create_<table>` і прибирає додані рядки з `schema.ts`, `ids.ts` і `http-routes.ts`. Після цього `make check` зелений, як до генерації. Рядки, які ви змінили в цих файлах вручну, команда називає, а не вгадує.
+`pnpm gen:resource --remove <name>` видаляє дві папки фічі (`app/features/<name>/`, `shared/src/features/<name>/`), сторінки документації й міграцію `*_create_<table>` і прибирає додані рядки з `schema.ts`, `ids.ts` і `http-routes.ts`; порожня `shared/src/features/` теж зникає. Після цього `make check` зелений, як до генерації. Рядки, які ви змінили в цих файлах вручну, команда називає, а не вгадує.
 
 Команда — для фічі, яку ще не злито, і вона нічого не змінює, якщо не виконано хоч одну умову:
 

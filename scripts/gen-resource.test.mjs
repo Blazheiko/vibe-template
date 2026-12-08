@@ -16,7 +16,15 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { conflicts, generate, namesOf, parseArgs, remove, singularOf } from './gen-resource.mjs'
+import {
+    conflicts,
+    generate,
+    namesOf,
+    parseArgs,
+    remove,
+    singularOf,
+    withoutComments,
+} from './gen-resource.mjs'
 
 // The generator against a copy of the files it reads and edits, taken from this tree, under a
 // name no feature takes (the tree may hold a generated demo-items during an acceptance run): no
@@ -106,6 +114,25 @@ test('refuses a name whose identifiers the generated code already uses', () => {
     assert.throws(() => namesOf('dates'), /Date/)
     assert.throws(() => namesOf('user-ids', 'user-id'), /UserId/)
     assert.doesNotThrow(() => namesOf('result-sets'))
+})
+
+test('drops the comments of a source and keeps its strings', () => {
+    const source = [
+        "const a = 'x//y' // NoteId",
+        '/* NoteId */ const b = "/* kept */"',
+        'const c = `u//v` /* multi',
+        'line NoteId */ const d = 1',
+        "const e = 'it\\'s // kept'",
+    ].join('\n')
+    assert.equal(
+        withoutComments(source),
+        [
+            "const a = 'x//y' ",
+            ' const b = "/* kept */"',
+            'const c = `u//v`  const d = 1',
+            "const e = 'it\\'s // kept'",
+        ].join('\n'),
+    )
 })
 
 test('parses the command line', () => {
@@ -270,6 +297,9 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
         remove({ root, name: 'probe-widgets', log: silent })
         for (const path of written) assert.equal(existsSync(join(root, path)), false, path)
         assert.equal(existsSync(join(root, shared)), false, shared)
+        // The fixture had no shared/src/features/: it does not stay behind empty.
+        assert.equal(existsSync(join(root, 'packages/shared/src/features')), false)
+        assert.ok(existsSync(join(root, 'packages/backend/src/app/features/notifications')))
         for (const path of [...EDITED, ...SHARED_INDEXES]) {
             assert.equal(read(root, path), before[path], path)
         }
@@ -314,7 +344,7 @@ test('takes back what it wrote when a registration point is missing', async () =
             existsSync(join(root, 'packages/backend/src/app/features/probe-widgets')),
             false,
         )
-        assert.equal(existsSync(join(root, 'packages/shared/src/features/probe-widgets')), false)
+        assert.equal(existsSync(join(root, 'packages/shared/src/features')), false)
         assert.equal(read(root, 'packages/backend/src/database/ids.ts'), ids)
         assert.equal(read(root, http), without)
     } finally {
