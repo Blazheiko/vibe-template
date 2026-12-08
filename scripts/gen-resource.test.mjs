@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url'
 
 import { conflicts, generate, namesOf, parseArgs, remove, singularOf } from './gen-resource.mjs'
 
-// The generator against a copy of the files it reads and edits, taken from this tree: no
+// The generator against a copy of the files it reads and edits, taken from this tree, under a
+// name no feature takes (the tree may hold a generated demo-items during an acceptance run): no
 // drizzle-kit (the migration is checked by the acceptance run, see
 // documentation/en/backend/gen-resource.md), no network.
 
@@ -91,7 +92,7 @@ test('parses the command line', () => {
 test('refuses names that an existing feature holds', () => {
     const root = fixture()
     try {
-        assert.deepEqual(conflicts(root, namesOf('demo-items')), [])
+        assert.deepEqual(conflicts(root, namesOf('probe-widgets')), [])
         const taken = conflicts(root, namesOf('notifications'))
         assert.ok(taken.some((line) => line.includes('table notifications exists')))
         assert.ok(taken.some((line) => line.includes('the path /notifications is taken')))
@@ -107,25 +108,27 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
         const before = Object.fromEntries(EDITED.map((path) => [path, read(root, path)]))
         const { written, edited } = await generate({
             root,
-            name: 'demo-items',
+            name: 'probe-widgets',
             migration: false,
             log: silent,
         })
 
-        const feature = 'packages/backend/src/app/features/demo-items'
+        const feature = 'packages/backend/src/app/features/probe-widgets'
         assert.deepEqual(
             written.filter((path) => path.startsWith(feature)).sort(),
             [
-                'demo-item-controller.ts',
-                'demo-item-repository.pg.test.ts',
-                'demo-item-repository.ts',
-                'demo-item-service.spec.ts',
-                'demo-item-service.ts',
-                'demo-item-transformer.spec.ts',
-                'demo-item-transformer.ts',
+                'probe-widget-controller.ts',
+                'probe-widget-repository.pg.test.ts',
+                'probe-widget-repository.ts',
+                'probe-widget-service.spec.ts',
+                'probe-widget-service.ts',
+                'probe-widget-transformer.spec.ts',
+                'probe-widget-transformer.ts',
                 'index.ts',
                 'routes.ts',
-            ].map((file) => `${feature}/${file}`),
+            ]
+                .map((file) => `${feature}/${file}`)
+                .sort(),
         )
         assert.equal(written.length, 14)
         assert.deepEqual(edited, EDITED)
@@ -133,21 +136,21 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
 
         // Registered once in each file it is registered in.
         const schema = read(root, 'packages/backend/src/database/schema.ts')
-        assert.match(schema, /^ {4}DemoItemId,$/m)
-        assert.match(schema, /export const demoItems = pgTable\(\n {4}'demo_items',/)
+        assert.match(schema, /^ {4}ProbeWidgetId,$/m)
+        assert.match(schema, /export const probeWidgets = pgTable\(\n {4}'probe_widgets',/)
         assert.match(
             read(root, 'packages/backend/src/database/ids.ts'),
-            /export const DemoItemId = defineRowId\('DemoItemId'\)\nexport type DemoItemId = RowIdOf<typeof DemoItemId>/,
+            /export const ProbeWidgetId = defineRowId\('ProbeWidgetId'\)\nexport type ProbeWidgetId = RowIdOf<typeof ProbeWidgetId>/,
         )
         const http = read(root, 'packages/backend/src/app/routes/http-routes.ts')
         assert.match(
             http,
-            /^import \{ demoItemRoutes \} from '#app\/features\/demo-items\/routes\.js'$/m,
+            /^import \{ probeWidgetRoutes \} from '#app\/features\/probe-widgets\/routes\.js'$/m,
         )
-        assert.match(http, / {4}demoItemRoutes,\n\] satisfies HttpRouteList/)
+        assert.match(http, / {4}probeWidgetRoutes,\n\] satisfies HttpRouteList/)
         assert.match(
             read(root, 'packages/shared/src/contracts/index.ts'),
-            /export \{ demoItemContracts \} from '\.\/demo-items\.js'/,
+            /export \{ probeWidgetContracts \} from '\.\/probe-widgets\.js'/,
         )
 
         // Five owner-scoped routes, every one in an authenticated group.
@@ -155,32 +158,35 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
         assert.equal(routes.match(/defineAuthenticatedRoute\(\{/g)?.length, 5)
         assert.match(routes, /authenticatedGroup\(\{/)
         assert.match(routes, /middlewares: \['session_web', 'csrf_guard'\]/)
-        const contract = read(root, 'packages/shared/src/contracts/demo-items.ts')
+        // Prettier wraps by the length of the names: compared with the whitespace collapsed.
+        const contract = read(root, 'packages/shared/src/contracts/probe-widgets.ts')
+            .replace(/\s+/g, ' ')
+            .replace(/\( /g, '(')
         for (const route of [
-            "'get', '/demo-items'",
-            "'post',\n        '/demo-items'",
-            "'get', '/demo-items/:demoItemId'",
-            "'patch',\n        '/demo-items/:demoItemId'",
-            "'delete',\n        '/demo-items/:demoItemId'",
+            "('get', '/probe-widgets'",
+            "('post', '/probe-widgets'",
+            "('get', '/probe-widgets/:probeWidgetId'",
+            "('patch', '/probe-widgets/:probeWidgetId'",
+            "('delete', '/probe-widgets/:probeWidgetId'",
         ]) {
             assert.ok(contract.includes(route), route)
         }
 
         // Both locales, each with its sidebar place.
         for (const page of ['documentation/backend', 'documentation/en/backend']) {
-            const text = read(root, `${page}/demo-items.md`)
+            const text = read(root, `${page}/probe-widgets.md`)
             assert.match(
                 text,
-                /^---\nsidebar:\n {4}group: backend\n {4}order: 1000\n---\n\n# Demo items\n/,
+                /^---\nsidebar:\n {4}group: backend\n {4}order: 1000\n---\n\n# Probe widgets\n/,
             )
         }
 
         await assert.rejects(
-            generate({ root, name: 'demo-items', migration: false, log: silent }),
-            /Cannot generate demo-items:[\s\S]*packages\/backend\/src\/app\/features\/demo-items exists/,
+            generate({ root, name: 'probe-widgets', migration: false, log: silent }),
+            /Cannot generate probe-widgets:[\s\S]*packages\/backend\/src\/app\/features\/probe-widgets exists/,
         )
 
-        remove({ root, name: 'demo-items', log: silent })
+        remove({ root, name: 'probe-widgets', log: silent })
         for (const path of written) assert.equal(existsSync(join(root, path)), false, path)
         for (const path of EDITED) assert.equal(read(root, path), before[path], path)
     } finally {
@@ -192,11 +198,11 @@ test('removes the migration folder of the feature, and leaves the others', () =>
     const root = fixture()
     try {
         const migrations = 'packages/backend/src/drizzle/migrations'
-        for (const folder of ['20260101000000_create_demo_items', '20260101000000_other']) {
+        for (const folder of ['20260101000000_create_probe_widgets', '20260101000000_other']) {
             mkdirSync(join(root, migrations, folder))
         }
-        const { removed } = remove({ root, name: 'demo-items', force: true, log: silent })
-        assert.deepEqual(removed, [`${migrations}/20260101000000_create_demo_items`])
+        const { removed } = remove({ root, name: 'probe-widgets', force: true, log: silent })
+        assert.deepEqual(removed, [`${migrations}/20260101000000_create_probe_widgets`])
         assert.ok(existsSync(join(root, migrations, '20260101000000_other')))
     } finally {
         rmSync(root, { recursive: true, force: true })
@@ -213,10 +219,13 @@ test('takes back what it wrote when a registration point is missing', async () =
         const ids = read(root, 'packages/backend/src/database/ids.ts')
 
         await assert.rejects(
-            generate({ root, name: 'demo-items', migration: false, log: silent }),
+            generate({ root, name: 'probe-widgets', migration: false, log: silent }),
             /cannot find where to add the routes/,
         )
-        assert.equal(existsSync(join(root, 'packages/backend/src/app/features/demo-items')), false)
+        assert.equal(
+            existsSync(join(root, 'packages/backend/src/app/features/probe-widgets')),
+            false,
+        )
         assert.equal(read(root, 'packages/backend/src/database/ids.ts'), ids)
         assert.equal(read(root, http), without)
     } finally {
