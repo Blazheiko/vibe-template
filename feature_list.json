@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-385-close-f2-http-registry",
             "dependencies": ["feat-384"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "ping and ready in app/features/health (schemas next to the route); HTTP schema registry removed (contract-schemas/main.ts, registry defineRoute, contractRouteDefiner), WS registry kept; route-contracts.spec checks every HTTP route has local schemas and the registry holds ws keys only; demo handlers deleted; tutorial (notes: 17 files) and references in the feature form; ADR 0005 addendum 2026-12-08; route table unchanged except 2 handler names. make check exit 0 (backend 4228, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         }
     ]
 }

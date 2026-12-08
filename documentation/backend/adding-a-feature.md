@@ -520,13 +520,13 @@ curl -s -b cookies.txt -H "$O" -H 'content-type: application/json' -H "x-csrf-to
 
 ```json
 {
-    "status": "success",
     "note": {
         "id": "1",
         "title": "Купити молоко",
         "body": "2 літри",
         "created_at": "2026-10-25T15:23:05.794Z"
-    }
+    },
+    "status": "success"
 }
 ```
 
@@ -540,7 +540,6 @@ curl -s -b cookies.txt $B/notes
 
 ```json
 {
-    "status": "success",
     "notes": [
         {
             "id": "2",
@@ -554,7 +553,8 @@ curl -s -b cookies.txt $B/notes
             "body": "2 літри",
             "created_at": "2026-10-25T15:23:05.794Z"
         }
-    ]
+    ],
+    "status": "success"
 }
 ```
 
