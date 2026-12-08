@@ -38,7 +38,7 @@ describe.skipIf(!hasPg)('readiness probe and main pool timeouts (feat-113)', asy
     const { default: readinessProbe, createReadinessProbe } =
         await import('#database/readiness-probe.js')
     const { connectionOptions } = await import('#database/pool-options.js')
-    const { readinessService } = await import('#app/services/core/readiness-service.js')
+    const { readinessService } = await import('#app/features/health/readiness-service.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`
     const extraProbes: { end(): Promise<void> }[] = []

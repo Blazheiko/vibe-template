@@ -1,13 +1,7 @@
 import type { Type } from '@arktype/type'
 
 import { defaultValidator } from '#app/validate/index.js'
-import type {
-    HttpContext,
-    RouteConfig,
-    RouteItem,
-    WsContext,
-    routeList,
-} from '#vendor/types/types.js'
+import type { RouteConfig, RouteItem, WsContext, routeList } from '#vendor/types/types.js'
 import type { HttpMiddlewareName, WsMiddlewareName } from '#app/middlewares/kernel.js'
 import type { RouteResponse } from '#app/routing/route-response.js'
 import type {
@@ -22,10 +16,13 @@ import type {
 } from 'shared/contracts'
 import type { QueryInputOf } from 'shared/schemas'
 
-// The schemas of the routes declared through a contract (docs/adr/0005-route-contracts.md,
-// "Цільовий стан"): one registry, keyed by the method and the path of the contract, so a route
-// names its contract and nothing else. The registry lives in the backend: the schemas never
-// reach the browser bundle, and the playground gets them from the serialized routes.
+// The types every contract route shares (`EntryCheck`: schemas against the types of their
+// contract; `ParamsOf`; the route lists) and the schema registry of the WS routes
+// (docs/adr/0006-websocket-contracts.md): keyed `ws <event>`, so a WS route names its contract and
+// nothing else. HTTP routes have no registry: they name their schemas next to the route
+// (app/routing/contract-route.ts, docs/adr/0005-route-contracts.md). The schemas live in the
+// backend: they never reach the browser bundle, and the playground gets them from the serialized
+// routes.
 
 /** Makes a property impossible to satisfy, with the reason in the error message. */
 export interface ContractMismatch<TReason extends string> {
@@ -210,97 +207,6 @@ export type RouteSettings<TMiddleware extends string> = Omit<
     | 'queryArrays'
     | 'ResponseSchema'
 >
-
-type ContractRouteInput<R, C extends AnyContract> = RouteSettings<HttpMiddlewareName> & {
-    /** Method, path and the three types: packages/shared/src/contracts. */
-    contract: C &
-        (KindOf<C> extends 'ws'
-            ? ContractMismatch<'an HTTP route needs an HTTP contract (defineWsRoute takes a wsContract)'>
-            : ContractKey<C> extends keyof R
-              ? unknown
-              : ContractMismatch<'the contract has no entry in the schema registry'>)
-    queryAllowExtra?: boolean
-    /** Keys of the contract's query that may repeat; none for a contract without a query. */
-    queryArrays?: readonly (keyof QueryOf<C> & string)[]
-    // Without an entry the contract above is already the error; the handler is not checked.
-    // NoInfer: the contract is what fixes `C`; a handler declared for another contract is an
-    // error here, not a second guess at `C`.
-    handler: [EntryOf<R, C>] extends [never]
-        ? (...args: never[]) => unknown
-        : NoInfer<
-              ContractHandler<
-                  HttpContext<
-                      PayloadOf<EntryOf<R, C> extends { body: infer B } ? B : undefined>,
-                      QueryOutputOf<EntryOf<R, C> extends { query: infer Q } ? Q : undefined>,
-                      ParamsOf<C>
-                  >,
-                  RouteResponse<
-                      EntryOf<R, C> extends { response: infer S extends Type } ? S : undefined
-                  >
-              >
-          >
-}
-
-/**
- * Wraps an ArkType schema for query validation: undeclared keys are rejected (422), or removed
- * when the route allows extra keys. Morphs and defaults are kept.
- */
-const applyStrictPolicy = <T>(schema: Type<T>, allowExtra: boolean): Type<T> =>
-    schema.onUndeclaredKey(allowExtra ? 'delete' : 'reject') as Type<T>
-
-/**
- * `defineRoute` for a registry: the method and the path come from the contract, the
- * schemas from the registry entry of the contract. Middlewares, limits and body kinds stay
- * settings of the route: the contract says nothing about them.
- */
-export function contractRouteDefiner<R extends Readonly<Record<string, SchemaEntry>>>(registry: R) {
-    return function defineRoute<C extends AnyContract>(
-        config: ContractRouteInput<R, C>,
-    ): RouteItem {
-        const { contract, ...rest } = config
-        const key = keyOf(contract)
-        const entry = registry[key]
-        if (contract.kind === 'ws') {
-            throw new Error(`Route contract ${key} is a WS contract: declare it with defineWsRoute`)
-        }
-        if (entry === undefined) {
-            throw new Error(`Route contract ${key} has no entry in the schema registry`)
-        }
-        return toContractRoute(contract, entry, rest)
-    }
-}
-
-/**
- * The route of an HTTP contract and its schemas: the method and the path from the contract, the
- * validators and the response schema from the schemas, the rest from the route's settings.
- */
-export function toContractRoute(
-    contract: AnyContract,
-    entry: SchemaEntry,
-    settings: { readonly queryAllowExtra?: boolean | undefined; readonly handler: unknown },
-): RouteItem {
-    if (contract.kind === 'ws') {
-        throw new Error(
-            `Route contract ${keyOf(contract)} is a WS contract: declare it with defineWsRoute`,
-        )
-    }
-    return {
-        ...settings,
-        // A multipart contract accepts nothing else: the body kind follows the contract.
-        ...(contract.kind === 'multipart' ? { allowedContentTypes: ['multipart'] } : {}),
-        url: contract.path,
-        method: contract.method,
-        contractPath: contract.path,
-        validator: entry.body !== undefined ? defaultValidator(entry.body) : undefined,
-        queryValidator:
-            entry.query !== undefined
-                ? defaultValidator(
-                      applyStrictPolicy(entry.query, settings.queryAllowExtra === true),
-                  )
-                : undefined,
-        ResponseSchema: entry.response,
-    } as RouteItem
-}
 
 type WsContractRouteInput<R, C extends AnyContract> = RouteSettings<WsMiddlewareName> & {
     /** Event, payload and reply: packages/shared/src/contracts/ws.ts. */

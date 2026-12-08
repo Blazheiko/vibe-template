@@ -29,7 +29,7 @@ Sec-Fetch-Site: same-site
 {"isActive": false, "timezone": "Europe/Kyiv"}
 ```
 
-Маршрут складається з контракту в `shared` і оголошення в `routes.ts` фічі, де поруч названо його схеми; [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) лише підключає групи фіч (детальніше — [Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група-пілот)):
+Маршрут складається з контракту в `shared` і оголошення в `routes.ts` фічі, де поруч названо його схеми; [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) лише підключає групи фіч (детальніше — [Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група)):
 
 ```ts
 // packages/shared/src/contracts/push-subscriptions.ts // контракт: метод і шлях

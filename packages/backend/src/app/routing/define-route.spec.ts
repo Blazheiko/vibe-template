@@ -13,15 +13,17 @@ vi.mock('#vendor/utils/logger.js', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-const { contractRouteDefiner, contractSchemas, contractWsRouteDefiner, mergeContractSchemas } =
+const { contractSchemas, contractWsRouteDefiner, mergeContractSchemas } =
     await import('./contract-registry.js')
+const { defineRoute } = await import('./contract-route.js')
 const { routesHandler } = await import('#vendor/start/router.js')
 const { getTypedPayload } = await import('#vendor/utils/validation/get-typed-payload.js')
 const { default: appConfig } = await import('#config/app.js')
 
-// docs/adr/0005-route-contracts.md: a route declared through a contract takes its method and
-// path from it and its schemas from the registry entry of the contract; the compiler checks each
-// entry against the contract's types.
+// docs/adr/0005-route-contracts.md: an HTTP route declared through a contract takes its method
+// and path from it and its schemas from the route (`defineRoute({ contract, schemas, handler })`);
+// the compiler checks the schemas against the contract's types (`EntryCheck`). The WS routes
+// (ADR 0006) take theirs from the registry (`contractSchemas`), checked the same way.
 
 const NoteInputSchema = type({ text: '1 <= string <= 200', '+': 'reject' })
 const NoteQuerySchema = type({ 'limit?': 'string.integer.parse', 'tag?': 'string' })
@@ -42,12 +44,15 @@ const notes = {
 
 const answer = (): NoteResponse => ({ status: 'success', id: '1' })
 
+const createSchemas = { body: NoteInputSchema, response: NoteResponseSchema }
+const listSchemas = { query: NoteQuerySchema, response: NoteResponseSchema }
+const removeSchemas = { response: NoteResponseSchema }
+
 const noteSchemas = contractSchemas(notes, {
-    create: { body: NoteInputSchema, response: NoteResponseSchema },
-    list: { query: NoteQuerySchema, response: NoteResponseSchema },
-    remove: { response: NoteResponseSchema },
+    create: createSchemas,
+    list: listSchemas,
+    remove: removeSchemas,
 })
-const defineRoute = contractRouteDefiner(noteSchemas)
 
 describe('contractSchemas', () => {
     // A second contract with the same method and path would overwrite the first entry.
@@ -87,9 +92,10 @@ describe('contractSchemas', () => {
 })
 
 describe('defineRoute', () => {
-    it('takes the method and the path from the contract and the schemas from the registry', () => {
+    it('takes the method and the path from the contract and the schemas from the route', () => {
         const route = defineRoute({
             contract: notes.create,
+            schemas: createSchemas,
             handler: answer,
             middlewares: ['auth_guard'],
         })
@@ -107,19 +113,10 @@ describe('defineRoute', () => {
     })
 
     it('wraps the query schema of a contract with a query', () => {
-        const route = defineRoute({ contract: notes.list, handler: answer })
+        const route = defineRoute({ contract: notes.list, schemas: listSchemas, handler: answer })
 
         expect(route.queryValidator).toBeDefined()
         expect(route.validator).toBeUndefined()
-    })
-
-    it('refuses at start a contract that has no entry in the registry', () => {
-        const unknown = contract<undefined, undefined, NoteResponse>()('get', '/elsewhere')
-        const define = defineRoute as (config: unknown) => unknown
-
-        expect(() => define({ contract: unknown, handler: answer })).toThrow(
-            'Route contract get /elsewhere has no entry in the schema registry',
-        )
     })
 })
 
@@ -134,14 +131,14 @@ describe('multipart and navigation contracts', () => {
         ),
         picture: navigationContract<undefined, NoteResponse>()('/notes/:noteId/picture'),
     }
-    const fileSchemas = contractSchemas(files, {
-        upload: { body: EmptyFieldsSchema, response: NoteResponseSchema },
-        picture: { response: NoteResponseSchema },
-    })
-    const defineFileRoute = contractRouteDefiner(fileSchemas)
+    const uploadSchemas = { body: EmptyFieldsSchema, response: NoteResponseSchema }
 
     it('a multipart route accepts multipart only and validates its fields', () => {
-        const route = defineFileRoute({ contract: files.upload, handler: answer })
+        const route = defineRoute({
+            contract: files.upload,
+            schemas: uploadSchemas,
+            handler: answer,
+        })
 
         expect(route).toMatchObject({
             url: '/notes/:noteId/picture',
@@ -152,7 +149,11 @@ describe('multipart and navigation contracts', () => {
     })
 
     it('a navigation route is a plain GET with its response schema', () => {
-        const route = defineFileRoute({ contract: files.picture, handler: answer })
+        const route = defineRoute({
+            contract: files.picture,
+            schemas: { response: NoteResponseSchema },
+            handler: answer,
+        })
 
         expect(route).toMatchObject({ url: '/notes/:noteId/picture', method: 'get' })
         expect(route.allowedContentTypes).toBeUndefined()
@@ -161,10 +162,11 @@ describe('multipart and navigation contracts', () => {
 
     // Compiled, never run.
     function multipartTypeChecks(): void {
-        contractSchemas(files, {
+        defineRoute({
+            contract: files.upload,
             // @ts-expect-error — the fields schema of a multipart contract is checked too
-            upload: { body: NoteInputSchema, response: NoteResponseSchema },
-            picture: { response: NoteResponseSchema },
+            schemas: { body: NoteInputSchema, response: NoteResponseSchema },
+            handler: answer,
         })
     }
 
@@ -174,7 +176,7 @@ describe('multipart and navigation contracts', () => {
 })
 
 describe('a contract route in the route table', () => {
-    const remove = defineRoute({ contract: notes.remove, handler: answer })
+    const remove = defineRoute({ contract: notes.remove, schemas: removeSchemas, handler: answer })
 
     it('gets its URL from the contract, inside the group that has its prefix', () => {
         const [route] = routesHandler([{ group: [remove], prefix: 'notes', middlewares: ['a'] }])
@@ -206,96 +208,91 @@ describe('a contract route in the route table', () => {
     })
 })
 
-// Checked by the compiler, never run: an entry that is not its contract's does not compile, and
-// neither does a route whose contract has no entry.
+// Checked by the compiler, never run: schemas that are not their contract's do not compile, and
+// neither does a handler that is not the route's.
 function typeChecks(): void {
     const OtherInputSchema = type({ title: 'string' })
     const OtherResponseSchema = type.or(
         { status: "'success'", name: 'string' },
         CanonicalErrorResponseSchema,
     )
-
-    contractSchemas(notes, {
-        // @ts-expect-error — the body schema of another route
-        create: { body: OtherInputSchema, response: NoteResponseSchema },
-        list: { query: NoteQuerySchema, response: NoteResponseSchema },
-        remove: { response: NoteResponseSchema },
-    })
-
-    contractSchemas(notes, {
-        // @ts-expect-error — the contract has a body, the entry needs its schema
-        create: { response: NoteResponseSchema },
-        list: { query: NoteQuerySchema, response: NoteResponseSchema },
-        remove: { response: NoteResponseSchema },
-    })
-
-    contractSchemas(notes, {
-        create: { body: NoteInputSchema, response: NoteResponseSchema },
-        list: { query: NoteQuerySchema, response: NoteResponseSchema },
-        // @ts-expect-error — the contract has no body
-        remove: { body: NoteInputSchema, response: NoteResponseSchema },
-    })
-
-    contractSchemas(notes, {
-        // @ts-expect-error — the response schema of another route
-        create: { body: NoteInputSchema, response: OtherResponseSchema },
-        list: { query: NoteQuerySchema, response: NoteResponseSchema },
-        remove: { response: NoteResponseSchema },
-    })
-
-    contractSchemas(notes, {
-        create: { body: NoteInputSchema, response: NoteResponseSchema },
-        // @ts-expect-error — the query schema has other keys than the contract's query
-        list: { query: type({ 'page?': 'string' }), response: NoteResponseSchema },
-        remove: { response: NoteResponseSchema },
-    })
-
-    contractSchemas(notes, {
-        create: { body: NoteInputSchema, response: NoteResponseSchema },
-        list: {
-            // @ts-expect-error — the keys agree, but the schema hands `limit` over as text, while
-            // the contract lets a client send a number
-            query: type({ 'limit?': 'string', 'tag?': 'string' }),
-            response: NoteResponseSchema,
-        },
-        remove: { response: NoteResponseSchema },
-    })
-
-    contractSchemas(
-        {
-            list: contract<undefined, { limit: number | string; tag?: string }, NoteResponse>()(
-                'get',
-                '/notes',
-            ),
-        },
-        {
-            // @ts-expect-error — a client may leave `limit` out of this schema, while the
-            // contract requires it
-            list: { query: NoteQuerySchema, response: NoteResponseSchema },
-        },
-    )
-
-    contractSchemas(notes, {
-        create: { body: NoteInputSchema, response: NoteResponseSchema },
-        // @ts-expect-error — the contract has a query, the entry needs its schema
-        list: { response: NoteResponseSchema },
-        remove: { response: NoteResponseSchema },
-    })
-
-    // @ts-expect-error — a contract of the group has no entry
-    contractSchemas(notes, {
-        create: { body: NoteInputSchema, response: NoteResponseSchema },
-        list: { query: NoteQuerySchema, response: NoteResponseSchema },
-    })
+    type OtherResponse = typeof OtherResponseSchema.infer
+    const otherAnswer = (): OtherResponse => ({ status: 'success', name: 'x' })
 
     defineRoute({
-        // @ts-expect-error — the contract has no entry in the registry
-        contract: contract<undefined, undefined, NoteResponse>()('get', '/elsewhere'),
+        contract: notes.create,
+        // @ts-expect-error — the body schema of another route
+        schemas: { body: OtherInputSchema, response: NoteResponseSchema },
         handler: answer,
     })
 
     defineRoute({
         contract: notes.create,
+        // @ts-expect-error — the contract has a body, the route needs its schema
+        schemas: { response: NoteResponseSchema },
+        handler: answer,
+    })
+
+    defineRoute({
+        contract: notes.remove,
+        // @ts-expect-error — the contract has no body
+        schemas: { body: NoteInputSchema, response: NoteResponseSchema },
+        handler: answer,
+    })
+
+    defineRoute({
+        contract: notes.create,
+        // @ts-expect-error — the response schema of another route
+        schemas: { body: NoteInputSchema, response: OtherResponseSchema },
+        handler: otherAnswer,
+    })
+
+    defineRoute({
+        contract: notes.list,
+        // @ts-expect-error — the query schema has other keys than the contract's query
+        schemas: { query: type({ 'page?': 'string' }), response: NoteResponseSchema },
+        handler: answer,
+    })
+
+    defineRoute({
+        contract: notes.list,
+        schemas: {
+            // @ts-expect-error — the keys agree, but the schema hands `limit` over as text, while
+            // the contract lets a client send a number
+            query: type({ 'limit?': 'string', 'tag?': 'string' }),
+            response: NoteResponseSchema,
+        },
+        handler: answer,
+    })
+
+    defineRoute({
+        contract: contract<undefined, { limit: number | string; tag?: string }, NoteResponse>()(
+            'get',
+            '/notes',
+        ),
+        // @ts-expect-error — a client may leave `limit` out of this schema, while the contract
+        // requires it
+        schemas: listSchemas,
+        handler: answer,
+    })
+
+    defineRoute({
+        contract: notes.list,
+        // @ts-expect-error — the contract has a query, the route needs its schema
+        schemas: { response: NoteResponseSchema },
+        handler: answer,
+    })
+
+    // A registry (the WS routes) names every contract of its group.
+    // @ts-expect-error — a contract of the group has no entry
+    contractSchemas(notes, {
+        create: createSchemas,
+        list: listSchemas,
+    })
+
+    defineRoute({
+        contract: notes.create,
+        schemas: createSchemas,
         // @ts-expect-error — the handler answers something the response schema does not allow
         handler: () => ({ status: 'success' as const, id: 7 }),
     })
@@ -303,6 +300,7 @@ function typeChecks(): void {
     // The path parameters are the contract's.
     defineRoute({
         contract: notes.remove,
+        schemas: removeSchemas,
         handler: (context) => {
             const noteId: string = context.httpData.params.noteId
             // @ts-expect-error — the contract has no `:id` segment
@@ -315,23 +313,20 @@ function typeChecks(): void {
     const removeNote = (
         context: HttpContext<unknown, null, ParamsOf<typeof notes.remove>>,
     ): NoteResponse => ({ status: 'success', id: context.httpData.params.noteId })
-    defineRoute({ contract: notes.remove, handler: removeNote })
+    defineRoute({ contract: notes.remove, schemas: removeSchemas, handler: removeNote })
     // The same method on a contract whose segment is named otherwise.
-    const byId = {
-        remove: contract<undefined, undefined, NoteResponse>()('delete', '/notes/:id'),
-    }
-    const defineByIdRoute = contractRouteDefiner(
-        contractSchemas(byId, { remove: { response: NoteResponseSchema } }),
-    )
-    defineByIdRoute({
-        contract: byId.remove,
+    const byId = contract<undefined, undefined, NoteResponse>()('delete', '/notes/:id')
+    defineRoute({
+        contract: byId,
+        schemas: removeSchemas,
         // @ts-expect-error — the handler reads `:noteId`, the contract has `:id`
         handler: removeNote,
     })
 
     defineRoute({
         contract: notes.create,
-        // The payload is what the body schema of the entry hands over.
+        schemas: createSchemas,
+        // The payload is what the body schema of the route hands over.
         handler: (context) => {
             const text: string = context.httpData.payload?.text ?? ''
             // @ts-expect-error — the payload has no such field
@@ -348,25 +343,32 @@ function typeChecks(): void {
         read: contract<undefined, undefined, any>()('get', '/notes'),
     }
 
-    contractSchemas(notes, {
+    defineRoute({
+        contract: notes.create,
         // @ts-expect-error — the body schema infers `any`
-        create: { body: AnyBodySchema, response: NoteResponseSchema },
-        list: { query: NoteQuerySchema, response: NoteResponseSchema },
-        remove: { response: NoteResponseSchema },
+        schemas: { body: AnyBodySchema, response: NoteResponseSchema },
+        handler: answer,
     })
 
-    contractSchemas(notes, {
-        create: { body: NoteInputSchema, response: NoteResponseSchema },
-        list: { query: NoteQuerySchema, response: NoteResponseSchema },
+    defineRoute({
+        contract: notes.remove,
         // @ts-expect-error — the response schema infers `any`
-        remove: { response: AnyResponseSchema },
+        schemas: { response: AnyResponseSchema },
+        handler: answer,
     })
 
-    contractSchemas(anyNotes, {
+    defineRoute({
+        contract: anyNotes.create,
         // @ts-expect-error — the body type of the contract is `any`
-        create: { body: NoteInputSchema, response: NoteResponseSchema },
+        schemas: createSchemas,
+        handler: answer,
+    })
+
+    defineRoute({
+        contract: anyNotes.read,
         // @ts-expect-error — the response type of the contract is `any`
-        read: { response: NoteResponseSchema },
+        schemas: removeSchemas,
+        handler: answer,
     })
 
     // Structurally equal types stay "the same": an intersection against the flat object, and a
@@ -378,14 +380,21 @@ function typeChecks(): void {
         ),
         update: contract<{ readonly text: string }, undefined, NoteResponse>()('put', '/shaped'),
     }
-    contractSchemas(shaped, {
-        create: { body: type({ text: 'string', 'tag?': 'string' }), response: NoteResponseSchema },
-        update: { body: type({ text: 'string' }), response: NoteResponseSchema },
+    defineRoute({
+        contract: shaped.create,
+        schemas: { body: type({ text: 'string', 'tag?': 'string' }), response: NoteResponseSchema },
+        handler: answer,
+    })
+    defineRoute({
+        contract: shaped.update,
+        schemas: { body: type({ text: 'string' }), response: NoteResponseSchema },
+        handler: answer,
     })
 
     defineRoute({
         contract: notes.list,
-        // The query is what the query schema of the entry hands over.
+        schemas: listSchemas,
+        // The query is what the query schema of the route hands over.
         handler: (context) => {
             const limit: number | undefined = context.httpData.query.limit
             return { status: 'success' as const, id: String(limit) }
@@ -401,6 +410,7 @@ function typeChecks(): void {
     })
     defineRoute({
         contract: notes.create,
+        schemas: createSchemas,
         // @ts-expect-error — the handler requires `tag`, the body schema does not give it
         handler: createTagged,
     })
@@ -410,6 +420,7 @@ function typeChecks(): void {
     ): NoteResponse => ({ status: 'success', id: context.httpData.payload?.text ?? '' })
     defineRoute({
         contract: notes.remove,
+        schemas: removeSchemas,
         // @ts-expect-error — the route has no body, the handler reads a typed payload
         handler: removeWithText,
     })
@@ -417,38 +428,49 @@ function typeChecks(): void {
     // Middleware names are the names of the HTTP kernel.
     defineRoute({
         contract: notes.create,
+        schemas: createSchemas,
         handler: answer,
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:users.read'],
     })
     defineRoute({
         contract: notes.create,
+        schemas: createSchemas,
         handler: answer,
         // @ts-expect-error — no middleware has this name
         middlewares: ['auth_gaurd'],
     })
     defineRoute({
         contract: notes.create,
+        schemas: createSchemas,
         handler: answer,
         // @ts-expect-error — a WS middleware on an HTTP route
         middlewares: ['ws_can:users.read'],
     })
     defineRoute({
         contract: notes.create,
+        schemas: createSchemas,
         handler: answer,
         // @ts-expect-error — a permission the catalog does not have
         middlewares: ['can:users.everything'],
     })
 
     // `queryArrays` names keys of the contract's query.
-    defineRoute({ contract: notes.list, handler: answer, queryArrays: ['tag'] })
     defineRoute({
         contract: notes.list,
+        schemas: listSchemas,
+        handler: answer,
+        queryArrays: ['tag'],
+    })
+    defineRoute({
+        contract: notes.list,
+        schemas: listSchemas,
         handler: answer,
         // @ts-expect-error — the query of the contract has no `page`
         queryArrays: ['page'],
     })
     defineRoute({
         contract: notes.create,
+        schemas: createSchemas,
         handler: answer,
         // @ts-expect-error — the contract has no query at all
         queryArrays: ['tag'],
@@ -458,7 +480,9 @@ function typeChecks(): void {
     // error is on the group: it fits neither a route nor a group of the list).
     const httpGroups = [
         {
-            group: [defineRoute({ contract: notes.create, handler: answer })],
+            group: [
+                defineRoute({ contract: notes.create, schemas: createSchemas, handler: answer }),
+            ],
             prefix: 'notes',
             middlewares: ['session_web', 'auth_guard'],
         },
@@ -493,7 +517,6 @@ describe('defineWsRoute through a WS contract', () => {
         ping: { response: NoteResponseSchema },
     })
     const defineWsRoute = contractWsRouteDefiner({ ...wsSchemas, ...noteSchemas })
-    const defineHttpRoute = contractRouteDefiner({ ...wsSchemas, ...noteSchemas })
 
     it('keys the entries `ws <event>`, apart from HTTP routes', () => {
         expect(Object.keys(wsSchemas).sort()).toEqual(['ws /notes/ping', 'ws /notes/say'])
@@ -524,9 +547,10 @@ describe('defineWsRoute through a WS contract', () => {
         )
     })
 
-    it('is refused at start by the HTTP definer', () => {
-        const define = defineHttpRoute as (config: unknown) => unknown
-        expect(() => define({ contract: ws.say, handler: answer })).toThrow(
+    it('is refused at start by the HTTP defineRoute', () => {
+        const define = defineRoute as (config: unknown) => unknown
+        const schemas = { body: MessageSchema, response: NoteResponseSchema }
+        expect(() => define({ contract: ws.say, schemas, handler: answer })).toThrow(
             'Route contract ws /notes/say is a WS contract: declare it with defineWsRoute',
         )
     })
@@ -554,10 +578,11 @@ describe('defineWsRoute through a WS contract', () => {
             handler: answer,
         })
 
-        // The HTTP definer refuses a WS contract, though the registry has its entry.
-        defineHttpRoute({
+        // The HTTP defineRoute refuses a WS contract, though its schemas fit it.
+        defineRoute({
             // @ts-expect-error — a WS contract is not an HTTP route
             contract: ws.say,
+            schemas: { body: MessageSchema, response: NoteResponseSchema },
             handler: answer,
         })
 

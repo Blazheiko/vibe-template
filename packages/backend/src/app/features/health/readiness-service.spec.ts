@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // GET /ready (code-issues item 35): both PostgreSQL and Redis must answer within
 // READINESS_CHECK_TIMEOUT_MS; the response never names what failed.
 const pingDatabase = vi.fn()
-vi.mock('#app/repositories/index.js', () => ({ healthRepository: { pingDatabase } }))
+vi.mock('./health-repository.js', () => ({ healthRepository: { pingDatabase } }))
 const redisPing = vi.fn()
 vi.mock('#database/redis.js', () => ({ default: { ping: redisPing } }))
 vi.mock('#config/health.js', () => ({ default: { readinessTimeoutMs: 50, configError: null } }))

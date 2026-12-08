@@ -266,3 +266,42 @@ export const notificationRoutes = authenticatedGroup({
   `signedInRoute` у групі з `can:*` перед автентифікацією названо.
 - Нова фіча й надалі кладе захищені маршрути в `authenticatedGroup`. `signedInRoute` — лише для
   маршруту, що мусить лишитися в змішаній групі.
+
+## Доповнення 2026-12-08 (feat-385): HTTP-реєстру схем більше немає
+
+Крок 3 Ф2 закінчено: останні два маршрути реєстру, `ping` і `ready`, переїхали у фічу
+`app/features/health/` (`routes.ts` зі схемами біля маршруту, `health-controller.ts`,
+`readiness-service.ts`, `health-repository.ts`). Кожен HTTP-маршрут застосунку тепер оголошено
+одним способом: `defineRoute` / `defineAuthenticatedRoute` з `app/routing/contract-route.ts`,
+схеми — у `schemas` маршруту.
+
+- **Прибрано для HTTP:** `app/routes/contract-schemas/main.ts`, `defineRoute` з
+  `app/routes/contract-schemas/index.ts` і `contractRouteDefiner` з
+  `app/routing/contract-registry.ts`. Маршрут HTTP-контракту з реєстру зібрати більше нічим.
+  `toContractRoute` (контракт + схеми → `RouteItem`) переїхав у `contract-route.ts`, його єдиного
+  користувача.
+- **Лишилося для WS (до кроку 4):** `contractSchemas`, `mergeContractSchemas` і
+  `contractWsRouteDefiner` у `contract-registry.ts`; `contractSchemaRegistry` і `defineWsRoute` у
+  `contract-schemas/index.ts`, записи — у `contract-schemas/ws.ts`. Там само лишаються спільні типи
+  (`EntryCheck`, `SchemaEntry`, `ParamsOf`, `HttpRouteList` / `WsRouteList`): `EntryCheck` звіряє
+  схеми з контрактом і в `defineRoute`, і в WS-реєстрі.
+- **Гарантії `route-contracts.spec.ts` ті самі:** кожен контракт `shared/contracts` має рівно один
+  маршрут, жодні два маршрути (HTTP і WS) не мають однакових методу й шляху, кожен маршрут має схему
+  відповіді (а з тілом — схему тіла), маршрут без контракту названо. Перевірка «схеми з одного
+  джерела» тепер звучить так: кожен HTTP-маршрут називає схеми поруч із собою, і жоден HTTP-маршрут
+  не має запису в реєстрі; реєстр містить лише ключі `ws <подія>` і жодного запису без маршруту;
+  WS-маршрут без запису названо. Негативні тести: HTTP-маршрут, для якого в реєстр повернули запис
+  з тими самими об'єктами схем; маршрут контракту без схем поруч; WS-маршрут без запису; маршрут
+  без схеми відповіді.
+- **Типові перевірки** `define-route.spec.ts`, які йшли через реєстровий `defineRoute`, перенесено
+  на `defineRoute({ contract, schemas, handler })` без послаблення (схеми іншого маршруту, пропущена
+  чи зайва схема, `any`, структурна рівність, параметри шляху, контраваріантність хендлера, імена
+  middleware, `queryArrays`, multipart).
+- **Туторіал** ([`adding-a-feature.md`](../../documentation/en/backend/adding-a-feature.md), обидві
+  локалі) і [`first-endpoint.md`](../../documentation/en/guide/first-endpoint.md) навчають форми
+  фічі. Приклад `notes` — 17 файлів (9 нових, 7 правок і згенерована міграція) замість 21 за
+  планом (20 рядків у таблиці туторіалу до зміни): зникли правки barrel репозиторіїв і
+  трансформерів та два файли реєстру, додався `routes.ts` фічі. Ціль Ф3 (≤ 12) лишається за
+  генератором і розкладкою `shared` по фічах.
+- **Таблиця маршрутів** не змінилася, крім імен хендлерів `ping` і `ready` (`bound ping` → `ping`):
+  дамп `routesHandler(httpRoutes)` до й після порівняно.

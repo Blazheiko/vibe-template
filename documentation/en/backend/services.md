@@ -39,13 +39,14 @@ Services live in [`src/app/services`](https://github.com/Blazheiko/vibe-template
 | `ai/`            | LLM provider adapters (OpenAI, Mistral, xAI), prompts, usage tracking (`usage/`)           |
 | `auth/`          | Registration/login, OAuth, password reset, email/SMS verification, throttle, WS token      |
 | `communication/` | Broadcast, presence in WS, online status, the WebSocket URL                                |
-| `core/`          | `healthService` (`ping`), `readinessService` (`ready`)                                     |
 | `notifications/` | Email, push subscriptions and push sending                                                 |
 | `observability/` | Sentry integration                                                                         |
 | `shared/`        | `AppError`/`AppResult`, 5xx logging (`reportAppError`), error-to-HTTP/WS mapping, language |
 | `statistics/`    | Push subscription statistics                                                               |
 | `support/`       | Support chat, knowledge base, embeddings, LLM, request translation                         |
 | `user/`          | Avatar                                                                                     |
+
+The readiness check of `GET /api/ready` is a feature service: [`features/health/readiness-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/readiness-service.ts); `GET /api/ping` has no service.
 
 ## How services are declared
 

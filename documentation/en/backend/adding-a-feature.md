@@ -10,7 +10,7 @@ sidebar:
 
 # How to add a feature to the backend
 
-This tutorial adds a new **`notes`** resource (the current user's notes) step by step, with two endpoints, `GET /api/notes` and `POST /api/notes`, and walks through every layer of the project architecture: shared schemas → Drizzle table and migration → repository → transformer → service → controller → contract and route registration → Vitest unit test.
+This tutorial adds a new **`notes`** resource (the current user's notes) step by step, with two endpoints, `GET /api/notes` and `POST /api/notes`, and walks through every layer of the project architecture: shared schemas → Drizzle table and migration → repository → transformer → service → controller → contract and routes → Vitest unit test. The backend part of the feature lives in one folder, `app/features/notes/`: its repository, transformer, service, controller, routes and tests sit side by side, and [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts) checks the order of the layers inside it.
 
 ::: info Before you read
 Work through the [First route](/en/guide/first-endpoint) exercise: it shows the same layers (schema → service → controller → route) without a database. This tutorial adds a table, a migration, a repository, a transformer and session protection for the route.
@@ -23,33 +23,32 @@ Claude Code can walk these steps itself: the repository has the skill [`backend-
 The overall picture of the layers is described in [Architecture](/en/backend/architecture), routing and middleware in [Routing](/en/backend/routing) and [Middleware](/en/backend/middlewares), working with the DB in [Database](/en/backend/database), and the path of a request in [Request lifecycle](/en/backend/request-lifecycle).
 
 ::: tip Verified in practice
-All the code below was actually added to a clean copy of the repository, after which `pnpm --filter shared build`, `pnpm typecheck`, the full `pnpm --filter backend test` (including the new `note-service.spec.ts` and the `layering.spec.ts` layer check) and `npx eslint` for the changed files all passed, and the requests from step 10 were run against a live server. The existing push subscriptions feature was used as the model.
+All the code below was actually added to a clean copy of the repository, after which `pnpm typecheck`, the full `pnpm --filter backend test` (including the new `note-service.spec.ts`, the `layering.spec.ts` layer check and the `route-contracts.spec.ts` route check) and `npx eslint` for the changed files all passed, and the requests from step 10 were run against a live server. The existing features in `app/features/` (push subscriptions, notifications) were used as the model.
 :::
 
 ## What will be created
 
-| Layer                | File                                                                | Action    |
-| -------------------- | ------------------------------------------------------------------- | --------- |
-| Shared: input        | `packages/shared/src/schemas/note/create-note.ts`                   | new       |
-| Shared: input        | `packages/shared/src/schemas/index.ts`                              | edit      |
-| Shared: responses    | `packages/shared/src/responses/note-controller.ts`                  | new       |
-| Shared: responses    | `packages/shared/src/responses/index.ts`                            | edit      |
-| Table                | `packages/backend/src/database/schema.ts`                           | edit      |
-| Row id               | `packages/backend/src/database/ids.ts`                              | edit      |
-| Migration            | `packages/backend/src/drizzle/migrations/<timestamp>_add_notes/`    | generated |
-| Repository           | `packages/backend/src/app/repositories/note/note-repository.ts`     | new       |
-| Repository (barrel)  | `packages/backend/src/app/repositories/index.ts`                    | edit      |
-| Transformer          | `packages/backend/src/app/transformers/note-transformer.ts`         | new       |
-| Transformer (barrel) | `packages/backend/src/app/transformers/index.ts`                    | edit      |
-| Service              | `packages/backend/src/app/services/note/note-service.ts`            | new       |
-| Controller           | `packages/backend/src/app/controllers/http/note/note-controller.ts` | new       |
-| Shared: contract     | `packages/shared/src/contracts/notes.ts`                            | new       |
-| Shared: contract     | `packages/shared/src/contracts/index.ts`                            | edit      |
-| Schema registry      | `packages/backend/src/app/routes/contract-schemas/notes.ts`         | new       |
-| Schema registry      | `packages/backend/src/app/routes/contract-schemas/index.ts`         | edit      |
-| Routes               | `packages/backend/src/app/routes/http-routes.ts`                    | edit      |
-| Frontend call        | `packages/frontend/src/utils/api.ts`                                | edit      |
-| Test                 | `packages/backend/src/app/services/note/note-service.spec.ts`       | new       |
+| Layer             | File                                                             | Action    |
+| ----------------- | ---------------------------------------------------------------- | --------- |
+| Shared: input     | `packages/shared/src/schemas/note/create-note.ts`                | new       |
+| Shared: input     | `packages/shared/src/schemas/index.ts`                           | edit      |
+| Shared: responses | `packages/shared/src/responses/note-controller.ts`               | new       |
+| Shared: responses | `packages/shared/src/responses/index.ts`                         | edit      |
+| Table             | `packages/backend/src/database/schema.ts`                        | edit      |
+| Row id            | `packages/backend/src/database/ids.ts`                           | edit      |
+| Migration         | `packages/backend/src/drizzle/migrations/<timestamp>_add_notes/` | generated |
+| Repository        | `packages/backend/src/app/features/notes/note-repository.ts`     | new       |
+| Transformer       | `packages/backend/src/app/features/notes/note-transformer.ts`    | new       |
+| Service           | `packages/backend/src/app/features/notes/note-service.ts`        | new       |
+| Controller        | `packages/backend/src/app/features/notes/note-controller.ts`     | new       |
+| Shared: contract  | `packages/shared/src/contracts/notes.ts`                         | new       |
+| Shared: contract  | `packages/shared/src/contracts/index.ts`                         | edit      |
+| Routes            | `packages/backend/src/app/features/notes/routes.ts`              | new       |
+| Route table       | `packages/backend/src/app/routes/http-routes.ts`                 | edit      |
+| Frontend call     | `packages/frontend/src/utils/api.ts`                             | edit      |
+| Test              | `packages/backend/src/app/features/notes/note-service.spec.ts`   | new       |
+
+17 files: 9 new, 7 edits and the generated migration. There is no barrel to edit for the repository or the transformer (they are files of the feature, not of `app/repositories` and `app/transformers`), and no schema registry: the schemas of a route are named next to it in `routes.ts`.
 
 ## Step 1. Input schema in `shared`
 
@@ -165,14 +164,15 @@ To apply the migration to a live DB, run `pnpm --filter backend db:migrate` (you
 
 ## Step 4. Repository
 
-The repository is the only place where Drizzle queries are run. Its methods take branded ids, the owner first: `findForUser(userId, id)`, `update(userId, id, data)` (ADR 0007, Р11). The pattern is taken from [push-subscription-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-repository.ts): row types via `InferSelectModel` / `InferInsertModel`, an `I...Repository` interface and an implementation object.
+The repository is the only place where Drizzle queries are run. Its methods take branded ids, the owner first: `findForUser(userId, id)`, `update(userId, id, data)` (ADR 0007, Р11). The pattern is taken from [push-subscription-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-repository.ts): row types via `InferSelectModel` / `InferInsertModel`, an `I...Repository` interface and an implementation object. A file whose name ends in `-repository.ts` is the repository layer of the feature; the layer rules apply to it by its name.
 
 ```ts
-// packages/backend/src/app/repositories/note/note-repository.ts
-import { db } from '#database/db.js'
-import { notes } from '#database/schema.js'
+// packages/backend/src/app/features/notes/note-repository.ts
 import { desc, eq } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
+
+import { db } from '#database/db.js'
+import { notes } from '#database/schema.js'
 import type { UserId } from '#app/domain/ids.js'
 
 export type NoteRow = InferSelectModel<typeof notes>
@@ -202,22 +202,18 @@ export const noteRepository: INoteRepository = {
 }
 ```
 
-Add the export to the [repositories/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/index.ts) barrel. Services import the repository from there, and this is the module that gets mocked in tests:
-
-```ts
-export { noteRepository } from './note/note-repository.js'
-export type { NoteRow, NoteInsert } from './note/note-repository.js'
-```
+The service and the transformer of the feature import it by a relative path (`./note-repository.js`). Nothing outside the feature does: another feature reaches `notes` only through its `index.ts` (if it ever needs one), and `index.ts` exports no repository ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts)).
 
 ## Step 5. Transformer
 
-The transformer turns a DB row into a public DTO: an id → `EntityId` with `toEntityId` (a string on the wire; the response schema declares `EntityIdSchema`), `Date` → a UTC ISO string via `toISOString()` (a field the schema declares `IsoDateTimeSchema` gets `toIsoDateTime(date)` from `shared/brand`), as in [push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-transformer.ts). Internal fields (`userId`) are not exposed.
+The transformer turns a DB row into a public DTO: an id → `EntityId` with `toEntityId` (a string on the wire; the response schema declares `EntityIdSchema`), `Date` → a UTC ISO string via `toISOString()` (a field the schema declares `IsoDateTimeSchema` gets `toIsoDateTime(date)` from `shared/brand`), as in [push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-transformer.ts). Internal fields (`userId`) are not exposed: the transformer lists the fields of the answer explicitly, so a new column does not reach the API until it is added here.
 
 ```ts
-// packages/backend/src/app/transformers/note-transformer.ts
-import type { Note } from 'shared'
+// packages/backend/src/app/features/notes/note-transformer.ts
+import type { Note } from 'shared/responses'
+
 import { toEntityId } from '#app/domain/ids.js'
-import type { NoteRow } from '#app/repositories/index.js'
+import type { NoteRow } from './note-repository.js'
 
 export const noteTransformer = {
     serialize(note: NoteRow): Note {
@@ -235,27 +231,22 @@ export const noteTransformer = {
 }
 ```
 
-The `NoteRow` type is imported from the `#app/repositories/index.js` barrel, not from the repository file: a direct import outside `app/repositories` is forbidden, and [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts) will fail on it.
-
-Export in [transformers/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/index.ts):
-
-```ts
-export { noteTransformer } from './note-transformer.js'
-```
+The transformer imports only the row type of the repository (`import type`): at run time it imports no repository and no service.
 
 ## Step 6. Service
 
 The service holds the business logic. It returns expected outcomes (not found, conflict, limit) as `AppResult<T>` (a `Result` from `better-result`, see [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/errors.ts)). Repository calls are not wrapped: a DB failure is thrown, and the transport responds with 500, a log entry and a Sentry event ([ADR 0004](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0004-result-for-expected-outcomes.md)).
 
 ```ts
-// packages/backend/src/app/services/note/note-service.ts
-import type { CreateNoteInput } from 'shared/schemas'
-import type { Note } from 'shared'
+// packages/backend/src/app/features/notes/note-service.ts
 import { Result } from 'better-result'
-import { noteRepository } from '#app/repositories/index.js'
-import { noteTransformer } from '#app/transformers/index.js'
+import type { CreateNoteInput } from 'shared/schemas'
+import type { Note } from 'shared/responses'
+
 import type { UserId } from '#app/domain/ids.js'
 import type { AppResult } from '#app/services/shared/errors.js'
+import { noteRepository } from './note-repository.js'
+import { noteTransformer } from './note-transformer.js'
 
 export const noteService = {
     async getNotes(userId: UserId): Promise<AppResult<{ notes: Note[] }>> {
@@ -276,50 +267,41 @@ export const noteService = {
 
 ## Step 7. Controller
 
-The controller is a thin layer. It gets `userId` from `context.auth`, takes the already validated payload via `getTypedPayload`, calls the service and returns `respond(context, result, toBody)`: an error becomes a canonical response with the correct HTTP status (`mapControllerError`), and a value becomes the body via `toBody`. All the `context` fields (`httpData`, `responseData`, `session`, `auth`, `logger`) are described in [HttpContext in detail](/en/backend/controllers#httpcontext-in-detail). The structure is taken from [push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-controller.ts).
+The controller is a thin layer. Its routes belong to an authenticated group (next step), so each handler gets the id of the signed-in user as its second argument: no `requireUserId`, no `unauthorized()` branch. It takes the already validated payload via `getTypedPayload`, calls the service and returns its `AppResult`; the route turns it into the answer with `fromResult` (a value becomes the body with `status: 'success'`, an error the canonical error with its HTTP status). All the `context` fields (`httpData`, `responseData`, `session`, `auth`, `logger`) are described in [HttpContext in detail](/en/backend/controllers#httpcontext-in-detail). The structure is taken from [notification-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-controller.ts).
 
 ```ts
-// packages/backend/src/app/controllers/http/note/note-controller.ts
+// packages/backend/src/app/features/notes/note-controller.ts
+import type { CreateNoteInput } from 'shared/schemas'
+import type { CreateNoteResponse, GetNotesResponse } from 'shared/responses'
+
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
-import { noteService } from '#app/services/note/note-service.js'
-import { unauthorized } from '#app/services/shared/errors.js'
-import type { CreateNoteResponse, GetNotesResponse } from 'shared'
-import type { CreateNoteInput } from 'shared/schemas'
+import type { UserId } from '#app/domain/ids.js'
+import type { SuccessValue } from '#app/routing/contract-route.js'
+import type { AppResult } from '#app/services/shared/errors.js'
+import { noteService } from './note-service.js'
+
+/** What a handler answers: the success body of the response, without `status`, or an error. */
+type Answer<TResponse> = Promise<AppResult<SuccessValue<TResponse>>>
 
 export default {
-    async getNotes(context: HttpContext): Promise<GetNotesResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
+    getNotes: (_context: HttpContext, userId: UserId): Answer<GetNotesResponse> =>
+        noteService.getNotes(userId),
 
-        const result = await noteService.getNotes(userId)
-        return respond(context, result, (value) => ({ status: 'success', notes: value.notes }))
-    },
-
-    async createNote(context: HttpContext<CreateNoteInput>): Promise<CreateNoteResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
-        const payload = getTypedPayload(context)
-        const result = await noteService.createNote(userId, payload)
-        return respond(context, result, (value) => ({ status: 'success', note: value.note }))
-    },
+    createNote: (
+        context: HttpContext<CreateNoteInput>,
+        userId: UserId,
+    ): Answer<CreateNoteResponse> => noteService.createNote(userId, getTypedPayload(context)),
 }
 ```
 
-Authentication is guaranteed by the `auth_guard` middleware on the route group (next step). The `userId === null` check is only a defensive branch for typing.
+The handlers are arrow properties: the route passes them as `handler: fromResult(NoteController.getNotes)`, without `.bind`. The `Answer<…>` annotation ties each handler to its response type: if `createNote` answers something other than the success body of `CreateNoteResponse`, `tsc` fails here.
 
-If an action has nothing to return (for example, a delete), the handler returns `null`: the response will be `204 No Content` with no body, while an explicitly set 201 or 202 is preserved. Details are in [Response without data](/en/backend/request-lifecycle#response-without-data).
+If an action has nothing to return (for example, a delete), a handler **not** wrapped in `fromResult` returns `null`: the response will be `204 No Content` with no body, while an explicitly set 201 or 202 is preserved. `fromResult` always answers a body, `{ ...value, status: 'success' }` (its value must be an object), so such a route passes its handler without it and maps an error itself (`respond` or `mapControllerError`). Details are in [Response without data](/en/backend/request-lifecycle#response-without-data).
 
-## Step 8. Contract and route registration
+## Step 8. Contract and routes
 
-Every HTTP route of the application is declared through a contract ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md), [Routing](/en/backend/routing#http-routes-defineroute)). ESLint forbids the helper for a route without a contract (`defineRawRoute`) in application code, and a route without a contract or without a registry entry fails the test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts). The notes need three parts: a contract in `shared`, an entry in the schema registry and the routes themselves.
+Every HTTP route of the application is declared through a contract, with its schemas next to it ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md), [Routing](/en/backend/routing#http-routes-defineroute)). ESLint forbids the helper for a route without a contract (`defineRawRoute`) in application code, and a route without a contract, without schemas next to it or without a response schema fails the test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts). The notes need three parts: a contract in `shared`, the feature's `routes.ts` and one line in the route table.
 
 **The contract.** It describes the method, the full path under the API prefix and the types of the body, query and response. The schemas are imported only as types (`import type`), so they do not reach the browser bundle. The model is [push-subscriptions.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/push-subscriptions.ts):
 
@@ -344,81 +326,62 @@ Export the group from [packages/shared/src/contracts/index.ts](https://github.co
 export { noteContracts } from './notes.js'
 ```
 
-**The schema registry.** Route schemas live in the backend, one file per contract group. [`contractSchemas`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts) requires an entry for every contract of the group and checks it against the contract's types: if the input of `CreateNoteInputSchema` drifts from the contract's body type or you forget the entry for `list`, `pnpm typecheck` fails.
+**The routes of the feature.** One `defineRoute` call ties the contract to its runtime schemas and its handler; the compiler checks them against each other there. Routes for the signed-in user only are declared with `defineAuthenticatedRoute` inside an `authenticatedGroup`, the model is [notifications/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/routes.ts):
 
 ```ts
-// packages/backend/src/app/routes/contract-schemas/notes.ts
+// packages/backend/src/app/features/notes/routes.ts
 import { CreateNoteInputSchema } from 'shared/schemas'
-import * as ResponseSchemas from 'shared/responses'
-import { noteContracts } from 'shared/contracts'
-import { contractSchemas } from '#app/routing/contract-registry.js'
+import { CreateNoteResponseSchema, GetNotesResponseSchema } from 'shared/responses'
+import { noteContracts as contracts } from 'shared/contracts'
 
-export const noteSchemas = contractSchemas(noteContracts, {
-    list: { response: ResponseSchemas.GetNotesResponseSchema },
-    create: {
-        body: CreateNoteInputSchema,
-        response: ResponseSchemas.CreateNoteResponseSchema,
-    },
+import {
+    authenticatedGroup,
+    defineAuthenticatedRoute,
+    fromResult,
+} from '#app/routing/contract-route.js'
+import NoteController from './note-controller.js'
+
+export const noteRoutes = authenticatedGroup({
+    group: [
+        defineAuthenticatedRoute({
+            contract: contracts.list,
+            schemas: { response: GetNotesResponseSchema },
+            handler: fromResult(NoteController.getNotes),
+            description: 'List notes of the current user',
+        }),
+        defineAuthenticatedRoute({
+            contract: contracts.create,
+            schemas: { body: CreateNoteInputSchema, response: CreateNoteResponseSchema },
+            handler: fromResult(NoteController.createNote),
+            description: 'Create a note for the current user',
+        }),
+    ],
+    description: 'Note routes',
+    middlewares: ['session_web', 'csrf_guard'],
+    prefix: 'notes',
 })
 ```
 
-Add the group to `mergeContractSchemas(...)` in [contract-schemas/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts):
+**The route table.** [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) only collects the routes of the features. Import the group and add it as the last element of the array, before `] satisfies HttpRouteList`:
 
 ```ts
-import { noteSchemas } from './notes.js'
+import { noteRoutes } from '#app/features/notes/routes.js'
 // ...
-export const contractSchemaRegistry = mergeContractSchemas(
-    mainSchemas,
-    adminWsSchemas,
-    supportWsSchemas,
-    noteSchemas,
-)
-```
-
-Unlike a spread, `mergeContractSchemas` ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts)) does not let a later group silently overwrite an entry of an earlier one: two contracts with the same `<method> <path>` stop the module import, so neither the server nor the tests start.
-
-**The routes.** In [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) `defineRoute` is already imported from `#app/routes/contract-schemas/index.js`. Add the controller import (next to the others) and append `noteContracts` to the existing import from `shared/contracts`:
-
-```ts
-import NoteController from '#app/controllers/http/note/note-controller.js'
-// ...
-import {
-    // ...
-    mainContracts,
-    noteContracts,
-} from 'shared/contracts'
-```
-
-Then add the group as the last element of the array, before `] satisfies HttpRouteList`:
-
-```ts
-    {
-        group: [
-            defineRoute({
-                contract: noteContracts.list,
-                handler: NoteController.getNotes.bind(NoteController),
-                description: 'List notes of the current user',
-            }),
-            defineRoute({
-                contract: noteContracts.create,
-                handler: NoteController.createNote.bind(NoteController),
-                description: 'Create a note for the current user',
-            }),
-        ],
-        description: 'Note routes',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-        prefix: 'notes',
-    },
+    noteRoutes,
 ] satisfies HttpRouteList
 ```
 
-The route does not write `url`, `method`, `validator` or `ResponseSchema`: `defineRoute` takes the method and the path from the contract and the schemas from the registry entry. The contract path `/notes` must start with the group prefix `notes`, otherwise the server does not start. The handler's payload type is the output of the `body` schema, so the compiler checks `HttpContext<CreateNoteInput>` in the controller. It compares the controller's result with the `response` schema: if `create` returns something other than `CreateNoteResponse`, `tsc` fails on the `handler:` line. Keep the `Promise<CreateNoteResponse>` annotation in the controller — without it, literals like `'success'` widen to `string` ([Handler response type](/en/backend/routing#handler-response-type)). The `session_web` + `csrf_guard` + `auth_guard` middleware set is the same as for the `avatar` group. So `POST` requires a session and a CSRF token (details in [Routing](/en/backend/routing) and [Middleware](/en/backend/middlewares)).
+`http-routes.ts` is the one module outside a feature that may import its `routes.ts` (`layering.spec.ts`).
 
-**An admin route** needs a permission: add `can:<permission>` after `auth_guard` (`['session_web', 'csrf_guard', 'auth_guard', 'can:kb.write']`; for WS `ws_can:<permission>`), a new permission goes into the catalog `shared/src/access`. Put the route and its permission into the independent table `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) in [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts), otherwise the matrix test fails. Details: [How to add a role or a permission](/en/reference/roles-capabilities#how-to-add-a-role-or-a-permission).
+The route does not write `url`, `method`, `validator` or `ResponseSchema`: `defineRoute` takes the method and the path from the contract and the schemas from `schemas`. The contract path `/notes` must start with the group prefix `notes`, otherwise the server does not start. `schemas` is checked against the contract: if the input of `CreateNoteInputSchema` drifts from the contract's body type, or `list` gets no `response` schema, `pnpm typecheck` fails on that `schemas:` line. The handler's payload type is the output of the `body` schema, and its answer is compared with the `response` schema: if `createNote` returns something else, `tsc` fails on the `handler:` line.
+
+`authenticatedGroup` runs the group's `middlewares` (`session_web` + `csrf_guard`, the same set as for the `avatar` group), then `auth_guard`, and the handler is never called without a signed-in user (`401`). So `POST` requires a session and a CSRF token (details in [Routing](/en/backend/routing) and [Middleware](/en/backend/middlewares)). A group that holds anonymous routes too declares those with `defineRoute` and wraps an authenticated one in `signedInRoute(defineAuthenticatedRoute(...))`.
+
+**An admin route** needs a permission: add it to the group's `permissions` (`permissions: ['kb.write']`, checked as `can:kb.write` after `auth_guard`) or to the route's `middlewares` (`['can:kb.write']`; for WS `ws_can:<permission>`), a new permission goes into the catalog `shared/src/access`. Put the route and its permission into the independent table `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) in [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts), otherwise the matrix test fails. Details: [How to add a role or a permission](/en/reference/roles-capabilities#how-to-add-a-role-or-a-permission).
 
 Middleware names are typed: the route and its group accept only the names of the HTTP kernel (`HttpMiddlewareName`), so a typo, a permission outside the catalog or a `ws_can:` name in an HTTP route fails `tsc`. The same holds for `queryArrays`: only keys of the contract's query ([Routing](/en/backend/routing#access-and-limits)).
 
-If you add updating or deleting a note: for a partial update declare a `'patch'` contract with a body type and a `body` schema in the registry, and for deletion a `'delete'` contract with the path `'/notes/:id'` and no body, because `DELETE` does not read a body ([Methods and request body](/en/backend/routing#methods-and-request-body)).
+If you add updating or deleting a note: for a partial update declare a `'patch'` contract with a body type and a `body` schema in `schemas`, and for deletion a `'delete'` contract with the path `'/notes/:id'` and no body, because `DELETE` does not read a body ([Methods and request body](/en/backend/routing#methods-and-request-body)). The handler reads `:id` as `ParamsOf<typeof noteContracts.remove>`, and parses it with `NoteId.parse`.
 
 **Calling from the frontend.** The frontend calls routes only through [`callApi`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api-client.ts) (ESLint forbids direct `baseApi.http`/`baseApi.upload` outside `utils/api-client.ts`). A wrong body or an extra field is a compile error in the frontend:
 
@@ -435,10 +398,10 @@ export const noteApi = {
 
 ## Step 9. Service test
 
-Service tests live next to the code and mock the `#app/repositories/index.js` barrel via `vi.mock`, as in [sign-in-methods-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/sign-in-methods-service.spec.ts). They do not need a DB.
+Service tests live next to the code and mock the repository module of the feature via `vi.mock`, as in [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts). They do not need a DB.
 
 ```ts
-// packages/backend/src/app/services/note/note-service.spec.ts
+// packages/backend/src/app/features/notes/note-service.spec.ts
 import { Result } from 'better-result'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { uid } from '../../../test-support/ids.js'
@@ -448,7 +411,7 @@ const noteRepositoryMock = {
     findByUserId: vi.fn(),
 }
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./note-repository.js', () => ({
     noteRepository: noteRepositoryMock,
 }))
 
@@ -477,15 +440,10 @@ describe('noteService', () => {
         const result = await noteService.getNotes(uid(7))
 
         expect(noteRepositoryMock.findByUserId).toHaveBeenCalledWith(uid(7))
-        expect(Result.isOk(result)).toBe(true)
-        if (Result.isOk(result)) {
-            expect(result.value.notes).toHaveLength(1)
-            expect(result.value.notes[0]).toMatchObject({
-                id: '1',
-                title: 'Hello',
-                body: null,
-            })
-        }
+        // The value of an ok result, the result itself otherwise (and the assertion fails).
+        expect(Result.isOk(result) ? result.value.notes : result).toMatchObject([
+            { id: '1', title: 'Hello', body: null },
+        ])
     })
 
     it('creates a note with body defaulting to null', async () => {
@@ -501,10 +459,7 @@ describe('noteService', () => {
             title: 'Todo',
             body: null,
         })
-        expect(Result.isOk(result)).toBe(true)
-        if (Result.isOk(result)) {
-            expect(result.value.note.id).toBe('2')
-        }
+        expect(Result.isOk(result) ? result.value.note.id : result).toBe('2')
     })
 
     // An unexpected failure is not a Result: it reaches the HTTP layer, which answers 500.
@@ -523,14 +478,14 @@ The transformer is not mocked here, so the test checks the real serialization (`
 ## Step 10. Verification
 
 ```bash
-pnpm --filter shared build
 pnpm typecheck
 pnpm --filter backend test
-npx eslint packages/backend/src/app/services/note packages/backend/src/app/controllers/http/note \
-  packages/backend/src/app/repositories/note packages/backend/src/app/transformers/note-transformer.ts \
-  packages/backend/src/app/routes packages/shared/src/schemas/note \
-  packages/shared/src/responses/note-controller.ts packages/shared/src/contracts/notes.ts
+npx eslint packages/backend/src/app/features/notes packages/backend/src/app/routes \
+  packages/shared/src/schemas/note packages/shared/src/responses/note-controller.ts \
+  packages/shared/src/contracts/notes.ts
 ```
+
+`pnpm typecheck` builds `shared` itself, and Vitest reads its sources: no manual rebuild.
 
 ### Manual verification: requests and responses
 
@@ -565,13 +520,13 @@ curl -s -b cookies.txt -H "$O" -H 'content-type: application/json' -H "x-csrf-to
 
 ```json
 {
-    "status": "success",
     "note": {
         "id": "1",
         "title": "Buy milk",
         "body": "2 liters",
         "created_at": "2026-10-25T15:23:05.794Z"
-    }
+    },
+    "status": "success"
 }
 ```
 
@@ -585,7 +540,6 @@ curl -s -b cookies.txt $B/notes
 
 ```json
 {
-    "status": "success",
     "notes": [
         {
             "id": "2",
@@ -599,7 +553,8 @@ curl -s -b cookies.txt $B/notes
             "body": "2 liters",
             "created_at": "2026-10-25T15:23:05.794Z"
         }
-    ]
+    ],
+    "status": "success"
 }
 ```
 
@@ -621,8 +576,9 @@ Before merging, go through the full Definition of Done from [AGENTS.md](https://
 
 ## Common mistakes
 
-- **Forgot `pnpm --filter shared build`.** The backend's `typecheck`, tests and `start` do not see the new `shared` / `shared/schemas` exports, because they read `dist/` (the dev server works, since it reads `src/`).
-- **Importing the repository directly from its file**, not from `#app/repositories/index.js`. Then `vi.mock` in the test will not intercept it.
+- **Running the production build without building `shared`.** `pnpm --filter backend start` and Docker read `shared/dist/`: `pnpm build` builds it first. The dev server, Vitest and `pnpm typecheck` need no manual rebuild.
+- **Importing a file of another feature directly**, not through its `index.ts`, or the feature's `routes.ts` from anywhere but `http-routes.ts`. `layering.spec.ts` fails on it.
+- **Mocking another module than the service imports.** The service imports `./note-repository.js`; `vi.mock('./note-repository.js')` in its spec intercepts exactly that module.
 - **Returning a `bigint` or a `Date` from a controller.** Always pass rows through the transformer.
 - **Throwing exceptions from a service.** Return `Result.err(...)`, and `mapControllerError` will set the HTTP status.
 

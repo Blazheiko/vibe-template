@@ -17,7 +17,6 @@ export { passwordResetRepository } from './auth/password-reset-repository.js'
 export { oauthLinkVerificationRepository } from './auth/oauth-link-verification-repository.js'
 export { userOnlineRepository } from './communication/user-online-repository.js'
 export { smsAuthChallengeRepository } from './auth/sms-auth-challenge-repository.js'
-export { healthRepository } from './health/health-repository.js'
 export { auditEventsRepository } from './audit/audit-events-repository.js'
 export { readClockTimestamp } from './audit/audit-clock.js'
 
