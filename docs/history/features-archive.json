@@ -2328,6 +2328,13 @@
             "status": "done",
             "prs": [1188],
             "evidence": "PR #1188. ping and ready in app/features/health; HTTP schema registry removed (WS registry kept until Ф2 step 4); route-contracts.spec checks local schemas on every HTTP route and ws-only registry keys; tutorial and references in the feature form (notes: 17 files); route table unchanged except 2 handler names. make check exit 0 (backend 4228, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-386",
+            "name": "Ф3: pnpm gen:resource generates an owner-scoped CRUD feature; --remove takes back an unmerged one",
+            "status": "done",
+            "prs": [1189],
+            "evidence": "PR #1189. scripts/gen-resource.mjs: table, row id, drizzle-kit migration, app/features/<name>/ with specs and a PG test, shared contract and schemas, http-routes registration, docs stub in both locales; --remove only for marked, unmerged files; backend-feature skill runs it. make check exit 0 (backend 4228, frontend 2020, api-playground 129, landing 103, scripts 171); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; acceptance gen:resource demo-items && make check green (backend 4237), --remove && make check green; live golden path checked."
         }
     ]
 }
