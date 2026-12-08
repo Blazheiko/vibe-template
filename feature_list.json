@@ -14,5 +14,16 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": []
+    "features": [
+        {
+            "id": "feat-383",
+            "name": "Ф3: auth step 1 of 2, registration and sign-in moved to app/features/auth/",
+            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (after feat-382): auth step 1 of 2. The registration, sign-in and sign-out slice of auth (the public capabilities group; register email/phone, login, logout, recoveryFinish, logoutAll) moves to app/features/auth/ in the new route syntax: its routes, controller handlers, auth-service with its tests; the route table is unchanged except handler names.",
+            "owner": "Blazheiko",
+            "branch": "refactor/feat-383-features-auth-sign-in",
+            "dependencies": ["feat-382"],
+            "status": "in_progress",
+            "evidence": ""
+        }
+    ]
 }
