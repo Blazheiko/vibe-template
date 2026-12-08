@@ -370,9 +370,11 @@ describe('OAuthController.resendEmailLink', () => {
         vi.clearAllMocks()
     })
 
-    it('passes the user id and the presented session token', async () => {
+    // The user id is the handler's argument (the authenticated group reads it once); the
+    // context's own id differs here, so a handler reading the context would fail this test.
+    it('passes the user id it is given and the presented session token', async () => {
         resendFirstEmailLink.mockResolvedValue(Result.ok({ message: 'Verification email sent' }))
-        const context = createJsonContext({ userId: '7', presentedToken: 'presented' })
+        const context = createJsonContext({ userId: '99', presentedToken: 'presented' })
 
         const response = await OAuthController.resendEmailLink(context, uid(7))
 
@@ -383,7 +385,7 @@ describe('OAuthController.resendEmailLink', () => {
     // The guard is the request's own session check, not a stand-in.
     it('hands over the request session check as the guard', async () => {
         resendFirstEmailLink.mockResolvedValue(Result.ok({ message: 'Verification email sent' }))
-        const context = createJsonContext({ userId: '7', presentedToken: 'p', stored: false })
+        const context = createJsonContext({ presentedToken: 'p', stored: false })
 
         await OAuthController.resendEmailLink(context, uid(7))
 
@@ -399,7 +401,7 @@ describe('OAuthController.resendEmailLink', () => {
         resendFirstEmailLink.mockResolvedValue(
             Result.err({ _tag: 'Conflict', message: 'Email is already linked to another account' }),
         )
-        const context = createJsonContext({ userId: '7', presentedToken: 'presented' })
+        const context = createJsonContext({ presentedToken: 'presented' })
 
         await OAuthController.resendEmailLink(context, uid(7))
 
