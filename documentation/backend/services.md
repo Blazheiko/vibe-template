@@ -59,12 +59,12 @@ DI-контейнера немає. Сервіс — модульний синг
 
 ## Тести сервісів
 
-Тести `*.spec.ts` лежать поруч із сервісом. Патерн: замокати `#app/repositories/index.js` і `#app/transformers/index.js` через `vi.mock`, імпортувати сервіс динамічно після моків, перевіряти `Result.isOk` / `Result.isError` для очікуваних результатів і `rejects` для збою репозиторію. Фрагмент з [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-subscription-service.spec.ts):
+Тести `*.spec.ts` лежать поруч із сервісом. Патерн: замокати `#app/repositories/index.js` і `#app/transformers/index.js` через `vi.mock` (сервіс фічі в `app/features/<name>/` мокає власні модулі репозиторію й трансформера), імпортувати сервіс динамічно після моків, перевіряти `Result.isOk` / `Result.isError` для очікуваних результатів і `rejects` для збою репозиторію. Фрагмент з [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
 
 ```ts
 import { uid } from '../../../test-support/ids.js' // a UserId for a test (ADR 0007)
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./push-subscription-repository.js', () => ({
     pushSubscriptionRepository: pushSubscriptionRepositoryMock,
 }))
 
