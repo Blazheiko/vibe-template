@@ -1,4 +1,4 @@
-import { adminOnlineHistoryService } from '#app/services/admin/admin-online-history-service.js'
+import { adminOnlineHistoryService } from './admin-online-history-service.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
 import { badRequest } from '#app/services/shared/errors.js'
 import type { AdminOnlineHistoryListQuery } from 'shared/schemas'
@@ -7,9 +7,10 @@ import type { AdminOnlineHistoryListResponse } from 'shared/responses'
 import { UserId, UserOnlineId } from '#app/domain/ids.js'
 
 export default {
-    async list(
+    list: async (
         context: HttpContext<unknown, AdminOnlineHistoryListQuery>,
-    ): Promise<AdminOnlineHistoryListResponse> {
+        _userId: UserId,
+    ): Promise<AdminOnlineHistoryListResponse> => {
         const query = context.httpData.query
 
         let userId: UserId | undefined

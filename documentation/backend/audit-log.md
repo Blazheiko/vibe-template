@@ -78,7 +78,7 @@ sidebar:
 
 `GET /api/admin/audit-events` (`session_web`, `csrf_guard`, `auth_guard`, `can:audit.read.account`), контракт `adminContracts.auditEvents`.
 
-Обсяг залежить від ролі ([`audit-events-query-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/admin/audit-events-query-service.ts)): з дозволом `audit.read` (`user_admin`, `admin`) видно весь журнал. Без нього (`support_operator`) видно лише дії груп `sign-in` і `sessions` з `targetType = user`; запит звужується до курсора й ліміту, тож сторінка не містить чужих рядків. Явний фільтр поза цим обсягом (`group`, будь-яка з `action`, `targetType`) — `403 forbidden` `Access denied`.
+Обсяг залежить від ролі ([`audit-events-query-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/audit-events-query-service.ts)): з дозволом `audit.read` (`user_admin`, `admin`) видно весь журнал. Без нього (`support_operator`) видно лише дії груп `sign-in` і `sessions` з `targetType = user`; запит звужується до курсора й ліміту, тож сторінка не містить чужих рядків. Явний фільтр поза цим обсягом (`group`, будь-яка з `action`, `targetType`) — `403 forbidden` `Access denied`.
 
 | Параметр                 | Значення                                                                   |
 | ------------------------ | -------------------------------------------------------------------------- |

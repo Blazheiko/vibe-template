@@ -17,7 +17,7 @@ import {
     type AuditEventFilters,
 } from '#app/repositories/index.js'
 import { badRequest, forbidden, type AppResult } from '#app/services/shared/errors.js'
-import { auditEventTransformer } from '#app/transformers/index.js'
+import { auditEventTransformer } from './audit-event-transformer.js'
 import { type UserId, AuditEventId } from '#app/domain/ids.js'
 
 /** One page of the audit log. */

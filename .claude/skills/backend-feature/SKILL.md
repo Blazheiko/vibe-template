@@ -379,8 +379,8 @@ Every HTTP route goes through a contract (ADR 0005, `docs/adr/0005-route-contrac
 The registry below is still the default this skill writes for a new feature. Most groups of the
 application already use schemas next to the route: each feature's `app/features/<name>/routes.ts`
 (`app/routing/contract-route.ts`: `defineRoute` / `defineAuthenticatedRoute` / `authenticatedGroup`
-/ `fromResult`, ADR 0005 addendum 2026-12-07); the registry form remains only for the `auth` and
-`admin` groups declared in `http-routes.ts`. Use the feature form when the user asks for it; this
+/ `fromResult`, ADR 0005 addendum 2026-12-07); the registry form remains only for the `auth` group
+and the LLM usage group (`admin/usage`) declared in `http-routes.ts`. Use the feature form when the user asks for it; this
 skill switches to it when the last groups migrate (Ф3).
 
 **Contract** — `packages/shared/src/contracts/<resources>.ts`, schemas imported **only as types**;

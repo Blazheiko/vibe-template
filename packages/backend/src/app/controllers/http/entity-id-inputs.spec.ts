@@ -11,7 +11,7 @@ import {
 } from 'shared/schemas'
 import { notFound, type AppResult } from '#app/services/shared/errors.js'
 import { respond } from '#app/controllers/shared/controller-error.js'
-import type * as AuditEventsQuery from '#app/services/admin/audit-events-query-service.js'
+import type * as AuditEventsQuery from '#app/features/admin/audit-events-query-service.js'
 import { UserId } from '#app/domain/ids.js'
 
 // feat-262 (plan, contract table): every input that carries a row id, with '0', '007' and 2^63.
@@ -41,7 +41,7 @@ const mocks = vi.hoisted(() => ({
     getChatHistory: vi.fn(),
 }))
 
-vi.mock('#app/services/admin/admin-user-service.js', () => ({
+vi.mock('#app/features/admin/admin-user-service.js', () => ({
     adminUserService: { listUsers: mocks.listUsers },
 }))
 vi.mock('#app/services/user/role-assignment-service.js', () => ({
@@ -50,16 +50,16 @@ vi.mock('#app/services/user/role-assignment-service.js', () => ({
 vi.mock('#app/features/mfa/mfa-reset-service.js', () => ({
     mfaResetService: { reset: mocks.reset },
 }))
-vi.mock('#app/services/admin/admin-online-history-service.js', () => ({
+vi.mock('#app/features/admin/admin-online-history-service.js', () => ({
     adminOnlineHistoryService: { listHistory: mocks.listHistory },
 }))
-vi.mock('#app/services/admin/admin-online-users-service.js', () => ({
+vi.mock('#app/features/admin/admin-online-users-service.js', () => ({
     adminOnlineUsersService: {
         listOnlineUsers: vi.fn(),
         getOnlineUserDetail: mocks.getOnlineUserDetail,
     },
 }))
-vi.mock('#app/services/admin/audit-events-query-service.js', () => ({
+vi.mock('#app/features/admin/audit-events-query-service.js', () => ({
     auditEventsQueryService: { list: mocks.listAuditEvents },
 }))
 vi.mock('#app/features/support/knowledge-base-service.js', () => ({
@@ -94,13 +94,14 @@ vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: { getTextUsage: mocks.getTextUsage, getStats: vi.fn() },
 }))
 
-const { default: AdminUserController } = await import('./admin/admin-user-controller.js')
+const { default: AdminUserController } =
+    await import('#app/features/admin/admin-user-controller.js')
 const { default: AdminOnlineHistoryController } =
-    await import('./admin/admin-online-history-controller.js')
+    await import('#app/features/admin/admin-online-history-controller.js')
 const { default: AdminOnlineUserController } =
-    await import('./admin/admin-online-user-controller.js')
+    await import('#app/features/admin/admin-online-user-controller.js')
 const { default: AdminAuditEventsController } =
-    await import('./admin/admin-audit-events-controller.js')
+    await import('#app/features/admin/admin-audit-events-controller.js')
 const { default: AdminKnowledgeBaseController } =
     await import('#app/features/support/admin-knowledge-base-controller.js')
 const { default: SupportController } = await import('#app/features/support/support-controller.js')
@@ -113,7 +114,7 @@ const { default: SignInMethodsController } = await import('./auth/sign-in-method
 const { default: LlmUsageController } = await import('./ai/usage/llm-usage-controller.js')
 // The service module is mocked above; the cursor codec is read from the real one.
 const { decodeAuditCursor } = await vi.importActual<typeof AuditEventsQuery>(
-    '#app/services/admin/audit-events-query-service.js',
+    '#app/features/admin/audit-events-query-service.js',
 )
 
 interface Input {
@@ -196,21 +197,25 @@ describe('feat-262 contract table: controller inputs', () => {
             name: 'admin users ?userId',
             status: 400,
             run: (raw: string) =>
-                call((c) => AdminUserController.list(c), { query: { userId: raw, limit: 20 } }),
+                call((c) => AdminUserController.list(c, USER_7), {
+                    query: { userId: raw, limit: 20 },
+                }),
             got: () => firstArg(mocks.listUsers, (a) => (a[0] as { userId?: UserId }).userId),
         },
         {
             name: 'admin users ?cursor',
             status: 400,
             run: (raw: string) =>
-                call((c) => AdminUserController.list(c), { query: { cursor: raw, limit: 20 } }),
+                call((c) => AdminUserController.list(c, USER_7), {
+                    query: { cursor: raw, limit: 20 },
+                }),
             got: () => firstArg(mocks.listUsers, (a) => (a[0] as { cursor?: bigint }).cursor),
         },
         {
             name: 'admin users :id (setRole)',
             status: 400,
             run: (raw: string) =>
-                call((c) => AdminUserController.setRole(c), {
+                call((c) => AdminUserController.setRole(c, USER_7), {
                     params: { id: raw },
                     payload: { role: 'user' },
                 }),
@@ -221,7 +226,7 @@ describe('feat-262 contract table: controller inputs', () => {
             name: 'admin users :id (resetMfa)',
             status: 400,
             run: (raw: string) =>
-                call((c) => AdminUserController.resetMfa(c), {
+                call((c) => AdminUserController.resetMfa(c, USER_7), {
                     params: { id: raw },
                     payload: { reason: 'lost device' },
                 }),
@@ -232,7 +237,7 @@ describe('feat-262 contract table: controller inputs', () => {
             name: 'online history ?userId',
             status: 400,
             run: (raw: string) =>
-                call((c) => AdminOnlineHistoryController.list(c), {
+                call((c) => AdminOnlineHistoryController.list(c, USER_7), {
                     query: { userId: raw, limit: 20 },
                 }),
             got: () => firstArg(mocks.listHistory, (a) => (a[0] as { userId?: UserId }).userId),
@@ -241,7 +246,7 @@ describe('feat-262 contract table: controller inputs', () => {
             name: 'online history ?cursor',
             status: 400,
             run: (raw: string) =>
-                call((c) => AdminOnlineHistoryController.list(c), {
+                call((c) => AdminOnlineHistoryController.list(c, USER_7), {
                     query: { cursor: raw, limit: 20 },
                 }),
             got: () => firstArg(mocks.listHistory, (a) => (a[0] as { cursor?: bigint }).cursor),
@@ -250,7 +255,7 @@ describe('feat-262 contract table: controller inputs', () => {
             name: 'online user :id',
             status: 400,
             run: (raw: string) =>
-                call((c) => AdminOnlineUserController.getById(c), { params: { id: raw } }),
+                call((c) => AdminOnlineUserController.getById(c, USER_7), { params: { id: raw } }),
             got: () => firstArg(mocks.getOnlineUserDetail, (a) => a[0]),
         },
         {
@@ -347,12 +352,12 @@ describe('feat-262 contract table: controller inputs', () => {
     it('audit events: a 2^63 actor or target is also 400 invalid_user_id in the controller', async () => {
         arrangeServices()
         expect(
-            await call((c) => AdminAuditEventsController.list(c), {
+            await call((c) => AdminAuditEventsController.list(c, USER_7), {
                 query: { actorUserId: TOO_BIG },
             }),
         ).toBe(400)
         expect(
-            await call((c) => AdminAuditEventsController.list(c), {
+            await call((c) => AdminAuditEventsController.list(c, USER_7), {
                 query: { targetUserId: TOO_BIG },
             }),
         ).toBe(400)

@@ -10,8 +10,8 @@ import { adminWsSchemas, supportWsSchemas } from './ws.js'
 
 // The schemas of every route declared through a contract, by `<method> <path>` of the contract
 // (docs/adr/0005-route-contracts.md). One file per group of contracts in shared/contracts; a
-// file names every contract it passes to contractSchemas, or it does not compile (main.ts and
-// auth.ts pass only the contracts routed outside app/features). Two contracts with one
+// file names every contract it passes to contractSchemas, or it does not compile (admin.ts,
+// main.ts and auth.ts pass only the contracts routed outside app/features). Two contracts with one
 // `<method> <path>` stop the import.
 export const contractSchemaRegistry = mergeContractSchemas(
     adminSchemas,

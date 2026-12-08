@@ -166,7 +166,7 @@ export type AdminUserListItem = typeof AdminUserListItemSchema.infer
 Після перейменування `name` → `fullName` TypeScript показує обидві сторони:
 
 ```text
-packages/backend typecheck: src/app/controllers/http/admin/admin-user-controller.ts(29,37):
+packages/backend typecheck: src/app/features/admin/admin-user-controller.ts(60,13):
   error TS2322: Type 'AdminUserListItem[]' is not assignable to type
   '{ id: string; fullName: string; email: string; registeredAt: string; }[]'.
 src/views/admin/AdminUsersView.vue(165,37): error TS2339: Property 'name' does not exist on type

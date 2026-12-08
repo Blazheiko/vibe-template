@@ -1058,30 +1058,28 @@ defineRoute({
 })
 ```
 
-Short admin example from the current codebase:
+Short admin example from the current codebase, a route that names its schemas next to it:
 
 ```ts
-// src/app/routes/contract-schemas/admin.ts
-users: {
-    query: AdminUserListQuerySchema,
-    response: ResponseSchemas.AdminUserListResponseSchema,
-},
-
-// src/app/routes/http-routes.ts, group prefix 'admin'
-defineRoute({
+// src/app/features/admin/routes.ts, an authenticatedGroup with prefix 'admin'
+defineAuthenticatedRoute({
     contract: adminContracts.users, // get /admin/users
-    handler: AdminUserController.list.bind(AdminUserController),
+    schemas: {
+        query: AdminUserListQuerySchema,
+        response: AdminUserListResponseSchema,
+    },
+    handler: AdminUserController.list,
     description: 'List users with filters (admin)',
 })
 ```
 
-That route reads filters such as `userId`, `dateFrom`, `dateTo`, `promoCode`,
+That route reads filters such as `userId`, `role`, `dateFrom`, `dateTo`, `cursor`
 and `limit` from `context.httpData.query`, so the controller never parses the
 raw query string itself.
 
 How it works in practice:
 
-1. `defineRoute` turns the `query` schema into the route's `queryValidator` (strict unless `queryAllowExtra`) and the router registers it with the related flags.
+1. `defineRoute` (and `defineAuthenticatedRoute`) turns the `query` schema into the route's `queryValidator` (strict unless `queryAllowExtra`) and the router registers it with the related flags.
 2. `server.ts` reads the URL query string, flattens repeated keys only for the
    names listed in `queryArrays`, and then runs ArkType validation.
 3. By default the schema is strict: undeclared keys are rejected with **422**.

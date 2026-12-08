@@ -35,7 +35,7 @@ Services live in [`src/app/services`](https://github.com/Blazheiko/vibe-template
 | Domain           | Responsibility                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | `actions/`       | Only the `ToolDefinition` / `ToolCallHandler` types for tool calls                         |
-| `admin/`         | Online users, online history, admin subscription to the WS channel                         |
+| `admin/`         | The admin WS channel: its subscribers, publishing online events                            |
 | `ai/`            | LLM provider adapters (OpenAI, Mistral, xAI), prompts, usage tracking (`usage/`)           |
 | `auth/`          | Registration/login, OAuth, password reset, email/SMS verification, throttle, WS token      |
 | `communication/` | Broadcast, presence in WS, online status, the WebSocket URL                                |
