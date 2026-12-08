@@ -96,7 +96,10 @@ CanonicalErrorResponseSchema)`, an allow-list; ids `EntityIdSchema`, dates `IsoD
 - **Routes** (`routes.ts`): `authenticatedGroup` + `defineAuthenticatedRoute({ contract, schemas,
 handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `maxBodySize` (a body
   over the 100 KB JSON default needs a limit and a row in `upload-limits.spec.ts`), `queryArrays`.
-  `session_web`/`csrf_guard` stay explicit per group. Never `defineRawRoute` in app code.
+  `session_web`/`csrf_guard` stay explicit per group. An HTTP route names its schemas only here:
+  a `contract-schemas` entry for it fails `route-contracts.spec.ts` (that registry is for WS).
+  Never `defineRawRoute` in app code; a route outside the web groups fails
+  `web-and-api-routes.spec.ts` (only ping, ready and `auth/methods` are).
 - **Contract** (`packages/shared/src/contracts/<name>.ts`): schemas imported as types only; a removed
   operation is removed here, in `routes.ts`, the controller, the service and their tests together
   (`route-contracts.spec.ts` checks every contract has exactly one route).

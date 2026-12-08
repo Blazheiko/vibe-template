@@ -470,7 +470,9 @@ describe('${n.service}', () => {
         const result = await (await load()).list(USER)
 
         expect(repository.listForUser).toHaveBeenCalledWith(USER)
-        expect(Result.isOk(result) && result.value.items.map((item) => item.id)).toEqual(['5'])
+        expect(Result.isOk(result) ? result.value.items.map((item) => item.id) : result).toEqual([
+            '5',
+        ])
     })
 
     it('creates a row of the user, an absent body stored as null', async () => {
@@ -478,7 +480,7 @@ describe('${n.service}', () => {
         const result = await (await load()).create(USER, { title: 'Title' })
 
         expect(repository.create).toHaveBeenCalledWith({ userId: USER, title: 'Title', body: null })
-        expect(Result.isOk(result) && result.value.item.title).toBe('Title')
+        expect(Result.isOk(result) ? result.value.item.title : result).toBe('Title')
     })
 
     it('answers not found for a row the user does not have', async () => {
@@ -490,15 +492,15 @@ describe('${n.service}', () => {
         const got = await service.get(USER, ID)
         const updated = await service.update(USER, ID, { title: 'New' })
         const removed = await service.remove(USER, ID)
-        expect(Result.isError(got) && got.error._tag).toBe('NotFound')
-        expect(Result.isError(updated) && updated.error._tag).toBe('NotFound')
-        expect(Result.isError(removed) && removed.error._tag).toBe('NotFound')
+        expect(Result.isError(got) ? got.error._tag : got).toBe('NotFound')
+        expect(Result.isError(updated) ? updated.error._tag : updated).toBe('NotFound')
+        expect(Result.isError(removed) ? removed.error._tag : removed).toBe('NotFound')
     })
 
     it('refuses an update that names no field, without a query', async () => {
         const result = await (await load()).update(USER, ID, {})
 
-        expect(Result.isError(result) && result.error._tag).toBe('BadRequest')
+        expect(Result.isError(result) ? result.error._tag : result).toBe('BadRequest')
         expect(repository.update).not.toHaveBeenCalled()
     })
 
@@ -507,7 +509,7 @@ describe('${n.service}', () => {
         const result = await (await load()).update(USER, ID, { body: 'Text' })
 
         expect(repository.update).toHaveBeenCalledWith(USER, ID, { body: 'Text' })
-        expect(Result.isOk(result) && result.value.item.body).toBe('Text')
+        expect(Result.isOk(result) ? result.value.item.body : result).toBe('Text')
     })
 
     it('deletes a row of the user and answers its id', async () => {
@@ -515,7 +517,7 @@ describe('${n.service}', () => {
         const result = await (await load()).remove(USER, ID)
 
         expect(repository.delete).toHaveBeenCalledWith(USER, ID)
-        expect(Result.isOk(result) && result.value.id).toBe('5')
+        expect(Result.isOk(result) ? result.value.id : result).toBe('5')
     })
 
     it('lets a database failure reject instead of answering a result', async () => {
