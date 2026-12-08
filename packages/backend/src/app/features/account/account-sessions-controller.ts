@@ -1,5 +1,7 @@
 import { Result } from 'better-result'
 import { presentedSessionTokenOf, sessionIdOf } from '#app/domain/secrets.js'
+import type { UserId } from '#app/domain/ids.js'
+import type { accountContracts } from 'shared/contracts'
 import type { ListSessionsQuery } from 'shared/schemas'
 import type {
     ListSessionsResponse,
@@ -9,22 +11,25 @@ import type {
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { isSessionPublicId } from '#vendor/utils/session/session-public-id.js'
+import type { ParamsOf } from '#app/routing/contract-registry.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
 import { authService } from '#app/services/auth/auth-service.js'
 import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
 import { notFound, sessionRevoked, unauthorized } from '#app/services/shared/errors.js'
-import { sessionListService } from '#app/services/user/session-list-service.js'
+import { sessionListService } from './session-list-service.js'
 
-// The account page's active sessions.
+type Ac = typeof accountContracts
+
+// The account page's active sessions. A request without a session record is a 401, as one
+// without a user.
 export default {
-    async listSessions(
+    listSessions: async (
         context: HttpContext<unknown, ListSessionsQuery>,
-    ): Promise<ListSessionsResponse> {
-        const userId = requireUserId(context)
+        userId: UserId,
+    ): Promise<ListSessionsResponse> => {
         const current = context.session.sessionInfo
-        if (userId === null || current === null) {
+        if (current === null) {
             return mapControllerError(context, unauthorized())
         }
         const result = await sessionListService.list({
@@ -35,12 +40,12 @@ export default {
         return respond(context, result, (page) => ({ status: 'success', ...page }))
     },
 
-    async revokeSession(
-        context: HttpContext<unknown, null, { id: string }>,
-    ): Promise<RevokeSessionResponse> {
-        const userId = requireUserId(context)
+    revokeSession: async (
+        context: HttpContext<unknown, null, ParamsOf<Ac['revokeSession']>>,
+        userId: UserId,
+    ): Promise<RevokeSessionResponse> => {
         const current = context.session.sessionInfo
-        if (userId === null || current === null) {
+        if (current === null) {
             return mapControllerError(context, unauthorized())
         }
         const publicId = context.httpData.params.id
@@ -57,11 +62,10 @@ export default {
         return respond(context, result, () => ({ status: 'success' as const }))
     },
 
-    async revokeOtherSessions(context: HttpContext): Promise<RevokeOtherSessionsResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
+    revokeOtherSessions: async (
+        context: HttpContext,
+        userId: UserId,
+    ): Promise<RevokeOtherSessionsResponse> => {
         // Before the renewal replaces it: the connections kept open were opened from this id.
         const sessionId = context.session.sessionInfo?.id
         if (sessionId === undefined) return mapControllerError(context, sessionRevoked())

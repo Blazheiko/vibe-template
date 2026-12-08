@@ -10,7 +10,7 @@ import appConfig from '#config/app.js'
 import { Result } from 'better-result'
 import { notFound, unauthorized, type AppResult } from '#app/services/shared/errors.js'
 import { getSessionCsrfToken } from '#vendor/utils/session/csrf-token.js'
-import { accountService } from '#app/services/user/account-service.js'
+import { accountService } from '#app/features/account/index.js'
 import type { ProfilePreferences, Role } from 'shared'
 
 interface StorageConfigPayload {

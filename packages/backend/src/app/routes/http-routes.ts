@@ -8,20 +8,18 @@ import AdminOnlineUserController from '#app/controllers/http/admin/admin-online-
 import AdminOnlineHistoryController from '#app/controllers/http/admin/admin-online-history-controller.js'
 import SupportController from '#app/controllers/http/support/support-controller.js'
 import AdminKnowledgeBaseController from '#app/controllers/http/admin/admin-knowledge-base-controller.js'
-import AccountController from '#app/controllers/http/user/account-controller.js'
-import AccountSessionsController from '#app/controllers/http/user/account-sessions-controller.js'
 import MfaController from '#app/controllers/http/auth/mfa-controller.js'
 import PasskeyController from '#app/controllers/http/auth/passkey-controller.js'
 import OAuthController from '#app/controllers/http/auth/oauth-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
+import { accountRoutes } from '#app/features/account/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
 import { promptRoutes } from '#app/features/prompts/routes.js'
 import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
 import {
-    accountContracts,
     mfaContracts,
     passkeyContracts,
     adminContracts,
@@ -300,46 +298,7 @@ export default [
     },
     ...pushSubscriptionRoutes,
     avatarRoutes,
-    {
-        group: [
-            defineRoute({
-                contract: accountContracts.getProfile,
-                handler: AccountController.getProfile.bind(AccountController),
-                description: 'Profile of the current user: name, preferences and revision',
-            }),
-            defineRoute({
-                contract: accountContracts.getAccess,
-                handler: AccountController.getAccess.bind(AccountController),
-                description: 'Role of the current user, read again by a tab',
-            }),
-            defineRoute({
-                contract: accountContracts.updateProfile,
-                handler: AccountController.updateProfile.bind(AccountController),
-                description:
-                    'Change the name and preferences of the current user (absent field unchanged, null resets)',
-            }),
-            defineRoute({
-                contract: accountContracts.listSessions,
-                handler: AccountSessionsController.listSessions.bind(AccountSessionsController),
-                description:
-                    'Active sessions of the current user: the current one, then pages of the others',
-            }),
-            defineRoute({
-                contract: accountContracts.revokeSession,
-                handler: AccountSessionsController.revokeSession.bind(AccountSessionsController),
-                description: 'End one other session of the current user',
-            }),
-            defineRoute({
-                contract: accountContracts.revokeOtherSessions,
-                handler:
-                    AccountSessionsController.revokeOtherSessions.bind(AccountSessionsController),
-                description: 'End every session of the current user but this one, which is renewed',
-            }),
-        ],
-        description: 'Account profile and session routes',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-        prefix: 'account',
-    },
+    accountRoutes,
     {
         group: [
             defineRoute({

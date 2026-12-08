@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import { uid } from '../../../../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // "end all other sessions" ends them before this session is renewed, so a failed
@@ -16,7 +16,7 @@ const { revokeOthers, revoke, list, renewSession, closeUserConnections } = vi.ho
     renewSession: vi.fn(),
     closeUserConnections: vi.fn(() => 0),
 }))
-vi.mock('#app/services/user/session-list-service.js', () => ({
+vi.mock('./session-list-service.js', () => ({
     sessionListService: { revokeOthers, revoke, list },
 }))
 vi.mock('#app/services/auth/auth-service.js', () => ({ authService: { renewSession } }))
@@ -54,7 +54,7 @@ describe('AccountSessionsController.revokeOtherSessions', () => {
             Result.ok({ csrfToken: 'c'.repeat(43), wsUrl: 'wss://x/ws', wsToken: 'ws-token' }),
         )
         const context = createContext()
-        const response = await Controller.revokeOtherSessions(context)
+        const response = await Controller.revokeOtherSessions(context, uid(7))
         expect(revokeOthers).toHaveBeenCalledWith(
             expect.objectContaining({
                 userId: uid(7),
@@ -84,7 +84,7 @@ describe('AccountSessionsController.revokeOtherSessions', () => {
         'a renewal that %s: success without renewal, this session’s sockets close',
         async (_, arrange) => {
             arrange()
-            const response = await Controller.revokeOtherSessions(createContext())
+            const response = await Controller.revokeOtherSessions(createContext(), uid(7))
             expect(response).toEqual({ status: 'success', sessionRenewed: false })
             expect(closeUserConnections).toHaveBeenCalledWith(7n, { sessionId: 's1' })
         },
@@ -95,7 +95,7 @@ describe('AccountSessionsController.revokeOtherSessions', () => {
             Result.err({ _tag: 'Unauthorized', message: 'revoked', reason: 'session_revoked' }),
         )
         const context = createContext()
-        const response = await Controller.revokeOtherSessions(context)
+        const response = await Controller.revokeOtherSessions(context, uid(7))
         expect(response).toMatchObject({ status: 'error', reason: 'session_revoked' })
         expect(renewSession).not.toHaveBeenCalled()
     })
@@ -104,7 +104,7 @@ describe('AccountSessionsController.revokeOtherSessions', () => {
 describe('AccountSessionsController.revokeSession', () => {
     it('an id that is not a public id is 404 without asking the service', async () => {
         const context = createContext({ id: 'not-a-public-id' })
-        const response = await Controller.revokeSession(context)
+        const response = await Controller.revokeSession(context, uid(7))
         expect(response).toMatchObject({ status: 'error', code: 'not_found' })
         expect(revoke).not.toHaveBeenCalled()
     })

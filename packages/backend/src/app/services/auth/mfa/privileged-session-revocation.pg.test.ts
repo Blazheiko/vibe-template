@@ -84,11 +84,11 @@ describe.skipIf(!hasPg || !hasRedis)('a privileged write against a revoked sessi
     const { userRepository, totpFactorRepository, withTransaction } =
         await import('#app/repositories/index.js')
     const { roleAssignmentService } = await import('#app/services/user/role-assignment-service.js')
-    const { sessionListService } = await import('#app/services/user/session-list-service.js')
+    const { sessionListService } = await import('#app/features/account/session-list-service.js')
     const { mfaResetService } = await import('./mfa-reset-service.js')
     const { loadMfaFactors } = await import('./mfa-account.js')
     const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
-    const { sessionDeletionLock } = await import('#app/services/user/session-list-service.js')
+    const { sessionDeletionLock } = await import('#app/features/account/session-list-service.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { registerSessionDeletionLock, SessionDeletionDeferredError } =
         await import('#vendor/utils/session/session-deletion-lock.js')

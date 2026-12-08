@@ -105,7 +105,7 @@ describe.skipIf(!hasPg)('sign-in methods and sessions in the audit log', async (
         await import('#app/repositories/index.js')
     const { auditService } = await import('#app/services/audit/audit-service.js')
     const { authService } = await import('#app/services/auth/auth-service.js')
-    const { sessionListService } = await import('#app/services/user/session-list-service.js')
+    const { sessionListService } = await import('#app/features/account/session-list-service.js')
     const { passwordResetService } = await import('#app/services/auth/password-reset-service.js')
     const { oauthService } = await import('#app/services/auth/oauth-service.js')
     const { emailVerificationService } =

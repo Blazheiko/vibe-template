@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { uid } from '../../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 
 import { profileTransformer } from './profile-transformer.js'
 

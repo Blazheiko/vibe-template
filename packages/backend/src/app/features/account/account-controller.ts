@@ -1,31 +1,22 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { presentedSessionTokenOf } from '#app/domain/secrets.js'
+import type { UserId } from '#app/domain/ids.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { accountService } from '#app/services/user/account-service.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
-import { notFound, unauthorized } from '#app/services/shared/errors.js'
+import { notFound } from '#app/services/shared/errors.js'
 import { userRoleService } from '#app/services/user/user-role-service.js'
+import { accountService } from './account-service.js'
 import type { UpdateProfileInput } from 'shared/schemas'
 import type { GetAccessResponse, GetProfileResponse, UpdateProfileResponse } from 'shared/responses'
 
 export default {
-    async getProfile(context: HttpContext): Promise<GetProfileResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+    getProfile: async (context: HttpContext, userId: UserId): Promise<GetProfileResponse> => {
         const result = await accountService.getProfile(userId)
         return respond(context, result, (profile) => ({ status: 'success', profile }))
     },
 
     /** The role of the signed-in user, from the database. */
-    async getAccess(context: HttpContext): Promise<GetAccessResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
+    getAccess: async (context: HttpContext, userId: UserId): Promise<GetAccessResponse> => {
         const role = await userRoleService.findRole(userId)
         if (role === undefined) {
             return mapControllerError(context, notFound('User', 'User not found'))
@@ -33,12 +24,10 @@ export default {
         return { status: 'success', role }
     },
 
-    async updateProfile(context: HttpContext<UpdateProfileInput>): Promise<UpdateProfileResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+    updateProfile: async (
+        context: HttpContext<UpdateProfileInput>,
+        userId: UserId,
+    ): Promise<UpdateProfileResponse> => {
         const result = await accountService.updateProfile(
             userId,
             getTypedPayload(context),
