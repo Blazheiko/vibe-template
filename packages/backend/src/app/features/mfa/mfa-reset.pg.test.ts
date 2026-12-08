@@ -7,10 +7,10 @@ import { promisify } from 'node:util'
 import { and, eq, sql } from 'drizzle-orm'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-import { hasPg } from '../../../../test-support/pg-test-db.js'
-import { testAdminActor } from '../../../../test-support/audit-actor.js'
-import { waitForLockWaiters } from '../../../../test-support/race-barrier.js'
-import { REDIS_TEST_URL } from '../../../../test-support/redis-test-client.js'
+import { hasPg } from '../../../test-support/pg-test-db.js'
+import { testAdminActor } from '../../../test-support/audit-actor.js'
+import { waitForLockWaiters } from '../../../test-support/race-barrier.js'
+import { REDIS_TEST_URL } from '../../../test-support/redis-test-client.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // feat-247 on a real PostgreSQL: an
@@ -52,16 +52,16 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
 }))
 
 const run = promisify(execFile)
-const BACKEND = fileURLToPath(new URL('../../../../../', import.meta.url))
+const BACKEND = fileURLToPath(new URL('../../../../', import.meta.url))
 
 describe.skipIf(!hasPg)('MFA reset by an administrator and the CLI (feat-247 S2)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, totpFactors, mfaRecoveryCodes, auditEvents, webauthnCredentials } =
         await import('#database/schema.js')
     const { totpFactorRepository, withTransaction } = await import('#app/repositories/index.js')
-    const { recoveryCodes } = await import('./recovery-codes.js')
+    const { recoveryCodes } = await import('./recovery-codes-service.js')
     const { mfaResetService } = await import('./mfa-reset-service.js')
-    const { loadMfaFactors } = await import('./mfa-account.js')
+    const { loadMfaFactors } = await import('#app/services/auth/mfa/mfa-account.js')
     const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
 
     const created: UserId[] = []

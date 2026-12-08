@@ -6,8 +6,8 @@ import type { UserId } from '#app/domain/ids.js'
 import { eq } from 'drizzle-orm'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-import { hasPg } from '../../../../test-support/pg-test-db.js'
-import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.js'
+import { hasPg } from '../../../test-support/pg-test-db.js'
+import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 
 // feat-246 against a real PostgreSQL and
@@ -33,9 +33,9 @@ describe.skipIf(!hasPg)('passkey step-up on PostgreSQL (feat-246 P4)', async () 
     const { default: webauthnConfig } = await import('#config/webauthn.js')
     const { webauthnCredentialRepository, withTransaction } =
         await import('#app/repositories/index.js')
-    const { stepUpService, PASSKEY_REAUTH_KEYS } = await import('./step-up.js')
+    const { stepUpService, PASSKEY_REAUTH_KEYS } = await import('./step-up-service.js')
     const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
-        await import('./webauthn-ceremony.js')
+        await import('./webauthn-ceremony-service.js')
     const { mergeSessionAuth, sessionAuthOf } = await import('shared/mfa')
 
     const RP = webauthnConfig.rpId

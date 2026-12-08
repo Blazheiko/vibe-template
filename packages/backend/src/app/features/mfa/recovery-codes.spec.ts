@@ -10,7 +10,7 @@ const {
     generateRecoveryCodes,
     hashRecoveryCode,
     normalizeRecoveryCode,
-} = await import('./recovery-codes.js')
+} = await import('./recovery-codes-service.js')
 
 describe('recovery codes (feat-245 Р8)', () => {
     it('16 Crockford base32 characters in four groups, 80 bits', () => {

@@ -12,7 +12,7 @@ import { wsSessionAuth } from '#app/websocket/ws-session-auth.js'
 import { registerSessionTokenChecker } from '#vendor/utils/session/session-token-check.js'
 import { registerSignInCompletionHook } from '#vendor/utils/session/request-session.js'
 import { registerSessionDeletionLock } from '#vendor/utils/session/session-deletion-lock.js'
-import { retireCompletedTicket } from '#app/services/auth/mfa/mfa-sign-in.js'
+import { retireCompletedTicket } from '#app/features/mfa/index.js'
 import { checkSessionTokenText } from '#app/services/auth/session-token-check.js'
 import { sessionDeletionLock } from '#app/features/account/index.js'
 

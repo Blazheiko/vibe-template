@@ -61,7 +61,7 @@ import {
     classifyLockFailure,
     SessionDeletionDeferredError,
 } from '#vendor/utils/session/session-deletion-lock.js'
-import { loadMfaFactors } from './mfa-account.js'
+import { loadMfaFactors } from '#app/services/auth/mfa/mfa-account.js'
 import {
     mfaBinding,
     mfaTicketStore,
@@ -73,17 +73,17 @@ import {
     type ReopenOutcome,
     type ReserveOutcome,
 } from './mfa-ticket.js'
-import { announceMfaChange } from './mfa-notice.js'
-import { recoveryCodes } from './recovery-codes.js'
+import { announceMfaChange } from './mfa-notice-service.js'
+import { recoveryCodes } from './recovery-codes-service.js'
 import { totpService } from './totp-service.js'
 import { passkeyTicketChallenges, ticketHash } from './passkey-login-challenges.js'
-import { recordCounterRegression } from '#app/features/mfa/index.js'
+import { recordCounterRegression } from './passkey-sign-in-service.js'
 import {
     authenticationOptions,
     ceremonyBinding,
     fromBase64Url,
     verifyWebAuthnCeremony,
-} from './webauthn-ceremony.js'
+} from './webauthn-ceremony-service.js'
 import { UserId, type PasskeyId } from '#app/domain/ids.js'
 
 // The second sign-in step. The first factor

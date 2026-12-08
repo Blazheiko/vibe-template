@@ -17,14 +17,14 @@ import { notifyNewSignIn } from '#app/services/auth/new-sign-in-notice.js'
 import { internalMessage, unauthorized, type AppResult } from '#app/services/shared/errors.js'
 import type { Auth, Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
-import { passkeyLoginChallenges } from '#app/services/auth/mfa/passkey-login-challenges.js'
+import { passkeyLoginChallenges } from './passkey-login-challenges.js'
 import {
     authenticationOptions,
     ceremonyBinding,
     fromBase64Url,
     verifyWebAuthnCeremony,
     type CeremonyPurpose,
-} from '#app/services/auth/mfa/webauthn-ceremony.js'
+} from './webauthn-ceremony-service.js'
 
 // A sign-in with a passkey alone. A passkey is a
 // proof of possession with user verification, so it is a full sign-in: level 2, no second step.

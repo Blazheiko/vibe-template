@@ -18,12 +18,12 @@
         {
             "id": "feat-380",
             "name": "Ф3: the rest of mfa moved to app/features/mfa/ (mfa step 2)",
-            "description": "Plan docs/plan/template-simplification-plan.md, Ф3, mfa step 2 (after feat-379): the account/mfa group (TOTP, recovery codes, step-up, reauth), the second sign-in step (mfa-sign-in, mfaVerify/mfaState/mfaWebauthnOptions), the WebAuthn ceremony, the passkey challenges, the mfa contract schemas and the MFA-core tests move to app/features/mfa/ in the new route syntax; outside code imports MFA through features/mfa/index.ts; the route table is unchanged except handler names.",
+            "description": "Plan docs/plan/template-simplification-plan.md, Ф3, mfa step 2 (after feat-379): MfaController, the second sign-in step (mfa-sign-in-service, mfaVerify/mfaState/mfaWebauthnOptions), the step-up (reauth*), TOTP, recovery codes, the MFA reset, the notices, the ticket store, the passkey challenges, the WebAuthn ceremony, the mfa contract schemas and the MFA tests move to app/features/mfa/; the second-step and step-up routes stay in the auth group at their places (signedInRoute for the step-up), account/mfa becomes an authenticatedGroup; outside code imports MFA through features/mfa/index.ts; mfa-account, require-proof, staff-policy, privileged-actor, totp and mfa-secret-box stay in services/auth/mfa (read by sign-in, permissions, role assignment and the seed); route table unchanged except handler names.",
             "owner": "Blazheiko",
             "branch": "refactor/feat-380-features-mfa",
             "dependencies": ["feat-379"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "make check green (backend 4222); test-pg 731/0 skipped; test-redis 257/0 skipped; docs build+verify; route table identical but 11 handler names"
         }
     ]
 }

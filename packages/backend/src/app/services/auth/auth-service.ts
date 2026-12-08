@@ -84,10 +84,7 @@ import { userNotificationService } from '#app/features/notifications/index.js'
 import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
 import { pushSubscriptionService } from '#app/features/push-subscriptions/index.js'
 import { authSuccessPayload, type AuthSuccessPayload } from '#app/services/auth/auth-success.js'
-import {
-    startSecondStepIfRequired,
-    type SecondStepRequired,
-} from '#app/services/auth/mfa/mfa-sign-in.js'
+import { startSecondStepIfRequired, type SecondStepRequired } from '#app/features/mfa/index.js'
 import { toEntityId, UserId, type SmsChallengeId } from '#app/domain/ids.js'
 
 interface GenericAcceptedPayload {

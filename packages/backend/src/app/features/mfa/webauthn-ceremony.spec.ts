@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { uid } from '../../../../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 
 import webauthnConfig from '#config/webauthn.js'
 import type { WebAuthnCredentialRow } from '#app/repositories/index.js'
-import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.js'
+import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import {
     authenticationOptions,
     ceremonyBinding,
@@ -11,7 +11,7 @@ import {
     registrationOptions,
     verifyWebAuthnCeremony,
     type CeremonyPurpose,
-} from './webauthn-ceremony.js'
+} from './webauthn-ceremony-service.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 
 vi.mock('#vendor/utils/logger.js', () => ({

@@ -17,13 +17,13 @@ import type * as Transaction from '#app/repositories/transaction.js'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type * as WsTokenService from '#app/services/auth/generate-ws-token-service.js'
 
-import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { hasPg } from '../../../test-support/pg-test-db.js'
 import {
     cleanupTestRedis,
     createTestRedis,
     hasRedis,
-} from '../../../../test-support/redis-test-client.js'
-import { SoftAuthenticator } from '../../../../test-support/soft-authenticator.js'
+} from '../../../test-support/redis-test-client.js'
+import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 
 // feat-245 over HTTP: a real uWebSockets.js server
@@ -49,7 +49,7 @@ const getFreePort = () =>
 // Before #database/db.js is imported: the pools connect to the throwaway database of
 // pg-global-setup.ts through the proxy.
 const proxy = await vi.hoisted(async () => {
-    const { CommitDropProxy } = await import('../../../../test-support/pg-commit-drop-proxy.js')
+    const { CommitDropProxy } = await import('../../../test-support/pg-commit-drop-proxy.js')
     const commitDrop = new CommitDropProxy({
         host: process.env['PGSQL_HOST'] ?? '127.0.0.1',
         port: Number(process.env['PGSQL_PORT'] ?? 5432),
@@ -303,9 +303,10 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
         await import('#app/repositories/index.js')
     const { RedisUnavailableError } =
         await import('#vendor/utils/network/errors/redis-unavailable-error.js')
-    const { recoveryCodes } = await import('./recovery-codes.js')
-    const { mfaSecretBox, totpSecretOwner } = await import('./mfa-secret-box.js')
-    const { generateTotpSecret, hotp, totpStepAt } = await import('./totp.js')
+    const { recoveryCodes } = await import('./recovery-codes-service.js')
+    const { mfaSecretBox, totpSecretOwner } =
+        await import('#app/services/auth/mfa/mfa-secret-box.js')
+    const { generateTotpSecret, hotp, totpStepAt } = await import('#app/services/auth/mfa/totp.js')
     const { mfaTicketStore } = await import('./mfa-ticket.js')
     const { default: mfaConfig } = await import('#config/mfa.js')
     /** Past the reservation TTL: the capture finds the reservation lapsed. */
@@ -716,7 +717,8 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
         const lastCode = last ?? ('' as RawRecoveryCode)
         await withTransaction(async (tx) => {
             const { recoveryCodeRepository } = await import('#app/repositories/index.js')
-            const { normalizeRecoveryCode, hashRecoveryCode } = await import('./recovery-codes.js')
+            const { normalizeRecoveryCode, hashRecoveryCode } =
+                await import('./recovery-codes-service.js')
             await recoveryCodeRepository.replaceBatch(
                 user.row.id,
                 [
@@ -1013,7 +1015,8 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
         const user = await mfaUser('mfa-recovery-path')
         const last = user.codes[9] ?? ('' as RawRecoveryCode)
         const { recoveryCodeRepository } = await import('#app/repositories/index.js')
-        const { normalizeRecoveryCode, hashRecoveryCode } = await import('./recovery-codes.js')
+        const { normalizeRecoveryCode, hashRecoveryCode } =
+            await import('./recovery-codes-service.js')
         await withTransaction((tx) =>
             recoveryCodeRepository.replaceBatch(
                 user.row.id,
@@ -1057,7 +1060,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
 
         const setup = browser.keep(await browser.request('POST', '/account/mfa/totp/setup', {}))
         expect(setup.status).toBe(200)
-        const { base32Decode } = await import('./totp.js')
+        const { base32Decode } = await import('#app/services/auth/mfa/totp.js')
         const newSecret = base32Decode(String(setup.body['secret']))
         const confirmed = browser.keep(
             await browser.request('POST', '/account/mfa/totp/confirm', {
@@ -1858,7 +1861,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
         const { default: webauthnConfig } = await import('#config/webauthn.js')
         const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
         const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
-            await import('./webauthn-ceremony.js')
+            await import('./webauthn-ceremony-service.js')
         const { randomBytes } = await import('node:crypto')
         const RP = webauthnConfig.rpId
         const WEB_ORIGIN = webauthnConfig.origins[0] ?? ''

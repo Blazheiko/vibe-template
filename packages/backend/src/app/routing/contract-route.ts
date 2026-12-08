@@ -128,6 +128,22 @@ export function defineAuthenticatedRoute<C extends AnyContract, const E extends 
     return { [ROUTE_KEY]: route }
 }
 
+/**
+ * An authenticated route placed in a group that also holds routes for anonymous callers (the
+ * `auth` group): `auth_guard` becomes its first own middleware, so it runs after the group's
+ * middlewares and before the route's others, as in an `authenticatedGroup`. The handler gets the
+ * user id and is not called without a signed-in user (401).
+ */
+export function signedInRoute(item: AuthenticatedRoute): RouteItem {
+    const route = item[ROUTE_KEY]
+    const placed: RouteItem = {
+        ...route,
+        middlewares: ['auth_guard', ...(route.middlewares ?? [])],
+    }
+    routesWithLocalSchemas.add(placed)
+    return placed
+}
+
 /** The middlewares a group runs before authentication. */
 type PreAuthMiddleware = Extract<HttpMiddlewareName, 'session_web' | 'csrf_guard'>
 const PRE_AUTH_MIDDLEWARES: readonly string[] = [

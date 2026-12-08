@@ -122,7 +122,7 @@ describe.skipIf(!hasPg || !hasRedis)('passwordless sign-in over HTTP (feat-246 P
     const { webauthnCredentialRepository, withTransaction } =
         await import('#app/repositories/index.js')
     const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
-        await import('#app/services/auth/mfa/webauthn-ceremony.js')
+        await import('./webauthn-ceremony-service.js')
 
     await import('#app/start/index.js')
 

@@ -35,15 +35,15 @@ import {
 import type { Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { sessionAuthRaised } from '#vendor/utils/session/session-auth-events.js'
-import { loadMfaAccount, proofAccountOf } from './mfa-account.js'
+import { loadMfaAccount, proofAccountOf } from '#app/services/auth/mfa/mfa-account.js'
 import { totpService } from './totp-service.js'
-import { recordCounterRegression } from '#app/features/mfa/index.js'
+import { recordCounterRegression } from './passkey-sign-in-service.js'
 import {
     authenticationOptions,
     ceremonyBinding,
     fromBase64Url,
     verifyWebAuthnCeremony,
-} from './webauthn-ceremony.js'
+} from './webauthn-ceremony-service.js'
 import type { UserId } from '#app/domain/ids.js'
 
 /** The pending passkey step-up, in the data of the session that asked for it. */

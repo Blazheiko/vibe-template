@@ -114,9 +114,9 @@ describe.skipIf(!hasPg || !hasRedis)(
             await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
         const { mfaTicketCookieName } = await import('#vendor/utils/session/request-session.js')
         const { oauthService } = await import('./oauth-service.js')
-        const { completeSecondStep } = await import('#app/services/auth/mfa/mfa-sign-in.js')
+        const { completeSecondStep } = await import('#app/features/mfa/mfa-sign-in-service.js')
         const { totpFactorRepository, withTransaction } = await import('#app/repositories/index.js')
-        const { recoveryCodes } = await import('#app/services/auth/mfa/recovery-codes.js')
+        const { recoveryCodes } = await import('#app/features/mfa/recovery-codes-service.js')
         const { mfaSecretBox, totpSecretOwner } =
             await import('#app/services/auth/mfa/mfa-secret-box.js')
         const { generateTotpSecret, hotp, totpStepAt } =

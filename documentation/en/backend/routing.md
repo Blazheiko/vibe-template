@@ -34,20 +34,20 @@ Every HTTP route of the application is declared through a **contract** ([ADR 000
 A new route consists of four parts:
 
 ```ts
-// 1. packages/shared/src/contracts/mfa.ts — the contract
-export const mfaContracts = {
-    totpConfirm: contract<typeof TotpConfirmInputSchema.inferIn, undefined, TotpConfirmResponse>()(
-        'post',
-        '/account/mfa/totp/confirm',
+// 1. packages/shared/src/contracts/admin.ts — the contract
+export const adminContracts = {
+    setUserRole: contract<typeof SetUserRoleInputSchema.inferIn, undefined, SetUserRoleResponse>()(
+        'patch',
+        '/admin/users/:id/role',
     ),
     // …
 }
 
-// 2. packages/backend/src/app/routes/contract-schemas/mfa.ts — the schemas
-export const mfaSchemas = contractSchemas(mfaContracts, {
-    totpConfirm: {
-        body: TotpConfirmInputSchema,
-        response: ResponseSchemas.TotpConfirmResponseSchema,
+// 2. packages/backend/src/app/routes/contract-schemas/admin.ts — the schemas
+export const adminSchemas = contractSchemas(adminContracts, {
+    setUserRole: {
+        body: SetUserRoleInputSchema,
+        response: ResponseSchemas.SetUserRoleResponseSchema,
     },
     // …
 })
@@ -56,13 +56,13 @@ export const mfaSchemas = contractSchemas(mfaContracts, {
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 
 defineRoute({
-    contract: mfaContracts.totpConfirm,
-    handler: MfaController.totpConfirm.bind(MfaController),
-    allowInRecovery: true,
+    contract: adminContracts.setUserRole,
+    handler: AdminUserController.setRole.bind(AdminUserController),
+    description: 'Change the role of a user',
 })
 
 // 4. packages/frontend/src/utils/api.ts — the call
-callApi(mfaContracts.totpConfirm, { body })
+callApi(adminContracts.setUserRole, { params: { id }, body: { role } })
 ```
 
 - The **contract** is declared in [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), one file per group: `contract<Body, Query, Response>()(method, path)`. The path is full, from the API prefix (`/push-subscriptions/:subscriptionId`), not relative to the group. Schema types are imported with `import type`, so the contract's JS contains no schema. The group is exported from [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (the `shared/contracts` subpath).
@@ -97,7 +97,7 @@ The helper that builds a route from schemas without a contract is called `define
 ### Schemas next to the route and the authenticated group (pilot)
 
 ::: warning Plan
-So far only the feature groups of `app/features/` are declared this way: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` together with the admin knowledge-base groups, `oauth`, `main` and the passkey groups of `mfa` (Ф3 of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
+So far only the feature groups of `app/features/` are declared this way: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` together with the admin knowledge-base groups, `oauth`, `main` and `mfa` with its routes in the `auth` group (Ф3 of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
 :::
 
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) declares a contract route with its schemas in the same call, without a registry entry:
@@ -123,7 +123,8 @@ export const notificationRoutes = authenticatedGroup({
 - `schemas` are checked against the contract's types the same way as a registry entry: a mismatch is a `pnpm typecheck` error.
 - The handler returns what the response schema accepts, for any contract (`ok | unavailable`, a redirect).
 - `fromResult(handler)` is an adapter for routes whose success answers carry `status: 'success'`: the handler returns an `AppResult` of the value without `status`, an error becomes the canonical answer (`mapControllerError`), a value becomes the body, and `status: 'success'` is set after the value's fields. A controller declares its result as `AppResult<SuccessValue<SomeResponse>>`.
-- `defineAuthenticatedRoute` passes `userId: UserId` to the handler as its second argument. Such a route is placed only in an `authenticatedGroup`. Middleware order: the group's (`session_web` and `csrf_guard`, explicit; nothing else runs before authentication), `auth_guard`, the group's permissions (`permissions: ['kb.read']` → `can:kb.read`), the route's middlewares. An anonymous request gets 401, never 403. The handler wrapper itself answers 401 without a user, even with `auth_guard` removed from the chain. Outside `authenticatedGroup` such a route does not compile.
+- `defineAuthenticatedRoute` passes `userId: UserId` to the handler as its second argument. Such a route is placed only in an `authenticatedGroup`. Middleware order: the group's (`session_web` and `csrf_guard`, explicit; nothing else runs before authentication), `auth_guard`, the group's permissions (`permissions: ['kb.read']` → `can:kb.read`), the route's middlewares. An anonymous request gets 401, never 403. The handler wrapper itself answers 401 without a user, even with `auth_guard` removed from the chain. Outside `authenticatedGroup` such a route does not compile, except through `signedInRoute`.
+- `signedInRoute(defineAuthenticatedRoute({ … }))` places such a route in a group that also serves anonymous routes (the step-up routes of `features/mfa` in the `auth` group): `auth_guard` becomes its first own middleware, so the chain is the group's middlewares, `auth_guard`, the route's others, as in an `authenticatedGroup`, and the handler gets the `userId` the same way.
 - `defineRoute` from the same module does the same for a route without authentication.
 - The routes of a feature are its `routes.ts` in [`app/features/<name>/`](/en/backend/architecture#features-app-features); `http-routes.ts` only includes it. Handlers are arrow functions of the controller, without `.bind`.
 - A route takes its schemas from one place: `route-contracts.spec.ts` names a route with schemas next to it whose contract still has a registry entry, even with the same schema objects.

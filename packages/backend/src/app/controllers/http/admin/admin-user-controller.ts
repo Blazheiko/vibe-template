@@ -10,7 +10,7 @@ import type {
     SetUserRoleResponse,
 } from 'shared/responses'
 import type { ResetUserMfaInput, SetUserRoleInput } from 'shared/schemas'
-import { mfaResetService } from '#app/services/auth/mfa/mfa-reset-service.js'
+import { mfaResetService } from '#app/features/mfa/index.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
 import { respond } from '#app/controllers/shared/controller-error.js'

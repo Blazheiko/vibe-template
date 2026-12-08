@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import { uid } from '../../../../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Every change of the second factors is told by
@@ -19,7 +19,7 @@ vi.mock('#app/services/notifications/email-service.js', () => ({
 vi.mock('#app/repositories/index.js', () => ({ userRepository: { findById: mocks.findById } }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: { warn: mocks.warn, info: vi.fn() } }))
 
-const { announceMfaChange, renderMfaNoticeEmail } = await import('./mfa-notice.js')
+const { announceMfaChange, renderMfaNoticeEmail } = await import('./mfa-notice-service.js')
 type Kind = Parameters<typeof renderMfaNoticeEmail>[0]
 
 const KINDS: [Kind, string][] = [

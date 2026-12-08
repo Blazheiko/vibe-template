@@ -6,20 +6,25 @@ import AdminAuditEventsController from '#app/controllers/http/admin/admin-audit-
 import { AUDIT_EVENTS_QUERY_ARRAYS } from 'shared/schemas'
 import AdminOnlineUserController from '#app/controllers/http/admin/admin-online-user-controller.js'
 import AdminOnlineHistoryController from '#app/controllers/http/admin/admin-online-history-controller.js'
-import MfaController from '#app/controllers/http/auth/mfa-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { accountRoutes } from '#app/features/account/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { mainRoutes } from '#app/features/main/routes.js'
-import { passkeyRoutes, passkeySignInRoutes } from '#app/features/mfa/routes.js'
+import {
+    mfaRoutes,
+    mfaSignInRoutes,
+    passkeyRoutes,
+    passkeySignInRoutes,
+    stepUpRoutes,
+} from '#app/features/mfa/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
 import { oauthRoutes } from '#app/features/oauth/routes.js'
 import { promptRoutes } from '#app/features/prompts/routes.js'
 import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
 import { supportRoutes } from '#app/features/support/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
-import { mfaContracts, adminContracts, authContracts, mainContracts } from 'shared/contracts'
+import { adminContracts, authContracts, mainContracts } from 'shared/contracts'
 
 export default [
     defineRoute({
@@ -73,21 +78,7 @@ export default [
                 handler: AuthController.login.bind(AuthController),
                 description: 'Login a user by email or phone identifier',
             }),
-            defineRoute({
-                contract: authContracts.mfaVerify,
-                handler: AuthController.mfaVerify.bind(AuthController),
-                description: 'Second sign-in step: TOTP or recovery code against the ticket cookie',
-            }),
-            defineRoute({
-                contract: authContracts.mfaState,
-                handler: AuthController.mfaState.bind(AuthController),
-                description: 'Whether this browser holds a second sign-in step, after a reload',
-            }),
-            defineRoute({
-                contract: authContracts.mfaWebauthnOptions,
-                handler: AuthController.mfaWebauthnOptions.bind(AuthController),
-                description: 'Options of a passkey as the second sign-in step',
-            }),
+            ...mfaSignInRoutes,
             defineRoute({
                 contract: authContracts.logout,
                 handler: AuthController.logout.bind(AuthController),
@@ -95,24 +86,7 @@ export default [
                 middlewares: ['auth_guard'],
                 allowInRecovery: true,
             }),
-            defineRoute({
-                contract: authContracts.reauthOptions,
-                handler: AuthController.reauthOptions.bind(AuthController),
-                description: 'Step-up proofs this account can give',
-                middlewares: ['auth_guard'],
-            }),
-            defineRoute({
-                contract: authContracts.reauth,
-                handler: AuthController.reauth.bind(AuthController),
-                description: 'Step-up of this session by a password, a TOTP code or a passkey',
-                middlewares: ['auth_guard'],
-            }),
-            defineRoute({
-                contract: authContracts.reauthWebauthnOptions,
-                handler: AuthController.reauthWebauthnOptions.bind(AuthController),
-                description: 'Options of a passkey step-up of this session',
-                middlewares: ['auth_guard'],
-            }),
+            ...stepUpRoutes,
             defineRoute({
                 contract: authContracts.recoveryFinish,
                 handler: AuthController.recoveryFinish.bind(AuthController),
@@ -210,46 +184,7 @@ export default [
     ...pushSubscriptionRoutes,
     avatarRoutes,
     accountRoutes,
-    {
-        group: [
-            defineRoute({
-                contract: mfaContracts.status,
-                handler: MfaController.status.bind(MfaController),
-                allowInRecovery: true,
-                description: 'Second factors and recovery codes of the current user',
-            }),
-            defineRoute({
-                contract: mfaContracts.totpSetup,
-                handler: MfaController.totpSetup.bind(MfaController),
-                allowInRecovery: true,
-                description:
-                    'Start a TOTP setup (needs a fresh proof); the secret stays in this session',
-            }),
-            defineRoute({
-                contract: mfaContracts.totpConfirm,
-                handler: MfaController.totpConfirm.bind(MfaController),
-                allowInRecovery: true,
-                description:
-                    'Confirm the TOTP setup with a code; replaces the previous app; idempotent',
-            }),
-            defineRoute({
-                contract: mfaContracts.totpDisable,
-                handler: MfaController.totpDisable.bind(MfaController),
-                allowInRecovery: true,
-                description: 'Turn the TOTP factor off (needs a fresh second factor)',
-            }),
-            defineRoute({
-                contract: mfaContracts.regenerateRecoveryCodes,
-                handler: MfaController.regenerateRecoveryCodes.bind(MfaController),
-                allowInRecovery: true,
-                description: 'Issue new recovery codes; the previous ones stop working',
-            }),
-        ],
-        description: 'Second factors of the account',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-        prefix: 'account/mfa',
-        rateLimit: { windowMs: 60_000, maxRequests: 20 },
-    },
+    mfaRoutes,
     passkeyRoutes,
     notificationRoutes,
     ...supportRoutes,
