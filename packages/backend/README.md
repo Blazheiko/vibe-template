@@ -359,7 +359,7 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  HttpContext built  —  src/vendor/types/types.ts                 │
+│  HttpContext built  —  src/vendor/types/types.d.ts               │
 │  { requestId, logger, httpData, responseData, session, auth }    │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
@@ -371,7 +371,7 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Controller  —  src/app/controllers/http/                        │
+│  Controller  —  src/app/features/<name>/, controllers/http/      │
 │  transport only: read payload/params/files, map errors to status │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
@@ -425,15 +425,16 @@ Side-channels:
 src/
 ├── index.ts
 ├── app/
+│   ├── features/            # one folder per feature: routes, controllers, services, tests
 │   ├── controllers/
-│   │   ├── http/            # HTTP request handlers
+│   │   ├── http/            # HTTP request handlers outside features (auth, core)
 │   │   └── ws/              # WebSocket event handlers
-│   ├── services/            # business logic, grouped by domain
+│   ├── services/            # business logic shared by features, grouped by domain
 │   │   ├── shared/          # AppError/AppResult and shared helpers
 │   │   ├── actions/         # cross-service orchestration actions
-│   │   ├── auth/ user/ admin/ support/ communication/ notifications/
-│   │   ├── ai/              # AI provider adapters
-│   │   ├── core/ observability/ statistics/
+│   │   ├── auth/ user/ admin/ audit/ communication/ notifications/
+│   │   ├── ai/              # AI provider adapters, usage recording, budget
+│   │   ├── core/ observability/
 │   ├── repositories/        # Drizzle data access objects
 │   ├── transformers/        # DB row → API payload
 │   ├── routes/
@@ -540,12 +541,11 @@ export const authSchemas = contractSchemas(authContracts, {
     // …
 })
 
-// src/app/routes/http-routes.ts
+// src/app/routes/http-routes.ts — the registry form (the auth groups, ping and ready)
 import AuthController from '#app/controllers/http/auth/auth-controller.js'
-import AvatarController from '#app/controllers/http/user/avatar-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
-import { authContracts, avatarContracts } from 'shared/contracts'
-import { AVATAR_MAX_FILE_BYTES, multipartBodyLimit } from '#app/services/shared/upload-limits.js'
+import { avatarRoutes } from '#app/features/avatar/routes.js'
+import { authContracts } from 'shared/contracts'
 
 export default [
     {
@@ -567,20 +567,26 @@ export default [
         prefix: 'auth', // every contract path in the group starts with /auth
         rateLimit: { windowMs: 60_000, maxRequests: 10 },
     },
-    {
-        group: [
-            defineRoute({
-                contract: avatarContracts.upload, // multipartContract: allowedContentTypes = ['multipart']
-                handler: AvatarController.uploadAvatar.bind(AvatarController),
-                maxBodySize: multipartBodyLimit(AVATAR_MAX_FILE_BYTES),
-                description: 'Upload user avatar',
-            }),
-        ],
-        description: 'Avatar routes',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-        prefix: 'avatar',
-    },
+    avatarRoutes, // a feature group, declared in its own folder
 ]
+
+// src/app/features/avatar/routes.ts — the feature form: schemas next to the route
+export const avatarRoutes = authenticatedGroup({
+    group: [
+        defineAuthenticatedRoute({
+            contract: avatarContracts.upload, // multipartContract: allowedContentTypes = ['multipart']
+            schemas: { body: EmptyFormInputSchema, response: UploadAvatarResponseSchema },
+            handler: AvatarController.uploadAvatar, // (context, userId)
+            maxBodySize: multipartBodyLimit(AVATAR_MAX_FILE_BYTES),
+            signedInBeforeBody: true,
+            description: 'Upload user avatar',
+        }),
+    ],
+    description: 'Avatar routes',
+    middlewares: ['session_web', 'csrf_guard'], // auth_guard is added by authenticatedGroup
+    prefix: 'avatar',
+    rateLimit: { windowMs: 60_000, maxRequests: 10 },
+})
 ```
 
 ### Body Size Limits
