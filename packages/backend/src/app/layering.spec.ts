@@ -173,6 +173,36 @@ const isFeatureTransformer = inFeatureAs(/-transformer\.ts$/)
 const isFeatureRoutes = inFeatureAs(/\/routes\.ts$/)
 const isFeatureJobs = inFeatureAs(/\/jobs\.ts$/)
 
+/** The layer of a feature file by its name; a name with no layer makes it a helper. */
+type FeatureRole =
+    'index' | 'routes' | 'jobs' | 'controller' | 'service' | 'transformer' | 'repository' | 'helper'
+const featureRoleOf = (path: string): FeatureRole => {
+    if (path.endsWith('/index.ts')) return 'index'
+    if (isFeatureRoutes(path)) return 'routes'
+    if (isFeatureJobs(path)) return 'jobs'
+    if (isFeatureController(path)) return 'controller'
+    if (isFeatureService(path)) return 'service'
+    if (isFeatureTransformer(path)) return 'transformer'
+    if (isFeatureRepository(path)) return 'repository'
+    return 'helper'
+}
+
+/**
+ * Inside a feature the layers import in one direction: what each layer may import from its own
+ * feature. A helper (texts, a policy, a pure function) is at the bottom, the entries at the top.
+ * A transformer reads a repository's row type only (the rule on transformers below).
+ */
+const FEATURE_LAYER_IMPORTS: Readonly<Record<FeatureRole, readonly FeatureRole[]>> = {
+    helper: ['helper'],
+    repository: ['helper', 'repository'],
+    transformer: ['helper', 'repository', 'transformer'],
+    service: ['helper', 'repository', 'transformer', 'service'],
+    controller: ['helper', 'service', 'controller'],
+    routes: ['helper', 'controller'],
+    jobs: ['helper', 'service'],
+    index: ['helper', 'service'],
+}
+
 const isRepositoryFile = (path: string): boolean =>
     path.startsWith('app/repositories/') || isFeatureRepository(path)
 /** A module of the app/repositories barrel (feature repositories have none). */
@@ -487,6 +517,77 @@ describe('layering', () => {
                     to.startsWith('app/controllers/') && !to.startsWith('app/controllers/shared/'),
             ),
         ).toEqual([])
+    })
+
+    const featureLayerEdgeCount = (): number =>
+        edges.filter(
+            (edge) =>
+                featureOf(edge.from) !== undefined &&
+                edge.to !== undefined &&
+                featureOf(edge.to) === featureOf(edge.from),
+        ).length
+
+    const layerOrderOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter((edge) => {
+                const feature = featureOf(edge.from)
+                if (feature === undefined || edge.to === undefined) return false
+                if (featureOf(edge.to) !== feature) return false
+                const from = featureRoleOf(edge.from)
+                return !FEATURE_LAYER_IMPORTS[from].includes(featureRoleOf(edge.to))
+            })
+            .map(
+                (edge) =>
+                    `${edge.from} (${featureRoleOf(edge.from)}) -> ${edge.specifier} (${featureRoleOf(edge.to ?? '')})`,
+            )
+
+    it('inside a feature, the layers import in one direction only', () => {
+        expect(featureLayerEdgeCount()).toBeGreaterThan(0)
+        expect(layerOrderOffenders(edges)).toEqual([])
+    })
+
+    it('names a layer of a feature that imports a layer above it', () => {
+        const upward: ImportEdge = {
+            from: 'app/features/notifications/notification-service.ts',
+            to: 'app/features/notifications/notification-controller.ts',
+            specifier: './notification-controller.js',
+            kind: 'import',
+            typeOnly: true,
+        }
+        expect(layerOrderOffenders([...edges, upward])).toEqual([
+            'app/features/notifications/notification-service.ts (service) -> ./notification-controller.js (controller)',
+        ])
+    })
+
+    // A file whose name names no layer is held to the strictest rule: it reaches neither the
+    // database nor a repository, so a repository named off-convention (`notes-store.ts`) fails
+    // here instead of escaping the repository rules.
+    const helperOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter(
+                (edge) =>
+                    featureOf(edge.from) !== undefined &&
+                    featureRoleOf(edge.from) === 'helper' &&
+                    edge.to !== undefined &&
+                    (isDatabaseModule(edge.to) || isRepositoryFile(edge.to)),
+            )
+            .map((edge) => `${edge.from} -> ${edge.specifier}`)
+
+    it('a feature file without a layer in its name reaches no database and no repository', () => {
+        expect(helperOffenders(edges)).toEqual([])
+    })
+
+    it('names a repository of a feature named without the -repository suffix', () => {
+        const store: ImportEdge = {
+            from: 'app/features/notifications/notification-store.ts',
+            to: 'database/db.ts',
+            specifier: '#database/db.js',
+            kind: 'import',
+            typeOnly: false,
+        }
+        expect(helperOffenders([...edges, store])).toEqual([
+            'app/features/notifications/notification-store.ts -> #database/db.js',
+        ])
     })
 
     it('the backend runtime import graph has no cycles beyond the known ones', () => {
