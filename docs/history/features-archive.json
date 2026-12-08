@@ -2265,6 +2265,13 @@
             "status": "done",
             "prs": [1179],
             "evidence": "PR #1179. oauth in app/features/oauth (public group + authenticatedGroup for the resent email, both auth/oauth at 20/min per route; schemas next to routes); route table identical to dev. make check exit 0 (backend 4209, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-378",
+            "name": "Ф3: main moved to app/features/ in the new route syntax (controller, service, routes; ping and ready stay as HealthController/healthService; no index.ts)",
+            "status": "done",
+            "prs": [1180],
+            "evidence": "PR #1180. main in app/features/main (one authenticatedGroup, schemas next to routes, handlers (context, userId)); core leftovers renamed HealthController/healthService; route table identical to dev (99 routes). make check exit 0 (backend 4219, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         }
     ]
 }
