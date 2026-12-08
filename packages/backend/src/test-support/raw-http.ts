@@ -182,6 +182,8 @@ export interface StreamResult {
      * has read the answer, so a refusal is either a 413 or a reset.
      */
     reset: boolean
+    /** The start of what the client received (latin1), for a failure message. */
+    head: string
 }
 
 /**
@@ -223,7 +225,12 @@ export const streamUntilAnswered = (
             if (done) return
             done = true
             clearTimeout(timer)
-            resolve({ response: answered, bytesWritten: socket.bytesWritten, reset })
+            resolve({
+                response: answered,
+                bytesWritten: socket.bytesWritten,
+                reset,
+                head: received.subarray(0, 512).toString('latin1'),
+            })
             socket.destroy()
         }
         const pump = (): void => {
