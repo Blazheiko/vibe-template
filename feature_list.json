@@ -14,5 +14,16 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": []
+    "features": [
+        {
+            "id": "feat-386",
+            "name": "pnpm gen:resource: generator of an owner-scoped CRUD feature",
+            "description": "docs/plan/template-simplification-plan.md, Ф3: `pnpm gen:resource <name>` writes a full feature (table, drizzle-kit migration, row id, app/features/<name>/ repository/transformer/service/controller/routes/index with specs and a PG test, shared contract and schemas, http-routes registration, a documentation stub in both locales) and `--remove` takes a not-yet-merged one back out; the backend-feature skill runs the generator, then customises.",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-386-gen-resource",
+            "dependencies": ["feat-384"],
+            "status": "in_progress",
+            "evidence": ""
+        }
+    ]
 }
