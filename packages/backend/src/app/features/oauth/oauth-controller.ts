@@ -1,7 +1,7 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import type { UserId } from '#app/domain/ids.js'
 import { presentedSessionTokenOf } from '#app/domain/secrets.js'
-import type { ParamsOf } from '#app/routing/contract-registry.js'
+import type { ParamsOf } from '#app/routing/contract-types.js'
 import type { oauthContracts } from 'shared/contracts'
 import {
     mapControllerError,

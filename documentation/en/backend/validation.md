@@ -87,7 +87,7 @@ export { arkValidator as defaultValidator, arkValidator } from './adapters/arkty
 
 ## How a route gets its validator
 
-A route gets a **schema**, not a validator. An HTTP route names its schemas next to it (`schemas: { body, query, response }` of `defineRoute` in a feature's `routes.ts`, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts)), and `defineRoute` wraps them itself via `defaultValidator` into the `validator` and `queryValidator` fields. A WS route likewise takes its payload schema from the registry entry of its WS contract (key `ws <event>`), and `defineWsRoute` wraps it ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts), ADR 0006). There is no need to wrap `arkValidator(...)` manually.
+A route gets a **schema**, not a validator. An HTTP route names its schemas next to it (`schemas: { body, query, response }` of `defineRoute` in a feature's `routes.ts`, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts)), and `defineRoute` wraps them itself via `defaultValidator` into the `validator` and `queryValidator` fields. A WS route likewise names its payload schema next to it (`schemas: { body, response }` of `defineWsRoute` in a feature's `ws-routes.ts`, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts), ADR 0006), and `defineWsRoute` wraps it. There is no need to wrap `arkValidator(...)` manually.
 
 - `validator` is the schema of the body (HTTP, the route's `body` schema) or payload (WS). On HTTP it is allowed only for `post`, `put` and `patch` (for them the `route-contracts.spec.ts` test requires it); on `get`/`delete` it causes a startup error, because the body is not read there ([Methods and request body](/en/backend/routing#methods-and-request-body)). Without `Content-Type` and without a body, `{}` is validated, so a handler with a `validator` never receives `payload = null` (except for `octet` routes).
 - `queryValidator` is the query schema (HTTP only, the route's `query` schema). `defineRoute` applies `onUndeclaredKey("reject")` to it (extra keys cause an error) or, with `queryAllowExtra: true`, `onUndeclaredKey("delete")` (extra keys are removed). `queryArrays` lists the keys that may repeat (collected into `string[]`); see [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/flatten-query.ts).
@@ -204,7 +204,7 @@ The decision on the validator abstraction is recorded in [ADR 0001](https://gith
 
 - `ResponseSchema?: BaseType` in `vendor/types/types.d.ts`;
 - runtime response validation ([validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/validate-response.ts)) calls the schema directly and recognizes errors via `type.errors`, not via `Validator<T>`;
-- the schemas of a contract route (`SchemaEntry` in [contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts), for `defineRoute` and the WS registry), `defineRoute`/`defineWsRoute` and `InferQuery` are typed via `Type` from `@arktype/type`;
+- the schemas of a contract route (`SchemaEntry` in [contract-types.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-types.ts), for `defineRoute` and `defineWsRoute`), `defineRoute`/`defineWsRoute` and `InferQuery` are typed via `Type` from `@arktype/type`;
 - doc serialization of `ResponseSchema` (`outputSchema`) is ArkType-only; `validator` / `queryValidator` schemas are serialized through the validator's `describe()`, so the core would accept them from other engines too (see [the contract](#the-validator-t-contract));
 - the WS envelope schema in `ws-message-validator.ts`.
 
@@ -215,7 +215,7 @@ Not implemented from the original plan (see ADR 0001): exporting `InputSchema` f
 ## Recipe: validation for a new route
 
 1. Describe the schema in `packages/shared/src/schemas/<domain>/` via `type({...})` with `'+': 'reject'` and export it together with its type; add it to the package's `index.ts`.
-2. For HTTP, name the schema as `body` (and/or `query`) in the `schemas` of the route's `defineRoute`, in the feature's `routes.ts`; for WS, as `body` in the registry entry for the WS contract (`app/routes/contract-schemas/ws.ts`). Do not wrap it manually.
+2. For HTTP, name the schema as `body` (and/or `query`) in the `schemas` of the route's `defineRoute`, in the feature's `routes.ts`; for WS, as `body` in the `schemas` of the route's `defineWsRoute`, in the feature's `ws-routes.ts`. Do not wrap it manually.
 3. Type the handler: the payload type is inferred automatically; for separately declared handlers, use `InferQuery<typeof Schema>` or the type from the schema.
 4. Check for a 422 with `validation_failed` on an invalid body. For the full walkthrough, see [Adding a feature](/en/backend/adding-a-feature).
 

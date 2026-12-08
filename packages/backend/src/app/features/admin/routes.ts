@@ -17,7 +17,7 @@ import {
 } from 'shared/responses'
 import { adminContracts } from 'shared/contracts'
 
-import type { HttpRouteList } from '#app/routing/contract-registry.js'
+import type { HttpRouteList } from '#app/routing/contract-types.js'
 import { authenticatedGroup, defineAuthenticatedRoute } from '#app/routing/contract-route.js'
 import AdminAuditEventsController from './admin-audit-events-controller.js'
 import AdminOnlineHistoryController from './admin-online-history-controller.js'

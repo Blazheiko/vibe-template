@@ -632,7 +632,7 @@ import type { Create${n.One}Input, Update${n.One}Input } from 'shared/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import type { ParamsOf } from '#app/routing/contract-registry.js'
+import type { ParamsOf } from '#app/routing/contract-types.js'
 import type { SuccessValue } from '#app/routing/contract-route.js'
 import { ${n.idBrand}, type UserId } from '#app/domain/ids.js'
 import type { AppResult } from '#app/services/shared/errors.js'

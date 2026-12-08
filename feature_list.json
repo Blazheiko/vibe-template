@@ -18,12 +18,12 @@
         {
             "id": "feat-387",
             "name": "Ф2 step 4: WS contracts in the feature model; remove the global schema registry",
-            "description": "docs/plan/template-simplification-plan.md, Ф2 step 4: every WS route declares its schemas next to it (defineWsRoute with contract + schemas + handler), WS routes move next to their features with a central ws-routes.ts that only registers, and the global schema registry (routes/contract-schemas, routing/contract-registry.ts) is deleted; route-contracts.spec keeps every WS guarantee with local schemas.",
+            "description": "docs/plan/template-simplification-plan.md, Ф2 step 4: defineWsRoute({ contract, schemas, handler }) in routing/contract-route.ts (same EntryCheck as HTTP); the admin-channel and support-chat WS routes and controllers moved to features/admin and features/support (ws-routes.ts + *-ws-controller.ts), app/routes/ws-routes.ts only registers them; the global schema registry (routes/contract-schemas, contractSchemas/mergeContractSchemas/contractWsRouteDefiner) is deleted and contract-registry.ts became the types-only contract-types.ts; route-contracts.spec, define-route.spec and layering.spec cover WS with local schemas; new ws-routes.spec runs the real WS table through the dispatcher.",
             "owner": "Blazheiko",
             "branch": "refactor/feat-387-ws-contracts",
             "dependencies": ["feat-386"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "make check exit 0 (backend 4233, frontend 2020, api-playground 129, landing 103, shared 168, docs 34, scripts 171); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; WS route-table dump differs only in handler names; live WS golden path checked."
         }
     ]
 }

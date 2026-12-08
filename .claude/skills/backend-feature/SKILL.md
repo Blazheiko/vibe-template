@@ -102,8 +102,8 @@ CanonicalErrorResponseSchema)`, an allow-list; ids `EntityIdSchema`, dates `IsoD
 - **Routes** (`routes.ts`): `authenticatedGroup` + `defineAuthenticatedRoute({ contract, schemas,
 handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `maxBodySize` (a body
   over the 100 KB JSON default needs a limit and a row in `upload-limits.spec.ts`), `queryArrays`.
-  `session_web`/`csrf_guard` stay explicit per group. An HTTP route names its schemas only here:
-  a `contract-schemas` entry for it fails `route-contracts.spec.ts` (that registry is for WS).
+  `session_web`/`csrf_guard` stay explicit per group. A route names its schemas only here: there
+  is no schema registry, and a contract route assembled by hand fails `route-contracts.spec.ts`.
   Never `defineRawRoute` in app code; a route outside the web groups fails
   `web-and-api-routes.spec.ts` (only ping, ready and `auth/methods` are).
 - **Contract** (`packages/shared/src/contracts/<name>.ts`): schemas imported as types only; a removed
@@ -132,11 +132,30 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
 
 ## Step 5: WebSocket routes (if requested)
 
-ADR 0006: contract in `packages/shared/src/contracts/ws.ts` (`wsContract<Body, Response>()('/<prefix>/<event>')`),
-schemas in `backend/src/app/routes/contract-schemas/ws.ts` passed to `mergeContractSchemas(...)`,
-controller in `backend/src/app/controllers/ws/` (`WsContext`: the user is `context.userData`,
-`UserId.of(userData.userId)`; errors via `respondWs`), route in `ws-routes.ts` with
-`defineWsRoute` in a group with a `rateLimit` (admin: `ws_can:<permission>`); frontend `callWs`.
+ADR 0006 (addendum 2026-12-08): a WS route names its schemas next to it, like an HTTP route.
+
+- **Contract**: `packages/shared/src/contracts/ws.ts`,
+  `wsContract<typeof XInputSchema.inferIn, XResponse>()('/<prefix>/<event>')` (no payload:
+  `wsContract<undefined, XResponse>()`); event `api/<prefix>/<event>`.
+- **Controller**: `app/features/<name>/<name>-ws-controller.ts`, an object of arrow functions
+  (no `.bind`) taking `WsContext<Payload>`: payload via `getTypedPayload(context)`, the user from
+  `context.userData` (`UserId.parse(userData?.userId)`, `null` → `appErrorToPayload(unauthorized())`),
+  service errors via `mapWsControllerError` / `respondWs`. It calls its feature's services
+  directly (`./<name>-service.js`); shared WS infrastructure (`app/websocket`,
+  `services/admin/admin-ws-channel-service.ts`, `services/communication`) stays where it is.
+- **Routes**: `app/features/<name>/ws-routes.ts` exports `<name>WsRoutes: WsRouteList` with
+  `defineWsRoute({ contract, schemas: { body?, response }, handler, description })` from
+  `#app/routing/contract-route.js`, in a group whose `prefix` starts the contract path, with a
+  group `rateLimit`; a protected route gets `middlewares: ['ws_can:<permission>']` (and a row in
+  `WS_ROUTE_PERMISSION` of `route-permissions.spec.ts` if it is under `admin`). `schemas` are
+  checked against the contract (`EntryCheck`): wrong/missing/extra `body`, another `response`, a
+  `query`, `any` all fail `pnpm typecheck`; the handler sees the body schema's output.
+- **Registration**: add `...<name>WsRoutes` to `app/routes/ws-routes.ts` (registration only;
+  `layering.spec.ts` lets it import a feature's `ws-routes.ts` and nothing else of the feature).
+- **Frontend**: `callWs(contract, payload)`; push events via `broadcastService` and a guard in
+  `ws-payload-guards.ts`.
+- Never `defineRawWsRoute` in app code (ESLint); `route-contracts.spec.ts` checks every WS
+  contract has exactly one route with schemas next to it.
 
 ## Step 6: Verify (Definition of Done)
 

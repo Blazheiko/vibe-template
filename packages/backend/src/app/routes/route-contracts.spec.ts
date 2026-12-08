@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vitest'
 import type { RouteItem } from '#vendor/types/types.js'
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
-// contract and nothing else. An HTTP route names its schemas next to it
-// (`defineRoute({ contract, schemas, handler })`); there is no HTTP schema registry. A WS route
-// takes its schemas from the WS registry (`defineWsRoute`, until Ф2 step 4). A route added with
-// `defineRawRoute` (or by hand) has no contract path, and this test names it.
+// contract and nothing else, with its schemas next to it: `defineRoute({ contract, schemas,
+// handler })` for HTTP, `defineWsRoute({ contract, schemas, handler })` for WS. There is no schema
+// registry. A route added with `defineRawRoute` / `defineRawWsRoute` (or by hand) has no contract
+// path or no schemas of its own, and this test names it.
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -28,14 +28,12 @@ vi.stubEnv('APP_KEY', 'a'.repeat(32))
 
 const { default: httpRoutes } = await import('./http-routes.js')
 const { default: wsRoutes } = await import('./ws-routes.js')
-const { contractSchemaRegistry } = await import('./contract-schemas/index.js')
 const { defineRawRoute } = await import('#app/routing/define-raw-route.js')
-const { defineRoute, hasLocalSchemas } = await import('#app/routing/contract-route.js')
+const { defineRoute, defineWsRoute, hasLocalSchemas } =
+    await import('#app/routing/contract-route.js')
 const { defineRawWsRoute } = await import('#app/routing/define-ws-route.js')
 
 const BODY_METHODS = new Set(['post', 'put', 'patch'])
-type Registry = Readonly<Record<string, unknown>>
-const registry: Registry = contractSchemaRegistry
 
 /** The routes of a route list, groups opened (the router does not keep `contractPath`). */
 const flatten = (routes: readonly unknown[]): RouteItem[] =>
@@ -47,26 +45,16 @@ const flatten = (routes: readonly unknown[]): RouteItem[] =>
 
 const keyOf = (route: RouteItem): string => `${route.method} ${String(route.contractPath)}`
 
-/**
- * What is wrong with each route of a route list, as `METHOD url: reason`. `against` is the WS
- * registry the routes are checked with (the application's unless a test passes another).
- */
-const contractProblems = (routes: readonly unknown[], against: Registry = registry): string[] =>
+/** What is wrong with each route of a route list, as `METHOD url: reason`. */
+const contractProblems = (routes: readonly unknown[]): string[] =>
     flatten(routes).flatMap((route) => {
         const name = `${route.method.toUpperCase()} ${route.url}`
         if (route.contractPath === undefined) return [`${name}: declared without a contract`]
         const problems: string[] = []
-        // The schemas come from one place. An HTTP route names them itself (`defineRoute` of
-        // app/routing/contract-route.ts) and has no registry entry: an entry next to it is a
-        // declaration twice, even with the same schema objects, and would drift unseen. A WS
-        // route takes them from its registry entry.
-        const inRegistry = keyOf(route) in against
-        if (route.method === 'ws') {
-            if (!inRegistry) problems.push(`${name}: no entry in the WS schema registry`)
-        } else {
-            if (inRegistry) problems.push(`${name}: an HTTP route with a schema registry entry`)
-            if (!hasLocalSchemas(route)) problems.push(`${name}: no schemas next to the route`)
-        }
+        // The schemas come from one place: the route names them itself (`defineRoute` /
+        // `defineWsRoute` of app/routing/contract-route.ts). A route assembled by hand with a
+        // contract path has schemas nobody checked against its contract.
+        if (!hasLocalSchemas(route)) problems.push(`${name}: no schemas next to the route`)
         if (BODY_METHODS.has(route.method) && route.validator === undefined) {
             problems.push(`${name}: a body method without a body schema`)
         }
@@ -74,69 +62,65 @@ const contractProblems = (routes: readonly unknown[], against: Registry = regist
         return problems
     })
 
+/** The keys that appear more than once: a duplicate is not lost in a Set. */
+const duplicates = (keys: readonly string[]): string[] =>
+    keys.filter((key, index) => keys.indexOf(key) !== index)
+
+/** The contracts of shared/contracts, as `<method> <path>`. */
+const contractKeys = async (): Promise<string[]> => {
+    const exported: unknown[] = Object.values(await import('shared/contracts'))
+    const groups = exported.filter(
+        // A group: an object of contracts, each `{ method, path }` at run time.
+        (value): value is Record<string, { method: string; path: string }> =>
+            typeof value === 'object' &&
+            value !== null &&
+            Object.values(value).every(
+                (item: unknown) =>
+                    typeof item === 'object' &&
+                    item !== null &&
+                    typeof (item as { method?: unknown }).method === 'string' &&
+                    typeof (item as { path?: unknown }).path === 'string',
+            ),
+    )
+    return groups.flatMap((group) => Object.values(group).map((c) => `${c.method} ${c.path}`))
+}
+
+/** Contracts without a route and routes without a contract, each as its key. */
+const coverage = (contracts: readonly string[], routes: readonly RouteItem[]) => {
+    const routed = routes.map(keyOf)
+    return {
+        unrouted: contracts.filter((key) => !routed.includes(key)),
+        unknown: routed.filter((key) => !contracts.includes(key)),
+        twice: duplicates(routed),
+    }
+}
+
 describe('every route of the application has a contract', () => {
-    it('http-routes.ts: a contract, a response schema, a body schema where there is a body', () => {
+    it('http-routes.ts: a contract, schemas next to it, a response schema, a body schema where there is a body', () => {
         expect(contractProblems(httpRoutes)).toEqual([])
     })
 
-    // A duplicate is not lost in a Set. Two contracts with one `<method> <path>` would
-    // share one registry entry and one route; two routes with one key would shadow each other.
-    it('every contract of shared/contracts has its own method and path, and one route', async () => {
-        const exported: unknown[] = Object.values(await import('shared/contracts'))
-        const groups = exported.filter(
-            // A group: an object of contracts, each `{ method, path }` at run time.
-            (value): value is Record<string, { method: string; path: string }> =>
-                typeof value === 'object' &&
-                value !== null &&
-                Object.values(value).every(
-                    (item: unknown) =>
-                        typeof item === 'object' &&
-                        item !== null &&
-                        typeof (item as { method?: unknown }).method === 'string' &&
-                        typeof (item as { path?: unknown }).path === 'string',
-                ),
-        )
-        const keys = groups.flatMap((group) =>
-            Object.values(group).map((c) => `${c.method} ${c.path}`),
-        )
+    // Two contracts with one `<method> <path>` would share one route; two routes with one key
+    // would shadow each other.
+    it('every contract of shared/contracts has its own method and path, and exactly one route', async () => {
+        const keys = await contractKeys()
         expect(keys.length).toBeGreaterThan(0)
-        expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([])
-        const routes = [...flatten(httpRoutes), ...flatten(wsRoutes)].map(keyOf)
-        expect([...keys].sort()).toEqual([...routes].sort())
+        expect(duplicates(keys)).toEqual([])
+        expect(coverage(keys, [...flatten(httpRoutes), ...flatten(wsRoutes)])).toEqual({
+            unrouted: [],
+            unknown: [],
+            twice: [],
+        })
     })
 
     it('no two routes share a method and path', () => {
-        const keys = [...flatten(httpRoutes), ...flatten(wsRoutes)].map(keyOf)
-        expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([])
+        expect(duplicates([...flatten(httpRoutes), ...flatten(wsRoutes)].map(keyOf))).toEqual([])
     })
 
-    it('the registry has no entry without a route', () => {
-        const declared = new Set([...flatten(httpRoutes), ...flatten(wsRoutes)].map(keyOf))
-        expect(Object.keys(registry).filter((key) => !declared.has(key))).toEqual([])
-    })
-
-    // The HTTP registry is gone (ADR 0005, addendum 2026-12-08): what is left holds WS events.
-    it('the schema registry holds WS contracts only', () => {
-        expect(Object.keys(registry).length).toBeGreaterThan(0)
-        expect(Object.keys(registry).filter((key) => !key.startsWith('ws '))).toEqual([])
-    })
-
-    it('every HTTP route names its schemas next to it', () => {
-        const http = flatten(httpRoutes)
-        expect(http.length).toBeGreaterThan(0)
-        expect(http.filter((route) => !hasLocalSchemas(route)).map(keyOf)).toEqual([])
-    })
-
-    // An HTTP entry put back in the registry next to a route that names its schemas, even the
-    // very schema objects of the route: comparing schema objects would not see it.
-    it('names an HTTP route that also has a registry entry, same objects', () => {
-        const route = flatten(httpRoutes)[0]!
-        const key = keyOf(route)
-        const withEntry: Registry = { ...registry, [key]: { response: route.ResponseSchema } }
-
-        expect(contractProblems(httpRoutes, withEntry)).toEqual([
-            `${route.method.toUpperCase()} ${route.url}: an HTTP route with a schema registry entry`,
-        ])
+    it('every route names its schemas next to it', () => {
+        const all = [...flatten(httpRoutes), ...flatten(wsRoutes)]
+        expect(all.length).toBeGreaterThan(0)
+        expect(all.filter((route) => !hasLocalSchemas(route)).map(keyOf)).toEqual([])
     })
 
     it('names a contract route built by hand, without schemas next to it', () => {
@@ -172,19 +156,50 @@ describe('every route of the application has a contract', () => {
     })
 })
 
-// feat-181 (ADR 0006): the same for the WS routes.
+// feat-181, feat-387 (ADR 0006): the same for the WS routes, with their schemas next to them.
 describe('every WS route of the application has a contract', () => {
-    it('ws-routes.ts: a contract, a response schema', () => {
+    it('ws-routes.ts: a contract, schemas next to it, a response schema', () => {
+        expect(flatten(wsRoutes).length).toBeGreaterThan(0)
         expect(contractProblems(wsRoutes)).toEqual([])
     })
 
-    it('names a WS route whose contract has no registry entry', () => {
-        const route = flatten(wsRoutes)[0]!
-        const { [keyOf(route)]: _left, ...without } = registry
+    it('every WS contract of shared/contracts has exactly one WS route', async () => {
+        const wsKeys = (await contractKeys()).filter((key) => key.startsWith('ws '))
+        expect(wsKeys.length).toBeGreaterThan(0)
+        expect(coverage(wsKeys, flatten(wsRoutes))).toEqual({
+            unrouted: [],
+            unknown: [],
+            twice: [],
+        })
+    })
 
-        expect(contractProblems(wsRoutes, without)).toEqual([
-            `WS ${route.url}: no entry in the WS schema registry`,
+    it('names a WS contract left without a route, and one routed twice', async () => {
+        const wsKeys = (await contractKeys()).filter((key) => key.startsWith('ws '))
+        const [first, ...rest] = flatten(wsRoutes)
+
+        expect(coverage(wsKeys, rest).unrouted).toEqual([keyOf(first!)])
+        expect(coverage(wsKeys, [first!, ...rest, first!]).twice).toEqual([keyOf(first!)])
+        expect(duplicates([first!, ...rest, first!].map(keyOf))).toEqual([keyOf(first!)])
+    })
+
+    it('names a WS route built by hand from a contract, without schemas next to it', () => {
+        const route = flatten(wsRoutes)[0]!
+        const byHand = { ...route }
+
+        expect(contractProblems([byHand])).toEqual([
+            `WS ${route.url}: no schemas next to the route`,
         ])
+    })
+
+    it('names a WS route with its schemas next to it but without a response schema', () => {
+        const local = defineWsRoute({
+            contract: { method: 'ws', path: '/notes/fresh', kind: 'ws' },
+            schemas: { response: type({ status: "'success'" }) },
+            handler: () => ({ status: 'success' }),
+        } as never)
+        local.ResponseSchema = undefined
+
+        expect(contractProblems([local])).toEqual(['WS /notes/fresh: no response schema'])
     })
 
     it('names a WS route added without a contract', () => {

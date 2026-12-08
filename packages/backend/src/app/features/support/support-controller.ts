@@ -1,6 +1,6 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { SupportArticleId, SupportMessageId, type UserId } from '#app/domain/ids.js'
-import type { ParamsOf } from '#app/routing/contract-registry.js'
+import type { ParamsOf } from '#app/routing/contract-types.js'
 import type { supportContracts } from 'shared/contracts'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { badRequest, notFound } from '#app/services/shared/errors.js'

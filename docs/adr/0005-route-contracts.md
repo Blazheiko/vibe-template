@@ -305,3 +305,14 @@ export const notificationRoutes = authenticatedGroup({
   генератором і розкладкою `shared` по фічах.
 - **Таблиця маршрутів** не змінилася, крім імен хендлерів `ping` і `ready` (`bound ping` → `ping`):
   дамп `routesHandler(httpRoutes)` до й після порівняно.
+
+## Доповнення 2026-12-08 (feat-387): реєстру схем немає й для WS
+
+Крок 4 Ф2: WS-маршрути теж називають схеми поруч із собою, `defineWsRoute({ contract, schemas,
+handler })` з `app/routing/contract-route.ts` у `ws-routes.ts` фічі ([ADR 0006, доповнення
+2026-12-08](./0006-websocket-contracts.md)). Глобального реєстру схем у застосунку більше немає:
+`app/routes/contract-schemas/` і реєстрові частини `contract-registry.ts` (`contractSchemas`,
+`mergeContractSchemas`, `contractWsRouteDefiner`) видалено, а сам файл перейменовано на
+[`app/routing/contract-types.ts`](../../packages/backend/src/app/routing/contract-types.ts): там лишилися
+спільні типи (`EntryCheck`, `SchemaEntry`, `ParamsOf`, `HttpRouteList` / `WsRouteList`, `RouteSettings`).
+`route-contracts.spec.ts` перевіряє схеми поруч для HTTP і WS однаково.

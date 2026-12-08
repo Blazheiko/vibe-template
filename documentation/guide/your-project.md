@@ -123,7 +123,7 @@ sidebar:
 Видаляйте від зовнішніх шарів до внутрішніх, щоб TypeScript підказував, що ще залежить від видаленого:
 
 1. Сторінки й пункти меню у фронтенді, маршрути в `src/router/index.ts`.
-2. Групу маршрутів у `packages/backend/src/app/routes/http-routes.ts` (і `ws-routes.ts`, якщо є WS-маршрути). Наприклад, AI-підтримка — це групи з `prefix: 'support'` і `prefix: 'prompts'`, адмінські маршрути бази знань і WS-маршрути `support_open_chat`, `support_chat`.
+2. Реєстрацію маршрутів фічі у `packages/backend/src/app/routes/http-routes.ts` (і `ws-routes.ts`, якщо фіча має WS-маршрути у своєму `ws-routes.ts`). Наприклад, AI-підтримка — це групи з `prefix: 'support'` і `prefix: 'prompts'`, адмінські маршрути бази знань і WS-маршрути `support_open_chat`, `support_chat`.
 3. Контролери, сервіси, репозиторії і transformers функції, разом з їхніми `*.spec.ts`.
 4. Таблиці: приберіть їх зі `schema.ts` і згенеруйте міграцію (`db:generate`). Розширення pgvector потрібне, доки в схемі є колонка `vector`.
 5. Змінні з `.env.optional.example` і перевірки з `validate-runtime-config.ts`.

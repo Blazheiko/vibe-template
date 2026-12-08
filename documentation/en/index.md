@@ -109,7 +109,7 @@ The template moves control from the code to the **contracts**. The agent writes 
 2. **What the backend returns.** A route with a `ResponseSchema` checks each of its responses (how exactly — [argument 5](#why-the-template-suits-agent-based-development) below).
 3. **The database schema.** The Drizzle schema and migrations define the data structure that everything else depends on.
 
-The three contracts do not describe **access to routes**: which middleware, guards and limits a group or a route has is in `http-routes.ts` and `ws-routes.ts`, and part of the rules is checked by `route-access.spec.ts`. These files need attention in review too.
+The three contracts do not describe **access to routes**: which middleware, guards and limits a group or a route has is in the `routes.ts` and `ws-routes.ts` of the features (and the groups of `http-routes.ts`), and part of the rules is checked by `route-access.spec.ts`. These files need attention in review too.
 
 The correctness of business logic is verified by **tests**: if a behavior is described by a test and the test is green, review can focus on the tests and the contracts rather than on every line of the implementation. Human review stays required ([`AGENTS.md`](https://github.com/Blazheiko/vibe-template/blob/main/AGENTS.md), Definition of Done), and a change to tests needs review just as a change to code does: a weakened test lets through what it was meant to catch.
 
@@ -183,7 +183,7 @@ Protection by types works only where both sides really import the type from `sha
 
 ### One service for HTTP and WebSocket
 
-The support chat works over two transports: messages go over WebSocket ([ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts)), and the chat history is loaded over HTTP ([features/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). Both controllers are thin and call the same `supportService`:
+The support chat works over two transports: messages go over WebSocket ([support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)), and the chat history is loaded over HTTP ([features/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). Both controllers are thin and call the same `supportService`:
 
 ```ts
 // WebSocket: a new message in the chat

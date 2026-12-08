@@ -1,10 +1,23 @@
 import { type, type Type } from '@arktype/type'
-import { describe, expect, it, vi } from 'vitest'
-import { contract, multipartContract, navigationContract, wsContract } from 'shared/contracts'
-import { CanonicalErrorResponseSchema } from 'shared/responses'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
+import {
+    type adminWsContracts,
+    contract,
+    multipartContract,
+    navigationContract,
+    type ResponseOf,
+    type supportWsContracts,
+    wsContract,
+} from 'shared/contracts'
+import {
+    type AdminOnlineUsersWsResponseSchema,
+    CanonicalErrorResponseSchema,
+    type SupportChatResponseSchema,
+    type SupportOpenChatResponseSchema,
+} from 'shared/responses'
 
 import type { HttpContext, WsContext } from '#vendor/types/types.js'
-import type { HttpRouteList, ParamsOf, WsRouteList } from './contract-registry.js'
+import type { HttpRouteList, ParamsOf, SuccessOf, WsRouteList } from './contract-types.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -13,17 +26,16 @@ vi.mock('#vendor/utils/logger.js', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-const { contractSchemas, contractWsRouteDefiner, mergeContractSchemas } =
-    await import('./contract-registry.js')
-const { defineRoute } = await import('./contract-route.js')
+const { defineRoute, defineWsRoute } = await import('./contract-route.js')
 const { routesHandler } = await import('#vendor/start/router.js')
 const { getTypedPayload } = await import('#vendor/utils/validation/get-typed-payload.js')
 const { default: appConfig } = await import('#config/app.js')
 
 // docs/adr/0005-route-contracts.md: an HTTP route declared through a contract takes its method
 // and path from it and its schemas from the route (`defineRoute({ contract, schemas, handler })`);
-// the compiler checks the schemas against the contract's types (`EntryCheck`). The WS routes
-// (ADR 0006) take theirs from the registry (`contractSchemas`), checked the same way.
+// the compiler checks the schemas against the contract's types (`EntryCheck`). A WS route
+// (ADR 0006) names its schemas the same way (`defineWsRoute({ contract, schemas, handler })`),
+// checked by the same `EntryCheck`; there is no schema registry.
 
 const NoteInputSchema = type({ text: '1 <= string <= 200', '+': 'reject' })
 const NoteQuerySchema = type({ 'limit?': 'string.integer.parse', 'tag?': 'string' })
@@ -47,49 +59,6 @@ const answer = (): NoteResponse => ({ status: 'success', id: '1' })
 const createSchemas = { body: NoteInputSchema, response: NoteResponseSchema }
 const listSchemas = { query: NoteQuerySchema, response: NoteResponseSchema }
 const removeSchemas = { response: NoteResponseSchema }
-
-const noteSchemas = contractSchemas(notes, {
-    create: createSchemas,
-    list: listSchemas,
-    remove: removeSchemas,
-})
-
-describe('contractSchemas', () => {
-    // A second contract with the same method and path would overwrite the first entry.
-    it('refuses two contracts of a group with one method and path', () => {
-        const twice = {
-            list: contract<undefined, undefined, NoteResponse>()('get', '/notes'),
-            again: contract<undefined, undefined, NoteResponse>()('get', '/notes'),
-        }
-        expect(() =>
-            contractSchemas(twice, {
-                list: { response: NoteResponseSchema },
-                again: { response: NoteResponseSchema },
-            }),
-        ).toThrow('Route contract get /notes is declared twice')
-    })
-
-    it('refuses two groups that share a method and path when they are merged', () => {
-        const other = contractSchemas(
-            { list: contract<undefined, undefined, NoteResponse>()('get', '/notes') },
-            { list: { response: NoteResponseSchema } },
-        )
-        expect(() => mergeContractSchemas(noteSchemas, other)).toThrow(
-            'Route contract get /notes is declared twice',
-        )
-        const merged = mergeContractSchemas(noteSchemas, {})
-        expect(Object.keys(merged).sort()).toEqual(Object.keys(noteSchemas).sort())
-    })
-
-    it('keys the entries by the method and the path of their contracts', () => {
-        expect(Object.keys(noteSchemas).sort()).toEqual([
-            'delete /notes/:noteId',
-            'get /notes',
-            'post /notes',
-        ])
-        expect(noteSchemas['post /notes'].body).toBe(NoteInputSchema)
-    })
-})
 
 describe('defineRoute', () => {
     it('takes the method and the path from the contract and the schemas from the route', () => {
@@ -281,13 +250,6 @@ function typeChecks(): void {
         // @ts-expect-error — the contract has a query, the route needs its schema
         schemas: { response: NoteResponseSchema },
         handler: answer,
-    })
-
-    // A registry (the WS routes) names every contract of its group.
-    // @ts-expect-error — a contract of the group has no entry
-    contractSchemas(notes, {
-        create: createSchemas,
-        list: listSchemas,
     })
 
     defineRoute({
@@ -504,27 +466,25 @@ describe('the compile-time checks above', () => {
     })
 })
 
-// feat-181 (ADR 0006): a WS route through its contract. The event comes from the contract, the
-// payload and reply schemas from the registry entry keyed `ws <event>`.
+// ADR 0006, addendum 2026-12-08 (feat-387): a WS route through its contract, with its schemas next
+// to it. The event comes from the contract, the payload and reply schemas from `schemas`, checked
+// against the contract's types by the same `EntryCheck` as an HTTP route.
 describe('defineWsRoute through a WS contract', () => {
     const MessageSchema = type({ text: '1 <= string <= 200', '+': 'reject' })
+    // A payload schema that parses: the client sends `count` as text, the handler gets a number.
+    const CountedSchema = type({ text: 'string', 'count?': 'string.integer.parse' })
     const ws = {
         say: wsContract<typeof MessageSchema.inferIn, NoteResponse>()('/notes/say'),
         ping: wsContract<undefined, NoteResponse>()('/notes/ping'),
+        count: wsContract<typeof CountedSchema.inferIn, NoteResponse>()('/notes/count'),
     }
-    const wsSchemas = contractSchemas(ws, {
-        say: { body: MessageSchema, response: NoteResponseSchema },
-        ping: { response: NoteResponseSchema },
-    })
-    const defineWsRoute = contractWsRouteDefiner({ ...wsSchemas, ...noteSchemas })
+    const saySchemas = { body: MessageSchema, response: NoteResponseSchema }
+    const pingSchemas = { response: NoteResponseSchema }
 
-    it('keys the entries `ws <event>`, apart from HTTP routes', () => {
-        expect(Object.keys(wsSchemas).sort()).toEqual(['ws /notes/ping', 'ws /notes/say'])
-    })
-
-    it('takes the event from the contract and the schemas from the registry', () => {
+    it('takes the event from the contract and the schemas from the route', () => {
         const route = defineWsRoute({
             contract: ws.say,
+            schemas: saySchemas,
             handler: answer,
             middlewares: ['ws_can:users.read'],
         })
@@ -536,27 +496,38 @@ describe('defineWsRoute through a WS contract', () => {
             middlewares: ['ws_can:users.read'],
             ResponseSchema: NoteResponseSchema,
         })
-        expect(route.validator).toBeDefined()
-        expect(defineWsRoute({ contract: ws.ping, handler: answer }).validator).toBeUndefined()
+        expect(route.validator?.describe?.()).toBe(MessageSchema)
+        expect('contract' in route || 'schemas' in route).toBe(false)
+        const ping = defineWsRoute({ contract: ws.ping, schemas: pingSchemas, handler: answer })
+        expect(ping.validator).toBeUndefined()
+        expect(ping.ResponseSchema).toBe(NoteResponseSchema)
+    })
+
+    it('validates the payload with the body schema of the route', () => {
+        const route = defineWsRoute({ contract: ws.say, schemas: saySchemas, handler: answer })
+        expect(route.validator?.validate({ text: 'hi' })).toEqual({
+            ok: true,
+            value: { text: 'hi' },
+        })
+        expect(route.validator?.validate({ text: 'hi', extra: 1 }).ok).toBe(false)
     })
 
     it('refuses at start an HTTP contract', () => {
         const define = defineWsRoute as (config: unknown) => unknown
-        expect(() => define({ contract: notes.create, handler: answer })).toThrow(
-            'Route contract post /notes is not a WS contract',
-        )
+        expect(() =>
+            define({ contract: notes.create, schemas: createSchemas, handler: answer }),
+        ).toThrow('Route contract post /notes is not a WS contract')
     })
 
     it('is refused at start by the HTTP defineRoute', () => {
         const define = defineRoute as (config: unknown) => unknown
-        const schemas = { body: MessageSchema, response: NoteResponseSchema }
-        expect(() => define({ contract: ws.say, schemas, handler: answer })).toThrow(
+        expect(() => define({ contract: ws.say, schemas: saySchemas, handler: answer })).toThrow(
             'Route contract ws /notes/say is a WS contract: declare it with defineWsRoute',
         )
     })
 
     it('gets its event inside the group that has its prefix', () => {
-        const route = defineWsRoute({ contract: ws.ping, handler: answer })
+        const route = defineWsRoute({ contract: ws.ping, schemas: pingSchemas, handler: answer })
         const [normalized] = routesHandler([{ group: [route], prefix: 'notes' }])
         expect(normalized?.url).toBe(`${appConfig.pathPrefix}/notes/ping`)
         expect(() => routesHandler([{ group: [route], prefix: 'admin' }])).toThrow(
@@ -566,15 +537,70 @@ describe('defineWsRoute through a WS contract', () => {
 
     // Compiled, never run.
     function wsTypeChecks(): void {
-        contractSchemas(ws, {
+        const OtherResponseSchema = type.or(
+            { status: "'success'", name: 'string' },
+            CanonicalErrorResponseSchema,
+        )
+
+        defineWsRoute({
+            contract: ws.say,
             // @ts-expect-error — the payload schema of another event
-            say: { body: type({ title: 'string' }), response: NoteResponseSchema },
-            ping: { response: NoteResponseSchema },
+            schemas: { body: type({ title: 'string' }), response: NoteResponseSchema },
+            handler: answer,
+        })
+
+        defineWsRoute({
+            contract: ws.say,
+            // @ts-expect-error — the event has a payload, the route needs its schema
+            schemas: pingSchemas,
+            handler: answer,
+        })
+
+        defineWsRoute({
+            contract: ws.ping,
+            // @ts-expect-error — the event has no payload
+            schemas: saySchemas,
+            handler: answer,
+        })
+
+        defineWsRoute({
+            contract: ws.ping,
+            // @ts-expect-error — the reply schema of another event
+            schemas: { response: OtherResponseSchema },
+            handler: () => ({ status: 'success' as const, name: 'x' }),
+        })
+
+        defineWsRoute({
+            contract: ws.ping,
+            // @ts-expect-error — a WS contract has no query
+            schemas: { query: type({ 'tag?': 'string' }), response: NoteResponseSchema },
+            handler: answer,
+        })
+
+        // A schema or a contract that lost its type (`any`) is not "the same" as anything.
+        defineWsRoute({
+            contract: ws.say,
+            // @ts-expect-error — the payload schema infers `any`
+            schemas: { body: MessageSchema as unknown as Type<any>, response: NoteResponseSchema },
+            handler: answer,
+        })
+        defineWsRoute({
+            contract: ws.ping,
+            // @ts-expect-error — the reply schema infers `any`
+            schemas: { response: NoteResponseSchema as unknown as Type<any> },
+            handler: answer,
+        })
+        defineWsRoute({
+            contract: wsContract<any, NoteResponse>()('/notes/any'),
+            // @ts-expect-error — the payload type of the contract is `any`
+            schemas: saySchemas,
+            handler: answer,
         })
 
         defineWsRoute({
             // @ts-expect-error — an HTTP contract is not a WS route
             contract: notes.create,
+            schemas: createSchemas,
             handler: answer,
         })
 
@@ -582,32 +608,33 @@ describe('defineWsRoute through a WS contract', () => {
         defineRoute({
             // @ts-expect-error — a WS contract is not an HTTP route
             contract: ws.say,
-            schemas: { body: MessageSchema, response: NoteResponseSchema },
+            schemas: saySchemas,
             handler: answer,
         })
 
         defineWsRoute({
             contract: ws.ping,
+            schemas: pingSchemas,
             // @ts-expect-error — the handler answers something the reply schema does not allow
             handler: () => ({ status: 'success' as const, id: 7 }),
         })
 
-        // The contract fixes the payload; a handler written for another payload is
-        // refused. (The handler type sits in non-inferable positions, so this holds without the
-        // NoInfer the WS input now has for parity with HTTP; the check guards the behaviour.)
-        const sayTitle = (context: WsContext<{ title: string }>): NoteResponse => ({
-            status: 'success',
-            id: context.requestId,
+        // The payload is what the body schema hands over after parsing, not what a client sends.
+        defineWsRoute({
+            contract: ws.count,
+            schemas: { body: CountedSchema, response: NoteResponseSchema },
+            handler: (context) => {
+                expectTypeOf(context).toEqualTypeOf<WsContext<{ text: string; count?: number }>>()
+                expectTypeOf(getTypedPayload(context)).toEqualTypeOf<{
+                    text: string
+                    count?: number
+                }>()
+                return answer()
+            },
         })
         defineWsRoute({
             contract: ws.say,
-            // @ts-expect-error — the handler reads a payload of another shape
-            handler: sayTitle,
-        })
-
-        defineWsRoute({
-            contract: ws.say,
-            // The payload is what the registry entry's schema hands over.
+            schemas: saySchemas,
             handler: (context) => {
                 const payload = getTypedPayload(context)
                 const text: string = payload.text
@@ -617,13 +644,25 @@ describe('defineWsRoute through a WS contract', () => {
             },
         })
 
-        // A handler that needs more than the contract gives is refused.
+        // The contract and the schemas fix the payload; a handler written for another payload,
+        // or one that needs more than the schema gives, is refused (checked contravariantly).
+        const sayTitle = (context: WsContext<{ title: string }>): NoteResponse => ({
+            status: 'success',
+            id: context.requestId,
+        })
+        defineWsRoute({
+            contract: ws.say,
+            schemas: saySchemas,
+            // @ts-expect-error — the handler reads a payload of another shape
+            handler: sayTitle,
+        })
         const sayTagged = (context: WsContext<{ text: string; tag: string }>): NoteResponse => ({
             status: 'success',
             id: context.requestId,
         })
         defineWsRoute({
             contract: ws.say,
+            schemas: saySchemas,
             // @ts-expect-error — the handler requires `tag`, the payload schema does not give it
             handler: sayTagged,
         })
@@ -633,6 +672,7 @@ describe('defineWsRoute through a WS contract', () => {
         })
         defineWsRoute({
             contract: ws.ping,
+            schemas: pingSchemas,
             // @ts-expect-error — the event has no payload, the handler reads a typed one
             handler: pingWithText,
         })
@@ -640,16 +680,30 @@ describe('defineWsRoute through a WS contract', () => {
         // Middleware names are the names of the WS kernel.
         defineWsRoute({
             contract: ws.ping,
+            schemas: pingSchemas,
             handler: answer,
             // @ts-expect-error — an HTTP middleware on a WS route
             middlewares: ['auth_guard'],
         })
         defineWsRoute({
             contract: ws.ping,
+            schemas: pingSchemas,
             handler: answer,
             // @ts-expect-error — no middleware has this name
             middlewares: ['ws_can:nothing'],
         })
+
+        // What the frontend sees (`callWs` answers `ResponseOf` of the contract) is what the reply
+        // schema of the application's WS routes describes, success branches compared.
+        expectTypeOf<SuccessOf<ResponseOf<typeof supportWsContracts.chat>>>().toEqualTypeOf<
+            SuccessOf<typeof SupportChatResponseSchema.infer>
+        >()
+        expectTypeOf<SuccessOf<ResponseOf<typeof supportWsContracts.openChat>>>().toEqualTypeOf<
+            SuccessOf<typeof SupportOpenChatResponseSchema.infer>
+        >()
+        expectTypeOf<
+            SuccessOf<ResponseOf<typeof adminWsContracts.subscribeOnlineUsers>>
+        >().toEqualTypeOf<SuccessOf<typeof AdminOnlineUsersWsResponseSchema.infer>>()
     }
 
     it('compiles its type checks', () => {

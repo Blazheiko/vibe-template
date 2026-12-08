@@ -20,8 +20,8 @@ import {
     fromResult,
 } from '#app/routing/contract-route.js'
 
-// The notification center: each route names its contract and its schemas here, not in the
-// schema registry (docs/adr/0005-route-contracts.md, "Схеми біля маршруту").
+// The notification center: each route names its contract and its schemas here
+// (docs/adr/0005-route-contracts.md, "Схеми біля маршруту").
 export const notificationRoutes = authenticatedGroup({
     group: [
         defineAuthenticatedRoute({

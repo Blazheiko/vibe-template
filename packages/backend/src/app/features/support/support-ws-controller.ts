@@ -2,20 +2,23 @@ import { Result } from 'better-result'
 import { UserId } from '#app/domain/ids.js'
 import type { WsContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { supportService } from '#app/features/support/index.js'
+import { supportService } from './support-service.js'
 import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
 import { unauthorized } from '#app/services/shared/errors.js'
 import { mapWsControllerError } from '#app/controllers/shared/controller-error.js'
 import type { SupportChatInput, SupportOpenChatInput } from 'shared/schemas'
 import type { SupportChatResponse, SupportOpenChatResponse } from 'shared/responses'
 
-// The answer to the request is the admission verdict: `ok` only once the message has
-// been accepted (it passed the per-user limit and holds the user's lock). A refusal is the
-// reply itself (429), not an `ok` followed by silence. What goes wrong after `ok` reaches
-// the client as the `support_chat_error` event.
+// The WS handlers of the support chat (ws-routes.ts of this feature, ADR 0006). The answer to the
+// request is the admission verdict: `ok` only once the message has been accepted (it passed the
+// per-user limit and holds the user's lock). A refusal is the reply itself (429), not an `ok`
+// followed by silence. What goes wrong after `ok` reaches the client as the `support_chat_error`
+// event.
 
 export default {
-    async openChat(context: WsContext<SupportOpenChatInput>): Promise<SupportOpenChatResponse> {
+    openChat: async (
+        context: WsContext<SupportOpenChatInput>,
+    ): Promise<SupportOpenChatResponse> => {
         const { userData } = context
         // The connection's user id, read by its brand constructor.
         const userId = UserId.parse(userData?.userId)
@@ -39,7 +42,7 @@ export default {
         return { status: 'ok' }
     },
 
-    async chat(context: WsContext<SupportChatInput>): Promise<SupportChatResponse> {
+    chat: async (context: WsContext<SupportChatInput>): Promise<SupportChatResponse> => {
         const { userData } = context
         // The connection's user id, read by its brand constructor.
         const userId = UserId.parse(userData?.userId)

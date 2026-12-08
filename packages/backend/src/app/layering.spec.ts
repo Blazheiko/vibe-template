@@ -159,7 +159,7 @@ const offenders = (
 
 // A feature (app/features/<name>/) holds every layer of one domain in one folder; a file's
 // layer is its name: `*-repository.ts`, `*-service.ts`, `*-controller.ts`, `*-transformer.ts`,
-// `routes.ts`. The layer rules below apply to it as to app/repositories, app/services and the rest.
+// `routes.ts` (HTTP) and `ws-routes.ts` (WS). The layer rules below apply to it as to app/repositories, app/services and the rest.
 const FEATURE = /^app\/features\/([^/]+)\//
 const featureOf = (path: string): string | undefined => FEATURE.exec(path)?.[1]
 const inFeatureAs =
@@ -170,7 +170,11 @@ const isFeatureRepository = inFeatureAs(/-repository\.ts$/)
 const isFeatureService = inFeatureAs(/-service\.ts$/)
 const isFeatureController = inFeatureAs(/-controller\.ts$/)
 const isFeatureTransformer = inFeatureAs(/-transformer\.ts$/)
-const isFeatureRoutes = inFeatureAs(/\/routes\.ts$/)
+const isFeatureHttpRoutes = inFeatureAs(/\/routes\.ts$/)
+const isFeatureWsRoutes = inFeatureAs(/\/ws-routes\.ts$/)
+/** Either route file of a feature: the same layer, the same rules. */
+const isFeatureRoutes = (path: string): boolean =>
+    isFeatureHttpRoutes(path) || isFeatureWsRoutes(path)
 const isFeatureJobs = inFeatureAs(/\/jobs\.ts$/)
 
 /** The layer of a feature file by its name; a name with no layer makes it a helper. */
@@ -437,11 +441,12 @@ describe('layering', () => {
         ).toEqual([])
     })
 
-    // A feature is entered through its index.ts; the two registries take its other entries,
-    // http-routes.ts its routes.ts and the job registry its jobs.ts, so a service that calls a
-    // feature loads neither the HTTP layer nor its jobs. Inside the feature its files import each
+    // A feature is entered through its index.ts; the registries take its other entries,
+    // http-routes.ts its routes.ts, ws-routes.ts its ws-routes.ts and the job registry its jobs.ts,
+    // so a service that calls a feature loads neither its HTTP nor its WS layer nor its jobs. Inside the feature its files import each
     // other freely; tests are left out of the graph.
     const FEATURE_ROUTE_TABLE = 'app/routes/http-routes.ts'
+    const FEATURE_WS_ROUTE_TABLE = 'app/routes/ws-routes.ts'
     const FEATURE_JOB_REGISTRY = 'app/scheduler/jobs/index.ts'
     const featureBoundaryOffenders = (among: readonly ImportEdge[]): string[] =>
         among
@@ -450,13 +455,19 @@ describe('layering', () => {
                 if (target === undefined || featureOf(edge.from) === target) return false
                 if (edge.to === `app/features/${target}/index.ts`) return false
                 const to = edge.to ?? ''
-                if (edge.from === FEATURE_ROUTE_TABLE && isFeatureRoutes(to)) return false
+                if (edge.from === FEATURE_ROUTE_TABLE && isFeatureHttpRoutes(to)) return false
+                if (edge.from === FEATURE_WS_ROUTE_TABLE && isFeatureWsRoutes(to)) return false
                 return !(edge.from === FEATURE_JOB_REGISTRY && isFeatureJobs(to))
             })
             .map((edge) => `${edge.from} -> ${edge.specifier}`)
 
-    it('outside a feature, only its index.ts is imported (routes.ts and jobs.ts by their registries)', () => {
+    it('outside a feature, only its index.ts is imported (routes.ts, ws-routes.ts and jobs.ts by their registries)', () => {
         expect(edges.some((edge) => edge.to?.startsWith('app/features/') === true)).toBe(true)
+        expect(
+            edges.some(
+                (edge) => edge.from === FEATURE_WS_ROUTE_TABLE && isFeatureWsRoutes(edge.to ?? ''),
+            ),
+        ).toBe(true)
         expect(featureBoundaryOffenders(edges)).toEqual([])
     })
 
@@ -482,17 +493,51 @@ describe('layering', () => {
             kind: 'import',
             typeOnly: false,
         }
+        // Each route table takes the route file of its own transport only.
+        const wsRoutesInHttpTable: ImportEdge = {
+            from: FEATURE_ROUTE_TABLE,
+            to: 'app/features/support/ws-routes.ts',
+            specifier: '#app/features/support/ws-routes.js',
+            kind: 'import',
+            typeOnly: false,
+        }
+        const httpRoutesInWsTable: ImportEdge = {
+            from: FEATURE_WS_ROUTE_TABLE,
+            to: 'app/features/support/routes.ts',
+            specifier: '#app/features/support/routes.js',
+            kind: 'import',
+            typeOnly: false,
+        }
+        const wsRoutesElsewhere: ImportEdge = {
+            from: 'app/features/auth/auth-service.ts',
+            to: 'app/features/support/ws-routes.ts',
+            specifier: '#app/features/support/ws-routes.js',
+            kind: 'import',
+            typeOnly: true,
+        }
         expect(
-            featureBoundaryOffenders([...edges, bypass, routesElsewhere, jobsElsewhere]),
+            featureBoundaryOffenders([
+                ...edges,
+                bypass,
+                routesElsewhere,
+                jobsElsewhere,
+                wsRoutesInHttpTable,
+                httpRoutesInWsTable,
+                wsRoutesElsewhere,
+            ]),
         ).toEqual([
             'app/features/auth/auth-service.ts -> #app/features/notifications/notification-service.js',
             `${FEATURE_JOB_REGISTRY} -> #app/features/notifications/routes.js`,
             `${FEATURE_ROUTE_TABLE} -> #app/features/notifications/jobs.js`,
+            `${FEATURE_ROUTE_TABLE} -> #app/features/support/ws-routes.js`,
+            `${FEATURE_WS_ROUTE_TABLE} -> #app/features/support/routes.js`,
+            'app/features/auth/auth-service.ts -> #app/features/support/ws-routes.js',
         ])
     })
 
     // The public surface of a feature is its services and their types: never a repository, the
-    // controller or the routes (those reach http-routes.ts through routes.ts).
+    // controller or the routes (those reach http-routes.ts through routes.ts, ws-routes.ts through
+    // ws-routes.ts).
     it("a feature's index.ts exports no repository, controller, transformer, routes or jobs", () => {
         expect(
             edges
@@ -557,8 +602,17 @@ describe('layering', () => {
             kind: 'import',
             typeOnly: true,
         }
-        expect(layerOrderOffenders([...edges, upward])).toEqual([
+        // A WS route file is a routes layer: it calls a controller, never a service.
+        const wsRoutesToService: ImportEdge = {
+            from: 'app/features/support/ws-routes.ts',
+            to: 'app/features/support/support-service.ts',
+            specifier: './support-service.js',
+            kind: 'import',
+            typeOnly: false,
+        }
+        expect(layerOrderOffenders([...edges, upward, wsRoutesToService])).toEqual([
             'app/features/notifications/notification-service.ts (service) -> ./notification-controller.js (controller)',
+            'app/features/support/ws-routes.ts (routes) -> ./support-service.js (service)',
         ])
     })
 
