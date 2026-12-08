@@ -16,13 +16,14 @@ const localRules = {
 }
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
-// contract (`defineRoute` of app/routes/contract-schemas). The schema-only helper is for the
-// tests of the HTTP machinery.
+// contract (`defineRoute` of app/routing/contract-route.ts with the schemas next to the route,
+// `defineWsRoute` of app/routes/contract-schemas for WS). The schema-only helpers are for the
+// tests of the HTTP and WS machinery.
 const ROUTE_CONTRACT_IMPORT_PATHS = [
     {
         name: '#app/routing/define-raw-route.js',
         message:
-            'Declare the route through its contract: defineRoute from #app/routes/contract-schemas/index.js (ADR 0005).',
+            'Declare the route through its contract: defineRoute from #app/routing/contract-route.js, schemas next to the route (ADR 0005).',
     },
     {
         name: '#app/routing/define-ws-route.js',

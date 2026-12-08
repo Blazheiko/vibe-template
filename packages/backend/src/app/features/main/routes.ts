@@ -6,7 +6,7 @@ import MainController from './main-controller.js'
 
 // The app state of the signed-in user: each route names its contract and its schemas here
 // (docs/adr/0005-route-contracts.md, "Схеми біля маршруту"). `ping` and `ready` of the same
-// contract group sit outside every route group, in http-routes.ts.
+// contract group are the routes of app/features/health, outside every route group.
 export const mainRoutes = authenticatedGroup({
     group: [
         defineAuthenticatedRoute({

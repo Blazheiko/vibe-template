@@ -6,8 +6,8 @@ import type { AnyContract, KindOf, QueryOf } from 'shared/contracts'
 import type { HttpContext, RouteItem, groupRouteItem } from '#vendor/types/types.js'
 import type { HttpMiddlewareName } from '#app/middlewares/kernel.js'
 import type { RouteResponse } from '#app/routing/route-response.js'
+import { defaultValidator } from '#app/validate/index.js'
 import {
-    toContractRoute,
     type ContractMismatch,
     type EntryCheck,
     type ParamsOf,
@@ -23,10 +23,11 @@ import type { UserId } from '#app/domain/ids.js'
 import { unauthorized, type AppResult } from '#app/services/shared/errors.js'
 
 // A route that names its schemas next to its handler (docs/adr/0005-route-contracts.md,
-// "Схеми біля маршруту"): one call ties the client descriptor of `shared/contracts` to the
-// runtime schemas, and the compiler checks them against each other there, as it checks a registry
-// entry. The handler answers what the response schema accepts, for any contract (`ok |
-// unavailable`, a redirect); `fromResult` adapts a handler that answers an AppResult.
+// "Схеми біля маршруту"), the one way to declare an HTTP route of the application: one call ties
+// the client descriptor of `shared/contracts` to the runtime schemas, and the compiler checks
+// them against each other there (`EntryCheck`). The handler answers what the response schema
+// accepts, for any contract (`ok | unavailable`, a redirect); `fromResult` adapts a handler that
+// answers an AppResult.
 
 type BodySchemaOf<E> = E extends { body: infer B } ? B : undefined
 type QuerySchemaOf<E> = E extends { query: infer Q } ? Q : undefined
@@ -55,6 +56,44 @@ type LocalRouteInput<C extends AnyContract, E, THandler> = RouteSettings<HttpMid
     queryArrays?: readonly (keyof QueryOf<C> & string)[]
     // NoInfer: the contract and the schemas fix the types; the handler is checked against them.
     handler: NoInfer<THandler>
+}
+
+/**
+ * Wraps an ArkType schema for query validation: undeclared keys are rejected (422), or removed
+ * when the route allows extra keys. Morphs and defaults are kept.
+ */
+const applyStrictPolicy = <T>(schema: Type<T>, allowExtra: boolean): Type<T> =>
+    schema.onUndeclaredKey(allowExtra ? 'delete' : 'reject') as Type<T>
+
+/**
+ * The route of an HTTP contract and its schemas: the method and the path from the contract, the
+ * validators and the response schema from the schemas, the rest from the route's settings.
+ */
+const toContractRoute = (
+    contract: AnyContract,
+    entry: SchemaEntry,
+    settings: { readonly queryAllowExtra?: boolean | undefined; readonly handler: unknown },
+): RouteItem => {
+    const key = `${contract.method} ${contract.path}`
+    if (contract.kind === 'ws') {
+        throw new Error(`Route contract ${key} is a WS contract: declare it with defineWsRoute`)
+    }
+    return {
+        ...settings,
+        // A multipart contract accepts nothing else: the body kind follows the contract.
+        ...(contract.kind === 'multipart' ? { allowedContentTypes: ['multipart'] } : {}),
+        url: contract.path,
+        method: contract.method,
+        contractPath: contract.path,
+        validator: entry.body !== undefined ? defaultValidator(entry.body) : undefined,
+        queryValidator:
+            entry.query !== undefined
+                ? defaultValidator(
+                      applyStrictPolicy(entry.query, settings.queryAllowExtra === true),
+                  )
+                : undefined,
+        ResponseSchema: entry.response,
+    } as RouteItem
 }
 
 /** The routes declared here, so a test can tell where the schemas of a route come from. */
