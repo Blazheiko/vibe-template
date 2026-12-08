@@ -44,22 +44,22 @@ Claude Code може пройти ці кроки сам: у репозитор�
 
 ## Що буде створено
 
-| Крок | Файл                                                                | Дія         |
-| ---- | ------------------------------------------------------------------- | ----------- |
-| 1, 2 | `packages/shared/src/features/notes/schemas.ts`                     | новий       |
-| 3    | `packages/backend/src/database/schema.ts`                           | правка      |
-| 3    | `packages/backend/src/database/ids.ts`                              | правка      |
-| 3    | `packages/backend/src/drizzle/migrations/<timestamp>_create_notes/` | генерується |
-| 4    | `packages/backend/src/app/features/notes/note-repository.ts`        | новий       |
-| 5    | `packages/backend/src/app/features/notes/note-transformer.ts`       | новий       |
-| 6    | `packages/backend/src/app/features/notes/note-service.ts`           | новий       |
-| 7    | `packages/backend/src/app/features/notes/note-controller.ts`        | новий       |
-| 8    | `packages/shared/src/features/notes/contract.ts`                    | новий       |
-| 8    | `packages/backend/src/app/features/notes/routes.ts`                 | новий       |
-| 8    | `packages/backend/src/app/routes/http-routes.ts`                    | правка      |
-| 9    | `packages/backend/src/app/features/notes/note-service.spec.ts`      | новий       |
+| Крок | Файл                                                                | Дія         | Після `gen:resource`              |
+| ---- | ------------------------------------------------------------------- | ----------- | --------------------------------- |
+| 1, 2 | `packages/shared/src/features/notes/schemas.ts`                     | новий       | правите: поля й межі              |
+| 3    | `packages/backend/src/database/schema.ts`                           | правка      | правите: колонки                  |
+| 3    | `packages/backend/src/database/ids.ts`                              | правка      | як згенеровано                    |
+| 3    | `packages/backend/src/drizzle/migrations/<timestamp>_create_notes/` | генерується | нова на кожну зміну               |
+| 4    | `packages/backend/src/app/features/notes/note-repository.ts`        | новий       | як згенеровано, + ваші запити     |
+| 5    | `packages/backend/src/app/features/notes/note-transformer.ts`       | новий       | правите: поля                     |
+| 6    | `packages/backend/src/app/features/notes/note-service.ts`           | новий       | правите: правила                  |
+| 7    | `packages/backend/src/app/features/notes/note-controller.ts`        | новий       | як згенеровано                    |
+| 8    | `packages/shared/src/features/notes/contract.ts`                    | новий       | як згенеровано                    |
+| 8    | `packages/backend/src/app/features/notes/routes.ts`                 | новий       | як згенеровано, + ліміти, дозволи |
+| 8    | `packages/backend/src/app/routes/http-routes.ts`                    | правка      | як згенеровано                    |
+| 9    | `packages/backend/src/app/features/notes/note-service.spec.ts`      | новий       | правите: тести правил             |
 
-12 файлів: 8 нових, 3 правки й згенерована міграція. `pnpm gen:resource notes` пише всі дванадцять, а поруч із ними — `note-transformer.spec.ts`, `note-repository.pg.test.ts`, `index.ts` (що можуть імпортувати інші фічі) і заготовку документації `documentation/backend/notes.md` з її `en/`-двійником.
+12 файлів: 8 нових, 3 правки й згенерована міграція. `pnpm gen:resource notes` пише всі дванадцять (остання колонка каже, які з них ви потім правите руками), а поруч із ними — `note-transformer.spec.ts`, `note-repository.pg.test.ts`, `index.ts` (що можуть імпортувати інші фічі) і заготовку документації `documentation/backend/notes.md` з її `en/`-двійником.
 
 **Руками після генератора** ви змінюєте ресурс, а не зв'язки: колонки (крок 3, далі міграція на зміну), схеми (кроки 1–2), transformer і його спец (крок 5), правила сервісу і його спец (кроки 6, 9) та заготовку документації. Запити repository, controller, контракт, `routes.ts` і реєстрація лишаються згенерованими, доки ви не додаєте чи не прибираєте маршрут.
 

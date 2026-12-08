@@ -28,7 +28,22 @@ Started 2026-12-08. Branch `docs/feat-388-tutorial-fast-path` from `origin/dev` 
 
 ## Evidence of Completion
 
-(pending)
+- Branch (f6db9baf, under the shared lock; PG pgvector:pg16 on 5444, Redis 7 on 6394):
+  `make check` green (backend 284/4233, frontend 142/2020, playground 12/129, landing 6/103,
+  scripts 171/171, bundle graph 850, no drift); `make test-pg` 73/734, 0 skipped;
+  `make test-redis` 22/257, 0 skipped; `pnpm docs:build && pnpm docs:verify` passed.
+- Generator acceptance (throwaway worktree): `pnpm gen:resource demo-items && make check` green
+  (backend 286/4242); generated PG test 1/2 passed; docs build/verify with stubs passed;
+  `--remove demo-items` → `git status --porcelain` empty → `make check` green (284/4233).
+- Tutorial code (notes + hello as written): typecheck, eslint, prettier clean; vitest 11/220;
+  bundle graph green with the frontend call (851), red on a value import of the feature schemas;
+  route-contracts red when notes is not registered; live server: login, create x2, list, 401,
+  422 x2, 415, 403 x2 as the page shows.
+- Timed dry run (agent, proxy): fast path 3.7 s; by hand from the page text to green step-10
+  checks 129 s wall (typecheck 38 s, backend tests 48 s, eslint 9 s). Stumbles fixed: generator
+  refused `notes` (comment in ids.ts), db:generate without shared/dist, where the ids/routes
+  lines go, names/wire form mismatch with the generator, generator "Next" text.
+- Docs-only follow-up (table column): format:check, docs build/verify passed.
 
 ## Notes for Next Session
 

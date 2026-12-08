@@ -44,22 +44,22 @@ The code below is the output of `pnpm gen:resource notes` without the get, updat
 
 ## What will be created
 
-| Step | File                                                                | Action    |
-| ---- | ------------------------------------------------------------------- | --------- |
-| 1, 2 | `packages/shared/src/features/notes/schemas.ts`                     | new       |
-| 3    | `packages/backend/src/database/schema.ts`                           | edit      |
-| 3    | `packages/backend/src/database/ids.ts`                              | edit      |
-| 3    | `packages/backend/src/drizzle/migrations/<timestamp>_create_notes/` | generated |
-| 4    | `packages/backend/src/app/features/notes/note-repository.ts`        | new       |
-| 5    | `packages/backend/src/app/features/notes/note-transformer.ts`       | new       |
-| 6    | `packages/backend/src/app/features/notes/note-service.ts`           | new       |
-| 7    | `packages/backend/src/app/features/notes/note-controller.ts`        | new       |
-| 8    | `packages/shared/src/features/notes/contract.ts`                    | new       |
-| 8    | `packages/backend/src/app/features/notes/routes.ts`                 | new       |
-| 8    | `packages/backend/src/app/routes/http-routes.ts`                    | edit      |
-| 9    | `packages/backend/src/app/features/notes/note-service.spec.ts`      | new       |
+| Step | File                                                                | Action    | After `gen:resource`                |
+| ---- | ------------------------------------------------------------------- | --------- | ----------------------------------- |
+| 1, 2 | `packages/shared/src/features/notes/schemas.ts`                     | new       | you edit: fields and bounds         |
+| 3    | `packages/backend/src/database/schema.ts`                           | edit      | you edit: the columns               |
+| 3    | `packages/backend/src/database/ids.ts`                              | edit      | as generated                        |
+| 3    | `packages/backend/src/drizzle/migrations/<timestamp>_create_notes/` | generated | a new one for each change           |
+| 4    | `packages/backend/src/app/features/notes/note-repository.ts`        | new       | as generated, + your queries        |
+| 5    | `packages/backend/src/app/features/notes/note-transformer.ts`       | new       | you edit: the fields                |
+| 6    | `packages/backend/src/app/features/notes/note-service.ts`           | new       | you edit: the rules                 |
+| 7    | `packages/backend/src/app/features/notes/note-controller.ts`        | new       | as generated                        |
+| 8    | `packages/shared/src/features/notes/contract.ts`                    | new       | as generated                        |
+| 8    | `packages/backend/src/app/features/notes/routes.ts`                 | new       | as generated, + limits, permissions |
+| 8    | `packages/backend/src/app/routes/http-routes.ts`                    | edit      | as generated                        |
+| 9    | `packages/backend/src/app/features/notes/note-service.spec.ts`      | new       | you edit: tests of the rules        |
 
-12 files: 8 new, 3 edits and the generated migration. `pnpm gen:resource notes` writes all twelve, and next to them `note-transformer.spec.ts`, `note-repository.pg.test.ts`, `index.ts` (what other features may import) and the documentation stub `documentation/backend/notes.md` with its `en/` twin.
+12 files: 8 new, 3 edits and the generated migration. `pnpm gen:resource notes` writes all twelve (the last column says which of them you then change by hand), and next to them `note-transformer.spec.ts`, `note-repository.pg.test.ts`, `index.ts` (what other features may import) and the documentation stub `documentation/backend/notes.md` with its `en/` twin.
 
 **By hand after the generator** you change the resource, not the wiring: the columns (step 3, then a migration for the change), the schemas (steps 1–2), the transformer and its spec (step 5), the rules of the service and its spec (steps 6, 9) and the documentation stub. The repository queries, the controller, the contract, `routes.ts` and the registration stay as generated unless you add or remove a route.
 

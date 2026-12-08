@@ -18,12 +18,12 @@
         {
             "id": "feat-388",
             "name": "Ф3: the tutorial's fast path with the generator; notes ≤ 12 files",
-            "description": "Finish Ф3 of docs/plan/template-simplification-plan.md: adding-a-feature opens with the gen:resource fast path and walks through the generated files; the tutorial's notes code and the generator's output share one layout (shared/src/features/<name>/); the by-hand notes example is ≤ 12 files; a timed dry run of the tutorial.",
+            "description": "Ф3 finished: a new feature keeps its contract and schemas in shared/src/features/<name>/ (contract.ts, schemas.ts; exports patterns, no index); gen:resource writes that layout (13 files + migration, 3 edits; name check ignores comments); adding-a-feature (uk/en) opens with the gen:resource fast path, its notes code is the generator's output trimmed to list/create, 12 files (8 new, 3 edits, migration); first-endpoint on the same layout; bundle graph and route-contracts cover the folders; skill, gen-resource, shared, architecture pages, ADR 0005 addendum, plan status; timed agent dry run.",
             "owner": "Blazheiko",
             "branch": "docs/feat-388-tutorial-fast-path",
             "dependencies": ["feat-387"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "make check green, test-pg 734/0 skipped, test-redis 257/0 skipped, docs build/verify; gen:resource demo-items && make check green, --remove clean; tutorial code typecheck/lint/specs and live run (see PR)."
         }
     ]
 }
