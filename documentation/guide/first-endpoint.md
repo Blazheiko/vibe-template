@@ -26,29 +26,30 @@ curl 'http://127.0.0.1:3000/api/hello?name=Olena'
 { "status": "ok", "message": "Hello, Olena!" }
 ```
 
-| Шар               | Файл                                                          | Що робить                                                                  |
-| ----------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Контракт          | `packages/shared/src/schemas/hello/hello-query.ts`            | Які [query-параметри](/reference/glossary#query-параметри) приймає маршрут |
-| Контракт          | `packages/shared/src/responses/hello-controller.ts`           | Як виглядає відповідь                                                      |
-| Service           | `packages/backend/src/app/features/hello/hello-service.ts`    | Бізнес-правило: як вітати                                                  |
-| Controller        | `packages/backend/src/app/features/hello/hello-controller.ts` | Бере query, викликає сервіс, формує відповідь                              |
-| Контракт          | `packages/shared/src/contracts/hello.ts`                      | Метод, шлях і типи маршруту для бекенду й фронтенду                        |
-| Route             | `packages/backend/src/app/features/hello/routes.ts`           | Зв'язує контракт з його схемами й контролером                              |
-| Таблиця маршрутів | `packages/backend/src/app/routes/http-routes.ts`              | Додає маршрути фічі на сервер                                              |
+| Шар               | Файл                                                          | Що робить                                                                                          |
+| ----------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Схеми             | `packages/shared/src/features/hello/schemas.ts`               | Які [query-параметри](/reference/glossary#query-параметри) приймає маршрут і як виглядає відповідь |
+| Service           | `packages/backend/src/app/features/hello/hello-service.ts`    | Бізнес-правило: як вітати                                                                          |
+| Controller        | `packages/backend/src/app/features/hello/hello-controller.ts` | Бере query, викликає сервіс, формує відповідь                                                      |
+| Контракт          | `packages/shared/src/features/hello/contract.ts`              | Метод, шлях і типи маршруту для бекенду й фронтенду                                                |
+| Route             | `packages/backend/src/app/features/hello/routes.ts`           | Зв'язує контракт з його схемами й контролером                                                      |
+| Таблиця маршрутів | `packages/backend/src/app/routes/http-routes.ts`              | Додає маршрути фічі на сервер                                                                      |
 
-Бекенд-частина живе в одній папці, `app/features/hello/`: фіча тримає свій service, controller і маршрути поруч.
+Бекенд-частина живе в одній папці, `app/features/hello/`: фіча тримає свій service, controller і маршрути поруч. Її схеми й контракт лежать у `shared/src/features/hello/`, їх імпортують за цим шляхом: жоден index не правиться.
 
 Увесь код нижче реально додано в чисту копію шаблону і перевірено `pnpm typecheck`, тестом і запитами `curl`.
 
 ## Крок 1. Контракт у `shared`
 
-Спершу описуємо, що маршрут приймає і що повертає. Ці описи живуть у пакеті `shared`, щоб їх могли імпортувати і бекенд, і фронтенд.
+Спершу описуємо, що маршрут приймає і що повертає. Ці описи живуть у пакеті `shared`, щоб їх могли імпортувати і бекенд, і фронтенд: один файл схем на фічу, `packages/shared/src/features/<name>/schemas.ts`.
 
 **Вхід.** Параметр `name` необов'язковий (`?` у ключі), від 1 до 50 символів. Мова схем — [arktype](https://arktype.io/): рядок `'1 <= string <= 50'` читається як «рядок довжиною від 1 до 50».
 
 ```ts
-// packages/shared/src/schemas/hello/hello-query.ts
+// packages/shared/src/features/hello/schemas.ts
 import { type } from '@arktype/type'
+
+import { CanonicalErrorResponseSchema } from '../../responses/error-response.js'
 
 export const HelloQuerySchema = type({
     'name?': '1 <= string <= 50',
@@ -59,19 +60,9 @@ export type HelloQuery = typeof HelloQuerySchema.infer
 
 `HelloQuery` — звичайний TypeScript-тип `{ name?: string }`, виведений зі схеми. Схема перевіряє дані під час виконання, тип — під час компіляції. Пишете одне, отримуєте обидва.
 
-Додайте рядок у кінець `packages/shared/src/schemas/index.ts`:
+**Відповідь.** Або успіх з повідомленням, або стандартна помилка шаблону (`CanonicalErrorResponseSchema`). Додайте в той самий файл:
 
 ```ts
-export { HelloQuerySchema, type HelloQuery } from './hello/hello-query.js'
-```
-
-**Відповідь.** Або успіх з повідомленням, або стандартна помилка шаблону (`CanonicalErrorResponseSchema`):
-
-```ts
-// packages/shared/src/responses/hello-controller.ts
-import { type } from '@arktype/type'
-import { CanonicalErrorResponseSchema } from './error-response.js'
-
 export const HelloResponseSchema = type.or(
     { status: "'ok'", message: 'string' },
     CanonicalErrorResponseSchema,
@@ -79,13 +70,7 @@ export const HelloResponseSchema = type.or(
 export type HelloResponse = typeof HelloResponseSchema.infer
 ```
 
-І рядок у кінець `packages/shared/src/responses/index.ts`:
-
-```ts
-export * from './hello-controller.js'
-```
-
-Перебудовувати пакет не треба: dev-сервер бекенду (`pnpm dev`) і тести читають `packages/shared/src` напряму, а `pnpm typecheck` сам збирає `shared`.
+Бекенд імпортує файл як `shared/features/hello/schemas` (export `./features/*/schemas` у [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)): index, куди треба дописати рядок, немає. Перебудовувати пакет не треба: dev-сервер бекенду (`pnpm dev`) і тести читають `packages/shared/src` напряму, а `pnpm typecheck` сам збирає `shared`.
 
 ## Крок 2. Service
 
@@ -127,8 +112,7 @@ export const helloService = {
 ```ts
 // packages/backend/src/app/features/hello/hello-controller.ts
 import { Result } from 'better-result'
-import type { HelloResponse } from 'shared/responses'
-import type { HelloQuery } from 'shared/schemas'
+import type { HelloQuery, HelloResponse } from 'shared/features/hello/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
@@ -158,11 +142,10 @@ export default {
 **Контракт.** Метод, повний шлях під префіксом `api` і типи query й відповіді. Схеми імпортуються лише як типи, тому фронтенд може імпортувати контракт без них. Тип query, як і в наявних контрактах, виводить [`QueryInputOf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/types.ts): те, що клієнт може передати в рядку запиту:
 
 ```ts
-// packages/shared/src/contracts/hello.ts
-import type { HelloQuerySchema } from '../schemas/hello/hello-query.js'
-import type { QueryInputOf } from '../schemas/query/types.js'
-import type { HelloResponse } from '../responses/hello-controller.js'
-import { contract } from './core.js'
+// packages/shared/src/features/hello/contract.ts
+import { contract } from '../../contracts/core.js'
+import type { QueryInputOf } from '../../schemas/query/types.js'
+import type { HelloQuerySchema, HelloResponse } from './schemas.js'
 
 export const helloContracts = {
     hello: contract<undefined, QueryInputOf<typeof HelloQuerySchema>, HelloResponse>()(
@@ -172,19 +155,14 @@ export const helloContracts = {
 } as const
 ```
 
-Додайте рядок у кінець `packages/shared/src/contracts/index.ts`:
-
-```ts
-export { helloContracts } from './hello.js'
-```
+Його імпортують як `shared/features/hello/contract`, і знову без правки index.
 
 **Маршрут.** Один виклик `defineRoute` зв'язує контракт з runtime-схемами query й відповіді та з контролером. Він звіряє їх з типами контракту: якщо ключі `HelloQuerySchema` розійдуться з query контракту, `pnpm typecheck` покаже це на рядку `schemas:`.
 
 ```ts
 // packages/backend/src/app/features/hello/routes.ts
-import { HelloQuerySchema } from 'shared/schemas'
-import { HelloResponseSchema } from 'shared/responses'
-import { helloContracts } from 'shared/contracts'
+import { helloContracts } from 'shared/features/hello/contract'
+import { HelloQuerySchema, HelloResponseSchema } from 'shared/features/hello/schemas'
 
 import type { HttpRouteList } from '#app/routing/contract-types.js'
 import { defineRoute } from '#app/routing/contract-route.js'
@@ -207,7 +185,7 @@ export const helloRoutes: HttpRouteList = [
 ]
 ```
 
-**Таблиця маршрутів.** Відкрийте [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts): він збирає маршрути всіх фіч. Імпортуйте нові маршрути й додайте їх останнім елементом масиву, перед `] satisfies HttpRouteList`:
+**Таблиця маршрутів.** Відкрийте [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts): він збирає маршрути всіх фіч. Імпортуйте нові маршрути після інших імпортів `#app/features/…/routes.js` і додайте їх останнім елементом масиву, перед `] satisfies HttpRouteList`:
 
 ```ts
 import { helloRoutes } from '#app/features/hello/routes.js'

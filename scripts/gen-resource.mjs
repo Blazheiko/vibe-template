@@ -5,8 +5,9 @@
 //
 // A feature is the rows of the signed-in user: a table with `title` and `body`, its migration
 // (written by drizzle-kit, never by hand), the feature folder app/features/<name>/ (repository,
-// transformer, service, controller, routes, index and their tests), the contract, request and
-// response schemas in `shared`, the registration in http-routes.ts and a documentation stub in
+// transformer, service, controller, routes, index and their tests), the feature folder of
+// `shared` (shared/src/features/<name>/: contract.ts, the client descriptor; schemas.ts, the
+// request and response schemas), the registration in http-routes.ts and a documentation stub in
 // both locales. Every file is Prettier-formatted. The names are refused when any of them is taken.
 //
 // `--remove` deletes what the generator wrote and takes its lines back out of the shared files.
@@ -79,10 +80,10 @@ export function identifiersOf(n) {
     const shared = [
         n.One,
         `${n.One}Schema`,
-        ...['Get', 'Create', 'Update', 'Delete'].flatMap((verb) => [
-            `${verb}${n.One}Response`,
-            `${verb}${n.One}ResponseSchema`,
-        ]),
+        `${n.One}Response`,
+        `${n.One}ResponseSchema`,
+        `Delete${n.One}Response`,
+        `Delete${n.One}ResponseSchema`,
         `Get${n.Many}Response`,
         `Get${n.Many}ResponseSchema`,
         `Create${n.One}Input`,
@@ -158,7 +159,7 @@ export function namesOf(plural, singularOverride) {
     const One = pascal(singular)
     const Many = pascal(plural)
     const names = {
-        plural, // demo-items: folder, URL prefix, shared file names
+        plural, // demo-items: the feature folders, URL prefix
         singular, // demo-item: file names of the layers
         table: snake(plural), // demo_items
         tableConst: camel(plural), // demoItems
@@ -201,18 +202,17 @@ const SHARED = 'packages/shared/src'
 
 export const pathsOf = (n) => ({
     feature: `${BACKEND}/app/features/${n.plural}`,
-    contract: `${SHARED}/contracts/${n.plural}.ts`,
-    requests: `${SHARED}/schemas/${n.plural}`,
-    responses: `${SHARED}/responses/${n.plural}.ts`,
+    // The feature folder of shared: imported as shared/features/<name>/contract and …/schemas
+    // (the `./features/*/…` exports of packages/shared/package.json), with no index to edit.
+    sharedFeature: `${SHARED}/features/${n.plural}`,
+    contract: `${SHARED}/features/${n.plural}/contract.ts`,
+    schemas: `${SHARED}/features/${n.plural}/schemas.ts`,
     docsUk: `documentation/backend/${n.plural}.md`,
     docsEn: `documentation/en/backend/${n.plural}.md`,
     migrations: `${BACKEND}/drizzle/migrations`,
     ids: `${BACKEND}/database/ids.ts`,
     schema: `${BACKEND}/database/schema.ts`,
     httpRoutes: `${BACKEND}/app/routes/http-routes.ts`,
-    contractsIndex: `${SHARED}/contracts/index.ts`,
-    schemasIndex: `${SHARED}/schemas/index.ts`,
-    responsesIndex: `${SHARED}/responses/index.ts`,
 })
 
 // ---------------------------------------------------------------------------------------------
@@ -233,8 +233,7 @@ export function renderFiles(n) {
         [f('routes.ts'), routesTs(n)],
         [f('index.ts'), indexTs(n)],
         [p.contract, contractTs(n)],
-        [`${p.requests}/requests.ts`, requestsTs(n)],
-        [p.responses, responsesTs(n)],
+        [p.schemas, schemasTs(n)],
         [p.docsUk, docsUk(n)],
         [p.docsEn, docsEn(n)],
     ].map(([path, content]) => ({ path, content: withMarker(path, content, n) }))
@@ -401,13 +400,13 @@ describe.skipIf(!hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
 `
 
 const transformerTs = (n) => `import { toIsoDateTime } from 'shared/brand'
-import type { ${n.One} } from 'shared/responses'
+import type { ${n.One} } from 'shared/features/${n.plural}/schemas'
 
 import { toEntityId } from '#app/domain/ids.js'
 import type { ${n.One}Row } from './${n.singular}-repository.js'
 
 // The wire form of a row. Every field the client gets is named here: a new column of the table
-// stays on the server until it is added below (and to the response schema in shared).
+// stays on the server until it is added below (and to ${n.One}Schema in shared).
 export const ${n.transformer} = {
     serialize(row: ${n.One}Row): ${n.One} {
         return {
@@ -464,8 +463,11 @@ describe('${n.transformer}', () => {
 
 const serviceTs = (n) => `import { Result } from 'better-result'
 import type { EntityId } from 'shared/brand'
-import type { ${n.One} } from 'shared/responses'
-import type { Create${n.One}Input, Update${n.One}Input } from 'shared/schemas'
+import type {
+    Create${n.One}Input,
+    ${n.One},
+    Update${n.One}Input,
+} from 'shared/features/${n.plural}/schemas'
 
 import { toEntityId, type ${n.idBrand}, type UserId } from '#app/domain/ids.js'
 import { badRequest, notFound, type AppError, type AppResult } from '#app/services/shared/errors.js'
@@ -620,15 +622,14 @@ describe('${n.service}', () => {
 `
 
 const controllerTs = (n) => `import { Result } from 'better-result'
-import type { ${n.contracts} } from 'shared/contracts'
+import type { ${n.contracts} } from 'shared/features/${n.plural}/contract'
 import type {
-    Create${n.One}Response,
+    Create${n.One}Input,
     Delete${n.One}Response,
-    Get${n.One}Response,
     Get${n.Many}Response,
-    Update${n.One}Response,
-} from 'shared/responses'
-import type { Create${n.One}Input, Update${n.One}Input } from 'shared/schemas'
+    ${n.One}Response,
+    Update${n.One}Input,
+} from 'shared/features/${n.plural}/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
@@ -652,7 +653,7 @@ export default {
     get: async (
         context: HttpContext<unknown, null, ParamsOf<Contracts['get']>>,
         userId: UserId,
-    ): Answer<Get${n.One}Response> => {
+    ): Answer<${n.One}Response> => {
         const id = ${n.idBrand}.parse(context.httpData.params.${n.idParam})
         if (id === null) return Result.err(${n.one}NotFound())
         return ${n.service}.get(userId, id)
@@ -661,12 +662,12 @@ export default {
     create: (
         context: HttpContext<Create${n.One}Input>,
         userId: UserId,
-    ): Answer<Create${n.One}Response> => ${n.service}.create(userId, getTypedPayload(context)),
+    ): Answer<${n.One}Response> => ${n.service}.create(userId, getTypedPayload(context)),
 
     update: async (
         context: HttpContext<Update${n.One}Input, null, ParamsOf<Contracts['update']>>,
         userId: UserId,
-    ): Answer<Update${n.One}Response> => {
+    ): Answer<${n.One}Response> => {
         const id = ${n.idBrand}.parse(context.httpData.params.${n.idParam})
         if (id === null) return Result.err(${n.one}NotFound())
         return ${n.service}.update(userId, id, getTypedPayload(context))
@@ -685,15 +686,14 @@ export default {
 
 const routesTs = (
     n,
-) => `import { Create${n.One}InputSchema, Update${n.One}InputSchema } from 'shared/schemas'
+) => `import { ${n.contracts} as contracts } from 'shared/features/${n.plural}/contract'
 import {
-    Create${n.One}ResponseSchema,
+    Create${n.One}InputSchema,
     Delete${n.One}ResponseSchema,
-    Get${n.One}ResponseSchema,
     Get${n.Many}ResponseSchema,
-    Update${n.One}ResponseSchema,
-} from 'shared/responses'
-import { ${n.contracts} as contracts } from 'shared/contracts'
+    ${n.One}ResponseSchema,
+    Update${n.One}InputSchema,
+} from 'shared/features/${n.plural}/schemas'
 
 import {
     authenticatedGroup,
@@ -714,19 +714,19 @@ export const ${n.routes} = authenticatedGroup({
         }),
         defineAuthenticatedRoute({
             contract: contracts.create,
-            schemas: { body: Create${n.One}InputSchema, response: Create${n.One}ResponseSchema },
+            schemas: { body: Create${n.One}InputSchema, response: ${n.One}ResponseSchema },
             handler: fromResult(${n.controller}.create),
             description: 'Create a ${n.oneWords}',
         }),
         defineAuthenticatedRoute({
             contract: contracts.get,
-            schemas: { response: Get${n.One}ResponseSchema },
+            schemas: { response: ${n.One}ResponseSchema },
             handler: fromResult(${n.controller}.get),
             description: 'One ${n.oneWords} of the current user',
         }),
         defineAuthenticatedRoute({
             contract: contracts.update,
-            schemas: { body: Update${n.One}InputSchema, response: Update${n.One}ResponseSchema },
+            schemas: { body: Update${n.One}InputSchema, response: ${n.One}ResponseSchema },
             handler: fromResult(${n.controller}.update),
             description: 'Change the fields of a ${n.oneWords} the body names',
         }),
@@ -751,28 +751,25 @@ const indexTs = (
 export { ${n.service} } from './${n.singular}-service.js'
 `
 
-const contractTs = (n) => `import type {
-    Create${n.One}InputSchema,
-    Update${n.One}InputSchema,
-} from '../schemas/${n.plural}/requests.js'
+const contractTs = (n) => `import { contract } from '../../contracts/core.js'
 import type {
-    Create${n.One}Response,
+    Create${n.One}InputSchema,
     Delete${n.One}Response,
-    Get${n.One}Response,
     Get${n.Many}Response,
-    Update${n.One}Response,
-} from '../responses/${n.plural}.js'
-import { contract } from './core.js'
+    ${n.One}Response,
+    Update${n.One}InputSchema,
+} from './schemas.js'
 
-// The ${n.manyWords} of the signed-in user. Only types are imported from the schemas.
+// The client descriptor of the routes: the browser imports it, so the schemas are imported as
+// types only (check-bundle-graph keeps ArkType out of the bundle).
 export const ${n.contracts} = {
     list: contract<undefined, undefined, Get${n.Many}Response>()('get', '/${n.plural}'),
-    create: contract<typeof Create${n.One}InputSchema.inferIn, undefined, Create${n.One}Response>()(
+    create: contract<typeof Create${n.One}InputSchema.inferIn, undefined, ${n.One}Response>()(
         'post',
         '/${n.plural}',
     ),
-    get: contract<undefined, undefined, Get${n.One}Response>()('get', '/${n.plural}/:${n.idParam}'),
-    update: contract<typeof Update${n.One}InputSchema.inferIn, undefined, Update${n.One}Response>()(
+    get: contract<undefined, undefined, ${n.One}Response>()('get', '/${n.plural}/:${n.idParam}'),
+    update: contract<typeof Update${n.One}InputSchema.inferIn, undefined, ${n.One}Response>()(
         'patch',
         '/${n.plural}/:${n.idParam}',
     ),
@@ -783,7 +780,17 @@ export const ${n.contracts} = {
 } as const
 `
 
-const requestsTs = (n) => `import { type } from '@arktype/type'
+const schemasTs = (n) => `import { type } from '@arktype/type'
+
+import { EntityIdSchema } from '../../brands/ids.js'
+import { IsoDateTimeSchema } from '../../brands/wire.js'
+import {
+    CanonicalErrorResponseSchema,
+    type WithCanonicalError,
+} from '../../responses/error-response.js'
+
+// The request and response schemas of the feature: the server validates with them (routes.ts),
+// the browser imports only their types (contract.ts).
 
 // The bounds are the columns of \`${n.table}\`: title varchar(200), body text (bounded here).
 export const Create${n.One}InputSchema = type({
@@ -800,13 +807,6 @@ export const Update${n.One}InputSchema = type({
     '+': 'reject',
 })
 export type Update${n.One}Input = typeof Update${n.One}InputSchema.infer
-`
-
-const responsesTs = (n) => `import { type } from '@arktype/type'
-
-import { EntityIdSchema } from '../brands/ids.js'
-import { IsoDateTimeSchema } from '../brands/wire.js'
-import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-response.js'
 
 /** One ${n.oneWords} as the client gets it: every field is listed (an allow-list). */
 export const ${n.One}Schema = type({
@@ -826,16 +826,11 @@ export const Get${n.Many}ResponseSchema = type.or(
 export type Get${n.Many}Response = WithCanonicalError<typeof Get${n.Many}ResponseSchema.infer>
 
 /** One ${n.oneWords}: the answer of GET, POST and PATCH. */
-export const Get${n.One}ResponseSchema = type.or(
+export const ${n.One}ResponseSchema = type.or(
     { status: "'success'", item: ${n.One}Schema },
     CanonicalErrorResponseSchema,
 )
-export type Get${n.One}Response = WithCanonicalError<typeof Get${n.One}ResponseSchema.infer>
-
-export const Create${n.One}ResponseSchema = Get${n.One}ResponseSchema
-export type Create${n.One}Response = Get${n.One}Response
-export const Update${n.One}ResponseSchema = Get${n.One}ResponseSchema
-export type Update${n.One}Response = Get${n.One}Response
+export type ${n.One}Response = WithCanonicalError<typeof ${n.One}ResponseSchema.infer>
 
 /** The id of the deleted ${n.oneWords}. */
 export const Delete${n.One}ResponseSchema = type.or(
@@ -871,7 +866,7 @@ sidebar:
 ${routeTable({ ...n, lines: ['Найновіші 100 записів, від нових до старих', 'Створює запис: `title` (1–200 символів), `body` (до 5000)', 'Один запис', 'Змінює поля, названі в тілі; `body: null` очищує текст', 'Видаляє запис'] }, ['Метод', 'Шлях', 'Що робить'])}
 Таблиця \`${n.table}\` (міграція \`*_${n.migration}\`): \`id\`, \`user_id\` (видаляється разом із користувачем), \`title\`, \`body\`, \`created_at\`, \`updated_at\`.
 
-Код: фіча \`packages/backend/src/app/features/${n.plural}/\`, контракт \`packages/shared/src/contracts/${n.plural}.ts\`, схеми \`packages/shared/src/schemas/${n.plural}/\` і \`packages/shared/src/responses/${n.plural}.ts\`.
+Код: фіча \`packages/backend/src/app/features/${n.plural}/\`, контракт і схеми — \`packages/shared/src/features/${n.plural}/\` (\`contract.ts\`, \`schemas.ts\`).
 `
 
 const docsEn = (n) => `---
@@ -891,7 +886,7 @@ The \`${n.plural}\` rows belong to the signed-in user: each request sees and cha
 ${routeTable({ ...n, lines: ['The newest 100 rows, newest first', 'Creates a row: `title` (1–200 characters), `body` (up to 5000)', 'One row', 'Changes the fields the body names; `body: null` clears the text', 'Deletes the row'] }, ['Method', 'Path', 'What it does'])}
 Table \`${n.table}\` (migration \`*_${n.migration}\`): \`id\`, \`user_id\` (deleted with the user), \`title\`, \`body\`, \`created_at\`, \`updated_at\`.
 
-Code: the feature \`packages/backend/src/app/features/${n.plural}/\`, the contract \`packages/shared/src/contracts/${n.plural}.ts\`, the schemas \`packages/shared/src/schemas/${n.plural}/\` and \`packages/shared/src/responses/${n.plural}.ts\`.
+Code: the feature \`packages/backend/src/app/features/${n.plural}/\`, the contract and the schemas \`packages/shared/src/features/${n.plural}/\` (\`contract.ts\`, \`schemas.ts\`).
 `
 
 // ---------------------------------------------------------------------------------------------
@@ -1006,45 +1001,6 @@ export function edits(n) {
                     new RegExp(`^ {4}${n.routes},\\n`, 'm'),
                 ),
         },
-        {
-            path: p.contractsIndex,
-            add: (text) => `${text}export { ${n.contracts} } from './${n.plural}.js'\n`,
-            remove: (text) =>
-                removeMatch(
-                    text,
-                    new RegExp(
-                        `^export \\{\\s*${n.contracts},?\\s*\\} from '\\./${escape(n.plural)}\\.js'\\n`,
-                        'm',
-                    ),
-                ),
-        },
-        {
-            path: p.schemasIndex,
-            add: (text) =>
-                `${text}export {
-    Create${n.One}InputSchema,
-    Update${n.One}InputSchema,
-    type Create${n.One}Input,
-    type Update${n.One}Input,
-} from './${n.plural}/requests.js'\n`,
-            remove: (text) =>
-                removeMatch(
-                    text,
-                    new RegExp(
-                        `^export \\{[^}]*\\} from '\\./${escape(n.plural)}/requests\\.js'\\n`,
-                        'm',
-                    ),
-                ),
-        },
-        {
-            path: p.responsesIndex,
-            add: (text) => `${text}export * from './${n.plural}.js'\n`,
-            remove: (text) =>
-                removeMatch(
-                    text,
-                    new RegExp(`^export \\* from '\\./${escape(n.plural)}\\.js'\\n`, 'm'),
-                ),
-        },
     ]
 }
 
@@ -1079,13 +1035,14 @@ export function conflicts(root, n) {
     const p = pathsOf(n)
     const problems = []
     const at = (path) => join(root, path)
-    for (const path of [p.feature, p.contract, p.requests, p.responses, p.docsUk, p.docsEn]) {
+    for (const path of [p.feature, p.sharedFeature, p.docsUk, p.docsEn]) {
         if (existsSync(at(path))) problems.push(`${path} exists`)
     }
     if (migrationFolders(root, n).length > 0) {
         problems.push(`a migration *_${n.migration} exists in ${p.migrations}`)
     }
-    const schema = readFileSync(at(p.schema), 'utf8')
+    // A name in a comment takes nothing: ids.ts shows `NoteId` as its example.
+    const schema = withoutComments(readFileSync(at(p.schema), 'utf8'))
     if (new RegExp(`pgTable\\(\\s*'${n.table}'`).test(schema)) {
         problems.push(`table ${n.table} exists in ${p.schema}`)
     }
@@ -1096,17 +1053,16 @@ export function conflicts(root, n) {
     for (const id of identifiersOf(n).shared) {
         if (exported.has(id)) problems.push(`${id} is exported by shared already`)
     }
-    if (new RegExp(`\\b${n.idBrand}\\b`).test(readFileSync(at(p.ids), 'utf8'))) {
+    if (new RegExp(`\\b${n.idBrand}\\b`).test(withoutComments(readFileSync(at(p.ids), 'utf8')))) {
         problems.push(`${n.idBrand} exists in ${p.ids}`)
     }
-    const contractsDir = at(`${SHARED}/contracts`)
-    for (const file of readdirSync(contractsDir)) {
-        const source = readFileSync(join(contractsDir, file), 'utf8')
+    for (const file of contractFiles(root)) {
+        const source = readFileSync(at(file), 'utf8')
         if (new RegExp(`'/${escape(n.plural)}(/|')`).test(source)) {
-            problems.push(`the path /${n.plural} is taken in ${SHARED}/contracts/${file}`)
+            problems.push(`the path /${n.plural} is taken in ${file}`)
         }
         if (new RegExp(`\\b${n.contracts}\\b`).test(source)) {
-            problems.push(`${n.contracts} exists in ${SHARED}/contracts/${file}`)
+            problems.push(`${n.contracts} exists in ${file}`)
         }
     }
     const http = readFileSync(at(p.httpRoutes), 'utf8')
@@ -1116,6 +1072,63 @@ export function conflicts(root, n) {
         problems.push(`the prefix ${n.plural} is taken in ${p.httpRoutes}`)
     }
     return problems
+}
+
+/**
+ * A TypeScript source without its comments; strings and template literals are kept as they are
+ * (`'a//b'` and `"/* x *\/"` are text, not comments). A name in a comment takes nothing.
+ */
+export function withoutComments(text) {
+    let out = ''
+    let i = 0
+    while (i < text.length) {
+        const c = text[i]
+        if (c === "'" || c === '"' || c === '`') {
+            let j = i + 1
+            while (j < text.length && text[j] !== c) j += text[j] === '\\' ? 2 : 1
+            out += text.slice(i, j + 1)
+            i = j + 1
+        } else if (c === '/' && text[i + 1] === '/') {
+            while (i < text.length && text[i] !== '\n') i++
+        } else if (c === '/' && text[i + 1] === '*') {
+            const end = text.indexOf('*/', i + 2)
+            i = end === -1 ? text.length : end + 2
+        } else {
+            out += c
+            i++
+        }
+    }
+    return out
+}
+
+/** Removes the folders of `dirs` that are empty, then their parents while those are empty. */
+function removeEmptyFolders(root, dirs) {
+    for (const dir of dirs) {
+        let path = dirname(dir)
+        while (path !== '.' && existsSync(join(root, path))) {
+            if (readdirSync(join(root, path)).length > 0) break
+            rmSync(join(root, path), { recursive: true, force: true })
+            path = dirname(path)
+        }
+    }
+}
+
+/**
+ * The contract modules of `shared`, by path from the root: shared/src/contracts/* and the
+ * contract.ts of every feature folder in shared/src/features/.
+ */
+function contractFiles(root) {
+    const files = readdirSync(join(root, SHARED, 'contracts')).map(
+        (file) => `${SHARED}/contracts/${file}`,
+    )
+    const features = join(root, SHARED, 'features')
+    if (existsSync(features)) {
+        for (const name of readdirSync(features)) {
+            const file = `${SHARED}/features/${name}/contract.ts`
+            if (existsSync(join(root, file))) files.push(file)
+        }
+    }
+    return files
 }
 
 /** The names the modules of `shared` export: the generated ones must not repeat them. */
@@ -1297,12 +1310,13 @@ export async function generate({
         // The folders and files did not exist before (conflicts() checked): all of them go.
         for (const path of [
             p.feature,
-            p.requests,
+            p.sharedFeature,
             ...files.map((file) => file.path),
             ...created.migrations,
         ]) {
             rmSync(join(root, path), { recursive: true, force: true })
         }
+        removeEmptyFolders(root, [p.sharedFeature])
         for (const [path, text] of originals) writeFileSync(join(root, path), text)
         throw error
     }
@@ -1367,7 +1381,7 @@ export function provenanceProblems(root, n) {
             problems.push(`${path} was not written by pnpm gen:resource ${n.plural} (no marker)`)
         }
     }
-    for (const dir of [p.feature, p.requests]) {
+    for (const dir of [p.feature, p.sharedFeature]) {
         if (!existsSync(join(root, dir))) continue
         const walk = (rel) => {
             for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
@@ -1423,19 +1437,13 @@ export function remove({ root = REPO_ROOT, name, singular, force = false, log = 
         )
     }
     const removed = []
-    for (const path of [
-        p.feature,
-        p.contract,
-        p.requests,
-        p.responses,
-        p.docsUk,
-        p.docsEn,
-        ...migrations,
-    ]) {
+    for (const path of [p.feature, p.sharedFeature, p.docsUk, p.docsEn, ...migrations]) {
         if (!existsSync(join(root, path))) continue
         rmSync(join(root, path), { recursive: true, force: true })
         removed.push(path)
     }
+    // shared/src/features/ did not exist before the first generated feature: it goes when empty.
+    removeEmptyFolders(root, [p.feature, p.sharedFeature])
     const untouched = []
     for (const edit of edits(n)) {
         const file = join(root, edit.path)
@@ -1447,7 +1455,7 @@ export function remove({ root = REPO_ROOT, name, singular, force = false, log = 
     for (const path of removed) log(`removed  ${path}`)
     const leftovers = untouched.filter((path) =>
         new RegExp(
-            `\\b(${n.idBrand}|${n.routes}|${n.contracts}|${n.tableConst}|Create${n.One}InputSchema)\\b|'\\./${escape(n.plural)}[./]`,
+            `\\b(${n.idBrand}|${n.routes}|${n.tableConst})\\b|features/${escape(n.plural)}/`,
         ).test(readFileSync(join(root, path), 'utf8')),
     )
     if (leftovers.length > 0) {
@@ -1466,8 +1474,8 @@ const USAGE = `Usage:
   pnpm gen:resource --remove <kebab-plural> [--singular <kebab>] [--force]
 
 Generates an owner-scoped CRUD feature (list, get, create, update, delete for the signed-in user):
-table, migration (drizzle-kit), app/features/<name>/, shared contract and schemas, the route
-registration and a documentation stub. Example: pnpm gen:resource demo-items
+table, migration (drizzle-kit), app/features/<name>/, shared/src/features/<name>/ (contract and
+schemas), the route registration and a documentation stub. Example: pnpm gen:resource demo-items
 
 --remove takes back a generated feature that is not merged: only files with the generator's
 marker, and nothing that is on origin/dev or origin/main (run git fetch first; --force skips
@@ -1513,11 +1521,11 @@ async function main() {
     console.log(`
 Routes (signed-in user): GET/POST /api/${n.plural}, GET/PATCH/DELETE /api/${n.plural}/:${n.idParam}
 
-Next:
-  1. Shape the resource: columns in database/schema.ts (then make db-generate), the schemas in
-     shared, the transformer and its spec, the service rules (a rate limit or a per-user cap on
-     create, if the resource needs one). The tests show what each layer owns.
-  2. make db-migrate, then make dev and call the routes (documentation/en/backend/gen-resource.md).
+Next (each file is explained in documentation/en/backend/adding-a-feature.md):
+  1. Shape the resource: the columns in database/schema.ts (then make db-generate), the
+     schemas in shared/src/features/${n.plural}/schemas.ts, the transformer and its spec, the
+     service rules (a rate limit or a per-user cap on create, if the resource needs one).
+  2. make db-migrate, then make dev and call the routes (the curl recipe: step 10 of the tutorial).
   3. make check; make test-pg runs ${n.singular}-repository.pg.test.ts.
   4. Fill in the documentation stub in both locales.
 Undo before it is merged: pnpm gen:resource --remove ${n.plural}`)

@@ -214,7 +214,7 @@ Not implemented from the original plan (see ADR 0001): exporting `InputSchema` f
 
 ## Recipe: validation for a new route
 
-1. Describe the schema in `packages/shared/src/schemas/<domain>/` via `type({...})` with `'+': 'reject'` and export it together with its type; add it to the package's `index.ts`.
+1. Describe the schema via `type({...})` with `'+': 'reject'` and export it together with its type: for a new feature in `packages/shared/src/features/<name>/schemas.ts` (imported as `shared/features/<name>/schemas`, no index to edit); in a section written before, in `packages/shared/src/schemas/<domain>/`, added to the section's `index.ts`.
 2. For HTTP, name the schema as `body` (and/or `query`) in the `schemas` of the route's `defineRoute`, in the feature's `routes.ts`; for WS, as `body` in the `schemas` of the route's `defineWsRoute`, in the feature's `ws-routes.ts`. Do not wrap it manually.
 3. Type the handler: the payload type is inferred automatically; for separately declared handlers, use `InferQuery<typeof Schema>` or the type from the schema.
 4. Check for a 422 with `validation_failed` on an invalid body. For the full walkthrough, see [Adding a feature](/en/backend/adding-a-feature).

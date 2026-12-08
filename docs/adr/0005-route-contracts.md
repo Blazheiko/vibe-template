@@ -316,3 +316,64 @@ handler })` з `app/routing/contract-route.ts` у `ws-routes.ts` фічі ([ADR 
 [`app/routing/contract-types.ts`](../../packages/backend/src/app/routing/contract-types.ts): там лишилися
 спільні типи (`EntryCheck`, `SchemaEntry`, `ParamsOf`, `HttpRouteList` / `WsRouteList`, `RouteSettings`).
 `route-contracts.spec.ts` перевіряє схеми поруч для HTTP і WS однаково.
+
+## Доповнення 2026-12-08 (feat-388): папка фічі в `shared`, туторіал ≤ 12 файлів
+
+Ціль Ф3 «приклад `notes` — ≤ 12 файлів» не досягалася формулюванням: 17 файлів туторіалу після
+feat-385 включали три правки index у `shared`, три окремі файли схем і контракту та правку
+`frontend/src/utils/api.ts`. Рішення — розкладка `shared` по фічах, яку план Ф3 і передбачав
+(«клієнтський дескриптор і wire-типи фічі лежать у `shared/src/features/<name>/`»).
+
+- **Розкладка.** Нова фіча тримає в `packages/shared/src/features/<name>/` два файли:
+  `contract.ts` — клієнтський дескриптор (рішення 1: під час виконання `{ method, path }`; єдиний
+  імпорт значення — `contract` з `../../contracts/core.js`, схеми — `import type` з `./schemas.js`)
+  і `schemas.ts` — схеми запитів і відповідей з їхніми типами. Імпорт — за шляхом,
+  `shared/features/<name>/contract` і `shared/features/<name>/schemas`, через два шаблони `exports`
+  у [`packages/shared/package.json`](../../packages/shared/package.json) (`./features/*/contract`,
+  `./features/*/schemas`, з умовою `shared-source`). Index, куди треба дописати рядок, немає.
+- **Чому два файли, а не один.** Контракт браузер імпортує як значення. Модуль зі схемами на
+  верхньому рівні викликає ArkType, і граф модулів production-збірки містить ArkType, навіть коли
+  схема не використовується: тож схеми й дескриптор в одному модулі порушили б рішення 1.
+- **Чому не схеми на бекенді** (варіант плану «runtime-схеми біля маршрутів фічі»): wire-типи
+  виводяться зі схем (`typeof X.infer`, `inferIn`), а `shared` не імпортує бекенд, тож тип тіла й
+  відповіді довелося б писати вдруге й звіряти з схемою. Server-only subpath теж не знадобився: межу
+  тримає поділ на два файли, а перевіряє — граф бандла.
+- **Перевірки.** `check-bundle-graph` має правило для `shared/dist/features/*/schemas.js`.
+  Негативний контроль (2026-12-08, у тимчасовій копії з фічею `notes`): імпорт значення
+  `CreateNoteInputSchema` у `utils/api.ts` → код 1, названо `features/notes/schemas.js`, 113
+  модулів ArkType і `responses/error-response.js`; без нього — зелено (851 модуль), хоча
+  `utils/api.ts` імпортує `noteContracts`. `route-contracts.spec.ts` знаходить
+  `shared/src/features/*/contract.ts` сам (index контрактів немає) і так само вимагає рівно один
+  маршрут на контракт; негативний контроль: `notes` без рядка в `http-routes.ts` → `unrouted:
+get /notes, post /notes`; саме виявлення папок перевірено на тимчасовій фікстурі, бо в
+  закоміченому дереві папок фіч у `shared` ще немає. Тести `shared`
+  ([`test/feature-folders.js`](../../packages/shared/test/feature-folders.js)): функція перевірки
+  контракту на рядкових прикладах відхиляє будь-яке завантаження під час виконання, крім
+  `../../contracts/core.js` (`import … from`, `export … from`, `export *`, голий `import '…'`;
+  `import type` / `export type` не рахуються), і її ж застосовано до кожного зібраного
+  `dist/features/*/contract.js` (поки їх немає, ця частина нічого не перевіряє — межу на реальній
+  збірці тримає граф бандла); шаблонів `exports` рівно два; папку без `contract.ts` названо
+  (фікстура).
+- **Генератор** (`scripts/gen-resource.mjs`) пише ту саму розкладку: 13 нових файлів і міграція,
+  правки лише `schema.ts`, `ids.ts`, `http-routes.ts` (було 14 файлів і 6 правок, зокрема три index
+  `shared`); `--remove` видаляє обидві папки фічі. Відповідь з одним записом — одна схема
+  `<One>ResponseSchema` для get, create і update замість трьох псевдонімів. Перевірку зайнятих імен
+  виправлено: назва в коментарі (приклад `NoteId` у `database/ids.ts`) більше не блокує
+  `pnpm gen:resource notes` (коментарі відкидає сканер, що зберігає рядки: `'a//b'` — текст).
+  `--remove` прибирає й порожню `shared/src/features/`.
+- **Туторіал** ([`adding-a-feature.md`](../../documentation/en/backend/adding-a-feature.md), обидві
+  локалі) відкривається швидким шляхом `pnpm gen:resource notes`; його код — вихід генератора для
+  `notes`, скорочений до list і create (ті самі імена файлів, ідентифікатори й wire-форма:
+  `items`/`item`, `createdAt`, `updatedAt`). `first-endpoint` (`hello`) переведено на ту саму
+  розкладку.
+- **Кількість.** `notes` руками — **12 файлів**: 8 нових (`shared/src/features/notes/schemas.ts`,
+  `contract.ts`; `app/features/notes/note-repository.ts`, `note-transformer.ts`, `note-service.ts`,
+  `note-controller.ts`, `routes.ts`, `note-service.spec.ts`), 3 правки (`database/schema.ts`,
+  `database/ids.ts`, `app/routes/http-routes.ts`) і згенерована міграція. Було 17: −3 правки index
+  `shared`, −1 файл (вхідні й вихідні схеми в одному `schemas.ts`), −1 правка
+  `frontend/src/utils/api.ts`, яку туторіал більше не рахує: це код інтерфейсу, генератор його не
+  пише, і сторінка так і каже. Разом із ним — 13. Рішення власника (2026-12-08): лік — 12, виклик
+  фронтенду не рахується, **ціль Ф3 «≤ 12» досягнуто**.
+- **Наявні фічі** (`notifications`, `push-subscriptions`, …) лишаються в `shared/src/contracts/`,
+  `schemas/`, `responses/`: масової міграції немає, обидві розкладки перевіряються тими самими
+  тестами.
