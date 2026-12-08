@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-386-gen-resource",
             "dependencies": ["feat-384"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "make check green; test-pg 734/0 skipped, test-redis 257/0 skipped; acceptance: gen:resource demo-items && make check green, --remove && make check green (feature-state/feat-386/progress.md)"
         }
     ]
 }
