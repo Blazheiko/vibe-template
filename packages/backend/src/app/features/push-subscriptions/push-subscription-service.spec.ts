@@ -26,7 +26,7 @@ const pushSubscriptionTransformerMock = {
 
 const getPushSubscriptionStatisticsMock = vi.fn()
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./push-subscription-repository.js', () => ({
     pushSubscriptionRepository: pushSubscriptionRepositoryMock,
 }))
 
@@ -40,11 +40,11 @@ vi.mock('#app/services/auth/session-guard.js', () => ({
     withCurrentSession: withCurrentSessionMock,
 }))
 
-vi.mock('#app/transformers/index.js', () => ({
+vi.mock('./push-subscription-transformer.js', () => ({
     pushSubscriptionTransformer: pushSubscriptionTransformerMock,
 }))
 
-vi.mock('#app/services/statistics/push-subscription-statistics-service.js', () => ({
+vi.mock('./push-subscription-statistics-service.js', () => ({
     getPushSubscriptionStatistics: getPushSubscriptionStatisticsMock,
 }))
 
@@ -65,11 +65,9 @@ describe('pushSubscriptionService', () => {
         const result = await pushSubscriptionService.getSubscriptions(uid(7))
 
         expect(Result.isOk(result)).toBe(true)
-        if (Result.isOk(result)) {
-            expect(result.value).toEqual({
-                subscriptions: { serializedArray: [{ id: 1n }] },
-            })
-        }
+        expect(Result.isOk(result) ? result.value : result).toEqual({
+            subscriptions: { serializedArray: [{ id: 1n }] },
+        })
     })
 
     it('updates an existing subscription', async () => {
@@ -97,13 +95,11 @@ describe('pushSubscriptionService', () => {
         )
 
         expect(Result.isOk(result)).toBe(true)
-        if (Result.isOk(result)) {
-            expect(result.value).toEqual({
-                subscription: {
-                    serialized: { id: 1n, endpoint: 'https://fcm.googleapis.com/fcm/send/ep' },
-                },
-            })
-        }
+        expect(Result.isOk(result) ? result.value : result).toEqual({
+            subscription: {
+                serialized: { id: 1n, endpoint: 'https://fcm.googleapis.com/fcm/send/ep' },
+            },
+        })
     })
 
     it('writes inside the session guard, with its transaction', async () => {
@@ -309,9 +305,9 @@ describe('pushSubscriptionService', () => {
             )
 
             expect(Result.isError(result)).toBe(true)
-            if (Result.isError(result)) {
-                expect(result.error).toMatchObject({ _tag: 'Conflict' })
-            }
+            expect(Result.isError(result) ? result.error : result).toMatchObject({
+                _tag: 'Conflict',
+            })
             expect(pushSubscriptionRepositoryMock.updateByEndpoint).not.toHaveBeenCalled()
             expect(pushSubscriptionRepositoryMock.create).not.toHaveBeenCalled()
         })
@@ -327,13 +323,11 @@ describe('pushSubscriptionService', () => {
         )
 
         expect(Result.isError(result)).toBe(true)
-        if (Result.isError(result)) {
-            expect(result.error).toEqual({
-                _tag: 'NotFound',
-                resource: 'Subscription',
-                message: 'Subscription not found',
-            })
-        }
+        expect(Result.isError(result) ? result.error : result).toEqual({
+            _tag: 'NotFound',
+            resource: 'Subscription',
+            message: 'Subscription not found',
+        })
     })
 
     // feat-104 (R03): the server POSTs to the stored endpoint.

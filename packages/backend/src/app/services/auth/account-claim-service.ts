@@ -6,7 +6,6 @@ import {
     oauthAccountRepository,
     oauthLinkVerificationRepository,
     passwordResetRepository,
-    pushSubscriptionRepository,
     userRepository,
     type UserRow,
     recoveryCodeRepository,
@@ -14,6 +13,7 @@ import {
     totpFactorRepository,
 } from '#app/repositories/index.js'
 import type { DbTransaction } from '#app/repositories/transaction.js'
+import { pushSubscriptionService } from '#app/features/push-subscriptions/index.js'
 import type { AuditEventInput } from '#app/services/audit/audit-service.js'
 import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
 import type { NormalizedEmail } from '#app/domain/email.js'
@@ -156,7 +156,7 @@ export async function claimLocked(
     const recoveryCodesRemoved = await recoveryCodeRepository.deleteByUserId(user.id, tx)
     // The passkeys and the WebAuthn user handle go with the other factors.
     const passkeysRemoved = await webauthnCredentialRepository.deleteAllOfUser(user.id, tx)
-    const pushSubscriptionsRemoved = await pushSubscriptionRepository.deleteByUserId(user.id, tx)
+    const pushSubscriptionsRemoved = await pushSubscriptionService.removeAllOfUser(user.id, tx)
     for (const repository of ALL_TOKEN_REPOSITORIES) {
         await repository.invalidatePendingByUserId(user.id, tx)
     }

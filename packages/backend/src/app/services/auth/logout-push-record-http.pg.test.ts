@@ -111,7 +111,8 @@ describe.skipIf(!hasPg || !hasRedis)('POST /auth/logout and the push record', as
             redisHealth: { stop(): void }
         }
     const { hashPassword } = await import('metautil')
-    const { pushSubscriptionRepository } = await import('#app/repositories/index.js')
+    const { pushSubscriptionRepository } =
+        await import('#app/features/push-subscriptions/push-subscription-repository.js')
     const { default: sessionConfig } = await import('#config/session.js')
     const { default: databaseConfig } = await import('#config/database.js')
 

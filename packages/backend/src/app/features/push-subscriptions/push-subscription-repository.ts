@@ -2,7 +2,7 @@ import { db } from '#database/db.js'
 import { pushNotificationLogs, pushSubscriptions } from '#database/schema.js'
 import { and, count, desc, eq, inArray } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
-import type { DbExecutor } from '../transaction.js'
+import type { DbExecutor } from '#app/repositories/transaction.js'
 
 import { pushNotificationLogRepository } from './push-notification-log-repository.js'
 import type { PushSubscriptionId, UserId } from '#app/domain/ids.js'

@@ -100,7 +100,7 @@ describe.skipIf(!hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
         await import('#app/services/auth/email-verification-service.js')
     const { passwordResetService } = await import('#app/services/auth/password-reset-service.js')
     const { pushSubscriptionService } =
-        await import('#app/services/notifications/push-subscription-service.js')
+        await import('#app/features/push-subscriptions/push-subscription-service.js')
     const { hashPassword } = await import('metautil')
 
     const now = Date.now()

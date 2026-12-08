@@ -71,10 +71,10 @@ vi.mock('#app/services/support/knowledge-base-init-service.js', () => ({
 vi.mock('#app/services/support/support-service.js', () => ({
     supportService: { getChatHistory: mocks.getChatHistory },
 }))
-vi.mock('#app/services/notifications/push-subscription-service.js', () => ({
+vi.mock('#app/features/push-subscriptions/push-subscription-service.js', () => ({
     pushSubscriptionService: { getSubscription: mocks.getSubscription },
 }))
-vi.mock('#app/services/notifications/push-notification-sender-service.js', () => ({
+vi.mock('#app/features/push-subscriptions/push-notification-sender-service.js', () => ({
     pushNotificationSenderService: {},
 }))
 vi.mock('#app/services/auth/mfa/passkey-service.js', () => ({
@@ -105,7 +105,7 @@ const { default: AdminKnowledgeBaseController } =
     await import('./admin/admin-knowledge-base-controller.js')
 const { default: SupportController } = await import('./support/support-controller.js')
 const { default: PushSubscriptionController } =
-    await import('./notifications/push-subscription-controller.js')
+    await import('#app/features/push-subscriptions/push-subscription-controller.js')
 const { default: PasskeyController } = await import('./auth/passkey-controller.js')
 const { default: NotificationController } =
     await import('#app/features/notifications/notification-controller.js')
@@ -281,7 +281,7 @@ describe('feat-262 contract table: controller inputs', () => {
             name: 'push :subscriptionId',
             status: 404,
             run: (raw: string) =>
-                call((c) => PushSubscriptionController.getSubscription(c), {
+                call((c) => PushSubscriptionController.getSubscription(c, USER_7), {
                     params: { subscriptionId: raw },
                 }),
             got: () => firstArg(mocks.getSubscription, (a) => a[1]),

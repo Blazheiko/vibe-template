@@ -16,11 +16,11 @@ vi.mock('#logger', () => ({
 describe.skipIf(!hasPg)('push data access on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { pushNotificationLogs, pushSubscriptions, users } = await import('#database/schema.js')
-    const { pushNotificationLogRepository, pushSubscriptionRepository } =
-        await import('#app/repositories/index.js')
+    const { pushNotificationLogRepository } = await import('./push-notification-log-repository.js')
+    const { pushSubscriptionRepository } = await import('./push-subscription-repository.js')
     const { getPushSubscriptionStatistics } =
-        await import('#app/services/statistics/push-subscription-statistics-service.js')
-    const { pushSubscriptionTransformer } = await import('#app/transformers/index.js')
+        await import('./push-subscription-statistics-service.js')
+    const { pushSubscriptionTransformer } = await import('./push-subscription-transformer.js')
 
     const DAY = 24 * 60 * 60 * 1000
     const now = Date.now()

@@ -8,7 +8,6 @@ import AdminOnlineUserController from '#app/controllers/http/admin/admin-online-
 import AdminOnlineHistoryController from '#app/controllers/http/admin/admin-online-history-controller.js'
 import SupportController from '#app/controllers/http/support/support-controller.js'
 import AdminKnowledgeBaseController from '#app/controllers/http/admin/admin-knowledge-base-controller.js'
-import PushSubscriptionController from '#app/controllers/http/notifications/push-subscription-controller.js'
 import AccountController from '#app/controllers/http/user/account-controller.js'
 import AccountSessionsController from '#app/controllers/http/user/account-sessions-controller.js'
 import MfaController from '#app/controllers/http/auth/mfa-controller.js'
@@ -19,6 +18,7 @@ import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
 import { promptRoutes } from '#app/features/prompts/routes.js'
+import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
 import {
     accountContracts,
@@ -29,7 +29,6 @@ import {
     knowledgeBaseContracts,
     mainContracts,
     oauthContracts,
-    pushSubscriptionContracts,
     supportContracts,
 } from 'shared/contracts'
 
@@ -299,84 +298,7 @@ export default [
         middlewares: ['session_web', 'csrf_guard'],
         prefix: 'main',
     },
-    {
-        group: [
-            defineRoute({
-                contract: pushSubscriptionContracts.vapidPublicKey,
-                handler: PushSubscriptionController.getVapidPublicKey.bind(
-                    PushSubscriptionController,
-                ),
-                description: 'Get VAPID public key for push subscriptions',
-            }),
-            defineRoute({
-                contract: pushSubscriptionContracts.testPush,
-                handler: PushSubscriptionController.testPush.bind(PushSubscriptionController),
-                description: 'Send a test push notification to the current user',
-                middlewares: ['auth_guard'],
-                // Every call fans out to all the user's devices.
-                rateLimit: { windowMs: 60_000, maxRequests: 5 },
-            }),
-            defineRoute({
-                contract: pushSubscriptionContracts.list,
-                handler: PushSubscriptionController.getSubscriptions.bind(
-                    PushSubscriptionController,
-                ),
-                middlewares: ['auth_guard'],
-            }),
-            defineRoute({
-                contract: pushSubscriptionContracts.create,
-                handler: PushSubscriptionController.createSubscription.bind(
-                    PushSubscriptionController,
-                ),
-                middlewares: ['auth_guard'],
-            }),
-            defineRoute({
-                contract: pushSubscriptionContracts.get,
-                handler: PushSubscriptionController.getSubscription.bind(
-                    PushSubscriptionController,
-                ),
-                middlewares: ['auth_guard'],
-            }),
-            defineRoute({
-                contract: pushSubscriptionContracts.update,
-                handler: PushSubscriptionController.updateSubscription.bind(
-                    PushSubscriptionController,
-                ),
-                middlewares: ['auth_guard'],
-            }),
-            defineRoute({
-                contract: pushSubscriptionContracts.remove,
-                handler: PushSubscriptionController.deleteSubscription.bind(
-                    PushSubscriptionController,
-                ),
-                middlewares: ['auth_guard'],
-            }),
-            defineRoute({
-                contract: pushSubscriptionContracts.logs,
-                handler: PushSubscriptionController.getSubscriptionLogs.bind(
-                    PushSubscriptionController,
-                ),
-                middlewares: ['auth_guard'],
-            }),
-            defineRoute({
-                contract: pushSubscriptionContracts.statistics,
-                handler: PushSubscriptionController.getSubscriptionStatistics.bind(
-                    PushSubscriptionController,
-                ),
-                middlewares: ['auth_guard'],
-            }),
-            defineRoute({
-                contract: pushSubscriptionContracts.deactivate,
-                handler: PushSubscriptionController.deactivateSubscription.bind(
-                    PushSubscriptionController,
-                ),
-                middlewares: ['auth_guard'],
-            }),
-        ],
-        description: 'Push Subscription routes',
-        middlewares: ['session_web', 'csrf_guard'],
-        prefix: 'push-subscriptions',
-    },
+    ...pushSubscriptionRoutes,
     avatarRoutes,
     {
         group: [

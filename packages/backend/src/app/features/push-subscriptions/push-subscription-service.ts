@@ -2,13 +2,13 @@ import type { CreateSubscriptionInput, UpdateSubscriptionInput } from 'shared/sc
 import type { SessionToken } from '#app/domain/secrets.js'
 import { PUSH_ENDPOINT_MAX_LENGTH } from 'shared/limits'
 import { Result } from 'better-result'
-import { pushSubscriptionRepository } from '#app/repositories/index.js'
-import type { SerializedPushSubscription } from '#app/transformers/push-subscription-transformer.js'
+import { pushSubscriptionRepository } from './push-subscription-repository.js'
+import type { SerializedPushSubscription } from './push-subscription-transformer.js'
 import {
     pushNotificationLogTransformer,
-    pushSubscriptionTransformer,
     type SerializedPushNotificationLog,
-} from '#app/transformers/index.js'
+} from './push-notification-log-transformer.js'
+import { pushSubscriptionTransformer } from './push-subscription-transformer.js'
 import {
     badRequest,
     conflict,
@@ -19,11 +19,19 @@ import {
 import pushConfig from '#config/push.js'
 import { canonicalPushEndpoint } from './push-endpoint-policy.js'
 import type { DbTransaction } from '#app/repositories/index.js'
-import { getPushSubscriptionStatistics } from '#app/services/statistics/push-subscription-statistics-service.js'
+import { getPushSubscriptionStatistics } from './push-subscription-statistics-service.js'
 import { withCurrentSession } from '#app/services/auth/session-guard.js'
 import type { UserId, PushSubscriptionId } from '#app/domain/ids.js'
 
 export const pushSubscriptionService = {
+    /**
+     * Removes every subscription of the user inside the caller's transaction (an account taken
+     * over by the mailbox owner keeps no device of the old holder). Returns how many went.
+     */
+    removeAllOfUser(userId: UserId, tx: DbTransaction): Promise<number> {
+        return pushSubscriptionRepository.deleteByUserId(userId, tx)
+    },
+
     async getSubscriptions(userId: UserId): Promise<
         AppResult<{
             subscriptions: ReturnType<typeof pushSubscriptionTransformer.serializeArrayWithLogs>

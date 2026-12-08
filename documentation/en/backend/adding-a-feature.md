@@ -165,7 +165,7 @@ To apply the migration to a live DB, run `pnpm --filter backend db:migrate` (you
 
 ## Step 4. Repository
 
-The repository is the only place where Drizzle queries are run. Its methods take branded ids, the owner first: `findForUser(userId, id)`, `update(userId, id, data)` (ADR 0007, Р11). The pattern is taken from [push-subscription-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/notifications/push-subscription-repository.ts): row types via `InferSelectModel` / `InferInsertModel`, an `I...Repository` interface and an implementation object.
+The repository is the only place where Drizzle queries are run. Its methods take branded ids, the owner first: `findForUser(userId, id)`, `update(userId, id, data)` (ADR 0007, Р11). The pattern is taken from [push-subscription-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-repository.ts): row types via `InferSelectModel` / `InferInsertModel`, an `I...Repository` interface and an implementation object.
 
 ```ts
 // packages/backend/src/app/repositories/note/note-repository.ts
@@ -211,7 +211,7 @@ export type { NoteRow, NoteInsert } from './note/note-repository.js'
 
 ## Step 5. Transformer
 
-The transformer turns a DB row into a public DTO: an id → `EntityId` with `toEntityId` (a string on the wire; the response schema declares `EntityIdSchema`), `Date` → a UTC ISO string via `toISOString()` (a field the schema declares `IsoDateTimeSchema` gets `toIsoDateTime(date)` from `shared/brand`), as in [push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/push-subscription-transformer.ts). Internal fields (`userId`) are not exposed.
+The transformer turns a DB row into a public DTO: an id → `EntityId` with `toEntityId` (a string on the wire; the response schema declares `EntityIdSchema`), `Date` → a UTC ISO string via `toISOString()` (a field the schema declares `IsoDateTimeSchema` gets `toIsoDateTime(date)` from `shared/brand`), as in [push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-transformer.ts). Internal fields (`userId`) are not exposed.
 
 ```ts
 // packages/backend/src/app/transformers/note-transformer.ts
@@ -276,7 +276,7 @@ export const noteService = {
 
 ## Step 7. Controller
 
-The controller is a thin layer. It gets `userId` from `context.auth`, takes the already validated payload via `getTypedPayload`, calls the service and returns `respond(context, result, toBody)`: an error becomes a canonical response with the correct HTTP status (`mapControllerError`), and a value becomes the body via `toBody`. All the `context` fields (`httpData`, `responseData`, `session`, `auth`, `logger`) are described in [HttpContext in detail](/en/backend/controllers#httpcontext-in-detail). The structure is taken from [push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/notifications/push-subscription-controller.ts).
+The controller is a thin layer. It gets `userId` from `context.auth`, takes the already validated payload via `getTypedPayload`, calls the service and returns `respond(context, result, toBody)`: an error becomes a canonical response with the correct HTTP status (`mapControllerError`), and a value becomes the body via `toBody`. All the `context` fields (`httpData`, `responseData`, `session`, `auth`, `logger`) are described in [HttpContext in detail](/en/backend/controllers#httpcontext-in-detail). The structure is taken from [push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-controller.ts).
 
 ```ts
 // packages/backend/src/app/controllers/http/note/note-controller.ts

@@ -13,7 +13,7 @@ import { NotificationParamsSchemas } from 'shared/schemas'
 
 import logger from '#vendor/utils/logger.js'
 import type * as UserEventBusModule from '#app/services/communication/user-event-bus.js'
-import { pushNotificationSenderService } from '#app/services/notifications/push-notification-sender-service.js'
+import { pushNotificationSenderService } from '#app/features/push-subscriptions/index.js'
 import { notificationPreferenceRepository } from './notification-preference-repository.js'
 import { notificationRepository } from './notification-repository.js'
 import { pushTextOf } from './notification-push-texts.js'

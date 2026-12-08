@@ -165,7 +165,7 @@ ALTER TABLE "notes" ADD CONSTRAINT "notes_user_id_users_id_fkey" FOREIGN KEY ("u
 
 ## Крок 4. Repository
 
-Repository — єдине місце, де виконуються запити Drizzle. Його методи приймають брендовані id, і власник іде першим: `findForUser(userId, id)`, `update(userId, id, data)` (ADR 0007, Р11). Патерн узято з [push-subscription-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/notifications/push-subscription-repository.ts): типи рядків через `InferSelectModel` / `InferInsertModel`, інтерфейс `I...Repository` і об'єкт-реалізація.
+Repository — єдине місце, де виконуються запити Drizzle. Його методи приймають брендовані id, і власник іде першим: `findForUser(userId, id)`, `update(userId, id, data)` (ADR 0007, Р11). Патерн узято з [push-subscription-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-repository.ts): типи рядків через `InferSelectModel` / `InferInsertModel`, інтерфейс `I...Repository` і об'єкт-реалізація.
 
 ```ts
 // packages/backend/src/app/repositories/note/note-repository.ts
@@ -211,7 +211,7 @@ export type { NoteRow, NoteInsert } from './note/note-repository.js'
 
 ## Крок 5. Transformer
 
-Transformer перетворює рядок БД на публічний DTO: id → `EntityId` через `toEntityId` (на дроті це рядок; схема відповіді оголошує `EntityIdSchema`), `Date` → ISO-рядок UTC через `toISOString()` (поле, яке схема оголошує `IsoDateTimeSchema`, отримує `toIsoDateTime(date)` з `shared/brand`), як у [push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/push-subscription-transformer.ts). Внутрішні поля (`userId`) назовні не віддаються.
+Transformer перетворює рядок БД на публічний DTO: id → `EntityId` через `toEntityId` (на дроті це рядок; схема відповіді оголошує `EntityIdSchema`), `Date` → ISO-рядок UTC через `toISOString()` (поле, яке схема оголошує `IsoDateTimeSchema`, отримує `toIsoDateTime(date)` з `shared/brand`), як у [push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-transformer.ts). Внутрішні поля (`userId`) назовні не віддаються.
 
 ```ts
 // packages/backend/src/app/transformers/note-transformer.ts
@@ -276,7 +276,7 @@ export const noteService = {
 
 ## Крок 7. Controller
 
-Контролер — тонкий шар. Він дістає `userId` з `context.auth`, бере вже провалідований payload через `getTypedPayload`, викликає сервіс і повертає `respond(context, result, toBody)`: помилка стає канонічною відповіддю з правильним HTTP-статусом (`mapControllerError`), значення — тілом через `toBody`. Усі поля `context` (`httpData`, `responseData`, `session`, `auth`, `logger`) описані в [HttpContext докладно](/backend/controllers#httpcontext-докладно). Структуру взято з [push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/notifications/push-subscription-controller.ts).
+Контролер — тонкий шар. Він дістає `userId` з `context.auth`, бере вже провалідований payload через `getTypedPayload`, викликає сервіс і повертає `respond(context, result, toBody)`: помилка стає канонічною відповіддю з правильним HTTP-статусом (`mapControllerError`), значення — тілом через `toBody`. Усі поля `context` (`httpData`, `responseData`, `session`, `auth`, `logger`) описані в [HttpContext докладно](/backend/controllers#httpcontext-докладно). Структуру взято з [push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-controller.ts).
 
 ```ts
 // packages/backend/src/app/controllers/http/note/note-controller.ts

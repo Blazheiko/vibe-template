@@ -29,39 +29,33 @@ Sec-Fetch-Site: same-site
 {"isActive": false, "timezone": "Europe/Kyiv"}
 ```
 
-Маршрут складається з контракту в `shared`, запису в реєстрі схем і рядка в [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) (детальніше — [Маршрутизація](/backend/routing#http-маршрути-defineroute)):
+Маршрут складається з контракту в `shared` і оголошення в `routes.ts` фічі, де поруч названо його схеми; [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) лише підключає групи фіч (детальніше — [Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група-пілот)):
 
 ```ts
 // packages/shared/src/contracts/push-subscriptions.ts // контракт: метод і шлях
-update: contract<
+update: (contract<
     typeof UpdateSubscriptionInputSchema.inferIn,
     undefined,
     UpdateSubscriptionResponse
 >()('put', '/push-subscriptions/:subscriptionId'),
-
-// packages/backend/src/app/routes/contract-schemas/push-subscriptions.ts
-update: {
-    body: UpdateSubscriptionInputSchema, // схема тіла
-    response: ResponseSchemas.UpdateSubscriptionResponseSchema, // схема відповіді
-},
-
-// packages/backend/src/app/routes/http-routes.ts
-{
-    group: [
-        defineRoute({
-            contract: pushSubscriptionContracts.update,
-            handler: PushSubscriptionController.updateSubscription.bind(
-                PushSubscriptionController,
-            ),
-            middlewares: ['auth_guard'],
-        }),
-    ],
-    middlewares: ['session_web', 'csrf_guard'], // для всієї групи
-    prefix: 'push-subscriptions',
-}
+    // packages/backend/src/app/features/push-subscriptions/routes.ts
+    authenticatedGroup({
+        group: [
+            defineAuthenticatedRoute({
+                contract: contracts.update,
+                schemas: {
+                    body: UpdateSubscriptionInputSchema, // схема тіла
+                    response: UpdateSubscriptionResponseSchema, // схема відповіді
+                },
+                handler: PushSubscriptionController.updateSubscription, // (context, userId)
+            }),
+        ],
+        middlewares: ['session_web', 'csrf_guard'], // для всієї групи; auth_guard група додає сама
+        prefix: 'push-subscriptions',
+    }))
 ```
 
-`defineRoute` бере метод і шлях з контракту, а схему тіла й відповіді — із запису реєстру й кладе їх у поля маршруту `validator` і `ResponseSchema`; далі на сторінці йдеться саме про ці поля.
+`defineAuthenticatedRoute` бере метод і шлях з контракту, а схему тіла й відповіді — зі `schemas` і кладе їх у поля маршруту `validator` і `ResponseSchema`; далі на сторінці йдеться саме про ці поля.
 
 ## З чого складається запит
 
@@ -218,7 +212,7 @@ Middleware виконуються по черзі: спершу ті, що за�
 
 ### 7. Контролер
 
-Нарешті контролер отримує готовий `context` ([push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/notifications/push-subscription-controller.ts)):
+Нарешті контролер отримує готовий `context` ([push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-controller.ts)):
 
 ```ts
 async updateSubscription(

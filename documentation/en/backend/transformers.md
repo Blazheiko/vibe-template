@@ -30,7 +30,7 @@ flowchart LR
 
 ## How they work
 
-Transformers in [`app/transformers/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/index.ts) are objects with `serialize` / `serializeArray` methods (push subscriptions also have `serializeWithLogs` / `serializeArrayWithLogs`, and push logs have `serializeSummary`). There are `userTransformer`, `pushSubscriptionTransformer` and `pushNotificationLogTransformer` (the transformers of features are in their folders `app/features/<name>/`). They:
+Transformers in [`app/transformers/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/index.ts) are objects with `serialize` / `serializeArray` methods (push subscriptions also have `serializeWithLogs` / `serializeArrayWithLogs`, and push logs have `serializeSummary`). There are `userTransformer`, `profileTransformer`, `sessionTransformer` and `auditEventTransformer`; the transformers of features are in their folders `app/features/<name>/` (`pushSubscriptionTransformer`, `pushNotificationLogTransformer`, `notificationTransformer`, `promptTransformer`). They:
 
 - turn ids into `EntityId` with `toEntityId` from [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (a branded id becomes text on the wire, ADR 0007; response schemas declare it `EntityIdSchema`, feat-268);
 - convert `Date` to a UTC ISO string: the `*At` fields a schema declares `IsoDateTimeSchema` through `toIsoDateTime` / `toIsoDateTimeOrNull` from `shared/brand`, the rest through `toISOString()`. Text the server got ready-made (an ISO string from the session, a PostgreSQL `timestamp`, an encoded cursor, the public id of a session) is branded by the constructors of [`app/domain/wire.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/wire.ts) (the format `2026-10-25T10:00:00.000Z` does not depend on the process time zone); `userTransformer` and `pushSubscriptionTransformer` also rename `createdAt`/`updatedAt` → `created_at`/`updated_at`;
@@ -47,7 +47,7 @@ The result type (`SerializedUser`, `SerializedPushSubscription`) is derived from
 
 ## Where they are used
 
-Transformers are called in **services**: `userTransformer` in [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts); `pushSubscriptionTransformer` in [push-subscription-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-subscription-service.ts) and [push-subscription-statistics-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/statistics/push-subscription-statistics-service.ts).
+Transformers are called in **services**: `userTransformer` in [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts); `pushSubscriptionTransformer` in [push-subscription-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.ts) and [push-subscription-statistics-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-statistics-service.ts).
 
 `pushNotificationLogTransformer` is used in `push-subscription-service.ts` and inside `pushSubscriptionTransformer.serializeWithLogs`; `promptTransformer` in [prompt-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/prompts/prompt-service.ts) (`views()` / `view()`; the service caches DB rows and the controller gets prompts already serialized). It lives in the feature folder `app/features/prompts/`, not in `app/transformers/`.
 
@@ -55,10 +55,10 @@ Exceptions: `mainService.init` assembles the user object by hand (see ["Architec
 
 ## Testing
 
-Transformers are pure functions, so they are tested without mocks: [user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.spec.ts) checks that `password` and `sessionToken` do not end up in the DTO. In service tests, transformers are mocked through the barrel:
+Transformers are pure functions, so they are tested without mocks: [user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.spec.ts) checks that `password` and `sessionToken` do not end up in the DTO. In service tests, a transformer is mocked by the path of its module (in a feature, in its folder):
 
 ```ts
-vi.mock('#app/transformers/index.js', () => ({
+vi.mock('./push-subscription-transformer.js', () => ({
     pushSubscriptionTransformer: pushSubscriptionTransformerMock,
 }))
 ```

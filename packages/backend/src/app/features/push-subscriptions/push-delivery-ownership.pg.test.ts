@@ -33,7 +33,7 @@ vi.mock('#app/websocket/ws-connection-registry.js', () => ({
 describe.skipIf(!hasPg)('push delivery after a browser changes accounts', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
-    const { pushSubscriptionRepository } = await import('#app/repositories/index.js')
+    const { pushSubscriptionRepository } = await import('./push-subscription-repository.js')
     const { pushNotificationSenderService } = await import('./push-notification-sender-service.js')
 
     const stamp = String(Date.now())

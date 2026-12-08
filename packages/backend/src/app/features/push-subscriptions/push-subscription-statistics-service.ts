@@ -1,10 +1,8 @@
-import {
-    pushNotificationLogRepository,
-    pushSubscriptionRepository,
-} from '#app/repositories/index.js'
+import { pushNotificationLogRepository } from './push-notification-log-repository.js'
+import { pushSubscriptionRepository } from './push-subscription-repository.js'
 import { nowUnixMs, toIsoDateTime, toIsoDateTimeOrNull, type IsoDateTime } from 'shared/brand'
-import { pushSubscriptionTransformer } from '#app/transformers/index.js'
-import type { SerializedPushSubscription } from '#app/transformers/push-subscription-transformer.js'
+import { pushSubscriptionTransformer } from './push-subscription-transformer.js'
+import type { SerializedPushSubscription } from './push-subscription-transformer.js'
 import type { UserId, PushSubscriptionId } from '#app/domain/ids.js'
 
 export interface PushSubscriptionStatistics {
