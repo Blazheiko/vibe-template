@@ -14,5 +14,16 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": []
+    "features": [
+        {
+            "id": "feat-371",
+            "name": "Ф3: prompts moved to app/features/ in the new route syntax",
+            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (with Ф2 step 3): the Support AI prompt management (routes, controller, prompt and prompt-test services, repository, transformer, tests) moves to app/features/prompts/; an authenticatedGroup with permissions [prompts.manage] after auth_guard and schemas next to the routes replaces the registry entry; index.ts exports promptService for support and the startup.",
+            "owner": "Blazheiko",
+            "branch": "refactor/feat-371-features-prompts",
+            "dependencies": ["feat-370"],
+            "status": "in_progress",
+            "evidence": ""
+        }
+    ]
 }
