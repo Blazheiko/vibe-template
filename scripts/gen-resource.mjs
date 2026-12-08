@@ -487,13 +487,12 @@ describe('${n.service}', () => {
         repository.delete.mockResolvedValue(false)
         const service = await load()
 
-        for (const result of [
-            await service.get(USER, ID),
-            await service.update(USER, ID, { title: 'New' }),
-            await service.remove(USER, ID),
-        ]) {
-            expect(Result.isError(result) && result.error._tag).toBe('NotFound')
-        }
+        const got = await service.get(USER, ID)
+        const updated = await service.update(USER, ID, { title: 'New' })
+        const removed = await service.remove(USER, ID)
+        expect(Result.isError(got) && got.error._tag).toBe('NotFound')
+        expect(Result.isError(updated) && updated.error._tag).toBe('NotFound')
+        expect(Result.isError(removed) && removed.error._tag).toBe('NotFound')
     })
 
     it('refuses an update that names no field, without a query', async () => {
