@@ -2286,6 +2286,13 @@
             "status": "done",
             "prs": [1183],
             "evidence": "PR #1183. The rest of mfa in app/features/mfa (account/mfa authenticatedGroup; second-step and step-up routes kept in the auth group via signedInRoute; index.ts exports the second-step gate, retireCompletedTicket, mfaResetService); route table identical except 11 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-377",
+            "name": "Upload-limits transport spec: diagnostics for the 20-parallel flake (root cause open)",
+            "status": "done",
+            "prs": [1181],
+            "evidence": "PR #1181. Not reproduced in 109 runs under load (uWS chunked parser, port takeover, backlog, timeouts, sleep, rate limits ruled out); the 20-parallel assertion now prints the first 512 bytes of each answer to tell a uWS parser 400 from ours. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103)."
         }
     ]
 }

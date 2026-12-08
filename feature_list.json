@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-377",
-            "name": "Deterministic upload-limits transport spec under load",
-            "description": "packages/backend/src/vendor/start/upload-limits.transport.spec.ts, '20 parallel 50 MiB uploads', fails under machine load (a 400 where 413/429 was expected). Diagnose which status the server can answer for an oversized streamed upload and why timing decides it, reproduce under load, fix the root cause (test or server), with the failure rate before and after.",
-            "owner": "Blazheiko",
-            "branch": "fix/feat-377-upload-limits-flake",
-            "dependencies": [],
-            "status": "blocked",
-            "evidence": "Not reproduced in 109 runs under load; root cause open, see feature-state/feat-377/progress.md. The 20-parallel assertion now prints the raw answer."
-        }
-    ]
+    "features": []
 }
