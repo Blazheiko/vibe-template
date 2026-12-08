@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-381",
-            "name": "Ф3: admin route groups moved to app/features/admin/",
-            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (after feat-380): the admin-prefix route groups except LLM usage (users/online users, role assignment, MFA reset, online history/one online user, audit events) move to app/features/admin/ as five authenticatedGroups with permissions, with their controllers, admin-user/online-users/online-history/audit-events-query services, the audit-event transformer and tests; contract-schemas/admin.ts keeps only the LLM usage entries; the WS presence reads adminOnlineUsersService through features/admin/index.ts; the admin WS channel, role assignment, the audit writer and mfaResetService stay with their owners; the route table is unchanged except handler names.",
-            "owner": "Blazheiko",
-            "branch": "refactor/feat-381-features-admin",
-            "dependencies": ["feat-380"],
-            "status": "in_progress",
-            "evidence": ""
-        }
-    ]
+    "features": []
 }
