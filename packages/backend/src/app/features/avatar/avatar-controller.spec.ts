@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PNG_BYTES } from '../../../../test-support/image-fixtures.js'
+import { PNG_BYTES } from '../../../test-support/image-fixtures.js'
+import { uid } from '../../../test-support/ids.js'
 
 const userRepositoryMock = {
     findById: vi.fn(),
@@ -53,7 +54,7 @@ describe('AvatarController.uploadAvatar when storage fails', () => {
         uploadToS3Mock.mockRejectedValue(s3Error)
         const context = createContext()
 
-        await expect(AvatarController.uploadAvatar(context)).rejects.toBe(s3Error)
+        await expect(AvatarController.uploadAvatar(context, uid(7))).rejects.toBe(s3Error)
         expect(userRepositoryMock.update).not.toHaveBeenCalled()
         expect(userRepositoryMock.replaceAvatarIfSessionToken).not.toHaveBeenCalled()
     })
@@ -71,13 +72,13 @@ describe('AvatarController passes the presented session token', () => {
         userRepositoryMock.replaceAvatarIfSessionToken.mockResolvedValue(undefined)
         const context = createContext()
 
-        const uploaded = await AvatarController.uploadAvatar(context)
+        const uploaded = await AvatarController.uploadAvatar(context, uid(7))
         expect(uploadToS3Mock).not.toHaveBeenCalled()
         expect(context.responseData.status).toBe(401)
         expect(uploaded).toMatchObject({ reason: 'session_revoked' })
 
         context.responseData.status = 200
-        const deleted = await AvatarController.deleteAvatar(context)
+        const deleted = await AvatarController.deleteAvatar(context, uid(7))
         expect(userRepositoryMock.replaceAvatarIfSessionToken).toHaveBeenCalledWith(
             7n,
             'token-7',

@@ -73,7 +73,7 @@ describe.skipIf(!hasPg)('storage object replacement (feat-116)', async () => {
     const { supportKnowledgeRepository, userRepository } =
         await import('#app/repositories/index.js')
     const { knowledgeBaseService } = await import('#app/services/support/knowledge-base-service.js')
-    const { avatarService } = await import('#app/services/user/avatar-service.js')
+    const { avatarService } = await import('#app/features/avatar/avatar-service.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`
     const articleIds: SupportArticleId[] = []

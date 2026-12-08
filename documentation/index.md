@@ -207,7 +207,7 @@ const result = await supportService.getChatHistory(userId, { before, limit })
 
 ### Тест бізнес-логіки без бази даних
 
-Сервіс отримує дані тільки через репозиторій, тому в тесті репозиторій легко підмінити. Фрагмент з [avatar-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/user/avatar-service.spec.ts):
+Сервіс отримує дані тільки через репозиторій, тому в тесті репозиторій легко підмінити. Фрагмент з [avatar-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/avatar-service.spec.ts):
 
 ```ts
 const userRepositoryMock = { findById: vi.fn(), update: vi.fn() }
