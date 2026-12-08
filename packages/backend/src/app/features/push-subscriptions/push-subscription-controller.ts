@@ -1,18 +1,16 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { presentedSessionTokenOf } from '#app/domain/secrets.js'
-import { PushSubscriptionId } from '#app/domain/ids.js'
+import { PushSubscriptionId, type UserId } from '#app/domain/ids.js'
 import type { ParamsOf } from '#app/routing/contract-registry.js'
 import type { pushSubscriptionContracts } from 'shared/contracts'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
-import { pushSubscriptionService } from '#app/services/notifications/push-subscription-service.js'
-import { pushNotificationSenderService } from '#app/services/notifications/push-notification-sender-service.js'
+import { pushSubscriptionService } from './push-subscription-service.js'
+import { pushNotificationSenderService } from './push-notification-sender-service.js'
 import {
     internalMessage,
     notFound,
     sessionRevoked,
-    unauthorized,
     type AppError,
 } from '#app/services/shared/errors.js'
 import type {
@@ -49,7 +47,7 @@ type Pc = typeof pushSubscriptionContracts
 const subscriptionNotFound = (): AppError => notFound('Subscription', 'Subscription not found')
 
 export default {
-    async getVapidPublicKey(context: HttpContext): Promise<GetVapidPublicKeyResponse> {
+    getVapidPublicKey: async (context: HttpContext): Promise<GetVapidPublicKeyResponse> => {
         const vapidPublicKey = pushNotificationSenderService.getVapidPublicKey()
         if (vapidPublicKey === '') {
             return mapControllerError(context, internalMessage('VAPID keys not configured'))
@@ -58,12 +56,10 @@ export default {
         return Promise.resolve({ status: 'success', vapidPublicKey })
     },
 
-    async getSubscriptions(context: HttpContext): Promise<GetSubscriptionsResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+    getSubscriptions: async (
+        context: HttpContext,
+        userId: UserId,
+    ): Promise<GetSubscriptionsResponse> => {
         const result = await pushSubscriptionService.getSubscriptions(userId)
         return respond(context, result, (value) => ({
             status: 'success',
@@ -71,14 +67,10 @@ export default {
         }))
     },
 
-    async createSubscription(
+    createSubscription: async (
         context: HttpContext<CreateSubscriptionInput>,
-    ): Promise<CreateSubscriptionResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<CreateSubscriptionResponse> => {
         const payload = getTypedPayload(context)
         const result = await pushSubscriptionService.createSubscription(
             userId,
@@ -92,14 +84,10 @@ export default {
         }))
     },
 
-    async getSubscription(
+    getSubscription: async (
         context: HttpContext<unknown, null, ParamsOf<Pc['get']>>,
-    ): Promise<GetSubscriptionResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<GetSubscriptionResponse> => {
         const subscriptionId = resolveSubscriptionId(context.httpData.params)
         if (subscriptionId === null) {
             return mapControllerError(context, subscriptionNotFound())
@@ -111,14 +99,10 @@ export default {
         }))
     },
 
-    async updateSubscription(
+    updateSubscription: async (
         context: HttpContext<UpdateSubscriptionInput, null, ParamsOf<Pc['update']>>,
-    ): Promise<UpdateSubscriptionResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<UpdateSubscriptionResponse> => {
         const subscriptionId = resolveSubscriptionId(context.httpData.params)
         if (subscriptionId === null) {
             return mapControllerError(context, subscriptionNotFound())
@@ -137,14 +121,10 @@ export default {
         }))
     },
 
-    async deleteSubscription(
+    deleteSubscription: async (
         context: HttpContext<unknown, null, ParamsOf<Pc['remove']>>,
-    ): Promise<DeleteSubscriptionResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<DeleteSubscriptionResponse> => {
         const subscriptionId = resolveSubscriptionId(context.httpData.params)
         if (subscriptionId === null) {
             return mapControllerError(context, subscriptionNotFound())
@@ -153,14 +133,10 @@ export default {
         return respond(context, result, (value) => ({ status: 'success', message: value.message }))
     },
 
-    async getSubscriptionLogs(
+    getSubscriptionLogs: async (
         context: HttpContext<unknown, null, ParamsOf<Pc['logs']>>,
-    ): Promise<GetSubscriptionLogsResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<GetSubscriptionLogsResponse> => {
         const subscriptionId = resolveSubscriptionId(context.httpData.params)
         if (subscriptionId === null) {
             return mapControllerError(context, subscriptionNotFound())
@@ -169,14 +145,10 @@ export default {
         return respond(context, result, (value) => ({ status: 'success', data: value.data }))
     },
 
-    async getSubscriptionStatistics(
+    getSubscriptionStatistics: async (
         context: HttpContext<unknown, null, ParamsOf<Pc['statistics']>>,
-    ): Promise<GetSubscriptionStatisticsResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<GetSubscriptionStatisticsResponse> => {
         const subscriptionId = resolveSubscriptionId(context.httpData.params)
         if (subscriptionId === null) {
             return mapControllerError(context, subscriptionNotFound())
@@ -191,14 +163,10 @@ export default {
         }))
     },
 
-    async deactivateSubscription(
+    deactivateSubscription: async (
         context: HttpContext<EmptyFormInput, null, ParamsOf<Pc['deactivate']>>,
-    ): Promise<DeactivateSubscriptionResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<DeactivateSubscriptionResponse> => {
         const subscriptionId = resolveSubscriptionId(context.httpData.params)
         if (subscriptionId === null) {
             return mapControllerError(context, subscriptionNotFound())
@@ -210,12 +178,10 @@ export default {
         }))
     },
 
-    async testPush(context: HttpContext<PushSubscriptionTestInput>): Promise<TestPushResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+    testPush: async (
+        context: HttpContext<PushSubscriptionTestInput>,
+        userId: UserId,
+    ): Promise<TestPushResponse> => {
         if (!pushNotificationSenderService.isConfigured()) {
             return mapControllerError(context, internalMessage('VAPID keys not configured'))
         }

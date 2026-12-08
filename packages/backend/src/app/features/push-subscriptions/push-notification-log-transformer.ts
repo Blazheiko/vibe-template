@@ -1,4 +1,7 @@
-import type { PushNotificationLogRow, PushSubscriptionLogSummary } from '#app/repositories/index.js'
+import type {
+    PushNotificationLogRow,
+    PushSubscriptionLogSummary,
+} from './push-subscription-repository.js'
 import { toIsoDateTime, type EntityId, type IsoDateTime } from 'shared/brand'
 import { toEntityId } from '#app/domain/ids.js'
 

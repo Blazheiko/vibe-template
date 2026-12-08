@@ -1,3 +1,4 @@
+import { uid } from '../../../test-support/ids.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { HttpContext } from '#vendor/types/types.js'
@@ -11,11 +12,11 @@ const pushSubscriptionServiceMock = {
     deactivateSubscription: vi.fn(),
 }
 
-vi.mock('#app/services/notifications/push-subscription-service.js', () => ({
+vi.mock('./push-subscription-service.js', () => ({
     pushSubscriptionService: pushSubscriptionServiceMock,
 }))
 const pushNotificationSenderServiceMock = { isConfigured: vi.fn(), sendToUser: vi.fn() }
-vi.mock('#app/services/notifications/push-notification-sender-service.js', () => ({
+vi.mock('./push-notification-sender-service.js', () => ({
     pushNotificationSenderService: pushNotificationSenderServiceMock,
 }))
 
@@ -44,7 +45,7 @@ describe('PushSubscriptionController :subscriptionId', () => {
         async (subscriptionId) => {
             const context = contextWithParam(subscriptionId)
 
-            await PushSubscriptionController.getSubscription(context)
+            await PushSubscriptionController.getSubscription(context, uid(7))
 
             expect(context.responseData.status).toBe(404)
             expect(pushSubscriptionServiceMock.getSubscription).not.toHaveBeenCalled()
@@ -58,7 +59,7 @@ describe('PushSubscriptionController :subscriptionId', () => {
         })
         const context = contextWithParam('5')
 
-        await PushSubscriptionController.getSubscription(context)
+        await PushSubscriptionController.getSubscription(context, uid(7))
 
         expect(pushSubscriptionServiceMock.getSubscription).toHaveBeenCalledWith(7n, 5n)
     })
@@ -80,7 +81,7 @@ describe('PushSubscriptionController.testPush', () => {
         pushNotificationSenderServiceMock.isConfigured.mockReturnValue(true)
         const { context, isStored } = testPushContext(false)
 
-        const response = await PushSubscriptionController.testPush(context)
+        const response = await PushSubscriptionController.testPush(context, uid(7))
 
         expect(isStored).toHaveBeenCalledOnce()
         expect(context.responseData.status).toBe(401)
@@ -93,7 +94,7 @@ describe('PushSubscriptionController.testPush', () => {
         pushNotificationSenderServiceMock.sendToUser.mockResolvedValue({ sent: 1, failed: 0 })
         const { context } = testPushContext(true)
 
-        const response = await PushSubscriptionController.testPush(context)
+        const response = await PushSubscriptionController.testPush(context, uid(7))
 
         expect(pushNotificationSenderServiceMock.sendToUser).toHaveBeenCalledOnce()
         expect(response).toMatchObject({ status: 'success', sent: 1, failed: 0 })

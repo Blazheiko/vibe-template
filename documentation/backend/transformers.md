@@ -30,7 +30,7 @@ flowchart LR
 
 ## Як влаштовані
 
-Трансформери в [`app/transformers/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/index.ts) — це об'єкти з методами `serialize` / `serializeArray` (у push-підписок ще `serializeWithLogs` / `serializeArrayWithLogs`, у логів push — `serializeSummary`). Є `userTransformer`, `pushSubscriptionTransformer` і `pushNotificationLogTransformer` (трансформери фіч — у їхніх папках `app/features/<name>/`). Вони:
+Трансформери в [`app/transformers/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/index.ts) — це об'єкти з методами `serialize` / `serializeArray` (у push-підписок ще `serializeWithLogs` / `serializeArrayWithLogs`, у логів push — `serializeSummary`). Є `userTransformer`, `profileTransformer`, `sessionTransformer` і `auditEventTransformer`; трансформери фіч лежать у їхніх папках `app/features/<name>/` (`pushSubscriptionTransformer`, `pushNotificationLogTransformer`, `notificationTransformer`, `promptTransformer`). Вони:
 
 - приводять id до `EntityId` через `toEntityId` з [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (брендований id стає рядком на дроті, ADR 0007; схеми відповідей оголошують його `EntityIdSchema`, feat-268);
 - переводять `Date` у ISO-рядок UTC: поля `*At`, які схема оголошує `IsoDateTimeSchema`, — через `toIsoDateTime` / `toIsoDateTimeOrNull` з `shared/brand`, решту — через `toISOString()`. Текст, який сервер отримав готовим (ISO із сесії, `timestamp` PostgreSQL, закодований курсор, публічний id сесії), брендують конструктори [`app/domain/wire.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/wire.ts) (формат `2026-10-25T10:00:00.000Z` не залежить від часового поясу процесу); `userTransformer` і `pushSubscriptionTransformer` ще перейменовують `createdAt`/`updatedAt` → `created_at`/`updated_at`;
@@ -47,7 +47,7 @@ serialize(user: UserRow): SerializedUser {
 
 ## Де використовуються
 
-Трансформери викликаються в **сервісах**: `userTransformer` — у [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts); `pushSubscriptionTransformer` — у [push-subscription-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-subscription-service.ts) і [push-subscription-statistics-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/statistics/push-subscription-statistics-service.ts).
+Трансформери викликаються в **сервісах**: `userTransformer` — у [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts); `pushSubscriptionTransformer` — у [push-subscription-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.ts) і [push-subscription-statistics-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-statistics-service.ts).
 
 `pushNotificationLogTransformer` — у `push-subscription-service.ts` і всередині `pushSubscriptionTransformer.serializeWithLogs`; `promptTransformer` — у [prompt-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/prompts/prompt-service.ts) (`views()` / `view()`; сервіс кешує рядки БД, а контролер отримує вже серіалізовані промпти). Він лежить у папці фічі `app/features/prompts/`, а не в `app/transformers/`.
 
@@ -55,10 +55,10 @@ serialize(user: UserRow): SerializedUser {
 
 ## Тестування
 
-Трансформери — чисті функції, тож їх тестують без моків: [user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.spec.ts) перевіряє, що `password` і `sessionToken` не потрапляють у DTO. У тестах сервісів трансформери мокають через barrel:
+Трансформери — чисті функції, тож їх тестують без моків: [user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.spec.ts) перевіряє, що `password` і `sessionToken` не потрапляють у DTO. У тестах сервісів трансформер мокають за шляхом його модуля (для фічі — у її папці):
 
 ```ts
-vi.mock('#app/transformers/index.js', () => ({
+vi.mock('./push-subscription-transformer.js', () => ({
     pushSubscriptionTransformer: pushSubscriptionTransformerMock,
 }))
 ```

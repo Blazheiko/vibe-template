@@ -17,8 +17,8 @@ The source of truth is the project's own tutorial, verified against the code:
 **Read it first** — if it and this skill disagree, the tutorial and the code win; tell the user the
 skill is stale. The living model of a full CRUD resource is the push subscriptions feature:
 `shared/src/{schemas/push-subscription,responses/push-subscription-controller.ts,contracts/push-subscriptions.ts}`,
-`backend/src/app/{repositories,services,controllers/http}/notifications/push-subscription-*`,
-`backend/src/app/routes/contract-schemas/push-subscriptions.ts`.
+`backend/src/app/features/push-subscriptions/` (in the new route form: `routes.ts` with its schemas,
+no registry entry; see the pilot note in Step 9).
 
 Example names below use `notes` (`NoteRow`, `noteRepository`, `noteTransformer`, `noteService`,
 `NoteController`, `noteContracts`, prefix `notes`). Code style: 4 spaces, single quotes, no

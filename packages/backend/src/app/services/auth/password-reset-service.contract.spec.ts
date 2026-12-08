@@ -75,6 +75,9 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
         logCommitted: vi.fn(),
     },
 }))
+vi.mock('#app/features/push-subscriptions/push-subscription-repository.js', () => ({
+    pushSubscriptionRepository: claimRepositoryMocks.pushSubscriptionRepository,
+}))
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: userRepositoryMock,
     // These accounts have no second factor.

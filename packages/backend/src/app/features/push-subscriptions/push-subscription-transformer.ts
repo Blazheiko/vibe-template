@@ -1,4 +1,7 @@
-import type { PushSubscriptionRow, PushSubscriptionWithLogs } from '#app/repositories/index.js'
+import type {
+    PushSubscriptionRow,
+    PushSubscriptionWithLogs,
+} from './push-subscription-repository.js'
 import { toIsoDateTime, toIsoDateTimeOrNull, type EntityId, type IsoDateTime } from 'shared/brand'
 import { toEntityId } from '#app/domain/ids.js'
 import {

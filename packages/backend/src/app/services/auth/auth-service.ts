@@ -82,7 +82,7 @@ import { SessionDeletionDeferredError } from '#vendor/utils/session/session-dele
 import { destroyAllSessions } from '#vendor/utils/session/redis-session-storage.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
-import { pushSubscriptionService } from '#app/services/notifications/push-subscription-service.js'
+import { pushSubscriptionService } from '#app/features/push-subscriptions/index.js'
 import { authSuccessPayload, type AuthSuccessPayload } from '#app/services/auth/auth-success.js'
 import {
     startSecondStepIfRequired,

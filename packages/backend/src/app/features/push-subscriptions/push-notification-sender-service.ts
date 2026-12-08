@@ -3,9 +3,9 @@ import pushConfig from '#config/push.js'
 import logger from '#logger'
 import {
     pushNotificationLogRepository,
-    pushSubscriptionRepository,
     type PushNotificationLogInsert,
-} from '#app/repositories/index.js'
+} from './push-notification-log-repository.js'
+import { pushSubscriptionRepository } from './push-subscription-repository.js'
 import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
 import { isAllowedPushEndpoint } from './push-endpoint-policy.js'
 import { sendPush } from './push-transport.js'

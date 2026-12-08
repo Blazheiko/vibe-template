@@ -27,6 +27,9 @@ const mocks = vi.hoisted(() => {
     }
 })
 
+vi.mock('#app/features/push-subscriptions/push-subscription-repository.js', () => ({
+    pushSubscriptionRepository: mocks.pushSubscriptionRepository,
+}))
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: mocks.userRepository,
     emailVerificationRepository: mocks.emailVerificationRepository,
@@ -34,7 +37,6 @@ vi.mock('#app/repositories/index.js', () => ({
     passwordResetRepository: mocks.passwordResetRepository,
     oauthLinkVerificationRepository: mocks.oauthLinkVerificationRepository,
     oauthAccountRepository: mocks.oauthAccountRepository,
-    pushSubscriptionRepository: mocks.pushSubscriptionRepository,
     smsAuthChallengeRepository: mocks.smsAuthChallengeRepository,
     // A claim removes the second factors too.
     totpFactorRepository: mocks.totpFactorRepository,

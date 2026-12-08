@@ -267,7 +267,6 @@ export default tseslint.config(
             'packages/backend/src/app/services/auth/password-reset-service.throttle-contract.spec.ts',
             'packages/backend/src/app/services/auth/session-revocation.pg.test.ts',
             'packages/backend/src/app/services/notifications/email-service.spec.ts',
-            'packages/backend/src/app/services/notifications/push-subscription-service.spec.ts',
             'packages/backend/src/app/services/notifications/security-mail-independence.spec.ts',
             'packages/backend/src/app/services/shared/app-error-payload.spec.ts',
             'packages/backend/src/app/services/support/knowledge-base-service.spec.ts',

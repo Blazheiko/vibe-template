@@ -12,11 +12,8 @@ import {
     type PushSubscriptionId,
     type SmsChallengeId,
 } from '#app/domain/ids.js'
-import {
-    oauthAccountRepository,
-    pushSubscriptionRepository,
-    webauthnCredentialRepository,
-} from '#app/repositories/index.js'
+import { oauthAccountRepository, webauthnCredentialRepository } from '#app/repositories/index.js'
+import { pushSubscriptionRepository } from '#app/features/push-subscriptions/push-subscription-repository.js'
 import { uid } from '../test-support/ids.js'
 
 // EntityId is branded (code-issues item 58): typecheck rejects a plain string,

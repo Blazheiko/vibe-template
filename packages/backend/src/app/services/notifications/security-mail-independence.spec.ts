@@ -42,7 +42,7 @@ vi.mock('#app/repositories/index.js', () => ({
     userPreferencesRepository: { findByUserId: vi.fn(() => Promise.resolve(null)) },
     oauthAccountRepository: { findByUserId: vi.fn(() => Promise.resolve([])) },
 }))
-vi.mock('#app/services/notifications/push-notification-sender-service.js', () => ({
+vi.mock('#app/features/push-subscriptions/push-notification-sender-service.js', () => ({
     pushNotificationSenderService: { sendToUser },
 }))
 vi.mock('#app/services/communication/user-event-bus.js', () => ({

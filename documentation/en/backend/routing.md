@@ -34,36 +34,35 @@ Every HTTP route of the application is declared through a **contract** ([ADR 000
 A new route consists of four parts:
 
 ```ts
-// 1. packages/shared/src/contracts/push-subscriptions.ts — the contract
-export const pushSubscriptionContracts = {
-    create: contract<
-        typeof CreateSubscriptionInputSchema.inferIn,
+// 1. packages/shared/src/contracts/account.ts — the contract
+export const accountContracts = {
+    updateProfile: contract<
+        typeof UpdateProfileInputSchema.inferIn,
         undefined,
-        CreateSubscriptionResponse
-    >()('post', '/push-subscriptions'),
+        UpdateProfileResponse
+    >()('patch', '/account/profile'),
     // …
 } as const
 
-// 2. packages/backend/src/app/routes/contract-schemas/push-subscriptions.ts — the schemas
-export const pushSubscriptionSchemas = contractSchemas(pushSubscriptionContracts, {
-    create: {
-        body: CreateSubscriptionInputSchema,
-        response: ResponseSchemas.CreateSubscriptionResponseSchema,
+// 2. packages/backend/src/app/routes/contract-schemas/account.ts — the schemas
+export const accountSchemas = contractSchemas(accountContracts, {
+    updateProfile: {
+        body: UpdateProfileInputSchema,
+        response: ResponseSchemas.UpdateProfileResponseSchema,
     },
-    // …one entry per contract of the group
+    // …
 })
 
 // 3. packages/backend/src/app/routes/http-routes.ts — the route
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 
 defineRoute({
-    contract: pushSubscriptionContracts.create,
-    handler: PushSubscriptionController.createSubscription.bind(PushSubscriptionController),
-    middlewares: ['auth_guard'],
+    contract: accountContracts.updateProfile,
+    handler: AccountController.updateProfile.bind(AccountController),
 })
 
 // 4. packages/frontend/src/utils/api.ts — the call
-callApi(pushSubscriptionContracts.create, { body })
+callApi(accountContracts.updateProfile, { body })
 ```
 
 - The **contract** is declared in [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), one file per group: `contract<Body, Query, Response>()(method, path)`. The path is full, from the API prefix (`/push-subscriptions/:subscriptionId`), not relative to the group. Schema types are imported with `import type`, so the contract's JS contains no schema. The group is exported from [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (the `shared/contracts` subpath).

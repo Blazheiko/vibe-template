@@ -111,7 +111,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityNotice, supportReply: vi.fn() },
 }))
 // The logout removes the push record of the browser it came from.
-vi.mock('#app/services/notifications/push-subscription-service.js', () => ({
+vi.mock('#app/features/push-subscriptions/push-subscription-service.js', () => ({
     pushSubscriptionService: { deleteOwnSubscriptionByEndpoint: deletePushRecordMock },
 }))
 vi.mock('#app/services/auth/email-verification-service.js', () => ({

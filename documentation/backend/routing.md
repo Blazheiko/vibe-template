@@ -34,36 +34,35 @@ sidebar:
 Новий маршрут складається з чотирьох частин:
 
 ```ts
-// 1. packages/shared/src/contracts/push-subscriptions.ts — контракт
-export const pushSubscriptionContracts = {
-    create: contract<
-        typeof CreateSubscriptionInputSchema.inferIn,
+// 1. packages/shared/src/contracts/account.ts — контракт
+export const accountContracts = {
+    updateProfile: contract<
+        typeof UpdateProfileInputSchema.inferIn,
         undefined,
-        CreateSubscriptionResponse
-    >()('post', '/push-subscriptions'),
+        UpdateProfileResponse
+    >()('patch', '/account/profile'),
     // …
 } as const
 
-// 2. packages/backend/src/app/routes/contract-schemas/push-subscriptions.ts — схеми
-export const pushSubscriptionSchemas = contractSchemas(pushSubscriptionContracts, {
-    create: {
-        body: CreateSubscriptionInputSchema,
-        response: ResponseSchemas.CreateSubscriptionResponseSchema,
+// 2. packages/backend/src/app/routes/contract-schemas/account.ts — схеми
+export const accountSchemas = contractSchemas(accountContracts, {
+    updateProfile: {
+        body: UpdateProfileInputSchema,
+        response: ResponseSchemas.UpdateProfileResponseSchema,
     },
-    // …по запису на кожен контракт групи
+    // …
 })
 
 // 3. packages/backend/src/app/routes/http-routes.ts — маршрут
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 
 defineRoute({
-    contract: pushSubscriptionContracts.create,
-    handler: PushSubscriptionController.createSubscription.bind(PushSubscriptionController),
-    middlewares: ['auth_guard'],
+    contract: accountContracts.updateProfile,
+    handler: AccountController.updateProfile.bind(AccountController),
 })
 
 // 4. packages/frontend/src/utils/api.ts — виклик
-callApi(pushSubscriptionContracts.create, { body })
+callApi(accountContracts.updateProfile, { body })
 ```
 
 - **Контракт** оголошують у [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), по файлу на групу: `contract<Тіло, Query, Відповідь>()(метод, шлях)`. Шлях повний, від API-префікса (`/push-subscriptions/:subscriptionId`), а не відносно групи. Типи схем імпортуються через `import type`, тому в JS контракту немає жодної схеми. Група експортується з [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (subpath `shared/contracts`).

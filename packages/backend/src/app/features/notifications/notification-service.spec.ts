@@ -17,7 +17,7 @@ vi.mock('./notification-preference-repository.js', () => ({
 vi.mock('#app/services/communication/user-event-bus.js', () => ({
     userEventBus: { publishToUser },
 }))
-vi.mock('#app/services/notifications/push-notification-sender-service.js', () => ({
+vi.mock('#app/features/push-subscriptions/push-notification-sender-service.js', () => ({
     pushNotificationSenderService: { sendToUser },
 }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: log }))

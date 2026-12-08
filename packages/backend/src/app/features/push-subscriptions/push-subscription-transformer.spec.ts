@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PushNotificationLogId, PushSubscriptionId } from '#app/domain/ids.js'
-import { uid } from '../../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 
 import { pushSubscriptionTransformer } from './push-subscription-transformer.js'
 

@@ -1,8 +1,6 @@
 export { userRepository } from './user/user-repository.js'
 export { userPreferencesRepository } from './user/user-preferences-repository.js'
 export { llmUsageRepository } from './ai/usage/llm-usage-repository.js'
-export { pushSubscriptionRepository } from './notifications/push-subscription-repository.js'
-export { pushNotificationLogRepository } from './notifications/push-notification-log-repository.js'
 export { oauthAccountRepository } from './auth/oauth-account-repository.js'
 export { totpFactorRepository } from './auth/totp-factor-repository.js'
 export type { TotpFactorRow, NewTotpFactor } from './auth/totp-factor-repository.js'
@@ -48,18 +46,6 @@ export type {
     UserOnlineInsert,
     UserOnlineUpdate,
 } from './communication/user-online-repository.js'
-export type {
-    PushSubscriptionRow,
-    PushSubscriptionInsert,
-    PushSubscriptionUpdate,
-    PushNotificationLogRow,
-    PushSubscriptionWithLogs,
-    PushSubscriptionLogSummary,
-} from './notifications/push-subscription-repository.js'
-export type {
-    PushNotificationLogInsert,
-    PushNotificationLogCounts,
-} from './notifications/push-notification-log-repository.js'
 export type { OAuthAccountRow, OAuthAccountInsert } from './auth/oauth-account-repository.js'
 export type { ITokenRepository } from './auth/token-repository.js'
 export type {

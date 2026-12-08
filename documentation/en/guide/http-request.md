@@ -29,39 +29,33 @@ Sec-Fetch-Site: same-site
 {"isActive": false, "timezone": "Europe/Kyiv"}
 ```
 
-The route consists of a contract in `shared`, an entry in the schema registry and a line in [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) (more in [Routing](/en/backend/routing#http-routes-defineroute)):
+The route consists of a contract in `shared` and a declaration in the feature's `routes.ts`, which names its schemas next to it; [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) only includes the feature groups (more in [Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)):
 
 ```ts
 // packages/shared/src/contracts/push-subscriptions.ts // the contract: method and path
-update: contract<
+update: (contract<
     typeof UpdateSubscriptionInputSchema.inferIn,
     undefined,
     UpdateSubscriptionResponse
 >()('put', '/push-subscriptions/:subscriptionId'),
-
-// packages/backend/src/app/routes/contract-schemas/push-subscriptions.ts
-update: {
-    body: UpdateSubscriptionInputSchema, // body schema
-    response: ResponseSchemas.UpdateSubscriptionResponseSchema, // response schema
-},
-
-// packages/backend/src/app/routes/http-routes.ts
-{
-    group: [
-        defineRoute({
-            contract: pushSubscriptionContracts.update,
-            handler: PushSubscriptionController.updateSubscription.bind(
-                PushSubscriptionController,
-            ),
-            middlewares: ['auth_guard'],
-        }),
-    ],
-    middlewares: ['session_web', 'csrf_guard'], // for the whole group
-    prefix: 'push-subscriptions',
-}
+    // packages/backend/src/app/features/push-subscriptions/routes.ts
+    authenticatedGroup({
+        group: [
+            defineAuthenticatedRoute({
+                contract: contracts.update,
+                schemas: {
+                    body: UpdateSubscriptionInputSchema, // the body schema
+                    response: UpdateSubscriptionResponseSchema, // the response schema
+                },
+                handler: PushSubscriptionController.updateSubscription, // (context, userId)
+            }),
+        ],
+        middlewares: ['session_web', 'csrf_guard'], // for the whole group; the group adds auth_guard itself
+        prefix: 'push-subscriptions',
+    }))
 ```
 
-`defineRoute` takes the method and the path from the contract, and the body and response schemas from the registry entry, and puts them into the route's `validator` and `ResponseSchema` fields; the rest of the page talks about these fields.
+`defineAuthenticatedRoute` takes the method and the path from the contract, and the body and response schemas from `schemas`, and puts them into the route's `validator` and `ResponseSchema` fields; the rest of the page talks about these fields.
 
 ## What a request consists of
 
@@ -218,7 +212,7 @@ Middleware run one after another: first those set for the group, then those for 
 
 ### 7. Controller
 
-Finally, the controller receives the ready `context` ([push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/notifications/push-subscription-controller.ts)):
+Finally, the controller receives the ready `context` ([push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-controller.ts)):
 
 ```ts
 async updateSubscription(

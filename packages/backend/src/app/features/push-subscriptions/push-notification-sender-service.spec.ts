@@ -27,10 +27,8 @@ const pushSubscriptionRepository = {
     deactivate: vi.fn(),
 }
 const pushNotificationLogRepository = { insertMany: vi.fn() }
-vi.mock('#app/repositories/index.js', () => ({
-    pushSubscriptionRepository,
-    pushNotificationLogRepository,
-}))
+vi.mock('./push-subscription-repository.js', () => ({ pushSubscriptionRepository }))
+vi.mock('./push-notification-log-repository.js', () => ({ pushNotificationLogRepository }))
 const { wsConnectionRegistry } = await import('#app/websocket/ws-connection-registry.js')
 
 const { pushNotificationSenderService, PUSH_SEND_CONCURRENCY } =
