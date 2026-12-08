@@ -18,12 +18,12 @@
         {
             "id": "feat-379",
             "name": "Ф3: mfa step 1, passkeys moved to app/features/mfa/ in the new route syntax",
-            "description": "Plan docs/plan/template-simplification-plan.md, Ф3. Owner decision: mfa moves in two PRs into one folder app/features/mfa/ (Ф4 treats mfa as one strippable module). Step 1 (this feature): the account/passkeys group and the public auth/passkey sign-in group (controllers, passkey-only services and tests) move to app/features/mfa/ with schemas next to the routes; the registry entries go; MFA core imports passkey-service through features/mfa/index.ts. Step 2 (separate feature): account/mfa, TOTP, recovery codes, step-up, webauthn-ceremony.",
+            "description": "Plan docs/plan/template-simplification-plan.md, Ф3. Owner decision: mfa moves in two PRs into one folder app/features/mfa/ (Ф4 treats mfa as one strippable module). Step 1 (this feature): the account/passkeys group (authenticatedGroup, handlers (context, userId)) and the public auth/passkey sign-in group (its two handlers moved out of AuthController into passkey-sign-in-controller.ts) move to app/features/mfa/ with schemas next to the routes; passkey-service and passkey-sign-in-service move with their PG tests; index.ts exports recordCounterRegression for the second sign-in step and step-up; contract-schemas/passkeys.ts and the passkey entries of auth.ts go. Step 2 (separate feature): account/mfa, TOTP, recovery codes, step-up, the second step, webauthn-ceremony and passkey-login-challenges.",
             "owner": "Blazheiko",
             "branch": "refactor/feat-379-features-mfa-passkeys",
             "dependencies": ["feat-378"],
             "status": "in_progress",
-            "evidence": ""
+            "evidence": "Route table identical to origin/dev (99 routes, only handler names differ); make check green; make test-pg 72 files 731 passed 0 skipped; make test-redis 22 files 257 passed 0 skipped; docs:build + docs:verify passed."
         }
     ]
 }

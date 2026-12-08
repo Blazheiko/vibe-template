@@ -42,4 +42,23 @@ Implemented; PR open to `dev`.
 
 ## Evidence of Completion
 
-(filled below)
+- `./init.sh` baseline on the Start commit (clean worktree): green (backend 283 files / 4219,
+  frontend 2020, landing 103, api-playground 129).
+- Route table: `routesHandler(httpRoutes)` dumped on origin/dev (762fc236) and on the branch: 99
+  routes, identical in order, method, URL, middlewares (`session_web → csrf_guard → auth_guard`
+  for `account/passkeys`; `session_web → csrf_guard` for `auth/passkey`), rate limits (20/min and
+  30/min, group and route), `allowInRecovery`, body validator, response schema and description;
+  only the 7 handler names differ.
+- `make check` green on the first run: backend 283 files / 4219 tests, frontend 2020, landing
+  103, api-playground 129, shared 168, documentation 34, scripts 159; 0 lint errors; no
+  migration drift.
+- `make test-pg` (throwaway pgvector pg16 on 5440, Redis 7 on 6390, `PG_TEST_URL` and
+  `REDIS_TEST_URL` set): 72 files, 731 passed, 0 skipped (the moved
+  `features/mfa/passkey-service.pg.test.ts` and `passkey-sign-in-http.pg.test.ts`, and
+  `passkey-step-up`, `passkey-only-recovery`, `staff-passkey-mode-http`, `staff-factor-removal`
+  among them).
+- `make test-redis`: 22 files, 257 passed, 0 skipped.
+- `pnpm docs:build && pnpm docs:verify`: passed.
+- Golden path: the PG HTTP suites drive a real server over the moved routes (passwordless
+  sign-in with a software authenticator, registration, rename, removal, the recovery session
+  replacing a lost passkey); no frontend change, e2e not run.
