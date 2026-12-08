@@ -44,16 +44,16 @@ function callSites(pattern: RegExp): string[] {
 describe('sign-in call sites (feat-245 Р4)', () => {
     it('auth.login( is called only where a session may be created without a second step', () => {
         expect(callSites(/\bauth\.login\(/)).toEqual([
+            // Password sign-in (gated in `login`), registrations (a new account has no factor).
+            'features/auth/auth-service.ts: buildAuthSuccess',
+            // A renewal of a session that already passed its sign-in; it keeps its auth state.
+            'features/auth/auth-service.ts: renewSession',
             // A passkey with user verification is itself a level-2 sign-in.
             'features/mfa/passkey-sign-in-service.ts: verify',
             // The mailed link confirmation (gated in the same function, below the claim).
             'features/oauth/oauth-service.ts: confirmLink',
             // Every OAuth sign-in (gated in the same function).
             'features/oauth/oauth-service.ts: finishSignIn',
-            // Password sign-in (gated in `login`), registrations (a new account has no factor).
-            'services/auth/auth-service.ts: buildAuthSuccess',
-            // A renewal of a session that already passed its sign-in; it keeps its auth state.
-            'services/auth/auth-service.ts: renewSession',
         ])
     })
 
@@ -65,7 +65,7 @@ describe('sign-in call sites (feat-245 Р4)', () => {
     })
 
     it('the gated sign-ins ask the second-step gate before auth.login(', () => {
-        const auth = readFileSync(join(APP, 'services/auth/auth-service.ts'), 'utf8')
+        const auth = readFileSync(join(APP, 'features/auth/auth-service.ts'), 'utf8')
         const login = auth.slice(
             auth.indexOf('    async login('),
             auth.indexOf('    async logout('),

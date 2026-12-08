@@ -35,7 +35,7 @@ import { generateWsToken } from '#app/services/auth/generate-ws-token-service.js
 import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
 import { emailVerificationService } from '#app/services/auth/email-verification-service.js'
 import { isUniqueViolation } from '#app/repositories/db-errors.js'
-import { getDummyPasswordHash } from '#app/services/auth/dummy-password-hash.js'
+import { getDummyPasswordHash } from './dummy-password-hash.js'
 import type { AcceptedProof, SessionAuthState } from 'shared/mfa'
 import { loadMfaAccount } from '#app/services/auth/mfa/mfa-account.js'
 import { requireProof } from '#app/services/auth/mfa/require-proof.js'

@@ -49,27 +49,28 @@ Dev-сервери (Vite фронтенду й playground, `tsx watch --conditio
 
 ## Використання в backend
 
-Маршрут вказує контракт з `shared/contracts`, а його схеми записано в реєстрі [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts): схеми вводу — із `shared/schemas`, схеми відповідей — з `shared/responses` як простір імен. Таблиця маршрутів — [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts):
+Маршрут вказує контракт з `shared/contracts`, а його схеми названо поруч з маршрутом у `routes.ts` фічі (`schemas: { body, response }`) або записано в реєстрі [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) для маршрутів поза фічами: схеми вводу — із `shared/schemas`, схеми відповідей — з `shared/responses` як простір імен. Таблиця маршрутів — [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts):
 
 ```ts
 // packages/backend/src/app/routes/contract-schemas/auth.ts
-import { LoginInputSchema /* … */ } from 'shared/schemas'
+import { ForgotPasswordInputSchema /* … */ } from 'shared/schemas'
 import * as ResponseSchemas from 'shared/responses'
 import { authContracts } from 'shared/contracts'
 
-export const authSchemas = contractSchemas(authContracts, {
-    login: {
-        body: LoginInputSchema,
-        response: ResponseSchemas.LoginResponseSchema,
+export const authSchemas = contractSchemas(routedHere, {
+    forgotPassword: {
+        body: ForgotPasswordInputSchema,
+        response: ResponseSchemas.ForgotPasswordResponseSchema,
     },
     // …
 })
 
 // packages/backend/src/app/routes/http-routes.ts
 defineRoute({
-    contract: authContracts.login,
-    handler: AuthController.login.bind(AuthController),
-    description: 'Login a user by email or phone identifier',
+    contract: authContracts.forgotPassword,
+    handler: AuthController.forgotPassword.bind(AuthController),
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
 ```
 

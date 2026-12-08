@@ -24,7 +24,7 @@ vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections },
 }))
 
-vi.mock('#app/services/auth/auth-service.js', () => ({
+vi.mock('#app/features/auth/auth-service.js', () => ({
     authService: { changePassword, renewSession },
 }))
 vi.mock('#app/services/auth/email-verification-service.js', () => ({

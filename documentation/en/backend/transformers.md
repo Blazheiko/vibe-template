@@ -47,7 +47,7 @@ The result type (`SerializedUser`, `SerializedPushSubscription`) is derived from
 
 ## Where they are used
 
-Transformers are called in **services**: `userTransformer` in [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts); `pushSubscriptionTransformer` in [push-subscription-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.ts) and [push-subscription-statistics-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-statistics-service.ts).
+Transformers are called in **services**: `userTransformer` in [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/auth-service.ts); `pushSubscriptionTransformer` in [push-subscription-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.ts) and [push-subscription-statistics-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-statistics-service.ts).
 
 `pushNotificationLogTransformer` is used in `push-subscription-service.ts` and inside `pushSubscriptionTransformer.serializeWithLogs`; `promptTransformer` in [prompt-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/prompts/prompt-service.ts) (`views()` / `view()`; the service caches DB rows and the controller gets prompts already serialized). It lives in the feature folder `app/features/prompts/`, not in `app/transformers/`.
 

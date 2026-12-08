@@ -15,7 +15,7 @@ const { startPhoneLink, confirmPhoneLink, startEmailLink, queueVerificationEmail
         changePassword: vi.fn(),
     }))
 
-vi.mock('#app/services/auth/auth-service.js', () => ({
+vi.mock('#app/features/auth/auth-service.js', () => ({
     authService: {
         startPhoneLink,
         confirmPhoneLink,

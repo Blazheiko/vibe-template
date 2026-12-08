@@ -1,27 +1,18 @@
 import { presentedSessionTokenOf, sessionIdOf } from '#app/domain/secrets.js'
 import { UserId } from '#app/domain/ids.js'
 import type { HttpContext } from '#vendor/types/types.js'
-import { authConfig } from '#config/auth.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { auditActorFrom, proofHolderActor } from '#app/controllers/shared/audit-actor.js'
 import { requireUserId } from '#app/controllers/shared/require-user-id.js'
-import { authService } from '#app/services/auth/auth-service.js'
+import { authService, getSessionIdForPhoneBoundFlow } from '#app/features/auth/index.js'
 import { Result } from 'better-result'
 import type {
-    AuthMethodsResponse,
     ChangePasswordResponse,
     ForgotPasswordResponse,
-    LoginResponse,
-    LogoutResponse,
-    LogoutAllResponse,
     ResetPasswordResponse,
     VerifyEmailResponse,
     ResendVerificationEmailResponse,
-    RegisterEmailResponse,
-    RegisterPhoneStartResponse,
-    RegisterPhoneConfirmResponse,
-    RegisterPhoneCompleteResponse,
     LinkPhoneStartResponse,
     LinkPhoneConfirmResponse,
     LinkEmailStartResponse,
@@ -32,14 +23,8 @@ import type {
     ChangePasswordInput,
     EmptyFormInput,
     ForgotPasswordInput,
-    LoginInput,
-    LogoutInput,
     ResetPasswordInput,
     VerifyEmailInput,
-    RegisterEmailInput,
-    RegisterPhoneStartInput,
-    RegisterPhoneConfirmInput,
-    RegisterPhoneCompleteInput,
     LinkPhoneStartInput,
     LinkPhoneConfirmInput,
     LinkEmailStartInput,
@@ -54,121 +39,7 @@ import {
 import { unauthorized } from '#app/services/shared/errors.js'
 import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
 
-function getSessionIdForPhoneBoundFlow(
-    context: Pick<HttpContext, 'logger' | 'session' | 'httpData'>,
-    operation:
-        | 'startPhoneRegistration'
-        | 'completePhoneRegistration'
-        | 'startPhonePasswordReset'
-        | 'startPhoneLink'
-        | 'confirmPhoneLink',
-): string | null {
-    const sessionId = context.session.sessionInfo?.id ?? null
-
-    if (sessionId === null) {
-        context.logger.warn(
-            {
-                operation,
-                ipAddress: context.httpData.ip ?? null,
-            },
-            'Expected session for phone-bound auth flow, but no session was allocated',
-        )
-    }
-
-    return sessionId
-}
-
 export default {
-    // What the forms may offer; no session, nothing about the caller.
-    methods(): AuthMethodsResponse {
-        return {
-            status: 'success',
-            phonePasswordLogin: authConfig.phonePasswordLogin,
-            phoneSms: authConfig.phoneSms,
-        }
-    },
-
-    async registerByEmail(
-        context: HttpContext<RegisterEmailInput>,
-    ): Promise<RegisterEmailResponse> {
-        const payload = getTypedPayload(context)
-        const result = await authService.registerByEmail(
-            payload,
-            context.auth,
-            context.session,
-            context.logger,
-            { ipAddress: context.httpData.ip ?? '' },
-        )
-        return respond(context, result)
-    },
-
-    async startPhoneRegistration(
-        context: HttpContext<RegisterPhoneStartInput>,
-    ): Promise<RegisterPhoneStartResponse> {
-        const payload = getTypedPayload(context)
-        const result = await authService.startPhoneRegistration(payload, {
-            ipAddress: context.httpData.ip ?? '',
-            sessionId: getSessionIdForPhoneBoundFlow(context, 'startPhoneRegistration'),
-        })
-        return respond(context, result)
-    },
-
-    async confirmPhoneRegistration(
-        context: HttpContext<RegisterPhoneConfirmInput>,
-    ): Promise<RegisterPhoneConfirmResponse> {
-        const payload = getTypedPayload(context)
-        const result = await authService.confirmPhoneRegistration(payload, {
-            ipAddress: context.httpData.ip ?? '',
-        })
-        return respond(context, result)
-    },
-
-    async completePhoneRegistration(
-        context: HttpContext<RegisterPhoneCompleteInput>,
-    ): Promise<RegisterPhoneCompleteResponse> {
-        const payload = getTypedPayload(context)
-        const result = await authService.completePhoneRegistration(
-            payload,
-            context.auth,
-            context.session,
-            context.logger,
-            {
-                sessionId: getSessionIdForPhoneBoundFlow(context, 'completePhoneRegistration'),
-            },
-        )
-        return respond(context, result)
-    },
-
-    async login(context: HttpContext<LoginInput>): Promise<LoginResponse> {
-        const payload = getTypedPayload(context)
-        const result = await authService.login(payload, context.auth, context.session, {
-            ipAddress: context.httpData.ip ?? '',
-        })
-        return respond(context, result)
-    },
-
-    /** A recovery session ends like a logout. */
-    async recoveryFinish(context: HttpContext<EmptyFormInput>): Promise<LogoutResponse> {
-        const result = await authService.logout(context.auth, context.session)
-        return respond(context, result)
-    },
-
-    async logout(context: HttpContext<LogoutInput>): Promise<LogoutResponse> {
-        // Without `pushEndpoint` the logout leaves the push records alone.
-        const pushEndpoint = context.httpData.payload?.pushEndpoint
-        const result = await authService.logout(context.auth, context.session, { pushEndpoint })
-        return respond(context, result)
-    },
-
-    async logoutAll(context: HttpContext<EmptyFormInput>): Promise<LogoutAllResponse> {
-        const result = await authService.logoutAll(
-            context.auth,
-            context.session,
-            auditActorFrom(context),
-        )
-        return respond(context, result)
-    },
-
     async changePassword(
         context: HttpContext<ChangePasswordInput>,
     ): Promise<ChangePasswordResponse> {

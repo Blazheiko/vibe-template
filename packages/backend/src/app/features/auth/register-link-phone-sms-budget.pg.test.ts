@@ -53,7 +53,7 @@ describe.skipIf(!hasPg)('SMS budget of register and link phone starts on Postgre
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges, users } = await import('#database/schema.js')
-    const { authService } = await import('#app/services/auth/auth-service.js')
+    const { authService } = await import('#app/features/auth/auth-service.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const authConfig = readonlyAuthConfig as {
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]

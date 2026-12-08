@@ -8,7 +8,7 @@ import {
 } from '../../../test-support/redis-test-client.js'
 
 // destroyAllSessions and POST /api/auth/logout-all (session_web → csrf_guard →
-// auth_guard → AuthController.logoutAll) on the production main-client contract against a
+// auth_guard → SignInController.logoutAll) on the production main-client contract against a
 // real Redis. ADR 0002: logout-all first rotates users.sessionToken, so the sessions are
 // revoked before the cleanup starts; a cleanup stopped by Redis is memory left behind and
 // does not fail the request. The users table is a Map here; the real database
@@ -113,7 +113,7 @@ const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
 const { default: createContext } = await import('#vendor/utils/context/http-context.js')
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
-const { default: AuthController } = await import('#app/controllers/http/auth/auth-controller.js')
+const { default: SignInController } = await import('#app/features/auth/sign-in-controller.js')
 const { registerSessionTokenChecker } = await import('./session-token-check.js')
 const { checkSessionTokenText } = await import('#app/services/auth/session-token-check.js')
 
@@ -304,7 +304,7 @@ describe.skipIf(!hasRedis)('POST /api/auth/logout-all when the cleanup stops', (
         await pause()
         let payload: unknown
         try {
-            payload = await AuthController.logoutAll(context as never)
+            payload = await SignInController.logoutAll(context as never)
         } finally {
             await unpause()
         }

@@ -92,16 +92,17 @@ export { arkValidator as defaultValidator, arkValidator } from './adapters/arkty
 
 ```ts
 // app/routes/contract-schemas/auth.ts — запис реєстру
-login: {
-    body: LoginInputSchema,
-    response: ResponseSchemas.LoginResponseSchema,
+forgotPassword: {
+    body: ForgotPasswordInputSchema,
+    response: ResponseSchemas.ForgotPasswordResponseSchema,
 },
 
 // app/routes/http-routes.ts — маршрут
 defineRoute({
-    contract: authContracts.login,
-    handler: AuthController.login.bind(AuthController),
-    description: 'Login a user by email or phone identifier',
+    contract: authContracts.forgotPassword,
+    handler: AuthController.forgotPassword.bind(AuthController),
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
 ```
 
