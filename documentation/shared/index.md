@@ -66,7 +66,7 @@ defineRoute({
 }),
 ```
 
-Схема `response` потрапляє в doc-серіалізацію маршрутів і під час виконання перевіряє кожну відповідь (див. [«Перевірка відповідей»](/backend/response-validation)). Контролери імпортують лише типи, напр. `import type { SupportChatInput } from 'shared/schemas'` у [ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts). Сервіси користуються утилітами, як-от `resolveLanguageName` з `shared/enums` у [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-llm-service.ts).
+Схема `response` потрапляє в doc-серіалізацію маршрутів і під час виконання перевіряє кожну відповідь (див. [«Перевірка відповідей»](/backend/response-validation)). Контролери імпортують лише типи, напр. `import type { SupportChatInput } from 'shared/schemas'` у [support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts). Сервіси користуються утилітами, як-от `resolveLanguageName` з `shared/enums` у [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-llm-service.ts).
 
 ## Використання у frontend
 

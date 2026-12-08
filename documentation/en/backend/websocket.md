@@ -247,7 +247,7 @@ The frontend looks up the pending request by `id` ([ws-api-response.ts](https://
 
 ### WS routes
 
-Defined in [app/routes/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts) through the contracts of [`shared/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts) (`adminWsContracts`, `supportWsContracts`), controllers in [controllers/ws/](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws):
+Each feature declares its WS routes in its own `ws-routes.ts`, [features/admin/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/ws-routes.ts) (the `admin` channel) and [features/support/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/ws-routes.ts) (the support chat), through the contracts of [`shared/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts) (`adminWsContracts`, `supportWsContracts`) with the schemas next to the route; [app/routes/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts) only registers them. The controllers sit next to them in the features: [admin-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/admin-ws-controller.ts), [support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts). The `admin` channel itself (subscribers, revocation, pause) is WS infrastructure in [services/admin/admin-ws-channel-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/admin/admin-ws-channel-service.ts): the coordinator, the role sync and presence use it, so it stays outside the feature.
 
 | Full event name (`event`)            | Controller                                 | Purpose                                                                                                                                                            | Group limit |
 | ------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
@@ -256,7 +256,7 @@ Defined in [app/routes/ws-routes.ts](https://github.com/Blazheiko/vibe-template/
 | `api/support/support_open_chat`      | `SupportWsController.openChat`             | open the support chat, start the greeting                                                                                                                          | 60 / 60 s   |
 | `api/support/support_chat`           | `SupportWsController.chat`                 | send a message to the support agent                                                                                                                                | 60 / 60 s   |
 
-The support controllers ([support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts)) respond with `{ status: 'ok' }` only after the message is **admitted** (a per-user limit, an "one reply at a time" lock; a refusal is a `status: "429"` response with `reason` `support_rate_limited` or `support_busy`, see [Message admission](/en/backend/ai#message-admission)). They start the agent's reply itself without `await` and deliver it via push events; a failure after admission arrives as `support_chat_error` with a `code`.
+The support controllers ([support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)) respond with `{ status: 'ok' }` only after the message is **admitted** (a per-user limit, an "one reply at a time" lock; a refusal is a `status: "429"` response with `reason` `support_rate_limited` or `support_busy`, see [Message admission](/en/backend/ai#message-admission)). They start the agent's reply itself without `await` and deliver it via push events; a failure after admission arrives as `support_chat_error` with a `code`.
 
 ## Push from server to client
 
@@ -427,28 +427,23 @@ export const supportWsContracts = {
 } as const
 ```
 
-3. Add an entry to the schema registry [`app/routes/contract-schemas/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/ws.ts) (key `ws <event>`; the registry holds the WS contracts only, an HTTP route names its schemas next to it); `contractSchemas` checks the schemas against the contract's types:
-
-```ts
-export const supportWsSchemas = contractSchemas(supportWsContracts, {
-    chat: { body: SupportChatInputSchema, response: ResponseSchemas.SupportChatResponseSchema },
-})
-```
-
-4. Add a method to a controller in `packages/backend/src/app/controllers/ws/`. It receives `WsContext<Payload>`; take the payload via `getTypedPayload(context)`, the user from `context.userData`, the socket from `context.ws`. Convert service errors via `appErrorToPayload`. Annotate the result type with the response type from `shared` (`Promise<SupportChatResponse>`): `defineWsRoute` checks it against the response schema ([Handler response type](/en/backend/routing#handler-response-type)). All context fields are described in [WsContext in detail](/en/backend/controllers#wscontext-in-detail).
-5. Register the route in `ws-routes.ts` in the group whose prefix starts the contract's path (otherwise the server does not start). `defineWsRoute` from `#app/routes/contract-schemas/index.js` takes the event from the contract and the schemas from the registry:
+3. Add a method to the WS controller of the feature (`app/features/<name>/<name>-ws-controller.ts`, an object of arrow functions, no `.bind`). It receives `WsContext<Payload>`; take the payload via `getTypedPayload(context)`, the user from `context.userData`, the socket from `context.ws`. Convert service errors via `appErrorToPayload`. Annotate the result type with the response type from `shared` (`Promise<SupportChatResponse>`): `defineWsRoute` checks it against the response schema ([Handler response type](/en/backend/routing#handler-response-type)). All context fields are described in [WsContext in detail](/en/backend/controllers#wscontext-in-detail).
+4. Declare the route in the feature's `ws-routes.ts` (`export const <name>WsRoutes: WsRouteList`) in the group whose prefix starts the contract's path (otherwise the server does not start), with the group's `rateLimit`; a protected route gets `middlewares: ['ws_can:<permission>']`. `defineWsRoute` from `#app/routing/contract-route.js` takes the event from the contract and the schemas from `schemas` next to it: the input of the `body` schema must equal the contract's payload type, the success branches of `response` its response type (`EntryCheck`, as for HTTP), or `pnpm typecheck` fails. The handler gets the payload as the schema's output after parsing:
 
 ```ts
 defineWsRoute({
     contract: supportWsContracts.chat,
-    handler: SupportWsController.chat.bind(SupportWsController),
+    schemas: { body: SupportChatInputSchema, response: SupportChatResponseSchema },
+    handler: SupportWsController.chat,
     description: 'Send a message to the support agent',
 })
 ```
 
+5. A new feature adds its `ws-routes.ts` to [`app/routes/ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts), a registration-only file (`layering.spec.ts` lets it import only the `ws-routes.ts` of a feature, and `http-routes.ts` only its `routes.ts`).
+
 6. On the frontend, send the request through [`callWs`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/ws-client.ts): `await callWs(supportWsContracts.chat, payload)`. A wrong payload is a compile error; a string `websocketApi(...)` outside the client is forbidden by ESLint. For push, use `broadcastService` on the backend and a handler in `useBroadcastHandler.ts`.
 7. For long-running operations, respond immediately and send the result as a push event to `userData.uuid`, as in the support controller.
 
-A route without a contract (`defineRawWsRoute` from `app/routing/define-ws-route.ts`) is left only for the tests of the WS machinery: ESLint forbids importing it outside tests, and `route-contracts.spec.ts` fails if `ws-routes.ts` has a route without a contract or a registry entry.
+A route without a contract (`defineRawWsRoute` from `app/routing/define-ws-route.ts`) is left only for the tests of the WS machinery: ESLint forbids importing it outside tests, and `route-contracts.spec.ts` fails if the WS table has a route without a contract, without schemas next to it or without a response schema, if a WS contract does not have exactly one route, or if two events coincide. There is no schema registry, for HTTP or WS.
 
 For the general recipe for a feature, see [How to add a feature](/en/backend/adding-a-feature).

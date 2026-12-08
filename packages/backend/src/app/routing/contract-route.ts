@@ -3,8 +3,8 @@ import { Result } from 'better-result'
 import type { Permission } from 'shared/access'
 import type { AnyContract, KindOf, QueryOf } from 'shared/contracts'
 
-import type { HttpContext, RouteItem, groupRouteItem } from '#vendor/types/types.js'
-import type { HttpMiddlewareName } from '#app/middlewares/kernel.js'
+import type { HttpContext, RouteItem, WsContext, groupRouteItem } from '#vendor/types/types.js'
+import type { HttpMiddlewareName, WsMiddlewareName } from '#app/middlewares/kernel.js'
 import type { RouteResponse } from '#app/routing/route-response.js'
 import { defaultValidator } from '#app/validate/index.js'
 import {
@@ -16,16 +16,17 @@ import {
     type RouteSettings,
     type SchemaEntry,
     type SuccessOf,
-} from '#app/routing/contract-registry.js'
+} from '#app/routing/contract-types.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
 import { requireUserId } from '#app/controllers/shared/require-user-id.js'
 import type { UserId } from '#app/domain/ids.js'
 import { unauthorized, type AppResult } from '#app/services/shared/errors.js'
 
 // A route that names its schemas next to its handler (docs/adr/0005-route-contracts.md,
-// "Схеми біля маршруту"), the one way to declare an HTTP route of the application: one call ties
-// the client descriptor of `shared/contracts` to the runtime schemas, and the compiler checks
-// them against each other there (`EntryCheck`). The handler answers what the response schema
+// "Схеми біля маршруту"; docs/adr/0006-websocket-contracts.md for WS), the one way to declare a
+// route of the application, HTTP (`defineRoute`) or WS (`defineWsRoute`): one call ties the
+// client descriptor of `shared/contracts` to the runtime schemas, and the compiler checks them
+// against each other there (`EntryCheck`). The handler answers what the response schema
 // accepts, for any contract (`ok | unavailable`, a redirect); `fromResult` adapts a handler that
 // answers an AppResult.
 
@@ -96,10 +97,10 @@ const toContractRoute = (
     } as RouteItem
 }
 
-/** The routes declared here, so a test can tell where the schemas of a route come from. */
+/** The routes declared here, HTTP and WS, so a test can tell that a route names its schemas. */
 const routesWithLocalSchemas = new WeakSet<RouteItem>()
 
-/** The route names its schemas itself (not through the registry). */
+/** The route was declared here, with its schemas next to it (not assembled by hand). */
 export const hasLocalSchemas = (route: RouteItem): boolean => routesWithLocalSchemas.has(route)
 
 const localRoute = (
@@ -125,6 +126,48 @@ export function defineRoute<C extends AnyContract, const E extends SchemaEntry>(
 ): RouteItem {
     const { contract, schemas, ...settings } = config
     return localRoute(contract, schemas, settings)
+}
+
+type WsContractCheck<C extends AnyContract> =
+    KindOf<C> extends 'ws'
+        ? unknown
+        : ContractMismatch<'a WS route needs a WS contract (wsContract)'>
+
+/** The context of a WS handler: the payload as the route's body schema parses it. */
+export type WsRouteContext<E> = WsContext<PayloadOf<BodySchemaOf<E>>>
+
+type WsRouteInput<C extends AnyContract, E> = RouteSettings<WsMiddlewareName> & {
+    /** Event, payload and reply: packages/shared/src/contracts/ws.ts. */
+    contract: C & WsContractCheck<C>
+    /** The runtime schemas of the contract (`body` for the payload, `response` for the reply). */
+    schemas: E & EntryCheck<C, E>
+    // NoInfer, as for HTTP: the contract and the schemas fix the types, never the handler.
+    handler: NoInfer<(context: WsRouteContext<E>) => RouteAnswer<E> | Promise<RouteAnswer<E>>>
+}
+
+/**
+ * A WS route of a contract with its schemas next to it (ADR 0006): the event from the contract,
+ * the payload validator and the reply schema from `schemas`; middlewares (`ws_can:<permission>`)
+ * and limits stay settings of the route and its group. The handler gets the payload as the body
+ * schema parses it and answers what the response schema accepts.
+ */
+export function defineWsRoute<C extends AnyContract, const E extends SchemaEntry>(
+    config: WsRouteInput<C, E>,
+): RouteItem {
+    const { contract, schemas, ...settings } = config
+    if (contract.kind !== 'ws') {
+        throw new Error(`Route contract ${contract.method} ${contract.path} is not a WS contract`)
+    }
+    const route = {
+        ...settings,
+        url: contract.path,
+        method: 'ws',
+        contractPath: contract.path,
+        validator: schemas.body !== undefined ? defaultValidator(schemas.body) : undefined,
+        ResponseSchema: schemas.response,
+    } as RouteItem
+    routesWithLocalSchemas.add(route)
+    return route
 }
 
 /** Where an authenticated route keeps the route its group places. */

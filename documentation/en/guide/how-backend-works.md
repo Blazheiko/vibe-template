@@ -68,14 +68,14 @@ Some steps are omitted here: CORS headers, the `Content-Type` and body size chec
 
 Beginners often think it is simpler to write everything in one handler. On a small project that works, but as it grows such code becomes hard to test and change. Layers separate responsibilities:
 
-| Layer       | Responsible for                        | What must **not** be here            | Where it lives                                                                                                 |
-| ----------- | -------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Route       | URL, method, schema, middleware, limit | Logic                                | registration in `app/routes/http-routes.ts`, feature routes in `app/features/<name>/routes.ts`, `ws-routes.ts` |
-| Middleware  | Checks before the handler              | Business rules of a specific feature | `app/middlewares/`, registry in `kernel.ts`                                                                    |
-| Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/features/<name>/*-controller.ts`, `app/controllers/ws`                                                    |
-| Service     | Business logic, decisions, errors      | Direct access to tables              | `app/features/<name>/*-service.ts`; shared ones in `app/services/`                                             |
-| Repository  | Database queries                       | Logging, business decisions          | `app/features/<name>/*-repository.ts`; shared ones in `app/repositories/`                                      |
-| Transformer | The shape of data for the client       | Database calls                       | `app/features/<name>/*-transformer.ts`; shared ones in `app/transformers/`                                     |
+| Layer       | Responsible for                        | What must **not** be here            | Where it lives                                                                                                    |
+| ----------- | -------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Route       | URL, method, schema, middleware, limit | Logic                                | registration in `app/routes/http-routes.ts`, feature routes in `app/features/<name>/routes.ts` and `ws-routes.ts` |
+| Middleware  | Checks before the handler              | Business rules of a specific feature | `app/middlewares/`, registry in `kernel.ts`                                                                       |
+| Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                                  |
+| Service     | Business logic, decisions, errors      | Direct access to tables              | `app/features/<name>/*-service.ts`; shared ones in `app/services/`                                                |
+| Repository  | Database queries                       | Logging, business decisions          | `app/features/<name>/*-repository.ts`; shared ones in `app/repositories/`                                         |
+| Transformer | The shape of data for the client       | Database calls                       | `app/features/<name>/*-transformer.ts`; shared ones in `app/transformers/`                                        |
 
 What this gives in practice:
 

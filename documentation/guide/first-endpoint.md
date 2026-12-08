@@ -186,7 +186,7 @@ import { HelloQuerySchema } from 'shared/schemas'
 import { HelloResponseSchema } from 'shared/responses'
 import { helloContracts } from 'shared/contracts'
 
-import type { HttpRouteList } from '#app/routing/contract-registry.js'
+import type { HttpRouteList } from '#app/routing/contract-types.js'
 import { defineRoute } from '#app/routing/contract-route.js'
 import HelloController from './hello-controller.js'
 

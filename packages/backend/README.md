@@ -130,7 +130,7 @@ A compact end-to-end checklist (see the detailed sections below for each layer):
    from `#app/routing/contract-route.js` (or `defineAuthenticatedRoute` inside
    an `authenticatedGroup` for signed-in users), inside the group whose prefix
    starts the contract's path. The compiler checks `schemas` against the
-   contract; there is no schema registry for HTTP.
+   contract; there is no schema registry (HTTP or WS).
 3. Add the feature's routes to the route table, `src/app/routes/http-routes.ts`.
 4. Keep the **controller** (`<name>-controller.ts`) transport-focused: read
    context, call services, map errors to HTTP status codes.
@@ -410,7 +410,7 @@ Side-channels:
 
 - **Session / auth** — `context.session` (Redis via `#database/redis.js`) and `context.auth` are populated by the `session_web` middleware before `auth_guard` runs.
 - **Logging** — every step logs through `context.logger` (Pino, scoped by `requestId`).
-- **WebSocket** — same shape, but the chain replaces "readAndParseBody" with `src/vendor/utils/routing/ws-api-dispatcher.ts` and "Controller" with handlers in `src/app/controllers/ws/`. Connection-level state lives in `src/app/websocket/{ws-session-auth, ws-connection-registry, ws-coordinator}.ts`.
+- **WebSocket** — same shape, but the chain replaces "readAndParseBody" with `src/vendor/utils/routing/ws-api-dispatcher.ts` and "Controller" with the WS handlers of a feature (`src/app/features/<name>/<name>-ws-controller.ts`). Connection-level state lives in `src/app/websocket/{ws-session-auth, ws-connection-registry, ws-coordinator}.ts`.
 
 ### Layer Responsibilities
 
@@ -441,9 +441,9 @@ src/
 │   ├── transformers/        # DB row → API payload
 │   ├── routes/
 │   │   ├── http-routes.ts
-│   │   ├── ws-routes.ts
-│   │   └── contract-schemas/ # schema registry of the WS routes (until Ф2 step 4)
-│   ├── routing/             # contract-route.ts (defineRoute, authenticatedGroup), registry types;
+│   │   └── ws-routes.ts     # registers the ws-routes.ts of the features
+│   ├── routing/             # contract-route.ts (defineRoute, defineWsRoute, authenticatedGroup),
+│   │                        #   contract-types.ts (EntryCheck, ParamsOf, route list types);
 │   │                        #   defineRaw/RawWsRoute for tests only
 │   ├── middlewares/
 │   │   └── kernel.ts        # middleware name → function mapping
@@ -504,7 +504,7 @@ Each group has:
 - `description` — shown in API docs
 - `group` — array of `defineRoute(...)` calls
 
-Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` takes the method and the full path from the contract, and the body, query and response schemas from the route's `schemas` (`#app/routing/contract-route.js`). There is no HTTP schema registry; the WS routes keep theirs (`src/app/routes/contract-schemas/ws.ts`) until they move to the same form. The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#app/routing/define-raw-route.js` or `#app/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
+Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` takes the method and the full path from the contract, and the body, query and response schemas from the route's `schemas` (`#app/routing/contract-route.js`). There is no schema registry, for HTTP or WS: a WS route names its schemas the same way (`defineWsRoute`, below). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#app/routing/define-raw-route.js` or `#app/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
 
 Individual routes can also declare their own `middlewares`, `rateLimit`, `maxBodySize` and `allowedContentTypes` that stack on top of the group's.
 
@@ -669,21 +669,23 @@ Groups can be nested to compose middleware/prefix chains. The prefixes add up, a
 
 ## WebSocket Routes
 
-Defined in `src/app/routes/ws-routes.ts`. Same structure as HTTP routes, but each route is declared with `defineWsRoute` from `#app/routes/contract-schemas/index.js` and a WS contract (`wsContract`) from `shared/contracts/ws.ts` (ADR 0006). The contract path is the event under the API prefix (`/support/support_open_chat` → event `api/support/support_open_chat`); the payload and reply schemas come from `src/app/routes/contract-schemas/ws.ts`.
+Each feature declares its WS routes in its own `ws-routes.ts` (`src/app/features/admin/ws-routes.ts`, `src/app/features/support/ws-routes.ts`); `src/app/routes/ws-routes.ts` only registers them. Same structure as HTTP routes: each route is declared with `defineWsRoute({ contract, schemas, handler })` from `#app/routing/contract-route.js`, a WS contract (`wsContract`) from `shared/contracts/ws.ts` (ADR 0006) and its schemas next to it, checked against the contract by the compiler (`EntryCheck`, as for HTTP). The contract path is the event under the API prefix (`/support/support_open_chat` → event `api/support/support_open_chat`).
 
 ```ts
-// src/app/routes/ws-routes.ts
-import AdminWsController from '#app/controllers/ws/admin-ws-controller.js'
-import SupportWsController from '#app/controllers/ws/support-controller.js'
-import { defineWsRoute } from '#app/routes/contract-schemas/index.js'
-import { adminWsContracts, supportWsContracts } from 'shared/contracts'
+// src/app/features/admin/ws-routes.ts
+import { AdminOnlineUsersWsResponseSchema } from 'shared/responses'
+import { adminWsContracts } from 'shared/contracts'
+import type { WsRouteList } from '#app/routing/contract-types.js'
+import { defineWsRoute } from '#app/routing/contract-route.js'
+import AdminWsController from './admin-ws-controller.js'
 
-export default [
+export const adminWsRoutes: WsRouteList = [
     {
         group: [
             defineWsRoute({
                 contract: adminWsContracts.subscribeOnlineUsers, // no payload
-                handler: AdminWsController.subscribeOnlineUsers.bind(AdminWsController),
+                schemas: { response: AdminOnlineUsersWsResponseSchema },
+                handler: AdminWsController.subscribeOnlineUsers,
                 description: 'Subscribe current admin websocket to admin online updates',
             }),
         ],
@@ -692,37 +694,19 @@ export default [
         middlewares: ['ws_can:users.read'],
         rateLimit: { windowMs: 60_000, maxRequests: 120 },
     },
-    {
-        // Leaving the admin channel opens nothing: no permission needed.
-        group: [
-            defineWsRoute({
-                contract: adminWsContracts.unsubscribeOnlineUsers,
-                handler: AdminWsController.unsubscribeOnlineUsers.bind(AdminWsController),
-                description: 'Unsubscribe current websocket from admin online updates',
-            }),
-        ],
-        prefix: 'admin',
-        description: 'Leave the admin channel (no permission needed)',
-        rateLimit: { windowMs: 60_000, maxRequests: 120 },
-    },
-    {
-        group: [
-            defineWsRoute({
-                contract: supportWsContracts.openChat, // payload: SupportOpenChatInputSchema
-                handler: SupportWsController.openChat.bind(SupportWsController),
-                description: 'Open support chat and trigger first greeting',
-            }),
-            defineWsRoute({
-                contract: supportWsContracts.chat,
-                handler: SupportWsController.chat.bind(SupportWsController),
-                description: 'Send a message to the support agent',
-            }),
-        ],
-        prefix: 'support',
-        description: 'Support agent routes',
-        rateLimit: { windowMs: 60_000, maxRequests: 60 },
-    },
+    // … leaving the admin channel: a group without a permission
 ]
+
+// src/app/features/support/ws-routes.ts (excerpt)
+defineWsRoute({
+    contract: supportWsContracts.chat,
+    schemas: { body: SupportChatInputSchema, response: SupportChatResponseSchema },
+    handler: SupportWsController.chat,
+    description: 'Send a message to the support agent',
+})
+
+// src/app/routes/ws-routes.ts
+export default [...adminWsRoutes, ...supportWsRoutes] satisfies WsRouteList
 ```
 
 ---
@@ -855,7 +839,7 @@ Do not wrap schemas manually with `arkValidator(...)`. `defineRoute` / `defineWs
 ### Validation rules
 
 - This backend uses one schema engine across the project: ArkType.
-- A route passes the raw schema object (`schemas: { body: SomeSchema, query: SomeSchema, … }`; a WS registry entry the same in `contractSchemas(...)`); `defineRoute` / `defineWsRoute` apply the active wrapper internally. The compiler checks the schemas against the contract's types.
+- A route passes the raw schema object (`schemas: { body: SomeSchema, query: SomeSchema, … }`, for WS `schemas: { body, response }` of `defineWsRoute`); `defineRoute` / `defineWsRoute` apply the active wrapper internally. The compiler checks the schemas against the contract's types.
 - Do not introduce a second schema engine per-route (`Zod`, `Valibot`, `Yup`, etc.). If the project ever migrates, that is a global refactor, not a local experiment.
 - If a rare transport edge case needs a custom validator, treat it as an exception and keep it behind the same validator contract instead of mixing route-level schema engines.
 
@@ -905,7 +889,7 @@ Implications:
 
 ## Controller
 
-HTTP controllers live in their feature folder (`src/app/features/<name>/<name>-controller.ts`); WS controllers in `src/app/controllers/ws/`.
+HTTP controllers live in their feature folder (`src/app/features/<name>/<name>-controller.ts`), WS controllers too (`src/app/features/<name>/<name>-ws-controller.ts`).
 
 - Plain objects (not classes) with async handler methods
 - Transport-only: parse payload, read auth/params/files, map service errors to HTTP status codes
@@ -1412,11 +1396,11 @@ error the controller raises itself, and `mapWsControllerError(context, error)`
 `Result`.
 
 ```ts
-// src/app/controllers/ws/support-controller.ts
+// src/app/features/support/support-ws-controller.ts
 import { Result } from 'better-result'
 import type { WsContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { supportService } from '#app/features/support/index.js'
+import { supportService } from './support-service.js'
 import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
 import { unauthorized } from '#app/services/shared/errors.js'
 import { mapWsControllerError } from '#app/controllers/shared/controller-error.js'
@@ -1424,7 +1408,9 @@ import type { SupportOpenChatInput } from 'shared/schemas'
 import type { SupportOpenChatResponse } from 'shared/responses'
 
 export default {
-    async openChat(context: WsContext<SupportOpenChatInput>): Promise<SupportOpenChatResponse> {
+    openChat: async (
+        context: WsContext<SupportOpenChatInput>,
+    ): Promise<SupportOpenChatResponse> => {
         const { userData } = context
         if (userData?.userId === undefined) {
             return appErrorToPayload(unauthorized())

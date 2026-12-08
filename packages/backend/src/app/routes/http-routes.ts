@@ -23,7 +23,7 @@ import { oauthRoutes } from '#app/features/oauth/routes.js'
 import { promptRoutes } from '#app/features/prompts/routes.js'
 import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
 import { supportRoutes } from '#app/features/support/routes.js'
-import type { HttpRouteList } from '#app/routing/contract-registry.js'
+import type { HttpRouteList } from '#app/routing/contract-types.js'
 
 // The route table: the routes of every feature, each declared with its schemas in the feature's
 // routes.ts (docs/adr/0005-route-contracts.md). The order is the order of the table.
