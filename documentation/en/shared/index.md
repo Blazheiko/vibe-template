@@ -49,27 +49,28 @@ For the rules of writing schemas (`'+': 'reject'`, query morphs) see ["Validatio
 
 ## Usage in the backend
 
-A route names a contract from `shared/contracts`, and its schemas are written in the [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) registry: input schemas from `shared/schemas`, response schemas from `shared/responses` as a namespace. The route table is [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts):
+A route names a contract from `shared/contracts`, and its schemas are named next to the route in a feature's `routes.ts` (`schemas: { body, response }`) or, for the routes outside the features, written in the [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) registry: input schemas from `shared/schemas`, response schemas from `shared/responses` as a namespace. The route table is [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts):
 
 ```ts
 // packages/backend/src/app/routes/contract-schemas/auth.ts
-import { LoginInputSchema /* … */ } from 'shared/schemas'
+import { ForgotPasswordInputSchema /* … */ } from 'shared/schemas'
 import * as ResponseSchemas from 'shared/responses'
 import { authContracts } from 'shared/contracts'
 
-export const authSchemas = contractSchemas(authContracts, {
-    login: {
-        body: LoginInputSchema,
-        response: ResponseSchemas.LoginResponseSchema,
+export const authSchemas = contractSchemas(routedHere, {
+    forgotPassword: {
+        body: ForgotPasswordInputSchema,
+        response: ResponseSchemas.ForgotPasswordResponseSchema,
     },
     // …
 })
 
 // packages/backend/src/app/routes/http-routes.ts
 defineRoute({
-    contract: authContracts.login,
-    handler: AuthController.login.bind(AuthController),
-    description: 'Login a user by email or phone identifier',
+    contract: authContracts.forgotPassword,
+    handler: AuthController.forgotPassword.bind(AuthController),
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
 ```
 

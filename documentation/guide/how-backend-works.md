@@ -109,18 +109,18 @@ return Result.ok({ user })
 
 Нове слово тут одне: **контракт** — домовленість між клієнтом і сервером про те, як виглядає звернення і що буде у відповідь. Вона записана один раз, а читають її обидві сторони.
 
-### З чого складається маршрут: логін
+### З чого складається маршрут: запит на скидання пароля
 
-Візьмемо `POST /api/auth/login` і подивимось на кожну частину.
+Візьмемо `POST /api/auth/forgot-password` і подивимось на кожну частину.
 
 **1. Контракт** ([`shared/src/contracts/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/auth.ts)): метод, шлях і три типи.
 
 ```ts
-login: contract<
-    typeof LoginInputSchema.inferIn, // що клієнт надсилає в тілі
-    undefined,                       // query немає
-    LoginResponse                    // що сервер відповідає
->()('post', '/auth/login'),
+forgotPassword: contract<
+    typeof ForgotPasswordInputSchema.inferIn, // що клієнт надсилає в тілі
+    undefined,                                // query немає
+    ForgotPasswordResponse                    // що сервер відповідає
+>()('post', '/auth/forgot-password'),
 ```
 
 Шлях записано без `/api`: префікс додається окремо, одним місцем (`API_PATH_PREFIX`).
@@ -128,19 +128,22 @@ login: contract<
 **2. Запис реєстру схем** ([`contract-schemas/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/auth.ts)): справжні схеми, якими сервер перевіряє дані.
 
 ```ts
-login: { body: LoginInputSchema, response: ResponseSchemas.LoginResponseSchema },
+forgotPassword: {
+    body: ForgotPasswordInputSchema,
+    response: ResponseSchemas.ForgotPasswordResponseSchema,
+},
 ```
 
 **3. Маршрут** ([`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts)): що саме викликати і з якими обмеженнями.
 
 ```ts
 defineRoute({
-    contract: authContracts.login,
-    handler: AuthController.login.bind(AuthController),
-    description: 'Login a user by email or phone identifier',
+    contract: authContracts.forgotPassword,
+    handler: AuthController.forgotPassword.bind(AuthController),
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },   // ліміт запитів з одного IP на цей маршрут
     // Необов'язкові поля (тут не потрібні, тому закоментовані):
     // middlewares: ['auth_guard'],                    // перевірки перед handler; так закривають для незалогінених
-    // rateLimit: { windowMs: 60_000, maxRequests: 5 }, // ліміт запитів з одного IP на цей маршрут
     // queryAllowExtra: true,                          // зайві ключі query: відкинути без 422
     // queryArrays: ['tag'],                           // ключі query, що можуть повторюватися (?tag=a&tag=b)
     // allowedContentTypes: ['json', 'urlencoded'],    // які Content-Type приймає маршрут (типово лише json)
@@ -153,16 +156,18 @@ defineRoute({
 
 Зверніть увагу, чого в маршруті **немає**: ні URL, ні методу, ні схем. `defineRoute` бере їх з контракту й реєстру сам. Тому їх неможливо записати двічі й розсинхронізувати.
 
+Маршрути фіч з `app/features/<назва>/routes.ts` (серед них `POST /api/auth/login` у [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts)) не мають запису реєстру: вони називають схеми в тому самому виклику, `defineRoute({ contract, schemas: { body, response }, handler })`, і компілятор так само звіряє їх з контрактом ([Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група-пілот)).
+
 ```mermaid
 flowchart LR
   subgraph shared["packages/shared (спільне)"]
-    C["Контракт<br/>post /auth/login<br/>типи: тіло, відповідь"]
-    S["Схеми arktype<br/>LoginInputSchema"]
+    C["Контракт<br/>post /auth/forgot-password<br/>типи: тіло, відповідь"]
+    S["Схеми arktype<br/>ForgotPasswordInputSchema"]
   end
   subgraph backend["packages/backend"]
     R["Запис реєстру<br/>body + response схеми"]
     D["defineRoute<br/>handler, middlewares, rateLimit"]
-    H["Роутер: POST /api/auth/login"]
+    H["Роутер: POST /api/auth/forgot-password"]
   end
   C --> D
   S --> R
@@ -189,7 +194,7 @@ flowchart TB
 
   subgraph BE["Бекенд"]
     B1["defineRoute({ contract: authContracts.login, handler })"]
-    B2["Ядро бере method і URL з контракту,<br/>перевіряє тіло схемою з реєстру"]
+    B2["Ядро бере method і URL з контракту,<br/>перевіряє тіло схемою маршруту"]
     B3["login(context: HttpContext&lt;LoginInput&gt;)"]
   end
 
@@ -209,7 +214,7 @@ sequenceDiagram
   U->>A: api.login({ identifier, password })
   Note over A: контракт дає method=post, path=/auth/login<br/>TypeScript перевіряє форму тіла
   A->>N: POST /api/auth/login + CSRF-токен
-  Note over N: той самий контракт: цей маршрут існує<br/>схема з реєстру перевіряє тіло
+  Note over N: той самий контракт: цей маршрут існує<br/>схема маршруту перевіряє тіло
   alt тіло не підходить
     N-->>A: 422 Validation failed
   else тіло правильне
@@ -288,7 +293,7 @@ export type LoginInput = typeof LoginInputSchema.infer // тип виведен�
 
 Цей один файл використовують три місця:
 
-- **маршрут** `POST /api/auth/login` перевіряє тіло запиту: `body: LoginInputSchema` у записі реєстру [`contract-schemas/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/auth.ts) для контракту `authContracts.login`, а контракт сам звірений з типом схеми;
+- **маршрут** `POST /api/auth/login` перевіряє тіло запиту: `schemas: { body: LoginInputSchema }` у [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts) поруч з контрактом `authContracts.login`, а контракт сам звірений з типом схеми;
 - **контролер** отримує вже типізовані дані: `login(context: HttpContext<LoginInput>)`;
 - **фронтенд** надсилає запит того самого типу: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` у [`api.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api.ts).
 
@@ -297,8 +302,8 @@ export type LoginInput = typeof LoginInputSchema.infer // тип виведен�
 ```text
 packages/frontend typecheck: src/components/AuthModals.vue(222,13): error TS2353:
   Object literal may only specify known properties, and 'identifier' does not exist in type ...
-packages/backend typecheck: src/app/services/auth/auth-service.ts(88,67): error TS2339:
-  Property 'email' does not exist on type ...
+packages/backend typecheck: src/app/features/auth/auth-service.ts(992,50): error TS2339:
+  Property 'identifier' does not exist on type ...
 ```
 
 Без спільної схеми фронтенд і далі надсилав би `identifier`, сервер відповідав би `422`, і помилку знайшли б лише вручну.

@@ -92,16 +92,17 @@ Example from [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/ma
 
 ```ts
 // app/routes/contract-schemas/auth.ts — the registry entry
-login: {
-    body: LoginInputSchema,
-    response: ResponseSchemas.LoginResponseSchema,
+forgotPassword: {
+    body: ForgotPasswordInputSchema,
+    response: ResponseSchemas.ForgotPasswordResponseSchema,
 },
 
 // app/routes/http-routes.ts — the route
 defineRoute({
-    contract: authContracts.login,
-    handler: AuthController.login.bind(AuthController),
-    description: 'Login a user by email or phone identifier',
+    contract: authContracts.forgotPassword,
+    handler: AuthController.forgotPassword.bind(AuthController),
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
 ```
 

@@ -1593,12 +1593,12 @@ describe('a phone account without an SMS provider (feat-351)', () => {
     })
 
     it('does not count the phone as an MFA recovery contact', async () => {
-        const { hasRecoveryContactOf } = await import('./mfa/mfa-account.js')
+        const { hasRecoveryContactOf } = await import('#app/services/auth/mfa/mfa-account.js')
         expect(hasRecoveryContactOf(phoneUser)).toBe(false)
 
         vi.resetModules()
         process.env['AUTH_SMS_PROVIDER'] = 'fake'
-        const withSms = await import('./mfa/mfa-account.js')
+        const withSms = await import('#app/services/auth/mfa/mfa-account.js')
         expect(withSms.hasRecoveryContactOf(phoneUser)).toBe(true)
     })
 })

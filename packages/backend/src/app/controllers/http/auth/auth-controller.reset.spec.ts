@@ -11,7 +11,7 @@ const { resetPassword, startPhonePasswordReset } = vi.hoisted(() => ({
     startPhonePasswordReset: vi.fn(),
 }))
 
-vi.mock('#app/services/auth/auth-service.js', () => ({ authService: {} }))
+vi.mock('#app/features/auth/auth-service.js', () => ({ authService: {} }))
 vi.mock('#app/services/auth/email-verification-service.js', () => ({
     emailVerificationService: {},
 }))

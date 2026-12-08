@@ -140,7 +140,7 @@ describe.skipIf(!hasPg || !hasRedis)('a session deletion whose lock wait is cut'
     const { userRepository } = await import('#app/repositories/index.js')
     const { roleAssignmentService } = await import('#app/services/user/role-assignment-service.js')
     const { sessionDeletionLock } = await import('#app/features/account/session-list-service.js')
-    const { authService } = await import('#app/services/auth/auth-service.js')
+    const { authService } = await import('#app/features/auth/auth-service.js')
     const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { registerSessionDeletionLock, SessionDeletionDeferredError, LOCK_WAIT_ATTEMPTS } =

@@ -526,22 +526,33 @@ The body schema (`validator`), query schema (`queryValidator`) and `ResponseSche
 ```ts
 // packages/shared/src/contracts/auth.ts — the contract: types first, then method and path
 export const authContracts = {
-    login: contract<typeof LoginInputSchema.inferIn, undefined, LoginResponse>()(
-        'post',
-        '/auth/login',
-    ),
-    logout: contract<EmptyBody, undefined, LogoutResponse>()('post', '/auth/logout'),
+    forgotPassword: contract<
+        typeof ForgotPasswordInputSchema.inferIn,
+        undefined,
+        ForgotPasswordResponse
+    >()('post', '/auth/forgot-password'),
+    changePassword: contract<
+        typeof ChangePasswordInputSchema.inferIn,
+        undefined,
+        ChangePasswordResponse
+    >()('post', '/auth/change-password'),
     // …
 }
 
-// src/app/routes/contract-schemas/auth.ts — the schemas of every contract of the group
-export const authSchemas = contractSchemas(authContracts, {
-    login: { body: LoginInputSchema, response: ResponseSchemas.LoginResponseSchema },
-    logout: { body: EmptyFormInputSchema, response: ResponseSchemas.LogoutResponseSchema },
+// src/app/routes/contract-schemas/auth.ts — the schemas of the contracts routed in http-routes.ts
+export const authSchemas = contractSchemas(routedHere, {
+    forgotPassword: {
+        body: ForgotPasswordInputSchema,
+        response: ResponseSchemas.ForgotPasswordResponseSchema,
+    },
+    changePassword: {
+        body: ChangePasswordInputSchema,
+        response: ResponseSchemas.ChangePasswordResponseSchema,
+    },
     // …
 })
 
-// src/app/routes/http-routes.ts — the registry form (the auth groups, ping and ready)
+// src/app/routes/http-routes.ts — the registry form (part of the auth group, ping and ready)
 import AuthController from '#app/controllers/http/auth/auth-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
@@ -551,14 +562,15 @@ export default [
     {
         group: [
             defineRoute({
-                contract: authContracts.login, // post /auth/login
-                handler: AuthController.login.bind(AuthController),
-                description: 'Login a user by email or phone identifier',
+                contract: authContracts.forgotPassword, // post /auth/forgot-password
+                handler: AuthController.forgotPassword.bind(AuthController),
+                description: 'Request password reset email',
+                rateLimit: { windowMs: 60_000, maxRequests: 3 }, // route-level limit
             }),
             defineRoute({
-                contract: authContracts.logout,
-                handler: AuthController.logout.bind(AuthController),
-                description: 'Logout a user',
+                contract: authContracts.changePassword,
+                handler: AuthController.changePassword.bind(AuthController),
+                description: 'Change or set user password',
                 middlewares: ['auth_guard'], // route-level middleware
             }),
         ],
@@ -639,7 +651,7 @@ Groups can be nested to compose middleware/prefix chains. The prefixes add up, a
   prefix: 'auth',
   middlewares: ['session_web'],
   group: [
-    defineRoute({ contract: authContracts.login, handler: AuthController.login.bind(AuthController) }),
+    defineRoute({ contract: authContracts.forgotPassword, handler: AuthController.forgotPassword.bind(AuthController) }),
 
     // nested group — prefix becomes "auth/admin", both session_web and auth_guard apply;
     // its contracts have paths under /auth/admin
@@ -909,11 +921,12 @@ error to `mapControllerError(context, result.error)` (which sets the HTTP status
 and returns the error response body), and otherwise returns `result.value`.
 
 ```ts
-// src/app/controllers/http/auth/auth-controller.ts
+// A simplified auth controller; the real handlers are in src/app/features/auth/sign-in-controller.ts
+// and src/app/controllers/http/auth/auth-controller.ts
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
-import { authService } from '#app/services/auth/auth-service.js'
+import { authService } from '#app/features/auth/index.js'
 import { Result } from 'better-result'
 import { unauthorized } from '#app/services/shared/errors.js'
 import type {
@@ -1152,7 +1165,7 @@ export function upstreamTimeout(...): AppError
 
 ### Service example
 
-A simplified shape of `src/app/services/auth/auth-service.ts` (the real `login` also
+A simplified shape of `src/app/features/auth/auth-service.ts` (the real `login` also
 spends throttle budgets and compares the password against a dummy hash for unknown
 accounts):
 

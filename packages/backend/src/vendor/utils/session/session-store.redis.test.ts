@@ -654,7 +654,7 @@ describe.skipIf(!hasRedis)('session auth state (feat-245)', () => {
         })
         const request = createRequest('renew')
         expect(await executeMiddlewares(['session_web', 'auth_guard'], request.context)).toBe(true)
-        const { authService } = await import('#app/services/auth/auth-service.js')
+        const { authService } = await import('#app/features/auth/auth-service.js')
         const renewed = await authService.renewSession(
             request.context.auth,
             request.context.session,

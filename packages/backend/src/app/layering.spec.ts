@@ -459,7 +459,7 @@ describe('layering', () => {
 
     it('names an import into a feature that bypasses its index.ts', () => {
         const bypass: ImportEdge = {
-            from: 'app/services/auth/auth-service.ts',
+            from: 'app/features/auth/auth-service.ts',
             to: 'app/features/notifications/notification-service.ts',
             specifier: '#app/features/notifications/notification-service.js',
             kind: 'import',
@@ -482,7 +482,7 @@ describe('layering', () => {
         expect(
             featureBoundaryOffenders([...edges, bypass, routesElsewhere, jobsElsewhere]),
         ).toEqual([
-            'app/services/auth/auth-service.ts -> #app/features/notifications/notification-service.js',
+            'app/features/auth/auth-service.ts -> #app/features/notifications/notification-service.js',
             `${FEATURE_JOB_REGISTRY} -> #app/features/notifications/routes.js`,
             `${FEATURE_ROUTE_TABLE} -> #app/features/notifications/jobs.js`,
         ])

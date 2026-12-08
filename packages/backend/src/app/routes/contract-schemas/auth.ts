@@ -5,12 +5,6 @@ import {
     LinkEmailStartInputSchema,
     LinkPhoneConfirmInputSchema,
     LinkPhoneStartInputSchema,
-    LoginInputSchema,
-    LogoutInputSchema,
-    RegisterEmailInputSchema,
-    RegisterPhoneCompleteInputSchema,
-    RegisterPhoneConfirmInputSchema,
-    RegisterPhoneStartInputSchema,
     ResetPasswordInputSchema,
     ResetPhoneCompleteInputSchema,
     ResetPhoneStartInputSchema,
@@ -21,42 +15,26 @@ import * as ResponseSchemas from 'shared/responses'
 import { authContracts } from 'shared/contracts'
 import { contractSchemas } from '#app/routing/contract-registry.js'
 
-// Every auth contract but those of app/features/mfa, which name their schemas next to the route:
-// the passwordless sign-in, the second sign-in step and the step-up.
-const {
-    passkeyOptions: _passkeyOptions,
-    passkeyVerify: _passkeyVerify,
-    mfaVerify: _mfaVerify,
-    mfaState: _mfaState,
-    mfaWebauthnOptions: _mfaWebauthnOptions,
-    reauthOptions: _reauthOptions,
-    reauth: _reauth,
-    reauthWebauthnOptions: _reauthWebauthnOptions,
-    ...routedHere
-} = authContracts
+// The auth contracts routed with registry schemas: the password change and reset, the email
+// verification, the phone and email links and the sign-in methods. Registration, sign-in and
+// sign-out (app/features/auth) and the second sign-in step, the passwordless sign-in and the
+// step-up (app/features/mfa) name their schemas next to the route.
+const routedHere = {
+    changePassword: authContracts.changePassword,
+    forgotPassword: authContracts.forgotPassword,
+    resetPhoneStart: authContracts.resetPhoneStart,
+    resetPhoneComplete: authContracts.resetPhoneComplete,
+    resetPassword: authContracts.resetPassword,
+    verifyEmail: authContracts.verifyEmail,
+    resendVerificationEmail: authContracts.resendVerificationEmail,
+    linkPhoneStart: authContracts.linkPhoneStart,
+    linkPhoneConfirm: authContracts.linkPhoneConfirm,
+    linkEmailStart: authContracts.linkEmailStart,
+    signInMethods: authContracts.signInMethods,
+    unlinkSignInMethod: authContracts.unlinkSignInMethod,
+}
 
 export const authSchemas = contractSchemas(routedHere, {
-    login: { body: LoginInputSchema, response: ResponseSchemas.LoginResponseSchema },
-    methods: { response: ResponseSchemas.AuthMethodsResponseSchema },
-    recoveryFinish: { body: EmptyFormInputSchema, response: ResponseSchemas.LogoutResponseSchema },
-    registerEmail: {
-        body: RegisterEmailInputSchema,
-        response: ResponseSchemas.RegisterEmailResponseSchema,
-    },
-    registerPhoneStart: {
-        body: RegisterPhoneStartInputSchema,
-        response: ResponseSchemas.RegisterPhoneStartResponseSchema,
-    },
-    registerPhoneConfirm: {
-        body: RegisterPhoneConfirmInputSchema,
-        response: ResponseSchemas.RegisterPhoneConfirmResponseSchema,
-    },
-    registerPhoneComplete: {
-        body: RegisterPhoneCompleteInputSchema,
-        response: ResponseSchemas.RegisterPhoneCompleteResponseSchema,
-    },
-    logout: { body: LogoutInputSchema, response: ResponseSchemas.LogoutResponseSchema },
-    logoutAll: { body: EmptyFormInputSchema, response: ResponseSchemas.LogoutAllResponseSchema },
     changePassword: {
         body: ChangePasswordInputSchema,
         response: ResponseSchemas.ChangePasswordResponseSchema,

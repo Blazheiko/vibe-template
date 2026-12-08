@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
-import { appErrorMessage } from '../shared/errors.js'
+import { appErrorMessage } from '#app/services/shared/errors.js'
 import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
 
 // feat-235 (Р3, T5.5) on a real PostgreSQL: linking a phone confirms its SMS code in the
@@ -40,7 +40,7 @@ describe.skipIf(!hasPg)('phone link and its audit event on PostgreSQL', async ()
     const { auditEvents, smsAuthChallenges, users } = await import('#database/schema.js')
     const { userRepository } = await import('#app/repositories/index.js')
     const { auditService } = await import('#app/services/audit/audit-service.js')
-    const { authService } = await import('#app/services/auth/auth-service.js')
+    const { authService } = await import('#app/features/auth/auth-service.js')
     const { hashOtpVerificationCode } = await import('#app/services/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const authConfig = readonlyAuthConfig as {

@@ -101,7 +101,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation on PostgreSQL and Redis
     }
     const { hashPassword, validatePassword } = await import('metautil')
     const { userRepository } = await import('#app/repositories/index.js')
-    const { authService } = await import('#app/services/auth/auth-service.js')
+    const { authService } = await import('#app/features/auth/auth-service.js')
     const { checkSessionTokenText } = await import('#app/services/auth/session-token-check.js')
     const { generateWsToken } = await import('#app/services/auth/generate-ws-token-service.js')
     const { wsSessionAuth } = await import('#app/websocket/ws-session-auth.js')

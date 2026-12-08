@@ -19,7 +19,7 @@ const { revokeOthers, revoke, list, renewSession, closeUserConnections } = vi.ho
 vi.mock('./session-list-service.js', () => ({
     sessionListService: { revokeOthers, revoke, list },
 }))
-vi.mock('#app/services/auth/auth-service.js', () => ({ authService: { renewSession } }))
+vi.mock('#app/features/auth/index.js', () => ({ authService: { renewSession } }))
 vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections },
 }))

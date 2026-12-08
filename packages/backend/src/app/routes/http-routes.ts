@@ -4,6 +4,12 @@ import SignInMethodsController from '#app/controllers/http/auth/sign-in-methods-
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { accountRoutes } from '#app/features/account/routes.js'
 import { adminRoutes } from '#app/features/admin/routes.js'
+import {
+    authMethodsRoutes,
+    logoutRoutes,
+    sessionEndRoutes,
+    signInRoutes,
+} from '#app/features/auth/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { llmUsageRoutes } from '#app/features/llm-usage/routes.js'
 import { mainRoutes } from '#app/features/main/routes.js'
@@ -33,69 +39,18 @@ export default [
         handler: HealthController.ready.bind(HealthController),
         description: 'Readiness: 200 when PostgreSQL and Redis answer, 503 otherwise',
     }),
+    authMethodsRoutes,
     {
-        // Read by the sign-in page before any session exists. Without session_web
-        // and csrf_guard no cookie is created; the answer does not depend on the caller.
+        // The `auth` group: session and CSRF on every route, 10/min per route. Its first routes
+        // come from the auth and mfa features, in this order: registration and sign-in, the
+        // second sign-in step, logout, the step-up, the end of a session. The password,
+        // verification and link routes below take their schemas from the registry.
         group: [
-            defineRoute({
-                contract: authContracts.methods,
-                handler: AuthController.methods.bind(AuthController),
-                description: 'Phone capabilities of this backend',
-            }),
-        ],
-        description: 'Public auth capabilities',
-        prefix: 'auth',
-        rateLimit: { windowMs: 60_000, maxRequests: 60 },
-    },
-    {
-        group: [
-            defineRoute({
-                contract: authContracts.registerEmail,
-                handler: AuthController.registerByEmail.bind(AuthController),
-                description: 'Register a new user by email',
-            }),
-            defineRoute({
-                contract: authContracts.registerPhoneStart,
-                handler: AuthController.startPhoneRegistration.bind(AuthController),
-                description: 'Start phone-based registration',
-            }),
-            defineRoute({
-                contract: authContracts.registerPhoneConfirm,
-                handler: AuthController.confirmPhoneRegistration.bind(AuthController),
-                description: 'Confirm phone registration challenge',
-            }),
-            defineRoute({
-                contract: authContracts.registerPhoneComplete,
-                handler: AuthController.completePhoneRegistration.bind(AuthController),
-                description: 'Complete phone registration profile and password',
-            }),
-            defineRoute({
-                contract: authContracts.login,
-                handler: AuthController.login.bind(AuthController),
-                description: 'Login a user by email or phone identifier',
-            }),
+            ...signInRoutes,
             ...mfaSignInRoutes,
-            defineRoute({
-                contract: authContracts.logout,
-                handler: AuthController.logout.bind(AuthController),
-                description: 'Logout a user',
-                middlewares: ['auth_guard'],
-                allowInRecovery: true,
-            }),
+            ...logoutRoutes,
             ...stepUpRoutes,
-            defineRoute({
-                contract: authContracts.recoveryFinish,
-                handler: AuthController.recoveryFinish.bind(AuthController),
-                description: 'End a recovery session; sign in again afterwards',
-                middlewares: ['auth_guard'],
-                allowInRecovery: true,
-            }),
-            defineRoute({
-                contract: authContracts.logoutAll,
-                handler: AuthController.logoutAll.bind(AuthController),
-                description: 'Logout all devices',
-                middlewares: ['auth_guard'],
-            }),
+            ...sessionEndRoutes,
             defineRoute({
                 contract: authContracts.changePassword,
                 handler: AuthController.changePassword.bind(AuthController),

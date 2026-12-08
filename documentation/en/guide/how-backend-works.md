@@ -109,18 +109,18 @@ A route answers the question "what happens when someone calls this address". The
 
 There is one new word: **contract**. It is an agreement between client and server about what a call looks like and what comes back. It is written once, and both sides read it.
 
-### What a route is made of: login
+### What a route is made of: a password reset request
 
-Take `POST /api/auth/login` and look at each part.
+Take `POST /api/auth/forgot-password` and look at each part.
 
 **1. The contract** ([`shared/src/contracts/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/auth.ts)): method, path and three types.
 
 ```ts
-login: contract<
-    typeof LoginInputSchema.inferIn, // what the client sends in the body
-    undefined,                       // no query
-    LoginResponse                    // what the server answers
->()('post', '/auth/login'),
+forgotPassword: contract<
+    typeof ForgotPasswordInputSchema.inferIn, // what the client sends in the body
+    undefined,                                // no query
+    ForgotPasswordResponse                    // what the server answers
+>()('post', '/auth/forgot-password'),
 ```
 
 The path is written without `/api`: the prefix is added separately, in one place (`API_PATH_PREFIX`).
@@ -128,19 +128,22 @@ The path is written without `/api`: the prefix is added separately, in one place
 **2. The schema registry entry** ([`contract-schemas/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/auth.ts)): the real schemas the server checks data with.
 
 ```ts
-login: { body: LoginInputSchema, response: ResponseSchemas.LoginResponseSchema },
+forgotPassword: {
+    body: ForgotPasswordInputSchema,
+    response: ResponseSchemas.ForgotPasswordResponseSchema,
+},
 ```
 
 **3. The route** ([`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts)): what to call and with which restrictions.
 
 ```ts
 defineRoute({
-    contract: authContracts.login,
-    handler: AuthController.login.bind(AuthController),
-    description: 'Login a user by email or phone identifier',
+    contract: authContracts.forgotPassword,
+    handler: AuthController.forgotPassword.bind(AuthController),
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },   // request limit per IP for this route
     // Optional fields (not needed here, so commented out):
     // middlewares: ['auth_guard'],                    // checks before the handler; closes the route to anonymous users
-    // rateLimit: { windowMs: 60_000, maxRequests: 5 }, // request limit per IP for this route
     // queryAllowExtra: true,                          // extra query keys: drop them instead of a 422
     // queryArrays: ['tag'],                           // query keys that may repeat (?tag=a&tag=b)
     // allowedContentTypes: ['json', 'urlencoded'],    // which Content-Types the route accepts (json only by default)
@@ -153,16 +156,18 @@ Only `contract` and `handler` are required here; the rest is optional. The full 
 
 Note what the route does **not** contain: no URL, no method, no schemas. `defineRoute` takes them from the contract and the registry. So they cannot be written twice and drift apart.
 
+The feature routes of `app/features/<name>/routes.ts` (among them `POST /api/auth/login` in [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts)) have no registry entry: they name their schemas in the same call, `defineRoute({ contract, schemas: { body, response }, handler })`, and the compiler checks them against the contract the same way ([Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)).
+
 ```mermaid
 flowchart LR
   subgraph shared["packages/shared (common)"]
-    C["Contract<br/>post /auth/login<br/>types: body, response"]
-    S["arktype schemas<br/>LoginInputSchema"]
+    C["Contract<br/>post /auth/forgot-password<br/>types: body, response"]
+    S["arktype schemas<br/>ForgotPasswordInputSchema"]
   end
   subgraph backend["packages/backend"]
     R["Registry entry<br/>body + response schemas"]
     D["defineRoute<br/>handler, middlewares, rateLimit"]
-    H["Router: POST /api/auth/login"]
+    H["Router: POST /api/auth/forgot-password"]
   end
   C --> D
   S --> R
@@ -189,7 +194,7 @@ flowchart TB
 
   subgraph BE["Backend"]
     B1["defineRoute({ contract: authContracts.login, handler })"]
-    B2["The core takes method and URL from the contract,<br/>validates the body with the registry schema"]
+    B2["The core takes method and URL from the contract,<br/>validates the body with the route's schema"]
     B3["login(context: HttpContext&lt;LoginInput&gt;)"]
   end
 
@@ -209,7 +214,7 @@ sequenceDiagram
   U->>A: api.login({ identifier, password })
   Note over A: the contract gives method=post, path=/auth/login<br/>TypeScript checks the body shape
   A->>N: POST /api/auth/login + CSRF token
-  Note over N: the same contract: this route exists<br/>the registry schema validates the body
+  Note over N: the same contract: this route exists<br/>the route's schema validates the body
   alt body is invalid
     N-->>A: 422 Validation failed
   else body is valid
@@ -288,7 +293,7 @@ The password bounds come from `PasswordSchema` in [`password.ts`](https://github
 
 This single file is used in three places:
 
-- **the route** `POST /api/auth/login` validates the request body: `body: LoginInputSchema` in the registry entry [`contract-schemas/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/auth.ts) for the contract `authContracts.login`, and the contract itself is checked against the schema's type;
+- **the route** `POST /api/auth/login` validates the request body: `schemas: { body: LoginInputSchema }` in [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts) next to the contract `authContracts.login`, and the contract itself is checked against the schema's type;
 - **the controller** receives already typed data: `login(context: HttpContext<LoginInput>)`;
 - **the frontend** sends a request of the same type: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` in [`api.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api.ts).
 
@@ -297,8 +302,8 @@ What this gives: rename `identifier` to `login` in the schema and run `pnpm type
 ```text
 packages/frontend typecheck: src/components/AuthModals.vue(222,13): error TS2353:
   Object literal may only specify known properties, and 'identifier' does not exist in type ...
-packages/backend typecheck: src/app/services/auth/auth-service.ts(88,67): error TS2339:
-  Property 'email' does not exist on type ...
+packages/backend typecheck: src/app/features/auth/auth-service.ts(992,50): error TS2339:
+  Property 'identifier' does not exist on type ...
 ```
 
 Without a shared schema, the frontend would keep sending `identifier`, the server would respond `422`, and the error would only be found manually.
