@@ -4,7 +4,8 @@ description: >
     Adds a new backend feature (resource, endpoint group, API domain) in the feature form of this
     project: runs `pnpm gen:resource <name>` to generate the table, the drizzle-kit migration, the
     row id, app/features/<name>/ (repository, transformer, service, controller, routes, index, specs,
-    PG test), the shared contract and schemas, the route registration and a documentation stub, then
+    PG test), the shared feature folder shared/src/features/<name>/ (contract.ts, schemas.ts), the
+    route registration and a documentation stub, then
     customises the generated code to the requested resource (columns, rules, access, extra routes).
     Use this skill whenever the user wants to add a new resource, endpoint, domain, or API feature
     to the backend — even if they just say "add X feature", "create Y endpoint", "I need an API for Z",
@@ -82,11 +83,13 @@ Change the layers together; each generated test shows what its layer owns.
   outside text becomes an id only through `<One>Id.parse(raw)` (a path, a query) — a cast
   (`as NoteId`) fails `local/no-brand-cast` outside `app/domain` and tests. Repository and service
   methods take the owner first: `(userId, id, data)`.
-- **Request schemas** (`packages/shared/src/schemas/<name>/requests.ts`): ArkType from
-  `@arktype/type`, bounds equal to the columns, `'+': 'reject'`. A body route that reads nothing uses
-  `EmptyFormInputSchema`; a query schema goes into `schemas/query/` and the contract's 2nd type.
-- **Response schemas** (`packages/shared/src/responses/<name>.ts`): `type.or(<success>,
-CanonicalErrorResponseSchema)`, an allow-list; ids `EntityIdSchema`, dates `IsoDateTimeSchema`.
+- **Schemas** (`packages/shared/src/features/<name>/schemas.ts`, one file, imported as
+  `shared/features/<name>/schemas`; no index to edit): request schemas — ArkType from
+  `@arktype/type`, bounds equal to the columns, `'+': 'reject'`; a body route that reads nothing uses
+  `EmptyFormInputSchema`; a query schema goes here too, its contract type
+  `QueryInputOf<typeof XQuerySchema>` from `../../schemas/query/types.js`. Response schemas —
+  `type.or(<success>, CanonicalErrorResponseSchema)`, an allow-list; ids `EntityIdSchema`, dates
+  `IsoDateTimeSchema`.
 - **Transformer** (`<one>-transformer.ts` + spec): the only place a row becomes the wire form; it
   names every field (no spread of the row, no `pick` by a list), so a new column stays on the server
   until it is added here and to the response schema. Update its spec with the new fields.
@@ -106,9 +109,13 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
   is no schema registry, and a contract route assembled by hand fails `route-contracts.spec.ts`.
   Never `defineRawRoute` in app code; a route outside the web groups fails
   `web-and-api-routes.spec.ts` (only ping, ready and `auth/methods` are).
-- **Contract** (`packages/shared/src/contracts/<name>.ts`): schemas imported as types only; a removed
-  operation is removed here, in `routes.ts`, the controller, the service and their tests together
-  (`route-contracts.spec.ts` checks every contract has exactly one route).
+- **Contract** (`packages/shared/src/features/<name>/contract.ts`, imported as
+  `shared/features/<name>/contract`): the browser imports it, so its only value import is
+  `contract` from `../../contracts/core.js`, the schemas `import type` from `./schemas.js`
+  (`check-bundle-graph` fails on a `schemas.ts` in the frontend bundle). A removed operation is
+  removed here, in `routes.ts`, the controller, the service and their tests together
+  (`route-contracts.spec.ts` finds every `shared/src/features/*/contract.ts` and checks every
+  contract has exactly one route).
 - **index.ts**: what other features may import (`layering.spec.ts` forbids reaching into another
   feature's files).
 - **Docs**: replace the generated stub (`documentation/backend/<name>.md` + `en/`) with what the
@@ -167,7 +174,9 @@ pnpm docs:build && pnpm docs:verify
 
 Golden path by hand: `make db-migrate`, `make dev`, sign in and call the routes (cookies, `Origin`,
 `x-csrf-token` from `GET /api/main/init`; recipe in the tutorial). Frontend calls go through
-`callApi(<name>Contracts.x, { params, body })` from `@/utils/api-client`. Record the evidence in
+`callApi(<name>Contracts.x, { params, body })` from `@/utils/api-client`, the contract from
+`shared/features/<name>/contract`, body and response types `import type` from
+`shared/features/<name>/schemas`. Record the evidence in
 `feature-state/<feat-id>/progress.md` and the PR.
 
 ## Architecture rules (enforced by `layering.spec.ts`, ESLint and the route tests)
@@ -179,6 +188,8 @@ Golden path by hand: `make db-migrate`, `make dev`, sign in and call the routes 
   repositories do not log; transformers are pure (a repository row type only).
 - No row type (`$inferSelect`, `database/schema` types) in controllers or `shared`; never a
   `bigint` or `Date` in an answer — always through the transformer.
-- `shared`: types and schemas only, no Node imports; contracts import schemas as types only.
+- `shared`: types and schemas only, no Node imports; contracts import schemas as types only. A new
+  feature lives in `shared/src/features/<name>/` (`contract.ts`, `schemas.ts`); the features
+  written before keep `shared/src/contracts/`, `schemas/`, `responses/` (do not migrate them).
 - Aliases `#app/*`, `#config/*`, `#vendor/*`, `#database/*`, `#drizzle/*`, `#logger`; no runtime
   import cycles.

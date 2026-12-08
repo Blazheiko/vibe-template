@@ -1,3 +1,5 @@
+import { existsSync, readdirSync } from 'node:fs'
+
 import { type } from '@arktype/type'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -66,9 +68,34 @@ const contractProblems = (routes: readonly unknown[]): string[] =>
 const duplicates = (keys: readonly string[]): string[] =>
     keys.filter((key, index) => keys.indexOf(key) !== index)
 
-/** The contracts of shared/contracts, as `<method> <path>`. */
+/** The feature folders of shared (shared/src/features/<name>/), each with its contract.ts. */
+const SHARED_FEATURES = new URL('../../../../shared/src/features/', import.meta.url)
+
+/**
+ * The contract modules: shared/contracts and the contract.ts of every feature folder of shared
+ * (imported as shared/features/<name>/contract, with no index to list them in).
+ */
+const contractModules = async (): Promise<unknown[]> => {
+    const features = existsSync(SHARED_FEATURES)
+        ? readdirSync(SHARED_FEATURES).filter((name) =>
+              existsSync(new URL(`${name}/contract.ts`, SHARED_FEATURES)),
+          )
+        : []
+    return [
+        await import('shared/contracts'),
+        ...(await Promise.all(
+            features.map(
+                async (name) => (await import(`shared/features/${name}/contract`)) as unknown,
+            ),
+        )),
+    ]
+}
+
+/** The contracts of shared/contracts and of the feature folders, as `<method> <path>`. */
 const contractKeys = async (): Promise<string[]> => {
-    const exported: unknown[] = Object.values(await import('shared/contracts'))
+    const exported: unknown[] = (await contractModules()).flatMap((module) =>
+        Object.values(module as Record<string, unknown>),
+    )
     const groups = exported.filter(
         // A group: an object of contracts, each `{ method, path }` at run time.
         (value): value is Record<string, { method: string; path: string }> =>
@@ -102,7 +129,7 @@ describe('every route of the application has a contract', () => {
 
     // Two contracts with one `<method> <path>` would share one route; two routes with one key
     // would shadow each other.
-    it('every contract of shared/contracts has its own method and path, and exactly one route', async () => {
+    it('every contract of shared has its own method and path, and exactly one route', async () => {
         const keys = await contractKeys()
         expect(keys.length).toBeGreaterThan(0)
         expect(duplicates(keys)).toEqual([])

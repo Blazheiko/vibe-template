@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 // Dev servers resolve `shared` with the `shared-source` condition (frontend and playground Vite,
@@ -18,7 +18,21 @@ test('every export resolves to src/ first under the shared-source condition', ()
         assert.equal(Object.keys(target)[0], CONDITION, subpath)
         const source = target[CONDITION]
         assert.match(source, /^\.\/src\/.+\.ts$/, subpath)
+        // A pattern (`./features/*/contract`) names no one file: its files are checked below.
+        if (subpath.includes('*')) continue
         assert.ok(existsSync(new URL(source, `file://${pkgDir}`)), `${subpath}: ${source}`)
+    }
+})
+
+// A feature folder of src/features/ is imported by its path, with no index: its two files are
+// the only modules the `./features/*/…` patterns export.
+test('the feature folders are exported by pattern, contract.ts and schemas.ts', () => {
+    const patterns = entries.filter(([subpath]) => subpath.includes('*')).map(([s]) => s)
+    assert.deepEqual(patterns.sort(), ['./features/*/contract', './features/*/schemas'])
+    const features = new URL('../src/features/', import.meta.url)
+    if (!existsSync(features)) return
+    for (const name of readdirSync(features)) {
+        assert.ok(existsSync(new URL(`${name}/contract.ts`, features)), `${name}/contract.ts`)
     }
 })
 

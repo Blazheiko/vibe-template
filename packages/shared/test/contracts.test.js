@@ -474,3 +474,22 @@ test('EmailInputSchema takes a valid address of at most 255 characters, as the f
         assert.ok(ForgotPasswordInputSchema({ email: value }) instanceof type.errors, value)
     }
 })
+
+// The browser imports the contract of a feature folder (shared/features/<name>/contract): at run
+// time it may import the contract helper alone, never its schemas.ts or ArkType. The bundle graph
+// check proves the same on the frontend build, for the contracts the frontend imports.
+test('a feature contract imports nothing but the contract helper at run time', async () => {
+    const { existsSync, readdirSync, readFileSync } = await import('node:fs')
+    const features = new URL('../dist/features/', import.meta.url)
+    if (!existsSync(features)) return
+    for (const name of readdirSync(features)) {
+        const file = new URL(`${name}/contract.js`, features)
+        if (!existsSync(file)) continue
+        const imports = [...readFileSync(file, 'utf8').matchAll(/^import [^;]*?from '([^']+)'/gm)]
+        assert.deepEqual(
+            imports.map((m) => m[1]),
+            ['../../contracts/core.js'],
+            name,
+        )
+    }
+})

@@ -81,7 +81,7 @@ flowchart LR
 
 ## Контракти в packages/shared
 
-Пакет `shared` ([index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/index.ts)) експортує `schemas` (вхідні схеми, напр. `VerifyEmailInputSchema`), `responses` (схеми відповідей, напр. `InitResponseSchema`), `enums`, `errors`, `brands`, `utils`. Окремий subpath `shared/contracts` містить контракти маршрутів (метод, шлях і типи; без схем під час виконання), які імпортують і бекенд, і фронтенд. `routes.ts` фіч бекенду імпортують схеми як `shared/schemas` і `shared/responses`, а контролери — типи відповідей (`InitResponse`, `PingResponse`) з `shared`.
+Пакет `shared` ([index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/index.ts)) експортує `schemas` (вхідні схеми, напр. `VerifyEmailInputSchema`), `responses` (схеми відповідей, напр. `InitResponseSchema`), `enums`, `errors`, `brands`, `utils`. Окремий subpath `shared/contracts` містить контракти маршрутів (метод, шлях і типи; без схем під час виконання), які імпортують і бекенд, і фронтенд. `routes.ts` фіч бекенду імпортують схеми як `shared/schemas` і `shared/responses`, а контролери — типи відповідей (`InitResponse`, `PingResponse`) з `shared`. Нова фіча (і та, яку пише `pnpm gen:resource`) тримає контракт і схеми у своїй папці `shared/src/features/<name>/`: `contract.ts` імпортують як `shared/features/<name>/contract`, `schemas.ts` — як `shared/features/<name>/schemas`, без правки index ([Пакет shared](/shared/), [Як додати фічу](/backend/adding-a-feature)).
 
 ## Наскрізний приклад: GET /api/main/init
 

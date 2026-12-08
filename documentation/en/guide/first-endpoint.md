@@ -26,29 +26,30 @@ curl 'http://127.0.0.1:3000/api/hello?name=Olena'
 { "status": "ok", "message": "Hello, Olena!" }
 ```
 
-| Layer       | File                                                          | What it does                                                                        |
-| ----------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Contract    | `packages/shared/src/schemas/hello/hello-query.ts`            | Which [query parameters](/en/reference/glossary#query-parameters) the route accepts |
-| Contract    | `packages/shared/src/responses/hello-controller.ts`           | What the response looks like                                                        |
-| Service     | `packages/backend/src/app/features/hello/hello-service.ts`    | Business rule: how to greet                                                         |
-| Controller  | `packages/backend/src/app/features/hello/hello-controller.ts` | Takes the query, calls the service, builds the response                             |
-| Contract    | `packages/shared/src/contracts/hello.ts`                      | The route's method, path and types for the backend and the frontend                 |
-| Route       | `packages/backend/src/app/features/hello/routes.ts`           | Ties the contract to its schemas and the controller                                 |
-| Route table | `packages/backend/src/app/routes/http-routes.ts`              | Adds the routes of the feature to the server                                        |
+| Layer       | File                                                          | What it does                                                                                                         |
+| ----------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Schemas     | `packages/shared/src/features/hello/schemas.ts`               | Which [query parameters](/en/reference/glossary#query-parameters) the route accepts and what the response looks like |
+| Service     | `packages/backend/src/app/features/hello/hello-service.ts`    | Business rule: how to greet                                                                                          |
+| Controller  | `packages/backend/src/app/features/hello/hello-controller.ts` | Takes the query, calls the service, builds the response                                                              |
+| Contract    | `packages/shared/src/features/hello/contract.ts`              | The route's method, path and types for the backend and the frontend                                                  |
+| Route       | `packages/backend/src/app/features/hello/routes.ts`           | Ties the contract to its schemas and the controller                                                                  |
+| Route table | `packages/backend/src/app/routes/http-routes.ts`              | Adds the routes of the feature to the server                                                                         |
 
-The backend part lives in one folder, `app/features/hello/`: a feature keeps its service, controller and routes side by side.
+The backend part lives in one folder, `app/features/hello/`: a feature keeps its service, controller and routes side by side. Its schemas and contract live in `shared/src/features/hello/`, imported by that path: no index file is edited.
 
 All the code below was actually added to a clean copy of the template and checked with `pnpm typecheck`, a test and `curl` requests.
 
 ## Step 1. The contract in `shared`
 
-First we describe what the route accepts and what it returns. These descriptions live in the `shared` package so that both the backend and the frontend can import them.
+First we describe what the route accepts and what it returns. These descriptions live in the `shared` package so that both the backend and the frontend can import them: one file of schemas per feature, `packages/shared/src/features/<name>/schemas.ts`.
 
 **Input.** The `name` parameter is optional (`?` in the key), from 1 to 50 characters. The schema language is [arktype](https://arktype.io/): the string `'1 <= string <= 50'` reads as "a string of length 1 to 50".
 
 ```ts
-// packages/shared/src/schemas/hello/hello-query.ts
+// packages/shared/src/features/hello/schemas.ts
 import { type } from '@arktype/type'
+
+import { CanonicalErrorResponseSchema } from '../../responses/error-response.js'
 
 export const HelloQuerySchema = type({
     'name?': '1 <= string <= 50',
@@ -59,19 +60,9 @@ export type HelloQuery = typeof HelloQuerySchema.infer
 
 `HelloQuery` is a plain TypeScript type `{ name?: string }`, inferred from the schema. The schema checks data at runtime, the type at compile time. You write one and get both.
 
-Add a line at the end of `packages/shared/src/schemas/index.ts`:
+**Response.** Either success with a message, or the template's standard error (`CanonicalErrorResponseSchema`). Add to the same file:
 
 ```ts
-export { HelloQuerySchema, type HelloQuery } from './hello/hello-query.js'
-```
-
-**Response.** Either success with a message, or the template's standard error (`CanonicalErrorResponseSchema`):
-
-```ts
-// packages/shared/src/responses/hello-controller.ts
-import { type } from '@arktype/type'
-import { CanonicalErrorResponseSchema } from './error-response.js'
-
 export const HelloResponseSchema = type.or(
     { status: "'ok'", message: 'string' },
     CanonicalErrorResponseSchema,
@@ -79,13 +70,7 @@ export const HelloResponseSchema = type.or(
 export type HelloResponse = typeof HelloResponseSchema.infer
 ```
 
-And a line at the end of `packages/shared/src/responses/index.ts`:
-
-```ts
-export * from './hello-controller.js'
-```
-
-No rebuild of the package is needed: the backend dev server (`pnpm dev`) and the tests read `packages/shared/src` directly, and `pnpm typecheck` builds `shared` itself.
+The backend imports the file as `shared/features/hello/schemas` (the `./features/*/schemas` export of [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)): there is no index to add a line to. No rebuild of the package is needed: the backend dev server (`pnpm dev`) and the tests read `packages/shared/src` directly, and `pnpm typecheck` builds `shared` itself.
 
 ## Step 2. Service
 
@@ -127,8 +112,7 @@ The controller translates HTTP into a service call and back. What is in `context
 ```ts
 // packages/backend/src/app/features/hello/hello-controller.ts
 import { Result } from 'better-result'
-import type { HelloResponse } from 'shared/responses'
-import type { HelloQuery } from 'shared/schemas'
+import type { HelloQuery, HelloResponse } from 'shared/features/hello/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
@@ -158,11 +142,10 @@ All that is left is to tell the server that `GET /api/hello` is handled by our c
 **The contract.** The method, the full path under the `api` prefix and the types of the query and the response. The schemas are imported only as types, so the frontend can import the contract without them. As in the existing contracts, the query type comes from [`QueryInputOf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/types.ts): what a client may pass in the query string:
 
 ```ts
-// packages/shared/src/contracts/hello.ts
-import type { HelloQuerySchema } from '../schemas/hello/hello-query.js'
-import type { QueryInputOf } from '../schemas/query/types.js'
-import type { HelloResponse } from '../responses/hello-controller.js'
-import { contract } from './core.js'
+// packages/shared/src/features/hello/contract.ts
+import { contract } from '../../contracts/core.js'
+import type { QueryInputOf } from '../../schemas/query/types.js'
+import type { HelloQuerySchema, HelloResponse } from './schemas.js'
 
 export const helloContracts = {
     hello: contract<undefined, QueryInputOf<typeof HelloQuerySchema>, HelloResponse>()(
@@ -172,19 +155,14 @@ export const helloContracts = {
 } as const
 ```
 
-Add a line at the end of `packages/shared/src/contracts/index.ts`:
-
-```ts
-export { helloContracts } from './hello.js'
-```
+It is imported as `shared/features/hello/contract`, again with no index to edit.
 
 **The route.** One `defineRoute` call ties the contract to the runtime schemas of the query and the response and to the controller. It checks them against the contract's types: if the keys of `HelloQuerySchema` drift from the contract's query, `pnpm typecheck` shows it on the `schemas:` line.
 
 ```ts
 // packages/backend/src/app/features/hello/routes.ts
-import { HelloQuerySchema } from 'shared/schemas'
-import { HelloResponseSchema } from 'shared/responses'
-import { helloContracts } from 'shared/contracts'
+import { helloContracts } from 'shared/features/hello/contract'
+import { HelloQuerySchema, HelloResponseSchema } from 'shared/features/hello/schemas'
 
 import type { HttpRouteList } from '#app/routing/contract-types.js'
 import { defineRoute } from '#app/routing/contract-route.js'
@@ -207,7 +185,7 @@ export const helloRoutes: HttpRouteList = [
 ]
 ```
 
-**The route table.** Open [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts): it collects the routes of every feature. Import the new routes and add them as the last element of the array, before `] satisfies HttpRouteList`:
+**The route table.** Open [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts): it collects the routes of every feature. Import the new routes after the other `#app/features/…/routes.js` imports and add them as the last element of the array, before `] satisfies HttpRouteList`:
 
 ```ts
 import { helloRoutes } from '#app/features/hello/routes.js'

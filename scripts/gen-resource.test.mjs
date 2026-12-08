@@ -28,9 +28,14 @@ const EDITED = [
     'packages/backend/src/database/ids.ts',
     'packages/backend/src/database/schema.ts',
     'packages/backend/src/app/routes/http-routes.ts',
+]
+/** The indexes of `shared`: a feature folder of shared/src/features/ needs no line in them. */
+const SHARED_INDEXES = [
     'packages/shared/src/contracts/index.ts',
     'packages/shared/src/schemas/index.ts',
     'packages/shared/src/responses/index.ts',
+    'packages/shared/src/index.ts',
+    'packages/shared/package.json',
 ]
 
 /**
@@ -42,6 +47,7 @@ function fixture() {
     for (const path of [
         ...EDITED,
         'packages/shared/src',
+        'packages/shared/package.json',
         'packages/backend/src/app/features/notifications',
         'packages/backend/src/app/features/mfa',
         'documentation/backend',
@@ -123,6 +129,8 @@ test('refuses names that an existing feature holds', () => {
     const root = fixture()
     try {
         assert.deepEqual(conflicts(root, namesOf('probe-widgets')), [])
+        // The tutorial's example: a name in a comment (ids.ts shows `NoteId`) takes nothing.
+        assert.deepEqual(conflicts(root, namesOf('notes')), [])
         const taken = conflicts(root, namesOf('notifications'))
         assert.ok(taken.some((line) => line.includes('table notifications exists')))
         assert.ok(taken.some((line) => line.includes('the path /notifications is taken')))
@@ -133,6 +141,23 @@ test('refuses names that an existing feature holds', () => {
                 line.includes('NotificationItem is exported by shared already'),
             ),
         )
+        // The contract of a feature folder of shared holds its paths as well.
+        const other = 'packages/shared/src/features/probe-others'
+        mkdirSync(join(root, other), { recursive: true })
+        writeFileSync(
+            join(root, other, 'contract.ts'),
+            "export const probeOtherContracts = { list: contract()('get', '/probe-gadgets') }\n",
+        )
+        assert.ok(
+            conflicts(root, namesOf('probe-gadgets')).some((line) =>
+                line.includes(`the path /probe-gadgets is taken in ${other}/contract.ts`),
+            ),
+        )
+        assert.ok(
+            conflicts(root, namesOf('probe-others')).some((line) =>
+                line.includes(`${other} exists`),
+            ),
+        )
     } finally {
         rmSync(root, { recursive: true, force: true })
     }
@@ -141,7 +166,9 @@ test('refuses names that an existing feature holds', () => {
 test('writes a feature, refuses to write it twice, and removes it to the byte', async () => {
     const root = fixture()
     try {
-        const before = Object.fromEntries(EDITED.map((path) => [path, read(root, path)]))
+        const before = Object.fromEntries(
+            [...EDITED, ...SHARED_INDEXES].map((path) => [path, read(root, path)]),
+        )
         const { written, edited } = await generate({
             root,
             name: 'probe-widgets',
@@ -166,8 +193,15 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
                 .map((file) => `${feature}/${file}`)
                 .sort(),
         )
-        assert.equal(written.length, 14)
+        const shared = 'packages/shared/src/features/probe-widgets'
+        assert.deepEqual(written.filter((path) => path.startsWith('packages/shared/')).sort(), [
+            `${shared}/contract.ts`,
+            `${shared}/schemas.ts`,
+        ])
+        assert.equal(written.length, 13)
         assert.deepEqual(edited, EDITED)
+        // No index of shared changes: the feature folder is imported by its path.
+        for (const path of SHARED_INDEXES) assert.equal(read(root, path), before[path], path)
         for (const path of written) assert.ok(existsSync(join(root, path)), path)
 
         // Registered once in each file it is registered in.
@@ -184,10 +218,6 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
             /^import \{ probeWidgetRoutes \} from '#app\/features\/probe-widgets\/routes\.js'$/m,
         )
         assert.match(http, / {4}probeWidgetRoutes,\n\] satisfies HttpRouteList/)
-        assert.match(
-            read(root, 'packages/shared/src/contracts/index.ts'),
-            /export \{ probeWidgetContracts \} from '\.\/probe-widgets\.js'/,
-        )
 
         // Five owner-scoped routes, every one in an authenticated group.
         const routes = read(root, `${feature}/routes.ts`)
@@ -195,9 +225,19 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
         assert.match(routes, /authenticatedGroup\(\{/)
         assert.match(routes, /middlewares: \['session_web', 'csrf_guard'\]/)
         // Prettier wraps by the length of the names: compared with the whitespace collapsed.
-        const contract = read(root, 'packages/shared/src/contracts/probe-widgets.ts')
-            .replace(/\s+/g, ' ')
-            .replace(/\( /g, '(')
+        const contractSource = read(root, `${shared}/contract.ts`)
+        // The browser imports the contract: its only value import is the contract helper.
+        assert.deepEqual(
+            [...contractSource.matchAll(/^import (type )?[\s\S]*? from '([^']+)'$/gm)].map(
+                (m) => `${m[1] ?? ''}${m[2]}`,
+            ),
+            ['../../contracts/core.js', 'type ./schemas.js'],
+        )
+        assert.match(
+            routes,
+            /from 'shared\/features\/probe-widgets\/contract'[\s\S]*from 'shared\/features\/probe-widgets\/schemas'/,
+        )
+        const contract = contractSource.replace(/\s+/g, ' ').replace(/\( /g, '(')
         for (const route of [
             "('get', '/probe-widgets'",
             "('post', '/probe-widgets'",
@@ -229,7 +269,10 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
 
         remove({ root, name: 'probe-widgets', log: silent })
         for (const path of written) assert.equal(existsSync(join(root, path)), false, path)
-        for (const path of EDITED) assert.equal(read(root, path), before[path], path)
+        assert.equal(existsSync(join(root, shared)), false, shared)
+        for (const path of [...EDITED, ...SHARED_INDEXES]) {
+            assert.equal(read(root, path), before[path], path)
+        }
     } finally {
         rmSync(root, { recursive: true, force: true })
     }
@@ -271,6 +314,7 @@ test('takes back what it wrote when a registration point is missing', async () =
             existsSync(join(root, 'packages/backend/src/app/features/probe-widgets')),
             false,
         )
+        assert.equal(existsSync(join(root, 'packages/shared/src/features/probe-widgets')), false)
         assert.equal(read(root, 'packages/backend/src/database/ids.ts'), ids)
         assert.equal(read(root, http), without)
     } finally {
@@ -328,6 +372,13 @@ test('refuses a generated feature with a file added or changed by hand', async (
             /probe-widget-policy\.ts was added by hand/,
         )
         rmSync(join(root, feature, 'probe-widget-policy.ts'))
+        const shared = 'packages/shared/src/features/probe-widgets'
+        writeFileSync(join(root, shared, 'guards.ts'), 'export const y = 1\n')
+        assert.throws(
+            () => remove({ root, name: 'probe-widgets', log: silent }),
+            /probe-widgets\/guards\.ts was added by hand/,
+        )
+        rmSync(join(root, shared, 'guards.ts'))
         const routes = join(root, feature, 'routes.ts')
         writeFileSync(
             routes,
