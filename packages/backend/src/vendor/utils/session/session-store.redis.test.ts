@@ -41,7 +41,7 @@ vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 const security = vi.hoisted(() => vi.fn())
 const oauthUrl = vi.hoisted(() => vi.fn())
 const oauthCallback = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/auth/oauth-service.js', async (importActual) => {
+vi.mock('#app/features/oauth/oauth-service.js', async (importActual) => {
     const actual = await importActual<{ oauthService: object }>()
     return {
         ...actual,
@@ -264,8 +264,7 @@ describe.skipIf(!hasRedis)('RequestSession with a vanishing or too old record (f
         oauthUrl.mockReturnValue(
             Result.ok({ url: 'https://provider.test/auth', state: 's', codeVerifier: 'v' }),
         )
-        const { default: OAuthController } =
-            await import('#app/controllers/http/auth/oauth-controller.js')
+        const { default: OAuthController } = await import('#app/features/oauth/oauth-controller.js')
         const request = createRequest('oauth')
         request.context.httpData.params = { provider: 'google' }
         expect(await executeMiddlewares(['session_web'], request.context)).toBe(true)
@@ -391,8 +390,7 @@ describe.skipIf(!hasRedis)('OAuth callback after a logout in another tab (feat-1
         await save('cb', {
             data: { oauthState: 'state-1', oauthCodeVerifier: 'verifier', oauthProvider: 'google' },
         })
-        const { default: OAuthController } =
-            await import('#app/controllers/http/auth/oauth-controller.js')
+        const { default: OAuthController } = await import('#app/features/oauth/oauth-controller.js')
         const request = createRequest('cb')
         request.context.httpData.params = { provider: 'google' }
         request.context.httpData.query = { code: 'code-1', state: 'state-1' } as never
@@ -420,8 +418,7 @@ describe.skipIf(!hasRedis)('OAuth callback after a logout in another tab (feat-1
             stateDuringSignIn = (await recordOf('cb-ok'))?.data['oauthState']
             return Result.ok({ redirectUrl: '/?oauth=success' })
         })
-        const { default: OAuthController } =
-            await import('#app/controllers/http/auth/oauth-controller.js')
+        const { default: OAuthController } = await import('#app/features/oauth/oauth-controller.js')
         const request = createRequest('cb-ok')
         request.context.httpData.params = { provider: 'google' }
         request.context.httpData.query = { code: 'code-1', state: 'state-1' } as never
@@ -452,7 +449,7 @@ describe.skipIf(!hasRedis)(
             const { Result } = await import('better-result')
             oauthCallback.mockResolvedValue(Result.ok({ redirectUrl: '/?oauth=success' }))
             const { default: OAuthController } =
-                await import('#app/controllers/http/auth/oauth-controller.js')
+                await import('#app/features/oauth/oauth-controller.js')
             const first = callbackRequest('twice', 'A')
             const second = callbackRequest('twice', 'A')
             // Both read the session (snapshot A) before either consumes it.
@@ -477,7 +474,7 @@ describe.skipIf(!hasRedis)(
                 data: { oauthState: 'A', oauthCodeVerifier: 'vA', oauthProvider: 'google' },
             })
             const { default: OAuthController } =
-                await import('#app/controllers/http/auth/oauth-controller.js')
+                await import('#app/features/oauth/oauth-controller.js')
             const late = callbackRequest('replaced', 'A')
             expect(await executeMiddlewares(['session_web'], late.context)).toBe(true)
             // A new OAuth start in another tab, after the late callback read A.
@@ -504,7 +501,7 @@ describe.skipIf(!hasRedis)(
                 data: { oauthState: 'A', oauthCodeVerifier: 'vA', oauthProvider: 'github' },
             })
             const { default: OAuthController } =
-                await import('#app/controllers/http/auth/oauth-controller.js')
+                await import('#app/features/oauth/oauth-controller.js')
             // The callback of google, with the state the session holds for github.
             const wrong = callbackRequest('mixup', 'A')
             expect(await executeMiddlewares(['session_web'], wrong.context)).toBe(true)
