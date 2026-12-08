@@ -138,15 +138,15 @@ An expiry is set only through the helpers of [redis-ttl.ts](https://github.com/B
 
 ## Testing
 
-Repositories are covered by `*.pg.test.ts` integration tests against a real PostgreSQL next to the code (for example [`support-repository.pg.test.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-repository.pg.test.ts), `oauth-account-repository.pg.test.ts`, `support-knowledge.pg.test.ts`, `llm-usage.pg.test.ts`, `push-data.pg.test.ts`; run with `pnpm --filter backend test:pg`, see [Testing](/en/backend/testing)) and by the [`push-subscription-repository.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/notifications/push-subscription-repository.spec.ts) unit test, which mocks `#database/db.js`. In service tests repositories are mocked via `vi.mock` of the barrel module, for example in [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-subscription-service.spec.ts):
+Repositories are covered by `*.pg.test.ts` integration tests against a real PostgreSQL next to the code (for example [`support-repository.pg.test.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-repository.pg.test.ts), `oauth-account-repository.pg.test.ts`, `support-knowledge.pg.test.ts`, `llm-usage.pg.test.ts`, `push-data.pg.test.ts`; run with `pnpm --filter backend test:pg`, see [Testing](/en/backend/testing)) and by the [`push-subscription-repository.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-repository.spec.ts) unit test, which mocks `#database/db.js`. In service tests repositories are mocked via `vi.mock` of the `#app/repositories/index.js` barrel module, and a feature service in `app/features/<name>/` mocks its own repository module, as in [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
 
 ```ts
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./push-subscription-repository.js', () => ({
     pushSubscriptionRepository: pushSubscriptionRepositoryMock,
 }))
 ```
 
-Repositories are mocked the same way in `auth-service.spec.ts`, `main-service.spec.ts`, `support-service.spec.ts`, `knowledge-base-service.spec.ts` and others. Since services that access `db` directly bypass this mock, for them you will have to mock `#database/db.js`.
+Repositories are mocked the same way in `auth-service.spec.ts`, `main-service.spec.ts` (the barrel), `support-service.spec.ts`, `knowledge-base-service.spec.ts` (the feature module) and others. Since services that access `db` directly bypass this mock, for them you will have to mock `#database/db.js`.
 
 ## Related layers
 

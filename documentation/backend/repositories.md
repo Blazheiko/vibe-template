@@ -138,15 +138,15 @@ TTL ставиться лише через функції [redis-ttl.ts](https:/
 
 ## Тестування
 
-Репозиторії перевіряють інтеграційні тести `*.pg.test.ts` проти справжнього PostgreSQL поруч із кодом (наприклад, [`support-repository.pg.test.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-repository.pg.test.ts), `oauth-account-repository.pg.test.ts`, `support-knowledge.pg.test.ts`, `llm-usage.pg.test.ts`, `push-data.pg.test.ts`; запуск — `pnpm --filter backend test:pg`, див. [Тестування](/backend/testing)) і unit-тест [`push-subscription-repository.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/notifications/push-subscription-repository.spec.ts), що мокає `#database/db.js`. У тестах сервісів репозиторії мокають через `vi.mock` barrel-модуля, наприклад у [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-subscription-service.spec.ts):
+Репозиторії перевіряють інтеграційні тести `*.pg.test.ts` проти справжнього PostgreSQL поруч із кодом (наприклад, [`support-repository.pg.test.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-repository.pg.test.ts), `oauth-account-repository.pg.test.ts`, `support-knowledge.pg.test.ts`, `llm-usage.pg.test.ts`, `push-data.pg.test.ts`; запуск — `pnpm --filter backend test:pg`, див. [Тестування](/backend/testing)) і unit-тест [`push-subscription-repository.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-repository.spec.ts), що мокає `#database/db.js`. У тестах сервісів репозиторії мокають через `vi.mock` barrel-модуля `#app/repositories/index.js`, а сервіс фічі в `app/features/<name>/` — свого модуля репозиторію, як у [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
 
 ```ts
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./push-subscription-repository.js', () => ({
     pushSubscriptionRepository: pushSubscriptionRepositoryMock,
 }))
 ```
 
-Так само мокаються репозиторії в `auth-service.spec.ts`, `main-service.spec.ts`, `support-service.spec.ts`, `knowledge-base-service.spec.ts` та інших. Оскільки сервіси, що звертаються до `db` напряму, обходять цей мок, для них доведеться мокати `#database/db.js`.
+Так само мокаються репозиторії в `auth-service.spec.ts`, `main-service.spec.ts` (barrel), `support-service.spec.ts`, `knowledge-base-service.spec.ts` (модуль фічі) та інших. Оскільки сервіси, що звертаються до `db` напряму, обходять цей мок, для них доведеться мокати `#database/db.js`.
 
 ## Суміжні шари
 

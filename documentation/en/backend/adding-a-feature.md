@@ -435,7 +435,7 @@ export const noteApi = {
 
 ## Step 9. Service test
 
-Service tests live next to the code and mock the `#app/repositories/index.js` barrel via `vi.mock`, as in [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-subscription-service.spec.ts). They do not need a DB.
+Service tests live next to the code and mock the `#app/repositories/index.js` barrel via `vi.mock`, as in [sign-in-methods-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/sign-in-methods-service.spec.ts). They do not need a DB.
 
 ```ts
 // packages/backend/src/app/services/note/note-service.spec.ts
