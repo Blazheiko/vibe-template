@@ -7,7 +7,7 @@ stays until Ф2 step 4), and the tutorial teaches the feature form. Branch
 
 ## Current state
 
-Implemented, checks green, PR open for review. Not merged; no Close commit yet.
+Implemented, checks green, PR #1188 open for review. Not merged; no Close commit yet.
 
 ## Done
 
