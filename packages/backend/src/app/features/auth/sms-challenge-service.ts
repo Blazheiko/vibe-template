@@ -14,13 +14,13 @@ import { badRequest, type AppResult } from '#app/services/shared/errors.js'
 import {
     hashOtpVerificationCode,
     verifyOtpVerificationCode,
-} from '../../services/auth/otp-verification-hash.js'
+} from '#app/services/auth/otp-verification-hash.js'
 import { PENDING_SMS_CODE_HASH_PLACEHOLDER } from './sms-auth-challenge-constants.js'
 import {
     buildResendCooldownError,
     extractChallengeSessionId,
 } from './sms-auth-challenge-metadata.js'
-import type { SmsVerificationFlow } from '../../services/auth/sms-verification-provider.js'
+import type { SmsVerificationFlow } from '#app/services/auth/sms-verification-provider.js'
 
 // The three SMS flows (phone registration, phone linking, phone password reset) run the same
 // challenge: a row that waits for a code, a code sent by SMS, a code checked with a budget of
