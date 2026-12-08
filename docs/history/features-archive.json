@@ -2272,6 +2272,13 @@
             "status": "done",
             "prs": [1180],
             "evidence": "PR #1180. main in app/features/main (one authenticatedGroup, schemas next to routes, handlers (context, userId)); core leftovers renamed HealthController/healthService; route table identical to dev (99 routes). make check exit 0 (backend 4219, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-379",
+            "name": "Ф3: mfa step 1, passkeys moved to app/features/mfa/ in the new route syntax",
+            "status": "done",
+            "prs": [1182],
+            "evidence": "PR #1182. mfa step 1: account/passkeys (authenticatedGroup) and public auth/passkey in app/features/mfa, schemas next to routes; passkey sign-in handlers out of AuthController; index.ts exports recordCounterRegression; route table identical (99 routes, only handler names differ). make check exit 0 (backend 4219, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; security review: nothing blocking."
         }
     ]
 }
