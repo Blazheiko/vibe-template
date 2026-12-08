@@ -1,4 +1,4 @@
-import MainController from '#app/controllers/http/core/main-controller.js'
+import HealthController from '#app/controllers/http/core/health-controller.js'
 import AuthController from '#app/controllers/http/auth/auth-controller.js'
 import SignInMethodsController from '#app/controllers/http/auth/sign-in-methods-controller.js'
 import AdminUserController from '#app/controllers/http/admin/admin-user-controller.js'
@@ -12,6 +12,7 @@ import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-control
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { accountRoutes } from '#app/features/account/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
+import { mainRoutes } from '#app/features/main/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
 import { oauthRoutes } from '#app/features/oauth/routes.js'
 import { promptRoutes } from '#app/features/prompts/routes.js'
@@ -29,12 +30,12 @@ import {
 export default [
     defineRoute({
         contract: mainContracts.ping,
-        handler: MainController.ping.bind(MainController),
+        handler: HealthController.ping.bind(HealthController),
         description: 'Ping',
     }),
     defineRoute({
         contract: mainContracts.ready,
-        handler: MainController.ready.bind(MainController),
+        handler: HealthController.ready.bind(HealthController),
         description: 'Readiness: 200 when PostgreSQL and Redis answer, 503 otherwise',
     }),
     {
@@ -230,28 +231,7 @@ export default [
         rateLimit: { windowMs: 60_000, maxRequests: 30 },
     },
     ...oauthRoutes,
-    {
-        group: [
-            defineRoute({
-                contract: mainContracts.init,
-                handler: MainController.init.bind(MainController),
-                description: 'Initialize app state',
-                middlewares: ['auth_guard'],
-                allowInRecovery: true,
-                // Answers with a working session even to a dead session cookie.
-                sessionBootstrap: true,
-            }),
-            defineRoute({
-                contract: mainContracts.updateWsToken,
-                handler: MainController.updateWsToken.bind(MainController),
-                description: 'Update the WebSocket token',
-                middlewares: ['auth_guard'],
-            }),
-        ],
-        description: 'Main routes',
-        middlewares: ['session_web', 'csrf_guard'],
-        prefix: 'main',
-    },
+    mainRoutes,
     ...pushSubscriptionRoutes,
     avatarRoutes,
     accountRoutes,

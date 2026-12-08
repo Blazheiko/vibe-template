@@ -1,7 +1,7 @@
-import type { ResponseData, SessionInfo } from '#vendor/types/types.js'
+import type { SessionInfo } from '#vendor/types/types.js'
 import { asIsoDateTime } from '#app/domain/wire.js'
 import { toIsoDateTime, toIsoDateTimeOrNull, type EntityId, type IsoDateTime } from 'shared/brand'
-import { toEntityId, UserId } from '#app/domain/ids.js'
+import { toEntityId, type UserId } from '#app/domain/ids.js'
 import { userRepository } from '#app/repositories/index.js'
 import { generateWsToken } from '#app/services/auth/generate-ws-token-service.js'
 import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
@@ -35,12 +35,13 @@ interface InitUserPayload {
     revision: string
 }
 
+// The app state of the signed-in user: the init answer the client reads first, and the short-lived
+// token that opens its WebSocket. The user id is the one the route's group authenticated.
 export const mainService = {
-    ping(): { status: 'ok' } {
-        return { status: 'ok' }
-    },
-
-    async updateWsToken(sessionInfo: SessionInfo | null): Promise<
+    async updateWsToken(
+        sessionInfo: SessionInfo | null,
+        userId: UserId,
+    ): Promise<
         AppResult<{
             wsUrl: string
             wsToken: string
@@ -50,19 +51,17 @@ export const mainService = {
             return Result.err(unauthorized('Session not found'))
         }
 
-        const userId = sessionInfo.data.userId
-        if (userId === undefined || userId === '') {
-            return Result.err(unauthorized('Session expired'))
-        }
-
-        const wsToken = await generateWsToken(sessionInfo, userId)
+        const wsToken = await generateWsToken(sessionInfo, toEntityId(userId))
         return Result.ok({
             wsUrl: wsToken !== '' ? getWsUrl() : '',
             wsToken,
         })
     },
 
-    async init(sessionInfo: SessionInfo | null): Promise<
+    async init(
+        sessionInfo: SessionInfo | null,
+        userId: UserId,
+    ): Promise<
         AppResult<{
             csrfToken?: string
             user: InitUserPayload
@@ -78,14 +77,7 @@ export const mainService = {
             return Result.err(notFound('Session', 'Session not found'))
         }
 
-        // A stored user id that is not a row id is an expired session, never a
-        // throw (this reads the record directly, not through auth.getUserId()).
-        const owner = UserId.parse(sessionInfo.data.userId)
-        if (owner === null) {
-            return Result.err(unauthorized('Session expired'))
-        }
-
-        const user = await userRepository.findById(owner)
+        const user = await userRepository.findById(userId)
         if (user === undefined) {
             return Result.err(unauthorized('Session expired'))
         }
@@ -137,31 +129,5 @@ export const mainService = {
                 s3DynamicDataPrefix: diskConfig.s3DynamicDataPrefix ?? '',
             },
         })
-    },
-
-    setHeaderAndCookie(responseData: ResponseData): { status: 'ok' } {
-        responseData.setHeader('test-header', 'test')
-        responseData.setCookie({
-            name: 'cookieTest1',
-            value: 'test',
-            path: '/',
-            httpOnly: true,
-            secure: false,
-            maxAge: 3600,
-            expires: undefined,
-            sameSite: undefined,
-        })
-        responseData.setCookie('cookieTest2', 'test')
-        return { status: 'ok' }
-    },
-
-    testMiddleware(responseData: ResponseData): {
-        middlewares: string[]
-        status: 'ok'
-    } {
-        return {
-            middlewares: Object.keys(responseData.middlewareData),
-            status: 'ok',
-        }
     },
 }

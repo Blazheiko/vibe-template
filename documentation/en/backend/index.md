@@ -73,7 +73,7 @@ packages/backend/src/
 │   │   ├── support/          #   AI support chat and knowledge base (pgvector)
 │   │   ├── notifications/    #   mail, Web Push, subscriptions
 │   │   ├── communication/    #   broadcast, who is online, WS presence
-│   │   ├── core/             #   main-service (init), readiness for /ready
+│   │   ├── core/             #   ping, readiness for /ready
 │   │   ├── statistics/       #   push subscription statistics
 │   │   ├── observability/    #   sentry-service
 │   │   ├── actions/          #   ToolDefinition — description of tools for AI

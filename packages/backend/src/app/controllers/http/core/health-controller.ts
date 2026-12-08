@@ -1,19 +1,16 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { readinessService } from '#app/services/core/readiness-service.js'
-import { mainService } from '#app/services/core/main-service.js'
-import { respond } from '#app/controllers/shared/controller-error.js'
+import { healthService } from '#app/services/core/health-service.js'
 import type {
-    InitResponse,
     PingResponse,
     ReadyResponse,
     SetHeaderAndCookieResponse,
     TestMiddlewareResponse,
-    UpdateWsTokenResponse,
 } from 'shared'
 
 export default {
     ping(): PingResponse {
-        return mainService.ping()
+        return healthService.ping()
     },
 
     async ready(context: HttpContext): Promise<ReadyResponse> {
@@ -25,29 +22,19 @@ export default {
         return { status: 'ok' }
     },
 
-    async updateWsToken(context: HttpContext): Promise<UpdateWsTokenResponse> {
-        const result = await mainService.updateWsToken(context.session.sessionInfo ?? null)
-        return respond(context, result, (value) => ({ status: 'ok', ...value }))
-    },
-
-    async init(context: HttpContext): Promise<InitResponse> {
-        const result = await mainService.init(context.session.sessionInfo ?? null)
-        return respond(context, result, (value) => ({ status: 'ok', ...value }))
-    },
-
     setHeaderAndCookie({ responseData }: HttpContext): SetHeaderAndCookieResponse {
-        return mainService.setHeaderAndCookie(responseData)
+        return healthService.setHeaderAndCookie(responseData)
     },
 
     testMiddleware({ responseData }: HttpContext): TestMiddlewareResponse {
-        return mainService.testMiddleware(responseData)
+        return healthService.testMiddleware(responseData)
     },
 
     testMiddleware2({ responseData }: HttpContext): TestMiddlewareResponse {
-        return mainService.testMiddleware(responseData)
+        return healthService.testMiddleware(responseData)
     },
 
     testMiddleware3({ responseData }: HttpContext): TestMiddlewareResponse {
-        return mainService.testMiddleware(responseData)
+        return healthService.testMiddleware(responseData)
     },
 }

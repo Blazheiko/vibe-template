@@ -25,8 +25,8 @@ sidebar:
 | `vendor/contracts/`, `vendor/types/`, `vendor/constants/` | Контракт `Validator<T>` ([ADR 0001](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0001-validator-abstraction.md)), спільні типи ядра, константи | [contracts/](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/vendor/contracts), [types/](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/vendor/types)                                                                                               |
 | `app/routes/`                                             | Декларації HTTP- і WS-маршрутів                                                                                                                                 | [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)                                                                 |
 | `app/middlewares/`                                        | Реєстр middleware за іменем                                                                                                                                     | [kernel.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/middlewares/kernel.ts)                                                                                                                                                                                         |
-| `app/controllers/`                                        | HTTP- та WS-контролери                                                                                                                                          | [main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/main-controller.ts)                                                                                                                                                             |
-| `app/services/`                                           | Бізнес-логіка, повертає `Result` з `better-result`                                                                                                              | [main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/core/main-service.ts)                                                                                                                                                                           |
+| `app/controllers/`                                        | HTTP- та WS-контролери                                                                                                                                          | [auth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/auth-controller.ts)                                                                                                                                                             |
+| `app/services/`                                           | Бізнес-логіка, повертає `Result` з `better-result`                                                                                                              | [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts)                                                                                                                                                                           |
 | `app/repositories/`                                       | Доступ до БД через Drizzle                                                                                                                                      | [user-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts)                                                                                                                                                                 |
 | `app/transformers/`                                       | Серіалізація рядків БД у публічні DTO                                                                                                                           | [user-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts)                                                                                                                                                                    |
 | `app/state/`                                              | In-memory стан процесу (зокрема `listenSocket`)                                                                                                                 | [state.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/state/state.ts)                                                                                                                                                                                                 |
@@ -85,23 +85,33 @@ flowchart LR
 
 ## Наскрізний приклад: GET /api/main/init
 
-1. **Маршрут.** У [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) група з `prefix: "main"` і `middlewares: ["session_web", "csrf_guard"]` містить:
+1. **Маршрут.** Фіча `main` оголошує свою групу в [features/main/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/routes.ts), а [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) лише включає `mainRoutes`:
 
 ```ts
-defineRoute({
-    contract: mainContracts.init,
-    handler: MainController.init.bind(MainController),
-    description: 'Initialize app state',
-    middlewares: ['auth_guard'],
-}),
+export const mainRoutes = authenticatedGroup({
+    group: [
+        defineAuthenticatedRoute({
+            contract: contracts.init,
+            schemas: { response: InitResponseSchema },
+            handler: MainController.init,
+            description: 'Initialize app state',
+            allowInRecovery: true,
+            sessionBootstrap: true,
+        }),
+        // ...
+    ],
+    description: 'Main routes',
+    middlewares: ['session_web', 'csrf_guard'],
+    prefix: 'main',
+})
 ```
 
-Контракт `mainContracts.init` — це `GET /main/init`, а схема відповіді `InitResponseSchema` береться із запису реєстру ([contract-schemas/main.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/main.ts)). Після `routesHandler` URL стає `api/main/init`, а ланцюжок middleware — `session_web → csrf_guard → auth_guard`.
+Контракт `mainContracts.init` — це `GET /main/init`; схему відповіді `InitResponseSchema` маршрут називає сам ([Схеми біля маршруту](/backend/routing#схеми-біля-маршруту-и-захищена-група-пілот)). `authenticatedGroup` додає `auth_guard` після middleware групи, тож після `routesHandler` URL стає `api/main/init`, а ланцюжок middleware — `session_web → csrf_guard → auth_guard`.
 
 2. **Middleware.** `executeMiddlewares` бере функції з [kernel.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/middlewares/kernel.ts). `auth_guard` ([auth-guard.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/middlewares/core/auth-guard.ts)) за відсутності автентифікації ставить `responseData.status = 401` і не викликає `next()`.
-3. **Controller.** `MainController.init` ([main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/main-controller.ts)) викликає `mainService.init(session.sessionInfo ?? null)`; при помилці — `mapControllerError`, інакше повертає `{ status: "ok", ...result.value }`.
-4. **Service.** `mainService.init` ([main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/core/main-service.ts)) перевіряє сесію, завантажує користувача через `userRepository.findById(UserId.of(userId))`, генерує WS-токен (`generateWsToken`) і повертає CSRF-токен, дані користувача, `wsUrl`, `wsToken` і конфіг сховища.
+3. **Controller.** `MainController.init` ([main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/main-controller.ts)) отримує `(context, userId)`: id користувача, якого автентифікувала група, і викликає `mainService.init(session.sessionInfo ?? null, userId)`; `respond` при помилці дає `mapControllerError`, інакше повертає `{ status: "ok", ...result.value }`.
+4. **Service.** `mainService.init` ([main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/main-service.ts)) перевіряє сесію, завантажує користувача через `userRepository.findById(userId)`, читає профіль через `accountService` (з `features/account/index.ts`), генерує WS-токен (`generateWsToken`) і повертає CSRF-токен, дані користувача, `wsUrl`, `wsToken` і конфіг сховища.
 5. **Repository.** `userRepository.findById` ([user-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts)) читає рядок `users`. Цей ендпоінт формує DTO користувача вручну в сервісі; трансформер `userTransformer.serialize` використовується, наприклад, в [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts) (див. [Репозиторії](/backend/repositories)).
 6. **Відповідь.** Повернуте значення handler-а записується в `responseData.payload` і серіалізується в JSON у `sendResponse` ([server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts)). Деталі — на сторінці [«Життєвий цикл запиту»](/backend/request-lifecycle).
 
-Найпростіший маршрут — `GET /api/ping` (`MainController.ping` → `mainService.ping()` → `{ status: "ok" }`) — проходить той самий шлях, але без middleware і БД. Як додати власний ресурс за цими шарами — див. [/backend/adding-a-feature](/backend/adding-a-feature).
+Найпростіший маршрут — `GET /api/ping` (`HealthController.ping` з [core/health-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/health-controller.ts) → `healthService.ping()` → `{ status: "ok" }`) — проходить той самий шлях, але без middleware і БД. Як додати власний ресурс за цими шарами — див. [/backend/adding-a-feature](/backend/adding-a-feature).
