@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-370-feature-layer-order",
             "dependencies": ["feat-368"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
