@@ -2237,6 +2237,13 @@
             "status": "done",
             "prs": [1175],
             "evidence": "PR #1175. push-subscriptions in app/features/push-subscriptions (public VAPID group + authenticated group, schemas next to routes); account claim goes through pushSubscriptionService. make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-373",
+            "name": "Ф3: account moved to app/features/ in the new route syntax",
+            "status": "done",
+            "prs": [1176],
+            "evidence": "PR #1176. account in app/features/account (one authenticatedGroup, schemas next to routes; profile and session transformers moved); index.ts exports accountService and sessionDeletionLock. make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         }
     ]
 }
