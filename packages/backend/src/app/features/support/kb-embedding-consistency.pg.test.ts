@@ -62,10 +62,9 @@ const actor = testAdminActor()
 describe.skipIf(!hasPg)('KB embedding consistency (feat-114)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { supportKnowledgeBase } = await import('#database/schema.js')
-    const { supportKnowledgeRepository } = await import('#app/repositories/index.js')
-    const { supportEmbeddingService } =
-        await import('#app/services/support/support-embedding-service.js')
-    const { knowledgeBaseService } = await import('#app/services/support/knowledge-base-service.js')
+    const { supportKnowledgeRepository } = await import('./support-knowledge-repository.js')
+    const { supportEmbeddingService } = await import('./support-embedding-service.js')
+    const { knowledgeBaseService } = await import('./knowledge-base-service.js')
 
     const unit = (index: number): number[] =>
         Array.from({ length: 1536 }, (_, i) => (i === index ? 1 : 0))

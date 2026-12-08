@@ -17,8 +17,6 @@ export { passwordResetRepository } from './auth/password-reset-repository.js'
 export { oauthLinkVerificationRepository } from './auth/oauth-link-verification-repository.js'
 export { userOnlineRepository } from './communication/user-online-repository.js'
 export { smsAuthChallengeRepository } from './auth/sms-auth-challenge-repository.js'
-export { supportRepository } from './support/support-repository.js'
-export { supportKnowledgeRepository } from './support/support-knowledge-repository.js'
 export { healthRepository } from './health/health-repository.js'
 export { auditEventsRepository } from './audit/audit-events-repository.js'
 export { readClockTimestamp } from './audit/audit-clock.js'
@@ -69,13 +67,6 @@ export type {
     SmsAuthChallengeInsert,
     SmsAuthChallengeFlow,
 } from './auth/sms-auth-challenge-repository.js'
-export type { SupportChatRow } from './support/support-repository.js'
-export type {
-    KbRow,
-    KbArticleRow,
-    KbSearchResult,
-    KbListOptions,
-} from './support/support-knowledge-repository.js'
 export type {
     AuditEventRow,
     AuditEventInsert,

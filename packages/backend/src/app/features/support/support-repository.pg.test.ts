@@ -14,7 +14,7 @@ vi.mock('#logger', () => ({
 describe.skipIf(!hasPg)('supportRepository.addUserMessageOnce on PostgreSQL', async () => {
     const { db } = await import('#database/db.js')
     const { users, supportChatHistory } = await import('#database/schema.js')
-    const { supportRepository } = await import('#app/repositories/index.js')
+    const { supportRepository } = await import('./support-repository.js')
 
     const created: UserId[] = []
     const newUser = async (): Promise<UserId> => {
@@ -99,7 +99,7 @@ describe.skipIf(!hasPg)('supportRepository.addUserMessageOnce on PostgreSQL', as
 describe.skipIf(!hasPg)('supportRepository history reads on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
-    const { supportRepository } = await import('#app/repositories/index.js')
+    const { supportRepository } = await import('./support-repository.js')
 
     const created: UserId[] = []
     const newUser = async (): Promise<UserId> => {

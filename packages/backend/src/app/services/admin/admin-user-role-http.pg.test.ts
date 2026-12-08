@@ -100,7 +100,7 @@ vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
-vi.mock('#app/services/support/support-embedding-service.js', () => ({
+vi.mock('#app/features/support/support-embedding-service.js', () => ({
     supportEmbeddingService: {
         indexArticle: () => Promise.resolve(true),
         reindexAll: () => Promise.resolve({ indexed: 0, failed: [] }),

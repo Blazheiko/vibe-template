@@ -11,7 +11,7 @@ const repository = {
     setEmbedding: vi.fn(() => Promise.resolve(true)),
     searchByEmbedding: vi.fn(() => Promise.resolve([])),
 }
-vi.mock('#app/repositories/index.js', () => ({ supportKnowledgeRepository: repository }))
+vi.mock('./support-knowledge-repository.js', () => ({ supportKnowledgeRepository: repository }))
 vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: { textUsageRecorder: vi.fn(() => vi.fn()) },
 }))

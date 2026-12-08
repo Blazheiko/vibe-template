@@ -119,7 +119,7 @@ PostgreSQL must have the [pgvector](https://github.com/pgvector/pgvector) extens
 Support AI answers user questions based on a knowledge base (RAG: first find relevant articles, then pass them to the LLM as context). Searching articles by keywords works poorly: users phrase a question in different words than the article's author. So the search goes by meaning through embeddings, and this needs vector arithmetic in the DB:
 
 1. **Storage.** Each article in `support_knowledge_base` has a column `embedding vector(1536)` ([`schema.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts), `customType` `vector1536`). It holds the vector that OpenAI embeddings (`text-embedding-3-small`, 1536 dimensions) return for the text `title + content`. The vector is written only for the version of the text (`content_version`) it was made from ([AI → Text version](/en/backend/ai)).
-2. **Search.** The user's question is translated into English, turned into a vector the same way, and the DB looks for the nearest articles by cosine distance, using the pgvector `<=>` operator ([`searchByEmbedding`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/support/support-knowledge-repository.ts)):
+2. **Search.** The user's question is translated into English, turned into a vector the same way, and the DB looks for the nearest articles by cosine distance, using the pgvector `<=>` operator ([`searchByEmbedding`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-knowledge-repository.ts)):
 
     ```sql
     SELECT id, title, content, embedding <=> $1::vector AS distance
@@ -135,11 +135,11 @@ Without pgvector, you would have to keep the vectors in a separate vector DB (on
 
 ### Where it shows up in the code
 
-| Place                                                                                                                                                                   | What it does                                                                                                      |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [`create-database.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/create-database.ts)                                                 | `CREATE EXTENSION IF NOT EXISTS vector` in the target DB                                                          |
-| [`20261017193054_init/migration.sql`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql)   | the column `"embedding" vector(1536)`; the migration does not create the extension itself                         |
-| [`support-knowledge-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/support/support-knowledge-repository.ts) | `setEmbedding` (`::vector`, only at the current `content_version`), `clearEmbedding`, `searchByEmbedding` (`<=>`) |
+| Place                                                                                                                                                                 | What it does                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [`create-database.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/create-database.ts)                                               | `CREATE EXTENSION IF NOT EXISTS vector` in the target DB                                                          |
+| [`20261017193054_init/migration.sql`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql) | the column `"embedding" vector(1536)`; the migration does not create the extension itself                         |
+| [`support-knowledge-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-knowledge-repository.ts)   | `setEmbedding` (`::vector`, only at the current `content_version`), `clearEmbedding`, `searchByEmbedding` (`<=>`) |
 
 ### What happens without the extension
 

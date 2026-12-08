@@ -62,13 +62,13 @@ vi.mock('#app/services/admin/admin-online-users-service.js', () => ({
 vi.mock('#app/services/admin/audit-events-query-service.js', () => ({
     auditEventsQueryService: { list: mocks.listAuditEvents },
 }))
-vi.mock('#app/services/support/knowledge-base-service.js', () => ({
+vi.mock('#app/features/support/knowledge-base-service.js', () => ({
     knowledgeBaseService: { getById: mocks.kbGetById, getScreenshotUrl: mocks.getScreenshotUrl },
 }))
-vi.mock('#app/services/support/knowledge-base-init-service.js', () => ({
+vi.mock('#app/features/support/knowledge-base-init-service.js', () => ({
     knowledgeBaseInitService: {},
 }))
-vi.mock('#app/services/support/support-service.js', () => ({
+vi.mock('#app/features/support/support-service.js', () => ({
     supportService: { getChatHistory: mocks.getChatHistory },
 }))
 vi.mock('#app/features/push-subscriptions/push-subscription-service.js', () => ({
@@ -102,8 +102,8 @@ const { default: AdminOnlineUserController } =
 const { default: AdminAuditEventsController } =
     await import('./admin/admin-audit-events-controller.js')
 const { default: AdminKnowledgeBaseController } =
-    await import('./admin/admin-knowledge-base-controller.js')
-const { default: SupportController } = await import('./support/support-controller.js')
+    await import('#app/features/support/admin-knowledge-base-controller.js')
+const { default: SupportController } = await import('#app/features/support/support-controller.js')
 const { default: PushSubscriptionController } =
     await import('#app/features/push-subscriptions/push-subscription-controller.js')
 const { default: PasskeyController } = await import('./auth/passkey-controller.js')
@@ -257,14 +257,18 @@ describe('feat-262 contract table: controller inputs', () => {
             name: 'knowledge base :id',
             status: 400,
             run: (raw: string) =>
-                call((c) => AdminKnowledgeBaseController.getById(c), { params: { id: raw } }),
+                call((c) => AdminKnowledgeBaseController.getById(c, USER_7), {
+                    params: { id: raw },
+                }),
             got: () => firstArg(mocks.kbGetById, (a) => a[0]),
         },
         {
             name: 'support :articleId',
             status: 400,
             run: (raw: string) =>
-                call((c) => SupportController.getScreenshot(c), { params: { articleId: raw } }),
+                call((c) => SupportController.getScreenshot(c, USER_7), {
+                    params: { articleId: raw },
+                }),
             got: () => firstArg(mocks.getScreenshotUrl, (a) => a[0]),
         },
         {
@@ -272,7 +276,7 @@ describe('feat-262 contract table: controller inputs', () => {
             name: 'support ?before',
             status: 400,
             run: (raw: string) =>
-                call((c) => SupportController.getChatHistory(c), {
+                call((c) => SupportController.getChatHistory(c, USER_7), {
                     query: { before: raw, limit: 20 },
                 }),
             got: () => firstArg(mocks.getChatHistory, (a) => (a[1] as { before?: unknown }).before),

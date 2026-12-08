@@ -6,8 +6,6 @@ import AdminAuditEventsController from '#app/controllers/http/admin/admin-audit-
 import { AUDIT_EVENTS_QUERY_ARRAYS } from 'shared/schemas'
 import AdminOnlineUserController from '#app/controllers/http/admin/admin-online-user-controller.js'
 import AdminOnlineHistoryController from '#app/controllers/http/admin/admin-online-history-controller.js'
-import SupportController from '#app/controllers/http/support/support-controller.js'
-import AdminKnowledgeBaseController from '#app/controllers/http/admin/admin-knowledge-base-controller.js'
 import MfaController from '#app/controllers/http/auth/mfa-controller.js'
 import PasskeyController from '#app/controllers/http/auth/passkey-controller.js'
 import OAuthController from '#app/controllers/http/auth/oauth-controller.js'
@@ -18,23 +16,16 @@ import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
 import { promptRoutes } from '#app/features/prompts/routes.js'
 import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
+import { supportRoutes } from '#app/features/support/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
 import {
     mfaContracts,
     passkeyContracts,
     adminContracts,
     authContracts,
-    knowledgeBaseContracts,
     mainContracts,
     oauthContracts,
-    supportContracts,
 } from 'shared/contracts'
-
-import {
-    KB_ARTICLE_MAX_BODY_BYTES,
-    KB_SCREENSHOT_MAX_FILE_BYTES,
-    multipartBodyLimit,
-} from '#app/services/shared/upload-limits.js'
 
 export default [
     defineRoute({
@@ -379,118 +370,7 @@ export default [
         rateLimit: { windowMs: 60_000, maxRequests: 20 },
     },
     notificationRoutes,
-    {
-        group: [
-            defineRoute({
-                contract: supportContracts.history,
-                handler: SupportController.getChatHistory.bind(SupportController),
-                description:
-                    'Get a page of the support chat history (latest first page; `before` for older)',
-            }),
-            defineRoute({
-                contract: supportContracts.deleteHistory,
-                handler: SupportController.deleteChatHistory.bind(SupportController),
-                description: 'Delete all support chat history',
-            }),
-            defineRoute({
-                contract: supportContracts.screenshot,
-                handler: SupportController.getScreenshot.bind(SupportController),
-                description: 'Get screenshot for a knowledge base article',
-            }),
-        ],
-        description: 'Support routes',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-        prefix: 'support',
-    },
-    {
-        group: [
-            defineRoute({
-                contract: knowledgeBaseContracts.list,
-                handler: AdminKnowledgeBaseController.getAll.bind(AdminKnowledgeBaseController),
-                description: 'List all knowledge base articles',
-            }),
-            defineRoute({
-                contract: knowledgeBaseContracts.get,
-                handler: AdminKnowledgeBaseController.getById.bind(AdminKnowledgeBaseController),
-                description: 'Get a knowledge base article by id',
-            }),
-            defineRoute({
-                contract: knowledgeBaseContracts.initStatus,
-                handler: AdminKnowledgeBaseController.getInitStatus.bind(
-                    AdminKnowledgeBaseController,
-                ),
-                description: 'Get knowledge base initialization status',
-            }),
-        ],
-        description: 'Admin Knowledge Base: read',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:kb.read'],
-        prefix: 'admin',
-    },
-    {
-        group: [
-            defineRoute({
-                contract: knowledgeBaseContracts.create,
-                handler: AdminKnowledgeBaseController.create.bind(AdminKnowledgeBaseController),
-                maxBodySize: KB_ARTICLE_MAX_BODY_BYTES,
-                description: 'Create a knowledge base article',
-            }),
-            defineRoute({
-                contract: knowledgeBaseContracts.update,
-                handler: AdminKnowledgeBaseController.update.bind(AdminKnowledgeBaseController),
-                maxBodySize: KB_ARTICLE_MAX_BODY_BYTES,
-                description: 'Update a knowledge base article',
-            }),
-            defineRoute({
-                contract: knowledgeBaseContracts.remove,
-                handler: AdminKnowledgeBaseController.delete.bind(AdminKnowledgeBaseController),
-                description: 'Delete a knowledge base article',
-            }),
-            defineRoute({
-                contract: knowledgeBaseContracts.uploadScreenshot,
-                handler: AdminKnowledgeBaseController.uploadScreenshot.bind(
-                    AdminKnowledgeBaseController,
-                ),
-                maxBodySize: multipartBodyLimit(KB_SCREENSHOT_MAX_FILE_BYTES),
-                // This group had no rate limit, and the body is read before the
-                // session and permission checks.
-                signedInBeforeBody: true,
-                rateLimit: { windowMs: 60_000, maxRequests: 10 },
-                description: 'Upload screenshot for a knowledge base article',
-            }),
-            defineRoute({
-                contract: knowledgeBaseContracts.removeScreenshot,
-                handler: AdminKnowledgeBaseController.deleteScreenshot.bind(
-                    AdminKnowledgeBaseController,
-                ),
-                description: 'Delete screenshot for a knowledge base article',
-            }),
-            defineRoute({
-                contract: knowledgeBaseContracts.reindex,
-                handler: AdminKnowledgeBaseController.reindex.bind(AdminKnowledgeBaseController),
-                description: 'Reindex a knowledge base article',
-            }),
-        ],
-        description: 'Admin Knowledge Base: edit articles',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:kb.write'],
-        prefix: 'admin',
-    },
-    {
-        group: [
-            defineRoute({
-                contract: knowledgeBaseContracts.reindexAll,
-                handler: AdminKnowledgeBaseController.reindexAll.bind(AdminKnowledgeBaseController),
-                description: 'Reindex all knowledge base articles',
-            }),
-            defineRoute({
-                contract: knowledgeBaseContracts.startInit,
-                handler: AdminKnowledgeBaseController.startInit.bind(AdminKnowledgeBaseController),
-                description: 'Initialize knowledge base from docs/support-knowledge-base',
-            }),
-        ],
-        description: 'Admin Knowledge Base: bulk provider calls',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:kb.manage'],
-        prefix: 'admin',
-    },
+    ...supportRoutes,
     promptRoutes,
     {
         group: [

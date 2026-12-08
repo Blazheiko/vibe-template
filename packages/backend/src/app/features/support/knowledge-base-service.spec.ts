@@ -32,7 +32,7 @@ const loggerMock = {
 const uploadToS3Mock = vi.fn(() => Promise.resolve(undefined))
 const appConfigMock = { cdnUrl: 'https://cdn.test/' }
 
-vi.mock('#app/repositories/support/support-knowledge-repository.js', () => ({
+vi.mock('./support-knowledge-repository.js', () => ({
     supportKnowledgeRepository: supportKnowledgeRepositoryMock,
 }))
 
@@ -49,7 +49,7 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
 }))
 const actor = { kind: 'user', userId: uid(1), logger: { info: vi.fn() } } as never
 
-vi.mock('#app/services/support/support-embedding-service.js', () => ({
+vi.mock('./support-embedding-service.js', () => ({
     supportEmbeddingService: supportEmbeddingServiceMock,
 }))
 

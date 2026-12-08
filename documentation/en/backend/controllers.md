@@ -271,7 +271,7 @@ return { status: 'ok' }
 
 ## Returning data and status
 
-The value a method returns becomes the response body; the status is successful by default, and another one is set through `context.responseData.status` (for example `201` in [admin-knowledge-base-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/admin/admin-knowledge-base-controller.ts), `302` for redirects in OAuth). Response types come from `shared` (`shared/responses`).
+The value a method returns becomes the response body; the status is successful by default, and another one is set through `context.responseData.status` (for example `201` in [admin-knowledge-base-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/admin-knowledge-base-controller.ts), `302` for redirects in OAuth). Response types come from `shared` (`shared/responses`).
 
 ## Error mapping
 
@@ -298,15 +298,14 @@ A typical controller method is shown in [Step 7](/en/backend/adding-a-feature#st
 
 ## HTTP controller groups
 
-| Folder           | Responsibility                               | Example route                                    |
-| ---------------- | -------------------------------------------- | ------------------------------------------------ |
-| `core/`          | `ping`, client initialization, WS token      | `main/init`                                      |
-| `auth/`          | Registration, login, password reset, OAuth   | `auth/login`, `auth/oauth/:provider/redirect`    |
-| `notifications/` | Push subscriptions and test push             | `push-subscriptions/:subscriptionId`             |
-| `user/`          | User avatar                                  | `avatar` prefix                                  |
-| `support/`       | Support chat history, article screenshots    | `support/chat/history`                           |
-| `admin/`         | Knowledge base, online users, history, users | `admin/knowledge-base/:id`, `admin/users-online` |
-| `ai/`            | Prompts and LLM usage statistics             | `prompts/:type`, `admin/usage/stats`             |
+| Folder   | Responsibility                                            | Example route                                 |
+| -------- | --------------------------------------------------------- | --------------------------------------------- |
+| `core/`  | `ping`, client initialization, WS token                   | `main/init`                                   |
+| `auth/`  | Registration, login, password reset, OAuth, MFA, passkeys | `auth/login`, `auth/oauth/:provider/redirect` |
+| `admin/` | Users and roles, online users, online history, audit      | `admin/users`, `admin/users-online`           |
+| `ai/`    | LLM usage statistics                                      | `admin/usage/stats`                           |
+
+Feature controllers do not live here but in the feature folder `app/features/<name>/`, next to its `routes.ts` (see [Features](/en/backend/architecture#features-app-features) and [Schemas next to the route](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)).
 
 Group prefixes are in [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts); details are in [Routing](/en/backend/routing).
 
