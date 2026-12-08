@@ -2335,6 +2335,13 @@
             "status": "done",
             "prs": [1189],
             "evidence": "PR #1189. scripts/gen-resource.mjs: table, row id, drizzle-kit migration, app/features/<name>/ with specs and a PG test, shared contract and schemas, http-routes registration, docs stub in both locales; --remove only for marked, unmerged files; backend-feature skill runs it. make check exit 0 (backend 4228, frontend 2020, api-playground 129, landing 103, scripts 171); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; acceptance gen:resource demo-items && make check green (backend 4237), --remove && make check green; live golden path checked."
+        },
+        {
+            "id": "feat-387",
+            "name": "Ф2 step 4: WS contracts in the feature model; remove the global schema registry",
+            "status": "done",
+            "prs": [1190],
+            "evidence": "PR #1190. defineWsRoute({ contract, schemas, handler }) in routing/contract-route.ts; admin and support WS routes and controllers moved into their features (ws-routes.ts), app/routes/ws-routes.ts registers only; routes/contract-schemas and the registry functions deleted, contract-registry.ts became the types-only contract-types.ts. make check exit 0 (backend 4233, frontend 2020, api-playground 129, landing 103, shared 168, scripts 171); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; WS route-table dump differs only in handler names; live WS golden path checked."
         }
     ]
 }
