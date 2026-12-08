@@ -12,7 +12,8 @@ Implemented; PR open to `dev`.
   `csrf_guard`, schemas next to each route), `main-controller.ts` (`init`, `updateWsToken` as
   `(context, userId)`), `main-service.ts` (`init`, `updateWsToken`), `main-service.spec.ts` (new).
   No `index.ts`: nothing outside the feature imports it.
-- Stays: `controllers/http/core/main-controller.ts` and `services/core/main-service.ts` keep `ping`,
+- Stays (renamed after review to `controllers/http/core/health-controller.ts` /
+  `HealthController` and `services/core/health-service.ts` / `healthService`): `ping`,
   `ready` (routes outside every group) and the unrouted demo handlers; `generate-ws-token-service`
   and `get-ws-url-service` (also used by auth and WS code); `contract-schemas/main.ts` keeps only
   `ping` and `ready`.
@@ -36,3 +37,14 @@ Implemented; PR open to `dev`.
 - Golden path: covered by the PG HTTP suites that sign in and call `GET /main/init` over a real
   server (`account-http`, `session-revocation-http`: 200 signed in, 401 after revocation, anonymous
   cookie from the session bootstrap); no frontend change, e2e not run.
+
+## Review fixes
+
+how-backend-works (both locales) points the `main/init` walk-through at `features/main/routes.ts`
+and the route row at both places; the service spec covers the profile-error 401, the recovery
+payload and the CSRF token; feature route imports sorted; response types from `shared/responses`;
+the core leftovers renamed to `HealthController` / `healthService` (docs follow). Checks: narrow
+vitest 159 passed; backend tsc and eslint clean; `pnpm format:check` clean; `make check` green on
+the first run (backend 283 files / 4219 tests, frontend 2020, landing 103, api-playground 129,
+shared 168, documentation 34, scripts 159; 0 lint errors; no drift); `pnpm docs:build && pnpm
+docs:verify` passed.

@@ -173,7 +173,7 @@ Before sending, the service cleans data on all three outputs. `beforeSend` (erro
 
 ## Health check
 
-`GET /api/ping` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) → `MainController.ping` in [main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/main-controller.ts) → `mainService.ping` in [main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/core/main-service.ts)) returns a static:
+`GET /api/ping` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) → `HealthController.ping` in [health-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/health-controller.ts) → `healthService.ping` in [health-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/core/health-service.ts)) returns a static:
 
 ```json
 { "status": "ok" }

@@ -1,6 +1,6 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { readinessService } from '#app/services/core/readiness-service.js'
-import { mainService } from '#app/services/core/main-service.js'
+import { healthService } from '#app/services/core/health-service.js'
 import type {
     PingResponse,
     ReadyResponse,
@@ -10,7 +10,7 @@ import type {
 
 export default {
     ping(): PingResponse {
-        return mainService.ping()
+        return healthService.ping()
     },
 
     async ready(context: HttpContext): Promise<ReadyResponse> {
@@ -23,18 +23,18 @@ export default {
     },
 
     setHeaderAndCookie({ responseData }: HttpContext): SetHeaderAndCookieResponse {
-        return mainService.setHeaderAndCookie(responseData)
+        return healthService.setHeaderAndCookie(responseData)
     },
 
     testMiddleware({ responseData }: HttpContext): TestMiddlewareResponse {
-        return mainService.testMiddleware(responseData)
+        return healthService.testMiddleware(responseData)
     },
 
     testMiddleware2({ responseData }: HttpContext): TestMiddlewareResponse {
-        return mainService.testMiddleware(responseData)
+        return healthService.testMiddleware(responseData)
     },
 
     testMiddleware3({ responseData }: HttpContext): TestMiddlewareResponse {
-        return mainService.testMiddleware(responseData)
+        return healthService.testMiddleware(responseData)
     },
 }

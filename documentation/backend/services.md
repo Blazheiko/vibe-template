@@ -39,7 +39,7 @@ flowchart LR
 | `ai/`            | Адаптери LLM-провайдерів (OpenAI, Mistral, xAI), промпти, облік використання (`usage/`)  |
 | `auth/`          | Реєстрація/логін, OAuth, скидання пароля, верифікація email/SMS, throttle, WS-токен      |
 | `communication/` | Broadcast, присутність у WS, онлайн-статус, URL WebSocket                                |
-| `core/`          | `mainService`: init, сесія, оновлення WS-токена                                          |
+| `core/`          | `healthService` (`ping`), `readinessService` (`ready`)                                   |
 | `notifications/` | Email, push-підписки та відправка push                                                   |
 | `observability/` | Інтеграція із Sentry                                                                     |
 | `shared/`        | `AppError`/`AppResult`, логування 5xx (`reportAppError`), мапінг помилок у HTTP/WS, мова |

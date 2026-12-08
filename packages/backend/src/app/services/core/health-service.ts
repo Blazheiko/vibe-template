@@ -1,6 +1,8 @@
 import type { ResponseData } from '#vendor/types/types.js'
 
-export const mainService = {
+// The liveness answer of `GET /ping`. setHeaderAndCookie and testMiddleware are demo handlers
+// that no route serves.
+export const healthService = {
     ping(): { status: 'ok' } {
         return { status: 'ok' }
     },

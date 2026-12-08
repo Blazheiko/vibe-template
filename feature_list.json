@@ -18,7 +18,7 @@
         {
             "id": "feat-378",
             "name": "Ф3: main moved to app/features/ in the new route syntax",
-            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (with Ф2 step 3): the main route group (main/init, main/update-ws-token) moves to app/features/main/ (controller, service, a new service spec, routes.ts) as one authenticatedGroup whose handlers take (context, userId) and name their schemas next to the route; no index.ts (nothing outside imports it). ping, ready and the unrouted demo handlers stay in controllers/http/core and services/core; contract-schemas/main.ts keeps only ping and ready.",
+            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (with Ф2 step 3): the main route group (main/init, main/update-ws-token) moves to app/features/main/ (controller, service, a new service spec, routes.ts) as one authenticatedGroup whose handlers take (context, userId) and name their schemas next to the route; no index.ts (nothing outside imports it). ping and ready stay outside every group: the core leftovers are renamed HealthController / healthService (health-controller.ts, health-service.ts) and keep the unrouted demo handlers; contract-schemas/main.ts keeps only ping and ready.",
             "owner": "Blazheiko",
             "branch": "refactor/feat-378-features-main",
             "dependencies": ["feat-376"],

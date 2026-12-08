@@ -68,14 +68,14 @@ Some steps are omitted here: CORS headers, the `Content-Type` and body size chec
 
 Beginners often think it is simpler to write everything in one handler. On a small project that works, but as it grows such code becomes hard to test and change. Layers separate responsibilities:
 
-| Layer       | Responsible for                        | What must **not** be here            | Where it lives                               |
-| ----------- | -------------------------------------- | ------------------------------------ | -------------------------------------------- |
-| Route       | URL, method, schema, middleware, limit | Logic                                | `app/routes/http-routes.ts`, `ws-routes.ts`  |
-| Middleware  | Checks before the handler              | Business rules of a specific feature | `app/middlewares/`, registry in `kernel.ts`  |
-| Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/controllers/http`, `app/controllers/ws` |
-| Service     | Business logic, decisions, errors      | Direct access to tables              | `app/services/`                              |
-| Repository  | Database queries                       | Logging, business decisions          | `app/repositories/`                          |
-| Transformer | The shape of data for the client       | Database calls                       | `app/transformers/`                          |
+| Layer       | Responsible for                        | What must **not** be here            | Where it lives                                                                                                 |
+| ----------- | -------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Route       | URL, method, schema, middleware, limit | Logic                                | registration in `app/routes/http-routes.ts`, feature routes in `app/features/<name>/routes.ts`, `ws-routes.ts` |
+| Middleware  | Checks before the handler              | Business rules of a specific feature | `app/middlewares/`, registry in `kernel.ts`                                                                    |
+| Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/controllers/http`, `app/controllers/ws`                                                                   |
+| Service     | Business logic, decisions, errors      | Direct access to tables              | `app/services/`                                                                                                |
+| Repository  | Database queries                       | Logging, business decisions          | `app/repositories/`                                                                                            |
+| Transformer | The shape of data for the client       | Database calls                       | `app/transformers/`                                                                                            |
 
 What this gives in practice:
 
@@ -360,7 +360,7 @@ All settings are environment variables in the file `packages/backend/.env` (the 
 ## What to do next
 
 1. If you have not run the project yet, go through the [Quick start](/en/guide/getting-started) together with the first scenario.
-2. Open [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) and walk through `GET /api/main/init` from the route to the repository: this is the best way to get a feel for the structure.
+2. Open [`features/main/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/routes.ts) and walk through `GET /api/main/init` from the route to the repository: this is the best way to get a feel for the structure.
 3. Keep the [Glossary](/en/reference/glossary) at hand in case you come across an unfamiliar term.
 
 ::: tip Next step
