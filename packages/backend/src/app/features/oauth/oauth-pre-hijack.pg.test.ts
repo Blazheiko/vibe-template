@@ -8,7 +8,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
-import { appErrorMessage } from '../shared/errors.js'
+import { appErrorMessage } from '#app/services/shared/errors.js'
 import { testProofHolder, testRequest } from '../../../test-support/audit-actor.js'
 import type { OneTimeTokenRowId, UserId } from '#app/domain/ids.js'
 
@@ -95,7 +95,7 @@ describe.skipIf(!hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
     const { oauthAccountRepository, emailLinkVerificationRepository } =
         await import('#app/repositories/index.js')
     const { emailVerificationRepository } = await import('#app/repositories/index.js')
-    const { oauthService } = await import('#app/services/auth/oauth-service.js')
+    const { oauthService } = await import('./oauth-service.js')
     const { emailVerificationService } =
         await import('#app/services/auth/email-verification-service.js')
     const { passwordResetService } = await import('#app/services/auth/password-reset-service.js')

@@ -1570,7 +1570,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
     // The ticket is bound to its
     // own cookie (mfa_bind), which outlives the previous session the activation deletes.
     describe('a continuation after the previous session is gone (feat-257)', async () => {
-        const { oauthService } = await import('#app/services/auth/oauth-service.js')
+        const { oauthService } = await import('#app/features/oauth/oauth-service.js')
         const { Result: R } = await import('better-result')
         const BIND_COOKIE = mfaBindCookieName()
 

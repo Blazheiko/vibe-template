@@ -384,7 +384,7 @@ import NoteController from '#app/controllers/http/note/note-controller.js'
 // ...
 import {
     // ...
-    oauthContracts,
+    mainContracts,
     noteContracts,
 } from 'shared/contracts'
 ```

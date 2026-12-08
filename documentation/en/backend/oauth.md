@@ -6,7 +6,7 @@ sidebar:
 
 # Social login
 
-A user can sign in with a social network account instead of a password. The backend supports four providers: **Google**, **Facebook**, **GitHub** and **GitLab**. The OAuth 2.0 protocol is implemented by the [`arctic`](https://arcticjs.dev/) library. Code: [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts), [`oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts).
+A user can sign in with a social network account instead of a password. The backend supports four providers: **Google**, **Facebook**, **GitHub** and **GitLab**. The OAuth 2.0 protocol is implemented by the [`arctic`](https://arcticjs.dev/) library. Code: [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts), [`oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-controller.ts).
 
 ::: info Buttons in the frontend
 The frontend shows buttons **only for configured** providers: the [`SocialAuthButtons.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/SocialAuthButtons.vue) component loads the list once from `GET /api/auth/oauth/providers`. If no provider is configured, the "or sign in with" block is not shown at all.
@@ -14,7 +14,7 @@ The frontend shows buttons **only for configured** providers: the [`SocialAuthBu
 
 ## How it works
 
-The routes live in the `auth/oauth` group with the `session_web` and `csrf_guard` middleware (CSRF is not checked on `GET`, so redirects from the provider go through).
+The routes are declared in [`features/oauth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/routes.ts), in two groups with the `auth/oauth` prefix: a public one and an `authenticatedGroup` for `POST /api/auth/oauth/email/resend`. Both have the `session_web` and `csrf_guard` middleware (CSRF is not checked on `GET`, so redirects from the provider go through) and a rate limit of 20 requests per minute per IP for each route.
 
 | Route                                    | What it does                                                                                                                                                                                                                                                     |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,7 +48,7 @@ First the controller compares the `state` from the query with the stored one in 
 
 If Redis does not respond, that is also an error redirect without a login. A narrower window remains: a logout that arrives after `state` has been consumed but before the login does not cancel the login the user has just completed with the provider.
 
-What happens in the callback ([`oauthService.handleCallback`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts)):
+What happens in the callback ([`oauthService.handleCallback`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts)):
 
 1. **`state` check.** The value from the query is compared in constant time with what was stored in the session at the redirect step ([`safeEqual`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/helpers/safe-equal.ts)). A mismatch is `OAuth state mismatch`: this rejects a forged callback (CSRF on login). By this point `oauthState` and `oauthCodeVerifier` have already been consumed (see above).
 2. **Exchange `code` for tokens** through `arctic` and request the profile from the provider API. The `code` exchange and the profile request are limited to 10 s (`OAUTH_PROVIDER_TIMEOUT_MS`, feat-125, feat-130; `arctic` sends the exchange with its own `fetch` without a signal, so the deadline is applied from outside: the callback stops waiting, and the request itself ends with an undici timeout): a provider that hangs makes the login fail with an error instead of holding the callback (and the browser) until the HTTP client timeout, about 300 s. The access token is used **once**, for this request, and is not stored afterwards (see [below](#what-is-stored)). Facebook receives the token in the `Authorization: Bearer` header rather than in the query string: in a URL it ends up in proxy and CDN logs and in `Referer`. A profile API response with a non-`2xx` code (expired token, rate limit, failure) is an error, not a profile: `fetchJson` throws, and the login ends with `Failed to exchange authorization code` (feat-108). A GitHub address list that is not an array is read as "no verified address".
@@ -222,7 +222,7 @@ Add these three variables to `packages/backend/.env.optional.example` and to the
 
 ### 2. Service
 
-In [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts):
+In [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts):
 
 ```ts
 import { Discord /* , Google, ... */ } from 'arctic'

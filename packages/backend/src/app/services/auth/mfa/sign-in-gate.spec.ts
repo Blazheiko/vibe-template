@@ -44,16 +44,16 @@ function callSites(pattern: RegExp): string[] {
 describe('sign-in call sites (feat-245 Р4)', () => {
     it('auth.login( is called only where a session may be created without a second step', () => {
         expect(callSites(/\bauth\.login\(/)).toEqual([
+            // The mailed link confirmation (gated in the same function, below the claim).
+            'features/oauth/oauth-service.ts: confirmLink',
+            // Every OAuth sign-in (gated in the same function).
+            'features/oauth/oauth-service.ts: finishSignIn',
             // Password sign-in (gated in `login`), registrations (a new account has no factor).
             'services/auth/auth-service.ts: buildAuthSuccess',
             // A renewal of a session that already passed its sign-in; it keeps its auth state.
             'services/auth/auth-service.ts: renewSession',
             // A passkey with user verification is itself a level-2 sign-in.
             'services/auth/mfa/passkey-sign-in.ts: verify',
-            // The mailed link confirmation (gated in the same function, below the claim).
-            'services/auth/oauth-service.ts: confirmLink',
-            // Every OAuth sign-in (gated in the same function).
-            'services/auth/oauth-service.ts: finishSignIn',
         ])
     })
 
@@ -75,7 +75,7 @@ describe('sign-in call sites (feat-245 Р4)', () => {
             login.indexOf('buildAuthSuccess('),
         )
 
-        const oauth = readFileSync(join(APP, 'services/auth/oauth-service.ts'), 'utf8')
+        const oauth = readFileSync(join(APP, 'features/oauth/oauth-service.ts'), 'utf8')
         const finish = oauth.slice(oauth.indexOf('async function finishSignIn('))
         expect(finish.indexOf('startSecondStepIfRequired(')).toBeLessThan(
             finish.indexOf('auth.login('),

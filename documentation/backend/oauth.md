@@ -6,7 +6,7 @@ sidebar:
 
 # Вхід через соцмережі
 
-Користувач може увійти через акаунт у соцмережі замість пароля. Бекенд підтримує чотири провайдери: **Google**, **Facebook**, **GitHub** і **GitLab**. Протокол OAuth 2.0 реалізує бібліотека [`arctic`](https://arcticjs.dev/). Код: [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts), [`oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts).
+Користувач може увійти через акаунт у соцмережі замість пароля. Бекенд підтримує чотири провайдери: **Google**, **Facebook**, **GitHub** і **GitLab**. Протокол OAuth 2.0 реалізує бібліотека [`arctic`](https://arcticjs.dev/). Код: [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts), [`oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-controller.ts).
 
 ::: info Кнопки у фронтенді
 Фронтенд показує кнопки **лише налаштованих** провайдерів: компонент [`SocialAuthButtons.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/SocialAuthButtons.vue) один раз завантажує список з `GET /api/auth/oauth/providers`. Якщо жоден провайдер не налаштовано, блоку «або увійдіть через» немає зовсім.
@@ -14,7 +14,7 @@ sidebar:
 
 ## Як це працює
 
-Маршрути лежать у групі `auth/oauth` з middleware `session_web` і `csrf_guard` (на `GET` CSRF не перевіряється, тож редиректи від провайдера проходять).
+Маршрути оголошено в [`features/oauth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/routes.ts), у двох групах з префіксом `auth/oauth`: публічній і `authenticatedGroup` для `POST /api/auth/oauth/email/resend`. Обидві мають middleware `session_web` і `csrf_guard` (на `GET` CSRF не перевіряється, тож редиректи від провайдера проходять) і rate limit 20 запитів на хвилину з IP на кожен маршрут.
 
 | Маршрут                                  | Що робить                                                                                                                                                                                                                                |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,7 +48,7 @@ sequenceDiagram
 
 Якщо Redis не відповів, це теж редірект на помилку без входу. Вужче вікно лишається: logout, що прийшов уже після споживання `state`, але до входу, не скасовує вхід, який користувач щойно завершив у провайдера.
 
-Що відбувається в callback ([`oauthService.handleCallback`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts)):
+Що відбувається в callback ([`oauthService.handleCallback`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts)):
 
 1. **Перевірка `state`.** Значення з query порівнюється з тим, що збережено в сесії на кроці redirect, за сталий час ([`safeEqual`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/helpers/safe-equal.ts)). Розбіжність — `OAuth state mismatch`: так відсікається підроблений callback (CSRF на вході). `oauthState` і `oauthCodeVerifier` на цей момент уже спожито (див. вище).
 2. **Обмін `code` на токени** через `arctic` і запит профілю до API провайдера. Обмін `code` і запит профілю обмежено 10 с (`OAUTH_PROVIDER_TIMEOUT_MS`, feat-125, feat-130; `arctic` надсилає обмін власним `fetch` без signal, тож дедлайн накладається ззовні: callback перестає чекати, а сам запит завершується таймаутом undici): провайдер, що завис, завершує вхід помилкою, а не тримає callback (і браузер) до таймауту HTTP-клієнта, близько 300 с. Токен доступу використовується **один раз**, для цього запиту, і далі не зберігається (див. [нижче](#що-зберігається)). Facebook отримує токен у заголовку `Authorization: Bearer`, а не в query-рядку: у URL він потрапляє в логи проксі й CDN та в `Referer`. Відповідь API профілю з кодом поза `2xx` (прострочений токен, rate limit, збій) — це помилка, а не профіль: `fetchJson` кидає виняток, і вхід завершується `Failed to exchange authorization code` (feat-108). Список адрес GitHub, що не є масивом, читається як «немає підтвердженої адреси».
@@ -222,7 +222,7 @@ discord: {
 
 ### 2. Сервіс
 
-У [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts):
+У [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts):
 
 ```ts
 import { Discord /* , Google, ... */ } from 'arctic'

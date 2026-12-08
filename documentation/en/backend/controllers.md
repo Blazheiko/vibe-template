@@ -81,7 +81,7 @@ export interface WsContext<TPayload = unknown> {
 | Session          | `context.session.sessionInfo`, `updateSessionData(...)`            | none (checked before the handler)        |
 | Status / headers | `context.responseData.status = 201`, `responseData.setHeader(...)` | `context.responseData.status` (string)   |
 
-[`getTypedPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/get-typed-payload.ts) works with both contexts and returns the payload that has already passed the route validator (see [Validation](/en/backend/validation)). Path parameters are read directly, for example in [oauth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts): `context.httpData.params["provider"] ?? ""`.
+[`getTypedPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/get-typed-payload.ts) works with both contexts and returns the payload that has already passed the route validator (see [Validation](/en/backend/validation)). Path parameters are read directly, for example in [oauth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-controller.ts): `context.httpData.params.provider`.
 
 ## HttpContext in detail
 
@@ -298,12 +298,12 @@ A typical controller method is shown in [Step 7](/en/backend/adding-a-feature#st
 
 ## HTTP controller groups
 
-| Folder   | Responsibility                                            | Example route                                 |
-| -------- | --------------------------------------------------------- | --------------------------------------------- |
-| `core/`  | `ping`, client initialization, WS token                   | `main/init`                                   |
-| `auth/`  | Registration, login, password reset, OAuth, MFA, passkeys | `auth/login`, `auth/oauth/:provider/redirect` |
-| `admin/` | Users and roles, online users, online history, audit      | `admin/users`, `admin/users-online`           |
-| `ai/`    | LLM usage statistics                                      | `admin/usage/stats`                           |
+| Folder   | Responsibility                                       | Example route                       |
+| -------- | ---------------------------------------------------- | ----------------------------------- |
+| `core/`  | `ping`, client initialization, WS token              | `main/init`                         |
+| `auth/`  | Registration, login, password reset, MFA, passkeys   | `auth/login`, `account/passkeys`    |
+| `admin/` | Users and roles, online users, online history, audit | `admin/users`, `admin/users-online` |
+| `ai/`    | LLM usage statistics                                 | `admin/usage/stats`                 |
 
 Feature controllers do not live here but in the feature folder `app/features/<name>/`, next to its `routes.ts` (see [Features](/en/backend/architecture#features-app-features) and [Schemas next to the route](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)).
 

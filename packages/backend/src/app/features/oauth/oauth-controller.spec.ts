@@ -1,6 +1,8 @@
 import { Result } from 'better-result'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { uid } from '../../../test-support/ids.js'
+
 // The OAuth callback is a browser navigation: every outcome must be a 302 back to the
 // frontend, never an error status that leaves the user on a raw JSON page.
 
@@ -18,7 +20,7 @@ const {
     resendFirstEmailLink: vi.fn(),
 }))
 
-vi.mock('#app/services/auth/oauth-service.js', () => ({
+vi.mock('./oauth-service.js', () => ({
     OAUTH_LINK_REVOKED: 'oauth_link_revoked',
     EMAIL_CHANGED: 'email_changed',
     OAUTH_ALREADY_LINKED: 'oauth_already_linked',
@@ -368,20 +370,13 @@ describe('OAuthController.resendEmailLink', () => {
         vi.clearAllMocks()
     })
 
-    it('answers 401 without a signed-in user and does not call the service', async () => {
-        const context = createJsonContext({})
-
-        await OAuthController.resendEmailLink(context)
-
-        expect(context.responseData.status).toBe(401)
-        expect(resendFirstEmailLink).not.toHaveBeenCalled()
-    })
-
-    it('passes the user id and the presented session token', async () => {
+    // The user id is the handler's argument (the authenticated group reads it once); the
+    // context's own id differs here, so a handler reading the context would fail this test.
+    it('passes the user id it is given and the presented session token', async () => {
         resendFirstEmailLink.mockResolvedValue(Result.ok({ message: 'Verification email sent' }))
-        const context = createJsonContext({ userId: '7', presentedToken: 'presented' })
+        const context = createJsonContext({ userId: '99', presentedToken: 'presented' })
 
-        const response = await OAuthController.resendEmailLink(context)
+        const response = await OAuthController.resendEmailLink(context, uid(7))
 
         expect(resendFirstEmailLink).toHaveBeenCalledWith(7n, 'presented', expect.any(Function))
         expect(response).toEqual({ status: 'success', message: 'Verification email sent' })
@@ -390,9 +385,9 @@ describe('OAuthController.resendEmailLink', () => {
     // The guard is the request's own session check, not a stand-in.
     it('hands over the request session check as the guard', async () => {
         resendFirstEmailLink.mockResolvedValue(Result.ok({ message: 'Verification email sent' }))
-        const context = createJsonContext({ userId: '7', presentedToken: 'p', stored: false })
+        const context = createJsonContext({ presentedToken: 'p', stored: false })
 
-        await OAuthController.resendEmailLink(context)
+        await OAuthController.resendEmailLink(context, uid(7))
 
         const guard = resendFirstEmailLink.mock.calls[0]![2] as () => Promise<boolean>
         await expect(guard()).resolves.toBe(false)
@@ -406,9 +401,9 @@ describe('OAuthController.resendEmailLink', () => {
         resendFirstEmailLink.mockResolvedValue(
             Result.err({ _tag: 'Conflict', message: 'Email is already linked to another account' }),
         )
-        const context = createJsonContext({ userId: '7', presentedToken: 'presented' })
+        const context = createJsonContext({ presentedToken: 'presented' })
 
-        await OAuthController.resendEmailLink(context)
+        await OAuthController.resendEmailLink(context, uid(7))
 
         expect(context.responseData.status).toBe(409)
     })

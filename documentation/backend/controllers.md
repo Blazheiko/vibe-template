@@ -81,7 +81,7 @@ export interface WsContext<TPayload = unknown> {
 | Сесія               | `context.session.sessionInfo`, `updateSessionData(...)`            | немає (перевіряється до обробника)       |
 | Статус / заголовки  | `context.responseData.status = 201`, `responseData.setHeader(...)` | `context.responseData.status` (рядок)    |
 
-[`getTypedPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/get-typed-payload.ts) працює з обома контекстами й повертає payload, який уже пройшов валідатор маршруту (див. [Валідація](/backend/validation)). Параметри шляху беруться напряму, наприклад у [oauth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts): `context.httpData.params["provider"] ?? ""`.
+[`getTypedPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/get-typed-payload.ts) працює з обома контекстами й повертає payload, який уже пройшов валідатор маршруту (див. [Валідація](/backend/validation)). Параметри шляху беруться напряму, наприклад у [oauth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-controller.ts): `context.httpData.params.provider`.
 
 ## HttpContext докладно
 
@@ -298,12 +298,12 @@ export function mapControllerError(
 
 ## Групи HTTP-контролерів
 
-| Тека     | Відповідальність                                               | Приклад маршруту                              |
-| -------- | -------------------------------------------------------------- | --------------------------------------------- |
-| `core/`  | `ping`, ініціалізація клієнта, WS-токен                        | `main/init`                                   |
-| `auth/`  | Реєстрація, логін, скидання пароля, OAuth, MFA, passkeys       | `auth/login`, `auth/oauth/:provider/redirect` |
-| `admin/` | Користувачі й ролі, онлайн-користувачі, історія онлайну, аудит | `admin/users`, `admin/users-online`           |
-| `ai/`    | Статистика використання LLM                                    | `admin/usage/stats`                           |
+| Тека     | Відповідальність                                               | Приклад маршруту                    |
+| -------- | -------------------------------------------------------------- | ----------------------------------- |
+| `core/`  | `ping`, ініціалізація клієнта, WS-токен                        | `main/init`                         |
+| `auth/`  | Реєстрація, логін, скидання пароля, MFA, passkeys              | `auth/login`, `account/passkeys`    |
+| `admin/` | Користувачі й ролі, онлайн-користувачі, історія онлайну, аудит | `admin/users`, `admin/users-online` |
+| `ai/`    | Статистика використання LLM                                    | `admin/usage/stats`                 |
 
 Контролери фіч лежать не тут, а в папці фічі `app/features/<назва>/` разом з її `routes.ts` (див. [Фічі](/backend/architecture#фічі-app-features) і [Схеми біля маршруту](/backend/routing#схеми-біля-маршруту-и-захищена-група-пілот)).
 

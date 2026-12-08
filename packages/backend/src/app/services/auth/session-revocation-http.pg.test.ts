@@ -393,7 +393,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () =>
         // straight away. The redirect stores the OAuth state in an anonymous session: its cookie
         // must reach the browser, or the callback finds no state.
         it('an OAuth start with the replaced cookie keeps the cookie of its stored state', async () => {
-            const { oauthService } = await import('#app/services/auth/oauth-service.js')
+            const { oauthService } = await import('#app/features/oauth/oauth-service.js')
             const { Result: R } = await import('better-result')
             vi.spyOn(oauthService, 'getAuthorizationUrl').mockReturnValue(
                 R.ok({ url: 'https://provider.test/authorize', state: 'st', codeVerifier: 'cv' }),

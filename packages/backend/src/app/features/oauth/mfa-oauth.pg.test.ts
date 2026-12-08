@@ -4,13 +4,13 @@ import type { NormalizedEmail } from '#app/domain/email.js'
 import type { Redis } from 'ioredis'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { hasPg } from '../../../test-support/pg-test-db.js'
 import {
     cleanupTestRedis,
     createTestRedis,
     hasRedis,
-} from '../../../../test-support/redis-test-client.js'
-import { testRequest } from '../../../../test-support/audit-actor.js'
+} from '../../../test-support/redis-test-client.js'
+import { testRequest } from '../../../test-support/audit-actor.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // feat-245 on a real PostgreSQL
@@ -113,12 +113,14 @@ describe.skipIf(!hasPg || !hasRedis)(
         const { default: executeMiddlewares } =
             await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
         const { mfaTicketCookieName } = await import('#vendor/utils/session/request-session.js')
-        const { oauthService } = await import('#app/services/auth/oauth-service.js')
-        const { completeSecondStep } = await import('./mfa-sign-in.js')
+        const { oauthService } = await import('./oauth-service.js')
+        const { completeSecondStep } = await import('#app/services/auth/mfa/mfa-sign-in.js')
         const { totpFactorRepository, withTransaction } = await import('#app/repositories/index.js')
-        const { recoveryCodes } = await import('./recovery-codes.js')
-        const { mfaSecretBox, totpSecretOwner } = await import('./mfa-secret-box.js')
-        const { generateTotpSecret, hotp, totpStepAt } = await import('./totp.js')
+        const { recoveryCodes } = await import('#app/services/auth/mfa/recovery-codes.js')
+        const { mfaSecretBox, totpSecretOwner } =
+            await import('#app/services/auth/mfa/mfa-secret-box.js')
+        const { generateTotpSecret, hotp, totpStepAt } =
+            await import('#app/services/auth/mfa/totp.js')
         await import('#app/start/index.js')
 
         const admin = createTestRedis(PREFIX)

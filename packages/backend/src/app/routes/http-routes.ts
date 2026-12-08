@@ -8,12 +8,12 @@ import AdminOnlineUserController from '#app/controllers/http/admin/admin-online-
 import AdminOnlineHistoryController from '#app/controllers/http/admin/admin-online-history-controller.js'
 import MfaController from '#app/controllers/http/auth/mfa-controller.js'
 import PasskeyController from '#app/controllers/http/auth/passkey-controller.js'
-import OAuthController from '#app/controllers/http/auth/oauth-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { accountRoutes } from '#app/features/account/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
+import { oauthRoutes } from '#app/features/oauth/routes.js'
 import { promptRoutes } from '#app/features/prompts/routes.js'
 import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
 import { supportRoutes } from '#app/features/support/routes.js'
@@ -24,7 +24,6 @@ import {
     adminContracts,
     authContracts,
     mainContracts,
-    oauthContracts,
 } from 'shared/contracts'
 
 export default [
@@ -230,41 +229,7 @@ export default [
         prefix: 'auth/passkey',
         rateLimit: { windowMs: 60_000, maxRequests: 30 },
     },
-    {
-        group: [
-            defineRoute({
-                contract: oauthContracts.providers,
-                handler: OAuthController.providers.bind(OAuthController),
-                description: 'OAuth providers configured on the backend',
-            }),
-            defineRoute({
-                contract: oauthContracts.redirect,
-                handler: OAuthController.redirect.bind(OAuthController),
-                description: 'Redirect to OAuth provider',
-            }),
-            defineRoute({
-                contract: oauthContracts.callback,
-                handler: OAuthController.callback.bind(OAuthController),
-                queryAllowExtra: true,
-                description: 'OAuth provider callback',
-            }),
-            defineRoute({
-                contract: oauthContracts.confirmLink,
-                handler: OAuthController.confirmLink.bind(OAuthController),
-                description: 'Confirm a mailed OAuth link in the browser that started the sign-in',
-            }),
-            defineRoute({
-                contract: oauthContracts.resendEmailLink,
-                handler: OAuthController.resendEmailLink.bind(OAuthController),
-                description: 'Send again the link confirming the address of an OAuth account',
-                middlewares: ['auth_guard'],
-            }),
-        ],
-        description: 'OAuth routes',
-        middlewares: ['session_web', 'csrf_guard'],
-        prefix: 'auth/oauth',
-        rateLimit: { windowMs: 60_000, maxRequests: 20 },
-    },
+    ...oauthRoutes,
     {
         group: [
             defineRoute({

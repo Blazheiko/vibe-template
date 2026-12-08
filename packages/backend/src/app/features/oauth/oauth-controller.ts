@@ -1,4 +1,5 @@
 import type { HttpContext } from '#vendor/types/types.js'
+import type { UserId } from '#app/domain/ids.js'
 import { presentedSessionTokenOf } from '#app/domain/secrets.js'
 import type { ParamsOf } from '#app/routing/contract-registry.js'
 import type { oauthContracts } from 'shared/contracts'
@@ -15,16 +16,14 @@ import {
     OAUTH_LINK_REVOKED,
     oauthService,
     TOO_MANY_ATTEMPTS,
-} from '#app/services/auth/oauth-service.js'
+} from './oauth-service.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
 import {
     appErrorMessage,
     badRequest,
     forbidden,
     internal,
     sessionRevoked,
-    unauthorized,
     type AppError,
 } from '#app/services/shared/errors.js'
 import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
@@ -80,13 +79,14 @@ export const withReason = (url: string, reason: string | null): string => {
 }
 
 export default {
-    providers(): OAuthProvidersResponse {
-        return { status: 'ok', providers: oauthService.getConfiguredProviders() }
-    },
+    providers: (): OAuthProvidersResponse => ({
+        status: 'ok',
+        providers: oauthService.getConfiguredProviders(),
+    }),
 
-    async redirect(
+    redirect: async (
         context: HttpContext<unknown, OAuthRedirectQuery, ParamsOf<typeof oauthContracts.redirect>>,
-    ): Promise<OAuthRedirectResponse> {
+    ): Promise<OAuthRedirectResponse> => {
         const provider = context.httpData.params.provider
 
         // This GET starts a sign-in, and SameSite=Lax sends the session cookie
@@ -130,9 +130,9 @@ export default {
         return { status: 'redirect' }
     },
 
-    async callback(
+    callback: async (
         context: HttpContext<unknown, OAuthCallbackQuery, ParamsOf<typeof oauthContracts.callback>>,
-    ): Promise<OAuthCallbackResponse> {
+    ): Promise<OAuthCallbackResponse> => {
         const { httpData, logger, session, responseData, auth } = context
         const provider = httpData.params.provider
         const query = httpData.query
@@ -225,9 +225,9 @@ export default {
     },
 
     /** The mailed link that confirms an OAuth link, opened in the same browser. */
-    async confirmLink(
+    confirmLink: async (
         context: HttpContext<OAuthLinkConfirmInput>,
-    ): Promise<OAuthLinkConfirmResponse> {
+    ): Promise<OAuthLinkConfirmResponse> => {
         const payload = getTypedPayload(context)
         const result = await oauthService.confirmLink(
             payload.token,
@@ -239,11 +239,10 @@ export default {
     },
 
     /** The link that confirms the first address of an account, sent again. */
-    async resendEmailLink(context: HttpContext): Promise<EmailLinkResendResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
+    resendEmailLink: async (
+        context: HttpContext,
+        userId: UserId,
+    ): Promise<EmailLinkResendResponse> => {
         const result = await oauthService.resendFirstEmailLink(
             userId,
             presentedSessionTokenOf(context.auth.getPresentedUserToken()),
