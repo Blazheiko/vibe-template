@@ -159,7 +159,8 @@ const offenders = (
 
 // A feature (app/features/<name>/) holds every layer of one domain in one folder; a file's
 // layer is its name: `*-repository.ts`, `*-service.ts`, `*-controller.ts`, `*-transformer.ts`,
-// `routes.ts` (HTTP) and `ws-routes.ts` (WS). The layer rules below apply to it as to app/repositories, app/services and the rest.
+// `routes.ts` (HTTP) and `ws-routes.ts` (WS). The layer rules below apply to it as to
+// app/repositories, app/services and the rest.
 const FEATURE = /^app\/features\/([^/]+)\//
 const featureOf = (path: string): string | undefined => FEATURE.exec(path)?.[1]
 const inFeatureAs =
@@ -443,8 +444,8 @@ describe('layering', () => {
 
     // A feature is entered through its index.ts; the registries take its other entries,
     // http-routes.ts its routes.ts, ws-routes.ts its ws-routes.ts and the job registry its jobs.ts,
-    // so a service that calls a feature loads neither its HTTP nor its WS layer nor its jobs. Inside the feature its files import each
-    // other freely; tests are left out of the graph.
+    // so a service that calls a feature loads neither its HTTP nor its WS layer nor its jobs.
+    // Inside the feature its files import each other freely; tests are left out of the graph.
     const FEATURE_ROUTE_TABLE = 'app/routes/http-routes.ts'
     const FEATURE_WS_ROUTE_TABLE = 'app/routes/ws-routes.ts'
     const FEATURE_JOB_REGISTRY = 'app/scheduler/jobs/index.ts'

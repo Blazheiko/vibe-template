@@ -105,7 +105,10 @@ export type EntryCheck<C extends AnyContract, E> = ([BodyOf<C>] extends [undefin
 
 /** The payload a handler sees: the output of the body schema. */
 export type PayloadOf<TSchema> = TSchema extends { infer: infer T } ? T : unknown
-/** The query a handler sees: the output of the query schema, or null without one (as at run time). */
+/**
+ * The query a handler sees: the output of the query schema, or null without one (as at run
+ * time).
+ */
 export type QueryOutputOf<TSchema> = TSchema extends { infer: infer T } ? T : null
 
 /**
