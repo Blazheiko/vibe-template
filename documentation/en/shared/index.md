@@ -73,7 +73,7 @@ defineRoute({
 }),
 ```
 
-The `response` schema ends up in the doc serialization of routes and checks every response at runtime (see ["Response validation"](/en/backend/response-validation)). Controllers import only types, e.g. `import type { SupportChatInput } from 'shared/schemas'` in [ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts). Services use utilities, such as `resolveLanguageName` from `shared/enums` in [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/support/support-llm-service.ts).
+The `response` schema ends up in the doc serialization of routes and checks every response at runtime (see ["Response validation"](/en/backend/response-validation)). Controllers import only types, e.g. `import type { SupportChatInput } from 'shared/schemas'` in [ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts). Services use utilities, such as `resolveLanguageName` from `shared/enums` in [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-llm-service.ts).
 
 ## Usage in the frontend
 

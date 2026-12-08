@@ -97,7 +97,7 @@ defineRoute({
 ### Схеми біля маршруту й захищена група (пілот)
 
 ::: warning План
-Поки що так оголошено групи фіч з `app/features/`: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account` і `oauth` (Ф3 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Решта маршрутів і туторіал [Як додати фічу](/backend/adding-a-feature) поки що використовують реєстр.
+Поки що так оголошено групи фіч з `app/features/`: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` разом з адмінськими групами бази знань і `oauth` (Ф3 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Решта маршрутів і туторіал [Як додати фічу](/backend/adding-a-feature) поки що використовують реєстр.
 :::
 
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) оголошує маршрут контракту зі схемами в тому самому виклику, без запису в реєстрі:

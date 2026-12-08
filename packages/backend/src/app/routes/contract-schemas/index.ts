@@ -5,11 +5,9 @@ import {
 } from '#app/routing/contract-registry.js'
 import { adminSchemas } from './admin.js'
 import { authSchemas } from './auth.js'
-import { knowledgeBaseSchemas } from './knowledge-base.js'
 import { mainSchemas } from './main.js'
 import { mfaSchemas } from './mfa.js'
 import { passkeySchemas } from './passkeys.js'
-import { supportSchemas } from './support.js'
 import { adminWsSchemas, supportWsSchemas } from './ws.js'
 
 // The schemas of every route declared through a contract, by `<method> <path>` of the contract
@@ -19,11 +17,9 @@ import { adminWsSchemas, supportWsSchemas } from './ws.js'
 export const contractSchemaRegistry = mergeContractSchemas(
     adminSchemas,
     authSchemas,
-    knowledgeBaseSchemas,
     mainSchemas,
     mfaSchemas,
     passkeySchemas,
-    supportSchemas,
     adminWsSchemas,
     supportWsSchemas,
 )

@@ -384,7 +384,7 @@ import NoteController from '#app/controllers/http/note/note-controller.js'
 // ...
 import {
     // ...
-    supportContracts,
+    mainContracts,
     noteContracts,
 } from 'shared/contracts'
 ```
@@ -435,7 +435,7 @@ export const noteApi = {
 
 ## Крок 9. Тест сервісу
 
-Тести сервісів лежать поряд із кодом і мокають barrel `#app/repositories/index.js` через `vi.mock`, як у [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-subscription-service.spec.ts). БД для них не потрібна.
+Тести сервісів лежать поряд із кодом і мокають barrel `#app/repositories/index.js` через `vi.mock`, як у [sign-in-methods-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/sign-in-methods-service.spec.ts). БД для них не потрібна.
 
 ```ts
 // packages/backend/src/app/services/note/note-service.spec.ts

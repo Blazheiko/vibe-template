@@ -49,7 +49,7 @@ const kb = vi.hoisted(() => ({
     held: [] as (() => void)[],
     signals: [] as (AbortSignal | undefined)[],
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./support-knowledge-repository.js', () => ({
     supportKnowledgeRepository: {
         findAll: () => Promise.resolve({ rows: [], total: kb.articles }),
         // Every article in one statement.
@@ -68,7 +68,7 @@ vi.mock('#app/repositories/index.js', () => ({
             ),
     },
 }))
-vi.mock('#app/services/support/support-embedding-service.js', () => ({
+vi.mock('./support-embedding-service.js', () => ({
     supportEmbeddingService: {
         // Like the real one: the lease signal cancels the provider wait (feat-125, the review found
         // the old mock ignored it).

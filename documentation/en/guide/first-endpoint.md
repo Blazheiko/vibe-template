@@ -212,7 +212,7 @@ import HelloController from '#app/controllers/http/hello/hello-controller.js'
 // ...
 import {
     // ...
-    supportContracts,
+    mainContracts,
     helloContracts,
 } from 'shared/contracts'
 ```

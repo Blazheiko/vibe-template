@@ -129,7 +129,7 @@ vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return { ...actual, notifyNewSignIn: vi.fn() }
 })
-vi.mock('#app/services/support/support-embedding-service.js', () => ({
+vi.mock('#app/features/support/support-embedding-service.js', () => ({
     supportEmbeddingService: {
         indexArticle: () => Promise.resolve(true),
         reindexAll: () => Promise.resolve({ indexed: 0, failed: [] }),

@@ -183,7 +183,7 @@ Protection by types works only where both sides really import the type from `sha
 
 ### One service for HTTP and WebSocket
 
-The support chat works over two transports: messages go over WebSocket ([ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts)), and the chat history is loaded over HTTP ([http/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/support/support-controller.ts)). Both controllers are thin and call the same `supportService`:
+The support chat works over two transports: messages go over WebSocket ([ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts)), and the chat history is loaded over HTTP ([features/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). Both controllers are thin and call the same `supportService`:
 
 ```ts
 // WebSocket: a new message in the chat

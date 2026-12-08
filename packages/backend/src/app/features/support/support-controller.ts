@@ -1,12 +1,9 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import { SupportArticleId, SupportMessageId } from '#app/domain/ids.js'
+import { SupportArticleId, SupportMessageId, type UserId } from '#app/domain/ids.js'
 import type { ParamsOf } from '#app/routing/contract-registry.js'
 import type { supportContracts } from 'shared/contracts'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
-import { knowledgeBaseService } from '#app/services/support/knowledge-base-service.js'
-import { supportService } from '#app/services/support/support-service.js'
-import { badRequest, notFound, unauthorized } from '#app/services/shared/errors.js'
+import { badRequest, notFound } from '#app/services/shared/errors.js'
 import type {
     SupportGetChatHistoryResponse,
     SupportDeleteChatHistoryResponse,
@@ -14,16 +11,14 @@ import type {
 } from 'shared/responses'
 import { Result } from 'better-result'
 import type { SupportChatHistoryQuery } from 'shared/schemas'
+import { knowledgeBaseService } from './knowledge-base-service.js'
+import { supportService } from './support-service.js'
 
 export default {
-    async getChatHistory(
+    getChatHistory: async (
         context: HttpContext<unknown, SupportChatHistoryQuery>,
-    ): Promise<SupportGetChatHistoryResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+        userId: UserId,
+    ): Promise<SupportGetChatHistoryResponse> => {
         const { before: rawBefore, limit } = context.httpData.query
         // The cursor is read by its brand here, like every id of a request; the schema
         // has already refused a value that is not a row id (422), so this is the last guard.
@@ -37,22 +32,18 @@ export default {
         }))
     },
 
-    async deleteChatHistory(context: HttpContext): Promise<SupportDeleteChatHistoryResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
+    deleteChatHistory: async (
+        context: HttpContext,
+        userId: UserId,
+    ): Promise<SupportDeleteChatHistoryResponse> => {
         const result = await supportService.deleteChatHistory(userId)
         return respond(context, result, () => ({ status: 'ok' }))
     },
 
-    async getScreenshot(
+    getScreenshot: async (
         context: HttpContext<unknown, null, ParamsOf<typeof supportContracts.screenshot>>,
-    ): Promise<SupportScreenshotResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
-
+        _userId: UserId,
+    ): Promise<SupportScreenshotResponse> => {
         // The router fills every segment of the contract's path; an empty or non-numeric one is
         // refused here.
         const articleId = SupportArticleId.parse(context.httpData.params.articleId)

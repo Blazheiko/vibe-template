@@ -1403,7 +1403,7 @@ error the controller raises itself, and `mapWsControllerError(context, error)`
 import { Result } from 'better-result'
 import type { WsContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { supportService } from '#app/services/support/support-service.js'
+import { supportService } from '#app/features/support/index.js'
 import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
 import { unauthorized } from '#app/services/shared/errors.js'
 import { mapWsControllerError } from '#app/controllers/shared/controller-error.js'

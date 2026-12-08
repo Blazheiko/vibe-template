@@ -118,11 +118,10 @@ describe.skipIf(!hasPg || !hasRedis)('support chat admission over WebSocket', as
         default: Redis
     }
     const { default: aiConfig } = await import('#config/ai.js')
-    const { supportLlmService } = await import('#app/services/support/support-llm-service.js')
-    const { supportEmbeddingService } =
-        await import('#app/services/support/support-embedding-service.js')
+    const { supportLlmService } = await import('./support-llm-service.js')
+    const { supportEmbeddingService } = await import('./support-embedding-service.js')
     const { supportQueryTranslationService } =
-        await import('#app/services/support/support-query-translation-service.js')
+        await import('./support-query-translation-service.js')
     const { generateWsToken } = await import('#app/services/auth/generate-ws-token-service.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { createResponseData } = await import('#vendor/utils/network/response-data.js')
