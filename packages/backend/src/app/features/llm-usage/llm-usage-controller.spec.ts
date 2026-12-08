@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { uid } from '../../../../../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 
 import { type } from '@arktype/type'
 import { GetTextUsageResponseSchema } from 'shared'
 import type { HttpContext } from '#vendor/types/types.js'
 
 const getTextUsage = vi.fn()
-vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
-    llmUsageService: { getTextUsage, getStats: vi.fn() },
+vi.mock('./llm-usage-query-service.js', () => ({
+    llmUsageQueryService: { getTextUsage, getStats: vi.fn() },
 }))
 
 const { default: LlmUsageController } = await import('./llm-usage-controller.js')
@@ -35,9 +35,12 @@ describe('LlmUsageController.getTextUsage (item 53)', () => {
             total: 1,
         })
 
-        const response = await LlmUsageController.getTextUsage({
-            httpData: { query: { page: 1, limit: 10 } },
-        } as unknown as HttpContext<unknown, never>)
+        const response = await LlmUsageController.getTextUsage(
+            {
+                httpData: { query: { page: 1, limit: 10 } },
+            } as unknown as HttpContext<unknown, never>,
+            uid(1),
+        )
 
         expect('data' in response && response.data.rows[0]).toMatchObject({
             userId: null,
@@ -71,9 +74,12 @@ describe('LlmUsageController.getTextUsage (item 53)', () => {
             total: 1,
         })
 
-        const response = await LlmUsageController.getTextUsage({
-            httpData: { query: { page: 1, limit: 10 } },
-        } as unknown as HttpContext<unknown, never>)
+        const response = await LlmUsageController.getTextUsage(
+            {
+                httpData: { query: { page: 1, limit: 10 } },
+            } as unknown as HttpContext<unknown, never>,
+            uid(1),
+        )
 
         expect('data' in response && response.data.rows[0]).toMatchObject({
             finalPrompt: null,
@@ -105,9 +111,12 @@ describe('LlmUsageController.getTextUsage (item 53)', () => {
             total: 1,
         })
 
-        const response = await LlmUsageController.getTextUsage({
-            httpData: { query: { page: 1, limit: 10 } },
-        } as unknown as HttpContext<unknown, never>)
+        const response = await LlmUsageController.getTextUsage(
+            {
+                httpData: { query: { page: 1, limit: 10 } },
+            } as unknown as HttpContext<unknown, never>,
+            uid(1),
+        )
 
         expect('data' in response && response.data.rows[0]?.finalPrompt).toBe('the prompt')
     })
@@ -134,9 +143,12 @@ describe('LlmUsageController.getTextUsage (item 53)', () => {
             total: 1,
         })
 
-        const response = await LlmUsageController.getTextUsage({
-            httpData: { query: { page: 1, limit: 10 } },
-        } as unknown as HttpContext<unknown, never>)
+        const response = await LlmUsageController.getTextUsage(
+            {
+                httpData: { query: { page: 1, limit: 10 } },
+            } as unknown as HttpContext<unknown, never>,
+            uid(1),
+        )
 
         expect(GetTextUsageResponseSchema(response) instanceof type.errors).toBe(false)
         expect('data' in response && response.data.rows[0]).toMatchObject({

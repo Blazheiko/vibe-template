@@ -2300,6 +2300,13 @@
             "status": "done",
             "prs": [1184],
             "evidence": "PR #1184. Admin route groups except LLM usage in app/features/admin (five authenticatedGroups, one per permission; index.ts exports adminOnlineUsersService); route table identical except 7 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-382",
+            "name": "Ф3: the admin LLM usage group moved to app/features/llm-usage/",
+            "status": "done",
+            "prs": [1185],
+            "evidence": "PR #1185. LLM usage group in app/features/llm-usage (one authenticatedGroup, ai_usage.read; read half of llmUsageService as llm-usage-query-service with its own PG test); contract-schemas/admin.ts removed; route table identical except 2 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         }
     ]
 }

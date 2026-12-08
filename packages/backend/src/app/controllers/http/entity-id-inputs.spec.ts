@@ -90,8 +90,8 @@ vi.mock('#app/features/notifications/notification-center-service.js', () => ({
 vi.mock('#app/services/auth/sign-in-methods-service.js', () => ({
     signInMethodsService: { unlink: mocks.unlink },
 }))
-vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
-    llmUsageService: { getTextUsage: mocks.getTextUsage, getStats: vi.fn() },
+vi.mock('#app/features/llm-usage/llm-usage-query-service.js', () => ({
+    llmUsageQueryService: { getTextUsage: mocks.getTextUsage, getStats: vi.fn() },
 }))
 
 const { default: AdminUserController } =
@@ -111,7 +111,8 @@ const { default: PasskeyController } = await import('#app/features/mfa/passkey-c
 const { default: NotificationController } =
     await import('#app/features/notifications/notification-controller.js')
 const { default: SignInMethodsController } = await import('./auth/sign-in-methods-controller.js')
-const { default: LlmUsageController } = await import('./ai/usage/llm-usage-controller.js')
+const { default: LlmUsageController } =
+    await import('#app/features/llm-usage/llm-usage-controller.js')
 // The service module is mocked above; the cursor codec is read from the real one.
 const { decodeAuditCursor } = await vi.importActual<typeof AuditEventsQuery>(
     '#app/features/admin/audit-events-query-service.js',
@@ -402,7 +403,7 @@ describe('feat-262 contract table: controller inputs', () => {
         'llm usage ?userId=%j is 400 instead of a dropped filter',
         async (raw) => {
             arrangeServices()
-            const status = await call((c) => LlmUsageController.getTextUsage(c), {
+            const status = await call((c) => LlmUsageController.getTextUsage(c, USER_7), {
                 query: { page: 1, limit: 10, userId: raw },
             })
             expect(status).toBe(400)
@@ -417,7 +418,7 @@ describe('feat-262 contract table: controller inputs', () => {
         arrangeServices()
         const query =
             raw === undefined ? { page: 1, limit: 10 } : { page: 1, limit: 10, userId: raw }
-        expect(await call((c) => LlmUsageController.getTextUsage(c), { query })).toBe(200)
+        expect(await call((c) => LlmUsageController.getTextUsage(c, USER_7), { query })).toBe(200)
         expect(
             firstArg(
                 mocks.getTextUsage,
@@ -428,7 +429,7 @@ describe('feat-262 contract table: controller inputs', () => {
 
     it('llm usage ?userId=42 filters by user 42', async () => {
         arrangeServices()
-        await call((c) => LlmUsageController.getTextUsage(c), {
+        await call((c) => LlmUsageController.getTextUsage(c, USER_7), {
             query: { page: 1, limit: 10, userId: '42' },
         })
         expect(

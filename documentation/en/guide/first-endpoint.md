@@ -198,7 +198,7 @@ Add it as an argument of `mergeContractSchemas` in [`contract-schemas/index.ts`]
 import { helloSchemas } from './hello.js'
 // ...
 export const contractSchemaRegistry = mergeContractSchemas(
-    adminSchemas,
+    authSchemas,
     // ...
     supportWsSchemas,
     helloSchemas,

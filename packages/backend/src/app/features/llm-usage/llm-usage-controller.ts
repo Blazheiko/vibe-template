@@ -1,6 +1,6 @@
+import { llmUsageQueryService, type TextFilter } from './llm-usage-query-service.js'
 import type { HttpContext } from '#vendor/types/types.js'
 import { toIsoDateTime } from 'shared/brand'
-import { llmUsageService, type TextFilter } from '#app/services/ai/usage/llm-usage-service.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
 import { UserId, toEntityId } from '#app/domain/ids.js'
 import { badRequest } from '#app/services/shared/errors.js'
@@ -32,9 +32,10 @@ function buildTextFilter(query: LlmTextUsageQuery): TextFilter | null {
 }
 
 export default {
-    async getTextUsage(
+    getTextUsage: async (
         context: HttpContext<unknown, LlmTextUsageQuery>,
-    ): Promise<GetTextUsageResponse> {
+        _userId: UserId,
+    ): Promise<GetTextUsageResponse> => {
         const { page, limit } = context.httpData.query
         const offset = (page - 1) * limit
         const filter = buildTextFilter(context.httpData.query)
@@ -42,7 +43,7 @@ export default {
             return mapControllerError(context, badRequest('userId must be a numeric string'))
         }
 
-        const { rows, total } = await llmUsageService.getTextUsage({ limit, offset, filter })
+        const { rows, total } = await llmUsageQueryService.getTextUsage({ limit, offset, filter })
 
         const serialized = rows.map((r) => ({
             id: toEntityId(r.id),
@@ -65,8 +66,8 @@ export default {
         return { status: 'success', data: { rows: serialized, total, page, limit } }
     },
 
-    async getStats(_context: HttpContext): Promise<GetUsageStatsResponse> {
-        const { text } = await llmUsageService.getStats()
+    getStats: async (_context: HttpContext, _userId: UserId): Promise<GetUsageStatsResponse> => {
+        const { text } = await llmUsageQueryService.getStats()
         return { status: 'success', data: { text } }
     },
 }
