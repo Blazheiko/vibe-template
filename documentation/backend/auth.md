@@ -110,7 +110,7 @@ getProfile: async (context: HttpContext, userId: UserId): Promise<GetProfileResp
 },
 ```
 
-Перевірку робить не контролер, а маршрут. Група [`authenticatedGroup`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/routes.ts) ставить `auth_guard` після своїх `session_web` і `csrf_guard`, а `defineAuthenticatedRoute` викликає обробник лише з користувачем і передає його `userId` другим аргументом; запит без користувача отримує 401 до обробника (див. [Middleware](/backend/middlewares)). Маршрут, оголошений через `defineRoute` з `auth_guard`, бере id сам: `requireUserId(context)` повертає `UserId | null`.
+Перевірку робить не контролер, а маршрут. Група [`authenticatedGroup`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) ставить `auth_guard` після своїх `session_web` і `csrf_guard`, а `defineAuthenticatedRoute` викликає обробник лише з користувачем і передає його `userId` другим аргументом; запит без користувача отримує 401 до обробника (див. [Middleware](/backend/middlewares)). Маршрут, оголошений через `defineRoute` з `auth_guard`, бере id сам: `requireUserId(context)` повертає `UserId | null`.
 
 ::: warning WebSocket
 У WS-контексті полів `context.auth` і `context.session` немає: користувач визначається під час підключення, а в обробнику доступний `context.userData` (той самий об'єкт, що й `context.ws.getUserData()`). Сесію перевіряють перед диспетчеризацією, але в контекст вона не потрапляє. Див. [Авторизація WebSocket](#авторизація-websocket).
