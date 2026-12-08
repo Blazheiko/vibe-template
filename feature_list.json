@@ -14,5 +14,16 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": []
+    "features": [
+        {
+            "id": "feat-376",
+            "name": "Ф3: oauth moved to app/features/ in the new route syntax",
+            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (with Ф2 step 3): the auth/oauth routes (controller, OAuth-only services, providers, repository, tests) move to app/features/oauth/; route definitions with schemas next to them replace the registry entry; the rest of the backend imports OAuth code through features/oauth/index.ts; modules shared with auth/mfa/admin stay put.",
+            "owner": "Blazheiko",
+            "branch": "refactor/feat-376-features-oauth",
+            "dependencies": ["feat-373"],
+            "status": "in_progress",
+            "evidence": ""
+        }
+    ]
 }
