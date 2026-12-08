@@ -7,9 +7,6 @@ import {
     LinkPhoneStartInputSchema,
     LoginInputSchema,
     LogoutInputSchema,
-    MfaVerifyInputSchema,
-    PasskeyLoginInputSchema,
-    ReauthInputSchema,
     RegisterEmailInputSchema,
     RegisterPhoneCompleteInputSchema,
     RegisterPhoneConfirmInputSchema,
@@ -24,30 +21,24 @@ import * as ResponseSchemas from 'shared/responses'
 import { authContracts } from 'shared/contracts'
 import { contractSchemas } from '#app/routing/contract-registry.js'
 
-export const authSchemas = contractSchemas(authContracts, {
+// Every auth contract but those of app/features/mfa, which name their schemas next to the route:
+// the passwordless sign-in, the second sign-in step and the step-up.
+const {
+    passkeyOptions: _passkeyOptions,
+    passkeyVerify: _passkeyVerify,
+    mfaVerify: _mfaVerify,
+    mfaState: _mfaState,
+    mfaWebauthnOptions: _mfaWebauthnOptions,
+    reauthOptions: _reauthOptions,
+    reauth: _reauth,
+    reauthWebauthnOptions: _reauthWebauthnOptions,
+    ...routedHere
+} = authContracts
+
+export const authSchemas = contractSchemas(routedHere, {
     login: { body: LoginInputSchema, response: ResponseSchemas.LoginResponseSchema },
-    mfaVerify: { body: MfaVerifyInputSchema, response: ResponseSchemas.LoginResponseSchema },
     methods: { response: ResponseSchemas.AuthMethodsResponseSchema },
-    mfaState: { body: EmptyFormInputSchema, response: ResponseSchemas.MfaStateResponseSchema },
-    passkeyOptions: {
-        body: EmptyFormInputSchema,
-        response: ResponseSchemas.PasskeyLoginOptionsResponseSchema,
-    },
-    passkeyVerify: { body: PasskeyLoginInputSchema, response: ResponseSchemas.LoginResponseSchema },
     recoveryFinish: { body: EmptyFormInputSchema, response: ResponseSchemas.LogoutResponseSchema },
-    reauthOptions: {
-        body: EmptyFormInputSchema,
-        response: ResponseSchemas.ReauthOptionsResponseSchema,
-    },
-    reauth: { body: ReauthInputSchema, response: ResponseSchemas.ReauthResponseSchema },
-    mfaWebauthnOptions: {
-        body: EmptyFormInputSchema,
-        response: ResponseSchemas.PasskeyChallengeResponseSchema,
-    },
-    reauthWebauthnOptions: {
-        body: EmptyFormInputSchema,
-        response: ResponseSchemas.PasskeyChallengeResponseSchema,
-    },
     registerEmail: {
         body: RegisterEmailInputSchema,
         response: ResponseSchemas.RegisterEmailResponseSchema,

@@ -243,6 +243,11 @@ export default tseslint.config(
         // Sorted; 174 reports in 43 files on 2026-12-04.
         ignores: [
             'packages/backend/src/app/features/account/account-sessions-http.pg.test.ts',
+            'packages/backend/src/app/features/mfa/mfa-sign-in-http.pg.test.ts',
+            'packages/backend/src/app/features/mfa/mfa-ticket.redis.test.ts',
+            'packages/backend/src/app/features/mfa/passkey-service.pg.test.ts',
+            'packages/backend/src/app/features/mfa/staff-factor-removal.pg.test.ts',
+            'packages/backend/src/app/features/mfa/totp-service.pg.test.ts',
             'packages/backend/src/app/features/oauth/mfa-oauth.pg.test.ts',
             'packages/backend/src/app/features/oauth/oauth-service.spec.ts',
             'packages/backend/src/app/features/support/knowledge-base-service.spec.ts',
@@ -259,11 +264,6 @@ export default tseslint.config(
             'packages/backend/src/app/services/auth/email-verification-service.contract.spec.ts',
             'packages/backend/src/app/services/auth/email-verification-service.spec.ts',
             'packages/backend/src/app/services/auth/email-verification-service.throttle-contract.spec.ts',
-            'packages/backend/src/app/services/auth/mfa/mfa-sign-in-http.pg.test.ts',
-            'packages/backend/src/app/services/auth/mfa/mfa-ticket.redis.test.ts',
-            'packages/backend/src/app/services/auth/mfa/passkey-service.pg.test.ts',
-            'packages/backend/src/app/services/auth/mfa/staff-factor-removal.pg.test.ts',
-            'packages/backend/src/app/services/auth/mfa/totp-service.pg.test.ts',
             'packages/backend/src/app/services/auth/one-time-token-race.pg.test.ts',
             'packages/backend/src/app/services/auth/password-reset-service.contract.spec.ts',
             'packages/backend/src/app/services/auth/password-reset-service.spec.ts',

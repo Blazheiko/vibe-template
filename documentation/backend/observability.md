@@ -173,7 +173,7 @@ flowchart TD
 
 ## Health check
 
-`GET /api/ping` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) → `MainController.ping` у [main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/main-controller.ts) → `mainService.ping` у [main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/core/main-service.ts)) повертає статичне:
+`GET /api/ping` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) → `HealthController.ping` у [health-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/health-controller.ts) → `healthService.ping` у [health-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/core/health-service.ts)) повертає статичне:
 
 ```json
 { "status": "ok" }

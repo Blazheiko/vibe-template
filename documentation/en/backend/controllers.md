@@ -298,12 +298,12 @@ A typical controller method is shown in [Step 7](/en/backend/adding-a-feature#st
 
 ## HTTP controller groups
 
-| Folder   | Responsibility                                       | Example route                       |
-| -------- | ---------------------------------------------------- | ----------------------------------- |
-| `core/`  | `ping`, client initialization, WS token              | `main/init`                         |
-| `auth/`  | Registration, login, password reset, MFA, passkeys   | `auth/login`, `account/passkeys`    |
-| `admin/` | Users and roles, online users, online history, audit | `admin/users`, `admin/users-online` |
-| `ai/`    | LLM usage statistics                                 | `admin/usage/stats`                 |
+| Folder   | Responsibility                                       | Example route                        |
+| -------- | ---------------------------------------------------- | ------------------------------------ |
+| `core/`  | Liveness and readiness probes                        | `ping`, `ready`                      |
+| `auth/`  | Registration, login, password reset, sign-in methods | `auth/login`, `auth/sign-in-methods` |
+| `admin/` | Users and roles, online users, online history, audit | `admin/users`, `admin/users-online`  |
+| `ai/`    | LLM usage statistics                                 | `admin/usage/stats`                  |
 
 Feature controllers do not live here but in the feature folder `app/features/<name>/`, next to its `routes.ts` (see [Features](/en/backend/architecture#features-app-features) and [Schemas next to the route](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)).
 

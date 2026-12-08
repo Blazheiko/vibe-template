@@ -75,7 +75,7 @@ CSRF-атака можлива лише тоді, коли браузер **са
 },
 ```
 
-`noteContracts` тут — приклад (так їх оголошує [туторіал](/backend/adding-a-feature#крок-8-контракт-і-реєстрація-маршрутів)): контракти лежать у `shared/contracts`, а схеми тіла й відповіді — у записі реєстру, тому в маршруті їх немає. Так влаштовані групи, оголошені в самому `http-routes.ts`: `auth`, `auth/passkey`, `main`, `account/mfa`, `account/passkeys` і `admin`. Групи фіч (`account`, `avatar`, `notifications`, `oauth`, `prompts`, `push-subscriptions`, `support`) лежать в `app/features/<назва>/routes.ts` і називають схеми поруч із маршрутом ([Схеми біля маршруту](/backend/routing#схеми-біля-маршруту-и-захищена-група-пілот)); `http-routes.ts` лише включає їх. Порядок важливий: `csrf_guard` і `auth_guard` читають сесію, яку піднімає `session_web`.
+`noteContracts` тут — приклад (так їх оголошує [туторіал](/backend/adding-a-feature#крок-8-контракт-і-реєстрація-маршрутів)): контракти лежать у `shared/contracts`, а схеми тіла й відповіді — у записі реєстру, тому в маршруті їх немає. Так влаштовані групи, оголошені в самому `http-routes.ts`: `auth` і `admin`. Групи фіч (`account`, `avatar`, `main`, `mfa` з `auth/passkey`, `account/mfa` і `account/passkeys`, `notifications`, `oauth`, `prompts`, `push-subscriptions`, `support`) лежать в `app/features/<назва>/routes.ts` і називають схеми поруч із маршрутом ([Схеми біля маршруту](/backend/routing#схеми-біля-маршруту-и-захищена-група-пілот)); `http-routes.ts` лише включає їх; маршрути другого кроку й step-up фічі `mfa` він ставить усередину групи `auth`. Порядок важливий: `csrf_guard` і `auth_guard` читають сесію, яку піднімає `session_web`.
 
 ### Що потрібно від клієнта
 

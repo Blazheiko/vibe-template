@@ -42,7 +42,8 @@ const buildDocumentPolicy = (): string => {
                 sentryOrigin !== null
                     ? parseOrigin(sentryOrigin, ['http'], 'CSP_SENTRY_ORIGIN')
                     : null,
-            // Media URLs reach the browser as CDN_URL + key (see main-service `cdnUrl`).
+            // Media URLs reach the browser as CDN_URL + key (`cdnUrl` of the init answer,
+            // app/features/main/main-service.ts).
             mediaOrigin: cdnUrl !== null ? originOf(cdnUrl, ['http'], 'CDN_URL') : null,
             extraConnectSrc: parseOriginList(
                 env['CSP_EXTRA_CONNECT_SRC'],

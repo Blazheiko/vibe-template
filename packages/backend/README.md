@@ -630,13 +630,13 @@ Groups can be nested to compose middleware/prefix chains. The prefixes add up, a
 
 ```ts
 {
-  prefix: 'main',
+  prefix: 'auth',
   middlewares: ['session_web'],
   group: [
-    defineRoute({ contract: mainContracts.init, handler: MainController.init.bind(MainController) }),
+    defineRoute({ contract: authContracts.login, handler: AuthController.login.bind(AuthController) }),
 
-    // nested group — prefix becomes "main/admin", both session_web and auth_guard apply;
-    // its contracts have paths under /main/admin
+    // nested group — prefix becomes "auth/admin", both session_web and auth_guard apply;
+    // its contracts have paths under /auth/admin
     {
       prefix: 'admin',
       middlewares: ['auth_guard'],

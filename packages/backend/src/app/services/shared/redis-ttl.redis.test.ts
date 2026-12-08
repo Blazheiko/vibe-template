@@ -44,7 +44,7 @@ const {
 } = await import('#vendor/utils/redis/redis-ttl.js')
 const { generateWsToken } = await import('#app/services/auth/generate-ws-token-service.js')
 const { passkeyLoginChallenges, passkeyTicketChallenges, ticketHash } =
-    await import('#app/services/auth/mfa/passkey-login-challenges.js')
+    await import('#app/features/mfa/passkey-login-challenges.js')
 
 const admin = createTestRedis(PREFIX)
 

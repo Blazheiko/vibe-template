@@ -68,8 +68,8 @@ Besides targeted events there are channels (`broadcastMessageToChannel`), such a
 
 A browser `WebSocket` cannot pass a cookie session as an authorization header, so the client first obtains a short-lived WS token:
 
-1. `GET /<pathPrefix>/main/update-ws-token` (the `main` group with `session_web` + `csrf_guard`, and `auth_guard` on the route) — [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts).
-2. `MainController.updateWsToken` → `mainService.updateWsToken` ([main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/main-controller.ts), [main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/core/main-service.ts)) returns `{ wsUrl, wsToken }`.
+1. `GET /<pathPrefix>/main/update-ws-token` (an `authenticatedGroup` with the prefix `main`: `session_web` + `csrf_guard`, then `auth_guard`) — [features/main/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/routes.ts).
+2. `MainController.updateWsToken` → `mainService.updateWsToken` ([main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/main-controller.ts), [main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/main-service.ts)) returns `{ wsUrl, wsToken }`.
 3. [generate-ws-token-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/generate-ws-token-service.ts) generates a 16-character key and writes `auth:ws:<token>` to Redis with a 60 s TTL and the data `{ sessionId, userId, userToken }`.
 4. `wsUrl` is built by [get-ws-url-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/communication/get-ws-url-service.ts): `wss://` for `production`/`prod`, otherwise `ws://`, then `<domain>/<pathPrefix>/websocket`.
 

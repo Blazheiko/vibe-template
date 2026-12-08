@@ -82,7 +82,7 @@ vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => ({
     ...(await importActual<Record<string, unknown>>()),
     notifyNewSignIn: effects.notifyNewSignIn,
 }))
-vi.mock('#app/services/auth/mfa/mfa-notice.js', async (importActual) => ({
+vi.mock('#app/features/mfa/mfa-notice-service.js', async (importActual) => ({
     ...(await importActual<Record<string, unknown>>()),
     announceMfaChange: effects.announceMfaChange,
 }))
@@ -150,9 +150,9 @@ describe.skipIf(!hasPg || !hasRedis)('a session deletion whose lock wait is cut'
     const { createResponseData } = await import('#vendor/utils/network/response-data.js')
     const { default: createContext } = await import('#vendor/utils/context/http-context.js')
     const { default: sessionConfig } = await import('#config/session.js')
-    const { completeSecondStep } = await import('#app/services/auth/mfa/mfa-sign-in.js')
+    const { completeSecondStep } = await import('#app/features/mfa/mfa-sign-in-service.js')
     const { mfaBinding, mfaTicketStore, newTicketId } =
-        await import('#app/services/auth/mfa/mfa-ticket.js')
+        await import('#app/features/mfa/mfa-ticket.js')
     const { currentTransactionId, withTransaction } = await import('#app/repositories/index.js')
     const { mfaBindCookieName, mfaTicketCookieName } =
         await import('#vendor/utils/session/request-session.js')

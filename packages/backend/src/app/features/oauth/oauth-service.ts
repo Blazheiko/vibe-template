@@ -55,9 +55,9 @@ import type { Auth } from '#vendor/types/types.js'
 import { loadMfaAccount, mfaEnabledOf } from '#app/services/auth/mfa/mfa-account.js'
 import {
     startSecondStepIfRequired,
+    type PendingOAuthLink,
     type SecondStepMethod,
-} from '#app/services/auth/mfa/mfa-sign-in.js'
-import type { PendingOAuthLink } from '#app/services/auth/mfa/mfa-ticket.js'
+} from '#app/features/mfa/index.js'
 import logger from '#vendor/utils/logger.js'
 import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
 import { maskEmailForLogs } from '#vendor/utils/helpers/mask-sensitive.js'

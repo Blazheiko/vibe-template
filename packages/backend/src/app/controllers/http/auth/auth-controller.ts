@@ -1,12 +1,5 @@
-import { stepUpService } from '#app/services/auth/mfa/step-up.js'
 import { presentedSessionTokenOf, sessionIdOf } from '#app/domain/secrets.js'
 import { UserId } from '#app/domain/ids.js'
-import {
-    completeSecondStep,
-    secondStepPasskeyOptions,
-    secondStepState,
-} from '#app/services/auth/mfa/mfa-sign-in.js'
-import { passkeySignIn } from '#app/services/auth/mfa/passkey-sign-in.js'
 import type { HttpContext } from '#vendor/types/types.js'
 import { authConfig } from '#config/auth.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
@@ -20,9 +13,6 @@ import type {
     ChangePasswordResponse,
     ForgotPasswordResponse,
     LoginResponse,
-    MfaStateResponse,
-    ReauthOptionsResponse,
-    ReauthResponse,
     LogoutResponse,
     LogoutAllResponse,
     ResetPasswordResponse,
@@ -37,9 +27,6 @@ import type {
     LinkEmailStartResponse,
     ResetPhoneStartResponse,
     ResetPhoneCompleteResponse,
-    PasskeyLoginOptionsResponse,
-    PasskeyChallengeResponse,
-    WebAuthnRequestOptions,
 } from 'shared'
 import type {
     ChangePasswordInput,
@@ -47,9 +34,6 @@ import type {
     ForgotPasswordInput,
     LoginInput,
     LogoutInput,
-    MfaVerifyInput,
-    PasskeyLoginInput,
-    ReauthInput,
     ResetPasswordInput,
     VerifyEmailInput,
     RegisterEmailInput,
@@ -160,51 +144,6 @@ export default {
         const result = await authService.login(payload, context.auth, context.session, {
             ipAddress: context.httpData.ip ?? '',
         })
-        return respond(context, result)
-    },
-
-    /** The second sign-in step against the ticket cookie. */
-    async mfaVerify(context: HttpContext<MfaVerifyInput>): Promise<LoginResponse> {
-        const payload = getTypedPayload(context)
-        const result = await completeSecondStep(
-            { auth: context.auth, session: context.session },
-            payload,
-            { requestId: context.requestId, logger: context.logger },
-        )
-        return respond(context, result)
-    },
-
-    /** Whether this browser holds a second step (the sign-in page after a reload). */
-    async mfaState(context: HttpContext<EmptyFormInput>): Promise<MfaStateResponse> {
-        const result = await secondStepState({ auth: context.auth, session: context.session })
-        return respond(context, result)
-    },
-
-    /** The options of a passwordless sign-in. */
-    async passkeyOptions(
-        context: HttpContext<EmptyFormInput>,
-    ): Promise<PasskeyLoginOptionsResponse> {
-        const result = await passkeySignIn.options()
-        return respond(context, result, (value) => ({
-            status: 'success' as const,
-            challengeId: value.challengeId,
-            // The library's JSON options; the response schema checks every field of them.
-            options: value.options as WebAuthnRequestOptions,
-        }))
-    },
-
-    /** A sign-in with a passkey alone. */
-    async passkeyVerify(context: HttpContext<PasskeyLoginInput>): Promise<LoginResponse> {
-        const payload = getTypedPayload(context)
-        const result = await passkeySignIn.verify(
-            { challengeId: payload.challengeId, response: payload.response },
-            {
-                auth: context.auth,
-                session: context.session,
-                ipAddress: context.httpData.ip ?? '',
-                request: { requestId: context.requestId, logger: context.logger },
-            },
-        )
         return respond(context, result)
     },
 
@@ -437,72 +376,5 @@ export default {
             context.session.sessionInfo?.data.auth,
         )
         return respond(context, result)
-    },
-
-    /** The step-up proofs this account can give. */
-    async reauthOptions(context: HttpContext<EmptyFormInput>): Promise<ReauthOptionsResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
-        const result = await stepUpService.options({
-            userId,
-            session: context.session,
-            presentedSessionToken: presentedSessionTokenOf(context.auth.getPresentedUserToken()),
-        })
-        return respond(context, result, (value) => ({ status: 'success' as const, ...value }))
-    },
-
-    /** A step-up of this session. */
-    async reauth(context: HttpContext<ReauthInput>): Promise<ReauthResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
-        const payload = getTypedPayload(context)
-        const result = await stepUpService.reauth(
-            {
-                userId,
-                session: context.session,
-                presentedSessionToken: presentedSessionTokenOf(
-                    context.auth.getPresentedUserToken(),
-                ),
-                request: { requestId: context.requestId, logger: context.logger },
-            },
-            {
-                proof: payload.proof,
-                ...(payload.password !== undefined ? { password: payload.password } : {}),
-                ...(payload.code !== undefined ? { code: payload.code } : {}),
-                ...(payload.response !== undefined ? { response: payload.response } : {}),
-            },
-        )
-        return respond(context, result, () => ({ status: 'success' as const }))
-    },
-
-    /** The options of a passkey signature as the second sign-in step. */
-    async mfaWebauthnOptions(
-        context: HttpContext<EmptyFormInput>,
-    ): Promise<PasskeyChallengeResponse> {
-        const result = await secondStepPasskeyOptions({
-            auth: context.auth,
-            session: context.session,
-        })
-        return respond(context, result, (value) => ({
-            status: 'success' as const,
-            options: value.options as WebAuthnRequestOptions,
-        }))
-    },
-
-    /** The options of a passkey signature as a step-up of this session. */
-    async reauthWebauthnOptions(
-        context: HttpContext<EmptyFormInput>,
-    ): Promise<PasskeyChallengeResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) return mapControllerError(context, unauthorized())
-        const result = await stepUpService.passkeyOptions({
-            userId,
-            session: context.session,
-            presentedSessionToken: presentedSessionTokenOf(context.auth.getPresentedUserToken()),
-        })
-        return respond(context, result, (value) => ({
-            status: 'success' as const,
-            options: value.options as WebAuthnRequestOptions,
-        }))
     },
 }

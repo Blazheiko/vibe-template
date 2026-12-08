@@ -34,20 +34,20 @@ sidebar:
 Новий маршрут складається з чотирьох частин:
 
 ```ts
-// 1. packages/shared/src/contracts/mfa.ts — контракт
-export const mfaContracts = {
-    totpConfirm: contract<typeof TotpConfirmInputSchema.inferIn, undefined, TotpConfirmResponse>()(
-        'post',
-        '/account/mfa/totp/confirm',
+// 1. packages/shared/src/contracts/admin.ts — контракт
+export const adminContracts = {
+    setUserRole: contract<typeof SetUserRoleInputSchema.inferIn, undefined, SetUserRoleResponse>()(
+        'patch',
+        '/admin/users/:id/role',
     ),
     // …
 }
 
-// 2. packages/backend/src/app/routes/contract-schemas/mfa.ts — схеми
-export const mfaSchemas = contractSchemas(mfaContracts, {
-    totpConfirm: {
-        body: TotpConfirmInputSchema,
-        response: ResponseSchemas.TotpConfirmResponseSchema,
+// 2. packages/backend/src/app/routes/contract-schemas/admin.ts — схеми
+export const adminSchemas = contractSchemas(adminContracts, {
+    setUserRole: {
+        body: SetUserRoleInputSchema,
+        response: ResponseSchemas.SetUserRoleResponseSchema,
     },
     // …
 })
@@ -56,13 +56,13 @@ export const mfaSchemas = contractSchemas(mfaContracts, {
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 
 defineRoute({
-    contract: mfaContracts.totpConfirm,
-    handler: MfaController.totpConfirm.bind(MfaController),
-    allowInRecovery: true,
+    contract: adminContracts.setUserRole,
+    handler: AdminUserController.setRole.bind(AdminUserController),
+    description: 'Change the role of a user',
 })
 
 // 4. packages/frontend/src/utils/api.ts — виклик
-callApi(mfaContracts.totpConfirm, { body })
+callApi(adminContracts.setUserRole, { params: { id }, body: { role } })
 ```
 
 - **Контракт** оголошують у [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), по файлу на групу: `contract<Тіло, Query, Відповідь>()(метод, шлях)`. Шлях повний, від API-префікса (`/push-subscriptions/:subscriptionId`), а не відносно групи. Типи схем імпортуються через `import type`, тому в JS контракту немає жодної схеми. Група експортується з [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (subpath `shared/contracts`).
@@ -97,7 +97,7 @@ defineRoute({
 ### Схеми біля маршруту й захищена група (пілот)
 
 ::: warning План
-Поки що так оголошено групи фіч з `app/features/`: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` разом з адмінськими групами бази знань і `oauth` (Ф3 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Решта маршрутів і туторіал [Як додати фічу](/backend/adding-a-feature) поки що використовують реєстр.
+Поки що так оголошено групи фіч з `app/features/`: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` разом з адмінськими групами бази знань, `oauth`, `main` і `mfa` разом з її маршрутами в групі `auth` (Ф3 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Решта маршрутів і туторіал [Як додати фічу](/backend/adding-a-feature) поки що використовують реєстр.
 :::
 
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) оголошує маршрут контракту зі схемами в тому самому виклику, без запису в реєстрі:
@@ -123,7 +123,8 @@ export const notificationRoutes = authenticatedGroup({
 - `schemas` звіряються з типами контракту так само, як запис реєстру: розбіжність — помилка `pnpm typecheck`.
 - Хендлер повертає те, що приймає схема відповіді, для будь-якого контракту (`ok | unavailable`, редірект).
 - `fromResult(handler)` — адаптер для маршрутів, чия успішна відповідь має `status: 'success'`: хендлер повертає `AppResult` значення без `status`, помилка стає канонічною відповіддю (`mapControllerError`), значення — тілом, а `status: 'success'` ставиться після полів значення. Контролер оголошує результат як `AppResult<SuccessValue<SomeResponse>>`.
-- `defineAuthenticatedRoute` передає хендлеру другим аргументом `userId: UserId`. Такий маршрут розміщується лише в `authenticatedGroup`. Порядок middleware: групи (`session_web` і `csrf_guard`, явно; інших до автентифікації немає), `auth_guard`, дозволи групи (`permissions: ['kb.read']` → `can:kb.read`), middleware маршруту. Анонімний запит отримує 401, а не 403. Обгортка хендлера сама відповідає 401 без користувача, навіть коли `auth_guard` прибрано з ланцюжка. Поза `authenticatedGroup` такий маршрут не компілюється.
+- `defineAuthenticatedRoute` передає хендлеру другим аргументом `userId: UserId`. Такий маршрут розміщується лише в `authenticatedGroup`. Порядок middleware: групи (`session_web` і `csrf_guard`, явно; інших до автентифікації немає), `auth_guard`, дозволи групи (`permissions: ['kb.read']` → `can:kb.read`), middleware маршруту. Анонімний запит отримує 401, а не 403. Обгортка хендлера сама відповідає 401 без користувача, навіть коли `auth_guard` прибрано з ланцюжка. Поза `authenticatedGroup` такий маршрут не компілюється, хіба що через `signedInRoute`.
+- `signedInRoute(defineAuthenticatedRoute({ … }))` ставить такий маршрут у групу, де є й анонімні маршрути (маршрути step-up з `features/mfa` у групі `auth`): `auth_guard` стає першим власним middleware маршруту, тож ланцюжок — middleware групи, `auth_guard`, решта middleware маршруту, як в `authenticatedGroup`, і хендлер так само отримує `userId`. `signedInRoute` не бачить своєї групи, тож не може відмовити групі, де до автентифікації працює щось, крім `session_web` / `csrf_guard`; замість цього [`route-access.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-access.spec.ts) перевіряє всю таблицю: на кожному маршруті з `auth_guard` перед ним працюють лише `session_web` і `csrf_guard` ([ADR 0005, доповнення 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Нова фіча й надалі кладе захищені маршрути в `authenticatedGroup`.
 - `defineRoute` з того самого модуля — те саме для маршруту без автентифікації.
 - Маршрути фічі — її `routes.ts` у [`app/features/<name>/`](/backend/architecture#фічі-app-features), `http-routes.ts` його лише підключає. Хендлери — стрілкові функції контролера, без `.bind`.
 - Схеми маршруту беруться з одного джерела: `route-contracts.spec.ts` називає маршрут зі схемами поруч, для контракту якого лишився запис у реєстрі, навіть з тими самими об'єктами схем.

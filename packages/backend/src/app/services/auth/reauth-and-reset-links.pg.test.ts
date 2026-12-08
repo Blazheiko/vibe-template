@@ -74,7 +74,7 @@ describe.skipIf(!hasPg || !hasRedis)('re-check budget and reset links (feat-109)
     const { RESET_PHONE_FLOW } = await import('#app/services/auth/auth-normalize.js')
     const { passwordResetRepository } = await import('#app/repositories/index.js')
     const { authService } = await import('#app/services/auth/auth-service.js')
-    const { stepUpService } = await import('#app/services/auth/mfa/step-up.js')
+    const { stepUpService } = await import('#app/features/mfa/step-up-service.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`
     const userIds: UserId[] = []
