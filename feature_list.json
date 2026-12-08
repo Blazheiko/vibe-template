@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-388",
-            "name": "Ф3: the tutorial's fast path with the generator; notes ≤ 12 files",
-            "description": "Ф3 finished: a new feature keeps its contract and schemas in shared/src/features/<name>/ (contract.ts, schemas.ts; exports patterns, no index); gen:resource writes that layout (13 files + migration, 3 edits; name check ignores comments); adding-a-feature (uk/en) opens with the gen:resource fast path, its notes code is the generator's output trimmed to list/create, 12 files (8 new, 3 edits, migration); first-endpoint on the same layout; bundle graph and route-contracts cover the folders; skill, gen-resource, shared, architecture pages, ADR 0005 addendum, plan status; timed agent dry run.",
-            "owner": "Blazheiko",
-            "branch": "docs/feat-388-tutorial-fast-path",
-            "dependencies": ["feat-387"],
-            "status": "review",
-            "evidence": "make check green, test-pg 734/0 skipped, test-redis 257/0 skipped, docs build/verify; gen:resource demo-items && make check green, --remove clean; tutorial code typecheck/lint/specs and live run (see PR)."
-        }
-    ]
+    "features": []
 }

@@ -2342,6 +2342,13 @@
             "status": "done",
             "prs": [1190],
             "evidence": "PR #1190. defineWsRoute({ contract, schemas, handler }) in routing/contract-route.ts; admin and support WS routes and controllers moved into their features (ws-routes.ts), app/routes/ws-routes.ts registers only; routes/contract-schemas and the registry functions deleted, contract-registry.ts became the types-only contract-types.ts. make check exit 0 (backend 4233, frontend 2020, api-playground 129, landing 103, shared 168, scripts 171); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; WS route-table dump differs only in handler names; live WS golden path checked."
+        },
+        {
+            "id": "feat-388",
+            "name": "Ф3: the tutorial's fast path with the generator; notes ≤ 12 files",
+            "status": "done",
+            "prs": [1191],
+            "evidence": "PR #1191. New features keep contract.ts + schemas.ts in shared/src/features/<name>/ (no index); gen:resource writes it; tutorial opens with the gen:resource fast path, notes 12 files (Ф3 target met). make check exit 0 (backend 4234, frontend 2020, api-playground 129, landing 103, scripts 173); test-pg 734 passed 0 skipped; test-redis 257; docs:build && docs:verify passed; gen:resource demo-items && make check green (backend 4243), --remove clean, make check green."
         }
     ]
 }
