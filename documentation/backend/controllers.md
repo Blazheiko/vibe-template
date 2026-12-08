@@ -298,15 +298,14 @@ export function mapControllerError(
 
 ## Групи HTTP-контролерів
 
-| Тека             | Відповідальність                                     | Приклад маршруту                                 |
-| ---------------- | ---------------------------------------------------- | ------------------------------------------------ |
-| `core/`          | `ping`, ініціалізація клієнта, WS-токен              | `main/init`                                      |
-| `auth/`          | Реєстрація, логін, скидання пароля, OAuth            | `auth/login`, `auth/oauth/:provider/redirect`    |
-| `notifications/` | Push-підписки й тестовий push                        | `push-subscriptions/:subscriptionId`             |
-| `user/`          | Аватар користувача                                   | префікс `avatar`                                 |
-| `support/`       | Історія чату підтримки, скріншоти статей             | `support/chat/history`                           |
-| `admin/`         | База знань, онлайн-користувачі, історія, користувачі | `admin/knowledge-base/:id`, `admin/users-online` |
-| `ai/`            | Промпти та статистика використання LLM               | `prompts/:type`, `admin/usage/stats`             |
+| Тека     | Відповідальність                                               | Приклад маршруту                              |
+| -------- | -------------------------------------------------------------- | --------------------------------------------- |
+| `core/`  | `ping`, ініціалізація клієнта, WS-токен                        | `main/init`                                   |
+| `auth/`  | Реєстрація, логін, скидання пароля, OAuth, MFA, passkeys       | `auth/login`, `auth/oauth/:provider/redirect` |
+| `admin/` | Користувачі й ролі, онлайн-користувачі, історія онлайну, аудит | `admin/users`, `admin/users-online`           |
+| `ai/`    | Статистика використання LLM                                    | `admin/usage/stats`                           |
+
+Контролери фіч лежать не тут, а в папці фічі `app/features/<назва>/` разом з її `routes.ts` (див. [Фічі](/backend/architecture#фічі-app-features) і [Схеми біля маршруту](/backend/routing#схеми-біля-маршруту-и-захищена-група-пілот)).
 
 Префікси груп — у [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts); деталі — у [Маршрутизації](/backend/routing).
 
