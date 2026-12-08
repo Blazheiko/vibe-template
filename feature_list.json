@@ -18,12 +18,12 @@
         {
             "id": "feat-382",
             "name": "Ф3: the admin LLM usage group moved to app/features/llm-usage/",
-            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (after feat-381): the admin LLM usage route group (GET admin/usage/text, GET admin/usage/stats, can:ai_usage.read), its controller and the usage read service move to app/features/llm-usage/ in the new route syntax (authenticatedGroup with permissions); routes/contract-schemas/admin.ts is removed; services/ai/** (providers, usage recording, budget) stays shared; the route table is unchanged except handler names.",
+            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (after feat-381): the admin LLM usage route group (GET admin/usage/text, GET admin/usage/stats, can:ai_usage.read) moves to app/features/llm-usage/ in the new route syntax (authenticatedGroup with permissions, handlers (context, userId)): the controller and its spec, a new llm-usage-query-service.ts with the read half of llmUsageService (getTextUsage, getStats), routes.ts; routes/contract-schemas/admin.ts is removed; services/ai/** (providers, usage recording, purge, budget) stays shared; http-routes.ts now declares only ping/ready and the auth groups; the route table is unchanged except the 2 handler names; docs (uk+en) and the backend-feature skill updated.",
             "owner": "Blazheiko",
             "branch": "refactor/feat-382-features-ai-usage",
             "dependencies": ["feat-381"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "make check green (backend 4224, frontend 2020); test-pg 731/0 skipped; test-redis 257/0 skipped; docs build+verify passed; route table 99 routes identical except 2 handler names."
         }
     ]
 }

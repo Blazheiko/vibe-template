@@ -100,7 +100,7 @@ The helper that builds a route from schemas without a contract is called `define
 ### Schemas next to the route and the authenticated group (pilot)
 
 ::: warning Plan
-So far only the feature groups of `app/features/` are declared this way: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` together with the admin knowledge-base groups, `oauth`, `main`, `mfa` with its routes in the `auth` group, and `admin` without the LLM usage group (Ф3 of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
+So far only the feature groups of `app/features/` are declared this way: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` together with the admin knowledge-base groups, `oauth`, `main`, `mfa` with its routes in the `auth` group, `admin` and `llm-usage` (Ф3 of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes (the `auth` groups, `ping` and `ready` in `http-routes.ts`) and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
 :::
 
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) declares a contract route with its schemas in the same call, without a registry entry:

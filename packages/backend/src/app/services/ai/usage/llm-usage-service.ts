@@ -1,10 +1,5 @@
 import { llmUsageRepository } from '#app/repositories/index.js'
-import type {
-    LlmTextUsageRow,
-    TextFeature,
-    TextStatRow,
-    TextFilter,
-} from '#app/repositories/index.js'
+import type { TextFeature } from '#app/repositories/index.js'
 import logger from '#logger'
 import { createHash } from 'node:crypto'
 import aiConfig from '#config/ai.js'
@@ -17,8 +12,6 @@ import type {
     TokenUsage,
 } from '#app/services/ai/types.js'
 import type { UserId, LlmSystemPromptId } from '#app/domain/ids.js'
-
-export type { TextFilter }
 
 export interface TextUsageRecord {
     /** NULL for system calls without a user (knowledge-base indexing). */
@@ -122,19 +115,6 @@ export const llmUsageService = {
         }
     },
 
-    async getTextUsage(opts: {
-        limit: number
-        offset: number
-        filter?: TextFilter
-    }): Promise<{ rows: LlmTextUsageRow[]; total: number }> {
-        const filter = opts.filter ?? {}
-        const [rows, total] = await Promise.all([
-            llmUsageRepository.findText({ limit: opts.limit, offset: opts.offset, ...filter }),
-            llmUsageRepository.countText(filter),
-        ])
-        return { rows, total }
-    },
-
     /**
      * Empties the stored prompt text, keeping its hash and length. `olderThan: null`
      * purges all of it. With `dryRun` only counts.
@@ -146,10 +126,5 @@ export const llmUsageService = {
         checkpoint?: Checkpoint
     }): Promise<PurgeCounts> {
         return llmUsageRepository.purgePromptText(options)
-    },
-
-    async getStats(): Promise<{ text: TextStatRow[] }> {
-        const text = await llmUsageRepository.getTextStats()
-        return { text }
     },
 }

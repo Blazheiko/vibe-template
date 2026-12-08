@@ -1,11 +1,11 @@
 import HealthController from '#app/controllers/http/core/health-controller.js'
 import AuthController from '#app/controllers/http/auth/auth-controller.js'
 import SignInMethodsController from '#app/controllers/http/auth/sign-in-methods-controller.js'
-import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { accountRoutes } from '#app/features/account/routes.js'
 import { adminRoutes } from '#app/features/admin/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
+import { llmUsageRoutes } from '#app/features/llm-usage/routes.js'
 import { mainRoutes } from '#app/features/main/routes.js'
 import {
     mfaRoutes,
@@ -20,7 +20,7 @@ import { promptRoutes } from '#app/features/prompts/routes.js'
 import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
 import { supportRoutes } from '#app/features/support/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
-import { adminContracts, authContracts, mainContracts } from 'shared/contracts'
+import { authContracts, mainContracts } from 'shared/contracts'
 
 export default [
     defineRoute({
@@ -185,22 +185,6 @@ export default [
     notificationRoutes,
     ...supportRoutes,
     promptRoutes,
-    {
-        group: [
-            defineRoute({
-                contract: adminContracts.textUsage,
-                handler: LlmUsageController.getTextUsage.bind(LlmUsageController),
-                description: 'Get retained Support AI text token usage (admin)',
-            }),
-            defineRoute({
-                contract: adminContracts.usageStats,
-                handler: LlmUsageController.getStats.bind(LlmUsageController),
-                description: 'Get retained Support AI usage aggregate stats (admin)',
-            }),
-        ],
-        description: 'Admin retained LLM usage',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:ai_usage.read'],
-        prefix: 'admin',
-    },
+    llmUsageRoutes,
     ...adminRoutes,
 ] satisfies HttpRouteList

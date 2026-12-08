@@ -302,7 +302,6 @@ A typical controller method is shown in [Step 7](/en/backend/adding-a-feature#st
 | ------- | ---------------------------------------------------- | ------------------------------------ |
 | `core/` | Liveness and readiness probes                        | `ping`, `ready`                      |
 | `auth/` | Registration, login, password reset, sign-in methods | `auth/login`, `auth/sign-in-methods` |
-| `ai/`   | LLM usage statistics                                 | `admin/usage/stats`                  |
 
 Feature controllers do not live here but in the feature folder `app/features/<name>/`, next to its `routes.ts` (see [Features](/en/backend/architecture#features-app-features) and [Schemas next to the route](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)).
 

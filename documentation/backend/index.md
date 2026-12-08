@@ -62,7 +62,7 @@ packages/backend/src/
 │   ├── routing/              # contract-registry.ts, define-ws-route.ts — хелпери оголошення маршрутів; define-raw-route.ts — лише для тестів
 │   ├── middlewares/          # kernel.ts (реєстр), csrf-guard, admin-guard, ws-admin-guard
 │   ├── controllers/          # тонкий шар: дістає дані із запиту, кличе сервіс, віддає відповідь
-│   │   ├── http/             #   ai, auth, core
+│   │   ├── http/             #   auth, core
 │   │   ├── ws/               #   admin-ws-controller, support-controller
 │   │   └── shared/           #   controller-error.ts
 │   ├── services/             # бізнес-логіка, по папці на домен

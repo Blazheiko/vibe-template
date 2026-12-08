@@ -62,7 +62,7 @@ packages/backend/src/
 │   ├── routing/              # contract-registry.ts, define-ws-route.ts — route declaration helpers; define-raw-route.ts — tests only
 │   ├── middlewares/          # kernel.ts (registry), csrf-guard, admin-guard, ws-admin-guard
 │   ├── controllers/          # thin layer: gets data from the request, calls a service, returns a response
-│   │   ├── http/             #   ai, auth, core
+│   │   ├── http/             #   auth, core
 │   │   ├── ws/               #   admin-ws-controller, support-controller
 │   │   └── shared/           #   controller-error.ts
 │   ├── services/             # business logic, one folder per domain
