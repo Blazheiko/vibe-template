@@ -1,4 +1,4 @@
-import { adminOnlineUsersService } from '#app/services/admin/admin-online-users-service.js'
+import { adminOnlineUsersService } from '#app/features/admin/index.js'
 import { UserId, toEntityId } from '#app/domain/ids.js'
 import { adminWsChannelService } from '#app/services/admin/admin-ws-channel-service.js'
 import { broadcastService } from '#app/services/communication/broadcast-service.js'

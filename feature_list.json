@@ -18,7 +18,7 @@
         {
             "id": "feat-381",
             "name": "Ф3: admin route groups moved to app/features/admin/",
-            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (after feat-380): the admin-prefix route groups except LLM usage (users/online users, role assignment, MFA reset, online history/one online user, audit events), their controllers and admin-only services/repositories/transformers move to app/features/admin/ in the new route syntax (authenticatedGroup with permissions); shared infrastructure stays with its owners; the route table is unchanged except handler names.",
+            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (after feat-380): the admin-prefix route groups except LLM usage (users/online users, role assignment, MFA reset, online history/one online user, audit events) move to app/features/admin/ as five authenticatedGroups with permissions, with their controllers, admin-user/online-users/online-history/audit-events-query services, the audit-event transformer and tests; contract-schemas/admin.ts keeps only the LLM usage entries; the WS presence reads adminOnlineUsersService through features/admin/index.ts; the admin WS channel, role assignment, the audit writer and mfaResetService stay with their owners; the route table is unchanged except handler names.",
             "owner": "Blazheiko",
             "branch": "refactor/feat-381-features-admin",
             "dependencies": ["feat-380"],

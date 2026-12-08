@@ -1,14 +1,10 @@
 import HealthController from '#app/controllers/http/core/health-controller.js'
 import AuthController from '#app/controllers/http/auth/auth-controller.js'
 import SignInMethodsController from '#app/controllers/http/auth/sign-in-methods-controller.js'
-import AdminUserController from '#app/controllers/http/admin/admin-user-controller.js'
-import AdminAuditEventsController from '#app/controllers/http/admin/admin-audit-events-controller.js'
-import { AUDIT_EVENTS_QUERY_ARRAYS } from 'shared/schemas'
-import AdminOnlineUserController from '#app/controllers/http/admin/admin-online-user-controller.js'
-import AdminOnlineHistoryController from '#app/controllers/http/admin/admin-online-history-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { accountRoutes } from '#app/features/account/routes.js'
+import { adminRoutes } from '#app/features/admin/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { mainRoutes } from '#app/features/main/routes.js'
 import {
@@ -206,78 +202,5 @@ export default [
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:ai_usage.read'],
         prefix: 'admin',
     },
-    {
-        group: [
-            defineRoute({
-                contract: adminContracts.onlineUsers,
-                handler: AdminOnlineUserController.list.bind(AdminOnlineUserController),
-                description: 'List online users (admin)',
-            }),
-            defineRoute({
-                contract: adminContracts.users,
-                handler: AdminUserController.list.bind(AdminUserController),
-                description: 'List users with filters (admin)',
-            }),
-        ],
-        description: 'Admin users and online users',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:users.read'],
-        prefix: 'admin',
-    },
-    {
-        group: [
-            defineRoute({
-                contract: adminContracts.setUserRole,
-                handler: AdminUserController.setRole.bind(AdminUserController),
-                description: 'Change the role of a user',
-            }),
-        ],
-        description: 'Admin role assignment',
-        rateLimit: { windowMs: 60_000, maxRequests: 30 },
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:users.roles.assign'],
-        prefix: 'admin',
-    },
-    {
-        group: [
-            defineRoute({
-                contract: adminContracts.resetUserMfa,
-                handler: AdminUserController.resetMfa.bind(AdminUserController),
-                description:
-                    'Reset the second factors of another account: needs a fresh proof; keeps the last way in',
-            }),
-        ],
-        description: 'Admin MFA reset',
-        rateLimit: { windowMs: 60_000, maxRequests: 10 },
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:users.mfa.reset'],
-        prefix: 'admin',
-    },
-    {
-        group: [
-            defineRoute({
-                contract: adminContracts.onlineHistory,
-                handler: AdminOnlineHistoryController.list.bind(AdminOnlineHistoryController),
-                description: 'List online history records (admin)',
-            }),
-            defineRoute({
-                contract: adminContracts.onlineUser,
-                handler: AdminOnlineUserController.getById.bind(AdminOnlineUserController),
-                description: 'Get online user detail (admin)',
-            }),
-        ],
-        description: 'Admin online user detail and history: phone, IP, user agent',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:users.sensitive.read'],
-        prefix: 'admin',
-    },
-    {
-        group: [
-            defineRoute({
-                contract: adminContracts.auditEvents,
-                handler: AdminAuditEventsController.list.bind(AdminAuditEventsController),
-                queryArrays: AUDIT_EVENTS_QUERY_ARRAYS,
-                description: 'List the audit log, newest first, by filters',
-            }),
-        ],
-        description: 'Admin audit log; without audit.read only sign-in and sessions',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:audit.read.account'],
-        prefix: 'admin',
-    },
+    ...adminRoutes,
 ] satisfies HttpRouteList

@@ -34,35 +34,38 @@ Every HTTP route of the application is declared through a **contract** ([ADR 000
 A new route consists of four parts:
 
 ```ts
-// 1. packages/shared/src/contracts/admin.ts — the contract
-export const adminContracts = {
-    setUserRole: contract<typeof SetUserRoleInputSchema.inferIn, undefined, SetUserRoleResponse>()(
-        'patch',
-        '/admin/users/:id/role',
-    ),
+// 1. packages/shared/src/contracts/auth.ts — the contract
+export const authContracts = {
+    forgotPassword: contract<
+        typeof ForgotPasswordInputSchema.inferIn,
+        undefined,
+        ForgotPasswordResponse
+    >()('post', '/auth/forgot-password'),
     // …
 }
 
-// 2. packages/backend/src/app/routes/contract-schemas/admin.ts — the schemas
-export const adminSchemas = contractSchemas(adminContracts, {
-    setUserRole: {
-        body: SetUserRoleInputSchema,
-        response: ResponseSchemas.SetUserRoleResponseSchema,
+// 2. packages/backend/src/app/routes/contract-schemas/auth.ts — the schemas
+// routedHere: every contract of authContracts but the routes of app/features/mfa
+export const authSchemas = contractSchemas(routedHere, {
+    forgotPassword: {
+        body: ForgotPasswordInputSchema,
+        response: ResponseSchemas.ForgotPasswordResponseSchema,
     },
     // …
 })
 
-// 3. packages/backend/src/app/routes/http-routes.ts — the route
+// 3. packages/backend/src/app/routes/http-routes.ts — the route (in the `auth` group)
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 
 defineRoute({
-    contract: adminContracts.setUserRole,
-    handler: AdminUserController.setRole.bind(AdminUserController),
-    description: 'Change the role of a user',
+    contract: authContracts.forgotPassword,
+    handler: AuthController.forgotPassword.bind(AuthController),
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },
 })
 
 // 4. packages/frontend/src/utils/api.ts — the call
-callApi(adminContracts.setUserRole, { params: { id }, body: { role } })
+callApi(authContracts.forgotPassword, { body }, { csrfRecovery: 'public' })
 ```
 
 - The **contract** is declared in [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), one file per group: `contract<Body, Query, Response>()(method, path)`. The path is full, from the API prefix (`/push-subscriptions/:subscriptionId`), not relative to the group. Schema types are imported with `import type`, so the contract's JS contains no schema. The group is exported from [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (the `shared/contracts` subpath).
@@ -97,7 +100,7 @@ The helper that builds a route from schemas without a contract is called `define
 ### Schemas next to the route and the authenticated group (pilot)
 
 ::: warning Plan
-So far only the feature groups of `app/features/` are declared this way: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` together with the admin knowledge-base groups, `oauth`, `main` and `mfa` with its routes in the `auth` group (Ф3 of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
+So far only the feature groups of `app/features/` are declared this way: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` together with the admin knowledge-base groups, `oauth`, `main`, `mfa` with its routes in the `auth` group, and `admin` without the LLM usage group (Ф3 of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The other routes and the [How to add a feature](/en/backend/adding-a-feature) tutorial still use the registry.
 :::
 
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) declares a contract route with its schemas in the same call, without a registry entry:

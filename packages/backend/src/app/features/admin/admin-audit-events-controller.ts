@@ -4,16 +4,17 @@ import type { AdminAuditEventsResponse } from 'shared/responses'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { UserId } from '#app/domain/ids.js'
 import { badRequest } from '#app/services/shared/errors.js'
-import { auditEventsQueryService } from '#app/services/admin/audit-events-query-service.js'
+import { auditEventsQueryService } from './audit-events-query-service.js'
 import { guardedRoleOf } from '#app/controllers/shared/audit-actor.js'
 import { roleHasPermission } from 'shared/access'
 
 // GET /admin/audit-events. The query schema has checked the shape of every filter;
 // an id PostgreSQL's bigint cannot hold is refused here with 400 instead of reaching the query.
 export default {
-    async list(
+    list: async (
         context: HttpContext<unknown, AdminAuditEventsQuery>,
-    ): Promise<AdminAuditEventsResponse> {
+        _userId: UserId,
+    ): Promise<AdminAuditEventsResponse> => {
         const query = context.httpData.query
         const actorUserId =
             query.actorUserId === undefined ? undefined : UserId.parse(query.actorUserId)

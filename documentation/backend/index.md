@@ -62,13 +62,13 @@ packages/backend/src/
 │   ├── routing/              # contract-registry.ts, define-ws-route.ts — хелпери оголошення маршрутів; define-raw-route.ts — лише для тестів
 │   ├── middlewares/          # kernel.ts (реєстр), csrf-guard, admin-guard, ws-admin-guard
 │   ├── controllers/          # тонкий шар: дістає дані із запиту, кличе сервіс, віддає відповідь
-│   │   ├── http/             #   admin, ai, auth, core, notifications, support, user
+│   │   ├── http/             #   ai, auth, core
 │   │   ├── ws/               #   admin-ws-controller, support-controller
 │   │   └── shared/           #   controller-error.ts
 │   ├── services/             # бізнес-логіка, по папці на домен
 │   │   ├── auth/             #   вхід, OAuth, підтвердження пошти, скидання пароля, throttle
 │   │   ├── user/             #   аватар, ролі
-│   │   ├── admin/            #   користувачі й онлайн для адмін-панелі
+│   │   ├── admin/            #   адмінський WS-канал (HTTP-адмінка — у features/admin)
 │   │   ├── ai/               #   провайдери (adapters/: OpenAI, xAI, Mistral), промпти, облік токенів
 │   │   ├── support/          #   AI-чат підтримки і база знань (pgvector)
 │   │   ├── notifications/    #   пошта, Web Push, підписки

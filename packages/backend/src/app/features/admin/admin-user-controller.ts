@@ -1,8 +1,10 @@
-import { adminUserService } from '#app/services/admin/admin-user-service.js'
+import { adminUserService } from './admin-user-service.js'
 import { presentedSessionTokenOf } from '#app/domain/secrets.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
 import { badRequest } from '#app/services/shared/errors.js'
 import type { HttpContext } from '#vendor/types/types.js'
+import type { ParamsOf } from '#app/routing/contract-registry.js'
+import type { adminContracts } from 'shared/contracts'
 import type { AdminUserListQuery } from 'shared/schemas'
 import type {
     AdminUserListResponse,
@@ -18,7 +20,10 @@ import { roleAssignmentService } from '#app/services/user/role-assignment-servic
 import { toEntityId, UserId } from '#app/domain/ids.js'
 
 export default {
-    async list(context: HttpContext<unknown, AdminUserListQuery>): Promise<AdminUserListResponse> {
+    list: async (
+        context: HttpContext<unknown, AdminUserListQuery>,
+        _userId: UserId,
+    ): Promise<AdminUserListResponse> => {
         const query = context.httpData.query
 
         let userId: UserId | undefined
@@ -64,8 +69,11 @@ export default {
      * service checks the rest under its lock: the delegation policy, the own role, a verified
      * email for a staff role and the last admin.
      */
-    async setRole(context: HttpContext<SetUserRoleInput>): Promise<SetUserRoleResponse> {
-        const targetUserId = UserId.parse(context.httpData.params['id'] ?? '')
+    setRole: async (
+        context: HttpContext<SetUserRoleInput, null, ParamsOf<typeof adminContracts.setUserRole>>,
+        _userId: UserId,
+    ): Promise<SetUserRoleResponse> => {
+        const targetUserId = UserId.parse(context.httpData.params.id)
         if (targetUserId === null) {
             return mapControllerError(context, badRequest('Invalid user id', 'invalid_user_id'))
         }
@@ -90,8 +98,11 @@ export default {
      * service asks the admin's fresh proof, refuses the own account and an account that would be
      * left without a way to sign in, removes the factors and ends the target's sessions.
      */
-    async resetMfa(context: HttpContext<ResetUserMfaInput>): Promise<ResetUserMfaResponse> {
-        const targetUserId = UserId.parse(context.httpData.params['id'] ?? '')
+    resetMfa: async (
+        context: HttpContext<ResetUserMfaInput, null, ParamsOf<typeof adminContracts.resetUserMfa>>,
+        _userId: UserId,
+    ): Promise<ResetUserMfaResponse> => {
+        const targetUserId = UserId.parse(context.httpData.params.id)
         if (targetUserId === null) {
             return mapControllerError(context, badRequest('Invalid user id', 'invalid_user_id'))
         }

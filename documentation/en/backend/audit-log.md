@@ -78,7 +78,7 @@ After the commit each event is logged at `info` as `audit event` with `action`, 
 
 `GET /api/admin/audit-events` (`session_web`, `csrf_guard`, `auth_guard`, `can:audit.read.account`), contract `adminContracts.auditEvents`.
 
-The scope depends on the role ([`audit-events-query-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/admin/audit-events-query-service.ts)): with the `audit.read` permission (`user_admin`, `admin`) the whole log is visible. Without it (`support_operator`) only the actions of the `sign-in` and `sessions` groups with `targetType = user` are visible; the query is narrowed before the cursor and the limit, so a page holds no other rows. An explicit filter outside this scope (`group`, any one `action`, `targetType`) is `403 forbidden` `Access denied`.
+The scope depends on the role ([`audit-events-query-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/audit-events-query-service.ts)): with the `audit.read` permission (`user_admin`, `admin`) the whole log is visible. Without it (`support_operator`) only the actions of the `sign-in` and `sessions` groups with `targetType = user` are visible; the query is narrowed before the cursor and the limit, so a page holds no other rows. An explicit filter outside this scope (`group`, any one `action`, `targetType`) is `403 forbidden` `Access denied`.
 
 | Query                    | Meaning                                                                    |
 | ------------------------ | -------------------------------------------------------------------------- |

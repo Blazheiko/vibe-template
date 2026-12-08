@@ -34,35 +34,38 @@ sidebar:
 Новий маршрут складається з чотирьох частин:
 
 ```ts
-// 1. packages/shared/src/contracts/admin.ts — контракт
-export const adminContracts = {
-    setUserRole: contract<typeof SetUserRoleInputSchema.inferIn, undefined, SetUserRoleResponse>()(
-        'patch',
-        '/admin/users/:id/role',
-    ),
+// 1. packages/shared/src/contracts/auth.ts — контракт
+export const authContracts = {
+    forgotPassword: contract<
+        typeof ForgotPasswordInputSchema.inferIn,
+        undefined,
+        ForgotPasswordResponse
+    >()('post', '/auth/forgot-password'),
     // …
 }
 
-// 2. packages/backend/src/app/routes/contract-schemas/admin.ts — схеми
-export const adminSchemas = contractSchemas(adminContracts, {
-    setUserRole: {
-        body: SetUserRoleInputSchema,
-        response: ResponseSchemas.SetUserRoleResponseSchema,
+// 2. packages/backend/src/app/routes/contract-schemas/auth.ts — схеми
+// routedHere: усі контракти authContracts, крім маршрутів app/features/mfa
+export const authSchemas = contractSchemas(routedHere, {
+    forgotPassword: {
+        body: ForgotPasswordInputSchema,
+        response: ResponseSchemas.ForgotPasswordResponseSchema,
     },
     // …
 })
 
-// 3. packages/backend/src/app/routes/http-routes.ts — маршрут
+// 3. packages/backend/src/app/routes/http-routes.ts — маршрут (у групі `auth`)
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 
 defineRoute({
-    contract: adminContracts.setUserRole,
-    handler: AdminUserController.setRole.bind(AdminUserController),
-    description: 'Change the role of a user',
+    contract: authContracts.forgotPassword,
+    handler: AuthController.forgotPassword.bind(AuthController),
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },
 })
 
 // 4. packages/frontend/src/utils/api.ts — виклик
-callApi(adminContracts.setUserRole, { params: { id }, body: { role } })
+callApi(authContracts.forgotPassword, { body }, { csrfRecovery: 'public' })
 ```
 
 - **Контракт** оголошують у [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), по файлу на групу: `contract<Тіло, Query, Відповідь>()(метод, шлях)`. Шлях повний, від API-префікса (`/push-subscriptions/:subscriptionId`), а не відносно групи. Типи схем імпортуються через `import type`, тому в JS контракту немає жодної схеми. Група експортується з [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (subpath `shared/contracts`).
@@ -97,7 +100,7 @@ defineRoute({
 ### Схеми біля маршруту й захищена група (пілот)
 
 ::: warning План
-Поки що так оголошено групи фіч з `app/features/`: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` разом з адмінськими групами бази знань, `oauth`, `main` і `mfa` разом з її маршрутами в групі `auth` (Ф3 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Решта маршрутів і туторіал [Як додати фічу](/backend/adding-a-feature) поки що використовують реєстр.
+Поки що так оголошено групи фіч з `app/features/`: `notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` разом з адмінськими групами бази знань, `oauth`, `main`, `mfa` разом з її маршрутами в групі `auth`, `admin` без групи використання LLM (Ф3 плану спрощення шаблону, [ADR 0005, доповнення 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). Решта маршрутів і туторіал [Як додати фічу](/backend/adding-a-feature) поки що використовують реєстр.
 :::
 
 [`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) оголошує маршрут контракту зі схемами в тому самому виклику, без запису в реєстрі:
