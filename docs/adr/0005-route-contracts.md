@@ -245,3 +245,24 @@ export const notificationRoutes = authenticatedGroup({
 
 Решта HTTP-маршрутів переходить на цей спосіб по групі на PR (Ф2, крок 3); туторіал і skill
 `backend-feature` перемикаються тоді ж. WS (ADR 0006) — окремою фічею (крок 4).
+
+## Доповнення 2026-12-08 (feat-380): `signedInRoute`
+
+Правило «`userId` — лише в `authenticatedGroup`» має один виняток. Шість маршрутів фічі `mfa`
+лишаються в групі `auth`, бо перенесення в окрему групу змінило б порядок таблиці маршрутів: другий
+крок входу (публічний) і step-up (`auth/reauth*`). Маршрути step-up стоять між `logout` і
+`recoveryFinish`, тож жодна окрема група на одному місці їх не вмістить. Їхні хендлери
+отримують `(context, userId)` через `signedInRoute(defineAuthenticatedRoute({ … }))`
+(`app/routing/contract-route.ts`).
+
+- **Гарантії.** `auth_guard` стає першим власним middleware маршруту: ланцюжок — middleware групи,
+  `auth_guard`, решта middleware маршруту, як в `authenticatedGroup`. Обгортка хендлера та сама:
+  без користувача — 401, хендлер не викликається (`contract-route.spec.ts`).
+- **Межа.** `signedInRoute` не бачить своєї групи, тож не може, як `authenticatedGroup` на
+  старті, відмовити групі, у якої перед `auth_guard` стоїть щось, крім `session_web` /
+  `csrf_guard`. Це правило перевіряє тест на всій таблиці `http-routes.ts`
+  (`route-access.spec.ts`, «authentication runs first»): на будь-якому маршруті з `auth_guard`
+  перед ним можуть бути лише `session_web` і `csrf_guard`. Негативний тест показує, що
+  `signedInRoute` у групі з `can:*` перед автентифікацією названо.
+- Нова фіча й надалі кладе захищені маршрути в `authenticatedGroup`. `signedInRoute` — лише для
+  маршруту, що мусить лишитися в змішаній групі.
