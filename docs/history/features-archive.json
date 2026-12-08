@@ -2258,6 +2258,13 @@
             "status": "done",
             "prs": [1178],
             "evidence": "PR #1178. support in app/features/support (support group + three admin knowledge-base groups as authenticatedGroups, schemas next to routes; support/KB services, repositories and HTTP controllers moved, WS controller via index.ts); route table dump identical. make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 0 skipped; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-376",
+            "name": "Ф3: oauth moved to app/features/ in the new route syntax (controller, service and their tests; repositories, account claim and provider titles stay shared with auth; no index.ts)",
+            "status": "done",
+            "prs": [1179],
+            "evidence": "PR #1179. oauth in app/features/oauth (public group + authenticatedGroup for the resent email, both auth/oauth at 20/min per route; schemas next to routes); route table identical to dev. make check exit 0 (backend 4209, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         }
     ]
 }
