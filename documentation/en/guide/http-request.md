@@ -29,7 +29,7 @@ Sec-Fetch-Site: same-site
 {"isActive": false, "timezone": "Europe/Kyiv"}
 ```
 
-The route consists of a contract in `shared` and a declaration in the feature's `routes.ts`, which names its schemas next to it; [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) only includes the feature groups (more in [Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)):
+The route consists of a contract in `shared` and a declaration in the feature's `routes.ts`, which names its schemas next to it; [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) only includes the feature groups (more in [Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group)):
 
 ```ts
 // packages/shared/src/contracts/push-subscriptions.ts // the contract: method and path

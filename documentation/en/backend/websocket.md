@@ -427,7 +427,7 @@ export const supportWsContracts = {
 } as const
 ```
 
-3. Add an entry to the schema registry [`app/routes/contract-schemas/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/ws.ts) (key `ws <event>`, apart from HTTP); `contractSchemas` checks the schemas against the contract's types:
+3. Add an entry to the schema registry [`app/routes/contract-schemas/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/ws.ts) (key `ws <event>`; the registry holds the WS contracts only, an HTTP route names its schemas next to it); `contractSchemas` checks the schemas against the contract's types:
 
 ```ts
 export const supportWsSchemas = contractSchemas(supportWsContracts, {

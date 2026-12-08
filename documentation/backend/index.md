@@ -36,16 +36,16 @@ sidebar:
 
 ## Структура `src`
 
-| Каталог                                                                                                | Вміст                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [app](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app)                   | Логіка застосунку: `controllers` (http, ws), `middlewares`, `repositories`, `transformers`, `services`, `routes` (`http-routes.ts`, `ws-routes.ts`), `routing` (`contract-registry.ts`, `define-ws-route.ts`, `define-raw-route.ts` для тестів), `routes/contract-schemas` (реєстр схем контрактів), `start`, `state`, `validate`, `websocket` |
-| [config](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config)             | Модулі конфігурації: `app`, `auth`, `cookies`, `cors`, `csp`, `csrf`, `database`, `redis`, `session`, `mail`, `disk`, `push`, `ai`, `oauth`, `sentry` та ін.                                                                                                                                                                                   |
-| [vendor](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor)             | Інфраструктурне ядро: `start/` (`server.ts`, `router.ts`, `static-server.ts`), `utils/` (logger, session, rate-limit, storage, validation…), `contracts/`, `types/`                                                                                                                                                                            |
-| [database](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database)         | Підключення (`db.ts`, `redis.ts`), схема (`schema.ts`) і relations (`relations.ts`)                                                                                                                                                                                                                                                            |
-| [db](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db)                     | Скрипти `create-database.ts` і `seed.ts`                                                                                                                                                                                                                                                                                                       |
-| [drizzle](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle)           | Міграції (`migrations/`, по одній папці на міграцію)                                                                                                                                                                                                                                                                                           |
-| [test-support](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support) | Хелпери для тестів: тимчасова база PostgreSQL, тестовий Redis, фікстури зображень                                                                                                                                                                                                                                                              |
-| [scripts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts)           | Службові скрипти, зокрема `send-test-email.ts`                                                                                                                                                                                                                                                                                                 |
+| Каталог                                                                                                | Вміст                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [app](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app)                   | Логіка застосунку: `features` (по папці на домен), `controllers` (ws, shared), `middlewares`, `repositories`, `transformers`, `services`, `routes` (`http-routes.ts`, `ws-routes.ts`), `routing` (`contract-route.ts`, `contract-registry.ts`, `define-ws-route.ts`, `define-raw-route.ts` для тестів), `routes/contract-schemas` (реєстр схем WS-маршрутів), `start`, `state`, `validate`, `websocket` |
+| [config](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config)             | Модулі конфігурації: `app`, `auth`, `cookies`, `cors`, `csp`, `csrf`, `database`, `redis`, `session`, `mail`, `disk`, `push`, `ai`, `oauth`, `sentry` та ін.                                                                                                                                                                                                                                            |
+| [vendor](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor)             | Інфраструктурне ядро: `start/` (`server.ts`, `router.ts`, `static-server.ts`), `utils/` (logger, session, rate-limit, storage, validation…), `contracts/`, `types/`                                                                                                                                                                                                                                     |
+| [database](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database)         | Підключення (`db.ts`, `redis.ts`), схема (`schema.ts`) і relations (`relations.ts`)                                                                                                                                                                                                                                                                                                                     |
+| [db](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db)                     | Скрипти `create-database.ts` і `seed.ts`                                                                                                                                                                                                                                                                                                                                                                |
+| [drizzle](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle)           | Міграції (`migrations/`, по одній папці на міграцію)                                                                                                                                                                                                                                                                                                                                                    |
+| [test-support](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support) | Хелпери для тестів: тимчасова база PostgreSQL, тестовий Redis, фікстури зображень                                                                                                                                                                                                                                                                                                                       |
+| [scripts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts)           | Службові скрипти, зокрема `send-test-email.ts`                                                                                                                                                                                                                                                                                                                                                          |
 
 ### Дерево каталогів
 
@@ -56,32 +56,36 @@ packages/backend/src/
 ├── index.ts                  # точка входу: старт сервера, graceful shutdown
 ├── sentry-bootstrap.ts       # ініціалізація Sentry до решти імпортів
 ├── app/                      # логіка застосунку (ваш код)
+│   ├── features/             # по папці на домен: repository, transformer, service,
+│   │                         #   controller, routes.ts (схеми біля маршруту), jobs.ts, тести
+│   │   ├── health/           #   ping, ready (перевірки живучості й готовності)
+│   │   └── account/  admin/  auth/  avatar/  llm-usage/  main/  mfa/  notifications/
+│   │       oauth/  prompts/  push-subscriptions/  support/
 │   ├── routes/               # таблиці маршрутів
-│   │   ├── http-routes.ts    #   HTTP: метод, шлях, middleware, схеми, контролер
-│   │   └── ws-routes.ts      #   WebSocket-події
-│   ├── routing/              # contract-registry.ts, define-ws-route.ts — хелпери оголошення маршрутів; define-raw-route.ts — лише для тестів
+│   │   ├── http-routes.ts    #   HTTP: збирає routes.ts фіч
+│   │   ├── ws-routes.ts      #   WebSocket-події
+│   │   └── contract-schemas/ #   реєстр схем WS-маршрутів (до кроку 4 Ф2)
+│   ├── routing/              # contract-route.ts (defineRoute, authenticatedGroup), contract-registry.ts,
+│   │                         #   define-ws-route.ts; define-raw-route.ts — лише для тестів
 │   ├── middlewares/          # kernel.ts (реєстр), csrf-guard, admin-guard, ws-admin-guard
-│   ├── controllers/          # тонкий шар: дістає дані із запиту, кличе сервіс, віддає відповідь
-│   │   ├── http/             #   auth, core
+│   ├── controllers/          # те, що не належить фічі
 │   │   ├── ws/               #   admin-ws-controller, support-controller
-│   │   └── shared/           #   controller-error.ts
-│   ├── services/             # бізнес-логіка, по папці на домен
-│   │   ├── auth/             #   вхід, OAuth, підтвердження пошти, скидання пароля, throttle
-│   │   ├── user/             #   аватар, ролі
+│   │   └── shared/           #   controller-error.ts, require-user-id.ts
+│   ├── services/             # те, що ділять кілька фіч
+│   │   ├── auth/             #   сесії, throttle, одноразові токени, SMS-провайдери, хелпери MFA
+│   │   ├── user/             #   ролі
 │   │   ├── admin/            #   адмінський WS-канал (HTTP-адмінка — у features/admin)
-│   │   ├── ai/               #   провайдери (adapters/: OpenAI, xAI, Mistral), промпти, облік токенів
-│   │   ├── support/          #   AI-чат підтримки і база знань (pgvector)
-│   │   ├── notifications/    #   пошта, Web Push, підписки
+│   │   ├── ai/               #   провайдери (adapters/: OpenAI, xAI, Mistral), облік токенів
+│   │   ├── audit/            #   журнал аудиту і його retention
+│   │   ├── notifications/    #   пошта
 │   │   ├── communication/    #   broadcast, хто онлайн, WS-presence
-│   │   ├── core/             #   ping, readiness для /ready
-│   │   ├── statistics/       #   статистика push-підписок
 │   │   ├── observability/    #   sentry-service
 │   │   ├── actions/          #   ToolDefinition — опис інструментів для AI
 │   │   └── shared/           #   помилки, result-хелпери, доступ до сесії
-│   ├── repositories/         # єдиний шар, що ходить у БД (Drizzle)
-│   │   ├── auth/  user/  ai/  support/  notifications/  communication/  health/
+│   ├── repositories/         # спільні repositories (Drizzle); власні repositories фічі лежать у її папці
+│   │   ├── auth/  user/  ai/  audit/  communication/
 │   │   └── index.ts
-│   ├── transformers/         # рядок БД → об'єкт відповіді (user, push-subscription)
+│   ├── transformers/         # спільні transformers (user)
 │   ├── validate/             # валідація запитів
 │   │   ├── adapters/         #   arktype-adapter
 │   │   ├── checkers/         #   cookie, header, parameter
@@ -106,7 +110,7 @@ packages/backend/src/
 └── test-support/             # тимчасова БД, тестовий Redis, фікстури
 ```
 
-Новий домен додається однаково: файл у `repositories/<домен>/`, за потреби `transformers/`, сервіс у `services/<домен>/`, контролер у `controllers/http/<домен>/` і рядок у `routes/http-routes.ts`. Покроково — [Додавання фічі](/backend/adding-a-feature).
+Новий домен додається однаково: папка `features/<назва>/` з її repository, transformer, service, controller і `routes.ts` та рядок у `routes/http-routes.ts`. Покроково — [Додавання фічі](/backend/adding-a-feature).
 
 Модулі імпортуються через аліаси `#app/*`, `#config/*`, `#vendor/*`, `#database/*`, `#drizzle/*` та `#logger` — див. [Структура проєкту](/guide/project-structure).
 

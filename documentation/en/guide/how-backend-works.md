@@ -72,10 +72,10 @@ Beginners often think it is simpler to write everything in one handler. On a sma
 | ----------- | -------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | Route       | URL, method, schema, middleware, limit | Logic                                | registration in `app/routes/http-routes.ts`, feature routes in `app/features/<name>/routes.ts`, `ws-routes.ts` |
 | Middleware  | Checks before the handler              | Business rules of a specific feature | `app/middlewares/`, registry in `kernel.ts`                                                                    |
-| Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/controllers/http`, `app/controllers/ws`                                                                   |
-| Service     | Business logic, decisions, errors      | Direct access to tables              | `app/services/`                                                                                                |
-| Repository  | Database queries                       | Logging, business decisions          | `app/repositories/`                                                                                            |
-| Transformer | The shape of data for the client       | Database calls                       | `app/transformers/`                                                                                            |
+| Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/features/<name>/*-controller.ts`, `app/controllers/ws`                                                    |
+| Service     | Business logic, decisions, errors      | Direct access to tables              | `app/features/<name>/*-service.ts`; shared ones in `app/services/`                                             |
+| Repository  | Database queries                       | Logging, business decisions          | `app/features/<name>/*-repository.ts`; shared ones in `app/repositories/`                                      |
+| Transformer | The shape of data for the client       | Database calls                       | `app/features/<name>/*-transformer.ts`; shared ones in `app/transformers/`                                     |
 
 What this gives in practice:
 
@@ -153,7 +153,7 @@ Only `contract`, `schemas` and `handler` are required here; the rest is optional
 
 Note what the route does **not** contain: no URL and no method. `defineRoute` takes them from the contract, and the compiler checks the schemas against the contract's types: the body schema of another route does not compile. So nothing is written twice, and nothing can drift apart.
 
-**The schema registry.** `ping` and `ready`, the two routes outside the features, keep their schemas in a registry, [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts): an entry per contract in [`main.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/main.ts), `ping: { response: ResponseSchemas.PingResponseSchema }`. Their route, in `http-routes.ts`, names no schemas: the `defineRoute` of `contract-schemas/index.ts` takes them from the entry, `defineRoute({ contract: mainContracts.ping, handler: HealthController.ping.bind(HealthController), description: 'Ping' })`. The compiler checks an entry against its contract the same way. The [Adding a feature](/en/backend/adding-a-feature) tutorial still declares its routes in this form ([Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)).
+**One form for every HTTP route.** There is no schema registry for HTTP: even `ping` and `ready`, the liveness and readiness probes of [`app/features/health/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts), name their schemas next to the route, `defineRoute({ contract: mainContracts.ping, schemas: { response: PingResponseSchema }, handler: HealthController.ping, description: 'Ping' })`. The WS routes still take theirs from a registry until they move to the same form ([Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group)).
 
 ```mermaid
 flowchart LR
@@ -239,7 +239,7 @@ The contract turns typical mistakes into **compile errors** instead of productio
 
 - the frontend passes an extra or wrong field in `body`: `pnpm typecheck` fails;
 - `params` forgotten for a path with `:id`: fails;
-- `defineRoute` is given the body schema of another route: fails; a registry route without its entry: fails, and the server does not start;
+- `defineRoute` is given the body schema of another route: fails;
 - the controller returns something other than the contract promises: fails;
 - two contracts with the same `method + path`: the server does not start.
 
@@ -247,8 +247,8 @@ The contract turns typical mistakes into **compile errors** instead of productio
 
 1. **Schemas and response types** in `packages/shared` (`schemas/…`, `responses/…`): the shape of the body and the response.
 2. **The contract** in `shared/src/contracts/<group>.ts`: `contract<Body, Query, Response>()(method, path)`.
-3. **The schemas**: which schemas check this contract, next to the route in `defineRoute({ contract, schemas, handler })`, or an entry in `contract-schemas/<group>.ts` for a route that takes them from the registry (the tutorial's form). The compiler checks them against the contract.
-4. **The route** through `defineRoute` (controller, middleware, limits), placed in `http-routes.ts`, and **the call on the frontend** through `callApi(contract, …)` in `api.ts`.
+3. **The route** in the feature's `app/features/<name>/routes.ts`: `defineRoute({ contract, schemas, handler })` names the schemas that check this contract (the compiler checks them against it), the controller, middleware and limits.
+4. **The route table and the call on the frontend**: the feature's routes are added to `http-routes.ts`, and the frontend calls them through `callApi(contract, …)` in `api.ts`.
 
 A full step-by-step example with a service, a repository and tests is in [Adding a feature](/en/backend/adding-a-feature). All routing rules are in [Routing](/en/backend/routing).
 

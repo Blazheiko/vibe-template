@@ -36,16 +36,16 @@ Tests use Vitest, the build is `tsc --build` with a reference to `../shared` ([t
 
 ## `src` structure
 
-| Directory                                                                                              | Contents                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [app](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app)                   | Application logic: `controllers` (http, ws), `middlewares`, `repositories`, `transformers`, `services`, `routes` (`http-routes.ts`, `ws-routes.ts`), `routing` (`contract-registry.ts`, `define-ws-route.ts`, `define-raw-route.ts` for tests), `routes/contract-schemas` (the contract schema registry), `start`, `state`, `validate`, `websocket` |
-| [config](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config)             | Configuration modules: `app`, `auth`, `cookies`, `cors`, `csp`, `csrf`, `database`, `redis`, `session`, `mail`, `disk`, `push`, `ai`, `oauth`, `sentry`, etc.                                                                                                                                                                                       |
-| [vendor](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor)             | Infrastructure core: `start/` (`server.ts`, `router.ts`, `static-server.ts`), `utils/` (logger, session, rate-limit, storage, validation…), `contracts/`, `types/`                                                                                                                                                                                  |
-| [database](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database)         | Connections (`db.ts`, `redis.ts`), schema (`schema.ts`) and relations (`relations.ts`)                                                                                                                                                                                                                                                              |
-| [db](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db)                     | The `create-database.ts` and `seed.ts` scripts                                                                                                                                                                                                                                                                                                      |
-| [drizzle](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle)           | Migrations (`migrations/`, one folder per migration)                                                                                                                                                                                                                                                                                                |
-| [test-support](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support) | Test helpers: temporary PostgreSQL database, test Redis, image fixtures                                                                                                                                                                                                                                                                             |
-| [scripts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts)           | Utility scripts, including `send-test-email.ts`                                                                                                                                                                                                                                                                                                     |
+| Directory                                                                                              | Contents                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [app](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app)                   | Application logic: `features` (one folder per domain), `controllers` (ws, shared), `middlewares`, `repositories`, `transformers`, `services`, `routes` (`http-routes.ts`, `ws-routes.ts`), `routing` (`contract-route.ts`, `contract-registry.ts`, `define-ws-route.ts`, `define-raw-route.ts` for tests), `routes/contract-schemas` (the schema registry of the WS routes), `start`, `state`, `validate`, `websocket` |
+| [config](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config)             | Configuration modules: `app`, `auth`, `cookies`, `cors`, `csp`, `csrf`, `database`, `redis`, `session`, `mail`, `disk`, `push`, `ai`, `oauth`, `sentry`, etc.                                                                                                                                                                                                                                                          |
+| [vendor](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor)             | Infrastructure core: `start/` (`server.ts`, `router.ts`, `static-server.ts`), `utils/` (logger, session, rate-limit, storage, validation…), `contracts/`, `types/`                                                                                                                                                                                                                                                     |
+| [database](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database)         | Connections (`db.ts`, `redis.ts`), schema (`schema.ts`) and relations (`relations.ts`)                                                                                                                                                                                                                                                                                                                                 |
+| [db](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db)                     | The `create-database.ts` and `seed.ts` scripts                                                                                                                                                                                                                                                                                                                                                                         |
+| [drizzle](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle)           | Migrations (`migrations/`, one folder per migration)                                                                                                                                                                                                                                                                                                                                                                   |
+| [test-support](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support) | Test helpers: temporary PostgreSQL database, test Redis, image fixtures                                                                                                                                                                                                                                                                                                                                                |
+| [scripts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts)           | Utility scripts, including `send-test-email.ts`                                                                                                                                                                                                                                                                                                                                                                        |
 
 ### Directory tree
 
@@ -56,32 +56,36 @@ packages/backend/src/
 ├── index.ts                  # entry point: server start, graceful shutdown
 ├── sentry-bootstrap.ts       # Sentry initialization before the rest of the imports
 ├── app/                      # application logic (your code)
+│   ├── features/             # one folder per domain: repository, transformer, service,
+│   │                         #   controller, routes.ts (schemas next to the route), jobs.ts, tests
+│   │   ├── health/           #   ping, ready (liveness and readiness probes)
+│   │   └── account/  admin/  auth/  avatar/  llm-usage/  main/  mfa/  notifications/
+│   │       oauth/  prompts/  push-subscriptions/  support/
 │   ├── routes/               # route tables
-│   │   ├── http-routes.ts    #   HTTP: method, path, middleware, schemas, controller
-│   │   └── ws-routes.ts      #   WebSocket events
-│   ├── routing/              # contract-registry.ts, define-ws-route.ts — route declaration helpers; define-raw-route.ts — tests only
+│   │   ├── http-routes.ts    #   HTTP: collects the routes.ts of the features
+│   │   ├── ws-routes.ts      #   WebSocket events
+│   │   └── contract-schemas/ #   the schema registry of the WS routes (until Ф2 step 4)
+│   ├── routing/              # contract-route.ts (defineRoute, authenticatedGroup), contract-registry.ts,
+│   │                         #   define-ws-route.ts; define-raw-route.ts — tests only
 │   ├── middlewares/          # kernel.ts (registry), csrf-guard, admin-guard, ws-admin-guard
-│   ├── controllers/          # thin layer: gets data from the request, calls a service, returns a response
-│   │   ├── http/             #   auth, core
+│   ├── controllers/          # what is not a feature's
 │   │   ├── ws/               #   admin-ws-controller, support-controller
-│   │   └── shared/           #   controller-error.ts
-│   ├── services/             # business logic, one folder per domain
-│   │   ├── auth/             #   login, OAuth, email confirmation, password reset, throttle
-│   │   ├── user/             #   avatar, roles
+│   │   └── shared/           #   controller-error.ts, require-user-id.ts
+│   ├── services/             # what several features share
+│   │   ├── auth/             #   sessions, throttle, one-time tokens, SMS providers, MFA helpers
+│   │   ├── user/             #   roles
 │   │   ├── admin/            #   the admin WS channel (the HTTP admin area: features/admin)
-│   │   ├── ai/               #   providers (adapters/: OpenAI, xAI, Mistral), prompts, token accounting
-│   │   ├── support/          #   AI support chat and knowledge base (pgvector)
-│   │   ├── notifications/    #   mail, Web Push, subscriptions
+│   │   ├── ai/               #   providers (adapters/: OpenAI, xAI, Mistral), token accounting
+│   │   ├── audit/            #   the audit log and its retention
+│   │   ├── notifications/    #   mail
 │   │   ├── communication/    #   broadcast, who is online, WS presence
-│   │   ├── core/             #   ping, readiness for /ready
-│   │   ├── statistics/       #   push subscription statistics
 │   │   ├── observability/    #   sentry-service
 │   │   ├── actions/          #   ToolDefinition — description of tools for AI
 │   │   └── shared/           #   errors, result helpers, session access
-│   ├── repositories/         # the only layer that talks to the DB (Drizzle)
-│   │   ├── auth/  user/  ai/  support/  notifications/  communication/  health/
+│   ├── repositories/         # the shared repositories (Drizzle); a feature's own sit in its folder
+│   │   ├── auth/  user/  ai/  audit/  communication/
 │   │   └── index.ts
-│   ├── transformers/         # DB row → response object (user, push-subscription)
+│   ├── transformers/         # the shared transformers (user)
 │   ├── validate/             # request validation
 │   │   ├── adapters/         #   arktype-adapter
 │   │   ├── checkers/         #   cookie, header, parameter
@@ -106,7 +110,7 @@ packages/backend/src/
 └── test-support/             # temporary DB, test Redis, fixtures
 ```
 
-A new domain is added the same way every time: a file in `repositories/<domain>/`, `transformers/` if needed, a service in `services/<domain>/`, a controller in `controllers/http/<domain>/` and a line in `routes/http-routes.ts`. Step by step: [Adding a feature](/en/backend/adding-a-feature).
+A new domain is added the same way every time: a folder `features/<name>/` with its repository, transformer, service, controller and `routes.ts`, and a line in `routes/http-routes.ts`. Step by step: [Adding a feature](/en/backend/adding-a-feature).
 
 Modules are imported through the aliases `#app/*`, `#config/*`, `#vendor/*`, `#database/*`, `#drizzle/*` and `#logger`; see [Project structure](/en/guide/project-structure).
 
