@@ -73,7 +73,7 @@ packages/backend/src/
 │   │   ├── support/          #   AI-чат підтримки і база знань (pgvector)
 │   │   ├── notifications/    #   пошта, Web Push, підписки
 │   │   ├── communication/    #   broadcast, хто онлайн, WS-presence
-│   │   ├── core/             #   main-service (init), readiness для /ready
+│   │   ├── core/             #   ping, readiness для /ready
 │   │   ├── statistics/       #   статистика push-підписок
 │   │   ├── observability/    #   sentry-service
 │   │   ├── actions/          #   ToolDefinition — опис інструментів для AI

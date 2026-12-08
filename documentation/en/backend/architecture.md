@@ -25,8 +25,8 @@ The backend (`packages/backend`) is a TypeScript server on uWebSockets.js with n
 | `vendor/contracts/`, `vendor/types/`, `vendor/constants/` | The `Validator<T>` contract ([ADR 0001](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0001-validator-abstraction.md)), shared core types, constants | [contracts/](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/vendor/contracts), [types/](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/vendor/types)                                                                                               |
 | `app/routes/`                                             | HTTP and WS route declarations                                                                                                                                      | [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)                                                                 |
 | `app/middlewares/`                                        | Middleware registry by name                                                                                                                                         | [kernel.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/middlewares/kernel.ts)                                                                                                                                                                                         |
-| `app/controllers/`                                        | HTTP and WS controllers                                                                                                                                             | [main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/main-controller.ts)                                                                                                                                                             |
-| `app/services/`                                           | Business logic, returns a `Result` from `better-result`                                                                                                             | [main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/core/main-service.ts)                                                                                                                                                                           |
+| `app/controllers/`                                        | HTTP and WS controllers                                                                                                                                             | [auth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/auth-controller.ts)                                                                                                                                                             |
+| `app/services/`                                           | Business logic, returns a `Result` from `better-result`                                                                                                             | [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts)                                                                                                                                                                           |
 | `app/repositories/`                                       | DB access via Drizzle                                                                                                                                               | [user-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts)                                                                                                                                                                 |
 | `app/transformers/`                                       | Serializing DB rows into public DTOs                                                                                                                                | [user-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts)                                                                                                                                                                    |
 | `app/state/`                                              | In-memory process state (including `listenSocket`)                                                                                                                  | [state.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/state/state.ts)                                                                                                                                                                                                 |
@@ -85,23 +85,33 @@ The `shared` package ([index.ts](https://github.com/Blazheiko/vibe-template/blob
 
 ## End-to-end example: GET /api/main/init
 
-1. **Route.** In [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) a group with `prefix: "main"` and `middlewares: ["session_web", "csrf_guard"]` contains:
+1. **Route.** The `main` feature declares its group in [features/main/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/routes.ts), and [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) only includes `mainRoutes`:
 
 ```ts
-defineRoute({
-    contract: mainContracts.init,
-    handler: MainController.init.bind(MainController),
-    description: 'Initialize app state',
-    middlewares: ['auth_guard'],
-}),
+export const mainRoutes = authenticatedGroup({
+    group: [
+        defineAuthenticatedRoute({
+            contract: contracts.init,
+            schemas: { response: InitResponseSchema },
+            handler: MainController.init,
+            description: 'Initialize app state',
+            allowInRecovery: true,
+            sessionBootstrap: true,
+        }),
+        // ...
+    ],
+    description: 'Main routes',
+    middlewares: ['session_web', 'csrf_guard'],
+    prefix: 'main',
+})
 ```
 
-The contract `mainContracts.init` is `GET /main/init`, and the response schema `InitResponseSchema` comes from the registry entry ([contract-schemas/main.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/main.ts)). After `routesHandler`, the URL becomes `api/main/init` and the middleware chain is `session_web → csrf_guard → auth_guard`.
+The contract `mainContracts.init` is `GET /main/init`; the route names its response schema `InitResponseSchema` itself ([Schemas next to the route](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group-pilot)). `authenticatedGroup` adds `auth_guard` after the group's middlewares, so after `routesHandler` the URL becomes `api/main/init` and the middleware chain is `session_web → csrf_guard → auth_guard`.
 
 2. **Middleware.** `executeMiddlewares` takes the functions from [kernel.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/middlewares/kernel.ts). `auth_guard` ([auth-guard.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/middlewares/core/auth-guard.ts)) sets `responseData.status = 401` when there is no authentication and does not call `next()`.
-3. **Controller.** `MainController.init` ([main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/main-controller.ts)) calls `mainService.init(session.sessionInfo ?? null)`; on error it uses `mapControllerError`, otherwise it returns `{ status: "ok", ...result.value }`.
-4. **Service.** `mainService.init` ([main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/core/main-service.ts)) checks the session, loads the user via `userRepository.findById(UserId.of(userId))`, generates a WS token (`generateWsToken`) and returns the CSRF token, the user data, `wsUrl`, `wsToken` and the storage config.
+3. **Controller.** `MainController.init` ([main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/main-controller.ts)) gets `(context, userId)`, the id of the user the group authenticated, and calls `mainService.init(session.sessionInfo ?? null, userId)`; `respond` uses `mapControllerError` on error, otherwise it returns `{ status: "ok", ...result.value }`.
+4. **Service.** `mainService.init` ([main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/main-service.ts)) checks the session, loads the user via `userRepository.findById(userId)`, reads the profile through `accountService` (from `features/account/index.ts`), generates a WS token (`generateWsToken`) and returns the CSRF token, the user data, `wsUrl`, `wsToken` and the storage config.
 5. **Repository.** `userRepository.findById` ([user-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts)) reads the `users` row. This endpoint builds the user DTO manually in the service; the `userTransformer.serialize` transformer is used, for example, in [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts) (see [Repositories](/en/backend/repositories)).
 6. **Response.** The handler's return value is written to `responseData.payload` and serialized to JSON in `sendResponse` ([server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts)). Details are on the ["Request lifecycle"](/en/backend/request-lifecycle) page.
 
-The simplest route, `GET /api/ping` (`MainController.ping` → `mainService.ping()` → `{ status: "ok" }`), follows the same path, but without middleware and the DB. To see how to add your own resource following these layers, see [/backend/adding-a-feature](/en/backend/adding-a-feature).
+The simplest route, `GET /api/ping` (`MainController.ping` from [core/main-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/core/main-controller.ts) → `mainService.ping()` → `{ status: "ok" }`), follows the same path, but without middleware and the DB. To see how to add your own resource following these layers, see [/backend/adding-a-feature](/en/backend/adding-a-feature).

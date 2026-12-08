@@ -11,6 +11,7 @@ import PasskeyController from '#app/controllers/http/auth/passkey-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { accountRoutes } from '#app/features/account/routes.js'
+import { mainRoutes } from '#app/features/main/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
 import { oauthRoutes } from '#app/features/oauth/routes.js'
@@ -230,28 +231,7 @@ export default [
         rateLimit: { windowMs: 60_000, maxRequests: 30 },
     },
     ...oauthRoutes,
-    {
-        group: [
-            defineRoute({
-                contract: mainContracts.init,
-                handler: MainController.init.bind(MainController),
-                description: 'Initialize app state',
-                middlewares: ['auth_guard'],
-                allowInRecovery: true,
-                // Answers with a working session even to a dead session cookie.
-                sessionBootstrap: true,
-            }),
-            defineRoute({
-                contract: mainContracts.updateWsToken,
-                handler: MainController.updateWsToken.bind(MainController),
-                description: 'Update the WebSocket token',
-                middlewares: ['auth_guard'],
-            }),
-        ],
-        description: 'Main routes',
-        middlewares: ['session_web', 'csrf_guard'],
-        prefix: 'main',
-    },
+    mainRoutes,
     ...pushSubscriptionRoutes,
     avatarRoutes,
     accountRoutes,

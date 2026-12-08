@@ -1,9 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('#app/repositories/index.js', () => ({ userRepository: {} }))
-vi.mock('#app/services/auth/generate-ws-token-service.js', () => ({ generateWsToken: vi.fn() }))
-vi.mock('#app/services/communication/get-ws-url-service.js', () => ({ getWsUrl: vi.fn() }))
-vi.mock('#app/features/account/index.js', () => ({ accountService: {} }))
 vi.mock('#config/cookies.js', () => ({
     default: {
         default: { path: '/', httpOnly: true, secure: true, maxAge: 3600, sameSite: 'Lax' },

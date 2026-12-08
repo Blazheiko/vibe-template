@@ -1,14 +1,11 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { readinessService } from '#app/services/core/readiness-service.js'
 import { mainService } from '#app/services/core/main-service.js'
-import { respond } from '#app/controllers/shared/controller-error.js'
 import type {
-    InitResponse,
     PingResponse,
     ReadyResponse,
     SetHeaderAndCookieResponse,
     TestMiddlewareResponse,
-    UpdateWsTokenResponse,
 } from 'shared'
 
 export default {
@@ -23,16 +20,6 @@ export default {
             return { status: 'unavailable' }
         }
         return { status: 'ok' }
-    },
-
-    async updateWsToken(context: HttpContext): Promise<UpdateWsTokenResponse> {
-        const result = await mainService.updateWsToken(context.session.sessionInfo ?? null)
-        return respond(context, result, (value) => ({ status: 'ok', ...value }))
-    },
-
-    async init(context: HttpContext): Promise<InitResponse> {
-        const result = await mainService.init(context.session.sessionInfo ?? null)
-        return respond(context, result, (value) => ({ status: 'ok', ...value }))
     },
 
     setHeaderAndCookie({ responseData }: HttpContext): SetHeaderAndCookieResponse {
