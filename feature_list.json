@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-382",
-            "name": "Ф3: the admin LLM usage group moved to app/features/llm-usage/",
-            "description": "Plan docs/plan/template-simplification-plan.md, Ф3 (after feat-381): the admin LLM usage route group (GET admin/usage/text, GET admin/usage/stats, can:ai_usage.read) moves to app/features/llm-usage/ in the new route syntax (authenticatedGroup with permissions, handlers (context, userId)): the controller and its spec, a new llm-usage-query-service.ts with the read half of llmUsageService (getTextUsage, getStats), routes.ts; routes/contract-schemas/admin.ts is removed; services/ai/** (providers, usage recording, purge, budget) stays shared; http-routes.ts now declares only ping/ready and the auth groups; the route table is unchanged except the 2 handler names; docs (uk+en) and the backend-feature skill updated.",
-            "owner": "Blazheiko",
-            "branch": "refactor/feat-382-features-ai-usage",
-            "dependencies": ["feat-381"],
-            "status": "review",
-            "evidence": "PR #1185: make check green (backend 4224, frontend 2020); test-pg 731/0 skipped; test-redis 257/0 skipped; docs build+verify passed; route table 99 routes identical except 2 handler names."
-        }
-    ]
+    "features": []
 }
