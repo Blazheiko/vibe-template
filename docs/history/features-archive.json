@@ -2244,6 +2244,13 @@
             "status": "done",
             "prs": [1176],
             "evidence": "PR #1176. account in app/features/account (one authenticatedGroup, schemas next to routes; profile and session transformers moved); index.ts exports accountService and sessionDeletionLock. make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-375",
+            "name": "Documentation links follow the feature-folder moves",
+            "status": "done",
+            "prs": [1177],
+            "evidence": "PR #1177. 16 documentation links (8 per locale) to push-subscription specs moved by feat-372 repointed to app/features/push-subscriptions; link checker 0 broken of 3121. make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); docs:build && docs:verify passed; documentation tests 34."
         }
     ]
 }

@@ -219,4 +219,4 @@ sequenceDiagram
 3. Sign in, enable notifications in the account and allow them in the browser.
 4. Call `POST /api/push-subscriptions/test-push` (body `{}` or `{ "title": "…", "body": "…" }`, with a CSRF token) with an active session. The result is visible in the response (`sent`/`failed`), in the backend logs and through `/:subscriptionId/logs`.
 
-Unit tests: `pnpm --filter backend test`, including [`push-subscription-service.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-subscription-service.spec.ts).
+Unit tests: `pnpm --filter backend test`, including [`push-subscription-service.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts).
