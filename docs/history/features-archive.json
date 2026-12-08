@@ -2230,6 +2230,13 @@
             "status": "done",
             "prs": [1174],
             "evidence": "PR #1174. prompts in app/features/prompts (permissions after auth_guard, schemas next to routes); serialization moved into promptService (found by the layer-order rule). make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-372",
+            "name": "Ф3: push-subscriptions moved to app/features/ in the new route syntax",
+            "status": "done",
+            "prs": [1175],
+            "evidence": "PR #1175. push-subscriptions in app/features/push-subscriptions (public VAPID group + authenticated group, schemas next to routes); account claim goes through pushSubscriptionService. make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         }
     ]
 }
