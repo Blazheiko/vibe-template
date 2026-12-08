@@ -10,7 +10,7 @@ sidebar:
 
 # Як додати фічу в бекенд
 
-Цей туторіал крок за кроком додає новий ресурс **`notes`** (нотатки поточного користувача) з двома ендпоінтами, `GET /api/notes` і `POST /api/notes`, і проходить усі шари архітектури проєкту: shared-схеми → Drizzle-таблиця й міграція → repository → transformer → service → controller → контракт і реєстрація маршруту → unit-тест на Vitest.
+Цей туторіал крок за кроком додає новий ресурс **`notes`** (нотатки поточного користувача) з двома ендпоінтами, `GET /api/notes` і `POST /api/notes`, і проходить усі шари архітектури проєкту: shared-схеми → Drizzle-таблиця й міграція → repository → transformer → service → controller → контракт і маршрути → unit-тест на Vitest. Бекенд-частина фічі живе в одній папці, `app/features/notes/`: її repository, transformer, service, controller, маршрути й тести лежать поруч, а [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts) перевіряє порядок шарів усередині неї.
 
 ::: info Перед читанням
 Пройдіть вправу [Перший маршрут](/guide/first-endpoint): там ті самі шари (схема → service → controller → route) показано без бази даних. Цей туторіал додає до них таблицю, міграцію, repository, transformer і захист маршруту сесією.
@@ -23,33 +23,32 @@ Claude Code може пройти ці кроки сам: у репозитор�
 Загальну картину шарів описано в [Архітектурі](/backend/architecture), роутинг і middleware — у [Маршрутизації](/backend/routing) і [Middleware](/backend/middlewares), роботу з БД — у [Базі даних](/backend/database), а шлях запиту — у [Життєвому циклі запиту](/backend/request-lifecycle).
 
 ::: tip Перевірено на практиці
-Весь код нижче було реально додано в чисту копію репозиторію, після чого пройшли `pnpm --filter shared build`, `pnpm typecheck`, повний `pnpm --filter backend test` (разом із новим `note-service.spec.ts` і перевіркою шарів `layering.spec.ts`) та `npx eslint` для змінених файлів, а запити з кроку 10 виконано на запущеному сервері. Як зразок узято наявну фічу push-підписок.
+Весь код нижче було реально додано в чисту копію репозиторію, після чого пройшли `pnpm typecheck`, повний `pnpm --filter backend test` (разом із новим `note-service.spec.ts`, перевіркою шарів `layering.spec.ts` і перевіркою маршрутів `route-contracts.spec.ts`) та `npx eslint` для змінених файлів, а запити з кроку 10 виконано на запущеному сервері. Як зразок узято наявні фічі в `app/features/` (push-підписки, сповіщення).
 :::
 
 ## Що буде створено
 
-| Шар                  | Файл                                                                | Дія         |
-| -------------------- | ------------------------------------------------------------------- | ----------- |
-| Shared: вхід         | `packages/shared/src/schemas/note/create-note.ts`                   | новий       |
-| Shared: вхід         | `packages/shared/src/schemas/index.ts`                              | редагування |
-| Shared: відповіді    | `packages/shared/src/responses/note-controller.ts`                  | новий       |
-| Shared: відповіді    | `packages/shared/src/responses/index.ts`                            | редагування |
-| Таблиця              | `packages/backend/src/database/schema.ts`                           | редагування |
-| Id рядка             | `packages/backend/src/database/ids.ts`                              | редагування |
-| Міграція             | `packages/backend/src/drizzle/migrations/<timestamp>_add_notes/`    | генерується |
-| Repository           | `packages/backend/src/app/repositories/note/note-repository.ts`     | новий       |
-| Repository (barrel)  | `packages/backend/src/app/repositories/index.ts`                    | редагування |
-| Transformer          | `packages/backend/src/app/transformers/note-transformer.ts`         | новий       |
-| Transformer (barrel) | `packages/backend/src/app/transformers/index.ts`                    | редагування |
-| Service              | `packages/backend/src/app/services/note/note-service.ts`            | новий       |
-| Controller           | `packages/backend/src/app/controllers/http/note/note-controller.ts` | новий       |
-| Shared: контракт     | `packages/shared/src/contracts/notes.ts`                            | новий       |
-| Shared: контракт     | `packages/shared/src/contracts/index.ts`                            | редагування |
-| Реєстр схем          | `packages/backend/src/app/routes/contract-schemas/notes.ts`         | новий       |
-| Реєстр схем          | `packages/backend/src/app/routes/contract-schemas/index.ts`         | редагування |
-| Маршрути             | `packages/backend/src/app/routes/http-routes.ts`                    | редагування |
-| Виклик з фронтенду   | `packages/frontend/src/utils/api.ts`                                | редагування |
-| Тест                 | `packages/backend/src/app/services/note/note-service.spec.ts`       | новий       |
+| Шар               | Файл                                                             | Дія         |
+| ----------------- | ---------------------------------------------------------------- | ----------- |
+| Shared: вхід      | `packages/shared/src/schemas/note/create-note.ts`                | новий       |
+| Shared: вхід      | `packages/shared/src/schemas/index.ts`                           | правка      |
+| Shared: відповіді | `packages/shared/src/responses/note-controller.ts`               | новий       |
+| Shared: відповіді | `packages/shared/src/responses/index.ts`                         | правка      |
+| Таблиця           | `packages/backend/src/database/schema.ts`                        | правка      |
+| Id рядка          | `packages/backend/src/database/ids.ts`                           | правка      |
+| Міграція          | `packages/backend/src/drizzle/migrations/<timestamp>_add_notes/` | генерується |
+| Repository        | `packages/backend/src/app/features/notes/note-repository.ts`     | новий       |
+| Transformer       | `packages/backend/src/app/features/notes/note-transformer.ts`    | новий       |
+| Service           | `packages/backend/src/app/features/notes/note-service.ts`        | новий       |
+| Controller        | `packages/backend/src/app/features/notes/note-controller.ts`     | новий       |
+| Shared: контракт  | `packages/shared/src/contracts/notes.ts`                         | новий       |
+| Shared: контракт  | `packages/shared/src/contracts/index.ts`                         | правка      |
+| Маршрути          | `packages/backend/src/app/features/notes/routes.ts`              | новий       |
+| Таблиця маршрутів | `packages/backend/src/app/routes/http-routes.ts`                 | правка      |
+| Виклик фронтенду  | `packages/frontend/src/utils/api.ts`                             | правка      |
+| Тест              | `packages/backend/src/app/features/notes/note-service.spec.ts`   | новий       |
+
+17 файлів: 9 нових, 7 правок і згенерована міграція. Barrel для repository чи transformer правити не треба (це файли фічі, а не `app/repositories` і `app/transformers`), реєстру схем немає: схеми маршруту названо поруч із ним у `routes.ts`.
 
 ## Крок 1. Схема вхідних даних у `shared`
 
@@ -165,14 +164,15 @@ ALTER TABLE "notes" ADD CONSTRAINT "notes_user_id_users_id_fkey" FOREIGN KEY ("u
 
 ## Крок 4. Repository
 
-Repository — єдине місце, де виконуються запити Drizzle. Його методи приймають брендовані id, і власник іде першим: `findForUser(userId, id)`, `update(userId, id, data)` (ADR 0007, Р11). Патерн узято з [push-subscription-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-repository.ts): типи рядків через `InferSelectModel` / `InferInsertModel`, інтерфейс `I...Repository` і об'єкт-реалізація.
+Repository — єдине місце, де виконуються запити Drizzle. Його методи приймають брендовані id, і власник іде першим: `findForUser(userId, id)`, `update(userId, id, data)` (ADR 0007, Р11). Патерн узято з [push-subscription-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-repository.ts): типи рядків через `InferSelectModel` / `InferInsertModel`, інтерфейс `I...Repository` і об'єкт-реалізація. Файл, назва якого закінчується на `-repository.ts`, — шар repository фічі: правила шарів застосовуються до нього за назвою.
 
 ```ts
-// packages/backend/src/app/repositories/note/note-repository.ts
-import { db } from '#database/db.js'
-import { notes } from '#database/schema.js'
+// packages/backend/src/app/features/notes/note-repository.ts
 import { desc, eq } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
+
+import { db } from '#database/db.js'
+import { notes } from '#database/schema.js'
 import type { UserId } from '#app/domain/ids.js'
 
 export type NoteRow = InferSelectModel<typeof notes>
@@ -202,22 +202,18 @@ export const noteRepository: INoteRepository = {
 }
 ```
 
-Додайте експорт у barrel [repositories/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/index.ts). Сервіси імпортують repository саме звідти, і саме цей модуль мокається в тестах:
-
-```ts
-export { noteRepository } from './note/note-repository.js'
-export type { NoteRow, NoteInsert } from './note/note-repository.js'
-```
+Service і transformer фічі імпортують його відносним шляхом (`./note-repository.js`). Поза фічею його не імпортує ніхто: інша фіча дістається до `notes` лише через її `index.ts` (якщо він колись знадобиться), а `index.ts` не експортує repository ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts)).
 
 ## Крок 5. Transformer
 
-Transformer перетворює рядок БД на публічний DTO: id → `EntityId` через `toEntityId` (на дроті це рядок; схема відповіді оголошує `EntityIdSchema`), `Date` → ISO-рядок UTC через `toISOString()` (поле, яке схема оголошує `IsoDateTimeSchema`, отримує `toIsoDateTime(date)` з `shared/brand`), як у [push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-transformer.ts). Внутрішні поля (`userId`) назовні не віддаються.
+Transformer перетворює рядок БД на публічний DTO: id → `EntityId` через `toEntityId` (на дроті це рядок; схема відповіді оголошує `EntityIdSchema`), `Date` → ISO-рядок UTC через `toISOString()` (поле, яке схема оголошує `IsoDateTimeSchema`, отримує `toIsoDateTime(date)` з `shared/brand`), як у [push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-transformer.ts). Внутрішні поля (`userId`) назовні не віддаються: transformer явно перелічує поля відповіді, тож нова колонка не потрапить в API, доки її не додали тут.
 
 ```ts
-// packages/backend/src/app/transformers/note-transformer.ts
-import type { Note } from 'shared'
+// packages/backend/src/app/features/notes/note-transformer.ts
+import type { Note } from 'shared/responses'
+
 import { toEntityId } from '#app/domain/ids.js'
-import type { NoteRow } from '#app/repositories/index.js'
+import type { NoteRow } from './note-repository.js'
 
 export const noteTransformer = {
     serialize(note: NoteRow): Note {
@@ -235,27 +231,22 @@ export const noteTransformer = {
 }
 ```
 
-Тип `NoteRow` імпортується з barrel `#app/repositories/index.js`, а не з файлу репозиторію: прямий імпорт поза `app/repositories` заборонено, і [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts) на ньому впаде.
-
-Експорт у [transformers/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/index.ts):
-
-```ts
-export { noteTransformer } from './note-transformer.js'
-```
+Transformer імпортує лише тип рядка з repository (`import type`): під час виконання він не імпортує ні repository, ні service.
 
 ## Крок 6. Service
 
 Сервіс містить бізнес-логіку. Очікувані результати (не знайдено, конфлікт, ліміт) він повертає як `AppResult<T>` (`Result` з `better-result`, див. [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/errors.ts)). Виклики repository не обгортаються: збій БД кидається, і транспорт відповідає 500 з логом і подією в Sentry ([ADR 0004](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0004-result-for-expected-outcomes.md)).
 
 ```ts
-// packages/backend/src/app/services/note/note-service.ts
-import type { CreateNoteInput } from 'shared/schemas'
-import type { Note } from 'shared'
+// packages/backend/src/app/features/notes/note-service.ts
 import { Result } from 'better-result'
-import { noteRepository } from '#app/repositories/index.js'
-import { noteTransformer } from '#app/transformers/index.js'
+import type { CreateNoteInput } from 'shared/schemas'
+import type { Note } from 'shared/responses'
+
 import type { UserId } from '#app/domain/ids.js'
 import type { AppResult } from '#app/services/shared/errors.js'
+import { noteRepository } from './note-repository.js'
+import { noteTransformer } from './note-transformer.js'
 
 export const noteService = {
     async getNotes(userId: UserId): Promise<AppResult<{ notes: Note[] }>> {
@@ -276,50 +267,41 @@ export const noteService = {
 
 ## Крок 7. Controller
 
-Контролер — тонкий шар. Він дістає `userId` з `context.auth`, бере вже провалідований payload через `getTypedPayload`, викликає сервіс і повертає `respond(context, result, toBody)`: помилка стає канонічною відповіддю з правильним HTTP-статусом (`mapControllerError`), значення — тілом через `toBody`. Усі поля `context` (`httpData`, `responseData`, `session`, `auth`, `logger`) описані в [HttpContext докладно](/backend/controllers#httpcontext-докладно). Структуру взято з [push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-controller.ts).
+Контролер — тонкий шар. Його маршрути належать захищеній групі (наступний крок), тож кожен handler отримує id користувача, що увійшов, другим аргументом: ні `requireUserId`, ні гілки `unauthorized()`. Він бере вже провалідований payload через `getTypedPayload`, викликає сервіс і повертає його `AppResult`; маршрут перетворює його на відповідь через `fromResult` (значення стає тілом зі `status: 'success'`, помилка — канонічною помилкою з її HTTP-статусом). Усі поля `context` (`httpData`, `responseData`, `session`, `auth`, `logger`) описані в [HttpContext докладно](/backend/controllers#httpcontext-докладно). Структуру взято з [notification-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-controller.ts).
 
 ```ts
-// packages/backend/src/app/controllers/http/note/note-controller.ts
+// packages/backend/src/app/features/notes/note-controller.ts
+import type { CreateNoteInput } from 'shared/schemas'
+import type { CreateNoteResponse, GetNotesResponse } from 'shared/responses'
+
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
-import { noteService } from '#app/services/note/note-service.js'
-import { unauthorized } from '#app/services/shared/errors.js'
-import type { CreateNoteResponse, GetNotesResponse } from 'shared'
-import type { CreateNoteInput } from 'shared/schemas'
+import type { UserId } from '#app/domain/ids.js'
+import type { SuccessValue } from '#app/routing/contract-route.js'
+import type { AppResult } from '#app/services/shared/errors.js'
+import { noteService } from './note-service.js'
+
+/** What a handler answers: the success body of the response, without `status`, or an error. */
+type Answer<TResponse> = Promise<AppResult<SuccessValue<TResponse>>>
 
 export default {
-    async getNotes(context: HttpContext): Promise<GetNotesResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
+    getNotes: (_context: HttpContext, userId: UserId): Answer<GetNotesResponse> =>
+        noteService.getNotes(userId),
 
-        const result = await noteService.getNotes(userId)
-        return respond(context, result, (value) => ({ status: 'success', notes: value.notes }))
-    },
-
-    async createNote(context: HttpContext<CreateNoteInput>): Promise<CreateNoteResponse> {
-        const userId = requireUserId(context)
-        if (userId === null) {
-            return mapControllerError(context, unauthorized())
-        }
-
-        const payload = getTypedPayload(context)
-        const result = await noteService.createNote(userId, payload)
-        return respond(context, result, (value) => ({ status: 'success', note: value.note }))
-    },
+    createNote: (
+        context: HttpContext<CreateNoteInput>,
+        userId: UserId,
+    ): Answer<CreateNoteResponse> => noteService.createNote(userId, getTypedPayload(context)),
 }
 ```
 
-Автентифікацію гарантує middleware `auth_guard` на групі маршрутів (наступний крок). Перевірка `userId === null` — лише захисна гілка для типізації.
+Handlers — стрілкові властивості: маршрут передає їх як `handler: fromResult(NoteController.getNotes)`, без `.bind`. Анотація `Answer<…>` прив'язує кожен handler до його типу відповіді: якщо `createNote` поверне не успішне тіло `CreateNoteResponse`, `tsc` впаде тут.
 
-Якщо дії нема чого повертати (наприклад, видалення), handler повертає `null`: відповідь буде `204 No Content` без тіла, а явно заданий 201 чи 202 збережеться. Деталі — [Відповідь без даних](/backend/request-lifecycle#відповідь-без-даних).
+Якщо дії нема чого повертати (наприклад, видалення), handler, **не** загорнутий у `fromResult`, повертає `null`: відповідь буде `204 No Content` без тіла, а явно заданий 201 чи 202 збережеться. `fromResult` завжди відповідає тілом, `{ ...value, status: 'success' }` (його значення має бути об'єктом), тож такий маршрут передає handler без нього, а помилку мапить сам (`respond` або `mapControllerError`). Деталі — [Відповідь без даних](/backend/request-lifecycle#відповідь-без-даних).
 
-## Крок 8. Контракт і реєстрація маршрутів
+## Крок 8. Контракт і маршрути
 
-Кожен HTTP-маршрут застосунку оголошено через контракт ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md), [Маршрутизація](/backend/routing#http-маршрути-defineroute)). Хелпер маршруту без контракту (`defineRawRoute`) у коді застосунку забороняє ESLint, а маршрут без контракту чи без запису в реєстрі не пройде тест [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts). Для нотаток потрібні три частини: контракт у `shared`, запис у реєстрі схем і самі маршрути.
+Кожен HTTP-маршрут застосунку оголошено через контракт, зі схемами поруч ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md), [Маршрутизація](/backend/routing#http-маршрути-defineroute)). Хелпер маршруту без контракту (`defineRawRoute`) у коді застосунку забороняє ESLint, а маршрут без контракту, без схем поруч чи без схеми відповіді не пройде тест [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts). Для нотаток потрібні три частини: контракт у `shared`, `routes.ts` фічі й один рядок у таблиці маршрутів.
 
 **Контракт.** Він описує метод, повний шлях під API-префіксом і типи тіла, query й відповіді. Схеми імпортуються лише як типи (`import type`), тож у браузерний бандл вони не потрапляють. Зразок — [push-subscriptions.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/push-subscriptions.ts):
 
@@ -338,87 +320,68 @@ export const noteContracts = {
 } as const
 ```
 
-Експортуйте групу з [packages/shared/src/contracts/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (звідти її імпортують як `shared/contracts`) (перезбирати `shared` не треба):
+Експортуйте групу з [packages/shared/src/contracts/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (звідти її імпортують як `shared/contracts`) (перебудова `shared` не потрібна):
 
 ```ts
 export { noteContracts } from './notes.js'
 ```
 
-**Реєстр схем.** Схеми маршрутів живуть у бекенді, по файлу на групу контрактів. [`contractSchemas`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts) вимагає запис для кожного контракту групи і звіряє його з типами контракту: якщо вхід `CreateNoteInputSchema` розійдеться з типом тіла контракту або забудете запис для `list`, впаде `pnpm typecheck`.
+**Маршрути фічі.** Один виклик `defineRoute` зв'язує контракт з його runtime-схемами й handler; компілятор звіряє їх між собою саме там. Маршрути лише для користувача, що увійшов, оголошуються через `defineAuthenticatedRoute` всередині `authenticatedGroup`, зразок — [notifications/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/routes.ts):
 
 ```ts
-// packages/backend/src/app/routes/contract-schemas/notes.ts
+// packages/backend/src/app/features/notes/routes.ts
 import { CreateNoteInputSchema } from 'shared/schemas'
-import * as ResponseSchemas from 'shared/responses'
-import { noteContracts } from 'shared/contracts'
-import { contractSchemas } from '#app/routing/contract-registry.js'
+import { CreateNoteResponseSchema, GetNotesResponseSchema } from 'shared/responses'
+import { noteContracts as contracts } from 'shared/contracts'
 
-export const noteSchemas = contractSchemas(noteContracts, {
-    list: { response: ResponseSchemas.GetNotesResponseSchema },
-    create: {
-        body: CreateNoteInputSchema,
-        response: ResponseSchemas.CreateNoteResponseSchema,
-    },
+import {
+    authenticatedGroup,
+    defineAuthenticatedRoute,
+    fromResult,
+} from '#app/routing/contract-route.js'
+import NoteController from './note-controller.js'
+
+export const noteRoutes = authenticatedGroup({
+    group: [
+        defineAuthenticatedRoute({
+            contract: contracts.list,
+            schemas: { response: GetNotesResponseSchema },
+            handler: fromResult(NoteController.getNotes),
+            description: 'List notes of the current user',
+        }),
+        defineAuthenticatedRoute({
+            contract: contracts.create,
+            schemas: { body: CreateNoteInputSchema, response: CreateNoteResponseSchema },
+            handler: fromResult(NoteController.createNote),
+            description: 'Create a note for the current user',
+        }),
+    ],
+    description: 'Note routes',
+    middlewares: ['session_web', 'csrf_guard'],
+    prefix: 'notes',
 })
 ```
 
-Додайте групу до `mergeContractSchemas(...)` у [contract-schemas/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts):
+**Таблиця маршрутів.** [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) лише збирає маршрути фіч. Імпортуйте групу й додайте її останнім елементом масиву, перед `] satisfies HttpRouteList`:
 
 ```ts
-import { noteSchemas } from './notes.js'
+import { noteRoutes } from '#app/features/notes/routes.js'
 // ...
-export const contractSchemaRegistry = mergeContractSchemas(
-    mainSchemas,
-    adminWsSchemas,
-    supportWsSchemas,
-    noteSchemas,
-)
-```
-
-`mergeContractSchemas` ([contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts)) на відміну від spread не дає пізнішій групі тихо перезаписати запис попередньої: два контракти з однаковим `<method> <path>` зупиняють імпорт модуля, тож не стартують ні сервер, ні тести.
-
-**Маршрути.** У [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) `defineRoute` уже імпортовано з `#app/routes/contract-schemas/index.js`. Додайте імпорт контролера (поруч з іншими) і допишіть `noteContracts` до наявного імпорту з `shared/contracts`:
-
-```ts
-import NoteController from '#app/controllers/http/note/note-controller.js'
-// ...
-import {
-    // ...
-    mainContracts,
-    noteContracts,
-} from 'shared/contracts'
-```
-
-Потім додайте групу останнім елементом масиву, перед `] satisfies HttpRouteList`:
-
-```ts
-    {
-        group: [
-            defineRoute({
-                contract: noteContracts.list,
-                handler: NoteController.getNotes.bind(NoteController),
-                description: 'List notes of the current user',
-            }),
-            defineRoute({
-                contract: noteContracts.create,
-                handler: NoteController.createNote.bind(NoteController),
-                description: 'Create a note for the current user',
-            }),
-        ],
-        description: 'Note routes',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-        prefix: 'notes',
-    },
+    noteRoutes,
 ] satisfies HttpRouteList
 ```
 
-`url`, `method`, `validator` і `ResponseSchema` у маршруті не пишуться: метод і шлях `defineRoute` бере з контракту, схеми — із запису реєстру. Шлях контракту `/notes` має починатися з префікса групи `notes`, інакше сервер не стартує. Тип payload обробника — вихід схеми `body`, тому `HttpContext<CreateNoteInput>` у контролері перевіряє компілятор. Результат контролера він звіряє зі схемою `response`: якщо `create` поверне не `CreateNoteResponse`, `tsc` впаде на рядку `handler:`. Анотацію `Promise<CreateNoteResponse>` у контролері лишайте — без неї літерали на кшталт `'success'` розширюються до `string` ([Тип відповіді хендлера](/backend/routing#тип-відповіді-хендлера)). Набір middleware `session_web` + `csrf_guard` + `auth_guard` такий самий, як у групи `avatar`. Отже, `POST` вимагає сесії й CSRF-токена (деталі — у [Маршрутизації](/backend/routing) і [Middleware](/backend/middlewares)).
+`http-routes.ts` — єдиний модуль поза фічею, якому можна імпортувати її `routes.ts` (`layering.spec.ts`).
 
-**Адмінському маршруту** потрібен дозвіл: додайте `can:<дозвіл>` після `auth_guard` (`['session_web', 'csrf_guard', 'auth_guard', 'can:kb.write']`; для WS — `ws_can:<дозвіл>`), новий дозвіл — у каталог `shared/src/access`. Маршрут і його дозвіл впишіть у незалежну таблицю `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) у [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts), інакше тест матриці впаде. Докладніше: [Як додати роль або дозвіл](/reference/roles-capabilities#як-додати-роль-або-дозвіл).
+`url`, `method`, `validator` і `ResponseSchema` у маршруті не пишуться: метод і шлях `defineRoute` бере з контракту, схеми — зі `schemas`. Шлях контракту `/notes` має починатися з префікса групи `notes`, інакше сервер не стартує. `schemas` звіряється з контрактом: якщо вхід `CreateNoteInputSchema` розійдеться з типом тіла контракту або `list` лишиться без схеми `response`, `pnpm typecheck` впаде на цьому рядку `schemas:`. Тип payload обробника — вихід схеми `body`, а його відповідь звіряється зі схемою `response`: якщо `createNote` поверне щось інше, `tsc` впаде на рядку `handler:`.
+
+`authenticatedGroup` запускає `middlewares` групи (`session_web` + `csrf_guard`, той самий набір, що в групи `avatar`), далі `auth_guard`, і handler ніколи не викликається без користувача, що увійшов (`401`). Отже, `POST` вимагає сесії й CSRF-токена (деталі — у [Маршрутизації](/backend/routing) і [Middleware](/backend/middlewares)). Група, де є й анонімні маршрути, оголошує їх через `defineRoute`, а захищений загортає в `signedInRoute(defineAuthenticatedRoute(...))`.
+
+**Адмінському маршруту** потрібен дозвіл: додайте його в `permissions` групи (`permissions: ['kb.write']`, перевіряється як `can:kb.write` після `auth_guard`) або в `middlewares` маршруту (`['can:kb.write']`; для WS — `ws_can:<дозвіл>`), новий дозвіл — у каталог `shared/src/access`. Маршрут і його дозвіл впишіть у незалежну таблицю `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) у [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts), інакше тест матриці впаде. Докладніше: [Як додати роль або дозвіл](/reference/roles-capabilities#як-додати-роль-або-дозвіл).
 
 Імена middleware типізовані: маршрут і його група приймають лише імена HTTP-ядра (`HttpMiddlewareName`), тож описка, дозвіл поза каталогом чи ім'я `ws_can:` в HTTP-маршруті не пройдуть `tsc`. Так само `queryArrays`: лише ключі query контракту ([Маршрутизація](/backend/routing#доступ-і-обмеження)).
 
-Якщо додаєте оновлення або видалення нотатки: для часткового оновлення оголосіть контракт `'patch'` з типом тіла і схемою `body` у реєстрі, а для видалення — контракт `'delete'` зі шляхом `'/notes/:id'` і без тіла, бо `DELETE` тіло не читає ([Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту)).
+Якщо додаєте оновлення або видалення нотатки: для часткового оновлення оголосіть контракт `'patch'` з типом тіла і схемою `body` у `schemas`, а для видалення — контракт `'delete'` зі шляхом `'/notes/:id'` і без тіла, бо `DELETE` тіло не читає ([Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту)). Handler читає `:id` як `ParamsOf<typeof noteContracts.remove>` і розбирає через `NoteId.parse`.
 
 **Виклик з фронтенду.** Фронтенд викликає маршрути лише через [`callApi`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api-client.ts) (прямі `baseApi.http`/`baseApi.upload` поза `utils/api-client.ts` забороняє ESLint). Неправильне тіло чи зайве поле — помилка компіляції у фронтенді:
 
@@ -435,10 +398,10 @@ export const noteApi = {
 
 ## Крок 9. Тест сервісу
 
-Тести сервісів лежать поряд із кодом і мокають barrel `#app/repositories/index.js` через `vi.mock`, як у [sign-in-methods-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/sign-in-methods-service.spec.ts). БД для них не потрібна.
+Тести сервісів лежать поряд із кодом і мокають модуль repository своєї фічі через `vi.mock`, як у [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts). БД для них не потрібна.
 
 ```ts
-// packages/backend/src/app/services/note/note-service.spec.ts
+// packages/backend/src/app/features/notes/note-service.spec.ts
 import { Result } from 'better-result'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { uid } from '../../../test-support/ids.js'
@@ -448,7 +411,7 @@ const noteRepositoryMock = {
     findByUserId: vi.fn(),
 }
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./note-repository.js', () => ({
     noteRepository: noteRepositoryMock,
 }))
 
@@ -477,15 +440,10 @@ describe('noteService', () => {
         const result = await noteService.getNotes(uid(7))
 
         expect(noteRepositoryMock.findByUserId).toHaveBeenCalledWith(uid(7))
-        expect(Result.isOk(result)).toBe(true)
-        if (Result.isOk(result)) {
-            expect(result.value.notes).toHaveLength(1)
-            expect(result.value.notes[0]).toMatchObject({
-                id: '1',
-                title: 'Hello',
-                body: null,
-            })
-        }
+        // The value of an ok result, the result itself otherwise (and the assertion fails).
+        expect(Result.isOk(result) ? result.value.notes : result).toMatchObject([
+            { id: '1', title: 'Hello', body: null },
+        ])
     })
 
     it('creates a note with body defaulting to null', async () => {
@@ -501,10 +459,7 @@ describe('noteService', () => {
             title: 'Todo',
             body: null,
         })
-        expect(Result.isOk(result)).toBe(true)
-        if (Result.isOk(result)) {
-            expect(result.value.note.id).toBe('2')
-        }
+        expect(Result.isOk(result) ? result.value.note.id : result).toBe('2')
     })
 
     // An unexpected failure is not a Result: it reaches the HTTP layer, which answers 500.
@@ -523,14 +478,14 @@ Transformer тут не мокається, тож тест перевіряє �
 ## Крок 10. Перевірка
 
 ```bash
-pnpm --filter shared build
 pnpm typecheck
 pnpm --filter backend test
-npx eslint packages/backend/src/app/services/note packages/backend/src/app/controllers/http/note \
-  packages/backend/src/app/repositories/note packages/backend/src/app/transformers/note-transformer.ts \
-  packages/backend/src/app/routes packages/shared/src/schemas/note \
-  packages/shared/src/responses/note-controller.ts packages/shared/src/contracts/notes.ts
+npx eslint packages/backend/src/app/features/notes packages/backend/src/app/routes \
+  packages/shared/src/schemas/note packages/shared/src/responses/note-controller.ts \
+  packages/shared/src/contracts/notes.ts
 ```
+
+`pnpm typecheck` сам збирає `shared`, а Vitest читає його вихідний код: ручна перебудова не потрібна.
 
 ### Ручна перевірка: запити й відповіді
 
@@ -565,13 +520,13 @@ curl -s -b cookies.txt -H "$O" -H 'content-type: application/json' -H "x-csrf-to
 
 ```json
 {
-    "status": "success",
     "note": {
         "id": "1",
         "title": "Купити молоко",
         "body": "2 літри",
         "created_at": "2026-10-25T15:23:05.794Z"
-    }
+    },
+    "status": "success"
 }
 ```
 
@@ -585,7 +540,6 @@ curl -s -b cookies.txt $B/notes
 
 ```json
 {
-    "status": "success",
     "notes": [
         {
             "id": "2",
@@ -599,7 +553,8 @@ curl -s -b cookies.txt $B/notes
             "body": "2 літри",
             "created_at": "2026-10-25T15:23:05.794Z"
         }
-    ]
+    ],
+    "status": "success"
 }
 ```
 
@@ -621,8 +576,9 @@ curl -s -b cookies.txt $B/notes
 
 ## Типові помилки
 
-- **Забули `pnpm --filter shared build`.** `typecheck`, тести й `start` бекенду не бачать нових експортів `shared` / `shared/schemas`, бо читають `dist/` (dev-сервер працює, бо читає `src/`).
-- **Імпорт repository напряму з файлу**, а не з `#app/repositories/index.js`. Тоді `vi.mock` у тесті його не перехопить.
+- **Продакшн-збірка без збірки `shared`.** `pnpm --filter backend start` і Docker читають `shared/dist/`: `pnpm build` спершу збирає його. Dev-серверу, Vitest і `pnpm typecheck` ручна перебудова не потрібна.
+- **Імпорт файлу іншої фічі напряму**, а не через її `index.ts`, або `routes.ts` фічі звідкись, крім `http-routes.ts`. На цьому впаде `layering.spec.ts`.
+- **Мок іншого модуля, ніж імпортує сервіс.** Сервіс імпортує `./note-repository.js`; `vi.mock('./note-repository.js')` у його spec перехоплює саме цей модуль.
 - **Повернення `bigint` або `Date` з контролера.** Завжди пропускайте рядки через transformer.
 - **Кидання винятків із сервісу.** Повертайте `Result.err(...)`, а HTTP-статус виставить `mapControllerError`.
 

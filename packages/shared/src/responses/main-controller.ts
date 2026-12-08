@@ -16,11 +16,6 @@ export const ReadyResponseSchema = type({
 })
 export type ReadyResponse = typeof ReadyResponseSchema.infer
 
-export const TestRouteResponseSchema = type({
-    status: 'string',
-})
-export type TestRouteResponse = typeof TestRouteResponseSchema.infer
-
 export const InitResponseSchema = type.or(
     {
         status: "'ok'",
@@ -56,37 +51,6 @@ export const InitResponseSchema = type.or(
     CanonicalErrorResponseSchema,
 )
 export type InitResponse = WithCanonicalError<typeof InitResponseSchema.infer>
-
-export const TestApiSessionResponseSchema = type({
-    status: 'string',
-    headers: 'unknown[]',
-    sessionInfo: 'unknown',
-})
-export type TestApiSessionResponse = typeof TestApiSessionResponseSchema.infer
-
-export const IndexResponseSchema = type({
-    payload: 'unknown',
-    responseData: 'unknown',
-})
-export type IndexResponse = typeof IndexResponseSchema.infer
-
-export const TestParamsResponseSchema = type({
-    params: 'unknown',
-    query: 'string[]',
-    status: 'string',
-})
-export type TestParamsResponse = typeof TestParamsResponseSchema.infer
-
-export const SetHeaderAndCookieResponseSchema = type({
-    status: 'string',
-})
-export type SetHeaderAndCookieResponse = typeof SetHeaderAndCookieResponseSchema.infer
-
-export const TestMiddlewareResponseSchema = type({
-    middlewares: 'string[]',
-    status: 'string',
-})
-export type TestMiddlewareResponse = typeof TestMiddlewareResponseSchema.infer
 
 export const UpdateWsTokenResponseSchema = type.or(
     {

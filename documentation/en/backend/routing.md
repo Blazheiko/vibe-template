@@ -6,11 +6,11 @@ sidebar:
 
 # Routing
 
-Backend routes are described declaratively in two files: HTTP in [`src/app/routes/http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), WebSocket in [`src/app/routes/ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts). At startup the router ([`src/vendor/start/router.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts)) expands the groups, joins the prefixes and middleware lists, and registers the routes in uWebSockets.js. The general path of a request is described on the [Request lifecycle](/en/backend/request-lifecycle) page, and the chain of checks before the handler on the [Middleware](/en/backend/middlewares) page.
+Backend routes are described declaratively: HTTP in the `routes.ts` of each feature (`src/app/features/<name>/`), collected by [`src/app/routes/http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), WebSocket in [`src/app/routes/ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts). At startup the router ([`src/vendor/start/router.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts)) expands the groups, joins the prefixes and middleware lists, and registers the routes in uWebSockets.js. The general path of a request is described on the [Request lifecycle](/en/backend/request-lifecycle) page, and the chain of checks before the handler on the [Middleware](/en/backend/middlewares) page.
 
 ## A route is the single source of truth
 
-Everything the backend knows about an endpoint is written in three places that the compiler checks against each other: the **contract** in `shared/contracts` (method, path, the types of the body, query and response), the **schemas** in the backend (the ArkType schemas of that contract's body, query and response) and the **route object** (handler, middleware, limits). A route of `app/features/` names its schemas in the route object itself, in the feature's `routes.ts`; `ping` and `ready`, outside the features, take theirs from the schema registry. There is no separate file with access rights and no separate API description: everything is derived from these three places automatically.
+Everything the backend knows about an endpoint is written in three places that the compiler checks against each other: the **contract** in `shared/contracts` (method, path, the types of the body, query and response), the **schemas** in the backend (the ArkType schemas of that contract's body, query and response) and the **route object** (handler, middleware, limits). A route names its schemas in the route object itself, in the `routes.ts` of its feature. There is no separate file with access rights and no separate API description: everything is derived from these three places automatically.
 
 | What                           | Where it comes from                                                                                                                            |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -29,9 +29,9 @@ The schemas themselves live in the `shared` package, so they are the single sour
 
 ## HTTP routes: `defineRoute`
 
-Every HTTP route of the application is declared through a **contract** ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The route table has no other way to declare a route. A contract is a method, a path under the API prefix and three types (body, query, response); at run time it is only `{ method, path }` (and `kind` for non-JSON), so the frontend imports it without schemas and without ArkType.
+Every HTTP route of the application is declared through a **contract**, with its schemas next to it ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The route table has no other way to declare a route, and there is no HTTP schema registry. A contract is a method, a path under the API prefix and three types (body, query, response); at run time it is only `{ method, path }` (and `kind` for non-JSON), so the frontend imports it without schemas and without ArkType.
 
-A route that takes its schemas from the registry consists of four parts. Only `ping` and `ready`, outside every feature, are declared so now (and the routes of the [How to add a feature](/en/backend/adding-a-feature) tutorial); a route of `app/features/` names its schemas next to it, see [Schemas next to the route](#schemas-next-to-the-route-and-the-authenticated-group-pilot).
+A route consists of three parts, plus the call on the client. The smallest one is `ping`, the liveness probe of [`app/features/health/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts):
 
 ```ts
 // 1. packages/shared/src/contracts/main.ts — the contract
@@ -40,44 +40,43 @@ export const mainContracts = {
     // …
 }
 
-// 2. packages/backend/src/app/routes/contract-schemas/main.ts — the schemas
-// `ping` and `ready` only: every other HTTP contract is routed by a feature
-export const mainSchemas = contractSchemas(
-    { ping: mainContracts.ping, ready: mainContracts.ready },
-    {
-        ping: { response: ResponseSchemas.PingResponseSchema },
-        ready: { response: ResponseSchemas.ReadyResponseSchema },
-    },
-)
+// 2. packages/backend/src/app/features/health/routes.ts — the schemas and the route
+import { defineRoute } from '#app/routing/contract-route.js'
 
-// 3. packages/backend/src/app/routes/http-routes.ts — the route (outside every group)
-import { defineRoute } from '#app/routes/contract-schemas/index.js'
+export const healthRoutes: HttpRouteList = [
+    defineRoute({
+        contract: mainContracts.ping,
+        schemas: { response: PingResponseSchema },
+        handler: HealthController.ping,
+        description: 'Ping',
+    }),
+    // …
+]
 
-defineRoute({
-    contract: mainContracts.ping,
-    handler: HealthController.ping.bind(HealthController),
-    description: 'Ping',
-})
+// 3. packages/backend/src/app/routes/http-routes.ts — the route table (outside every group)
+export default [...healthRoutes /* , the routes of the other features */] satisfies HttpRouteList
 
 // 4. a client: the call
 callApi(mainContracts.ping)
 ```
 
 - The **contract** is declared in [`packages/shared/src/contracts/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts), one file per group: `contract<Body, Query, Response>()(method, path)`. The path is full, from the API prefix (`/push-subscriptions/:subscriptionId`), not relative to the group. Schema types are imported with `import type`, so the contract's JS contains no schema. The group is exported from [`contracts/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/index.ts) (the `shared/contracts` subpath).
-- The route **schemas** live in one **registry**, [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts), one file per contract group, and [`index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) joins them into `contractSchemaRegistry`, keyed by `<method> <path>` of the contract, through [`mergeContractSchemas`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts). Two contracts with the same key (in one group or in two) stop the import of the registry with `Route contract <key> is declared twice`, so neither the server nor the tests start with a duplicate; `route-contracts.spec.ts` checks that every contract of `shared/contracts` has its own key and entry. [`contractSchemas(group, { name: { body?, query?, response } })`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts) requires an entry for every contract of the group and checks it against the contract's types: the input of the `body` schema equals the body type, the contract's query type equals [`QueryInputOf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/types.ts) of the `query` schema (the same keys and optionality, values as a client sends them: a parsed number as a number or a string, a date as a string), the success branches of the `response` schema equal the response type. Structurally equal types count as the same (an intersection and the flat object, a `readonly` and a mutable property), while `any` on either side never does, so a schema or a contract that lost its type does not pass silently. The body schema of another route, a missing or extra schema, another response schema, a missing contract is a `pnpm typecheck` error with the reason in `__contractMismatch`; so is a WS contract passed to `defineRoute` (at start: `Route contract <key> is a WS contract: declare it with defineWsRoute`). The registry is in the backend, so the schemas never reach the frontend bundle.
-- **`defineRoute`** is exported by [`app/routes/contract-schemas/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) (built by `contractRouteDefiner(contractSchemaRegistry)`). It takes `method` and `url` from the contract and `validator`, `queryValidator` and `ResponseSchema` from the registry entry: it wraps the body schema in `defaultValidator` and applies the extra-keys policy to the query schema. The route does not write these fields. The handler's `payload` and `query` types are the outputs (`infer`) of the entry's schemas, and `httpData.params` are the path parameters of the contract (`PathParams`). A controller method declared on its own takes them from the contract: `HttpContext<Payload, Query, ParamsOf<typeof contracts.get>>` ([`ParamsOf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts)); a `:name` segment renamed in the contract is a compile error in the controller. A contract without an entry is a compile error, and at start `Route contract … has no entry in the schema registry`. The result type is `RouteItem` from [`vendor/types/types.d.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts).
+- The route **schemas** are named next to it: [`defineRoute({ contract, schemas: { body?, query?, response }, handler })`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) checks them against the contract's types in that call (`EntryCheck` of [contract-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts)): the input of the `body` schema equals the body type, the contract's query type equals [`QueryInputOf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/types.ts) of the `query` schema (the same keys and optionality, values as a client sends them: a parsed number as a number or a string, a date as a string), the success branches of the `response` schema equal the response type. Structurally equal types count as the same (an intersection and the flat object, a `readonly` and a mutable property), while `any` on either side never does, so a schema or a contract that lost its type does not pass silently. The body schema of another route, a missing or extra schema, another response schema is a `pnpm typecheck` error with the reason in `__contractMismatch`; so is a WS contract passed to `defineRoute` (at start: `Route contract <key> is a WS contract: declare it with defineWsRoute`). The routes live in the backend, so the schemas never reach the frontend bundle.
+- **`defineRoute`** takes `method` and `url` from the contract and `validator`, `queryValidator` and `ResponseSchema` from `schemas`: it wraps the body schema in `defaultValidator` and applies the extra-keys policy to the query schema. The route does not write these fields. The handler's `payload` and `query` types are the outputs (`infer`) of the schemas, and `httpData.params` are the path parameters of the contract (`PathParams`). A controller method declared on its own takes them from the contract: `HttpContext<Payload, Query, ParamsOf<typeof contracts.get>>` ([`ParamsOf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts)); a `:name` segment renamed in the contract is a compile error in the controller. The result type is `RouteItem` from [`vendor/types/types.d.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts).
+- The routes of a feature are its `routes.ts` in [`app/features/<name>/`](/en/backend/architecture#features-app-features); [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) only collects them into the route table, and it is the one module outside a feature that may import a `routes.ts` (`layering.spec.ts`). Two contracts with one `<method> <path>`, or a contract with no route or two, fail `route-contracts.spec.ts`.
 - Middlewares, limits, `allowedContentTypes`, `maxBodySize` and the route's group stay backend configuration: the contract says nothing about them. The route sits in the group whose prefix is the start of the contract's path; otherwise the server does not start (`Route contract /… is declared in the route group "/…"`).
 - On the frontend, [`callApi(contract, { params, query, body }, options)`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api-client.ts) calls the contract's route on top of the existing transport (CSRF, the session gate; `options` are `signal`, `csrfRecovery`, `sessionAfter`). A wrong body, path parameter or query key, or a missing query that has a required key, is a compile error. The ESLint rules in [`packages/frontend/eslint.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/eslint.config.ts) keep the client from being bypassed: the default import of `base-api` under any name, with or without an extension (`./base-api.ts`), and an `import()` of the module is allowed only in `utils/api-client.ts`, and `fetch` (also `window.`/`globalThis.`/`self.fetch`) only in the transport `base-api.ts` and the service worker. The transport itself calls `main/init` directly (`callApi` waits for that session refresh), but takes the path and the method from `mainContracts.init`. [`api-bypass-lint.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/__tests__/api-bypass-lint.spec.ts) checks the rules.
 - `pnpm check:bundle-graph` (part of `make check`) checks on the module graph of the production build that no schema and no ArkType got into the frontend bundle.
 
 ### Multipart and navigation routes
 
-- `multipartContract<Fields, 'file-name', Response>()('post', path)` is a body of text fields and files. The registry entry describes the schema of the **fields**; the files are read from `httpData.files`. `defineRoute` sets `allowedContentTypes: ['multipart']` itself, and `maxBodySize` stays a setting of the route. On the frontend, `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` builds a `FormData` and sends it through `baseApi.upload` with the same CSRF token and session gate. An example from `http-routes.ts`:
+- `multipartContract<Fields, 'file-name', Response>()('post', path)` is a body of text fields and files. The route's `body` schema describes the **fields**; the files are read from `httpData.files`. `defineRoute` sets `allowedContentTypes: ['multipart']` itself, and `maxBodySize` stays a setting of the route. On the frontend, `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` builds a `FormData` and sends it through `baseApi.upload` with the same CSRF token and session gate. An example from [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
 
 ```ts
-defineRoute({
+defineAuthenticatedRoute({
     contract: avatarContracts.upload,
-    handler: AvatarController.uploadAvatar.bind(AvatarController),
+    schemas: { body: EmptyFormInputSchema, response: UploadAvatarResponseSchema },
+    handler: AvatarController.uploadAvatar,
     maxBodySize: multipartBodyLimit(AVATAR_MAX_FILE_BYTES),
     description: 'Upload user avatar',
 }),
@@ -90,15 +89,13 @@ defineRoute({
 The helper that builds a route from schemas without a contract is called `defineRawRoute` and lives in [`src/app/routing/define-raw-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/define-raw-route.ts). It takes `url`, `method`, `validator`, `queryValidator` and `ResponseSchema` directly and is needed only by the tests of the HTTP machinery (body methods, limits, validation, cache in `src/vendor/start/*.spec.ts`), which build routes of their own.
 
 - The `no-restricted-imports` ESLint rule in the root [`eslint.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/eslint.config.ts) forbids importing `#app/routing/define-raw-route.js` in `packages/backend/src` outside `*.spec.ts`/`*.test.ts`.
-- The test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts) walks the whole `http-routes.ts` table and fails if a route has no contract, no response schema or, for `post`/`put`/`patch`, no body schema; if a contract of `shared/contracts` does not have exactly one route; if a route with its schemas next to it also has a registry entry; and also if the registry has an entry without a route.
+- The test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts) walks the whole `http-routes.ts` table and fails if a route has no contract, no response schema or, for `post`/`put`/`patch`, no body schema; if an HTTP route does not name its schemas next to it, or has an entry in the schema registry; if a contract of `shared/contracts` does not have exactly one route; if two routes share a method and path; if the registry holds anything but WS events, or an entry without a route.
 
-### Schemas next to the route and the authenticated group (pilot)
+### Schemas next to the route and the authenticated group
 
-::: warning Plan
-The HTTP routes of the application have moved to this form (Ф3 of the template simplification plan, [ADR 0005, addendum 2026-12-07](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)): every feature group of `app/features/` (`notifications`, `avatar`, `prompts`, `push-subscriptions`, `account`, `support` together with the admin knowledge-base groups, `oauth`, `main`, `mfa`, `admin`, `llm-usage`, `auth`), the `auth` group included, which `http-routes.ts` assembles from the routes of `auth` and `mfa`. Only `ping` and `ready`, outside every feature, keep a registry entry. The [How to add a feature](/en/backend/adding-a-feature) tutorial and the WS routes ([ADR 0006](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)) still use the registry.
-:::
+Every HTTP route of the application has this form: the routes of every feature of `app/features/`, the `auth` group that `http-routes.ts` assembles from the routes of `auth` and `mfa`, and `ping` and `ready` of `features/health` ([ADR 0005, addenda 2026-12-07 and 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The HTTP schema registry is removed. The WS routes ([ADR 0006](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)) still take their schemas from their registry until step 4 of Ф2.
 
-[`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) declares a contract route with its schemas in the same call, without a registry entry:
+[`app/routing/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) declares a contract route with its schemas in the same call; a route for the signed-in user is declared like this:
 
 ```ts
 // packages/backend/src/app/features/notifications/routes.ts
@@ -118,27 +115,28 @@ export const notificationRoutes = authenticatedGroup({
 })
 ```
 
-- `schemas` are checked against the contract's types the same way as a registry entry: a mismatch is a `pnpm typecheck` error.
+- `schemas` are checked against the contract's types (`EntryCheck`, the check the WS registry uses too): a mismatch is a `pnpm typecheck` error.
 - The handler returns what the response schema accepts, for any contract (`ok | unavailable`, a redirect).
 - `fromResult(handler)` is an adapter for routes whose success answers carry `status: 'success'`: the handler returns an `AppResult` of the value without `status`, an error becomes the canonical answer (`mapControllerError`), a value becomes the body, and `status: 'success'` is set after the value's fields. A controller declares its result as `AppResult<SuccessValue<SomeResponse>>`.
 - `defineAuthenticatedRoute` passes `userId: UserId` to the handler as its second argument. Such a route is placed only in an `authenticatedGroup`. Middleware order: the group's (`session_web` and `csrf_guard`, explicit; nothing else runs before authentication), `auth_guard`, the group's permissions (`permissions: ['kb.read']` → `can:kb.read`), the route's middlewares. An anonymous request gets 401, never 403. The handler wrapper itself answers 401 without a user, even with `auth_guard` removed from the chain. Outside `authenticatedGroup` such a route does not compile, except through `signedInRoute`.
 - `signedInRoute(defineAuthenticatedRoute({ … }))` places such a route in a group that also serves anonymous routes (the step-up routes of `features/mfa` and the routes for the signed-in user of `features/auth` in the `auth` group): `auth_guard` becomes its first own middleware, so the chain is the group's middlewares, `auth_guard`, the route's others, as in an `authenticatedGroup`, and the handler gets the `userId` the same way. `signedInRoute` does not see its group, so it cannot refuse one that runs something other than `session_web` / `csrf_guard` before authentication; [`route-access.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-access.spec.ts) checks the whole table instead: on every route with `auth_guard`, only `session_web` and `csrf_guard` run before it ([ADR 0005, addendum 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). A new feature still puts its protected routes in an `authenticatedGroup`.
 - `defineRoute` from the same module does the same for a route without authentication.
-- The routes of a feature are its `routes.ts` in [`app/features/<name>/`](/en/backend/architecture#features-app-features); `http-routes.ts` only includes it. Handlers are arrow functions of the controller, without `.bind`.
-- A route takes its schemas from one place: `route-contracts.spec.ts` names a route with schemas next to it whose contract still has a registry entry, even with the same schema objects.
+- Handlers are arrow functions of the controller, without `.bind`.
+- A route takes its schemas from one place: `route-contracts.spec.ts` names an HTTP route whose contract also has a registry entry, even with the same schema objects.
 
 ## All route fields
 
-The fields `defineRoute` takes. The type is `RouteConfig` in [`vendor/types/types.d.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts) without the fields the contract and the registry provide.
+The fields `defineRoute` takes. The type is `RouteConfig` in [`vendor/types/types.d.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts) without the fields the contract and the schemas provide.
 
 ### Required
 
-| Field      | Type                                       | What it does                                                                                                                                                                                                                                                                                                      |
-| ---------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract` | a contract from `shared/contracts`         | Gives the route its method and path (and, for a route without `schemas`, the key of its entry in the schema registry). The `:name` segments of the path become parameters: the router collects them into `parametersKey`, and the values arrive in `httpData.params` (`/:provider/callback` → `params.provider`). |
-| `handler`  | `(context) => Payload \| Promise<Payload>` | A controller method: an arrow property of a feature's controller, or bound via `.bind(Controller)`. The type of `context.httpData.payload` is inferred from the route's `body` schema, the type of `context.httpData.query` from the `query` schema. The returned value becomes the response body.                |
+| Field      | Type                                       | What it does                                                                                                                                                                                                                                                                     |
+| ---------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract` | a contract from `shared/contracts`         | Gives the route its method and path, and the types its `schemas` are checked against. The `:name` segments of the path become parameters: the router collects them into `parametersKey`, and the values arrive in `httpData.params` (`/:provider/callback` → `params.provider`). |
+| `schemas`  | `{ body?, query?, response }`              | The runtime schemas of the contract, checked against its types; `body` and `query` exactly when the contract has them.                                                                                                                                                           |
+| `handler`  | `(context) => Payload \| Promise<Payload>` | A controller method: an arrow property of a feature's controller. The type of `context.httpData.payload` is inferred from the route's `body` schema, the type of `context.httpData.query` from the `query` schema. The returned value becomes the response body.                 |
 
-### What the contract and the registry provide
+### What the contract and the schemas provide
 
 These fields exist in `RouteConfig`, but you **do not write them** in `defineRoute`: `defineRoute` fills them in itself, and TypeScript does not accept them in the route.
 
@@ -149,7 +147,7 @@ These fields exist in `RouteConfig`, but you **do not write them** in `defineRou
 | `validator`      | the route's `body` schema     | The body schema from `shared/schemas`, wrapped in `defaultValidator`. Only for `post`/`put`/`patch`: `get`/`delete` contracts declare the body as `undefined`, and a `get`/`delete` route with a body schema stops startup. Invalid body → `422`.                                                                                                                                                                                                                 |
 | `queryValidator` | the route's `query` schema    | The query string schema with the extra-keys policy (see `queryAllowExtra`). If the contract has no query, `httpData.query === null`, and reading any field is a TypeScript error. Query is validated before the body is read.                                                                                                                                                                                                                                     |
 | `ResponseSchema` | the route's `response` schema | The response schema from `shared/responses`. It ends up in `/doc/routes` (`outputSchema`) and in the playground, and at runtime it works as an allow-list: a mismatch is `500`, extra fields are `500` in `strict` and are stripped in `log` (`RESPONSE_VALIDATION_CONTRACT`, see [Response validation](/en/backend/response-validation)). TypeScript checks the handler's result type against this schema — see [Handler response type](#handler-response-type). |
-| `contractPath`   | the contract's `path`         | Internal: the router checks the group prefix against it, and `route-contracts.spec.ts` checks the registry entry.                                                                                                                                                                                                                                                                                                                                                 |
+| `contractPath`   | the contract's `path`         | Internal: the router checks the group prefix against it, and `route-contracts.spec.ts` matches routes to contracts by it.                                                                                                                                                                                                                                                                                                                                         |
 
 ### Request
 
@@ -185,7 +183,7 @@ These fields exist in the `RouteConfig` type, but **you do not set them by hand*
 
 ## Handler response type
 
-[`defineRoute`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-registry.ts) and [`defineWsRoute`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/define-ws-route.ts) require the handler to return the response schema's **input** type (`inferIn`) or a `Promise` of it ([route-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/route-response.ts)). For an HTTP route that is the `response` schema of the registry entry, for WS the route's `ResponseSchema`. This is the same value that [response validation](/en/backend/response-validation) feeds into the schema at runtime. A mismatch is a `tsc` error on the route's `handler:` line, on all routes and not only the ones that get called, and also for responses without runtime validation (3xx, 204, 205).
+[`defineRoute`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts) and [`defineWsRoute`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/define-ws-route.ts) require the handler to return the response schema's **input** type (`inferIn`) or a `Promise` of it ([route-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/route-response.ts)). For an HTTP route that is its `response` schema, for WS the `response` schema of its registry entry. This is the same value that [response validation](/en/backend/response-validation) feeds into the schema at runtime. A mismatch is a `tsc` error on the route's `handler:` line, on all routes and not only the ones that get called, and also for responses without runtime validation (3xx, 204, 205).
 
 Without a response schema (possible only in a WS route or in `defineRawRoute` in tests) the handler returns any `Payload`.
 
@@ -214,14 +212,14 @@ It is best to read from the end: the last lines name the field that did not matc
 
 ## Methods and request body
 
-| Method                      | Body is read | Body schema (`body` in the registry, `validator`)                      |
+| Method                      | Body is read | Body schema (`body` of `schemas`, `validator`)                         |
 | --------------------------- | ------------ | ---------------------------------------------------------------------- |
 | `post`, `put`, `patch`      | yes          | allowed; required for a route of the table (`route-contracts.spec.ts`) |
 | `get`, `delete` (`del`)     | no           | forbidden: a startup error (and a type error in `defineRawRoute`)      |
 | WS routes (`defineWsRoute`) | —            | allowed (the message payload)                                          |
 
 - Use `patch` for partial updates.
-- `DELETE` does not read the body: per [RFC 9110 §9.3.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.5) the content of a `DELETE` has no generally defined semantics, and some proxies drop it. Pass the identifier via a `:param` in the contract's path (`'/notes/:id'`), and any extra data via the contract's query and the `query` schema in the registry.
+- `DELETE` does not read the body: per [RFC 9110 §9.3.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.5) the content of a `DELETE` has no generally defined semantics, and some proxies drop it. Pass the identifier via a `:param` in the contract's path (`'/notes/:id'`), and any extra data via the contract's query and the route's `query` schema.
 - The startup check is done by `routesHandler` ([router.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts)): a `get`/`delete` route with `validator`, declared bypassing the types, stops startup with the error `Route DELETE … declares a body validator…`. The method sets are in [body-methods.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/body-methods.ts).
 - For how a request without `Content-Type` is handled, see [Request lifecycle](/en/backend/request-lifecycle#request-without-content-type).
 
@@ -262,7 +260,7 @@ In the repository, for example, the `auth` group has a limit of `{ windowMs: 60_
 
 ## WebSocket routes: `defineWsRoute`
 
-WS routes are declared through **WS contracts** ([ADR 0006](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)), the same mechanism as for HTTP: a `wsContract<Payload, Response>()(event)` contract in [`shared/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts), a registry entry keyed `ws <event>` in [`app/routes/contract-schemas/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/ws.ts), and `defineWsRoute({ contract, handler, … })` from `#app/routes/contract-schemas/index.js`. The contract path is the event under the API prefix (`/support/support_chat` → event `api/support/support_chat`); groups give `prefix`, middlewares and `rateLimit`. There is a single socket endpoint: `/${pathPrefix}/websocket`. The event dispatcher is [`src/vendor/utils/routing/ws-api-dispatcher.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/ws-api-dispatcher.ts).
+WS routes are declared through **WS contracts** ([ADR 0006](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)), the same mechanism as for HTTP: a `wsContract<Payload, Response>()(event)` contract in [`shared/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts), a registry entry keyed `ws <event>` in [`app/routes/contract-schemas/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/ws.ts), and `defineWsRoute({ contract, handler, … })` from `#app/routes/contract-schemas/index.js`. This registry serves the WS routes only: HTTP routes name their schemas next to them, and the WS routes move to that form in step 4 of Ф2. The contract path is the event under the API prefix (`/support/support_chat` → event `api/support/support_chat`); groups give `prefix`, middlewares and `rateLimit`. There is a single socket endpoint: `/${pathPrefix}/websocket`. The event dispatcher is [`src/vendor/utils/routing/ws-api-dispatcher.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/ws-api-dispatcher.ts).
 
 ```ts
 {

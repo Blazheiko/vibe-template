@@ -286,7 +286,7 @@ describe('layering', () => {
         expect(resolveFrom('app/scheduler/scheduler.ts', '../repositories/index.js')).toBe(
             'app/repositories/index.ts',
         )
-        expect(resolveFrom('app/services/core/readiness-service.ts', '#logger')).toBe(
+        expect(resolveFrom('app/features/health/readiness-service.ts', '#logger')).toBe(
             'vendor/utils/logger.ts',
         )
     })
@@ -363,9 +363,12 @@ describe('layering', () => {
     })
 
     it('readiness does not depend on the scheduler', () => {
+        const readiness = 'app/features/health/readiness-service.ts'
+        // A moved file would leave the rule checking nothing.
+        expect(files).toContain(readiness)
         expect(
             offenders(
-                (path) => path === 'app/services/core/readiness-service.ts',
+                (path) => path === readiness,
                 (to) => to.startsWith('app/scheduler/'),
             ),
         ).toEqual([])

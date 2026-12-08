@@ -49,7 +49,7 @@ For the rules of writing schemas (`'+': 'reject'`, query morphs) see ["Validatio
 
 ## Usage in the backend
 
-A route names a contract from `shared/contracts`, and its schemas are named next to the route in a feature's `routes.ts` (`schemas: { body, response }`) or, for `ping` and `ready`, the two routes outside the features, written in the [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) registry: input schemas from `shared/schemas`, response schemas from `shared/responses`. The route table, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), collects the `routes.ts` of the features:
+A route names a contract from `shared/contracts`, and its schemas are named next to the route in a feature's `routes.ts` (`schemas: { body, response }`): input schemas from `shared/schemas`, response schemas from `shared/responses`. The route table, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), collects the `routes.ts` of the features:
 
 ```ts
 // packages/backend/src/app/features/auth/routes.ts
@@ -64,15 +64,6 @@ defineRoute({
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
-
-// packages/backend/src/app/routes/contract-schemas/main.ts — the registry: `ping` and `ready`, outside the features
-export const mainSchemas = contractSchemas(
-    { ping: mainContracts.ping, ready: mainContracts.ready },
-    {
-        ping: { response: ResponseSchemas.PingResponseSchema },
-        ready: { response: ResponseSchemas.ReadyResponseSchema },
-    },
-)
 ```
 
 The `response` schema ends up in the doc serialization of routes and checks every response at runtime (see ["Response validation"](/en/backend/response-validation)). Controllers import only types, e.g. `import type { SupportChatInput } from 'shared/schemas'` in [ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts). Services use utilities, such as `resolveLanguageName` from `shared/enums` in [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-llm-service.ts).
@@ -105,4 +96,4 @@ What is covered:
 1. Put an input schema in `src/schemas/<domain>/<name>.ts`, and a response schema or interface in `src/responses/<controller>.ts`. Export the type next to the schema (`typeof X.infer`).
 2. Add an export to the `index.ts` of the matching section (e.g. [schemas/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/index.ts)). A new section must be added both to `src/index.ts` and to `exports` in `package.json`.
 3. No manual rebuild is needed: the dev servers and the tests read `src/`, and `pnpm typecheck` and `pnpm lint` build `dist` themselves. `pnpm build:shared` is needed only before `vite build` or `start` outside `make`.
-4. Describe the route with a contract in `src/contracts/`, add its schemas as an entry in the backend's [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) (`body`/`query`, `response`) and then follow the steps from ["Adding a feature"](/en/backend/adding-a-feature).
+4. Describe the route with a contract in `src/contracts/`, name its schemas next to the route in the backend feature's `routes.ts` (`schemas: { body?, query?, response }`) and then follow the steps from ["Adding a feature"](/en/backend/adding-a-feature).

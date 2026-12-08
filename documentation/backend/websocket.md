@@ -427,7 +427,7 @@ export const supportWsContracts = {
 } as const
 ```
 
-3. Додайте запис у реєстр схем [`app/routes/contract-schemas/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/ws.ts) (ключ `ws <подія>`, окремо від HTTP); `contractSchemas` звірить схеми з типами контракту:
+3. Додайте запис у реєстр схем [`app/routes/contract-schemas/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/ws.ts) (ключ `ws <подія>`; у реєстрі лише WS-контракти, HTTP-маршрут називає схеми поруч із собою); `contractSchemas` звірить схеми з типами контракту:
 
 ```ts
 export const supportWsSchemas = contractSchemas(supportWsContracts, {

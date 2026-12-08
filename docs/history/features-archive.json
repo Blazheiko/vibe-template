@@ -2321,6 +2321,13 @@
             "status": "done",
             "prs": [1187],
             "evidence": "PR #1187. auth credentials and identifiers in app/features/auth (credentialRoutes with schemas next to routes, credentials and sign-in-methods controllers, reset/verification/account-claim/SMS-challenge services, token clean-up job); controllers/http/auth and contract-schemas/auth.ts removed, registry keeps ping and ready; route table unchanged except 12 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-385",
+            "name": "Close Ф2 for HTTP: no global HTTP schema registry; the tutorial teaches the feature form",
+            "status": "done",
+            "prs": [1188],
+            "evidence": "PR #1188. ping and ready in app/features/health; HTTP schema registry removed (WS registry kept until Ф2 step 4); route-contracts.spec checks local schemas on every HTTP route and ws-only registry keys; tutorial and references in the feature form (notes: 17 files); route table unchanged except 2 handler names. make check exit 0 (backend 4228, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         }
     ]
 }

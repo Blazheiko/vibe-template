@@ -1,5 +1,3 @@
-import HealthController from '#app/controllers/http/core/health-controller.js'
-import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { accountRoutes } from '#app/features/account/routes.js'
 import { adminRoutes } from '#app/features/admin/routes.js'
 import {
@@ -10,6 +8,7 @@ import {
     signInRoutes,
 } from '#app/features/auth/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
+import { healthRoutes } from '#app/features/health/routes.js'
 import { llmUsageRoutes } from '#app/features/llm-usage/routes.js'
 import { mainRoutes } from '#app/features/main/routes.js'
 import {
@@ -25,19 +24,11 @@ import { promptRoutes } from '#app/features/prompts/routes.js'
 import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
 import { supportRoutes } from '#app/features/support/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
-import { mainContracts } from 'shared/contracts'
 
+// The route table: the routes of every feature, each declared with its schemas in the feature's
+// routes.ts (docs/adr/0005-route-contracts.md). The order is the order of the table.
 export default [
-    defineRoute({
-        contract: mainContracts.ping,
-        handler: HealthController.ping.bind(HealthController),
-        description: 'Ping',
-    }),
-    defineRoute({
-        contract: mainContracts.ready,
-        handler: HealthController.ready.bind(HealthController),
-        description: 'Readiness: 200 when PostgreSQL and Redis answer, 503 otherwise',
-    }),
+    ...healthRoutes,
     authMethodsRoutes,
     {
         // The `auth` group: session and CSRF on every route, 10/min per route. Its routes come

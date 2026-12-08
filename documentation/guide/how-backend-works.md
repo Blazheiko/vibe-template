@@ -72,10 +72,10 @@ flowchart TD
 | ----------- | ------------------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Route       | URL, метод, схема, middleware, ліміт | Логіки                        | реєстрація в `app/routes/http-routes.ts`, маршрути фіч в `app/features/<назва>/routes.ts`, `ws-routes.ts` |
 | Middleware  | Перевірки перед обробником           | Бізнес-правил конкретної фічі | `app/middlewares/`, реєстр у `kernel.ts`                                                                  |
-| Controller  | «Перекласти» HTTP на виклик сервісу  | SQL, складних обчислень       | `app/controllers/http`, `app/controllers/ws`                                                              |
-| Service     | Бізнес-логіка, рішення, помилки      | Прямого доступу до таблиць    | `app/services/`                                                                                           |
-| Repository  | Запити до БД                         | Логування, бізнес-рішень      | `app/repositories/`                                                                                       |
-| Transformer | Форма даних для клієнта              | Звернень до БД                | `app/transformers/`                                                                                       |
+| Controller  | «Перекласти» HTTP на виклик сервісу  | SQL, складних обчислень       | `app/features/<name>/*-controller.ts`, `app/controllers/ws`                                               |
+| Service     | Бізнес-логіка, рішення, помилки      | Прямого доступу до таблиць    | `app/features/<name>/*-service.ts`; спільні — в `app/services/`                                           |
+| Repository  | Запити до БД                         | Логування, бізнес-рішень      | `app/features/<name>/*-repository.ts`; спільні — в `app/repositories/`                                    |
+| Transformer | Форма даних для клієнта              | Звернень до БД                | `app/features/<name>/*-transformer.ts`; спільні — в `app/transformers/`                                   |
 
 Що це дає на практиці:
 
@@ -153,7 +153,7 @@ defineRoute({
 
 Зверніть увагу, чого в маршруті **немає**: ні URL, ні методу. `defineRoute` бере їх з контракту, а компілятор звіряє схеми з типами контракту: схема тіла іншого маршруту не скомпілюється. Тому нічого не записано двічі й нічого не розсинхронізується.
 
-**Реєстр схем.** `ping` і `ready`, два маршрути поза фічами, тримають схеми в реєстрі [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts): запис на контракт у [`main.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/main.ts), `ping: { response: ResponseSchemas.PingResponseSchema }`. Їхній маршрут у `http-routes.ts` схем не називає: `defineRoute` з `contract-schemas/index.ts` бере їх із запису, `defineRoute({ contract: mainContracts.ping, handler: HealthController.ping.bind(HealthController), description: 'Ping' })`. Запис компілятор звіряє з контрактом так само. Туторіал [Додавання фічі](/backend/adding-a-feature) поки оголошує маршрути в цій формі ([Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група-пілот)).
+**Одна форма для кожного HTTP-маршруту.** Реєстру схем для HTTP немає: навіть `ping` і `ready`, liveness- і readiness-проби фічі [`app/features/health/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts), називають схеми поруч із маршрутом, `defineRoute({ contract: mainContracts.ping, schemas: { response: PingResponseSchema }, handler: HealthController.ping, description: 'Ping' })`. WS-маршрути поки що беруть свої з реєстру, доки не перейдуть на ту саму форму ([Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група)).
 
 ```mermaid
 flowchart LR
@@ -239,7 +239,7 @@ sequenceDiagram
 
 - фронтенд передав у `body` зайве або неправильне поле: `pnpm typecheck` не пройде;
 - забули `params` для шляху з `:id`: не пройде;
-- у `defineRoute` вказали схему тіла іншого маршруту: не пройде; маршрут реєстру без свого запису: не пройде, і сервер не запуститься;
+- у `defineRoute` вказали схему тіла іншого маршруту: не пройде;
 - контролер повертає не те, що обіцяє контракт: не пройде;
 - два контракти з тим самим `метод + шлях`: сервер не стартує.
 
@@ -247,8 +247,8 @@ sequenceDiagram
 
 1. **Схеми й типи відповіді** у `packages/shared` (`schemas/…`, `responses/…`): форма тіла і відповіді.
 2. **Контракт** у `shared/src/contracts/<група>.ts`: `contract<Тіло, Query, Відповідь>()(метод, шлях)`.
-3. **Схеми**: які схеми перевіряють цей контракт, поруч з маршрутом у `defineRoute({ contract, schemas, handler })` або записом у `contract-schemas/<група>.ts` для маршруту, що бере їх з реєстру (форма туторіалу). Компілятор звіряє їх з контрактом.
-4. **Маршрут** через `defineRoute` (контролер, middleware, ліміти), розміщений у `http-routes.ts`, і **виклик на фронтенді** через `callApi(контракт, …)` у `api.ts`.
+3. **Маршрут** у `app/features/<name>/routes.ts` фічі: `defineRoute({ contract, schemas, handler })` називає схеми, що перевіряють цей контракт (компілятор звіряє їх з ним), контролер, middleware і ліміти.
+4. **Таблиця маршрутів і виклик на фронтенді**: маршрути фічі додаються в `http-routes.ts`, а фронтенд викликає їх через `callApi(контракт, …)` у `api.ts`.
 
 Повний покроковий приклад із сервісом, репозиторієм і тестами — у розділі [Додавання фічі](/backend/adding-a-feature). Усі правила маршрутизації — у розділі [Маршрутизація](/backend/routing).
 

@@ -49,7 +49,7 @@ Dev-сервери (Vite фронтенду й playground, `tsx watch --conditio
 
 ## Використання в backend
 
-Маршрут вказує контракт з `shared/contracts`, а його схеми названо поруч з маршрутом у `routes.ts` фічі (`schemas: { body, response }`) або, для `ping` і `ready`, двох маршрутів поза фічами, записано в реєстрі [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts): схеми вводу — із `shared/schemas`, схеми відповідей — з `shared/responses`. Таблиця маршрутів, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), збирає `routes.ts` фіч:
+Маршрут вказує контракт з `shared/contracts`, а його схеми названо поруч з маршрутом у `routes.ts` фічі (`schemas: { body, response }`): схеми вводу — із `shared/schemas`, схеми відповідей — з `shared/responses`. Таблиця маршрутів, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), збирає `routes.ts` фіч:
 
 ```ts
 // packages/backend/src/app/features/auth/routes.ts
@@ -64,15 +64,6 @@ defineRoute({
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
-
-// packages/backend/src/app/routes/contract-schemas/main.ts — реєстр: `ping` і `ready`, поза фічами
-export const mainSchemas = contractSchemas(
-    { ping: mainContracts.ping, ready: mainContracts.ready },
-    {
-        ping: { response: ResponseSchemas.PingResponseSchema },
-        ready: { response: ResponseSchemas.ReadyResponseSchema },
-    },
-)
 ```
 
 Схема `response` потрапляє в doc-серіалізацію маршрутів і під час виконання перевіряє кожну відповідь (див. [«Перевірка відповідей»](/backend/response-validation)). Контролери імпортують лише типи, напр. `import type { SupportChatInput } from 'shared/schemas'` у [ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts). Сервіси користуються утилітами, як-от `resolveLanguageName` з `shared/enums` у [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-llm-service.ts).
@@ -105,4 +96,4 @@ export const mainSchemas = contractSchemas(
 1. Схему вводу покладіть у `src/schemas/<домен>/<name>.ts`, а схему чи інтерфейс відповіді у `src/responses/<controller>.ts`. Поруч зі схемою експортуйте тип (`typeof X.infer`).
 2. Додайте експорт в `index.ts` відповідного розділу (напр. [schemas/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/index.ts)). Новий розділ потрібно додати і в `src/index.ts`, і в `exports` у `package.json`.
 3. Перезбирати пакет вручну не треба: dev-сервери й тести читають `src/`, а `pnpm typecheck` і `pnpm lint` самі збирають `dist`. `pnpm build:shared` потрібен лише перед `vite build` чи `start` поза `make`.
-4. Опишіть маршрут контрактом у `src/contracts/`, додайте його схеми записом у [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) бекенду (`body`/`query`, `response`) і далі дійте за кроками з [«Додавання фічі»](/backend/adding-a-feature).
+4. Опишіть маршрут контрактом у `src/contracts/`, назвіть його схеми поруч з маршрутом у `routes.ts` фічі бекенду (`schemas: { body?, query?, response }`) і далі дійте за кроками з [«Додавання фічі»](/backend/adding-a-feature).

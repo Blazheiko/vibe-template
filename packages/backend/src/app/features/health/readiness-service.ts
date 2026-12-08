@@ -1,4 +1,4 @@
-import { healthRepository } from '#app/repositories/index.js'
+import { healthRepository } from './health-repository.js'
 import healthConfig from '#config/health.js'
 import redis from '#database/redis.js'
 import logger from '#logger'
