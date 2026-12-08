@@ -5,7 +5,7 @@ const getTextAdapterForModel = vi.fn((_model: string | null) => adapter)
 vi.mock('#app/services/ai/ai-provider.js', () => ({ getTextAdapterForModel }))
 const getContent = vi.fn((): string => '')
 const getModel = vi.fn((_stage: string): string | null => null)
-vi.mock('#app/services/ai/prompt-service.js', () => ({
+vi.mock('#app/features/prompts/prompt-service.js', () => ({
     promptService: {
         getModel,
         getTemperature: vi.fn(() => null),

@@ -226,7 +226,7 @@ Id рядків — брендовані типи ([ADR 0007](https://github.com
 - Звіт виводить для кожного запису `inserted` або `skipped (<причина>)`: `already_exists`, `exists_without_admin_role`, `missing_credentials`, `demo_disabled`.
 
 ::: info Кеш промптів
-Backend читає промпти на старті (`promptService.load()` у [`src/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts)) і перечитує їх у фоні, коли кеш старший за `PROMPT_CACHE_TTL_MS` (60 с за замовчуванням, [`prompt-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/prompt-service.ts)). Промпти, вставлені seed під час роботи backend, з'являються без перезапуску — із затримкою до TTL.
+Backend читає промпти на старті (`promptService.load()` у [`src/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts)) і перечитує їх у фоні, коли кеш старший за `PROMPT_CACHE_TTL_MS` (60 с за замовчуванням, [`prompt-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/prompts/prompt-service.ts)). Промпти, вставлені seed під час роботи backend, з'являються без перезапуску — із затримкою до TTL.
 :::
 
 ### Перший адмін у production

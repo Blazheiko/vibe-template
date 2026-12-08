@@ -69,9 +69,9 @@ describe('promptTestService.run (code-issues item 23)', () => {
         )
         const result = await promptTestService.run('s', 'u')
         expect(Result.isError(result) && result.error._tag).toBe('UpstreamError')
-        if (Result.isError(result)) {
-            expect(appErrorMessage(result.error)).not.toContain('secret')
-        }
+        expect(Result.isError(result) ? appErrorMessage(result.error) : result).not.toContain(
+            'secret',
+        )
     })
 
     it('records the call as PROMPT_TEST for the admin and the prompt (item 53)', async () => {

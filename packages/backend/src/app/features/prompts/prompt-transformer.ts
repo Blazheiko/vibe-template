@@ -1,4 +1,4 @@
-import type { PromptRow } from '#app/repositories/index.js'
+import type { PromptRow } from './prompt-repository.js'
 import { toIsoDateTime, type EntityId, type IsoDateTime } from 'shared/brand'
 import { toEntityId } from '#app/domain/ids.js'
 

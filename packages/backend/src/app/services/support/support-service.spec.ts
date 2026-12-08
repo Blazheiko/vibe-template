@@ -93,7 +93,7 @@ vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: llmUsageServiceMock,
 }))
 
-vi.mock('#app/services/ai/prompt-service.js', () => ({
+vi.mock('#app/features/prompts/prompt-service.js', () => ({
     promptService: promptServiceMock,
 }))
 

@@ -13,8 +13,10 @@ const tx = vi.hoisted(() => ({
     run: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> => work({}),
     stamps: [] as string[],
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./prompt-repository.js', () => ({
     promptRepository: { findAll, findByType, update, lockByType },
+}))
+vi.mock('#app/repositories/index.js', () => ({
     withTransaction: (work: (t: unknown) => Promise<unknown>) => tx.run(work),
 }))
 // The audit write itself is covered by prompt-audit.pg.test.ts.
@@ -235,5 +237,34 @@ describe('promptService cache TTL', () => {
         await promptService.load()
 
         expect(promptService.getContent('SUPPORT_SYSTEM')).toBe('edited')
+    })
+})
+
+// The admin API reads the prompts through the service, which serializes them (the controller
+// never sees a row).
+describe('promptService views', () => {
+    const stored = (type: string) => ({
+        ...row('text'),
+        type,
+        createdAt: new Date('2026-11-20T10:00:00.000Z'),
+        updatedAt: new Date('2026-11-21T10:00:00.000Z'),
+    })
+
+    it('serializes the managed prompts only', async () => {
+        const { promptService } = await import('./prompt-service.js')
+        findAll.mockResolvedValueOnce([stored('SUPPORT_SYSTEM'), stored('LEGACY_TYPE')])
+        await promptService.load()
+
+        expect(promptService.views()).toEqual([
+            {
+                id: '1',
+                type: 'SUPPORT_SYSTEM',
+                content: 'text',
+                createdAt: '2026-11-20T10:00:00.000Z',
+                updatedAt: '2026-11-21T10:00:00.000Z',
+            },
+        ])
+        expect(promptService.view('SUPPORT_SYSTEM')).toMatchObject({ id: '1', content: 'text' })
+        expect(promptService.view('SUPPORT_FIRST_CHAT')).toBeUndefined()
     })
 })

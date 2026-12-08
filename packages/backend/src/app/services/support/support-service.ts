@@ -17,7 +17,7 @@ import { supportQueryTranslationService } from '#app/services/support/support-qu
 import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
 import { broadcastService } from '#app/services/communication/broadcast-service.js'
 import { llmUsageService } from '#app/services/ai/usage/llm-usage-service.js'
-import { promptService } from '#app/services/ai/prompt-service.js'
+import { promptService } from '#app/features/prompts/index.js'
 import { Result } from 'better-result'
 import type { BroadcastMessage } from 'shared/schemas'
 import type { TokenUsage } from '#app/services/ai/types.js'

@@ -1,6 +1,12 @@
 import { nowUnixMs, unixMs, type UnixMs } from 'shared/brand'
-import { promptRepository, withTransaction } from '#app/repositories/index.js'
-import type { PromptRow, PromptType, PromptUpdate } from '#app/repositories/index.js'
+import { withTransaction } from '#app/repositories/index.js'
+import {
+    promptRepository,
+    type PromptRow,
+    type PromptType,
+    type PromptUpdate,
+} from './prompt-repository.js'
+import { promptTransformer, type SerializedPrompt } from './prompt-transformer.js'
 import logger from '#logger'
 import aiConfig from '#config/ai.js'
 import type { AuditActor } from '#app/services/audit/audit-actor.js'
@@ -61,6 +67,17 @@ function changedFields(row: PromptRow, data: PromptUpdate): PromptUpdate {
         changed.maxTokens = data.maxTokens
     }
     return changed
+}
+
+/** The prompts the admin API manages; a stored row of another type is not shown. */
+export const PROMPT_TYPES: readonly PromptType[] = [
+    'SUPPORT_SYSTEM',
+    'SUPPORT_FIRST_CHAT',
+    'SUPPORT_QUERY_TRANSLATION',
+]
+
+export function isPromptType(value: string): value is PromptType {
+    return (PROMPT_TYPES as readonly string[]).includes(value)
 }
 
 export const promptService = {
@@ -139,5 +156,18 @@ export const promptService = {
 
     all(): PromptRow[] {
         return [...cache.values()]
+    },
+
+    /** The managed prompts as the admin API answers them. */
+    views(): SerializedPrompt[] {
+        return promptTransformer.serializeArray(
+            [...cache.values()].filter((prompt) => isPromptType(prompt.type)),
+        )
+    },
+
+    /** One prompt as the admin API answers it, or undefined when it is not loaded. */
+    view(type: PromptType): SerializedPrompt | undefined {
+        const prompt = cached(type)
+        return prompt === undefined ? undefined : promptTransformer.serialize(prompt)
     },
 }

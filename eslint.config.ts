@@ -246,7 +246,6 @@ export default tseslint.config(
             'packages/backend/src/app/middlewares/ws-permission-guard.spec.ts',
             'packages/backend/src/app/routes/recovery-routes.spec.ts',
             'packages/backend/src/app/services/admin/admin-ws-channel-service.spec.ts',
-            'packages/backend/src/app/services/ai/prompt-test-service.spec.ts',
             'packages/backend/src/app/services/auth/auth-phone-foundation.spec.ts',
             'packages/backend/src/app/services/auth/auth-service.contract.spec.ts',
             'packages/backend/src/app/services/auth/auth-service.regression.spec.ts',

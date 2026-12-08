@@ -14,11 +14,11 @@ import AccountSessionsController from '#app/controllers/http/user/account-sessio
 import MfaController from '#app/controllers/http/auth/mfa-controller.js'
 import PasskeyController from '#app/controllers/http/auth/passkey-controller.js'
 import OAuthController from '#app/controllers/http/auth/oauth-controller.js'
-import PromptController from '#app/controllers/http/ai/prompt-controller.js'
 import LlmUsageController from '#app/controllers/http/ai/usage/llm-usage-controller.js'
 import { defineRoute } from '#app/routes/contract-schemas/index.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
+import { promptRoutes } from '#app/features/prompts/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-registry.js'
 import {
     accountContracts,
@@ -29,7 +29,6 @@ import {
     knowledgeBaseContracts,
     mainContracts,
     oauthContracts,
-    promptContracts,
     pushSubscriptionContracts,
     supportContracts,
 } from 'shared/contracts'
@@ -37,7 +36,6 @@ import {
 import {
     KB_ARTICLE_MAX_BODY_BYTES,
     KB_SCREENSHOT_MAX_FILE_BYTES,
-    PROMPT_MAX_BODY_BYTES,
     multipartBodyLimit,
 } from '#app/services/shared/upload-limits.js'
 
@@ -612,34 +610,7 @@ export default [
         middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:kb.manage'],
         prefix: 'admin',
     },
-    {
-        group: [
-            defineRoute({
-                contract: promptContracts.list,
-                handler: PromptController.list.bind(PromptController),
-                description: 'List retained Support AI prompts',
-            }),
-            defineRoute({
-                contract: promptContracts.get,
-                handler: PromptController.getByType.bind(PromptController),
-                description: 'Get a retained Support AI prompt by type',
-            }),
-            defineRoute({
-                contract: promptContracts.update,
-                handler: PromptController.update.bind(PromptController),
-                maxBodySize: PROMPT_MAX_BODY_BYTES,
-                description: 'Update a retained Support AI prompt by type',
-            }),
-            defineRoute({
-                contract: promptContracts.test,
-                handler: PromptController.testPrompt.bind(PromptController),
-                description: 'Test a retained Support AI prompt with a user message',
-            }),
-        ],
-        description: 'Support AI prompt management routes',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard', 'can:prompts.manage'],
-        prefix: 'prompts',
-    },
+    promptRoutes,
     {
         group: [
             defineRoute({
