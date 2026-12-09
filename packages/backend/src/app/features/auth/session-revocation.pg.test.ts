@@ -538,7 +538,7 @@ describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', asyn
     // feat-195 (M-1): a WebSocket connection that only pings is never checked against the
     // session, so a revoked session kept its sockets and the broadcasts sent to them. The real
     // registry holds fake sockets here; everything else runs unchanged.
-    describe('WebSocket connections of a revoked session', async () => {
+    describeIf(hasPg && hasRedis)('WebSocket connections of a revoked session', async () => {
         const { wsConnectionRegistry } = await import('#app/websocket/ws-connection-registry.js')
         const { wsSessionRevocation } = await import('#app/services/auth/ws-session-revocation.js')
         const { passwordResetService } =

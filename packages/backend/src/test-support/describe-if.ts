@@ -9,6 +9,9 @@ import { describe } from 'vitest'
  * with `await import(...)` goes through this gate; the skipped suite is registered empty, so the run
  * reports the file as skipped without listing its tests. Data setup belongs in `beforeAll` /
  * `beforeEach` either way (skipped-suites.spec.ts checks both rules).
+ *
+ * It takes only `(name, factory)`: no options or timeout argument and no `.only`, `.concurrent`,
+ * `.each` or other modifiers. A nested suite with its own condition is another `describeIf`.
  */
 export const describeIf =
     (ready: boolean) =>

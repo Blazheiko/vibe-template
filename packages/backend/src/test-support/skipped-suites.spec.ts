@@ -7,10 +7,13 @@ import { describe, expect, it } from 'vitest'
 // A skipped PG or Redis suite does no I/O. Vitest calls the factory of a skipped `describe` to list
 // its tests, so the factory itself runs without PG_TEST_URL / REDIS_TEST_URL. Static check of every
 // *.pg.test.ts and *.redis.test.ts, no module is loaded:
-// - an async `describe` factory sits inside a `describeIf(...)` suite (describe-if.ts), which does
-//   not call the factory of a skipped suite;
-// - the only `await` at the top level of a factory is `await import(...)` inside such a suite: data
-//   setup goes in beforeAll / beforeEach or the tests;
+// - only `describeIf(...)` (describe-if.ts), which does not call the factory of a skipped suite,
+//   takes an async factory; `describe`, `describe.skipIf`, `describe.runIf` take a synchronous one,
+//   wherever they sit (a describe.skipIf inside a describeIf suite is called when its own
+//   condition fails);
+// - the only `await` at the top level of a factory is `await import(...)` in a describeIf factory:
+//   data setup goes in beforeAll / beforeEach or the tests;
+// - a factory is written inline, so this check can read it.
 // Code at the top level of the module is out of scope: it runs whether the suite is skipped or not,
 // like the static imports, and nobody reads it as skipped.
 
@@ -24,6 +27,7 @@ interface Finding {
 
 interface Scope {
     kind: 'module' | 'factory' | 'function'
+    /** The factory belongs to a describeIf call itself. */
     gated: boolean
 }
 
@@ -53,16 +57,25 @@ const findSkippedSuiteIo = (fileName: string, text: string): Finding[] => {
     const visit = (node: ts.Node, scope: Scope): void => {
         if (ts.isCallExpression(node)) {
             const root = rootIdentifier(node.expression)
+            // A suite call has a title and a factory; `describe.skipIf(cond)` alone is not one.
+            const isSuite =
+                (root === 'describe' || root === 'describeIf') && node.arguments.length >= 2
             const factory = node.arguments.find(
                 (arg): arg is ts.ArrowFunction | ts.FunctionExpression =>
                     ts.isArrowFunction(arg) || ts.isFunctionExpression(arg),
             )
-            if ((root === 'describe' || root === 'describeIf') && factory !== undefined) {
-                const gated = scope.gated || root === 'describeIf'
+            if (isSuite && factory === undefined) {
+                report(
+                    node,
+                    'describe factory passed by name: write it inline so this check reads it',
+                )
+            }
+            if (isSuite && factory !== undefined) {
+                const gated = root === 'describeIf'
                 if (isAsync(factory) && !gated) {
                     report(
                         factory,
-                        'async describe factory outside describeIf: Vitest calls it when the suite is skipped',
+                        'async factory outside describeIf: Vitest calls it when the suite is skipped',
                     )
                 }
                 visit(node.expression, scope)
@@ -78,7 +91,7 @@ const findSkippedSuiteIo = (fileName: string, text: string): Finding[] => {
         }
         if (ts.isFunctionLike(node)) {
             ts.forEachChild(node, (child) => {
-                visit(child, { kind: 'function', gated: scope.gated })
+                visit(child, { kind: 'function', gated: false })
             })
             return
         }
@@ -138,7 +151,7 @@ describe('skipped PG and Redis suites do no I/O', () => {
                 "    await import('#app/start/index.js')",
                 '    let id = 0',
                 '    beforeAll(async () => { id = (await db.insert(users).values({})).id })',
-                "    describe('nested', async () => {",
+                "    describeIf(hasPg)('nested', async () => {",
                 "        const { x } = await import('./x.js')",
                 "        it('works', async () => { await x(id) })",
                 '    })',
@@ -177,10 +190,44 @@ describe('skipped PG and Redis suites do no I/O', () => {
                 '})',
             ].join('\n')
             expect(messages(text)).toEqual([
-                '1: async describe factory outside describeIf: Vitest calls it when the suite is skipped',
+                '1: async factory outside describeIf: Vitest calls it when the suite is skipped',
                 '2: await at the top level of a describe factory: move it into beforeAll / beforeEach',
-                '4: async describe factory outside describeIf: Vitest calls it when the suite is skipped',
-                '6: async describe factory outside describeIf: Vitest calls it when the suite is skipped',
+                '4: async factory outside describeIf: Vitest calls it when the suite is skipped',
+                '6: async factory outside describeIf: Vitest calls it when the suite is skipped',
+            ])
+        })
+
+        it('rejects a skippable async suite nested in a describeIf suite', () => {
+            const text = [
+                "describeIf(hasPg)('pg', async () => {",
+                "    const { db } = await import('#database/db.js')",
+                "    describe.skipIf(!hasRedis)('redis', async () => {",
+                "        const { default: redis } = await import('#database/redis.js')",
+                '    })',
+                "    describe('plain', async () => {",
+                "        await import('./x.js')",
+                '    })',
+                '})',
+            ].join('\n')
+            expect(messages(text)).toEqual([
+                '3: async factory outside describeIf: Vitest calls it when the suite is skipped',
+                '4: await at the top level of a describe factory: move it into beforeAll / beforeEach',
+                '6: async factory outside describeIf: Vitest calls it when the suite is skipped',
+                '7: await at the top level of a describe factory: move it into beforeAll / beforeEach',
+            ])
+        })
+
+        it('rejects a factory passed by name', () => {
+            const text = [
+                'const suiteBody = async () => { await db.insert(users).values({}) }',
+                "describe.skipIf(!hasPg)('a', suiteBody)",
+                "describeIf(hasPg)('b', suiteBody)",
+                "describe('c', { timeout: 5000 }, suiteBody)",
+            ].join('\n')
+            expect(messages(text)).toEqual([
+                '2: describe factory passed by name: write it inline so this check reads it',
+                '3: describe factory passed by name: write it inline so this check reads it',
+                '4: describe factory passed by name: write it inline so this check reads it',
             ])
         })
 
