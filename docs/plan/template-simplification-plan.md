@@ -383,7 +383,8 @@ RowIdOf<typeof NoteId>` у `database/ids.ts` дають і бренд, і `NoteI
 - сід модуля ідемпотентний: повторний `db:seed` не створює дублікатів (для промптів —
   `onConflictDoNothing` за `type`, як зараз у `drizzle-seed-store.ts`).
 
-**Кроки (кожен — окремий `feat-XXX`, по черзі):**
+**Кроки (кожен — окремий `feat-XXX`, по черзі):** task list першого зрізу, з порядком робіт і
+критеріями готовності — [`template-simplification-f4-tasks.md`](./template-simplification-f4-tasks.md).
 
 1. **Маніфест, профілі, `template:strip` / `template:add`** на основі механізму `gen:resource`.
    Перевірка в шаблоні: `strip X && add X` повертає код і реєстрації байт у байт; БД — окремим
