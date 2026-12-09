@@ -15,4 +15,13 @@ In progress on `fix/feat-397-layering-local-reexport`.
 
 ## Evidence of Completion
 
-Pending.
+- `vitest run src/app/layering.spec.ts`: 33 passed. With the new collector call disabled, the two
+  new tests fail (both checked).
+- The collector now finds 7 more export edges in the tree (audit-actor `systemActor`,
+  account-claim-service `invalidatePendingPhoneChallenges`, llm-usage-query-service `TextFilter`
+  (type), prompt-service `PromptType`/`PromptUpdate` (type), db.ts `QUERY_TIMEOUT_GRACE_MS`,
+  redis.ts `mainRedisOptions`); no rule flags any of them.
+- `make check` exit 0: backend 4260, frontend 2020, api-playground 129, landing 103, shared 171,
+  scripts 187, documentation 34.
+- `pnpm docs:build && pnpm docs:verify` passed.
+- No runtime code changed: test-pg / test-redis / e2e not run.
