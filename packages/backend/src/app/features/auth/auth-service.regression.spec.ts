@@ -57,6 +57,12 @@ vi.mock('#app/features/mfa/index.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
 })
+// The notification center is not reached: its delivery runs in the background against the
+// database and would outlive the test (notification-service.spec.ts covers it).
+const securityNotice = vi.hoisted(() => vi.fn())
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
+    userNotificationService: { security: securityNotice, supportReply: vi.fn() },
+}))
 vi.mock('#app/services/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
@@ -434,6 +440,7 @@ describe('authService legacy regressions', () => {
         if (Result.isOk(result)) {
             expect(result.value).toEqual({ status: 'success', sessionToken: expect.any(String) })
         }
+        expect(securityNotice).toHaveBeenCalledWith(9n, 'password_changed')
     })
 
     it.each([

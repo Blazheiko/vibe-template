@@ -10,6 +10,8 @@ export default defineConfig({
     ...baseConfig,
     test: {
         ...baseConfig.test,
+        // These suites reach a real server; the unit run's connection guard is not theirs.
+        setupFiles: [],
         include: ['src/**/*.pg.test.ts'],
         exclude: [...configDefaults.exclude, 'dist/**'],
         globalSetup: ['./src/test-support/pg-global-setup.ts'],

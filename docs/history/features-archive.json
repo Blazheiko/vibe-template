@@ -2363,6 +2363,13 @@
             "status": "done",
             "prs": [1193],
             "evidence": "PR #1193. layering.spec.ts follows each name taken from another feature's index.ts to its declaring file (role order + direct rules; index re-exports no store; literal import() only); support-budget.ts gets the prompt limits from support-service.ts. make check exit 0 (backend 4238, frontend 2020, api-playground 129, landing 103, shared 171); layering.spec 28 after review fixes; test-pg 734 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-391",
+            "name": "No work outlives its test: password-reset-service.spec.ts teardown flake",
+            "status": "done",
+            "prs": [1194],
+            "evidence": "PR #1194. Cause: unmocked notification center ran fire-and-forget Drizzle queries against localhost:5432 (password-reset-service.spec.ts, auth-service.regression.spec.ts); both mock it now, unit setup file refuses pg connects. Loop 50 runs under load: leaking 50/50 -> 0/50. make check exit 0 (backend 4242, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         }
     ]
 }
