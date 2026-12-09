@@ -2412,6 +2412,13 @@
             "status": "done",
             "prs": [1200],
             "evidence": "PR #1200. e2e/mock/fixtures.ts (no Playwright runtime): SIGNED_IN satisfies LoginResponse with emailVerified/createdAt/updatedAt, init answers typed InitResponse, setSession takes a SessionUser built by sessionUser(); src/__tests__/e2e-fixtures.spec.ts validates the fixtures against the shared schemas with a negative control (found and fixed oauth/providers status 'success' vs 'ok'). make check exit 0 (backend 4260, frontend 2034, api-playground 129, landing 103, shared 171); e2e 370 passed (firefox projects did not launch on this machine)."
+        },
+        {
+            "id": "feat-398",
+            "name": "ai/support module boundary in code",
+            "status": "done",
+            "prs": [1210],
+            "evidence": "PR #1210. Named module slots (// @module-imports + // @module-slot: routes, ws-routes, jobs, startup, config, seed, repositories; frontend router, admin-routes, admin-pages, menu-navigation, menu-legal, session-reset); ai and support register through app/modules/<name>/ entries; module boundary rule in layering.spec.ts and frontend module-boundary.spec.ts with negative controls; inventory docs/plan/template-simplification-f4-inventory.md. make check exit 0 (backend 287/4269, frontend 144/2039, shared 171, api-playground 129, landing 103, documentation 34, scripts 187); test-pg 74 files/735 tests, 0 skipped; test-redis 22 files/257 tests, 0 skipped; e2e 367 passed, 1 failed (mock install-app-firefox; Firefox does not launch here, mock-firefox 78 and firefox 3 not run); docs:build && docs:verify passed."
         }
     ]
 }
