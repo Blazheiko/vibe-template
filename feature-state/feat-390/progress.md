@@ -2,7 +2,7 @@
 
 ## State
 
-Implemented; checks below.
+Implemented, merged with origin/dev (353bcebc, feat-389), checks green on the merged state. PR open.
 
 ## Rule
 
@@ -35,7 +35,27 @@ No other violation: every other cross-feature index import comes from a service 
 
 ## Evidence of Completion
 
-Pending.
+Baseline on origin/dev 034c37a9: `make check` clean (backend 284 files / 4234 tests).
+
+On the merged state (8de6ec1e + this commit), under the shared lock:
+
+- `make check`: clean. backend 284 files / 4238 tests passed, frontend 142 / 2020,
+  api-playground 12 / 129, landing 6 / 103, shared 171 / 171.
+- An earlier make check run had one failure, `upload-limits.transport.spec.ts` (the known flake,
+  under load average ~100). Run alone: 7/7 passed; the next make check was clean.
+- `make test-pg` (PG_TEST_URL and REDIS_TEST_URL set, throwaway containers on 5446/6396):
+  73 files / 734 tests passed, 0 skipped, all 6 support PG suites included.
+- `make test-redis`: 22 files / 257 tests passed, 0 skipped, both support Redis suites included.
+- `pnpm docs:build && pnpm docs:verify`: all checks passed.
+- Negative check: with the origin/dev `support-budget.ts` restored, layering.spec.ts fails and
+  names `app/features/support/support-budget.ts (helper) -> #app/features/prompts/index.js
+{ promptService } (service)`.
+- Generator probe in a scratch worktree of the merged state: `pnpm gen:resource probe-things`,
+  then layering.spec.ts and the generated specs: 3 files / 33 tests passed; `--remove` left a
+  clean tree.
+- Golden path: the support budget estimate is the same (support-budget.spec.ts unchanged
+  numbers; a new support-service.spec.ts case shows an admin-set maxTokens reaching the
+  reservation).
 
 ## Notes for Next Session
 
