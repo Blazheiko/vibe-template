@@ -14,5 +14,66 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": []
+    "features": [
+        {
+            "id": "feat-398",
+            "name": "ai/support module boundary in code",
+            "description": "Named module slots at the assembly points (routes, ws-routes, jobs, seed, startup, frontend router/menu/admin pages); ai and support register through them; boundary rule: base code imports modules only at the listed assembly points, through the module's public entry; file inventory per module. No behaviour change. Task list: docs/plan/template-simplification-f4-tasks.md (feat-398).",
+            "owner": "Blazheiko",
+            "branch": "refactor/feat-398-ai-support-boundary",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-399",
+            "name": "pgvector out of the base, ai/support migrations split",
+            "description": "ADR for the one-off rewrite of applied migrations; ai/support DDL from the 10 migrations that touch it moves into one migration per module at the end of the chain; support's own SQL (DO block with the three-case pgvector matrix, then CREATE EXTENSION); db:create and pg-global-setup no longer create vector; POSTGRES_IMAGE in compose, prod compose and CI; docs. Task list: docs/plan/template-simplification-f4-tasks.md (feat-399).",
+            "owner": "Blazheiko",
+            "branch": "refactor/feat-399-pgvector-module-migrations",
+            "dependencies": ["feat-398"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-400",
+            "name": "Module manifests, profiles, strip/add mechanism",
+            "description": "Shared plan/drift-check/apply-with-undo mechanism extracted from gen-resource; manifest format; ai and support manifests (support requires ai); modules/profiles (base, full) read only by new-project; tree operations for removing and adding a module with requires checks; manifest check in make check. Task list: docs/plan/template-simplification-f4-tasks.md (feat-400).",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-400-module-manifests",
+            "dependencies": ["feat-399"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-401",
+            "name": "make new-project NAME=... PROFILE=base|full",
+            "description": "Generates a project into a separate directory: applies the profile with a consistent migration chain, .template.json (template version, installed modules, postgres compose|external), POSTGRES_IMAGE by the installed modules, renaming with a defined rule, landing pgvector only in full, empty registry, secrets; end-to-end acceptance on stock postgres:16 with demo admin MFA login. Task list: docs/plan/template-simplification-f4-tasks.md (feat-401).",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-401-new-project",
+            "dependencies": ["feat-400"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-402",
+            "name": "template:add in a generated project",
+            "description": "Adds modules from the template version in .template.json: checks before writing (anchors, files, requires, drift, pgvector matrix for external), a new module migration at the end of the chain, one undoable write plan incl. .env/.env.example/.template.json, message by database mode; acceptance incl. schema equivalence with full. Task list: docs/plan/template-simplification-f4-tasks.md (feat-402).",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-402-template-add",
+            "dependencies": ["feat-401"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-403",
+            "name": "Nightly check of the base/full profiles",
+            "description": "Nightly + manual workflow running new-project PROFILE=base|full end to end, the add scenario, schema comparison, the pgvector matrix and the landing check, without its own module list; run by hand with links. Task list: docs/plan/template-simplification-f4-tasks.md (feat-403).",
+            "owner": "Blazheiko",
+            "branch": "ci/feat-403-profiles-nightly",
+            "dependencies": ["feat-402"],
+            "status": "not-started",
+            "evidence": ""
+        }
+    ]
 }
