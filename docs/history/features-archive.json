@@ -2426,6 +2426,13 @@
             "status": "done",
             "prs": [1212],
             "evidence": "PR #1212. ADR 0008 (one-off rewrite of applied migrations); ai/support DDL in …_ai_module / …_support_module at the end of the chain, support SQL with the three-case pgvector matrix then CREATE EXTENSION; db:create and pg-global-setup create no extension; POSTGRES_IMAGE in .env.example, compose, prod smoke and CI (postgres-image.yml). make check exit 0 (backend 288/4272, frontend 144/2039, shared 171, api-playground 129, landing 103, documentation 34, scripts 187); test-pg 75 files/739 tests, 0 skipped; test-redis 22 files/257 tests, 0 skipped; docs:build && docs:verify passed; schema dump old vs new chain equal (column order aside); backend started on a fresh migrated DB (prompts loaded, ready 200, demo login); workflows run by hand on the branch."
+        },
+        {
+            "id": "feat-400",
+            "name": "Module manifests, profiles, strip/add mechanism",
+            "status": "done",
+            "prs": [1213],
+            "evidence": "PR #1213. scripts/change-plan.mjs (journal, applyPlan with undo, drift check) shared with gen-resource; manifests modules/ai, modules/support (support requires ai), modules/profiles.json (base, full); scripts/modules.mjs check/strip/add, verify-modules in make check; prompt seed moved to support. make check exit 0 (backend 288/4272, frontend 144/2039, shared 171, api-playground 129, landing 103, documentation 34, scripts 207); test-pg 75 files/739 tests, 0 skipped; test-redis 22 files/257 tests, 0 skipped; docs:build && docs:verify passed; strip X && add X byte for byte for ai, support, both; requires and fault-injection refusals leave the tree unchanged."
         }
     ]
 }

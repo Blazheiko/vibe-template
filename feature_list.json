@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-400",
-            "name": "Module manifests, profiles, strip/add mechanism",
-            "description": "Shared plan/drift-check/apply-with-undo mechanism extracted from gen-resource; manifest format; ai and support manifests (support requires ai); modules/profiles (base, full) read only by new-project; tree operations for removing and adding a module with requires checks; manifest check in make check. Task list: docs/plan/template-simplification-f4-tasks.md (feat-400).",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-400-module-manifests",
-            "dependencies": ["feat-399"],
-            "status": "review",
-            "evidence": "make check clean (scripts 207, backend 288/4272, frontend 144/2039, shared 171); test-pg 75/739, 0 skipped; test-redis 22/257, 0 skipped; docs:build && docs:verify passed; strip X && add X byte for byte for ai, support, both; requires and fault-injection refusals leave the tree unchanged."
-        },
-        {
             "id": "feat-401",
             "name": "make new-project NAME=... PROFILE=base|full",
             "description": "Generates a project into a separate directory: applies the profile with a consistent migration chain, .template.json (template version, installed modules, postgres compose|external), POSTGRES_IMAGE by the installed modules, renaming with a defined rule, landing pgvector only in full, empty registry, secrets; end-to-end acceptance on stock postgres:16 with demo admin MFA login. Task list: docs/plan/template-simplification-f4-tasks.md (feat-401).",
