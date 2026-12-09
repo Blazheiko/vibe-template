@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-396",
-            "name": "Playwright mocks of the auth user follow the shared contract, checked by the schema",
-            "description": "Review of PR #1197: SIGNED_IN.user in e2e/mock lacks createdAt, updatedAt and emailVerified, so LoginResponseSchema rejects it and mock-based e2e tests are not faithful. Move the shared auth/init fixtures into a Playwright-free module typed with the shared response types, give every hand-written session user the contract fields, and validate the fixtures against LoginResponseSchema / InitResponseSchema (and the other default auth answers) in a Vitest spec with a negative control.",
-            "owner": "Blazheiko",
-            "branch": "test/feat-396-auth-mock-contract",
-            "dependencies": ["feat-394"],
-            "status": "in_progress",
-            "evidence": ""
-        }
-    ]
+    "features": []
 }

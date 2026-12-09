@@ -2405,6 +2405,13 @@
             "status": "done",
             "prs": [1199],
             "evidence": "PR #1199. layering.spec collector: an imported name exported again without from (export { a }, { a as b }, export default a, export const b = a, namespace import exported) is an export edge to its module; source-text tests for the helper rule and the edges. make check exit 0 (backend 4260, frontend 2020, api-playground 129, landing 103, shared 171, scripts 187); docs:build && docs:verify passed; no runtime change (test-pg/redis/e2e not run)."
+        },
+        {
+            "id": "feat-396",
+            "name": "Playwright mocks of the auth user follow the shared contract, checked by the schema",
+            "status": "done",
+            "prs": [1200],
+            "evidence": "PR #1200. e2e/mock/fixtures.ts (no Playwright runtime): SIGNED_IN satisfies LoginResponse with emailVerified/createdAt/updatedAt, init answers typed InitResponse, setSession takes a SessionUser built by sessionUser(); src/__tests__/e2e-fixtures.spec.ts validates the fixtures against the shared schemas with a negative control (found and fixed oauth/providers status 'success' vs 'ok'). make check exit 0 (backend 4260, frontend 2034, api-playground 129, landing 103, shared 171); e2e 370 passed (firefox projects did not launch on this machine)."
         }
     ]
 }
