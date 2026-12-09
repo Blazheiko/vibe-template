@@ -64,7 +64,6 @@ const pgRejection = (): Error =>
         severity: 'ERROR',
     })
 
-
 describeIf(hasPg)('storage object replacement (feat-116)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')

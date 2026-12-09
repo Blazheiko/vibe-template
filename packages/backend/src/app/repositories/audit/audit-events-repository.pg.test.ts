@@ -117,11 +117,7 @@ describeIf(hasPg)('audit events repository on PostgreSQL', async () => {
             .returning({ id: users.id })
         if (row === undefined) throw new Error('no user')
         const lock = (tx: Parameters<Parameters<typeof withTransaction>[0]>[0]) =>
-            tx
-                .select({ id: users.id })
-                .from(users)
-                .where(eq(users.id, row.id))
-                .for('update')
+            tx.select({ id: users.id }).from(users).where(eq(users.id, row.id)).for('update')
         const nowOf = async (tx: Parameters<Parameters<typeof withTransaction>[0]>[0]) => {
             const result = await tx.execute<{ t: string }>(sql`SELECT now()::timestamp::text AS t`)
             return result.rows[0]?.t ?? ''
