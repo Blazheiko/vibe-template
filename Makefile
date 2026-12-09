@@ -65,7 +65,7 @@ build-shared: ## Build the shared package (builds, bundle graph and Docker read 
 new-project: ## Create a project from this template in its own directory (NAME=<name> PROFILE=base|full, DIR=, ARGS="--repo <owner/name> --git")
 	@node scripts/new-project.mjs --name "$(NAME)" --profile "$(PROFILE)" $(if $(DIR),--dir "$(DIR)") $(ARGS)
 
-template-add: ## Add template modules to a project made by new-project (ARGS="<module…> [--from <template checkout>]")
+template-add: ## Add template modules to this project from its template version in .template.json (ARGS="<module…> [--from <template checkout>]")
 	$(PNPM) template:add $(ARGS)
 
 ##@ Development
