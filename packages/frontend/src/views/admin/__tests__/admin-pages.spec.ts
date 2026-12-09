@@ -43,10 +43,11 @@ describe('admin pages by role', () => {
             adminRedirect('/admin/history-online', 'users.sensitive.read', 'support_operator'),
         ).toBe(KB[0] ?? '/admin/users')
         expect(adminRedirect('/admin/users', 'users.read', 'kb_editor')).toBe(KB[0] ?? '/dashboard')
-        if (KB.length > 0) {
-            expect(adminRedirect('/admin/knowledge-base', 'kb.read', 'kb_editor')).toBeNull()
-        }
         expect(adminRedirect('/admin/history-online', 'users.sensitive.read', 'admin')).toBeNull()
+    })
+
+    it.runIf(KB.length > 0)('lets kb_editor stay on the knowledge base', () => {
+        expect(adminRedirect('/admin/knowledge-base', 'kb.read', 'kb_editor')).toBeNull()
     })
 
     // A session the admin area refused for the staff MFA rule.

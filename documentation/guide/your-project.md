@@ -48,6 +48,10 @@ sidebar:
 
 ## 1. Перейменувати
 
+::: tip Проєкт, створений `make new-project`
+[`make new-project`](/guide/new-project) уже перейменував шаблон: пакети, назву продукту, compose project, образи, БД, `APP_NAME` і адреси документації. Нижче лишається власний текст і зображення продукту.
+:::
+
 Назва продукту і тексти про нього зібрані в одному файлі: [`packages/shared/src/product/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/product/index.ts). Змініть у ньому `PRODUCT`:
 
 | Поле           | Де з'являється                                                                                       |

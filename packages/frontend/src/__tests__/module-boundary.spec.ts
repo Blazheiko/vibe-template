@@ -137,14 +137,15 @@ describe('module boundary', () => {
                 .filter((edge) => /^(@\/|\.)/.test(edge.specifier) && edge.to === undefined)
                 .map((edge) => `${edge.from} -> ${edge.specifier}`),
         ).toEqual([])
-        if (HAS_SAMPLE_MODULE) {
-            expect(resolveSpecifier('router/index.ts', '@/modules/support')).toBe(
-                'modules/support/index.ts',
-            )
-            expect(resolveSpecifier('views/admin/admin-pages.ts', '../SupportView.vue')).toBe(
-                'views/SupportView.vue',
-            )
-        }
+    })
+
+    it.runIf(HAS_SAMPLE_MODULE)('resolves the aliases into a module', () => {
+        expect(resolveSpecifier('router/index.ts', '@/modules/support')).toBe(
+            'modules/support/index.ts',
+        )
+        expect(resolveSpecifier('views/admin/admin-pages.ts', '../SupportView.vue')).toBe(
+            'views/SupportView.vue',
+        )
     })
 
     it('every file and folder a module names exists', () => {

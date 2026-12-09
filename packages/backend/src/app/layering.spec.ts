@@ -1257,14 +1257,16 @@ describe('layering', () => {
             )
         })
 
+    // An import through a module's index.ts is followed too (`support` takes `ai` so).
+    it.runIf(HAS_SAMPLE_MODULES)("an import through a module's index.ts is a crossing", () => {
+        const crossing = throughModuleIndexes(edges).filter(isCrossFeatureIndexEdge)
+        expect(crossing.some((edge) => edge.specifier.startsWith('#app/modules/'))).toBe(true)
+    })
+
     it("across features, an import of another feature's index.ts keeps the layer order", () => {
         const viaModules = throughModuleIndexes(edges)
         const crossing = viaModules.filter(isCrossFeatureIndexEdge)
         expect(crossing.length).toBeGreaterThan(0)
-        // An import through a module's index.ts is followed too (`support` takes `ai` so).
-        if (HAS_SAMPLE_MODULES) {
-            expect(crossing.some((edge) => edge.specifier.startsWith('#app/modules/'))).toBe(true)
-        }
         // Every crossing is followed to files; an index that led nowhere would pass anything.
         expect(
             crossing

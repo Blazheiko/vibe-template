@@ -160,9 +160,12 @@ afterEach(() => {
 })
 
 describe('HTTP access matrix (feat-240)', () => {
-    it('lists exactly the admin and prompt routes of the table, the root GET /prompts included', () => {
+    it('lists exactly the admin and prompt routes of the table', () => {
         expect(adminHttp.map(key).sort()).toEqual([...installedRows].sort())
-        if (moduleInstalled('ai')) expect(adminHttp.map(key)).toContain('get api/prompts')
+    })
+
+    it.runIf(moduleInstalled('ai'))('the table holds the root GET /prompts (module ai)', () => {
+        expect(adminHttp.map(key)).toContain('get api/prompts')
     })
 
     it('every one runs session_web, csrf_guard, auth_guard, then exactly one can:', () => {

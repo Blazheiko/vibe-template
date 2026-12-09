@@ -1,7 +1,7 @@
 import { Result } from 'better-result'
 import { vi } from 'vitest'
 
-import { notFound } from '#app/services/shared/errors.js'
+import { notFound, type AppResult } from '#app/services/shared/errors.js'
 import { UserId } from '#app/domain/ids.js'
 
 // The fake request of the feat-262 contract table (app/routes/entity-id-inputs.spec.ts and the
@@ -11,7 +11,7 @@ import { UserId } from '#app/domain/ids.js'
 /** 2^63: one past the largest id a bigint column holds. */
 export const TOO_BIG = '9223372036854775808'
 
-export const notFoundResult = () => Result.err(notFound('Thing', 'Not found'))
+export const notFoundResult = (): AppResult<never> => Result.err(notFound('Thing', 'Not found'))
 
 export interface ControllerInput {
     params?: Record<string, string>
@@ -54,8 +54,10 @@ export const call = async (
 export const USER_7 = UserId.parse('7')!
 
 /** The id the mocked service got as the first field of interest, or `undefined` if not called. */
-export const firstArg = (fn: ReturnType<typeof vi.fn>, pick: (args: unknown[]) => unknown) =>
-    fn.mock.calls.length === 0 ? undefined : pick(fn.mock.calls[0] as unknown[])
+export const firstArg = (
+    fn: ReturnType<typeof vi.fn>,
+    pick: (args: unknown[]) => unknown,
+): unknown => (fn.mock.calls.length === 0 ? undefined : pick(fn.mock.calls[0] as unknown[]))
 
 /** The raw ids every id input refuses before its service. */
 export const REFUSED_IDS = ['0', '007', TOO_BIG, ' 1'] as const
