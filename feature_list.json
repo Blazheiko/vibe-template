@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-400-module-manifests",
             "dependencies": ["feat-399"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
