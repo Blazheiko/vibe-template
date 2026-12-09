@@ -416,6 +416,35 @@ export function targetProblem(dir, templateRoot = TEMPLATE_ROOT) {
     return null
 }
 
+/** The files Prettier checks in `make check` (format:check of the root package.json). */
+const FORMATTED = /\.(ts|tsx|js|mjs|vue|json|md|css)$/
+
+/**
+ * Formats `paths` of the project with the template's Prettier and the project's settings: a
+ * renamed table or a rewritten JSON file keeps `make check` (format:check) green.
+ */
+function formatFiles(root, templateRoot, paths, log) {
+    const prettier = join(templateRoot, 'node_modules/prettier/bin/prettier.cjs')
+    const files = [...new Set(paths)].filter(
+        (path) => FORMATTED.test(path) && existsSync(join(root, path)),
+    )
+    if (!existsSync(prettier)) {
+        log(
+            'Prettier is not installed in the template (pnpm install): run `pnpm format` in the project.',
+        )
+        return
+    }
+    const result = spawnSync(
+        process.execPath,
+        [prettier, '--write', '--log-level', 'warn', ...files],
+        {
+            cwd: root,
+            stdio: ['ignore', 'ignore', 'inherit'],
+        },
+    )
+    if (result.status !== 0) throw new Error('prettier --write failed in the project')
+}
+
 const run = (command, args, cwd) => {
     const result = spawnSync(command, args, { cwd, stdio: 'inherit' })
     return result.status === 0
@@ -472,7 +501,19 @@ export function newProject({
     emptyRegistries(target)
 
     log('Renaming the template')
-    applyRename(target, renameRules({ name, repo }))
+    const renamed = applyRename(target, renameRules({ name, repo }))
+    formatFiles(
+        target,
+        templateRoot,
+        [
+            ...renamed,
+            'feature_list.json',
+            'docs/history/features-archive.json',
+            'package.json',
+            'packages/backend/package.json',
+        ],
+        log,
+    )
 
     const record = {
         template: { repository: template.repository, commit: template.commit, tag: template.tag },

@@ -707,7 +707,8 @@ function main() {
             process.exit(1)
         }
         const count = loadManifests(checkRoot).size
-        console.log(`verify-modules: ${String(count)} manifests and the profiles match the tree`)
+        const profiles = existsSync(join(checkRoot, PROFILES_FILE)) ? ' and the profiles' : ''
+        console.log(`verify-modules: ${String(count)} manifests${profiles} match the tree`)
         return
     }
     if (
