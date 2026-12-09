@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-399-pgvector-module-migrations",
             "dependencies": ["feat-398"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
