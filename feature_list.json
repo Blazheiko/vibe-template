@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-389",
-            "name": "gen:resource safety: never lose hand edits, never break the migration chain",
-            "description": "--remove checks the content hash of every generated file and inserted registration (refuses hand edits unless --force-edits), plans and validates every change before writing and restores on failure, refuses to remove a migration a later snapshot depends on; generation refuses un-migrated schema drift and a migration that touches anything but the resource's table; derived names are checked for collisions among themselves.",
-            "owner": "Blazheiko",
-            "branch": "fix/feat-389-gen-resource-safety",
-            "dependencies": ["feat-388"],
-            "status": "in_progress",
-            "evidence": ""
-        }
-    ]
+    "features": []
 }
