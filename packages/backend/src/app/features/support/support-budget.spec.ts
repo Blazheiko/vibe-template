@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ConfiguredMaxTokens } from './support-budget.js'
 
 // The estimate a support answer reserves (ADR 0003): per call, in tokens, from the message
 // and the configured limits of the output.
 
-const getMaxTokens = vi.fn<(type: string) => number | null>()
-vi.mock('#app/features/prompts/prompt-service.js', () => ({
-    promptService: { getMaxTokens },
-}))
+// The output limits an admin set on the prompts: support-service.ts reads them from promptService.
+const getMaxTokens = vi.fn<ConfiguredMaxTokens>()
 vi.mock('#config/ai.js', () => ({
     default: { supportPromptAllowanceTokens: 8_000, supportDailyTokenBudget: 200_000 },
 }))
@@ -31,7 +30,7 @@ describe('estimateSupportParts', () => {
         getMaxTokens.mockReturnValue(null)
         const message = 'a'.repeat(1000) // 500 tokens
 
-        expect(estimateSupportParts(message)).toEqual({
+        expect(estimateSupportParts(message, getMaxTokens)).toEqual({
             translation: 500 + 500, // the message + SUPPORT_QUERY_TRANSLATION maxTokens (500)
             embedding: 500,
             chat: 8_000 + 500 + 2_048, // allowance + the message + SUPPORT_SYSTEM maxTokens
@@ -43,7 +42,7 @@ describe('estimateSupportParts', () => {
             type === 'SUPPORT_SYSTEM' ? 4_096 : type === 'SUPPORT_QUERY_TRANSLATION' ? 100 : null,
         )
 
-        expect(estimateSupportParts('abcd')).toEqual({
+        expect(estimateSupportParts('abcd', getMaxTokens)).toEqual({
             translation: 2 + 100,
             embedding: 2,
             chat: 8_000 + 2 + 4_096,
@@ -53,13 +52,13 @@ describe('estimateSupportParts', () => {
     it('estimates the greeting as one answer without a message', () => {
         getMaxTokens.mockReturnValue(null)
 
-        expect(estimateSupportParts(null)).toEqual({ chat: 8_000 + 512 })
+        expect(estimateSupportParts(null, getMaxTokens)).toEqual({ chat: 8_000 + 512 })
     })
 
     it('grows with the length of the message', () => {
         getMaxTokens.mockReturnValue(null)
-        const short = estimateSupportParts('a'.repeat(100))
-        const long = estimateSupportParts('a'.repeat(4000))
+        const short = estimateSupportParts('a'.repeat(100), getMaxTokens)
+        const long = estimateSupportParts('a'.repeat(4000), getMaxTokens)
 
         expect(sumOf(long)).toBeGreaterThan(sumOf(short))
     })

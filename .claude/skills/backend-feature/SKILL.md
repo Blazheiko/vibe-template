@@ -190,7 +190,9 @@ Golden path by hand: `make db-migrate`, `make dev`, sign in and call the routes 
 
 - Inside a feature a file's layer is its suffix (`-repository`, `-transformer`, `-service`,
   `-controller`, `routes.ts`, `index.ts`); layers import downwards only; other features only via
-  their `index.ts`.
+  their `index.ts`, and that import takes the layer of the file each name comes from: a helper
+  (a file with no layer suffix), a repository or a transformer never takes another feature's
+  service; the service of its own feature passes what it needs as an argument.
 - Controllers and routes never import repositories; services never import `#database/*`;
   repositories do not log; transformers are pure (a repository row type only).
 - No row type (`$inferSelect`, `database/schema` types) in controllers or `shared`; never a
