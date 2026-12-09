@@ -729,6 +729,7 @@ export function nextSteps({ postgres, image, packages }) {
     if (packages) steps.push('pnpm install            (the dependencies of the modules)')
     if (postgres === 'compose') {
         steps.push(
+            `docker pull ${image}   (a stale local image may be on an older OS release: collation warnings)`,
             `make services-up        (recreates PostgreSQL on POSTGRES_IMAGE=${image}, the same data volume)`,
         )
     }

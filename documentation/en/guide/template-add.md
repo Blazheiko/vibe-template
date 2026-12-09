@@ -67,6 +67,7 @@ The command prints the steps by `postgres`:
 ```bash
 # postgres: compose
 pnpm install          # the dependencies of the modules
+docker pull pgvector/pgvector:pg16   # a stale local image logs a collation mismatch
 make services-up      # recreates PostgreSQL on the new POSTGRES_IMAGE, the same data volume
 make db-migrate       # the module migrations
 make db-seed          # the module seed data (the support prompts); again: no duplicates

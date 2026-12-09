@@ -376,10 +376,10 @@ test('the small parts', () => {
     })
     assert.match(
         compose.join('\n'),
-        /pnpm install[\s\S]*services-up[\s\S]*db-migrate[\s\S]*db-seed/,
+        /pnpm install[\s\S]*docker pull pgvector\/pgvector:pg16[\s\S]*services-up[\s\S]*db-migrate[\s\S]*db-seed/,
     )
     const external = nextSteps({ postgres: 'external', image: 'x', packages: false })
-    assert.doesNotMatch(external.join('\n'), /services-up|pnpm install/)
+    assert.doesNotMatch(external.join('\n'), /services-up|docker pull|pnpm install/)
     assert.match(external.join('\n'), /db-migrate[\s\S]*db-seed[\s\S]*changed no image/)
 
     assert.deepEqual(parseArgs(['ai', 'support', '--from', '../tpl']), {

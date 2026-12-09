@@ -67,6 +67,7 @@ make template-add ARGS="ai support"                     # те саме чере
 ```bash
 # postgres: compose
 pnpm install          # залежності модулів
+docker pull pgvector/pgvector:pg16   # застарілий локальний образ дає collation mismatch
 make services-up      # перестворює PostgreSQL на новому POSTGRES_IMAGE, той самий том даних
 make db-migrate       # міграції модулів
 make db-seed          # початкові дані модуля (промпти підтримки); повторно — без дублікатів
