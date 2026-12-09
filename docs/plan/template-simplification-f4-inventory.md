@@ -71,7 +71,7 @@
 - `database/schema.ts` — таблиці `llm_system_prompts`, `llm_text_usage`, enum `llm_prompt_type`
   (`SUPPORT_SYSTEM`, `SUPPORT_FIRST_CHAT`, `SUPPORT_QUERY_TRANSLATION`); `database/relations.ts`;
 - `database/ids.ts` (реекспорт в `app/domain/ids.ts`) — `LlmSystemPromptId`, `LlmTextUsageId`;
-- міграції, що торкаються таблиць модуля (перелік — у task list, feat-399);
+- міграція модуля `packages/backend/src/drizzle/migrations/20261209155931_ai_module/` (feat-399: DDL модуля винесено з базових міграцій, ADR 0008);
 - `shared`: `contracts/prompts.ts`, `responses/prompt-controller.ts`, `responses/llm-usage-controller.ts`,
   `schemas/main/prompt-test.ts`, `schemas/main/prompt-update.ts`, `schemas/query/usage.ts`, частини
   `contracts/admin.ts` (`textUsage`, `usageStats`), `contracts/index.ts`, `schemas/index.ts`,
@@ -120,8 +120,11 @@
 - `app/services/shared/upload-limits.ts` — `KB_ARTICLE_MAX_BODY_BYTES`, `KB_SCREENSHOT_MAX_FILE_BYTES`;
 - `config/throttle-policies.ts` — політики чату підтримки (`supportChatUser`, …;
   `SUPPORT_CHAT_USER_RATE_LIMIT_*`, `SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_*`);
-- pgvector: `db/create-database.ts`, `test-support/pg-global-setup.ts`, `database/harness.pg.test.ts`,
-  образ `pgvector/pgvector:pg16` у compose і CI (feat-399);
+- міграція модуля `packages/backend/src/drizzle/migrations/20261209155933_support_module/`; власний SQL
+  `app/modules/support/pgvector.sql` (її перші оператори) і тести `app/modules/support/pgvector-sql.spec.ts`,
+  `app/modules/support/pgvector-migration.pg.test.ts` (feat-399);
+- образ PostgreSQL: `POSTGRES_IMAGE=pgvector/pgvector:pg16` у `packages/backend/.env.example` (його читають
+  compose, prod-smoke і CI через `.github/workflows/postgres-image.yml`; feat-399);
 - `shared`: `contracts/support.ts`, `contracts/knowledge-base.ts`, частини `contracts/ws.ts`
   (`supportWsContracts`), `responses/support-controller.ts`, `schemas/support/*`,
   `schemas/query/support.ts`, `access` (дозволи `kb.*`, роль `kb_editor`), `audit/audit-actions.ts` (`kb.*`, ціль `kb_article`), індекси;
@@ -149,7 +152,7 @@
 `SUPPORT_SEARCH_MAX_DISTANCE`, `SUPPORT_CHAT_USER_RATE_LIMIT_MAX`, `SUPPORT_CHAT_USER_RATE_LIMIT_WINDOW_MS`,
 `SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_MAX`, `SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_WINDOW_MS`.
 
-**Інфраструктура:** `postgres: pgvector` (feat-399).
+**Інфраструктура:** `postgres: pgvector` — `POSTGRES_IMAGE` з pgvector (feat-399).
 
 **Документація** (обидві локалі): розділи про чат і базу знань у `backend/ai.md`, `backend/websocket.md`,
 `backend/storage.md`, `backend/audit-log.md`, `reference/roles-capabilities.md`,

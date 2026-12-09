@@ -34,13 +34,20 @@ const envFile = join(dir, 'packages', 'backend', '.env')
 mkdirSync(join(dir, 'packages', 'backend'), { recursive: true })
 copyFileSync('docker-compose.yml', join(dir, 'docker-compose.yml'))
 
-/** The prefix and healthcheck of the app and migrate services for a shell value and a file. */
-const resolve = (shellPrefix, fileLines) => {
+// The PostgreSQL image comes from POSTGRES_IMAGE of packages/backend/.env (.env.example), with no
+// default: every generated env file carries the example's value, and one case leaves it out.
+const postgresImage = /^POSTGRES_IMAGE=(.+)$/m.exec(
+    readFileSync('packages/backend/.env.example', 'utf8'),
+)?.[1]
+
+/** `docker compose config --format json` of the copy, for a shell prefix and the env file lines. */
+const composeConfig = (shellPrefix, fileLines) => {
     writeFileSync(envFile, fileLines.join('\n') + '\n')
     const env = { ...process.env }
     delete env.API_PATH_PREFIX
+    delete env.POSTGRES_IMAGE
     if (shellPrefix !== undefined) env.API_PATH_PREFIX = shellPrefix
-    const json = execFileSync(
+    return execFileSync(
         'docker',
         [
             'compose',
@@ -56,10 +63,17 @@ const resolve = (shellPrefix, fileLines) => {
             '--format',
             'json',
         ],
-        { env, encoding: 'utf8' },
+        { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     )
-    const { services } = JSON.parse(json)
+}
+
+/** The prefix and healthcheck of the app and migrate services for a shell value and a file. */
+const resolve = (shellPrefix, fileLines) => {
+    const { services } = JSON.parse(
+        composeConfig(shellPrefix, [`POSTGRES_IMAGE=${postgresImage}`, ...fileLines]),
+    )
     return {
+        postgresImage: services.postgres.image,
         app: services.app.environment.API_PATH_PREFIX,
         migrate: services.migrate.environment.API_PATH_PREFIX,
         health: services.app.healthcheck?.test?.join(' ') ?? '',
@@ -103,8 +117,29 @@ const cases = [
     { name: '`api` when neither has one', shell: undefined, file: [], want: 'api' },
 ]
 
+/** The postgres service runs POSTGRES_IMAGE, and a file without it stops naming the variable. */
+const postgresImageProblems = () => {
+    if (postgresImage === undefined) return ['packages/backend/.env.example has no POSTGRES_IMAGE']
+    const problems = []
+    const got = resolve(undefined, []).postgresImage
+    if (got !== postgresImage)
+        problems.push(`postgres runs ${got}, not POSTGRES_IMAGE ${postgresImage}`)
+    try {
+        composeConfig(undefined, [])
+        problems.push('docker-compose.yml resolves without POSTGRES_IMAGE')
+    } catch (error) {
+        if (!String(error.stderr).includes('POSTGRES_IMAGE'))
+            problems.push(`a file without POSTGRES_IMAGE fails without naming it: ${error.stderr}`)
+    }
+    return problems
+}
+
 let failed = 0
 try {
+    for (const problem of postgresImageProblems()) {
+        failed += 1
+        console.error(`verify-compose: ${problem}`)
+    }
     for (const [file, want] of [
         [[], '8080'],
         [['LANDING_PORT=9090'], '9090'],
@@ -130,7 +165,7 @@ try {
 
 if (failed > 0) process.exit(1)
 console.log(
-    `verify-compose: ${String(cases.length)} prefix cases, the landing service and docker-compose-prod.yml passed`,
+    `verify-compose: ${String(cases.length)} prefix cases, POSTGRES_IMAGE, the landing service and docker-compose-prod.yml passed`,
 )
 
 /**

@@ -206,7 +206,7 @@ done
 
 ## Database in production
 
-- `pnpm db:create:prod` (`node dist/db/create-database.js`) creates the DB and runs `CREATE EXTENSION IF NOT EXISTS vector`, so PostgreSQL must include pgvector. What this requirement is and how to meet it on managed PostgreSQL, see [Database → pgvector](/en/backend/database#pgvector).
+- `pnpm db:create:prod` (`node dist/db/create-database.js`) only creates the DB. `db:migrate` installs the `vector` extension (the `support` module's migration), so PostgreSQL must include pgvector and the `PGSQL_USER` role must be allowed to install it, or the DB administrator runs `CREATE EXTENSION vector` beforehand; otherwise the migration stops with a hint. The image of the Database service (Dokploy) is `POSTGRES_IMAGE` of `packages/backend/.env.example`. What this requirement is and how to meet it on managed PostgreSQL, see [Database → pgvector](/en/backend/database#pgvector).
 - `pnpm db:migrate` (`drizzle-kit migrate`) works in the image because it contains `drizzle-kit`, `drizzle.config.ts`, `src/config/database.ts` and `src/drizzle/migrations`. The application, `db:create:prod` and `db:migrate` take `PGSQL_*` with the same defaults; in production still set them explicitly.
 - Migrations are a separate one-shot run of the image before rollout (see [Commands](#commands)); application replicas do not run them, so there is no race between replicas.
 
@@ -238,7 +238,7 @@ There are six workflows in `.github/workflows`:
 
 - [`ci.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/ci.yml) — on every PR and push to `main`: the `quality` job (`make check-static` and the unit tests, backend, frontend and shared with coverage), `e2e` (Playwright) and `e2e-live` (the SPA against the real backend, PostgreSQL and Redis).
 - [`e2e-extra.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/e2e-extra.yml) — the Playwright suites on the production build served by the backend: `test:e2e:security` (CSRF and the service worker), `test:e2e:csp` (the CSP in enforce and report-only modes) and `test:e2e:stale-build` (a deploy under an open tab); on PRs that change the frontend, `shared`, the backend or `scripts/`, nightly and on demand. Not a required check.
-- [`pg-tests.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/pg-tests.yml) — the `*.pg.test.ts` integration tests against PostgreSQL with pgvector (`pnpm --filter backend test:pg`), when the backend or `shared` changes.
+- [`pg-tests.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/pg-tests.yml) — the `*.pg.test.ts` integration tests against PostgreSQL with the `POSTGRES_IMAGE` image, and against stock `postgres:16` for the `support` module's pgvector check (`pnpm --filter backend test:pg`), when the backend or `shared` changes.
 - [`redis-tests.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/redis-tests.yml) — the `*.redis.test.ts` integration tests against Redis (`pnpm --filter backend test:redis`), on the same paths.
 - [`docs.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/docs.yml) — builds and deploys this documentation site.
 - [`audit.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/audit.yml) — once a week and on demand: `pnpm audit --prod` prints the full report and fails on a high or critical advisory. It reads only `pnpm-lock.yaml` and installs no dependencies.

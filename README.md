@@ -101,13 +101,14 @@ as you exercise full auth/realtime behavior (sessions, WebSocket, presence). The
 remaining services are optional and unlock the corresponding feature areas as you
 enable them.
 
-> **pgvector is required**, even if you never enable AI. The support knowledge
-> base stores OpenAI embeddings in a `vector(1536)` column and finds relevant
-> articles by cosine distance (`<=>`) in SQL, so the schema itself depends on the
-> extension: `db:create` runs `CREATE EXTENSION IF NOT EXISTS vector`, and the
-> initial migration fails with `type "vector" does not exist` without it. The
-> stock `postgres` Docker image does not include it; use `pgvector/pgvector:pg16`
-> (or install pgvector for your PostgreSQL). Details:
+> **pgvector is required** while the support module is installed (it is in the
+> template), even if you never enable AI. The support knowledge base stores OpenAI
+> embeddings in a `vector(1536)` column and finds relevant articles by cosine
+> distance (`<=>`) in SQL, so the module's migration runs `CREATE EXTENSION IF NOT
+EXISTS vector` and stops with a hint when the server has no pgvector. The stock
+> `postgres` Docker image does not include it; `POSTGRES_IMAGE` in
+> `packages/backend/.env` is `pgvector/pgvector:pg16` (or install pgvector for
+> your PostgreSQL). Details:
 > [Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector).
 
 All of these except Sentry and the AI providers run locally from

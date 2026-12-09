@@ -14,6 +14,9 @@ on:
             - 'packages/shared/**'
             # The CSP, the CSRF guard, the headers and the static server.
             - 'packages/backend/src/**'
+            # POSTGRES_IMAGE.
+            - 'packages/backend/.env.example'
+            - '.github/workflows/postgres-image.yml'
             - 'scripts/**'
             - 'pnpm-lock.yaml'
             - '.nvmrc'
@@ -33,7 +36,8 @@ concurrency:
     cancel-in-progress: true
 
 # Every suite runs the SPA served by the backend (scripts/prod-local.sh) against PostgreSQL
-# (pgvector) and Redis, as the e2e-live job of ci.yml does. Each suite (one job of the matrix) makes its own database.
+# (POSTGRES_IMAGE of packages/backend/.env.example, read by postgres-image.yml) and Redis, as the
+# e2e-live job of ci.yml does. Each suite (one job of the matrix) makes its own database.
 env:
     PGSQL_HOST: 127.0.0.1
     PGSQL_PORT: 5432
@@ -45,7 +49,11 @@ env:
     APP_KEY: ci-extra-e2e-app-key-0123456789abcdef
 
 jobs:
+    postgres-image:
+        uses: ./.github/workflows/postgres-image.yml
+
     suite:
+        needs: postgres-image
         name: ${{ matrix.suite }}
         runs-on: ubuntu-24.04
         # Room for retried browser dependencies; stale-build makes two production builds.
@@ -86,7 +94,7 @@ jobs:
                           packages/frontend/test-results/stale-build/
         services:
             postgres:
-                image: pgvector/pgvector:pg16
+                image: ${{ needs.postgres-image.outputs.image }}
                 env:
                     POSTGRES_PASSWORD: postgres
                 ports:

@@ -2,7 +2,8 @@
 # Never deployed. It stands in for what Dokploy gives the production file on a server:
 #   - Caddy with an internal TLS certificate for Traefik: https://app.localhost:<port> and
 #     https://landing.localhost:<port> (curl and browsers resolve *.localhost to 127.0.0.1);
-#   - postgres (pgvector) and redis for the Database services of Dokploy;
+#   - postgres (POSTGRES_IMAGE of packages/backend/.env.example) and redis for the Database
+#     services of Dokploy;
 #   - SeaweedFS (S3) and Mailpit for the external S3 and SMTP;
 #   - a local network named dokploy-network, with a fixed subnet for TRUSTED_PROXY_CIDRS.
 # The app runs in production mode (APP_IS_PRODUCTION=true, Secure __Host- cookies), not local.
@@ -53,7 +54,7 @@ services:
                 condition: service_healthy
 
     postgres:
-        image: pgvector/pgvector:pg16
+        image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE is written by scripts/prod-smoke.sh}
         environment:
             POSTGRES_USER: ${PGSQL_USER}
             POSTGRES_PASSWORD: ${PGSQL_PASSWORD}

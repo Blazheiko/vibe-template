@@ -6,7 +6,8 @@
 #   landing  packages/landing/Dockerfile: the static landing on nginx, port 8080
 #
 # Not in this file, by design:
-# - PostgreSQL (image pgvector/pgvector:pg16) and Redis: Database services created by hand in the
+# - PostgreSQL (image: POSTGRES_IMAGE of packages/backend/.env.example, the one the installed
+#   modules need) and Redis: Database services created by hand in the
 #   Dokploy panel, without an External Port. app and migrate reach them on the external network
 #   `dokploy-network`; their Internal Credentials go to Environment (PGSQL_*, REDIS_*).
 # - S3 and SMTP: external (Hetzner Object Storage, any SMTP provider).

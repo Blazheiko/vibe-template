@@ -2,8 +2,9 @@ import { configDefaults, defineConfig } from 'vitest/config'
 
 import baseConfig from './vitest.config.ts'
 
-// Integration tests against a real PostgreSQL with pgvector (PG_TEST_URL). The
-// global setup creates a throwaway database and applies the migrations; without
+// Integration tests against a real PostgreSQL (PG_TEST_URL; the support module's migration needs
+// pgvector there, POSTGRES_IMAGE). The global setup creates a throwaway database and applies the
+// migrations; without
 // the variable every suite is skipped. Built by hand rather than with mergeConfig,
 // which would concatenate the base exclude list.
 export default defineConfig({

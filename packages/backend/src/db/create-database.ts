@@ -6,6 +6,8 @@ import { resolveDatabaseConfig, toPgSsl } from '../config/database.js'
 const { host, port, user, password, database: dbName, ssl } = resolveDatabaseConfig()
 const connectionDefaults = { host, port, user, password, ssl: toPgSsl(ssl) }
 
+// Creates the database only. Extensions belong to the migrations of the modules that need them
+// (support: pgvector, app/modules/support/pgvector.sql), so db:create works on stock PostgreSQL.
 async function createDatabase(): Promise<void> {
     const adminClient = new pg.Client({
         ...connectionDefaults,
@@ -23,15 +25,6 @@ async function createDatabase(): Promise<void> {
     }
 
     await adminClient.end()
-
-    const dbClient = new pg.Client({
-        ...connectionDefaults,
-        database: dbName,
-    })
-    await dbClient.connect()
-    await dbClient.query('CREATE EXTENSION IF NOT EXISTS vector')
-    console.log(`Extension "vector" ensured in database "${dbName}".`)
-    await dbClient.end()
 }
 
 createDatabase().catch((err: unknown) => {

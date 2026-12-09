@@ -93,7 +93,7 @@ sidebar:
 | --------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `services-up`   | `services:up`           | PostgreSQL, Redis, S3 і Mailpit з `docker-compose.yml`, чекає на healthy; `ARGS="redis s3 mailpit"` — лише вказані                               |
 | `services-down` | `services:down`         | зупиняє сервіси й застосунок, дані лишаються у volumes                                                                                           |
-| `db-create`     | `backend db:create`     | створює БД і розширення `vector`                                                                                                                 |
+| `db-create`     | `backend db:create`     | створює БД (розширення ставлять міграції модулів)                                                                                                |
 | `db-migrate`    | `backend db:migrate`    | застосовує міграції Drizzle                                                                                                                      |
 | `db-generate`   | `backend db:generate`   | генерує міграцію зі схеми                                                                                                                        |
 | `gen-resource`  | `gen:resource`          | генерує CRUD-фічу записів користувача: `ARGS=<name>`, `ARGS="--remove <name>"` прибирає ще не злиту ([Генератор ресурсу](/backend/gen-resource)) |
