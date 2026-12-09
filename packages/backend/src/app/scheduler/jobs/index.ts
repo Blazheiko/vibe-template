@@ -1,14 +1,17 @@
 import type { Job } from '../job.js'
 import { authTokenCleanupJob } from '#app/features/auth/jobs.js'
-import { llmPromptRetentionJob } from './llm-prompt-retention.js'
 import { auditEventsRetentionJob } from './audit-events-retention.js'
 import { notificationsRetentionJob } from '#app/features/notifications/jobs.js'
+// @module-imports
+import { aiModuleJobs } from '#app/modules/ai/jobs.js'
 
 // The registry of scheduled jobs, run in this order. A job is added here with
-// defineJob (documentation/backend/scheduler.md). Names are unique; createScheduler checks it.
+// defineJob (documentation/backend/scheduler.md); a module adds its jobs at the `jobs` slot,
+// through its jobs.ts. Names are unique; createScheduler checks it.
 export const jobs: readonly Job[] = [
     authTokenCleanupJob,
-    llmPromptRetentionJob,
+    // @module-slot jobs
+    ...aiModuleJobs,
     auditEventsRetentionJob,
     notificationsRetentionJob,
 ]

@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-398-ai-support-boundary",
             "dependencies": [],
-            "status": "not-started",
-            "evidence": ""
+            "status": "review",
+            "evidence": "make check green (backend 4269, frontend 2039 tests); test-pg 74 files/735 tests, 0 skipped; test-redis 22/257; e2e 367 passed (Firefox projects not runnable here); docs build+verify; details in feature-state/feat-398/progress.md"
         },
         {
             "id": "feat-399",

@@ -1,14 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ConfiguredMaxTokens } from './support-budget.js'
+import type * as AiConfigModule from '#config/ai.js'
 
 // The estimate a support answer reserves (ADR 0003): per call, in tokens, from the message
 // and the configured limits of the output.
 
 // The output limits an admin set on the prompts: support-service.ts reads them from promptService.
 const getMaxTokens = vi.fn<ConfiguredMaxTokens>()
-vi.mock('#config/ai.js', () => ({
-    default: { supportPromptAllowanceTokens: 8_000, supportDailyTokenBudget: 200_000 },
-}))
+// The rest of the AI configuration stays: support-budget.ts reads it through the `ai` module's
+// public entry, which loads the adapters too.
+vi.mock('#config/ai.js', async (importOriginal) => {
+    const actual = await importOriginal<typeof AiConfigModule>()
+    return {
+        default: {
+            ...actual.default,
+            supportPromptAllowanceTokens: 8_000,
+            supportDailyTokenBudget: 200_000,
+        },
+    }
+})
 
 const { estimateSupportParts, tokensOfText } = await import('./support-budget.js')
 

@@ -10,27 +10,27 @@ import {
 import { supportRepository } from './support-repository.js'
 import { supportEmbeddingService } from './support-embedding-service.js'
 import { supportLlmService } from './support-llm-service.js'
-import { aiAbortKind } from '#app/services/ai/ai-request-signal.js'
 import supportConfig from '#config/support.js'
 import { isAppLocaleCode } from 'shared/enums'
 import { supportQueryTranslationService } from './support-query-translation-service.js'
 import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
 import { broadcastService } from '#app/services/communication/broadcast-service.js'
-import { llmUsageService } from '#app/services/ai/usage/llm-usage-service.js'
-import { promptService } from '#app/features/prompts/index.js'
 import { Result } from 'better-result'
 import type { BroadcastMessage } from 'shared/schemas'
-import type { TokenUsage } from '#app/services/ai/types.js'
 import logger from '#logger'
 import { rateLimited, type AppResult } from '#app/services/shared/errors.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
-import aiConfig from '#config/ai.js'
 import { throttlePolicies, type ThrottlePolicy } from '#config/throttle-policies.js'
 import { consumeAuthThrottle } from '#app/services/auth/auth-throttle-service.js'
 import {
+    aiAbortKind,
+    aiConfig,
+    llmUsageService,
+    promptService,
     reserveDailyTokens,
     type TokenReservation,
-} from '#app/services/ai/usage/llm-budget-service.js'
+    type TokenUsage,
+} from '#app/modules/ai/index.js'
 import { BUDGET_CALLS, estimateSupportParts, reportedTokens } from './support-budget.js'
 import { acquireSupportLock, type SupportLease } from './support-inflight-lock.js'
 import { type SupportMessageId, type UserId, toEntityId } from '#app/domain/ids.js'

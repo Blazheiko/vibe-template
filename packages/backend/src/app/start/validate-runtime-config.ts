@@ -1,5 +1,3 @@
-import aiConfig from '#config/ai.js'
-import supportConfig from '#config/support.js'
 import loggingConfig from '#config/logging.js'
 import responseValidationConfig from '#config/response-validation.js'
 import healthConfig from '#config/health.js'
@@ -28,6 +26,9 @@ import logger from '#logger'
 import type { StaffFactorMode } from 'shared/mfa'
 import { nonEmpty } from '#vendor/utils/env/non-empty.js'
 import { NO_SMS_PROVIDER, SMS_PROVIDER_NAMES } from '#app/services/auth/sms-providers.js'
+// @module-imports
+import { aiModuleConfigCheck } from '#app/modules/ai/config.js'
+import { supportModuleConfigCheck } from '#app/modules/support/config.js'
 
 /** Per-IP limits are only as good as the client IP: warn when it is the proxy's. */
 export function getProxyWarning(): string | null {
@@ -121,15 +122,10 @@ export function validateRuntimeConfig(): void {
         throw new Error(`Invalid Redis configuration: ${redisConfig.configError}`)
     }
 
-    if (aiConfig.configError !== null) {
-        throw new Error(`Invalid AI configuration: ${aiConfig.configError}`)
-    }
-
-    if (appConfig.isProductionLike && aiConfig.supportDailyTokenBudget === 0) {
-        throw new Error(
-            'AI_SUPPORT_DAILY_TOKEN_BUDGET=0 switches the LLM budget off, which is forbidden in production-like environments',
-        )
-    }
+    // The checks of each module's own configuration.
+    // @module-slot config
+    aiModuleConfigCheck()
+    supportModuleConfigCheck()
 
     if (healthConfig.configError !== null) {
         throw new Error(`Invalid readiness configuration: ${healthConfig.configError}`)
@@ -143,10 +139,6 @@ export function validateRuntimeConfig(): void {
         throw new Error(
             `Invalid response validation configuration: ${responseValidationConfig.configError}`,
         )
-    }
-
-    if (supportConfig.configError !== null) {
-        throw new Error(`Invalid Support AI configuration: ${supportConfig.configError}`)
     }
 
     if (throttlePolicyConfigError !== null) {

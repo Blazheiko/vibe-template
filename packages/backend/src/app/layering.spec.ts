@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -440,6 +441,123 @@ const extractFromText = (
         (literal) => resolveFrom(from, literal.text),
     )
 
+// Modules (documentation/backend/architecture.md, "Модулі"; docs/plan/template-simplification-
+// f4-tasks.md, feat-398): an optional part of the application that the base code reaches only at
+// its assembly points. The files of each module, by name: a folder ends with `/`, a file is named
+// in full. Tests are not in the graph; their inventory is in docs/plan/template-simplification-
+// f4-inventory.md.
+type ModuleName = 'ai' | 'support'
+const MODULE_FILES: Readonly<Record<ModuleName, readonly string[]>> = {
+    ai: [
+        'app/modules/ai/',
+        'app/features/prompts/',
+        'app/features/llm-usage/',
+        'app/services/ai/',
+        'app/repositories/ai/',
+        'app/scheduler/jobs/llm-prompt-retention.ts',
+        'config/ai.ts',
+        'scripts/purge-llm-prompts.ts',
+        'scripts/purge-llm-prompts-cli.ts',
+    ],
+    support: ['app/modules/support/', 'app/features/support/', 'config/support.ts'],
+}
+const MODULE_NAMES = Object.keys(MODULE_FILES) as ModuleName[]
+const ownedBy = (path: string, entry: string): boolean =>
+    entry.endsWith('/') ? path.startsWith(entry) : path === entry
+const moduleOf = (path: string): ModuleName | undefined =>
+    MODULE_NAMES.find((name) => MODULE_FILES[name].some((entry) => ownedBy(path, entry)))
+/** The modules a module may import, through their index.ts only. */
+const MODULE_REQUIRES: Readonly<Record<ModuleName, readonly ModuleName[]>> = {
+    ai: [],
+    support: ['ai'],
+}
+/**
+ * The assembly points: the only base files that import a module. Each holds its named slots
+ * (`// @module-slot <name>`) and takes from a module only that module's entry for its slot,
+ * app/modules/<name>/<entry>. The repository barrel takes a module's repository module itself:
+ * the barrel is the one way into the repositories (the rules above).
+ */
+interface AssemblyPoint {
+    readonly slots: readonly string[]
+    readonly entry: string | ((to: string) => boolean)
+}
+const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
+    'app/routes/http-routes.ts': { slots: ['routes'], entry: 'routes.ts' },
+    'app/routes/ws-routes.ts': { slots: ['ws-routes'], entry: 'ws-routes.ts' },
+    'app/scheduler/jobs/index.ts': { slots: ['jobs'], entry: 'jobs.ts' },
+    'index.ts': { slots: ['startup'], entry: 'startup.ts' },
+    'app/start/validate-runtime-config.ts': { slots: ['config'], entry: 'config.ts' },
+    'db/seed/module-seeds.ts': { slots: ['seed'], entry: 'seed.ts' },
+    'app/repositories/index.ts': { slots: ['repositories'], entry: isRepositoryModule },
+}
+/**
+ * Known imports across modules outside the rule, each with the feature that removes it; the list
+ * must shrink, never silently grow.
+ */
+interface ModuleException {
+    readonly from: string
+    readonly to: string
+    readonly why: string
+    readonly followUp: string
+}
+const KNOWN_MODULE_EXCEPTIONS: readonly ModuleException[] = [
+    {
+        from: 'app/modules/ai/seed-prompts.ts',
+        to: 'config/support.ts',
+        why: 'the seeded prompts are the support prompts: their texts are the fallbacks of support',
+        followUp: 'feat-400 (the manifests decide where the default prompts live)',
+    },
+]
+const moduleBoundaryOffenders = (among: readonly ImportEdge[]): string[] =>
+    among
+        .filter((edge) => {
+            const target = edge.to === undefined ? undefined : moduleOf(edge.to)
+            if (target === undefined || edge.to === undefined) return false
+            const source = moduleOf(edge.from)
+            if (source === target) return false
+            if (
+                KNOWN_MODULE_EXCEPTIONS.some(
+                    (exception) => exception.from === edge.from && exception.to === edge.to,
+                )
+            ) {
+                return false
+            }
+            // Another module: only one it requires, only through its index.ts.
+            if (source !== undefined) {
+                return !(
+                    MODULE_REQUIRES[source].includes(target) &&
+                    edge.to === `app/modules/${target}/index.ts`
+                )
+            }
+            // The base code: only an assembly point, only the module's entry of its slot.
+            const point = ASSEMBLY_POINTS[edge.from]
+            if (point === undefined) return true
+            const { entry } = point
+            return typeof entry === 'string'
+                ? edge.to !== `app/modules/${target}/${entry}`
+                : !entry(edge.to)
+        })
+        .map((edge) => `${edge.from} -> ${edge.specifier}`)
+
+/**
+ * The lines of an assembly point that import or export a module file and do not stand in a
+ * block under an anchor (`// @module-imports` or `// @module-slot <name>`): a module is added and
+ * removed as whole blocks under named anchors.
+ */
+const unanchoredModuleLines = (text: string, specifiers: readonly string[]): string[] => {
+    const lines = text.split('\n')
+    const isAnchor = (line: string): boolean => /^\s*\/\/ @module-(imports|slot \S+)$/.test(line)
+    return lines.flatMap((line, index) => {
+        if (!specifiers.some((specifier) => line.includes(`'${specifier}'`))) return []
+        for (let above = index - 1; above >= 0; above--) {
+            const previous = lines[above] ?? ''
+            if (isAnchor(previous)) return []
+            if (previous.trim() === '') break
+        }
+        return [line.trim()]
+    })
+}
+
 // Runtime import cycles. Type-only edges are erased by the compiler and do not
 // count. A cycle listed here is a known one, kept until its follow-up feature breaks it;
 // the list must shrink, never silently grow.
@@ -733,8 +851,10 @@ describe('layering', () => {
     })
 
     // A feature is entered through its index.ts; the registries take its other entries,
-    // http-routes.ts its routes.ts, ws-routes.ts its ws-routes.ts and the job registry its jobs.ts,
-    // so a service that calls a feature loads neither its HTTP nor its WS layer nor its jobs.
+    // http-routes.ts its routes.ts, ws-routes.ts its ws-routes.ts and the job registry its jobs.ts
+    // (for a feature of a module, the module's routes.ts, ws-routes.ts and jobs.ts in their
+    // place), so a service that calls a feature loads neither its HTTP nor its WS layer nor its
+    // jobs.
     // Inside the feature its files import each other freely; tests are left out of the graph.
     const FEATURE_ROUTE_TABLE = 'app/routes/http-routes.ts'
     const FEATURE_WS_ROUTE_TABLE = 'app/routes/ws-routes.ts'
@@ -748,7 +868,16 @@ describe('layering', () => {
                 const to = edge.to ?? ''
                 if (edge.from === FEATURE_ROUTE_TABLE && isFeatureHttpRoutes(to)) return false
                 if (edge.from === FEATURE_WS_ROUTE_TABLE && isFeatureWsRoutes(to)) return false
-                return !(edge.from === FEATURE_JOB_REGISTRY && isFeatureJobs(to))
+                if (edge.from === FEATURE_JOB_REGISTRY && isFeatureJobs(to)) return false
+                // A module's entry of a slot registers the features of its own module.
+                const module = moduleOf(edge.from)
+                if (module !== undefined && moduleOf(to) === module) {
+                    const slotEntry = edge.from.slice(`app/modules/${module}/`.length)
+                    if (slotEntry === 'routes.ts' && isFeatureHttpRoutes(to)) return false
+                    if (slotEntry === 'ws-routes.ts' && isFeatureWsRoutes(to)) return false
+                    if (slotEntry === 'jobs.ts' && isFeatureJobs(to)) return false
+                }
+                return true
             })
             .map((edge) => `${edge.from} -> ${edge.specifier}`)
 
@@ -806,6 +935,14 @@ describe('layering', () => {
             kind: 'import',
             typeOnly: true,
         }
+        // A module's entry registers the routes of its own features only.
+        const routesOfAnotherModule: ImportEdge = {
+            from: 'app/modules/ai/routes.ts',
+            to: 'app/features/support/routes.ts',
+            specifier: '#app/features/support/routes.js',
+            kind: 'import',
+            typeOnly: false,
+        }
         expect(
             featureBoundaryOffenders([
                 ...edges,
@@ -815,6 +952,7 @@ describe('layering', () => {
                 wsRoutesInHttpTable,
                 httpRoutesInWsTable,
                 wsRoutesElsewhere,
+                routesOfAnotherModule,
             ]),
         ).toEqual([
             'app/features/auth/auth-service.ts -> #app/features/notifications/notification-service.js',
@@ -823,6 +961,7 @@ describe('layering', () => {
             `${FEATURE_ROUTE_TABLE} -> #app/features/support/ws-routes.js`,
             `${FEATURE_WS_ROUTE_TABLE} -> #app/features/support/routes.js`,
             'app/features/auth/auth-service.ts -> #app/features/support/ws-routes.js',
+            'app/modules/ai/routes.ts -> #app/features/support/routes.js',
         ])
     })
 
@@ -1067,23 +1206,63 @@ describe('layering', () => {
         ]
     }
 
+    // A module's index.ts relays the names of its module (another module imports nothing else of
+    // it): an import of it by a feature counts as the imports of what it relays, so an import of
+    // another feature's index.ts through it is held to the rules below as a direct one.
+    const isModuleIndex = (path: string): boolean => /^app\/modules\/[^/]+\/index\.ts$/.test(path)
+    const throughModuleIndexes = (among: readonly ImportEdge[]): ImportEdge[] =>
+        among.flatMap((edge): ImportEdge[] => {
+            const index = edge.to
+            if (
+                index === undefined ||
+                !isModuleIndex(index) ||
+                featureOf(edge.from) === undefined
+            ) {
+                return [edge]
+            }
+            const relays = among.filter(
+                (out) => out.from === index && out.kind === 'export' && out.to !== undefined,
+            )
+            const relayed = (out: ImportEdge, binding?: ImportBinding): ImportEdge => ({
+                ...edge,
+                to: out.to,
+                specifier: `${edge.specifier}${binding === undefined ? '' : ` { ${binding.local} }`} => ${out.specifier}`,
+                typeOnly: edge.typeOnly || out.typeOnly,
+                bindings:
+                    binding === undefined
+                        ? out.bindings
+                        : [{ imported: binding.imported, local: binding.local }],
+            })
+            if (edge.bindings === undefined) return relays.map((out) => relayed(out))
+            return edge.bindings.flatMap((taken) =>
+                relays.flatMap((out) =>
+                    (out.bindings ?? [])
+                        .filter((binding) => binding.local === taken.imported)
+                        .map((binding) => relayed(out, binding)),
+                ),
+            )
+        })
+
     it("across features, an import of another feature's index.ts keeps the layer order", () => {
-        const crossing = edges.filter(isCrossFeatureIndexEdge)
+        const viaModules = throughModuleIndexes(edges)
+        const crossing = viaModules.filter(isCrossFeatureIndexEdge)
         expect(crossing.length).toBeGreaterThan(0)
+        // An import through a module's index.ts is followed too.
+        expect(crossing.some((edge) => edge.specifier.startsWith('#app/modules/'))).toBe(true)
         // Every crossing is followed to files; an index that led nowhere would pass anything.
         expect(
             crossing
                 .flatMap((edge) =>
                     (edge.bindings ?? [{ imported: undefined }]).map((binding) => ({
                         edge,
-                        files: filesThroughIndex(edges, edge.to ?? '', binding.imported),
+                        files: filesThroughIndex(viaModules, edge.to ?? '', binding.imported),
                     })),
                 )
                 .filter(({ files: reached }) => reached.length === 0)
                 .map(({ edge }) => `${edge.from} -> ${edge.specifier}`),
         ).toEqual([])
-        expect(crossFeatureLayerOffenders(edges)).toEqual([])
-        expect(directRuleOffenders(reachedEdges(edges))).toEqual([])
+        expect(crossFeatureLayerOffenders(viaModules)).toEqual([])
+        expect(directRuleOffenders(reachedEdges(viaModules))).toEqual([])
     })
 
     // The public surface of a feature is its own services: an index that handed out a shared
@@ -1402,5 +1581,135 @@ describe('layering', () => {
         expect(found.filter((cycle) => !known.includes(cycle))).toEqual([])
         // A broken cycle leaves the list: a stale exception would hide a new one.
         expect(known.filter((cycle) => !found.includes(cycle))).toEqual([])
+    })
+})
+
+// The module boundary (feat-398): the base code reaches a module only at the assembly points,
+// each through the module's entry of its slot; a module reaches another only through its index.ts,
+// and only one it requires. A module removed with its slot lines leaves no import behind.
+describe('module boundary', () => {
+    const edgeTo = (from: string, specifier: string): ImportEdge => ({
+        from,
+        to: resolveFrom(from, specifier),
+        specifier,
+        kind: 'import',
+        typeOnly: false,
+    })
+
+    it('every file and folder a module names exists', () => {
+        expect(
+            MODULE_NAMES.flatMap((name) =>
+                MODULE_FILES[name]
+                    .filter((entry) => !files.some((file) => ownedBy(file, entry)))
+                    .map((entry) => `${name}: ${entry}`),
+            ),
+        ).toEqual([])
+        // A file belongs to one module at most.
+        expect(
+            files.filter(
+                (file) =>
+                    MODULE_NAMES.filter((name) =>
+                        MODULE_FILES[name].some((entry) => ownedBy(file, entry)),
+                    ).length > 1,
+            ),
+        ).toEqual([])
+    })
+
+    it('the base code imports a module only at an assembly point, through the entry of its slot', () => {
+        // Every assembly point takes something from a module: a stale one would check nothing.
+        expect(
+            Object.keys(ASSEMBLY_POINTS).filter(
+                (point) =>
+                    !edges.some(
+                        (edge) =>
+                            edge.from === point &&
+                            edge.to !== undefined &&
+                            moduleOf(edge.to) !== undefined,
+                    ),
+            ),
+        ).toEqual([])
+        expect(moduleBoundaryOffenders(edges)).toEqual([])
+    })
+
+    it('every known exception is still taken', () => {
+        expect(
+            KNOWN_MODULE_EXCEPTIONS.filter(
+                (exception) =>
+                    !edges.some((edge) => edge.from === exception.from && edge.to === exception.to),
+            ),
+        ).toEqual([])
+    })
+
+    it('names an import of a module from the base code, past an entry or across modules', () => {
+        const samples = [
+            // The base code outside the assembly points, a value or a type.
+            edgeTo('app/features/admin/admin-service.ts', '#app/features/support/index.js'),
+            {
+                ...edgeTo('app/services/user/user-service.ts', '#app/modules/ai/index.js'),
+                typeOnly: true,
+            },
+            edgeTo('db/seed/run-seed.ts', '../../app/modules/ai/seed.js'),
+            // An assembly point past the entry of its slot.
+            edgeTo('app/routes/http-routes.ts', '#app/features/prompts/routes.js'),
+            edgeTo('app/routes/http-routes.ts', '#app/modules/ai/jobs.js'),
+            edgeTo('app/scheduler/jobs/index.ts', '#app/scheduler/jobs/llm-prompt-retention.js'),
+            edgeTo('index.ts', '#app/features/prompts/index.js'),
+            // Across modules: past the index.ts, or one the module does not require.
+            edgeTo(
+                'app/features/support/support-llm-service.ts',
+                '#app/services/ai/ai-provider.js',
+            ),
+            edgeTo('app/features/support/support-service.ts', '#app/modules/ai/routes.js'),
+            edgeTo('app/features/prompts/prompt-service.ts', '#app/features/support/index.js'),
+        ]
+        // Each sample resolves: a typo would test nothing.
+        expect(samples.filter((sample) => sample.to === undefined)).toEqual([])
+        expect(moduleBoundaryOffenders([...edges, ...samples])).toEqual(
+            samples.map((sample) => `${sample.from} -> ${sample.specifier}`),
+        )
+        // The allowed forms stay allowed.
+        expect(
+            moduleBoundaryOffenders([
+                edgeTo('app/features/support/support-llm-service.ts', '#app/modules/ai/index.js'),
+                edgeTo('app/routes/http-routes.ts', '#app/modules/ai/routes.js'),
+                edgeTo('app/repositories/index.ts', './ai/usage/llm-usage-repository.js'),
+            ]),
+        ).toEqual([])
+    })
+
+    it('every assembly point holds its slots, and takes a module in blocks under its anchors', () => {
+        const problems = Object.entries(ASSEMBLY_POINTS).flatMap(([point, { slots }]) => {
+            const text = readFileSync(join(srcDir, point), 'utf8')
+            const missing = slots
+                .filter((slot) => !text.includes(`// @module-slot ${slot}\n`))
+                .map((slot) => `${point}: no slot ${slot}`)
+            const specifiers = edges
+                .filter(
+                    (edge) =>
+                        edge.from === point &&
+                        edge.to !== undefined &&
+                        moduleOf(edge.to) !== undefined,
+                )
+                .map((edge) => edge.specifier)
+            const loose = unanchoredModuleLines(text, specifiers).map((line) => `${point}: ${line}`)
+            return [...missing, ...loose]
+        })
+        expect(problems).toEqual([])
+    })
+
+    it('names a module import outside the blocks under the anchors', () => {
+        const specifier = '#app/modules/ai/routes.js'
+        expect(
+            unanchoredModuleLines(
+                [
+                    "import { a } from '#app/features/a/routes.js'",
+                    '// @module-imports',
+                    `import { aiModuleRoutes } from '${specifier}'`,
+                    '',
+                    `import { late } from '${specifier}'`,
+                ].join('\n'),
+                [specifier],
+            ),
+        ).toEqual([`import { late } from '${specifier}'`])
     })
 })

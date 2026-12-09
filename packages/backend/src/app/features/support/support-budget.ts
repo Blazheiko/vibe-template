@@ -1,6 +1,5 @@
-import aiConfig from '#config/ai.js'
 import supportConfig from '#config/support.js'
-import { tokensOfText } from '#app/services/ai/usage/token-estimate.js'
+import { aiConfig, tokensOfText } from '#app/modules/ai/index.js'
 
 // What a support answer is expected to cost, per paid call (ADR 0003). The reservation is
 // this estimate; the settlement replaces it with what the provider reported.
@@ -13,7 +12,7 @@ export const BUDGET_CALLS = {
 } as const
 
 // Shared with the usage audit.
-export { reportedTokens, tokensOfText } from '#app/services/ai/usage/token-estimate.js'
+export { reportedTokens, tokensOfText } from '#app/modules/ai/index.js'
 
 /** The prompts whose output limit an estimate reads. */
 export type BudgetPrompt = 'SUPPORT_SYSTEM' | 'SUPPORT_FIRST_CHAT' | 'SUPPORT_QUERY_TRANSLATION'

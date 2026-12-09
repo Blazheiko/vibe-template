@@ -1,5 +1,5 @@
-import supportConfig from '../../config/support.js'
-import type { llmPromptTypeEnum } from '../../database/schema.js'
+import supportConfig from '#config/support.js'
+import type { llmPromptTypeEnum } from '#database/schema.js'
 
 export type PromptType = (typeof llmPromptTypeEnum.enumValues)[number]
 

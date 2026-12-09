@@ -9,7 +9,6 @@ import {
 } from '#app/features/auth/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { healthRoutes } from '#app/features/health/routes.js'
-import { llmUsageRoutes } from '#app/features/llm-usage/routes.js'
 import { mainRoutes } from '#app/features/main/routes.js'
 import {
     mfaRoutes,
@@ -20,13 +19,16 @@ import {
 } from '#app/features/mfa/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
 import { oauthRoutes } from '#app/features/oauth/routes.js'
-import { promptRoutes } from '#app/features/prompts/routes.js'
 import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
-import { supportRoutes } from '#app/features/support/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-types.js'
+// @module-imports
+import { supportModuleRoutes } from '#app/modules/support/routes.js'
+import { aiModuleRoutes } from '#app/modules/ai/routes.js'
 
 // The route table: the routes of every feature, each declared with its schemas in the feature's
-// routes.ts (docs/adr/0005-route-contracts.md). The order is the order of the table.
+// routes.ts (docs/adr/0005-route-contracts.md). The order is the order of the table. A module
+// (app/modules/<name>) adds its routes at the `routes` slot, through its routes.ts, and its import
+// under `@module-imports` (documentation/backend/architecture.md, "Модулі").
 export default [
     ...healthRoutes,
     authMethodsRoutes,
@@ -58,8 +60,8 @@ export default [
     mfaRoutes,
     passkeyRoutes,
     notificationRoutes,
-    ...supportRoutes,
-    promptRoutes,
-    llmUsageRoutes,
+    // @module-slot routes
+    ...supportModuleRoutes,
+    ...aiModuleRoutes,
     ...adminRoutes,
 ] satisfies HttpRouteList

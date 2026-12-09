@@ -1,6 +1,5 @@
 export { userRepository } from './user/user-repository.js'
 export { userPreferencesRepository } from './user/user-preferences-repository.js'
-export { llmUsageRepository } from './ai/usage/llm-usage-repository.js'
 export { oauthAccountRepository } from './auth/oauth-account-repository.js'
 export { totpFactorRepository } from './auth/totp-factor-repository.js'
 export type { TotpFactorRow, NewTotpFactor } from './auth/totp-factor-repository.js'
@@ -30,13 +29,6 @@ export type {
     UserUpdate,
     AdminUserListFilters,
 } from './user/user-repository.js'
-export type {
-    LlmTextUsageRow,
-    LlmTextUsageInsert,
-    TextFeature,
-    TextStatRow,
-    TextFilter,
-} from './ai/usage/llm-usage-repository.js'
 export type {
     UserOnlineRow,
     UserOnlineInsert,
@@ -72,3 +64,15 @@ export type {
     AuditEventFilters,
     AuditEventCursor,
 } from './audit/audit-events-repository.js'
+
+// The repositories of the modules (app/modules/<name>): each module exports its own here, one block
+// per module.
+// @module-slot repositories
+export { llmUsageRepository } from './ai/usage/llm-usage-repository.js'
+export type {
+    LlmTextUsageRow,
+    LlmTextUsageInsert,
+    TextFeature,
+    TextStatRow,
+    TextFilter,
+} from './ai/usage/llm-usage-repository.js'
