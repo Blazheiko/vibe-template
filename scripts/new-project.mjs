@@ -502,18 +502,6 @@ export function newProject({
 
     log('Renaming the template')
     const renamed = applyRename(target, renameRules({ name, repo }))
-    formatFiles(
-        target,
-        templateRoot,
-        [
-            ...renamed,
-            'feature_list.json',
-            'docs/history/features-archive.json',
-            'package.json',
-            'packages/backend/package.json',
-        ],
-        log,
-    )
 
     const record = {
         template: { repository: template.repository, commit: template.commit, tag: template.tag },
@@ -522,6 +510,19 @@ export function newProject({
         postgres: 'compose',
     }
     writeFileSync(join(target, TEMPLATE_FILE), `${JSON.stringify(record, null, 4)}\n`)
+    formatFiles(
+        target,
+        templateRoot,
+        [
+            ...renamed,
+            TEMPLATE_FILE,
+            'feature_list.json',
+            'docs/history/features-archive.json',
+            'package.json',
+            'packages/backend/package.json',
+        ],
+        log,
+    )
 
     const env = initEnv(join(target, ENV_FILE), join(target, ENV_EXAMPLE))
     if (env.created) {
