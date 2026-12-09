@@ -1233,18 +1233,102 @@ function sharedExports(dir) {
     return names
 }
 
+/** A migration folder of drizzle-kit: a 14-digit timestamp, `_`, the name. */
+const MIGRATION_FOLDER = /^\d{14}_/
+
 /** The migration folders, oldest first (the folder names start with their timestamp). */
 const migrationDirs = (root) => {
     const dir = join(root, `${BACKEND}/drizzle/migrations`)
     if (!existsSync(dir)) return []
     return readdirSync(dir, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
+        .filter((entry) => entry.isDirectory() && MIGRATION_FOLDER.test(entry.name))
         .map((entry) => entry.name)
         .sort()
 }
 
-const migrationFolders = (root, n) =>
-    migrationDirs(root).filter((name) => name.endsWith(`_${n.migration}`))
+/** The migration of the feature: exactly `<timestamp>_create_<table>` (not `*_create_x_<table>`). */
+export const migrationFolders = (root, n) => {
+    const own = new RegExp(`^\\d{14}_${escape(n.migration)}$`)
+    return migrationDirs(root).filter((name) => own.test(name))
+}
+
+/** Files an operating system drops into a folder: never a file added by hand. */
+const OS_JUNK = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini'])
+
+/** The source folders the outside-reference check reads, and the file kinds it reads there. */
+const SOURCE_EXTENSIONS = /\.(ts|tsx|mts|cts|js|mjs|cjs|vue)$/
+const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'coverage', '.vite'])
+
+/** A module that declares tables or row ids: database/schema, database/ids, domain/ids. */
+const SCHEMA_MODULE = /(^\.\/|database\/|domain\/)(schema|ids)(\.js)?$/
+
+/**
+ * Whether `code` takes `names` from a schema or ids module: a named import of one of them, or a
+ * namespace import (`import * as schema`) whose members name one (relations.ts: `r.<table>`,
+ * `<table>: {`). A local variable of the same word is not a use.
+ */
+function importsFromSchema(code, names) {
+    const word = new RegExp(`^(?:type\\s+)?(${names.join('|')})(?:\\s+as\\s+\\w+)?$`)
+    for (const m of code.matchAll(/import\s+(?:type\s+)?([^'";]*?)\s+from\s+'([^']+)'/g)) {
+        if (!SCHEMA_MODULE.test(m[2])) continue
+        const clause = m[1]
+        const named = clause.match(/\{([^}]*)\}/)
+        if (named !== null) {
+            const hit = named[1]
+                .split(',')
+                .map((part) => part.trim().match(word))
+                .find((match) => match !== null)
+            if (hit !== undefined) return hit[1]
+        }
+        if (/\*\s+as\s+\w+/.test(clause)) {
+            const member = code.match(
+                new RegExp(`\\.\\s*(${names.join('|')})\\b|^\\s*(${names.join('|')})\\s*:`, 'm'),
+            )
+            if (member !== null) return member[1] ?? member[2]
+        }
+    }
+    return null
+}
+
+/**
+ * The files outside the generated set that still use the feature, one line each: an import of
+ * its feature folders (`features/<name>/`, any prefix), its table constant or row id taken from
+ * the schema or the ids, and a documentation link to its page.
+ */
+export function outsideReferences(root, n, generated) {
+    const found = []
+    const folder = new RegExp(`features/${escape(n.plural)}/`)
+    const walk = (rel, visit) => {
+        const abs = join(root, rel)
+        if (!existsSync(abs)) return
+        for (const entry of readdirSync(abs, { withFileTypes: true })) {
+            const path = `${rel}/${entry.name}`
+            if (entry.isDirectory()) {
+                if (!SKIPPED_FOLDERS.has(entry.name)) walk(path, visit)
+            } else if (!generated.has(path)) visit(path)
+        }
+    }
+    const packages = join(root, 'packages')
+    for (const pkg of existsSync(packages) ? readdirSync(packages) : []) {
+        walk(`packages/${pkg}/src`, (path) => {
+            if (!SOURCE_EXTENSIONS.test(path)) return
+            const code = withoutComments(readFileSync(join(root, path), 'utf8'))
+            if (folder.test(code)) {
+                found.push(`${path} imports features/${n.plural}/`)
+                return
+            }
+            const used = importsFromSchema(code, [n.tableConst, n.idBrand])
+            if (used !== null) found.push(`${path} uses ${used}`)
+        })
+    }
+    const page = new RegExp(`\\]\\((/en)?/backend/${escape(n.plural)}(#[^)]*)?\\)`)
+    walk('documentation', (path) => {
+        if (path.endsWith('.md') && page.test(readFileSync(join(root, path), 'utf8'))) {
+            found.push(`${path} links to the page of ${n.plural}`)
+        }
+    })
+    return found
+}
 
 // ---------------------------------------------------------------------------------------------
 // Formatting and sealing
@@ -1627,7 +1711,9 @@ export function planRemoval(root, n, { force = false, forceEdits = false } = {})
             for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
                 const path = `${rel}/${entry.name}`
                 if (entry.isDirectory()) walk(path)
-                else if (!known.has(path)) problems.push(`${path} was added by hand`)
+                else if (!known.has(path) && !OS_JUNK.has(entry.name)) {
+                    problems.push(`${path} was added by hand`)
+                }
             }
         }
         walk(dir)
@@ -1684,6 +1770,11 @@ export function planRemoval(root, n, { force = false, forceEdits = false } = {})
     }
     if (present === 0 && !hasTable && migrations.length === 0) {
         problems.push(`nothing of pnpm gen:resource ${n.plural} is here`)
+    }
+    // Code or pages outside the generated set that use the feature would break once it is gone.
+    const generated = new Set([...known, ...edits(n).map((edit) => edit.path)])
+    for (const use of outsideReferences(root, n, generated)) {
+        problems.push(`${use}: remove that use first, or keep the feature`)
     }
 
     const deletes = [p.feature, p.sharedFeature, p.docsUk, p.docsEn, ...migrations].filter((path) =>
@@ -1743,12 +1834,21 @@ function applyPlan(root, plan, n, faultAt) {
         const p = pathsOf(n)
         pruned.push(...removeEmptyFolders(root, [p.feature, p.sharedFeature]))
     } catch (error) {
-        for (const path of pruned.reverse()) mkdirSync(join(root, path), { recursive: true })
-        for (const { dirs, files } of saved) {
-            for (const dir of dirs) mkdirSync(join(root, dir), { recursive: true })
-            for (const [path, bytes] of files) writeFileSync(join(root, path), bytes)
+        try {
+            for (const path of pruned.reverse()) mkdirSync(join(root, path), { recursive: true })
+            for (const { dirs, files } of saved) {
+                for (const dir of dirs) mkdirSync(join(root, dir), { recursive: true })
+                for (const [path, bytes] of files) writeFileSync(join(root, path), bytes)
+            }
+            for (const [path, bytes] of originals) writeFileSync(join(root, path), bytes)
+        } catch (restoreError) {
+            throw new AggregateError(
+                [error, restoreError],
+                `Removing ${n.plural} failed, and putting the tree back failed too: inspect git ` +
+                    'status and restore by hand (git checkout, git clean)',
+                { cause: restoreError },
+            )
         }
-        for (const [path, bytes] of originals) writeFileSync(join(root, path), bytes)
         throw new Error(
             `Removing ${n.plural} failed and was undone: ${error instanceof Error ? error.message : String(error)}`,
             { cause: error },

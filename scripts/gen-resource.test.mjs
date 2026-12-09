@@ -21,6 +21,7 @@ import {
     chainProblems,
     conflicts,
     generate,
+    migrationFolders,
     migrationProblems,
     namesOf,
     parseArgs,
@@ -774,6 +775,97 @@ test('removes only the newest migration: two features, then the first refuses', 
         assert.deepEqual(chainProblems(root, first), [])
         remove({ root, name: 'probe-widgets', log: silent })
         assert.deepEqual(readdirSync(join(root, MIGRATIONS)), [])
+    } finally {
+        rmSync(root, { recursive: true, force: true })
+    }
+})
+
+test('takes only its own migration folder: create-items is not items', () => {
+    const root = fixture()
+    try {
+        writeMigration(root, '20200101000000_create_create_items', tableSql('create_items'))
+        mkdirSync(join(root, MIGRATIONS, 'meta'))
+        assert.deepEqual(migrationFolders(root, namesOf('items')), [])
+        assert.deepEqual(migrationFolders(root, namesOf('create-items')), [
+            '20200101000000_create_create_items',
+        ])
+        assert.ok(!conflicts(root, namesOf('items')).some((line) => line.includes('a migration')))
+        // A folder that is not a timestamped migration is not part of the chain.
+        assert.deepEqual(chainProblems(root, '20200101000000_create_create_items'), [])
+    } finally {
+        rmSync(root, { recursive: true, force: true })
+    }
+})
+
+test('--remove refuses while code or pages outside the feature use it', async () => {
+    const uses = [
+        [
+            'packages/backend/src/app/features/notifications/uses-widgets.ts',
+            "import { probeWidgetService } from '#app/features/probe-widgets/index.js'\nexport const x = probeWidgetService\n",
+            /uses-widgets\.ts imports features\/probe-widgets\//,
+        ],
+        [
+            'packages/frontend/src/views/WidgetsPage.ts',
+            "import { probeWidgetContracts } from 'shared/features/probe-widgets/contract'\nexport const c = probeWidgetContracts\n",
+            /WidgetsPage\.ts imports features\/probe-widgets\//,
+        ],
+        [
+            'packages/backend/src/database/relations.ts',
+            "import * as schema from './schema.js'\nexport const relations = defineRelations(schema, (r) => ({\n    probeWidgets: { user: r.one.users({ from: r.probeWidgets.userId, to: r.users.id }) },\n}))\n",
+            /relations\.ts uses probeWidgets/,
+        ],
+        [
+            'packages/backend/src/app/features/notifications/widget-id.ts',
+            "import type { ProbeWidgetId } from '#app/domain/ids.js'\nexport type W = ProbeWidgetId\n",
+            /widget-id\.ts uses ProbeWidgetId/,
+        ],
+        [
+            'documentation/en/backend/notifications-extra.md',
+            '# Extra\n\nSee [widgets](/en/backend/probe-widgets).\n',
+            /notifications-extra\.md links to the page of probe-widgets/,
+        ],
+    ]
+    for (const [path, text, message] of uses) {
+        const root = fixture()
+        try {
+            await generate({ root, name: 'probe-widgets', migration: false, log: silent })
+            mkdirSync(dirname(join(root, path)), { recursive: true })
+            writeFileSync(join(root, path), text)
+            const before = snapshot(root, WATCHED)
+            assert.throws(
+                () =>
+                    remove({
+                        root,
+                        name: 'probe-widgets',
+                        force: true,
+                        forceEdits: true,
+                        log: silent,
+                    }),
+                (error) => /nothing was changed/.test(error.message) && message.test(error.message),
+                path,
+            )
+            assert.deepEqual(snapshot(root, WATCHED), before, path)
+        } finally {
+            rmSync(root, { recursive: true, force: true })
+        }
+    }
+})
+
+test('a local name like the table is not a use, and OS junk in a folder is not a hand file', async () => {
+    const root = fixture()
+    try {
+        await generate({ root, name: 'probe-widgets', migration: false, log: silent })
+        // The same word declared locally, with the schema imported for something else.
+        writeFileSync(
+            join(root, 'packages/backend/src/app/features/notifications/local-word.ts'),
+            "import { users } from '#database/schema.js'\nconst probeWidgets = [users]\nexport default probeWidgets\n",
+        )
+        writeFileSync(join(root, 'packages/backend/src/app/features/probe-widgets/.DS_Store'), 'x')
+        remove({ root, name: 'probe-widgets', log: silent })
+        assert.equal(
+            existsSync(join(root, 'packages/backend/src/app/features/probe-widgets')),
+            false,
+        )
     } finally {
         rmSync(root, { recursive: true, force: true })
     }
