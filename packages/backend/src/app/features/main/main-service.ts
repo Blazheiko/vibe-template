@@ -1,6 +1,6 @@
 import type { SessionInfo } from '#vendor/types/types.js'
 import { asIsoDateTime } from '#app/domain/wire.js'
-import { toIsoDateTime, toIsoDateTimeOrNull, type EntityId, type IsoDateTime } from 'shared/brand'
+import type { IsoDateTime } from 'shared/brand'
 import { toEntityId, type UserId } from '#app/domain/ids.js'
 import { userRepository } from '#app/repositories/index.js'
 import { generateWsToken } from '#app/services/auth/generate-ws-token-service.js'
@@ -11,28 +11,13 @@ import { Result } from 'better-result'
 import { notFound, unauthorized, type AppResult } from '#app/services/shared/errors.js'
 import { getSessionCsrfToken } from '#vendor/utils/session/csrf-token.js'
 import { accountService } from '#app/features/account/index.js'
-import type { ProfilePreferences, Role } from 'shared'
+import { initUserTransformer, type InitUser } from './init-user-transformer.js'
 
 interface StorageConfigPayload {
     cdnUrl: string
     s3Prefix: string
     s3StaticDataPrefix: string
     s3DynamicDataPrefix: string
-}
-
-interface InitUserPayload {
-    id: EntityId
-    name: string
-    email: string
-    phone: string | null
-    emailVerified: boolean
-    emailVerifiedAt: IsoDateTime | null
-    avatar: string | null
-    role: Role
-    createdAt: IsoDateTime
-    updatedAt: IsoDateTime
-    preferences: ProfilePreferences
-    revision: string
 }
 
 // The app state of the signed-in user: the init answer the client reads first, and the short-lived
@@ -64,7 +49,7 @@ export const mainService = {
     ): Promise<
         AppResult<{
             csrfToken?: string
-            user: InitUserPayload
+            user: InitUser
             /** Set in a recovery session; the client shows only the recovery wizard. */
             recovery?: { expiresAt: IsoDateTime; replaced: boolean }
             wsUrl: string
@@ -97,21 +82,8 @@ export const mainService = {
         const csrfToken = getSessionCsrfToken(sessionInfo)
         return Result.ok({
             ...(csrfToken !== undefined ? { csrfToken } : {}),
-            user: {
-                id: toEntityId(user.id),
-                // From the profile read: the name and the revision of one committed state.
-                name: profile.value.name,
-                email: user.email ?? '',
-                phone: user.phone ?? null,
-                emailVerified: user.emailVerifiedAt !== null,
-                emailVerifiedAt: toIsoDateTimeOrNull(user.emailVerifiedAt),
-                avatar: user.avatar ?? null,
-                role: user.role,
-                createdAt: toIsoDateTime(user.createdAt),
-                updatedAt: toIsoDateTime(user.updatedAt),
-                preferences: profile.value.preferences,
-                revision: profile.value.revision,
-            },
+            // From the profile read: the name and the revision of one committed state.
+            user: initUserTransformer.serialize(user, profile.value),
             wsUrl: wsToken !== null && wsToken !== '' ? getWsUrl() : '',
             wsToken,
             ...(recovery !== undefined
