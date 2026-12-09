@@ -19,7 +19,7 @@ describeIf(hasPg)('MFA storage on PostgreSQL', async () => {
         await import('#database/schema.js')
     const { totpFactorRepository, recoveryCodeRepository } =
         await import('#app/repositories/index.js')
-    const { withTransaction } = await import('#app/repositories/transaction.js')
+    const { withTransaction } = await import('#database/transaction.js')
 
     const created: UserId[] = []
     afterAll(async () => {

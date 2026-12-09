@@ -8,8 +8,8 @@ import {
     totpFactorRepository,
     userRepository,
     webauthnCredentialRepository,
-    withTransaction,
 } from '#app/repositories/index.js'
+import { withTransaction } from '#database/transaction.js'
 import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
 import {
     withProof,

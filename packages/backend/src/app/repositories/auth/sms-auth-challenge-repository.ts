@@ -1,5 +1,5 @@
 import { db } from '#database/db.js'
-import type { DbExecutor, DbTransaction } from '../transaction.js'
+import type { DbExecutor, DbTransaction } from '#database/transaction.js'
 import { smsAuthChallenges } from '#database/schema.js'
 import { and, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'

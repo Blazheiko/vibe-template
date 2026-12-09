@@ -287,6 +287,12 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
         for (const path of SHARED_INDEXES) assert.equal(read(root, path), before[path], path)
         for (const path of written) assert.ok(existsSync(join(root, path)), path)
 
+        // The executor type comes from the database helpers, not from the repositories.
+        assert.match(
+            read(root, `${feature}/probe-widget-repository.ts`),
+            /^import type \{ DbExecutor \} from '#database\/transaction\.js'$/m,
+        )
+
         // Registered once in each file it is registered in.
         const schema = read(root, 'packages/backend/src/database/schema.ts')
         assert.match(schema, /^ {4}ProbeWidgetId,$/m)

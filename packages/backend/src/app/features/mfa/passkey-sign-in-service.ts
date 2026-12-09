@@ -6,9 +6,9 @@ import { throttlePolicies } from '#config/throttle-policies.js'
 import {
     userRepository,
     webauthnCredentialRepository,
-    withTransaction,
     type WebAuthnCredentialRow,
 } from '#app/repositories/index.js'
+import { withTransaction } from '#database/transaction.js'
 import { auditService } from '#app/services/audit/audit-service.js'
 import { proofHolderOf, type AuditRequest } from '#app/services/audit/audit-actor.js'
 import { authSuccessPayload, type AuthSuccessPayload } from '#app/services/auth/auth-success.js'

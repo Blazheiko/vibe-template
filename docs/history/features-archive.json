@@ -2391,6 +2391,13 @@
             "status": "done",
             "prs": [1197],
             "evidence": "PR #1197. initUserTransformer (features/main) and userTransformer list every field (Required<> of the shared types); auth user emits createdAt/updatedAt, shared UserBaseSchema for the fields common to the auth and init user. make check exit 0 (backend 4255, frontend 2020, api-playground 129, landing 103, shared 171); test-pg 734 passed 0 skipped; test-redis 257; e2e 370 passed (firefox projects did not launch on this machine); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-395",
+            "name": "DB helpers leave app/repositories for src/database (no behaviour change)",
+            "status": "done",
+            "prs": [1198],
+            "evidence": "PR #1198. transaction.ts, db-errors.ts (+ spec) and audit-clock.ts (now db-clock.ts) moved to src/database, one #database/* import path each (barrel re-exports dropped); layering.spec keeps their repository rules, barrel exports nothing from database/, helpers re-export nothing; gen:resource template updated. make check exit 0 (backend 4259, frontend 2020, api-playground 129, landing 103, shared 171, scripts 187); test-pg 734 passed 0 skipped; test-redis 257; gen-resource tests 28; demo-items gen/remove round trip compiles and lints; docs:build && docs:verify passed."
         }
     ]
 }

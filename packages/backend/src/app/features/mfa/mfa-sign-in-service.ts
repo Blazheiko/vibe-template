@@ -25,15 +25,17 @@ import type { AuthenticationResponse } from 'shared/schemas'
 import mfaConfig from '#config/mfa.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import {
-    currentTransactionId,
     oauthAccountRepository,
-    transactionStatus,
     userRepository,
     webauthnCredentialRepository,
+} from '#app/repositories/index.js'
+import {
+    currentTransactionId,
+    transactionStatus,
     withTransaction,
     type DbTransaction,
-} from '#app/repositories/index.js'
-import { isUniqueViolation } from '#app/repositories/db-errors.js'
+} from '#database/transaction.js'
+import { isUniqueViolation } from '#database/db-errors.js'
 import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
 import { proofHolderOf, type AuditRequest } from '#app/services/audit/audit-actor.js'
 import { authSuccessPayload, type AuthSuccessPayload } from '#app/services/auth/auth-success.js'

@@ -1,8 +1,8 @@
 import {
     emailLinkVerificationRepository,
     smsAuthChallengeRepository,
-    type DbExecutor,
 } from '#app/repositories/index.js'
+import type { DbExecutor } from '#database/transaction.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // Linking a phone or an email is allowed

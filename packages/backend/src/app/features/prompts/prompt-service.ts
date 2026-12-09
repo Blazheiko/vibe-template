@@ -1,5 +1,5 @@
 import { nowUnixMs, unixMs, type UnixMs } from 'shared/brand'
-import { withTransaction } from '#app/repositories/index.js'
+import { withTransaction } from '#database/transaction.js'
 import {
     promptRepository,
     type PromptRow,

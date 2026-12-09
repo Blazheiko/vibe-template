@@ -18,7 +18,7 @@ import {
 } from '#app/services/shared/errors.js'
 import pushConfig from '#config/push.js'
 import { canonicalPushEndpoint } from './push-endpoint-policy.js'
-import type { DbTransaction } from '#app/repositories/index.js'
+import type { DbTransaction } from '#database/transaction.js'
 import { getPushSubscriptionStatistics } from './push-subscription-statistics-service.js'
 import { withCurrentSession } from '#app/services/auth/session-guard.js'
 import type { UserId, PushSubscriptionId } from '#app/domain/ids.js'

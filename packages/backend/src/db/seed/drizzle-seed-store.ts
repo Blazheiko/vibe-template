@@ -4,7 +4,7 @@ import { normalizeEmail } from '#app/domain/email.js'
 import { sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 
-import type { DbTransaction } from '#app/repositories/index.js'
+import type { DbTransaction } from '#database/transaction.js'
 import { systemActor } from '#app/services/audit/audit-actor.js'
 import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
 import { mfaSecretBox, totpSecretOwner } from '#app/services/auth/mfa/mfa-secret-box.js'

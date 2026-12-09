@@ -1,7 +1,7 @@
 import { db } from '#database/db.js'
 import { oauthLinkVerifications } from '#database/schema.js'
 import { and, eq, isNull, sql, type InferInsertModel, type InferSelectModel } from 'drizzle-orm'
-import type { DbExecutor } from '../transaction.js'
+import type { DbExecutor } from '#database/transaction.js'
 import type { ExpiredRowsRepository } from './expired-rows.js'
 import { createTokenRepository, type ITokenRepository } from './token-repository.js'
 import type { UserId } from '#app/domain/ids.js'

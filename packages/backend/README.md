@@ -460,6 +460,9 @@ src/
 ├── config/                  # app.ts, auth.ts, database.ts, redis.ts, disk.ts, mail.ts, oauth.ts, csp.ts, ...
 ├── database/
 │   ├── db.ts                # pg Pool + Drizzle instance
+│   ├── transaction.ts       # withTransaction, DbExecutor/DbTransaction (#database/transaction.js)
+│   ├── db-errors.ts         # isUniqueViolation, isServerRejection
+│   ├── db-clock.ts          # readClockTimestamp (the database clock of audit events)
 │   ├── relations.ts         # Drizzle relations (defineRelations)
 │   ├── redis.ts             # ioredis client(s)
 │   └── schema.ts            # all table definitions
@@ -1191,12 +1194,13 @@ export const authService = {
 
 ## Repository
 
-Repositories live in `src/app/repositories/`. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are re-exported from `src/app/repositories/index.ts`.
+Repositories live in `src/app/repositories/`. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are re-exported from `src/app/repositories/index.ts`. The transaction helpers (`withTransaction`, `DbExecutor`) and the PostgreSQL error readers (`isUniqueViolation`) are not repositories: they are imported from `#database/transaction.js` and `#database/db-errors.js`.
 
 ```ts
 // src/app/repositories/user/user-repository.ts (excerpt)
 import { db } from '#database/db.js'
 import { users } from '#database/schema.js'
+import type { DbExecutor } from '#database/transaction.js'
 import { eq, sql } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 

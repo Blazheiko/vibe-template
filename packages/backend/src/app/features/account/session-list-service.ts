@@ -5,7 +5,8 @@ import { type SessionToken, newSessionToken, sessionIdOf } from '#app/domain/sec
 import { CURRENT_SESSION_REASON } from 'shared/errors'
 import type { SessionView } from 'shared'
 
-import { userRepository, withTransaction } from '#app/repositories/index.js'
+import { userRepository } from '#app/repositories/index.js'
+import { withTransaction } from '#database/transaction.js'
 import { withRole, type UserAuditActor } from '#app/services/audit/audit-actor.js'
 import { auditService } from '#app/services/audit/audit-service.js'
 import { sessionTransformer } from './session-transformer.js'

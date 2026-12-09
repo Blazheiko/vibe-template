@@ -32,7 +32,7 @@ describeIf(hasPg)('error scrubbing on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
-    const { isUniqueViolation } = await import('#app/repositories/db-errors.js')
+    const { isUniqueViolation } = await import('#database/db-errors.js')
     const { default: logger, __loggerTestHooks } = await import('#vendor/utils/logger.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`

@@ -289,8 +289,20 @@ const FEATURE_LAYER_IMPORTS: Readonly<Record<FeatureRole, readonly FeatureRole[]
     index: ['helper', 'service'],
 }
 
+// The database helpers that repositories and services share: the transaction and the executor
+// types (transaction.ts), the reading of PostgreSQL error codes (db-errors.ts) and the database
+// clock (db-clock.ts). They live next to the client in database/, are imported by their own path
+// and are held to the rules of a repository: the layers that may not import a repository (answer
+// layers, the scheduler, feature helpers, a transformer at run time) do not import them either.
+const DATABASE_HELPERS: readonly string[] = [
+    'database/transaction.ts',
+    'database/db-errors.ts',
+    'database/db-clock.ts',
+]
+const isDatabaseHelper = (path: string): boolean => DATABASE_HELPERS.includes(path)
+/** A repository or a database helper: what only services and repositories reach. */
 const isRepositoryFile = (path: string): boolean =>
-    path.startsWith('app/repositories/') || isFeatureRepository(path)
+    path.startsWith('app/repositories/') || isFeatureRepository(path) || isDatabaseHelper(path)
 /** A module of the app/repositories barrel (feature repositories have none). */
 const isRepositoryModule = (path: string): boolean =>
     /^app\/repositories\/.+-repository\.ts$/.test(path)
@@ -390,6 +402,19 @@ describe('layering', () => {
         ).toEqual([])
     })
 
+    it('names a controller that opens a transaction', () => {
+        const transaction: ImportEdge = {
+            from: 'app/features/notifications/notification-controller.ts',
+            to: 'database/transaction.ts',
+            specifier: '#database/transaction.js',
+            kind: 'import',
+            typeOnly: false,
+        }
+        expect(offenders(isFeatureController, isRepositoryFile, [...edges, transaction])).toEqual([
+            'app/features/notifications/notification-controller.ts -> #database/transaction.js',
+        ])
+    })
+
     it('outside app/repositories, repositories are imported through the barrel', () => {
         expect(
             offenders((path) => !path.startsWith('app/repositories/'), isRepositoryModule),
@@ -425,6 +450,45 @@ describe('layering', () => {
                 (module) => !exported.has(module) && !BARREL_TYPE_ONLY_MODULES.includes(module),
             ),
         ).toEqual([])
+    })
+
+    it('the database helpers are imported by their own path, never through the repositories barrel', () => {
+        // A moved or renamed helper would leave the rules on it checking nothing.
+        expect(DATABASE_HELPERS.filter((helper) => !files.includes(helper))).toEqual([])
+        expect(
+            edges
+                .filter(
+                    (edge) =>
+                        edge.from === 'app/repositories/index.ts' &&
+                        edge.to?.startsWith('database/') === true,
+                )
+                .map((edge) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
+    })
+
+    // A service imports database/transaction.ts, which imports the client: the helpers re-export
+    // nothing, so the client and the tables stay out of a service's reach (the rule below).
+    const helperExportOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter((edge) => isDatabaseHelper(edge.from) && edge.kind === 'export')
+            .map((edge) => `${edge.from} -> ${edge.specifier}`)
+
+    it('the database helpers re-export nothing', () => {
+        expect(helperExportOffenders(edges)).toEqual([])
+    })
+
+    it('names a database helper that hands out the client', () => {
+        const relay: ImportEdge = {
+            from: 'database/transaction.ts',
+            to: 'database/db.ts',
+            specifier: './db.js',
+            kind: 'export',
+            typeOnly: false,
+            bindings: [{ imported: 'db', local: 'db' }],
+        }
+        expect(helperExportOffenders([...edges, relay])).toEqual([
+            'database/transaction.ts -> ./db.js',
+        ])
     })
 
     // The audit log is append-only; its repository has no update of any kind.

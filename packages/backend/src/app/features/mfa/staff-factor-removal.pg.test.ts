@@ -63,8 +63,9 @@ vi.mock('#config/mfa.js', async (importOriginal) => {
 describeIf(hasPg)('factor removal of a staff account in both modes (feat-248 X2)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, auditEvents } = await import('#database/schema.js')
-    const { totpFactorRepository, webauthnCredentialRepository, withTransaction } =
+    const { totpFactorRepository, webauthnCredentialRepository } =
         await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { totpService } = await import('./totp-service.js')
     const { passkeyService } = await import('#app/features/mfa/passkey-service.js')
     const { mfaResetService } = await import('./mfa-reset-service.js')

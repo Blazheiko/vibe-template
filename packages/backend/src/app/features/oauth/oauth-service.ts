@@ -14,12 +14,12 @@ import {
     oauthAccountRepository,
     oauthLinkVerificationRepository,
     userRepository,
-    withTransaction,
 } from '#app/repositories/index.js'
+import { withTransaction } from '#database/transaction.js'
 import { proofHolderOf, type AuditRequest } from '#app/services/audit/audit-actor.js'
 import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
 import type { UserRow } from '#app/repositories/index.js'
-import { isUniqueViolation } from '#app/repositories/db-errors.js'
+import { isUniqueViolation } from '#database/db-errors.js'
 import { Result } from 'better-result'
 import {
     type AppError,

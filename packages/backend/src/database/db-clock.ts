@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 
-import type { DbTransaction } from '#app/repositories/transaction.js'
+import type { DbTransaction } from './transaction.js'
 
 /**
  * The wall clock of the database server, read in the transaction: unlike now(), it

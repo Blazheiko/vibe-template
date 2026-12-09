@@ -29,8 +29,8 @@ describeIf(hasPg)('user_preferences on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
-    const { userPreferencesRepository, withTransaction } =
-        await import('#app/repositories/index.js')
+    const { userPreferencesRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
 
     let userId = uid(0)
 

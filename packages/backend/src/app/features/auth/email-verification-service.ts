@@ -30,7 +30,7 @@ import {
     rateLimited,
     sessionRevoked,
 } from '#app/services/shared/errors.js'
-import { isUniqueViolation } from '#app/repositories/db-errors.js'
+import { isUniqueViolation } from '#database/db-errors.js'
 import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
 import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
 import {

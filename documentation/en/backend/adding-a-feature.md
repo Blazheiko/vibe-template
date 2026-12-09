@@ -202,7 +202,7 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 
 import { db } from '#database/db.js'
 import { notes } from '#database/schema.js'
-import type { DbExecutor } from '#app/repositories/transaction.js'
+import type { DbExecutor } from '#database/transaction.js'
 import type { UserId } from '#app/domain/ids.js'
 
 /** The most rows one list returns. */

@@ -85,11 +85,13 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: userRepositoryMock,
     smsAuthChallengeRepository: smsAuthChallengeRepositoryMock,
-    withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
     // These accounts have no second factor.
     totpFactorRepository: { findByUserId: () => Promise.resolve(undefined) },
     webauthnCredentialRepository: { countByUserId: () => Promise.resolve(0) },
     recoveryCodeRepository: { countUnused: () => Promise.resolve(0) },
+}))
+vi.mock('#database/transaction.js', () => ({
+    withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
 
 vi.mock('#app/transformers/index.js', () => ({

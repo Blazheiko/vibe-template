@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 
-import { db } from '#database/db.js'
+import { db } from './db.js'
 
 /**
  * What a repository method runs its statements on: the database itself, or the

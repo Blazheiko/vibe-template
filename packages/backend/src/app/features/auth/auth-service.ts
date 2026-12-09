@@ -10,11 +10,8 @@ import {
 import { Result } from 'better-result'
 import type { Auth, LoginOrigin, Session } from '#vendor/types/types.js'
 import { notifyNewSignIn } from '#app/services/auth/new-sign-in-notice.js'
-import {
-    smsAuthChallengeRepository,
-    userRepository,
-    withTransaction,
-} from '#app/repositories/index.js'
+import { smsAuthChallengeRepository, userRepository } from '#app/repositories/index.js'
+import { withTransaction } from '#database/transaction.js'
 import { withTransactionResult } from '#app/services/shared/transaction-result.js'
 import { withProof, withRole, type UserAuditActor } from '#app/services/audit/audit-actor.js'
 import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
@@ -34,7 +31,7 @@ import {
 import { generateWsToken } from '#app/services/auth/generate-ws-token-service.js'
 import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
 import { emailVerificationService } from './email-verification-service.js'
-import { isUniqueViolation } from '#app/repositories/db-errors.js'
+import { isUniqueViolation } from '#database/db-errors.js'
 import { getDummyPasswordHash } from './dummy-password-hash.js'
 import type { AcceptedProof, SessionAuthState } from 'shared/mfa'
 import { loadMfaAccount } from '#app/services/auth/mfa/mfa-account.js'

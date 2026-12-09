@@ -17,6 +17,8 @@ vi.mock('#logger', () => ({
 }))
 vi.mock('#app/repositories/index.js', () => ({
     auditEventsRepository: { insert },
+}))
+vi.mock('#database/db-clock.js', () => ({
     readClockTimestamp: vi.fn(() => Promise.resolve('2026-11-20 10:00:00.123456')),
 }))
 

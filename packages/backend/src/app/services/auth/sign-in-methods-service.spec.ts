@@ -36,6 +36,8 @@ vi.mock('#app/repositories/index.js', () => ({
     totpFactorRepository: mocks.totpFactorRepository,
     webauthnCredentialRepository: mocks.webauthnCredentialRepository,
     recoveryCodeRepository: mocks.recoveryCodeRepository,
+}))
+vi.mock('#database/transaction.js', () => ({
     withTransaction: (fn: (tx: unknown) => unknown) => fn(TX),
 }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({

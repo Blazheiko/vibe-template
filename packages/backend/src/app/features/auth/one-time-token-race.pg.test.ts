@@ -63,7 +63,7 @@ describeIf(hasPg)('one-time tokens on PostgreSQL', async () => {
     const { hashPassword, validatePassword } = await import('metautil')
     const { runTokenTransaction, issueTokenLocked } =
         await import('#app/services/auth/one-time-token.js')
-    const { withTransaction } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { badRequest } = await import('#app/services/shared/errors.js')
 
     const now = Date.now()

@@ -2,7 +2,7 @@ import { and, count, eq, isNull } from 'drizzle-orm'
 
 import { db } from '#database/db.js'
 import { mfaRecoveryCodes } from '#database/schema.js'
-import type { DbExecutor } from '../transaction.js'
+import type { DbExecutor } from '#database/transaction.js'
 import type { UserId } from '#app/domain/ids.js'
 import type { RecoveryCodeHash } from '#app/domain/secrets.js'
 

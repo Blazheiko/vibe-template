@@ -16,7 +16,7 @@ const tx = vi.hoisted(() => ({
 vi.mock('./prompt-repository.js', () => ({
     promptRepository: { findAll, findByType, update, lockByType },
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#database/transaction.js', () => ({
     withTransaction: (work: (t: unknown) => Promise<unknown>) => tx.run(work),
 }))
 // The audit write itself is covered by prompt-audit.pg.test.ts.

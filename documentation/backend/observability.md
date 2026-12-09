@@ -26,7 +26,7 @@ sidebar:
 - **Будь-яка помилка** втрачає поля `query`, `params`, `detail`, `where`, `internalQuery`, `hint`.
 - `cause`, `AggregateError.errors` і помилки в полях обробляються так само, рекурсивно (цикли зберігаються, глибина обмежена), зокрема помилки всередині звичайних об'єктів і масивів у полях (`details: { failures: [err] }`, feat-126). `cause`, що не є помилкою, відкидається.
 - Копія має той самий прототип, тому `err.type` (ім'я класу, напр. `RedisUnavailableError`) не змінюється.
-- Оригінальна помилка не змінюється: її далі читає [db-errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/db-errors.ts).
+- Оригінальна помилка не змінюється: її далі читає [db-errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/db-errors.ts).
 
 Ключі `err` і `error` (і помилка першим аргументом, `logger.error(err)`) очищають серіалізатори. Коли виклик не дає повідомлення, pino бере `msg` із самої помилки ще до серіалізаторів, тому хук `logMethod` заздалегідь замінює її безпечною копією (feat-127). Помилки серед format-аргументів (`logger.error({ … }, 'failed: %s', err)`) хук теж замінює безпечними копіями, бо pino підставляє їх у `msg` як є; так само очищаються bindings дочірнього логера (`logger.child({ lastError })`), які pino пише в кожен запис повз `formatters.log` (feat-137). Помилку деінде в записі (`logger.error({ context: { failure: err } }, …)`, масив збоїв, поле екземпляра класу — feat-137) очищає і серіалізує `formatters.log` ([`toSafeValue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/errors/scrub-error.ts), feat-126), не змінюючи об'єктів того, хто логує:
 

@@ -65,11 +65,13 @@ vi.mock('#app/repositories/index.js', () => ({
     passwordResetRepository: { invalidatePendingByUserId: vi.fn().mockResolvedValue(0) },
     userRepository: userRepositoryMock,
     smsAuthChallengeRepository: smsAuthChallengeRepositoryMock,
-    withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
     // This account has no second factor.
     totpFactorRepository: { findByUserId: () => Promise.resolve(undefined) },
     webauthnCredentialRepository: { countByUserId: () => Promise.resolve(0) },
     recoveryCodeRepository: { countUnused: () => Promise.resolve(0) },
+}))
+vi.mock('#database/transaction.js', () => ({
+    withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
 vi.mock('#app/transformers/index.js', () => ({ userTransformer: { serialize: vi.fn() } }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({

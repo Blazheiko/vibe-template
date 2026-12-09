@@ -90,6 +90,8 @@ vi.mock('#app/repositories/index.js', () => ({
     passwordResetRepository: passwordResetRepositoryMock,
     smsAuthChallengeRepository: smsAuthChallengeRepositoryMock,
     ...claimRepositoryMocks,
+}))
+vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work(TX),
 }))
 

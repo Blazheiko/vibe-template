@@ -16,6 +16,8 @@ const { TX, lockById } = vi.hoisted(() => ({
 }))
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: { lockById },
+}))
+vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work(TX),
 }))
 

@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid'
 
 import { recoveryCodeRepository } from '#app/repositories/index.js'
-import type { DbExecutor } from '#app/repositories/index.js'
+import type { DbExecutor } from '#database/transaction.js'
 import { otpHashKey } from '#app/services/auth/otp-verification-hash.js'
 import {
     hashRecoveryCode as hashRecoveryCodeWith,

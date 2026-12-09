@@ -9,12 +9,9 @@ import {
     type AuditTargetType,
 } from 'shared/audit'
 
-import {
-    auditEventsRepository,
-    readClockTimestamp,
-    type AuditEventInsert,
-    type DbTransaction,
-} from '#app/repositories/index.js'
+import { auditEventsRepository, type AuditEventInsert } from '#app/repositories/index.js'
+import { readClockTimestamp } from '#database/db-clock.js'
+import type { DbTransaction } from '#database/transaction.js'
 import type { AuditActor, AuditLogger } from './audit-actor.js'
 import type { UserId } from '#app/domain/ids.js'
 

@@ -1,7 +1,7 @@
 import { db } from '#database/db.js'
 import type { OneTimeTokenRowId } from '#app/domain/ids.js'
 import type { TokenHash } from '#app/domain/secrets.js'
-import type { DbExecutor } from '../transaction.js'
+import type { DbExecutor } from '#database/transaction.js'
 import { expiredRowsRepository, type ExpiredRowsRepository } from './expired-rows.js'
 import type {
     emailLinkVerifications,
