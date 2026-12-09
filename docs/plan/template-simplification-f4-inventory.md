@@ -160,10 +160,16 @@
 `backend/storage.md`, `backend/audit-log.md`, `reference/roles-capabilities.md`,
 `reference/implemented-features.md`, `frontend/index.md`.
 
-**Лендинг:** згадка pgvector у `packages/landing/src/content/{en,uk,pl}.ts` (feat-401).
+**Лендинг:** згадка pgvector у `packages/landing/src/content/{en,uk,pl}.ts` — поле `edits` маніфесту
+`support` (feat-401).
+
+**feat-401:** таблиці обох модулів переїхали з `database/schema.ts` у `database/modules/ai.ts` і
+`database/modules/support.ts` (файли модулів), relations модульних таблиць прибрано з `relations.ts`.
 
 **Рішення feat-400:** `components/AiDisclosureBanner.vue` у `App.vue` і сторінка `views/AiPolicy.vue`
 (`/ai-policy`, пункт меню `menu.aiPolicy`) — юридичні тексти про AI, а єдина AI-функція, яку бачить
 користувач, — чат підтримки; тож вони належать `support`. Перенесення потребує нового слота в `App.vue`
 (шаблон Vue, якоря там немає) і поки не зроблене: маніфест `support` називає їх в `inBase`. Перенести —
-до приймання `base` у feat-401 (інакше `base` показуватиме неточні тексти).
+окремою фічею після feat-401 (у feat-401 не зроблено: потрібні слоти в шаблонах Vue `App.vue` і
+`DashboardView.vue`, де ще й картка підтримки); доти `base` показує банер, сторінку `/ai-policy` і
+картку `/support` на дашборді (`/support` у `base` — сторінка 404).

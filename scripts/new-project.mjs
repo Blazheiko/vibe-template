@@ -90,11 +90,13 @@ export const RENAME_EXCEPTIONS = [
 ]
 
 /**
- * Built files that repeat an exception: the built author pages, and the local search index of the
- * documentation, which holds the text of every page, the author pages included.
+ * Built files that repeat an exception: the built author pages (their HTML and their page chunks),
+ * and the local search index of the documentation, which holds the text of every page, the author
+ * pages included.
  */
 const BUILT_EXCEPTIONS = [
     /(^|\/)(en\/)?reference\/author\.html$/,
+    /(^|\/)assets\/(en_)?reference_author\.md\.[^/]*\.js$/,
     /(^|\/)assets\/chunks\/@localSearchIndex[^/]*\.js$/,
 ]
 
