@@ -2349,6 +2349,13 @@
             "status": "done",
             "prs": [1191],
             "evidence": "PR #1191. New features keep contract.ts + schemas.ts in shared/src/features/<name>/ (no index); gen:resource writes it; tutorial opens with the gen:resource fast path, notes 12 files (Ф3 target met). make check exit 0 (backend 4234, frontend 2020, api-playground 129, landing 103, scripts 173); test-pg 734 passed 0 skipped; test-redis 257; docs:build && docs:verify passed; gen:resource demo-items && make check green (backend 4243), --remove clean, make check green."
+        },
+        {
+            "id": "feat-389",
+            "name": "gen:resource safety: never lose hand edits, never break the migration chain",
+            "status": "done",
+            "prs": [1192],
+            "evidence": "PR #1192. gen:resource: content-hash markers (--force-edits), planned and validated all-or-nothing --remove with restore, refuses outside uses and a migration a later snapshot builds on (prevIds), drift check before generating and a table-only migration check, derived-name collisions. make check exit 0 (backend 4234, frontend 2020, api-playground 129, landing 103, scripts 183; after review fixes test:scripts 186); docs:build && docs:verify passed; acceptance: 6 reported scenarios refused with the tree byte-identical, two resources removed newest-first, fresh DB 24/22 migrations applied, gen + --remove demo-items clean, make check green."
         }
     ]
 }
