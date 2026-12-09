@@ -89,6 +89,20 @@ inventory per module. No behaviour change, no module file deleted.
   equal those built from the `origin/dev` registries.
 - Containers `feat398-pg` and `feat398-redis` removed after the runs.
 
+### Review fixes
+
+- `scheduler.md` (uk + en) "Adding a job" step 2 and `.claude/skills/scheduled-job/SKILL.md`
+  step 4: a module's job reaches the registry only through `app/modules/<name>/jobs.ts`, imported
+  under `// @module-imports` and spread in `// @module-slot jobs`.
+- `ai.md` and `caching-etag.md` (uk + en): `promptService.load()` runs from
+  `app/modules/ai/startup.ts` in the `startup` slot of `index.ts`.
+- PR body: the e2e result now says 1 failed (`mock › install-app-firefox.spec.ts`), as here.
+- Re-run after the fixes (docs and skill only, no code): `pnpm docs:build && pnpm docs:verify`
+  passed (anchor `#модулі-app-modules` linked from the scheduler page); `make check` exit 0, the
+  same counts as above (backend 287 / 4269, frontend 144 / 2039, shared 171, api-playground 129,
+  landing 103, documentation 34, scripts 187; lint 0 errors; bundle graph 851; `/login` 136.3 of
+  136.7 KB; no drift). test-pg, test-redis and e2e not re-run: no code changed since those runs.
+
 ## Notes for Next Session
 
 Waiting for review; after it, the last commit moves the row to the archive and deletes this folder.
