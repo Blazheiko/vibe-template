@@ -2,21 +2,12 @@ import { type } from '@arktype/type'
 import { EntityIdSchema } from '../brands/ids.js'
 import { IsoDateTimeSchema } from '../brands/wire.js'
 import type { ErrorCode as AppErrorCode } from '../errors/error-codes.js'
-import { RoleSchema } from '../access/role-schema.js'
+import { UserBaseSchema } from './user.js'
 import { CanonicalErrorResponseSchema, type CanonicalErrorResponse } from './error-response.js'
 
-const AuthUserSchema = type({
-    id: EntityIdSchema,
-    name: 'string',
+// What userTransformer.serialize answers: the common user fields and the email.
+const AuthUserSchema = UserBaseSchema.and({
     'email?': 'string | null',
-    'phone?': 'string | null',
-    emailVerified: 'boolean',
-    'emailVerifiedAt?': IsoDateTimeSchema.or('null'),
-    'role?': RoleSchema,
-    // The rest of userTransformer.serialize: the client keeps `avatar` from the login answer.
-    'avatar?': 'string | null',
-    'created_at?': IsoDateTimeSchema.or('null'),
-    'updated_at?': IsoDateTimeSchema.or('null'),
 })
 /** The account as a sign-in, a registration or a contact change answers it (the user store). */
 export type AuthUser = typeof AuthUserSchema.infer

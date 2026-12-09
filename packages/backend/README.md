@@ -1265,38 +1265,29 @@ Transformers live in `src/app/transformers/`. They convert DB rows to API-safe p
 
 ```ts
 // src/app/transformers/user-transformer.ts
+import type { AuthUser } from 'shared'
+import { toIsoDateTime, toIsoDateTimeOrNull } from 'shared/brand'
 import type { UserRow } from '#app/repositories/index.js'
+import { toEntityId } from '#app/domain/ids.js'
 
-export type SerializedUser = Omit<
-    UserRow,
-    'id' | 'password' | 'sessionToken' | 'createdAt' | 'updatedAt' | 'emailVerifiedAt'
-> & {
-    id: string
-    created_at: string | null
-    updated_at: string | null
-    emailVerified: boolean
-    emailVerifiedAt: string | null
-}
+// The type comes from the response schema; Required<> makes every declared field mandatory.
+export type SerializedUser = Required<AuthUser>
 
 export const userTransformer = {
+    // An allow-list: a new column reaches the client only when it is listed here and in the
+    // schema. password, sessionToken and webauthnUserHandle are never listed.
     serialize(user: UserRow): SerializedUser {
-        // sessionToken is the user's Redis session namespace: the client never needs it
-        const {
-            id,
-            password: _password,
-            sessionToken: _sessionToken,
-            createdAt,
-            updatedAt,
-            emailVerifiedAt,
-            ...rest
-        } = user
         return {
-            ...rest,
-            id: String(id), // bigint → string for safe JSON
-            created_at: createdAt.toISOString(),
-            updated_at: updatedAt.toISOString(),
-            emailVerified: emailVerifiedAt !== null,
-            emailVerifiedAt: emailVerifiedAt === null ? null : emailVerifiedAt.toISOString(),
+            id: toEntityId(user.id), // bigint → string for safe JSON
+            name: user.name,
+            email: user.email,
+            phone: user.phone,
+            emailVerified: user.emailVerifiedAt !== null,
+            emailVerifiedAt: toIsoDateTimeOrNull(user.emailVerifiedAt),
+            avatar: user.avatar,
+            role: user.role,
+            createdAt: toIsoDateTime(user.createdAt),
+            updatedAt: toIsoDateTime(user.updatedAt),
         }
     },
 
@@ -1309,7 +1300,7 @@ export const userTransformer = {
 Notes:
 
 - `id` is converted from `bigint` → `string` so it survives JSON serialization.
-- Internal fields like `password` are stripped here, not at the controller.
+- Internal fields like `password` never reach the client: the transformer lists what it answers, not what it drops.
 - Dates are emitted in ISO 8601 (`toISOString()`).
 
 ---

@@ -10,10 +10,10 @@ sidebar:
 
 ## Навіщо потрібен цей шар
 
-- **Безпека даних.** Рядок `users` містить хеш пароля і `sessionToken`. Трансформер явно відкидає такі поля, тож вони не потраплять у відповідь навіть якщо сервіс поверне «весь користувач». Без цього шару легко випадково віддати клієнту зайве.
+- **Безпека даних.** Рядок `users` містить хеш пароля і `sessionToken`. Трансформер перелічує поля, які віддає (allow-list), тож такі поля, як і будь-яка нова колонка, не потраплять у відповідь, навіть якщо сервіс поверне «весь користувач». Без цього шару легко випадково віддати клієнту зайве.
 - **JSON-сумісність.** `bigint` не серіалізується `JSON.stringify`, а `Date` треба віддавати в єдиному форматі. Трансформер приводить id до `string`, а дати — до ISO-рядка UTC (`toISOString()`). Схема відповіді описує вже цей формат — див. [Перевірка відповідей](/backend/response-validation#як-перевіряється-відповідь).
-- **Стабільний публічний контракт.** Внутрішні назви колонок (`createdAt`) можуть змінюватися, а клієнт очікує `created_at`. Трансформер — одне місце, де визначається, як сутність виглядає зовні; похідні поля (`emailVerified: boolean` замість `emailVerifiedAt`) теж додаються тут.
-- **Повторне використання.** Один і той самий користувач повертається з логіну, реєстрації, OAuth — усі вони викликають `userTransformer.serialize`, тож форма відповіді однакова.
+- **Стабільний публічний контракт.** Внутрішні назви колонок (`created_at` у БД) можуть змінюватися, а клієнт очікує `createdAt`. Трансформер — одне місце, де визначається, як сутність виглядає зовні; похідні поля (`emailVerified: boolean` замість `emailVerifiedAt`) теж додаються тут.
+- **Повторне використання.** Один і той самий користувач повертається з логіну, реєстрації, OAuth — усі вони викликають `userTransformer.serialize`, тож форма відповіді однакова. Поля, спільні з користувачем main/init, описує одна схема `UserBaseSchema` ([user.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/user.ts)): у входу й в init одна форма (`createdAt`/`updatedAt`).
 - **Легко тестувати.** Трансформер не має залежностей і побічних ефектів: вхідний рядок → вихідний об'єкт.
 
 ```mermaid
@@ -33,17 +33,23 @@ flowchart LR
 Трансформери в [`app/transformers/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/index.ts) — це об'єкти з методами `serialize` / `serializeArray` (у push-підписок ще `serializeWithLogs` / `serializeArrayWithLogs`, у логів push — `serializeSummary`). Є `userTransformer`; трансформери фіч лежать у їхніх папках `app/features/<name>/` (`auditEventTransformer`, `pushSubscriptionTransformer`, `pushNotificationLogTransformer`, `notificationTransformer`, `promptTransformer`, `profileTransformer`, `sessionTransformer`, `initUserTransformer`). Вони:
 
 - приводять id до `EntityId` через `toEntityId` з [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (брендований id стає рядком на дроті, ADR 0007; схеми відповідей оголошують його `EntityIdSchema`, feat-268);
-- переводять `Date` у ISO-рядок UTC: поля `*At`, які схема оголошує `IsoDateTimeSchema`, — через `toIsoDateTime` / `toIsoDateTimeOrNull` з `shared/brand`, решту — через `toISOString()`. Текст, який сервер отримав готовим (ISO із сесії, `timestamp` PostgreSQL, закодований курсор, публічний id сесії), брендують конструктори [`app/domain/wire.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/wire.ts) (формат `2026-10-25T10:00:00.000Z` не залежить від часового поясу процесу); `userTransformer` і `pushSubscriptionTransformer` ще перейменовують `createdAt`/`updatedAt` → `created_at`/`updated_at`;
-- прибирають чутливі поля: [user-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) відкидає `password` і `sessionToken` (простір імен сесій у Redis, див. [Автентифікація](/backend/auth#що-таке-usertoken)) і додає похідне `emailVerified: boolean`.
+- переводять `Date` у ISO-рядок UTC: поля `*At`, які схема оголошує `IsoDateTimeSchema`, — через `toIsoDateTime` / `toIsoDateTimeOrNull` з `shared/brand`, решту — через `toISOString()`. Текст, який сервер отримав готовим (ISO із сесії, `timestamp` PostgreSQL, закодований курсор, публічний id сесії), брендують конструктори [`app/domain/wire.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/wire.ts) (формат `2026-10-25T10:00:00.000Z` не залежить від часового поясу процесу); `pushSubscriptionTransformer` ще перейменовує `createdAt`/`updatedAt` → `created_at`/`updated_at` (користувач лишає `createdAt`/`updatedAt`);
+- прибирають чутливі поля: [user-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) перелічує кожне поле відповіді й ніколи не називає `password`, `sessionToken` (простір імен сесій у Redis, див. [Автентифікація](/backend/auth#що-таке-usertoken)) і `webauthnUserHandle`; додає похідне `emailVerified: boolean`.
 
 ```ts
 serialize(user: UserRow): SerializedUser {
-    const { id, password: _password, sessionToken: _sessionToken, createdAt, updatedAt, emailVerifiedAt, ...rest } = user
-    return { ...rest, id: toEntityId(id), created_at: createdAt.toISOString(), /* ... */ }
+    return {
+        id: toEntityId(user.id),
+        name: user.name,
+        email: user.email,
+        emailVerified: user.emailVerifiedAt !== null,
+        createdAt: toIsoDateTime(user.createdAt),
+        /* ... кожне поле схеми — і нічого понад неї */
+    }
 }
 ```
 
-Тип результату (`SerializedUser`, `SerializedPushSubscription`) виводиться з типу рядка через `Omit<...> & {...}`, тож він живе в бекенді й **не імпортується** з `packages/shared`. Схеми відповідей у [packages/shared/src/responses](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/main-controller.ts) описані окремо (ArkType). Відповідність DTO і схеми перевіряє компілятор — `defineRoute` звіряє результат контролера зі схемою ([Тип відповіді хендлера](/backend/routing#тип-відповіді-хендлера)) — і перевірка відповіді під час виконання ([Перевірка відповідей](/backend/response-validation)).
+Тип результату користувача виводиться зі схеми відповіді: `SerializedUser` — це `Required<AuthUser>` з `packages/shared`, а `initUserTransformer` повертає `Required<>` від `user` з `InitResponseSchema`; `Required` змушує компілятор вимагати кожне оголошене поле, а зайве поле в літералі — помилка. `SerializedPushSubscription` досі виводиться з типу рядка через `Omit<...> & {...}` і живе в бекенді. Схеми відповідей у [packages/shared/src/responses](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/main-controller.ts) описані окремо (ArkType). Відповідність DTO і схеми перевіряє компілятор — `defineRoute` звіряє результат контролера зі схемою ([Тип відповіді хендлера](/backend/routing#тип-відповіді-хендлера)) — і перевірка відповіді під час виконання ([Перевірка відповідей](/backend/response-validation)).
 
 ## Де використовуються
 
@@ -55,7 +61,7 @@ serialize(user: UserRow): SerializedUser {
 
 ## Тестування
 
-Трансформери — чисті функції, тож їх тестують без моків: [user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.spec.ts) перевіряє, що `password` і `sessionToken` не потрапляють у DTO. У тестах сервісів трансформер мокають за шляхом його модуля (для фічі — у її папці):
+Трансформери — чисті функції, тож їх тестують без моків: [user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.spec.ts) перевіряє, що `password`, `sessionToken` і `webauthnUserHandle` не потрапляють у DTO, а невідома колонка рядка не доходить до відповіді (так само [init-user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/init-user-transformer.spec.ts)). У тестах сервісів трансформер мокають за шляхом його модуля (для фічі — у її папці):
 
 ```ts
 vi.mock('./push-subscription-transformer.js', () => ({
