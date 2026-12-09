@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { moduleInstalled } from '@/__tests__/modules'
 import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createPinia } from 'pinia'
@@ -9,6 +10,9 @@ import uk from '@/locales/uk'
 import { useStateStore } from '@/stores/state'
 import MenuButton from '../MenuButton.vue'
 import { at } from '../../__tests__/at'
+
+/** The menu item of the support module, while it is installed. */
+const SUPPORT = moduleInstalled('support') ? ['Support'] : []
 
 const router = { push: vi.fn() }
 const route = reactive<{ path: string; name?: string }>({ path: '/support', name: 'Support' })
@@ -93,7 +97,7 @@ describe('MenuButton navigation', () => {
         const wrapper = await open(true)
         expect(navigationItems(wrapper).map((item) => item.text())).toEqual([
             'Dashboard',
-            'Support',
+            ...SUPPORT,
             'About',
         ])
     })
@@ -108,7 +112,7 @@ describe('MenuButton navigation', () => {
 
     it('has no Dashboard item when the header says so (a recovery session)', async () => {
         const wrapper = await open(false)
-        expect(navigationItems(wrapper).map((item) => item.text())).toEqual(['Support', 'About'])
+        expect(navigationItems(wrapper).map((item) => item.text())).toEqual([...SUPPORT, 'About'])
     })
 
     it('the account is in the menu once, as My Account', async () => {

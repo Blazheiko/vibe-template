@@ -9,18 +9,24 @@ import {
     SupportChatHistoryQuerySchema,
     UnlinkSignInMethodInputSchema,
 } from 'shared/schemas'
-import { notFound, type AppResult } from '#app/services/shared/errors.js'
+import type { AppResult } from '#app/services/shared/errors.js'
 import { respond } from '#app/controllers/shared/controller-error.js'
 import type * as AuditEventsQuery from '#app/features/admin/audit-events-query-service.js'
-import { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/domain/ids.js'
+import {
+    call,
+    firstArg,
+    notFoundResult,
+    TOO_BIG,
+    USER_7,
+} from '../../test-support/controller-inputs.js'
 
 // feat-262 (plan, contract table): every input that carries a row id, with '0', '007' and 2^63.
 // Each controller is called with its services mocked, so the test sees what reaches the service
 // (or the status the controller answers); a schema row is checked against the schema itself,
-// the way the router validates it before the controller runs (a rejection is 422).
-
-const TOO_BIG = '9223372036854775808'
-const notFoundResult = () => Result.err(notFound('Thing', 'Not found'))
+// the way the router validates it before the controller runs (a rejection is 422). The controllers
+// of a module have their rows next to them: app/features/support/support-id-inputs.spec.ts,
+// app/features/llm-usage/llm-usage-id-inputs.spec.ts.
 
 const mocks = vi.hoisted(() => ({
     listUsers: vi.fn(),
@@ -29,16 +35,12 @@ const mocks = vi.hoisted(() => ({
     listHistory: vi.fn(),
     getOnlineUserDetail: vi.fn(),
     listAuditEvents: vi.fn(),
-    kbGetById: vi.fn(),
-    getScreenshotUrl: vi.fn(),
     getSubscription: vi.fn(),
     renamePasskey: vi.fn(),
     markRead: vi.fn(),
     listNotifications: vi.fn(),
     readAll: vi.fn(),
     unlink: vi.fn(),
-    getTextUsage: vi.fn(),
-    getChatHistory: vi.fn(),
 }))
 
 vi.mock('#app/features/admin/admin-user-service.js', () => ({
@@ -62,15 +64,6 @@ vi.mock('#app/features/admin/admin-online-users-service.js', () => ({
 vi.mock('#app/features/admin/audit-events-query-service.js', () => ({
     auditEventsQueryService: { list: mocks.listAuditEvents },
 }))
-vi.mock('#app/features/support/knowledge-base-service.js', () => ({
-    knowledgeBaseService: { getById: mocks.kbGetById, getScreenshotUrl: mocks.getScreenshotUrl },
-}))
-vi.mock('#app/features/support/knowledge-base-init-service.js', () => ({
-    knowledgeBaseInitService: {},
-}))
-vi.mock('#app/features/support/support-service.js', () => ({
-    supportService: { getChatHistory: mocks.getChatHistory },
-}))
 vi.mock('#app/features/push-subscriptions/push-subscription-service.js', () => ({
     pushSubscriptionService: { getSubscription: mocks.getSubscription },
 }))
@@ -90,10 +83,6 @@ vi.mock('#app/features/notifications/notification-center-service.js', () => ({
 vi.mock('#app/services/auth/sign-in-methods-service.js', () => ({
     signInMethodsService: { unlink: mocks.unlink },
 }))
-vi.mock('#app/features/llm-usage/llm-usage-query-service.js', () => ({
-    llmUsageQueryService: { getTextUsage: mocks.getTextUsage, getStats: vi.fn() },
-}))
-
 const { default: AdminUserController } =
     await import('#app/features/admin/admin-user-controller.js')
 const { default: AdminOnlineHistoryController } =
@@ -102,9 +91,6 @@ const { default: AdminOnlineUserController } =
     await import('#app/features/admin/admin-online-user-controller.js')
 const { default: AdminAuditEventsController } =
     await import('#app/features/admin/admin-audit-events-controller.js')
-const { default: AdminKnowledgeBaseController } =
-    await import('#app/features/support/admin-knowledge-base-controller.js')
-const { default: SupportController } = await import('#app/features/support/support-controller.js')
 const { default: PushSubscriptionController } =
     await import('#app/features/push-subscriptions/push-subscription-controller.js')
 const { default: PasskeyController } = await import('#app/features/mfa/passkey-controller.js')
@@ -112,49 +98,10 @@ const { default: NotificationController } =
     await import('#app/features/notifications/notification-controller.js')
 const { default: SignInMethodsController } =
     await import('#app/features/auth/sign-in-methods-controller.js')
-const { default: LlmUsageController } =
-    await import('#app/features/llm-usage/llm-usage-controller.js')
 // The service module is mocked above; the cursor codec is read from the real one.
 const { decodeAuditCursor } = await vi.importActual<typeof AuditEventsQuery>(
     '#app/features/admin/audit-events-query-service.js',
 )
-
-interface Input {
-    params?: Record<string, string>
-    query?: Record<string, unknown>
-    payload?: unknown
-}
-
-/** A signed-in request (user 7) with the parts a controller reads. */
-function contextOf(input: Input) {
-    return {
-        auth: {
-            check: () => true,
-            getUserId: () => '7',
-            getPresentedUserToken: () => 'token',
-        },
-        session: { sessionInfo: undefined, isStored: () => Promise.resolve(true) },
-        httpData: {
-            params: input.params ?? {},
-            query: input.query ?? {},
-            payload: input.payload ?? null,
-        },
-        responseData: { status: 200, payload: null, headers: [], cookies: [] },
-        requestId: 'req-1',
-        logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
-        signal: new AbortController().signal,
-    }
-}
-
-/** Runs a handler on a fake context (typed `never`: each handler wants its own context type). */
-const call = async (handler: (context: never) => Promise<unknown>, input: Input) => {
-    const context = contextOf(input)
-    await handler(context as never)
-    return context.responseData.status
-}
-
-/** User 7 of `contextOf`, as an authenticated group hands it to its handlers. */
-const USER_7 = UserId.parse('7')!
 
 /** A handler of an authenticated group answers an AppResult; its route maps an error the same way. */
 const notification =
@@ -177,21 +124,13 @@ function arrangeServices() {
     mocks.reset.mockResolvedValue(notFoundResult())
     mocks.getOnlineUserDetail.mockResolvedValue(undefined)
     mocks.listAuditEvents.mockResolvedValue(Result.ok({ items: [], nextCursor: null }))
-    mocks.kbGetById.mockResolvedValue(notFoundResult())
-    mocks.getScreenshotUrl.mockResolvedValue(notFoundResult())
     mocks.getSubscription.mockResolvedValue(notFoundResult())
     mocks.renamePasskey.mockResolvedValue(notFoundResult())
     mocks.markRead.mockResolvedValue(notFoundResult())
     mocks.listNotifications.mockResolvedValue(Result.ok({ items: [], nextCursor: null }))
     mocks.readAll.mockResolvedValue(Result.ok({ updated: 0 }))
     mocks.unlink.mockResolvedValue(notFoundResult())
-    mocks.getTextUsage.mockResolvedValue({ rows: [], total: 0 })
-    mocks.getChatHistory.mockResolvedValue(Result.ok({ data: [], hasMore: false }))
 }
-
-/** The id the mocked service got as the first field of interest, or `undefined` if not called. */
-const firstArg = (fn: ReturnType<typeof vi.fn>, pick: (args: unknown[]) => unknown) =>
-    fn.mock.calls.length === 0 ? undefined : pick(fn.mock.calls[0] as unknown[])
 
 describe('feat-262 contract table: controller inputs', () => {
     describe.each([
@@ -259,34 +198,6 @@ describe('feat-262 contract table: controller inputs', () => {
             run: (raw: string) =>
                 call((c) => AdminOnlineUserController.getById(c, USER_7), { params: { id: raw } }),
             got: () => firstArg(mocks.getOnlineUserDetail, (a) => a[0]),
-        },
-        {
-            name: 'knowledge base :id',
-            status: 400,
-            run: (raw: string) =>
-                call((c) => AdminKnowledgeBaseController.getById(c, USER_7), {
-                    params: { id: raw },
-                }),
-            got: () => firstArg(mocks.kbGetById, (a) => a[0]),
-        },
-        {
-            name: 'support :articleId',
-            status: 400,
-            run: (raw: string) =>
-                call((c) => SupportController.getScreenshot(c, USER_7), {
-                    params: { articleId: raw },
-                }),
-            got: () => firstArg(mocks.getScreenshotUrl, (a) => a[0]),
-        },
-        {
-            // Read by its brand in the controller, not by a throwing cast in the service.
-            name: 'support ?before',
-            status: 400,
-            run: (raw: string) =>
-                call((c) => SupportController.getChatHistory(c, USER_7), {
-                    query: { before: raw, limit: 20 },
-                }),
-            got: () => firstArg(mocks.getChatHistory, (a) => (a[1] as { before?: unknown }).before),
         },
         {
             name: 'push :subscriptionId',
@@ -400,47 +311,6 @@ describe('feat-262 contract table: controller inputs', () => {
             }),
         ).toBe(404)
         expect(mocks.unlink).not.toHaveBeenCalled()
-    })
-
-    it.each(['abc', '0x10', '-5', ' 1', '  ', '0', '007', TOO_BIG])(
-        'llm usage ?userId=%j is 400 instead of a dropped filter',
-        async (raw) => {
-            arrangeServices()
-            const status = await call((c) => LlmUsageController.getTextUsage(c, USER_7), {
-                query: { page: 1, limit: 10, userId: raw },
-            })
-            expect(status).toBe(400)
-            expect(mocks.getTextUsage).not.toHaveBeenCalled()
-        },
-    )
-
-    it.each([
-        ['absent', undefined],
-        ['empty', ''],
-    ])('llm usage with %s userId answers 200 without a user filter', async (_label, raw) => {
-        arrangeServices()
-        const query =
-            raw === undefined ? { page: 1, limit: 10 } : { page: 1, limit: 10, userId: raw }
-        expect(await call((c) => LlmUsageController.getTextUsage(c, USER_7), { query })).toBe(200)
-        expect(
-            firstArg(
-                mocks.getTextUsage,
-                (a) => (a[0] as { filter: { userId?: UserId } }).filter.userId,
-            ),
-        ).toBeUndefined()
-    })
-
-    it('llm usage ?userId=42 filters by user 42', async () => {
-        arrangeServices()
-        await call((c) => LlmUsageController.getTextUsage(c, USER_7), {
-            query: { page: 1, limit: 10, userId: '42' },
-        })
-        expect(
-            firstArg(
-                mocks.getTextUsage,
-                (a) => (a[0] as { filter: { userId?: UserId } }).filter.userId,
-            ),
-        ).toBe(42n)
     })
 })
 

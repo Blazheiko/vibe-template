@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -452,10 +452,14 @@ interface ModuleManifest {
     readonly name: ModuleName
     readonly files: readonly string[]
     readonly requires: readonly ModuleName[]
+    readonly slots: readonly { readonly file: string; readonly slot: string }[]
 }
 const MODULES_DIR = join(packageRoot, '../../modules')
 const BACKEND_SRC = 'packages/backend/src/'
-const MANIFESTS: readonly ModuleManifest[] = readdirSync(MODULES_DIR, { withFileTypes: true })
+// A generated project holds the manifests of its installed modules only, none at all in `base`.
+const MANIFESTS: readonly ModuleManifest[] = (
+    existsSync(MODULES_DIR) ? readdirSync(MODULES_DIR, { withFileTypes: true }) : []
+)
     .filter((entry) => entry.isDirectory())
     .map(
         (entry) =>
@@ -473,11 +477,16 @@ const MODULE_FILES: Readonly<Record<ModuleName, readonly string[]>> = Object.fro
     ]),
 )
 const MODULE_NAMES: readonly ModuleName[] = Object.keys(MODULE_FILES)
+/**
+ * The rule tests below take files of the `ai` and `support` modules as their samples; a project
+ * without those modules skips them (the rules themselves still run over its whole tree).
+ */
+const HAS_SAMPLE_MODULES = ['ai', 'support'].every((name) => MODULE_NAMES.includes(name))
 const ownedBy = (path: string, entry: string): boolean =>
     entry.endsWith('/') ? path.startsWith(entry) : path === entry
 const moduleOf = (path: string): ModuleName | undefined =>
     MODULE_NAMES.find((name) => (MODULE_FILES[name] ?? []).some((entry) => ownedBy(path, entry)))
-/** The modules a module may import, through their index.ts only. */
+/** The modules a module may import, through their index.ts (and their tables) only. */
 const MODULE_REQUIRES: Readonly<Record<ModuleName, readonly ModuleName[]>> = Object.fromEntries(
     MANIFESTS.map((manifest) => [manifest.name, manifest.requires]),
 )
@@ -525,11 +534,13 @@ const moduleBoundaryOffenders = (among: readonly ImportEdge[]): string[] =>
             ) {
                 return false
             }
-            // Another module: only one it requires, only through its index.ts.
+            // Another module: only one it requires, only through its index.ts or its tables
+            // (database/modules/<name>.ts: a seed of the requiring module writes into them).
             if (source !== undefined) {
                 return !(
                     (MODULE_REQUIRES[source] ?? []).includes(target) &&
-                    edge.to === `app/modules/${target}/index.ts`
+                    (edge.to === `app/modules/${target}/index.ts` ||
+                        edge.to === `database/modules/${target}.ts`)
                 )
             }
             // The base code: only an assembly point, only the module's entry of its slot.
@@ -1250,8 +1261,10 @@ describe('layering', () => {
         const viaModules = throughModuleIndexes(edges)
         const crossing = viaModules.filter(isCrossFeatureIndexEdge)
         expect(crossing.length).toBeGreaterThan(0)
-        // An import through a module's index.ts is followed too.
-        expect(crossing.some((edge) => edge.specifier.startsWith('#app/modules/'))).toBe(true)
+        // An import through a module's index.ts is followed too (`support` takes `ai` so).
+        if (HAS_SAMPLE_MODULES) {
+            expect(crossing.some((edge) => edge.specifier.startsWith('#app/modules/'))).toBe(true)
+        }
         // Every crossing is followed to files; an index that led nowhere would pass anything.
         expect(
             crossing
@@ -1339,210 +1352,228 @@ describe('layering', () => {
     })
 
     // The extraction itself, on source text: every import form, its names and its type-onlyness.
-    it('reads names, renames and type-only forms from the source text', () => {
-        const from = 'app/features/support/fixture.ts'
-        const text = [
-            "import def, { a as b, c } from '#app/features/mfa/index.js'",
-            "import type { T } from '#app/features/mfa/index.js'",
-            "import { type U } from '../prompts/index.js'",
-            "import * as ns from '#app/features/prompts/index.js'",
-            "import '#app/features/prompts/index.js'",
-            "export { x as y, z } from '#app/features/mfa/index.js'",
-            "export * from '#app/features/mfa/index.js'",
-            "export type { V } from '#app/features/mfa/index.js'",
-            "type W = typeof import('#app/features/mfa/index.js')",
-            "const lazy = () => import('#app/features/mfa/index.js')",
-            'const computed = (path: string) => import(path)',
-        ].join('\n')
-        const sourceFile = ts.createSourceFile(
-            join(srcDir, from),
-            text,
-            ts.ScriptTarget.Latest,
-            true,
-            ts.ScriptKind.TS,
-        )
-        const found = extractImports(sourceFile, from, (literal) => resolveFrom(from, literal.text))
-        const mfa = 'app/features/mfa/index.ts'
-        const prompts = 'app/features/prompts/index.ts'
-        const named = (...pairs: [string, string][]) =>
-            pairs.map(([imported, local]) => ({ imported, local }))
-        expect(
-            found.edges.map(({ to, kind, typeOnly, bindings }) => ({
-                to,
-                kind,
-                typeOnly,
-                bindings,
-            })),
-        ).toEqual([
-            {
-                to: mfa,
-                kind: 'import',
-                typeOnly: false,
-                bindings: named(['default', 'def'], ['a', 'b'], ['c', 'c']),
-            },
-            { to: mfa, kind: 'import', typeOnly: true, bindings: named(['T', 'T']) },
-            // `import { type U }` still loads the module.
-            { to: prompts, kind: 'import', typeOnly: false, bindings: named(['U', 'U']) },
-            { to: prompts, kind: 'import', typeOnly: false, bindings: undefined },
-            { to: prompts, kind: 'import', typeOnly: false, bindings: undefined },
-            {
-                to: mfa,
-                kind: 'export',
-                typeOnly: false,
-                bindings: named(['x', 'y'], ['z', 'z']),
-            },
-            { to: mfa, kind: 'export', typeOnly: false, bindings: undefined },
-            { to: mfa, kind: 'export', typeOnly: true, bindings: named(['V', 'V']) },
-            { to: mfa, kind: 'import-type-node', typeOnly: true, bindings: undefined },
-            { to: mfa, kind: 'dynamic', typeOnly: false, bindings: undefined },
-        ])
-        expect(found.nonLiteral).toEqual([{ from, text: 'import(path)' }])
-    })
-
-    // A name imported and exported again without `from` is an export edge to where it came from.
-    it('reads an imported name handed out again as an export of its module', () => {
-        const from = 'app/features/support/fixture.ts'
-        const found = extractFromText(from, [
-            "import def, { a, type U } from '#app/features/mfa/index.js'",
-            "import type { T } from '#app/features/mfa/index.js'",
-            "import * as ns from '#app/features/prompts/index.js'",
-            'const local = 1',
-            'export { a, a as b, def as c, T, U, local }',
-            'export type { a as d }',
-            'export { type a as e }',
-            'export { ns }',
-            'export const f = (a)',
-            'export const g = local',
-            'export default def',
-        ])
-        const mfa = 'app/features/mfa/index.ts'
-        const prompts = 'app/features/prompts/index.ts'
-        const reexport = (to: string, typeOnly: boolean, imported?: string, local?: string) => ({
-            to,
-            specifier: to === mfa ? '#app/features/mfa/index.js' : '#app/features/prompts/index.js',
-            typeOnly,
-            bindings: imported === undefined ? undefined : [{ imported, local: local ?? imported }],
-        })
-        expect(
-            found.edges
-                .filter((edge) => edge.kind === 'export')
-                .map(({ to, specifier, typeOnly, bindings }) => ({
+    it.runIf(HAS_SAMPLE_MODULES)(
+        'reads names, renames and type-only forms from the source text',
+        () => {
+            const from = 'app/features/support/fixture.ts'
+            const text = [
+                "import def, { a as b, c } from '#app/features/mfa/index.js'",
+                "import type { T } from '#app/features/mfa/index.js'",
+                "import { type U } from '../prompts/index.js'",
+                "import * as ns from '#app/features/prompts/index.js'",
+                "import '#app/features/prompts/index.js'",
+                "export { x as y, z } from '#app/features/mfa/index.js'",
+                "export * from '#app/features/mfa/index.js'",
+                "export type { V } from '#app/features/mfa/index.js'",
+                "type W = typeof import('#app/features/mfa/index.js')",
+                "const lazy = () => import('#app/features/mfa/index.js')",
+                'const computed = (path: string) => import(path)',
+            ].join('\n')
+            const sourceFile = ts.createSourceFile(
+                join(srcDir, from),
+                text,
+                ts.ScriptTarget.Latest,
+                true,
+                ts.ScriptKind.TS,
+            )
+            const found = extractImports(sourceFile, from, (literal) =>
+                resolveFrom(from, literal.text),
+            )
+            const mfa = 'app/features/mfa/index.ts'
+            const prompts = 'app/features/prompts/index.ts'
+            const named = (...pairs: [string, string][]) =>
+                pairs.map(([imported, local]) => ({ imported, local }))
+            expect(
+                found.edges.map(({ to, kind, typeOnly, bindings }) => ({
                     to,
-                    specifier,
+                    kind,
                     typeOnly,
                     bindings,
                 })),
-        ).toEqual([
-            reexport(mfa, false, 'a'),
-            reexport(mfa, false, 'a', 'b'),
-            reexport(mfa, false, 'default', 'c'),
-            // Type-only when the import or the export is.
-            reexport(mfa, true, 'T'),
-            reexport(mfa, true, 'U'),
-            reexport(mfa, true, 'a', 'd'),
-            reexport(mfa, true, 'a', 'e'),
-            // A namespace handed out is the whole module.
-            reexport(prompts, false),
-            reexport(mfa, false, 'a', 'f'),
-            reexport(mfa, false, 'default', 'default'),
-        ])
-    })
+            ).toEqual([
+                {
+                    to: mfa,
+                    kind: 'import',
+                    typeOnly: false,
+                    bindings: named(['default', 'def'], ['a', 'b'], ['c', 'c']),
+                },
+                { to: mfa, kind: 'import', typeOnly: true, bindings: named(['T', 'T']) },
+                // `import { type U }` still loads the module.
+                { to: prompts, kind: 'import', typeOnly: false, bindings: named(['U', 'U']) },
+                { to: prompts, kind: 'import', typeOnly: false, bindings: undefined },
+                { to: prompts, kind: 'import', typeOnly: false, bindings: undefined },
+                {
+                    to: mfa,
+                    kind: 'export',
+                    typeOnly: false,
+                    bindings: named(['x', 'y'], ['z', 'z']),
+                },
+                { to: mfa, kind: 'export', typeOnly: false, bindings: undefined },
+                { to: mfa, kind: 'export', typeOnly: true, bindings: named(['V', 'V']) },
+                { to: mfa, kind: 'import-type-node', typeOnly: true, bindings: undefined },
+                { to: mfa, kind: 'dynamic', typeOnly: false, bindings: undefined },
+            ])
+            expect(found.nonLiteral).toEqual([{ from, text: 'import(path)' }])
+        },
+    )
 
-    it("names a layer that reaches a layer above it through another feature's index.ts", () => {
-        // Both spellings of another feature's index meet at one file, so neither escapes the rule.
-        const helper = 'app/features/support/support-budget.ts'
-        const prompts = 'app/features/prompts/index.ts'
-        expect(resolveFrom(helper, '../prompts/index.js')).toBe(prompts)
-        expect(resolveFrom(helper, '#app/features/prompts/index.js')).toBe(prompts)
-        const take = (
-            from: string,
-            to: string,
-            specifier: string,
-            names: readonly string[] | undefined,
-            typeOnly = false,
-        ): ImportEdge => ({
-            from,
-            to,
-            specifier,
-            kind: 'import',
-            typeOnly,
-            bindings: names?.map((name) => ({ imported: name, local: name })),
-        })
-        const mfa = 'app/features/mfa/index.ts'
-        const helperToService = take(helper, prompts, '../prompts/index.js', ['promptService'])
-        const helperToServiceAlias = take(helper, prompts, '#app/features/prompts/index.js', [
-            'promptService',
-        ])
-        // A type counts as the file that declares it, as inside a feature.
-        const helperToServiceType = take(
-            'app/features/support/support-inflight-lock.ts',
-            mfa,
-            '#app/features/mfa/index.js',
-            ['SecondStepMethod'],
-            true,
-        )
-        // A whole-module import reaches every file of the index.
-        const helperToWholeIndex = take(
-            'app/features/support/support-inflight-lock.ts',
-            mfa,
-            '#app/features/mfa/index.js',
-            undefined,
-        )
-        const transformerToService = take(
-            'app/features/support/support-transformer.ts',
-            prompts,
-            '#app/features/prompts/index.js',
-            ['promptService'],
-        )
-        const routesToService = take(
-            'app/features/support/routes.ts',
-            prompts,
-            '#app/features/prompts/index.js',
-            ['promptService'],
-        )
-        // Allowed: a helper takes a helper of another feature, a service and a controller its
-        // service.
-        const helperToHelper = take(
-            'app/features/support/support-inflight-lock.ts',
-            mfa,
-            '#app/features/mfa/index.js',
-            ['PendingOAuthLink'],
-            true,
-        )
-        const serviceToService = take(
-            'app/features/support/support-service.ts',
-            prompts,
-            '#app/features/prompts/index.js',
-            ['promptService'],
-        )
-        const controllerToService = take(
-            'app/features/support/support-controller.ts',
-            mfa,
-            '#app/features/mfa/index.js',
-            ['mfaResetService'],
-        )
-        expect(
-            crossFeatureLayerOffenders([
-                ...edges,
-                helperToService,
-                helperToServiceAlias,
-                helperToServiceType,
-                helperToWholeIndex,
-                transformerToService,
-                routesToService,
-                helperToHelper,
-                serviceToService,
-                controllerToService,
-            ]),
-        ).toEqual([
-            `${helper} (helper) -> ../prompts/index.js { promptService } (service)`,
-            `${helper} (helper) -> #app/features/prompts/index.js { promptService } (service)`,
-            'app/features/support/support-inflight-lock.ts (helper) -> #app/features/mfa/index.js { SecondStepMethod } (service)',
-            'app/features/support/support-inflight-lock.ts (helper) -> #app/features/mfa/index.js (service)',
-            'app/features/support/support-transformer.ts (transformer) -> #app/features/prompts/index.js { promptService } (service)',
-            'app/features/support/routes.ts (routes) -> #app/features/prompts/index.js { promptService } (service)',
-        ])
-    })
+    // A name imported and exported again without `from` is an export edge to where it came from.
+    it.runIf(HAS_SAMPLE_MODULES)(
+        'reads an imported name handed out again as an export of its module',
+        () => {
+            const from = 'app/features/support/fixture.ts'
+            const found = extractFromText(from, [
+                "import def, { a, type U } from '#app/features/mfa/index.js'",
+                "import type { T } from '#app/features/mfa/index.js'",
+                "import * as ns from '#app/features/prompts/index.js'",
+                'const local = 1',
+                'export { a, a as b, def as c, T, U, local }',
+                'export type { a as d }',
+                'export { type a as e }',
+                'export { ns }',
+                'export const f = (a)',
+                'export const g = local',
+                'export default def',
+            ])
+            const mfa = 'app/features/mfa/index.ts'
+            const prompts = 'app/features/prompts/index.ts'
+            const reexport = (
+                to: string,
+                typeOnly: boolean,
+                imported?: string,
+                local?: string,
+            ) => ({
+                to,
+                specifier:
+                    to === mfa ? '#app/features/mfa/index.js' : '#app/features/prompts/index.js',
+                typeOnly,
+                bindings:
+                    imported === undefined ? undefined : [{ imported, local: local ?? imported }],
+            })
+            expect(
+                found.edges
+                    .filter((edge) => edge.kind === 'export')
+                    .map(({ to, specifier, typeOnly, bindings }) => ({
+                        to,
+                        specifier,
+                        typeOnly,
+                        bindings,
+                    })),
+            ).toEqual([
+                reexport(mfa, false, 'a'),
+                reexport(mfa, false, 'a', 'b'),
+                reexport(mfa, false, 'default', 'c'),
+                // Type-only when the import or the export is.
+                reexport(mfa, true, 'T'),
+                reexport(mfa, true, 'U'),
+                reexport(mfa, true, 'a', 'd'),
+                reexport(mfa, true, 'a', 'e'),
+                // A namespace handed out is the whole module.
+                reexport(prompts, false),
+                reexport(mfa, false, 'a', 'f'),
+                reexport(mfa, false, 'default', 'default'),
+            ])
+        },
+    )
+
+    it.runIf(HAS_SAMPLE_MODULES)(
+        "names a layer that reaches a layer above it through another feature's index.ts",
+        () => {
+            // Both spellings of another feature's index meet at one file, so neither escapes the rule.
+            const helper = 'app/features/support/support-budget.ts'
+            const prompts = 'app/features/prompts/index.ts'
+            expect(resolveFrom(helper, '../prompts/index.js')).toBe(prompts)
+            expect(resolveFrom(helper, '#app/features/prompts/index.js')).toBe(prompts)
+            const take = (
+                from: string,
+                to: string,
+                specifier: string,
+                names: readonly string[] | undefined,
+                typeOnly = false,
+            ): ImportEdge => ({
+                from,
+                to,
+                specifier,
+                kind: 'import',
+                typeOnly,
+                bindings: names?.map((name) => ({ imported: name, local: name })),
+            })
+            const mfa = 'app/features/mfa/index.ts'
+            const helperToService = take(helper, prompts, '../prompts/index.js', ['promptService'])
+            const helperToServiceAlias = take(helper, prompts, '#app/features/prompts/index.js', [
+                'promptService',
+            ])
+            // A type counts as the file that declares it, as inside a feature.
+            const helperToServiceType = take(
+                'app/features/support/support-inflight-lock.ts',
+                mfa,
+                '#app/features/mfa/index.js',
+                ['SecondStepMethod'],
+                true,
+            )
+            // A whole-module import reaches every file of the index.
+            const helperToWholeIndex = take(
+                'app/features/support/support-inflight-lock.ts',
+                mfa,
+                '#app/features/mfa/index.js',
+                undefined,
+            )
+            const transformerToService = take(
+                'app/features/support/support-transformer.ts',
+                prompts,
+                '#app/features/prompts/index.js',
+                ['promptService'],
+            )
+            const routesToService = take(
+                'app/features/support/routes.ts',
+                prompts,
+                '#app/features/prompts/index.js',
+                ['promptService'],
+            )
+            // Allowed: a helper takes a helper of another feature, a service and a controller its
+            // service.
+            const helperToHelper = take(
+                'app/features/support/support-inflight-lock.ts',
+                mfa,
+                '#app/features/mfa/index.js',
+                ['PendingOAuthLink'],
+                true,
+            )
+            const serviceToService = take(
+                'app/features/support/support-service.ts',
+                prompts,
+                '#app/features/prompts/index.js',
+                ['promptService'],
+            )
+            const controllerToService = take(
+                'app/features/support/support-controller.ts',
+                mfa,
+                '#app/features/mfa/index.js',
+                ['mfaResetService'],
+            )
+            expect(
+                crossFeatureLayerOffenders([
+                    ...edges,
+                    helperToService,
+                    helperToServiceAlias,
+                    helperToServiceType,
+                    helperToWholeIndex,
+                    transformerToService,
+                    routesToService,
+                    helperToHelper,
+                    serviceToService,
+                    controllerToService,
+                ]),
+            ).toEqual([
+                `${helper} (helper) -> ../prompts/index.js { promptService } (service)`,
+                `${helper} (helper) -> #app/features/prompts/index.js { promptService } (service)`,
+                'app/features/support/support-inflight-lock.ts (helper) -> #app/features/mfa/index.js { SecondStepMethod } (service)',
+                'app/features/support/support-inflight-lock.ts (helper) -> #app/features/mfa/index.js (service)',
+                'app/features/support/support-transformer.ts (transformer) -> #app/features/prompts/index.js { promptService } (service)',
+                'app/features/support/routes.ts (routes) -> #app/features/prompts/index.js { promptService } (service)',
+            ])
+        },
+    )
 
     // A name re-exported by an index from another index is followed to the file that declares it.
     it("follows a name through an index that re-exports another feature's index", () => {
@@ -1619,17 +1650,27 @@ describe('module boundary', () => {
     })
 
     it('the base code imports a module only at an assembly point, through the entry of its slot', () => {
-        // Every assembly point takes something from a module: a stale one would check nothing.
-        expect(
-            Object.keys(ASSEMBLY_POINTS).filter(
-                (point) =>
-                    !edges.some(
-                        (edge) =>
-                            edge.from === point &&
-                            edge.to !== undefined &&
-                            moduleOf(edge.to) !== undefined,
-                    ),
+        // Every assembly point an installed module has a slot in takes something from a module:
+        // a stale one would check nothing.
+        const used = new Set(
+            MANIFESTS.flatMap((manifest) =>
+                manifest.slots
+                    .filter((entry) => entry.file.startsWith(BACKEND_SRC))
+                    .map((entry) => entry.file.slice(BACKEND_SRC.length)),
             ),
+        )
+        expect(
+            Object.keys(ASSEMBLY_POINTS)
+                .filter((point) => used.has(point))
+                .filter(
+                    (point) =>
+                        !edges.some(
+                            (edge) =>
+                                edge.from === point &&
+                                edge.to !== undefined &&
+                                moduleOf(edge.to) !== undefined,
+                        ),
+                ),
         ).toEqual([])
         expect(moduleBoundaryOffenders(edges)).toEqual([])
     })
@@ -1643,42 +1684,56 @@ describe('module boundary', () => {
         ).toEqual([])
     })
 
-    it('names an import of a module from the base code, past an entry or across modules', () => {
-        const samples = [
-            // The base code outside the assembly points, a value or a type.
-            edgeTo('app/features/admin/admin-service.ts', '#app/features/support/index.js'),
-            {
-                ...edgeTo('app/services/user/user-service.ts', '#app/modules/ai/index.js'),
-                typeOnly: true,
-            },
-            edgeTo('db/seed/run-seed.ts', '../../app/modules/support/seed.js'),
-            // An assembly point past the entry of its slot.
-            edgeTo('app/routes/http-routes.ts', '#app/features/prompts/routes.js'),
-            edgeTo('app/routes/http-routes.ts', '#app/modules/ai/jobs.js'),
-            edgeTo('app/scheduler/jobs/index.ts', '#app/scheduler/jobs/llm-prompt-retention.js'),
-            edgeTo('index.ts', '#app/features/prompts/index.js'),
-            // Across modules: past the index.ts, or one the module does not require.
-            edgeTo(
-                'app/features/support/support-llm-service.ts',
-                '#app/services/ai/ai-provider.js',
-            ),
-            edgeTo('app/features/support/support-service.ts', '#app/modules/ai/routes.js'),
-            edgeTo('app/features/prompts/prompt-service.ts', '#app/features/support/index.js'),
-        ]
-        // Each sample resolves: a typo would test nothing.
-        expect(samples.filter((sample) => sample.to === undefined)).toEqual([])
-        expect(moduleBoundaryOffenders([...edges, ...samples])).toEqual(
-            samples.map((sample) => `${sample.from} -> ${sample.specifier}`),
-        )
-        // The allowed forms stay allowed.
-        expect(
-            moduleBoundaryOffenders([
-                edgeTo('app/features/support/support-llm-service.ts', '#app/modules/ai/index.js'),
-                edgeTo('app/routes/http-routes.ts', '#app/modules/ai/routes.js'),
-                edgeTo('app/repositories/index.ts', './ai/usage/llm-usage-repository.js'),
-            ]),
-        ).toEqual([])
-    })
+    it.runIf(HAS_SAMPLE_MODULES)(
+        'names an import of a module from the base code, past an entry or across modules',
+        () => {
+            const samples = [
+                // The base code outside the assembly points, a value or a type.
+                edgeTo('app/features/admin/admin-service.ts', '#app/features/support/index.js'),
+                {
+                    ...edgeTo('app/services/user/user-service.ts', '#app/modules/ai/index.js'),
+                    typeOnly: true,
+                },
+                edgeTo('db/seed/run-seed.ts', '../../app/modules/support/seed.js'),
+                // An assembly point past the entry of its slot.
+                edgeTo('app/routes/http-routes.ts', '#app/features/prompts/routes.js'),
+                edgeTo('app/routes/http-routes.ts', '#app/modules/ai/jobs.js'),
+                edgeTo(
+                    'app/scheduler/jobs/index.ts',
+                    '#app/scheduler/jobs/llm-prompt-retention.js',
+                ),
+                edgeTo('index.ts', '#app/features/prompts/index.js'),
+                // Across modules: past the index.ts, or one the module does not require.
+                edgeTo(
+                    'app/features/support/support-llm-service.ts',
+                    '#app/services/ai/ai-provider.js',
+                ),
+                edgeTo('app/features/support/support-service.ts', '#app/modules/ai/routes.js'),
+                edgeTo('app/features/prompts/prompt-service.ts', '#app/features/support/index.js'),
+                // The tables of a module the importer does not require, or from the base code.
+                edgeTo('app/features/prompts/prompt-repository.ts', '#database/modules/support.js'),
+                edgeTo('app/features/admin/admin-service.ts', '#database/modules/ai.js'),
+            ]
+            // Each sample resolves: a typo would test nothing.
+            expect(samples.filter((sample) => sample.to === undefined)).toEqual([])
+            expect(moduleBoundaryOffenders([...edges, ...samples])).toEqual(
+                samples.map((sample) => `${sample.from} -> ${sample.specifier}`),
+            )
+            // The allowed forms stay allowed.
+            expect(
+                moduleBoundaryOffenders([
+                    edgeTo(
+                        'app/features/support/support-llm-service.ts',
+                        '#app/modules/ai/index.js',
+                    ),
+                    edgeTo('app/routes/http-routes.ts', '#app/modules/ai/routes.js'),
+                    edgeTo('app/repositories/index.ts', './ai/usage/llm-usage-repository.js'),
+                    // The tables of a module it requires.
+                    edgeTo('app/modules/support/seed.ts', '#database/modules/ai.js'),
+                ]),
+            ).toEqual([])
+        },
+    )
 
     it('every assembly point holds its slots, and takes a module in blocks under its anchors', () => {
         const problems = Object.entries(ASSEMBLY_POINTS).flatMap(([point, { slots }]) => {

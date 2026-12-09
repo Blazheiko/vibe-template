@@ -5,13 +5,15 @@
 //   node scripts/modules.mjs add <module…> --from <template dir> --root <dir>
 //
 // A manifest lists the files of a module, its lines in the named slots of the assembly points
-// (`// @module-imports`, `// @module-slot <name>`), its env variables, package dependencies and
+// (`// @module-imports`, `// @module-slot <name>`), its edits of base text (a phrase that names
+// the module, such as pgvector on the landing), its env variables, package dependencies and
 // scripts, migrations, own SQL, infrastructure needs, documentation pages, what of it still lives
 // in base files, and the modules it requires. modules/profiles.json names the modules of each
 // profile; only `new-project` reads it.
 //
-// `strip` takes modules out of a tree: their files and their slot lines. `add` puts them back
-// from a template tree: the files are copied, the lines go back to their slots. Both work on
+// `strip` takes modules out of a tree: their files, their slot lines and their edits (`with` back
+// to `without`). `add` puts them back from a template tree: the files are copied, the lines go
+// back to their slots, the edits are made again. Both work on
 // files only (no database), check everything before writing (the slots and their lines, files
 // already taken, `requires` both ways) and apply all or none (scripts/change-plan.mjs). `strip`
 // then `add` gives the tree back byte for byte. Env, packages, migrations and SQL are declared
@@ -85,6 +87,18 @@ export function manifestShapeProblems(manifest, folder) {
                     (entry.scripts === undefined || isStringList(entry.scripts)),
             ),
         'packages: { "<package.json>": { dependencies?, scripts? } }',
+    )
+    expect(
+        Array.isArray(manifest.edits) &&
+            manifest.edits.every(
+                (edit) =>
+                    isObject(edit) &&
+                    isString(edit.file) &&
+                    isString(edit.with) &&
+                    typeof edit.without === 'string' &&
+                    edit.with !== edit.without,
+            ),
+        'edits: a list of { file, with, without } (two different texts)',
     )
     expect(isObject(manifest.infrastructure), 'infrastructure: an object')
     expect(
@@ -268,6 +282,39 @@ function putIn(text, entry, candidates) {
 // ---------------------------------------------------------------------------------------------
 // The check (make verify-modules)
 
+/** How many times `part` occurs in `text`. */
+const occurrences = (text, part) => text.split(part).length - 1
+
+/**
+ * The edits of `names` applied to `writes` (a file already written there is edited further):
+ * `from` replaced by `to` in each file, where `from` must be there exactly once.
+ */
+function editTexts(root, manifests, names, writes, direction, problems) {
+    for (const name of names) {
+        for (const edit of manifests.get(name).edits) {
+            const [from, to] =
+                direction === 'strip' ? [edit.with, edit.without] : [edit.without, edit.with]
+            const written = writes.find((write) => write.path === edit.file)
+            if (written === undefined && !existsSync(join(root, edit.file))) {
+                problems.push(`${edit.file} does not exist (an edit of ${name})`)
+                continue
+            }
+            const text = written?.text ?? readFileSync(join(root, edit.file), 'utf8')
+            if (occurrences(text, from) !== 1 || (direction === 'add' && text.includes(to))) {
+                problems.push(
+                    `${edit.file}: ${JSON.stringify(from)} is not there exactly once ` +
+                        `(the edit of ${name}; changed by hand?)`,
+                )
+                continue
+            }
+            const next = text.replace(from, () => to)
+            if (written !== undefined) written.text = next
+            else writes.push({ path: edit.file, text: next })
+        }
+    }
+    return writes
+}
+
 /** Whether `name` is set in the env file text (`NAME=` or a commented `# NAME=`). */
 const envHas = (text, name) => new RegExp(`^(# ?)?${name}=`, 'm').test(text)
 
@@ -280,7 +327,8 @@ const envHas = (text, name) => new RegExp(`^(# ?)?${name}=`, 'm').test(text)
  * - every slot a manifest names exists once in its file and holds the module's lines under it;
  * - env variables, package dependencies and scripts are where the manifest says;
  * - `requires` names modules, without a cycle; every profile names modules and is closed under
- *   `requires`; `full` holds every module.
+ *   `requires`; `full` holds every module (the template only: a generated project has no
+ *   profiles file).
  */
 export function checkModules(root = REPO_ROOT) {
     let manifests
@@ -383,6 +431,25 @@ export function checkModules(root = REPO_ROOT) {
         }
     }
 
+    // Edits: the text of an installed module is in its file once.
+    const installed = installedModules(root, manifests)
+    for (const manifest of manifests.values()) {
+        for (const edit of manifest.edits) {
+            if (!exists(edit.file)) {
+                problems.push(`${manifest.name}: ${edit.file} does not exist (an edit)`)
+                continue
+            }
+            const text = readFileSync(join(root, edit.file), 'utf8')
+            const expected = installed.includes(manifest.name) ? edit.with : edit.without
+            if (occurrences(text, expected) !== 1) {
+                problems.push(
+                    `${manifest.name}: ${edit.file} holds ${JSON.stringify(expected)} ` +
+                        `${String(occurrences(text, expected))} times, not once`,
+                )
+            }
+        }
+    }
+
     // Env, packages.
     for (const manifest of manifests.values()) {
         const { name, env } = manifest
@@ -432,8 +499,8 @@ export function checkModules(root = REPO_ROOT) {
             if (/cycle/.test(error.message)) problems.push(`${manifest.name}: ${error.message}`)
         }
     }
-    if (!exists(PROFILES_FILE)) problems.push(`${PROFILES_FILE} does not exist`)
-    else {
+    // A project made by new-project has no profiles: its modules are in .template.json.
+    if (exists(PROFILES_FILE)) {
         const profiles = loadProfiles(root)
         for (const required of ['base', 'full']) {
             if (!Array.isArray(profiles[required]))
@@ -516,10 +583,12 @@ export function planStrip(root, names, { manifests = loadManifests(root) } = {})
     const all = slotEntries(manifests)
     const own = all.filter((entry) => names.includes(entry.module))
     const candidates = (entry) => all.filter((e) => e.file === entry.file && e.slot === entry.slot)
-    const writes = editSlots(
+    const writes = editTexts(
         root,
-        own,
-        (text, entry) => takeOut(text, entry, candidates(entry)),
+        manifests,
+        names,
+        editSlots(root, own, (text, entry) => takeOut(text, entry, candidates(entry)), problems),
+        'strip',
         problems,
     )
     const deletes = names.flatMap((name) =>
@@ -575,6 +644,7 @@ export function planAdd(root, names, source) {
     writes.push(
         ...editSlots(root, own, (text, entry) => putIn(text, entry, candidates(entry)), problems),
     )
+    editTexts(root, manifests, names, writes, 'add', problems)
     return { writes, deletes: [], problems }
 }
 

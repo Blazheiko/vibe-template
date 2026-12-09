@@ -16,9 +16,12 @@
 PNPM ?= pnpm
 PKG ?=
 ARGS ?=
+NAME ?=
+PROFILE ?=
+DIR ?=
 ENV_FILE := packages/backend/.env
 
-.PHONY: help setup first-run init doctor install env build-shared \
+.PHONY: help setup first-run init doctor install env build-shared new-project \
 	dev dev-backend dev-frontend dev-landing dev-playground prod-local prod-smoke start \
 	check check-fast check-static verify-makefile verify-compose verify-modules check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
@@ -58,6 +61,9 @@ env: ## Create packages/backend/.env from .env.example with new secrets and demo
 
 build-shared: ## Build the shared package (builds, bundle graph and Docker read its dist)
 	$(PNPM) build:shared
+
+new-project: ## Create a project from this template in its own directory (NAME=<name> PROFILE=base|full, DIR=, ARGS="--repo <owner/name> --git")
+	@node scripts/new-project.mjs --name "$(NAME)" --profile "$(PROFILE)" $(if $(DIR),--dir "$(DIR)") $(ARGS)
 
 ##@ Development
 

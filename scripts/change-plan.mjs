@@ -218,6 +218,15 @@ export function drizzleKitOf(root, log) {
 }
 
 /**
+ * The schema of `root` as drizzle.config.ts names it: the base tables and the tables of each
+ * installed module (database/modules/<name>.ts, a glob drizzle-kit expands).
+ */
+export const schemaPathsOf = (root) => [
+    join(root, `${BACKEND}/database/schema.ts`),
+    join(root, `${BACKEND}/database/modules/*.ts`),
+]
+
+/**
  * Runs `kit` against a temporary copy of the migrations of `root`, so the real folder is never
  * written. Answers the run and the folders it added, with their migration.sql.
  */
@@ -229,7 +238,7 @@ export function generateIntoCopy(root, kit, name) {
     const before = new Set(readdirSync(out))
     let run
     try {
-        run = kit({ schema: join(root, `${BACKEND}/database/schema.ts`), out, name })
+        run = kit({ schema: schemaPathsOf(root), out, name })
     } catch (error) {
         rmSync(work, { recursive: true, force: true })
         throw error

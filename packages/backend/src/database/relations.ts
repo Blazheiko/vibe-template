@@ -1,8 +1,9 @@
 import { defineRelations } from 'drizzle-orm'
 import * as schema from './schema.js'
 
-// Relational Queries v2 (drizzle-orm 1.0). Same relations as the former
-// per-table `relations()` declarations in schema.ts.
+// Relational Queries v2 (drizzle-orm 1.0) over the base tables of schema.ts. The tables of a
+// module (database/modules/<name>.ts) have no relations here: a module queries them with the
+// query builder, so the base keeps no reference to a table a project may not have.
 export const relations = defineRelations(schema, (r) => ({
     users: {
         oauthAccounts: r.many.oauthAccounts({ from: r.users.id, to: r.oauthAccounts.userId }),
@@ -26,11 +27,6 @@ export const relations = defineRelations(schema, (r) => ({
         pushNotificationLogs: r.many.pushNotificationLogs({
             from: r.users.id,
             to: r.pushNotificationLogs.userId,
-        }),
-        llmTextUsage: r.many.llmTextUsage({ from: r.users.id, to: r.llmTextUsage.userId }),
-        supportChatHistory: r.many.supportChatHistory({
-            from: r.users.id,
-            to: r.supportChatHistory.userId,
         }),
         notifications: r.many.notifications({ from: r.users.id, to: r.notifications.userId }),
         notificationPreferences: r.many.notificationPreferences({
@@ -79,21 +75,5 @@ export const relations = defineRelations(schema, (r) => ({
     },
     oauthAccounts: {
         user: r.one.users({ from: r.oauthAccounts.userId, to: r.users.id }),
-    },
-    llmSystemPrompts: {
-        textUsage: r.many.llmTextUsage({
-            from: r.llmSystemPrompts.id,
-            to: r.llmTextUsage.llmSystemPromptId,
-        }),
-    },
-    llmTextUsage: {
-        user: r.one.users({ from: r.llmTextUsage.userId, to: r.users.id }),
-        prompt: r.one.llmSystemPrompts({
-            from: r.llmTextUsage.llmSystemPromptId,
-            to: r.llmSystemPrompts.id,
-        }),
-    },
-    supportChatHistory: {
-        user: r.one.users({ from: r.supportChatHistory.userId, to: r.users.id }),
     },
 }))

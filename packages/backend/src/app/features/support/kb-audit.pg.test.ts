@@ -32,11 +32,14 @@ const png = { filename: 'a.png', type: 'image/png', data: PNG_BYTES } as never
 
 describeIf(hasPg)('knowledge-base changes in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { auditEvents, supportKnowledgeBase } = await import('#database/schema.js')
+    const { auditEvents } = await import('#database/schema.js')
+    const { supportKnowledgeBase } = await import('#database/modules/support.js')
     const { supportKnowledgeRepository } = await import('./support-knowledge-repository.js')
     const { auditService } = await import('#app/services/audit/audit-service.js')
     const { supportEmbeddingService } = await import('./support-embedding-service.js')
     const { knowledgeBaseService } = await import('./knowledge-base-service.js')
+    const { auditEventsQueryService } =
+        await import('#app/features/admin/audit-events-query-service.js')
 
     const articleIds: SupportArticleId[] = []
 
@@ -248,6 +251,17 @@ describeIf(hasPg)('knowledge-base changes in the audit log', async () => {
         expect(eventB?.changes).toEqual({ title: { from: 'Audit', to: 'From second' } })
         expect(eventA?.changes).toEqual({ title: { from: 'From second', to: 'From first' } })
         expect((await rowOf(id))?.title).toBe('From first')
+        // The history of the article reads in the order the edits were applied, the last first
+        // (what GET /admin/audit-events answers; T6a of feat-235).
+        const history = await auditEventsQueryService.list({
+            targetType: 'kb_article',
+            targetId: String(id),
+            actions: ['kb.article.updated'],
+        })
+        expect(history.isOk() ? history.value.items.map((item) => item.changes) : []).toEqual([
+            { title: { from: 'From second', to: 'From first' } },
+            { title: { from: 'Audit', to: 'From second' } },
+        ])
     })
 
     describe('screenshots', () => {

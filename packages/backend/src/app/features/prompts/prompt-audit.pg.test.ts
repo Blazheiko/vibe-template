@@ -14,10 +14,13 @@ vi.mock('#logger', () => ({
 // the "before" is the row locked by the edit, and an edit to the stored values changes nothing.
 describeIf(hasPg)('prompt edits in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { auditEvents, llmSystemPrompts } = await import('#database/schema.js')
+    const { auditEvents } = await import('#database/schema.js')
+    const { llmSystemPrompts } = await import('#database/modules/ai.js')
     const { promptRepository } = await import('./prompt-repository.js')
     const { auditService } = await import('#app/services/audit/audit-service.js')
     const { promptService } = await import('./prompt-service.js')
+    const { auditEventsQueryService } =
+        await import('#app/features/admin/audit-events-query-service.js')
 
     const type = 'SUPPORT_QUERY_TRANSLATION' as const
     let inserted = false
@@ -176,6 +179,16 @@ describeIf(hasPg)('prompt edits in the audit log', async () => {
         expect(eventA !== undefined && eventB !== undefined).toBe(true)
         expect(eventA!.occurredAt.getTime()).toBeGreaterThanOrEqual(eventB!.occurredAt.getTime())
         expect((await stored()).model).toBe('from-first')
+        // The history of the prompt reads in the order the edits were applied, the last first
+        // (what GET /admin/audit-events answers; T6a of feat-235).
+        const history = await auditEventsQueryService.list({
+            targetType: 'llm_prompt',
+            targetId: type,
+        })
+        expect(history.isOk() ? history.value.items.map((item) => item.changes) : []).toEqual([
+            { model: { from: 'from-second', to: 'from-first' } },
+            { model: { from: 'm1', to: 'from-second' } },
+        ])
         // The cache ends on the row applied last, whatever order the answers came back in.
         expect(promptService.get(type)?.model).toBe('from-first')
     })

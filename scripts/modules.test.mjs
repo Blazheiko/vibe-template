@@ -43,6 +43,7 @@ function fixturePaths() {
             paths.add(path.replace(/\/$/, ''))
         }
         for (const entry of manifest.slots) paths.add(entry.file)
+        for (const edit of manifest.edits) paths.add(edit.file)
         for (const entry of manifest.inBase) paths.add(entry.path)
         if (manifest.env.file !== undefined) paths.add(manifest.env.file)
         for (const file of Object.keys(manifest.packages)) paths.add(file)
@@ -104,6 +105,11 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         strip({ root, names: ['support'] })
         assert.deepEqual(installedModules(root, manifests), ['ai'])
         assert.equal(existsSync(join(root, 'packages/frontend/src/modules')), false)
+        // The landing names pgvector only with support, in every locale.
+        for (const locale of ['en', 'uk', 'pl']) {
+            const content = join(root, `packages/landing/src/content/${locale}.ts`)
+            assert.doesNotMatch(readFileSync(content, 'utf8'), /pgvector/i, locale)
+        }
         const withoutSupport = snapshot(root)
 
         strip({ root, names: ['ai'] })
@@ -215,6 +221,17 @@ test('add refuses a file already taken, a missing slot and a module already ther
                 /frontend\/src\/modules\/support\/index\.ts is taken/.test(error.message),
         )
         assert.deepEqual(snapshot(root), before)
+    })
+})
+
+test('strip and add refuse an edit whose text was changed by hand', () => {
+    withFixture((root) => {
+        const landing = join(root, 'packages/landing/src/content/pl.ts')
+        writeFileSync(landing, readFileSync(landing, 'utf8').replace('i pgvector', 'oraz pgvector'))
+        const before = snapshot(root)
+        assert.throws(() => strip({ root, names: ['support'] }), /pl\.ts: .*exactly once/)
+        assert.deepEqual(snapshot(root), before)
+        assert.match(checkModules(root).join('\n'), /pl\.ts holds .* 0 times/)
     })
 })
 

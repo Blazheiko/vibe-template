@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import supportConfig from '#config/support.js'
-import { llmPromptTypeEnum, llmSystemPrompts } from '#database/schema.js'
+import { llmPromptTypeEnum, llmSystemPrompts } from '#database/modules/ai.js'
 import type { ModuleSeedDb } from '../../../db/seed/module-seed.js'
 import { supportModuleSeed } from './seed.js'
 import { SEED_PROMPTS } from './seed-prompts.js'

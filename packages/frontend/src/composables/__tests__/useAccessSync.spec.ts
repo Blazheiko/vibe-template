@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { moduleInstalled } from '@/__tests__/modules'
 import type { Role } from 'shared/access'
 import type { adminRedirect } from '@/views/admin/admin-pages'
 
@@ -89,7 +90,10 @@ describe('access sync', () => {
         path = { path: '/admin/history-online', permission: 'users.sensitive.read', staff: true }
         store.applyAccessChanged('support_operator')
         make(() => Promise.resolve(null)).recheckRoute()
-        expect(replace).toHaveBeenCalledWith('/admin/knowledge-base')
+        // The first page support_operator may see: the knowledge base of the support module.
+        expect(replace).toHaveBeenCalledWith(
+            moduleInstalled('support') ? '/admin/knowledge-base' : '/admin/users',
+        )
 
         replace.mockReset()
         store.applyAccessChanged('user')

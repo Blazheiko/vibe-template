@@ -4,6 +4,7 @@
     "requires": ["ai"],
     "files": [
         "packages/backend/src/app/modules/support/",
+        "packages/backend/src/database/modules/support.ts",
         "packages/backend/src/app/features/support/",
         "packages/backend/src/config/support.ts",
         "packages/backend/src/config/support.spec.ts",
@@ -122,6 +123,23 @@
             "lines": ["        useSupportModuleSessionReset(),"]
         }
     ],
+    "edits": [
+        {
+            "file": "packages/landing/src/content/en.ts",
+            "with": "Drizzle ORM with migrations and pgvector.",
+            "without": "Drizzle ORM with migrations."
+        },
+        {
+            "file": "packages/landing/src/content/uk.ts",
+            "with": "Drizzle ORM з міграціями і pgvector.",
+            "without": "Drizzle ORM з міграціями."
+        },
+        {
+            "file": "packages/landing/src/content/pl.ts",
+            "with": "Drizzle ORM z migracjami i pgvector.",
+            "without": "Drizzle ORM z migracjami."
+        }
+    ],
     "env": {
         "file": "packages/backend/.env.optional.example",
         "variables": [
@@ -143,16 +161,8 @@
     "docs": [],
     "inBase": [
         {
-            "path": "packages/backend/src/database/schema.ts",
-            "what": "tables support_knowledge_base, support_chat_history (embedding vector(1536))"
-        },
-        {
             "path": "packages/backend/src/database/embedding-dimensions.ts",
             "what": "the embedding width"
-        },
-        {
-            "path": "packages/backend/src/database/relations.ts",
-            "what": "relations of the support tables"
         },
         {
             "path": "packages/backend/src/database/ids.ts",
@@ -213,10 +223,6 @@
         {
             "path": "packages/frontend/src/views/AiPolicy.vue",
             "what": "the /ai-policy page and the menu.aiPolicy item: AI legal text, follows support"
-        },
-        {
-            "path": "packages/landing/src/content",
-            "what": "the pgvector mention (en, uk, pl)"
         },
         {
             "path": "documentation/backend/websocket.md",

@@ -11,9 +11,7 @@ import {
     index,
     unique,
     uniqueIndex,
-    real,
     jsonb,
-    customType,
     smallint,
     check,
     uuid,
@@ -21,11 +19,8 @@ import {
     bytea,
 } from 'drizzle-orm/pg-core'
 
-import { EMBEDDING_COLUMN_DIMENSIONS } from './embedding-dimensions.js'
 import type {
     AuditEventId,
-    LlmSystemPromptId,
-    LlmTextUsageId,
     MfaRecoveryCodeId,
     NotificationId,
     OAuthAccountId,
@@ -34,8 +29,6 @@ import type {
     PushNotificationLogId,
     PushSubscriptionId,
     SmsChallengeId,
-    SupportArticleId,
-    SupportMessageId,
     TotpFactorId,
     UserId,
     UserOnlineId,
@@ -90,33 +83,8 @@ export const smsAuthChallengeFlowEnum = pgEnum('sms_auth_challenge_flow', [
     'reset_phone',
     'link_phone',
 ])
-export const chatRoleEnum = pgEnum('chat_role', ['user', 'assistant'])
-export const llmPromptTypeEnum = pgEnum('llm_prompt_type', [
-    'SUPPORT_SYSTEM',
-    'SUPPORT_FIRST_CHAT',
-    'SUPPORT_QUERY_TRANSLATION',
-])
-export const llmTextFeatureEnum = pgEnum('llm_text_feature', [
-    'PROMPT_TEST',
-    'SUPPORT_CHAT',
-    'SUPPORT_QUERY_TRANSLATION',
-    'SUPPORT_EMBEDDING',
-])
 export const auditActorKindEnum = pgEnum('audit_actor_kind', AUDIT_ACTOR_KINDS)
 export const userAppTypeEnum = pgEnum('user_app_type', ['web', 'pwa'])
-// How a started provider call ended (ADR 0003, «Аудит викликів»).
-export const llmTextUsageStatusEnum = pgEnum('llm_text_usage_status', [
-    'completed',
-    'aborted',
-    'failed',
-])
-
-const vector1536 = customType<{ data: string | null; driverData: string | null }>({
-    dataType() {
-        return `vector(${String(EMBEDDING_COLUMN_DIMENSIONS)})`
-    },
-})
-
 export const users = pgTable(
     'users',
     {
@@ -505,126 +473,6 @@ export const oauthLinkVerifications = pgTable(
         unique('oauth_link_verifications_token_hash_key').on(table.tokenHash),
         index('oauth_link_verifications_user_id_provider_idx').on(table.userId, table.provider),
         index('oauth_link_verifications_expires_at_idx').on(table.expiresAt),
-    ],
-)
-
-export const llmSystemPrompts = pgTable('llm_system_prompts', {
-    id: bigserial('id', { mode: 'bigint' }).$type<LlmSystemPromptId>().primaryKey(),
-    type: llmPromptTypeEnum('type').notNull().unique(),
-    topic: varchar('topic', { length: 100 }),
-    content: text('content').notNull(),
-    model: varchar('model', { length: 100 }),
-    temperature: real('temperature'),
-    maxTokens: integer('max_tokens'),
-    // The version of the row, raised by every UPDATE under its row lock. The
-    // prompt cache of each instance keeps the row of the highest revision it has seen, whether it
-    // came from its own edit or from a reload: an answer that comes back late cannot replace a
-    // newer row (another instance's edit included).
-    revision: bigint('revision', { mode: 'number' }).notNull().default(1),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
-    updatedAt: timestamp('updated_at')
-        .notNull()
-        .defaultNow()
-        .$onUpdate(() => new Date()),
-})
-
-export const llmTextUsage = pgTable(
-    'llm_text_usage',
-    {
-        id: bigserial('id', { mode: 'bigint' }).$type<LlmTextUsageId>().primaryKey(),
-        // NULL for system calls without a user (knowledge-base indexing), and for the rows of a
-        // deleted user: the usage log is an audit of tokens and cost, which outlives the account
-        // (an owner decision). The row then has no link to a person; what is left of a
-        // prompt is removed by `llm:purge-prompts` by age, user or not.
-        userId: bigint('user_id', { mode: 'bigint' })
-            .$type<UserId>()
-            .references(() => users.id, {
-                onDelete: 'set null',
-            }),
-        llmSystemPromptId: bigint('llm_system_prompt_id', { mode: 'bigint' })
-            .$type<LlmSystemPromptId>()
-            .references(() => llmSystemPrompts.id, { onDelete: 'set null' }),
-        model: varchar('model', { length: 100 }).notNull(),
-        feature: llmTextFeatureEnum('feature').notNull(),
-        // The prompt text: empty unless AI_USAGE_STORE_PROMPTS=true, and emptied
-        // again by `llm:purge-prompts`. The hash and the length survive either way.
-        finalPrompt: text('final_prompt').notNull().default(''),
-        // SHA-256 (hex) of the prompt and its length in characters. NULL for rows written
-        // before they existed whose text has not been purged yet.
-        promptSha256: varchar('prompt_sha256', { length: 64 }),
-        promptChars: integer('prompt_chars'),
-        // NULL = unknown; 0 is a real zero. A call without reported usage gets an estimate with
-        // tokens_estimated = true.
-        promptTokens: integer('prompt_tokens'),
-        completionTokens: integer('completion_tokens'),
-        totalTokens: integer('total_tokens'),
-        // Every started call has a row, however it ended. The status and the origin of
-        // the tokens are independent: an aborted call can have real tokens (reported before the
-        // abort), and a completed one an estimate (the provider reported nothing).
-        status: llmTextUsageStatusEnum('status').notNull().default('completed'),
-        tokensEstimated: boolean('tokens_estimated').notNull().default(false),
-        createdAt: timestamp('created_at').notNull().defaultNow(),
-    },
-    (table) => [
-        index('llm_text_usage_user_id_fkey').on(table.userId),
-        index('llm_text_usage_prompt_id_idx').on(table.llmSystemPromptId),
-        index('llm_text_usage_created_at_idx').on(table.createdAt),
-        // The rows that still hold prompt text, by age then id: the retention job walks
-        // it with a keyset cursor, so a batch reads only the next entries.
-        index('llm_text_usage_prompt_text_created_at_idx')
-            .on(table.createdAt, table.id)
-            .where(sql`${table.finalPrompt} <> ''`),
-    ],
-)
-
-export const supportKnowledgeBase = pgTable(
-    'support_knowledge_base',
-    {
-        id: bigserial('id', { mode: 'bigint' }).$type<SupportArticleId>().primaryKey(),
-        title: varchar('title', { length: 255 }).notNull(),
-        content: text('content').notNull(),
-        category: varchar('category', { length: 100 }),
-        embedding: vector1536('embedding'),
-        screenshotKey: varchar('screenshot_key', { length: 500 }),
-        screenshotMime: varchar('screenshot_mime', { length: 50 }),
-        // The version of title + content. The UPDATE that changes the text bumps
-        // it and clears the embedding; a vector is stored only for the version it was made from.
-        contentVersion: integer('content_version').notNull().default(1),
-        isActive: boolean('is_active').notNull().default(true),
-        createdAt: timestamp('created_at').notNull().defaultNow(),
-        updatedAt: timestamp('updated_at')
-            .notNull()
-            .defaultNow()
-            .$onUpdate(() => new Date()),
-    },
-    (table) => [index('support_kb_category_idx').on(table.category)],
-)
-
-export const supportChatHistory = pgTable(
-    'support_chat_history',
-    {
-        id: bigserial('id', { mode: 'bigint' }).$type<SupportMessageId>().primaryKey(),
-        userId: bigint('user_id', { mode: 'bigint' })
-            .$type<UserId>()
-            .notNull()
-            .references(() => users.id, { onDelete: 'cascade' }),
-        role: chatRoleEnum('role').notNull(),
-        content: text('content').notNull(),
-        screenshots: jsonb('screenshots'),
-        // The id the client gave a user message. A resend of the same message carries the
-        // same id, so one message is stored once. Null for assistant rows and for messages
-        // from a client that sends no id (several NULLs do not collide in a unique index).
-        clientMessageId: varchar('client_message_id', { length: 64 }),
-        createdAt: timestamp('created_at').notNull().defaultNow(),
-    },
-    (table) => [
-        // The history of one user, newest first (the chat loads the tail); the leading user_id
-        // also serves every lookup by user alone.
-        index('support_chat_history_user_created_idx').on(table.userId, table.createdAt),
-        uniqueIndex('support_chat_history_client_message_uidx').on(
-            table.userId,
-            table.clientMessageId,
-        ),
     ],
 )
 

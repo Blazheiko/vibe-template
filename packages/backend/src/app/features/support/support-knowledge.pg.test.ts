@@ -13,7 +13,7 @@ vi.mock('#logger', () => ({
 // clearEmbedding is a single atomic statement.
 describeIf(hasPg)('supportKnowledgeRepository embeddings on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { supportKnowledgeBase } = await import('#database/schema.js')
+    const { supportKnowledgeBase } = await import('#database/modules/support.js')
     const { supportKnowledgeRepository } = await import('./support-knowledge-repository.js')
 
     const unit = (index: number): number[] =>

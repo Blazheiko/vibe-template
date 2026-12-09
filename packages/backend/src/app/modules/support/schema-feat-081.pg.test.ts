@@ -1,20 +1,22 @@
 import { eq, sql } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
-import { uid } from '../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 import { afterAll, expect, it, vi } from 'vitest'
 
-import { hasPg } from '../test-support/pg-test-db.js'
-import { describeIf } from '../test-support/describe-if.js'
+import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-081 (phase M): the usage log outlives the account (owner decision), and the history of
-// a support chat is indexed by (user_id, created_at).
+// feat-081 (phase M): the usage log (module `ai`) outlives the account (owner decision), and the
+// history of a support chat is indexed by (user_id, created_at). Here because it needs both modules.
 describeIf(hasPg)('schema: llm_text_usage and support_chat_history', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { llmTextUsage, users, supportChatHistory } = await import('#database/schema.js')
+    const { users } = await import('#database/schema.js')
+    const { llmTextUsage } = await import('#database/modules/ai.js')
+    const { supportChatHistory } = await import('#database/modules/support.js')
     const model = `schema-081-${String(Date.now())}`
 
     afterAll(async () => {

@@ -1,5 +1,5 @@
 import type { ModuleSeed, ModuleSeedLine } from '../../../db/seed/module-seed.js'
-import { llmSystemPrompts } from '#database/schema.js'
+import { llmSystemPrompts } from '#database/modules/ai.js'
 import { SEED_PROMPTS } from './seed-prompts.js'
 
 // The seed of the `support` module: the entry of the `seed` slot of db/seed/module-seeds.ts. The

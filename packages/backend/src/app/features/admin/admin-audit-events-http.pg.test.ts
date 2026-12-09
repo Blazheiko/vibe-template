@@ -14,16 +14,16 @@ import {
     createTestRedis,
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
-import { testAdminActor } from '../../../test-support/audit-actor.js'
 import { isStaffRole, type Role } from 'shared/access'
 import type { AuditAction, AuditTargetType } from 'shared/audit'
-import type { SupportArticleId, UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/domain/ids.js'
 
 // feat-235 T6 and T6a: GET /admin/audit-events over HTTP with the real route table, session_web,
 // csrf_guard, auth_guard and admin_guard, against a real PostgreSQL and Redis: who may read the
-// log, every filter, the cursor over events with one occurred_at, and the history of one object
-// in the order its changes were applied (two edits of a prompt and of an article that raced for
-// the row lock). Only per-IP limits, the auth throttle, notifications and indexing are replaced.
+// log, every filter and the cursor over events with one occurred_at. Only per-IP limits, the auth
+// throttle and notifications are replaced. T6a, the history of one object in the order its changes
+// were applied, races two edits of a module's row: app/features/prompts/prompt-audit.pg.test.ts,
+// app/features/support/kb-audit.pg.test.ts.
 
 const getFreePort = () =>
     new Promise<number>((resolve, reject) => {
@@ -103,20 +103,13 @@ vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
-vi.mock('#app/features/support/support-embedding-service.js', () => ({
-    supportEmbeddingService: {
-        indexArticle: () => Promise.resolve(true),
-        reindexAll: () => Promise.resolve({ indexed: 0, failed: [] }),
-    },
-}))
 
 const PASSWORD = 'audit-http-secret-123'
 
 describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
-    const { auditEvents, llmSystemPrompts, supportKnowledgeBase, users } =
-        await import('#database/schema.js')
+    const { auditEvents, users } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
         (await import('#database/redis.js')) as unknown as {
             default: Redis
@@ -125,11 +118,6 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
     const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
     const { auditEventsRepository } = await import('#app/repositories/index.js')
-    const { supportKnowledgeRepository } =
-        await import('#app/features/support/support-knowledge-repository.js')
-    const { promptRepository } = await import('#app/features/prompts/prompt-repository.js')
-    const { promptService } = await import('#app/features/prompts/prompt-service.js')
-    const { knowledgeBaseService } = await import('#app/features/support/knowledge-base-service.js')
 
     await import('#app/start/index.js')
 
@@ -137,9 +125,7 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
     const now = Date.now()
     const run = `http-${String(now)}`
     const createdUserIds: UserId[] = []
-    const articleIds: SupportArticleId[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
-    let insertedPrompt = false
     let inserted = 0
 
     const insertUser = async (role: Role, name = 'audit-reader') => {
@@ -308,18 +294,6 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
             await db.delete(auditEvents).where(eq(auditEvents.targetUserId, id))
             await db.delete(auditEvents).where(eq(auditEvents.actorUserId, id))
             await db.delete(users).where(eq(users.id, id))
-        }
-        if (articleIds.length > 0) {
-            await db
-                .delete(auditEvents)
-                .where(inArray(auditEvents.targetId, articleIds.map(String)))
-            await db
-                .delete(supportKnowledgeBase)
-                .where(inArray(supportKnowledgeBase.id, articleIds))
-        }
-        await db.delete(auditEvents).where(eq(auditEvents.targetId, 'SUPPORT_FIRST_CHAT'))
-        if (insertedPrompt) {
-            await db.delete(llmSystemPrompts).where(eq(llmSystemPrompts.type, 'SUPPORT_FIRST_CHAT'))
         }
         await cleanupTestRedis(redisAdmin)
         redisHealth.stop()
@@ -497,87 +471,6 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
         }
         // The largest id PostgreSQL holds is a valid filter.
         expect((await browser.list('actorUserId=9223372036854775807')).status).toBe(200)
-    })
-
-    // T6a: the history of one object reads in the order its changes were applied.
-    describe('the order of an object history', () => {
-        /** The first edit's transaction opens first, but it gets the row lock second. */
-        const raceLocks = <T extends object>(repository: T, method: keyof T & string): void => {
-            const original = (repository[method] as (...args: unknown[]) => Promise<unknown>).bind(
-                repository,
-            )
-            let secondLocked: () => void = () => undefined
-            const secondHasLock = new Promise<void>((resolve) => {
-                secondLocked = resolve
-            })
-            let calls = 0
-            vi.spyOn(repository, method as never).mockImplementation((async (
-                ...args: unknown[]
-            ) => {
-                calls += 1
-                if (calls === 1) {
-                    await secondHasLock
-                    return original(...args)
-                }
-                const row = await original(...args)
-                secondLocked()
-                await new Promise((resolve) => setTimeout(resolve, 50))
-                return row
-            }) as never)
-        }
-        const historyOf = async (browser: Browser, targetType: string, targetId: string) => {
-            const reply = await browser.list(`targetType=${targetType}&targetId=${targetId}`)
-            expect(reply.status).toBe(200)
-            return itemsOf(reply)
-        }
-
-        it('of two edits of a prompt, the one applied last is first, its before the other after', async () => {
-            const { browser } = await signedIn('admin')
-            const type = 'SUPPORT_FIRST_CHAT' as const
-            if ((await promptRepository.findByType(type)) === undefined) {
-                await db.insert(llmSystemPrompts).values({ type, content: 'x', model: 'start' })
-                insertedPrompt = true
-            }
-            await db
-                .update(llmSystemPrompts)
-                .set({ model: 'start' })
-                .where(eq(llmSystemPrompts.type, type))
-            await db.delete(auditEvents).where(eq(auditEvents.targetId, type))
-            raceLocks(promptRepository, 'lockByType')
-
-            const first = promptService.update(type, { model: 'first' }, testAdminActor())
-            await new Promise((resolve) => setTimeout(resolve, 10))
-            const second = promptService.update(type, { model: 'second' }, testAdminActor())
-            await Promise.all([first, second])
-
-            const history = await historyOf(browser, 'llm_prompt', type)
-            expect(history.map((item) => item.changes)).toEqual([
-                { model: { from: 'second', to: 'first' } },
-                { model: { from: 'start', to: 'second' } },
-            ])
-        })
-
-        it('of two edits of an article, the one applied last is first', async () => {
-            const { browser } = await signedIn('admin')
-            const row = await supportKnowledgeRepository.create({ title: 'start', content: 'c' })
-            articleIds.push(row.id)
-            raceLocks(supportKnowledgeRepository, 'lockById')
-
-            const first = knowledgeBaseService.update(row.id, { title: 'first' }, testAdminActor())
-            await new Promise((resolve) => setTimeout(resolve, 10))
-            const second = knowledgeBaseService.update(
-                row.id,
-                { title: 'second' },
-                testAdminActor(),
-            )
-            await Promise.all([first, second])
-
-            const history = await historyOf(browser, 'kb_article', String(row.id))
-            expect(history.map((item) => item.changes)).toEqual([
-                { title: { from: 'second', to: 'first' } },
-                { title: { from: 'start', to: 'second' } },
-            ])
-        })
     })
 
     // A reader with audit.read.account only (support_operator) sees the sign-in and
