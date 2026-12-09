@@ -25,6 +25,9 @@ interface ImportEdge {
     // emit an empty `import {}` / `export {} from`, which still loads the module and fixes the
     // evaluation order, so they stay runtime edges.
     readonly typeOnly: boolean
+    // An `export` edge is a re-export: `export … from`, or a name imported and exported again
+    // without `from` (`import { a } from`, then `export { a as b }`), which points at the module
+    // the name was imported from.
     // The names the edge takes from its target: `imported` is the name in the target, `local`
     // the name in the importer (for `export { a as b } from`, `b`). undefined when the edge
     // reaches the whole module: a namespace import or export, `export *`, a side-effect or
@@ -59,6 +62,60 @@ const exportBindings = (clause: ts.NamedExportBindings | undefined): ImportBindi
     clause === undefined || !ts.isNamedExports(clause) || clause.elements.length === 0
         ? undefined
         : clause.elements.map(bindingOf)
+
+// A name a file imports, by its local name: where it came from and what it is there. `imported`
+// is undefined for a namespace import (the whole module).
+interface ImportedName {
+    readonly literal: ts.StringLiteral
+    readonly imported: string | undefined
+    readonly typeOnly: boolean
+}
+
+const importedNames = (sourceFile: ts.SourceFile): Map<string, ImportedName> => {
+    const names = new Map<string, ImportedName>()
+    for (const statement of sourceFile.statements) {
+        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
+            continue
+        }
+        const clause = statement.importClause
+        if (clause === undefined) continue
+        const literal = statement.moduleSpecifier
+        const typeOnly = clause.phaseModifier === ts.SyntaxKind.TypeKeyword
+        if (clause.name !== undefined) {
+            names.set(clause.name.text, { literal, imported: 'default', typeOnly })
+        }
+        const named = clause.namedBindings
+        if (named === undefined) continue
+        if (ts.isNamespaceImport(named)) {
+            names.set(named.name.text, { literal, imported: undefined, typeOnly })
+            continue
+        }
+        for (const element of named.elements) {
+            names.set(element.name.text, {
+                literal,
+                imported: (element.propertyName ?? element.name).text,
+                typeOnly: typeOnly || element.isTypeOnly,
+            })
+        }
+    }
+    return names
+}
+
+// The identifier an exported expression is, through parentheses and type assertions
+// (`(db)`, `db as Client`, `db satisfies Client`, `db!`); undefined for any other expression.
+const identifierOf = (expression: ts.Expression): ts.Identifier | undefined => {
+    let current = expression
+    while (
+        ts.isParenthesizedExpression(current) ||
+        ts.isAsExpression(current) ||
+        ts.isSatisfiesExpression(current) ||
+        ts.isNonNullExpression(current) ||
+        ts.isTypeAssertionExpression(current)
+    ) {
+        current = current.expression
+    }
+    return ts.isIdentifier(current) ? current : undefined
+}
 
 const toSrcPath = (fileName: string): string | undefined => {
     const path = relative(srcDir, fileName)
@@ -150,6 +207,57 @@ const extractImports = (
         })
     }
 
+    // A file hands out an imported name without `from` as well: `export { db }`,
+    // `export { db as client }`, `export default db`, `export const client = db`. Each is an export
+    // edge to the module the name came from, as `export { db } from` would be; type-only when the
+    // import or the export is.
+    const imported = importedNames(sourceFile)
+    const relay = (name: string, exported: string, exportTypeOnly: boolean): void => {
+        const origin = imported.get(name)
+        if (origin === undefined) return
+        add(
+            origin.literal,
+            'export',
+            origin.typeOnly || exportTypeOnly,
+            origin.imported === undefined
+                ? undefined
+                : [{ imported: origin.imported, local: exported }],
+        )
+    }
+    const relayLocalExport = (node: ts.Node): void => {
+        if (
+            ts.isExportDeclaration(node) &&
+            node.moduleSpecifier === undefined &&
+            node.exportClause !== undefined &&
+            ts.isNamedExports(node.exportClause)
+        ) {
+            for (const element of node.exportClause.elements) {
+                relay(
+                    (element.propertyName ?? element.name).text,
+                    element.name.text,
+                    node.isTypeOnly || element.isTypeOnly,
+                )
+            }
+        } else if (ts.isExportAssignment(node)) {
+            const name = identifierOf(node.expression)
+            if (name !== undefined) relay(name.text, 'default', false)
+        } else if (
+            ts.isVariableStatement(node) &&
+            node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ===
+                true
+        ) {
+            for (const declaration of node.declarationList.declarations) {
+                const name =
+                    declaration.initializer === undefined
+                        ? undefined
+                        : identifierOf(declaration.initializer)
+                if (name !== undefined && ts.isIdentifier(declaration.name)) {
+                    relay(name.text, declaration.name.text, false)
+                }
+            }
+        }
+    }
+
     const visit = (node: ts.Node): void => {
         if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
             add(
@@ -183,7 +291,11 @@ const extractImports = (
         }
         ts.forEachChild(node, visit)
     }
-    ts.forEachChild(sourceFile, visit)
+    // Top-level statements only: an export names a module-scope binding.
+    ts.forEachChild(sourceFile, (statement) => {
+        relayLocalExport(statement)
+        visit(statement)
+    })
     return { edges, nonLiteral }
 }
 
@@ -310,6 +422,23 @@ const isRepositoryModule = (path: string): boolean =>
 // Negative controls resolve a specifier as the collector does.
 const resolveFrom = (from: string, specifier: string): string | undefined =>
     resolveImport(specifier, join(srcDir, from), ts.ModuleKind.ESNext)
+
+// The collector run on source text, as if the text were the file `from`.
+const extractFromText = (
+    from: string,
+    lines: readonly string[],
+): { edges: ImportEdge[]; nonLiteral: NonLiteralImport[] } =>
+    extractImports(
+        ts.createSourceFile(
+            join(srcDir, from),
+            lines.join('\n'),
+            ts.ScriptTarget.Latest,
+            true,
+            ts.ScriptKind.TS,
+        ),
+        from,
+        (literal) => resolveFrom(from, literal.text),
+    )
 
 // Runtime import cycles. Type-only edges are erased by the compiler and do not
 // count. A cycle listed here is a known one, kept until its follow-up feature breaks it;
@@ -477,18 +606,34 @@ describe('layering', () => {
         expect(helperExportOffenders(edges)).toEqual([])
     })
 
-    it('names a database helper that hands out the client', () => {
-        const relay: ImportEdge = {
-            from: 'database/transaction.ts',
-            to: 'database/db.ts',
-            specifier: './db.js',
-            kind: 'export',
-            typeOnly: false,
-            bindings: [{ imported: 'db', local: 'db' }],
-        }
-        expect(helperExportOffenders([...edges, relay])).toEqual([
-            'database/transaction.ts -> ./db.js',
-        ])
+    it('names a database helper that hands out the client, with or without `from`', () => {
+        const helper = 'database/transaction.ts'
+        const offendersOf = (...lines: string[]): string[] =>
+            helperExportOffenders(extractFromText(helper, lines).edges)
+        const relayed = [`${helper} -> ./db.js`]
+        expect(offendersOf("export { db } from './db.js'")).toEqual(relayed)
+        expect(offendersOf("export * from './db.js'")).toEqual(relayed)
+        expect(offendersOf("import { db } from './db.js'", 'export { db }')).toEqual(relayed)
+        expect(offendersOf("import { db } from './db.js'", 'export { db as client }')).toEqual(
+            relayed,
+        )
+        expect(offendersOf("import { db } from './db.js'", 'export default db')).toEqual(relayed)
+        expect(
+            offendersOf("import { db } from './db.js'", 'export const client = db as typeof db'),
+        ).toEqual(relayed)
+        expect(offendersOf("import * as client from './db.js'", 'export { client }')).toEqual(
+            relayed,
+        )
+        // Using the client is not handing it out; a local name exported is no edge.
+        expect(
+            offendersOf(
+                "import { db } from './db.js'",
+                'const timeoutMs = 1000',
+                'export { timeoutMs }',
+                'export const run = () => db',
+                'export default timeoutMs',
+            ),
+        ).toEqual([])
     })
 
     // The audit log is append-only; its repository has no update of any kind.
@@ -1070,6 +1215,55 @@ describe('layering', () => {
             { to: mfa, kind: 'dynamic', typeOnly: false, bindings: undefined },
         ])
         expect(found.nonLiteral).toEqual([{ from, text: 'import(path)' }])
+    })
+
+    // A name imported and exported again without `from` is an export edge to where it came from.
+    it('reads an imported name handed out again as an export of its module', () => {
+        const from = 'app/features/support/fixture.ts'
+        const found = extractFromText(from, [
+            "import def, { a, type U } from '#app/features/mfa/index.js'",
+            "import type { T } from '#app/features/mfa/index.js'",
+            "import * as ns from '#app/features/prompts/index.js'",
+            'const local = 1',
+            'export { a, a as b, def as c, T, U, local }',
+            'export type { a as d }',
+            'export { type a as e }',
+            'export { ns }',
+            'export const f = (a)',
+            'export const g = local',
+            'export default def',
+        ])
+        const mfa = 'app/features/mfa/index.ts'
+        const prompts = 'app/features/prompts/index.ts'
+        const reexport = (to: string, typeOnly: boolean, imported?: string, local?: string) => ({
+            to,
+            specifier: to === mfa ? '#app/features/mfa/index.js' : '#app/features/prompts/index.js',
+            typeOnly,
+            bindings: imported === undefined ? undefined : [{ imported, local: local ?? imported }],
+        })
+        expect(
+            found.edges
+                .filter((edge) => edge.kind === 'export')
+                .map(({ to, specifier, typeOnly, bindings }) => ({
+                    to,
+                    specifier,
+                    typeOnly,
+                    bindings,
+                })),
+        ).toEqual([
+            reexport(mfa, false, 'a'),
+            reexport(mfa, false, 'a', 'b'),
+            reexport(mfa, false, 'default', 'c'),
+            // Type-only when the import or the export is.
+            reexport(mfa, true, 'T'),
+            reexport(mfa, true, 'U'),
+            reexport(mfa, true, 'a', 'd'),
+            reexport(mfa, true, 'a', 'e'),
+            // A namespace handed out is the whole module.
+            reexport(prompts, false),
+            reexport(mfa, false, 'a', 'f'),
+            reexport(mfa, false, 'default', 'default'),
+        ])
     })
 
     it("names a layer that reaches a layer above it through another feature's index.ts", () => {
