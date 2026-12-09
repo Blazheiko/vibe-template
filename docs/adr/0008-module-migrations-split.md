@@ -52,9 +52,12 @@ vector`. Файл дослівно відкриває міграцію `…_supp
 
 Журнал `drizzle.__drizzle_migrations` такої БД не збігається з новим ланцюжком: `db:migrate`
 спробує застосувати `…_ai_module` і впаде на вже наявних таблицях. Дані шаблону — демонстраційні,
-тож БД перестворюється:
+тож БД перестворюється. Спершу наявний `packages/backend/.env` (`env-init` його не перезаписує)
+отримує змінну образу, інакше `make services-up` зупиниться на `POSTGRES_IMAGE`:
 
 ```bash
+echo 'POSTGRES_IMAGE=pgvector/pgvector:pg16' >> packages/backend/.env
+docker compose --env-file packages/backend/.env up -d postgres
 docker compose --env-file packages/backend/.env exec postgres dropdb -U postgres --force vibe_template
 make db-create db-migrate db-seed ARGS=--demo
 ```
@@ -78,7 +81,8 @@ make db-create db-migrate db-seed ARGS=--demo
 
 ## Наслідки
 
-- Після оновлення гілки локальну БД треба перестворити (видалити й `db-create db-migrate db-seed`).
+- Після оновлення гілки наявний `packages/backend/.env` треба доповнити `POSTGRES_IMAGE` (Compose
+  без неї не стартує), а локальну БД перестворити (видалити й `db-create db-migrate db-seed`).
 - `make test-pg` потребує сервера з pgvector (`PG_TEST_URL`); випадок 1 перевіряється на сервері
   без нього (`PG_NO_VECTOR_TEST_URL`, у CI — сервіс `postgres:16`), без змінної цей suite
   пропускається.

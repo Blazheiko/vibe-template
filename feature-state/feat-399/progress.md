@@ -46,6 +46,9 @@ documentation in both locales.
 
 ## Evidence of Completion
 
+- ADR 0008 (review nit): the recipe for a local database on the old chain now adds
+  `POSTGRES_IMAGE` to an existing `packages/backend/.env` (env-init never overwrites it; Compose
+  stops without it), "Наслідки" says the same.
 - `./init.sh` on the fresh worktree (baseline): green (backend 287 files / 4269 tests).
 - `make check`: clean. backend 288 files / 4272 tests, frontend 144 / 2039, landing 6 / 103,
   api-playground 12 / 129, shared 171, documentation 34, scripts 187; migration drift clean;
@@ -72,7 +75,12 @@ vector` and trigger `audit_events_no_update` present in both.
   vector 1.0.0, module tables present; `db:seed --demo` inserts the prompts, admin + TOTP, user; a
   second seed skips the prompts. On `postgres:16`: `db:create` passes, `db:migrate` stops with
   "support module: the PostgreSQL server has no pgvector extension" + hint, nothing applied.
-  Not done: starting the backend against that database.
+  Backend start (review fix): throwaway `pgvector/pgvector:pg16-trixie` + `redis:7-alpine`, fresh
+  `.env` from `env-init`, `db:create` + `db:migrate` + `db:seed --demo`, then `src/index.ts`
+  (shared-source): "PromptService: loaded 3 prompts" (select on `llm_system_prompts` from the ai
+  module migration), "Listening", scheduler jobs ok incl. `llm-prompt-retention` on `llm_text_usage`;
+  `/api/ping` and `/api/ready` 200; `/api/main/init` → CSRF token, `POST /api/auth/login` as the
+  demo user → success, `/api/main/init` with the session → 200 with the user; no ERROR in the log.
 - Workflows run by hand on the branch:
     - PG tests: https://github.com/Blazheiko/vibe-template/actions/runs/48347476192 (success;
       postgres-image read `pgvector/pgvector:pg16`, test-pg 75 files passed).
