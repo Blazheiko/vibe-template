@@ -103,11 +103,7 @@ A module is an optional part of the application that can leave a project togethe
 - **The frontend** holds the same rule ([`module-boundary.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/__tests__/module-boundary.spec.ts)): `support` is taken through [`src/modules/support/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/modules/support/index.ts) in the slots of the router (`router`, `admin-routes`), the menu (`menu-navigation`, `menu-legal`), the admin pages (`admin-pages`) and the sign-out (`session-reset`).
 - The rule fails on an import of a module from the base code outside the assembly points, on an import past the entry of a slot, on one between modules past `index.ts`, and on a module line outside the block under an anchor; each case has a negative control.
 
-The modules' tables are declared in the module files `database/modules/<name>.ts` (drizzle-kit reads them next to `schema.ts`), and the modules' migrations are their own ([ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md)). [`make new-project`](/en/guide/new-project) makes a project without modules.
-
-::: warning Planned
-The `template:add` command (the template simplification plan, Ф4, feat-402) is not implemented yet.
-:::
+The modules' tables are declared in the module files `database/modules/<name>.ts` (drizzle-kit reads them next to `schema.ts`), and the modules' migrations are their own ([ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md)). [`make new-project`](/en/guide/new-project) makes a project without modules, and [`pnpm template:add`](/en/guide/template-add) adds them to it later.
 
 ## Contracts in packages/shared
 

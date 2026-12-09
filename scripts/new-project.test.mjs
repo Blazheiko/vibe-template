@@ -67,6 +67,7 @@ for (const profile of ['base', 'full']) {
             assert.deepEqual(record.modules, result.modules)
             assert.equal(record.profile, profile)
             assert.equal(record.postgres, 'compose')
+            assert.deepEqual(record.project, { name: 'acme', repository: 'your-org/acme' })
 
             // The module files, the migrations and the manifests follow the profile.
             assert.equal(existsSync(join(target, 'packages/backend/src/app/modules/support')), full)

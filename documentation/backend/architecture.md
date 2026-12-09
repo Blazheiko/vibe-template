@@ -103,11 +103,7 @@ flowchart LR
 - **Фронтенд** тримає те саме правило ([`module-boundary.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/__tests__/module-boundary.spec.ts)): `support` підключається через [`src/modules/support/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/modules/support/index.ts) у слотах роутера (`router`, `admin-routes`), меню (`menu-navigation`, `menu-legal`), адмін-сторінок (`admin-pages`) і виходу з сесії (`session-reset`).
 - Правило червоніє на імпорті модуля з базового коду поза точками складання, на імпорті в обхід входу слота, між модулями в обхід `index.ts` і на рядку модуля поза блоком під якорем; для кожного випадку є негативний контроль.
 
-Таблиці модулів описані у файлах модулів `database/modules/<назва>.ts` (drizzle-kit читає їх поруч зі `schema.ts`), міграції модулів окремі ([ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md)). Проєкт без модулів створює [`make new-project`](/guide/new-project).
-
-::: warning План
-Команда `template:add` (план спрощення шаблону, Ф4, feat-402) ще не реалізована.
-:::
+Таблиці модулів описані у файлах модулів `database/modules/<назва>.ts` (drizzle-kit читає їх поруч зі `schema.ts`), міграції модулів окремі ([ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md)). Проєкт без модулів створює [`make new-project`](/guide/new-project), а [`pnpm template:add`](/guide/template-add) додає їх пізніше.
 
 ## Контракти в packages/shared
 

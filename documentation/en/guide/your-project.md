@@ -2,7 +2,7 @@
 sidebar:
     group: first-day
     order: 80
-    label: '8. Your project on the template'
+    label: '9. Your project on the template'
 ---
 
 # Your project on the template
