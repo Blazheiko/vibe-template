@@ -309,7 +309,15 @@ content-type: application/json
         "avatar": null,
         "role": "admin",
         "createdAt": "2026-10-25T17:05:42.143Z",
-        "updatedAt": "2026-10-25T17:05:42.143Z"
+        "updatedAt": "2026-10-25T17:05:42.143Z",
+        "preferences": {
+            "locale": null,
+            "timeZone": null,
+            "theme": null,
+            "colorTheme": null,
+            "fontSize": null
+        },
+        "revision": "0"
     },
     "wsUrl": "ws://127.0.0.1:3000/api/websocket",
     "wsToken": "<…>",
@@ -321,6 +329,8 @@ content-type: application/json
     }
 }
 ```
+
+`user` у відповіді `POST /api/auth/login` має ту саму форму, без `preferences` і `revision`, а `email` у ньому `null` для акаунта лише з телефоном (тут — `""`).
 
 Що тут відбувається, пояснено на сторінці [Як влаштований бекенд](/guide/how-backend-works#як-працюють-сесіі).
 

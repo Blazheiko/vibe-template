@@ -326,7 +326,7 @@ export type UserRow = InferSelectModel<typeof users> // what SELECT returns
 export type UserInsert = InferInsertModel<typeof users> // what can be passed to INSERT
 ```
 
-Then the type goes down the chain: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) describes the public shape as `Omit<UserRow, 'password' | 'sessionToken' | ...>`. Add a column in `schema.ts` and it shows up in `UserRow` and in the serialized user without a single hand-written type. And the password will not get there, because it is explicitly excluded.
+Then the type goes down the chain: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) lists the fields of the public shape, and its type is `Required<AuthUser>` from the schema in `shared`. Add a column in `schema.ts` and it shows up in `UserRow`, but not in the answer: it has to be added to the transformer and to the schema. So the password will not get there, because nobody lists it.
 
 ### What this approach does not do
 

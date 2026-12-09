@@ -2384,6 +2384,13 @@
             "status": "done",
             "prs": [1196],
             "evidence": "PR #1196. Generated migration.sql line 1 is a SQL marker with the hashes of migration.sql and snapshot.json; --remove refuses an edited/deleted file or missing marker (naming it) unless --force-edits, an added file always. Real drizzle-kit: drift clean, db:migrate 23 applied with the marker, edited SQL/snapshot refused, --force-edits removes, tree clean. make check exit 0 (backend 4249, frontend 2020, api-playground 129, landing 103, shared 171, scripts 187); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-394",
+            "name": "User serialization through transformers with an allow-list; one user wire shape (createdAt)",
+            "status": "done",
+            "prs": [1197],
+            "evidence": "PR #1197. initUserTransformer (features/main) and userTransformer list every field (Required<> of the shared types); auth user emits createdAt/updatedAt, shared UserBaseSchema for the fields common to the auth and init user. make check exit 0 (backend 4255, frontend 2020, api-playground 129, landing 103, shared 171); test-pg 734 passed 0 skipped; test-redis 257; e2e 370 passed (firefox projects did not launch on this machine); docs:build && docs:verify passed."
         }
     ]
 }

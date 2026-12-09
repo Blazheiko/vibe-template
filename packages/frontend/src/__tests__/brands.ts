@@ -14,5 +14,7 @@ export const asCursor = (text: string): Cursor => text as Cursor
 export const testUser = (fields: Partial<User> & { id: EntityId }): User => ({
     name: 'Test User',
     emailVerified: true,
+    createdAt: asIsoDateTime('2026-10-25T10:00:00.000Z'),
+    updatedAt: asIsoDateTime('2026-10-25T10:00:00.000Z'),
     ...fields,
 })

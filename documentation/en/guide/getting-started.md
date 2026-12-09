@@ -309,7 +309,15 @@ The `GET /api/main/init` response for a logged-in user (tokens shortened):
         "avatar": null,
         "role": "admin",
         "createdAt": "2026-10-25T17:05:42.143Z",
-        "updatedAt": "2026-10-25T17:05:42.143Z"
+        "updatedAt": "2026-10-25T17:05:42.143Z",
+        "preferences": {
+            "locale": null,
+            "timeZone": null,
+            "theme": null,
+            "colorTheme": null,
+            "fontSize": null
+        },
+        "revision": "0"
     },
     "wsUrl": "ws://127.0.0.1:3000/api/websocket",
     "wsToken": "<…>",
@@ -321,6 +329,8 @@ The `GET /api/main/init` response for a logged-in user (tokens shortened):
     }
 }
 ```
+
+The `user` of the `POST /api/auth/login` answer has the same shape, without `preferences` and `revision`, and its `email` is `null` for a phone-only account (here: `""`).
 
 What happens here is explained on the [How the backend works](/en/guide/how-backend-works#how-sessions-work) page.
 

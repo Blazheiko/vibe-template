@@ -16,6 +16,7 @@ export type {
 
 export * from './main-controller.js'
 export * from './auth-controller.js'
+export * from './user.js'
 export * from './push-subscription-controller.js'
 export * from './avatar-controller.js'
 export * from './oauth-controller.js'

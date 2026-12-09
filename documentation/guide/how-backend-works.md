@@ -326,7 +326,7 @@ export type UserRow = InferSelectModel<typeof users> // те, що поверт�
 export type UserInsert = InferInsertModel<typeof users> // те, що можна передати в INSERT
 ```
 
-Далі тип іде ланцюжком: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) описує публічну форму як `Omit<UserRow, 'password' | 'sessionToken' | ...>`. Додали колонку в `schema.ts` — вона з'явиться в `UserRow` і в серіалізованому користувачі без жодного ручного типу. А пароль туди не потрапить, бо його явно виключено.
+Далі тип іде ланцюжком: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) перелічує поля публічної форми, а її тип — `Required<AuthUser>` зі схеми в `shared`. Додали колонку в `schema.ts` — вона з'явиться в `UserRow`, але не у відповіді: її треба додати і в трансформер, і в схему. Тож пароль туди не потрапить, бо його ніхто не перелічив.
 
 ### Чого цей підхід не робить
 
