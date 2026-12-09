@@ -2398,6 +2398,13 @@
             "status": "done",
             "prs": [1198],
             "evidence": "PR #1198. transaction.ts, db-errors.ts (+ spec) and audit-clock.ts (now db-clock.ts) moved to src/database, one #database/* import path each (barrel re-exports dropped); layering.spec keeps their repository rules, barrel exports nothing from database/, helpers re-export nothing; gen:resource template updated. make check exit 0 (backend 4259, frontend 2020, api-playground 129, landing 103, shared 171, scripts 187); test-pg 734 passed 0 skipped; test-redis 257; gen-resource tests 28; demo-items gen/remove round trip compiles and lints; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-397",
+            "name": "Layering import collector sees a re-export through a local name",
+            "status": "done",
+            "prs": [1199],
+            "evidence": "PR #1199. layering.spec collector: an imported name exported again without from (export { a }, { a as b }, export default a, export const b = a, namespace import exported) is an export edge to its module; source-text tests for the helper rule and the edges. make check exit 0 (backend 4260, frontend 2020, api-playground 129, landing 103, shared 171, scripts 187); docs:build && docs:verify passed; no runtime change (test-pg/redis/e2e not run)."
         }
     ]
 }
