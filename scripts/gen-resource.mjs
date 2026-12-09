@@ -14,12 +14,13 @@
 // must hold the table of the feature only; otherwise nothing is left behind.
 //
 // Every generated file and the table block in schema.ts carry a marker with the SHA-256 of what
-// the generator wrote. `--remove` plans every deletion and every edit first and changes nothing
-// when one of them fails: a file or table edited by hand (unless --force-edits), a registration
-// line changed by hand, a file added by hand, a migration a later migration builds on (prevIds),
-// or a target already on origin/dev or origin/main (an applied migration is never edited; drop
-// the table with a new migration instead) unless --force. A failure while applying the plan puts
-// back what it changed.
+// the generator wrote; the first line of migration.sql carries the hashes of every file of its
+// migration folder. `--remove` plans every deletion and every edit first and changes nothing
+// when one of them fails: a file, table or migration edited by hand (unless --force-edits), a
+// registration line changed by hand, a file added by hand, a migration a later migration builds
+// on (prevIds), or a target already on origin/dev or origin/main (an applied migration is never
+// edited; drop the table with a new migration instead) unless --force. A failure while applying
+// the plan puts back what it changed.
 //
 // Documentation: documentation/en/backend/gen-resource.md.
 
@@ -1476,7 +1477,8 @@ function checkNoDrift(root, n, kit) {
 
 /**
  * Why `sql` is not the migration the generator writes for the feature: it must hold its table,
- * its index and its foreign key to users, and nothing else. Empty when it is.
+ * its index and its foreign key to users, and nothing else. A SQL line comment (the marker of the
+ * generator) is not a statement. Empty when it is.
  */
 export function migrationProblems(sql, n) {
     const t = escape(n.table)
@@ -1489,6 +1491,7 @@ export function migrationProblems(sql, n) {
         ),
     ]
     const statements = sql
+        .replace(/^--(?!>)[^\n]*$/gm, '')
         .split('--> statement-breakpoint')
         .map((statement) => statement.trim())
         .filter((statement) => statement !== '')
@@ -1523,6 +1526,7 @@ function generateMigration(root, n, kit) {
                     `${problems.join('\n  - ')}\n${added[0].sql}`,
             )
         }
+        sealMigration(join(out, added[0].name), n)
         const target = `${pathsOf(n).migrations}/${added[0].name}`
         created.migrations.push(target)
         cpSync(join(out, added[0].name), join(root, target), { recursive: true })
@@ -1564,6 +1568,95 @@ export function chainProblems(root, folder) {
             `the migration ${name} comes after ${folder} and builds on it (snapshot prevIds): ` +
             'remove the later migration first, or keep this feature and drop its table with a new migration',
     )
+}
+
+// ---------------------------------------------------------------------------------------------
+// The migration folder: drizzle-kit writes it, the generator seals it
+
+/** The SHA-256 of a file as the generator wrote it (no marker inside: snapshot.json). */
+const bytesHash = (bytes) =>
+    `sha256:${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}`
+
+/** The files of a migration folder, by path from the folder, without OS junk. */
+function folderFiles(dir) {
+    const files = []
+    const walk = (rel) => {
+        for (const entry of readdirSync(join(dir, rel), { withFileTypes: true })) {
+            const path = rel === '' ? entry.name : `${rel}/${entry.name}`
+            if (entry.isDirectory()) walk(path)
+            else if (!OS_JUNK.has(entry.name)) files.push(path)
+        }
+    }
+    walk('')
+    return files.sort()
+}
+
+/**
+ * The marker line of a migration.sql: the hash of migration.sql itself first, then the hash of
+ * every other file drizzle-kit wrote in the folder (snapshot.json), so --remove names the file
+ * that changed. A SQL comment: the migrator runs it as part of the first statement, and the drift
+ * check reads only the snapshots.
+ */
+const migrationMarker = (n, others) =>
+    `-- ${n.marker} (${[UNSEALED, ...others.map(([path, hash]) => `${path} ${hash}`)].join('; ')}).\n`
+
+/** The marker line of `sql` for this feature, parsed: the other files and their hashes, or null. */
+function parseMigrationMarker(sql, n) {
+    const line = sql.slice(0, sql.indexOf('\n') + 1 || sql.length)
+    const match = new RegExp(
+        `^-- ${escape(n.marker)} \\((sha256:[0-9a-f]{16})((?:; [^\\s;()]+ sha256:[0-9a-f]{16})*)\\)\\.\\n?$`,
+    ).exec(line)
+    if (match === null) return null
+    const others = match[2]
+        .split('; ')
+        .filter((part) => part !== '')
+        .map((part) => part.split(' '))
+    return new Map(others)
+}
+
+/** Puts the marker on the first line of the migration.sql in `dir` and seals the folder. */
+function sealMigration(dir, n) {
+    const sql = join(dir, 'migration.sql')
+    const others = folderFiles(dir)
+        .filter((path) => path !== 'migration.sql')
+        .map((path) => [path, bytesHash(readFileSync(join(dir, path)))])
+    writeFileSync(sql, seal(migrationMarker(n, others) + readFileSync(sql, 'utf8')))
+}
+
+/**
+ * Why the migration folder `dir` is not what the generator wrote, one line per file (`label` is
+ * the folder as the user sees it): a file changed or deleted (skipped with `forceEdits`), a
+ * folder without the marker (an older generator; skipped with `forceEdits`), a file added.
+ */
+export function migrationEdits(dir, label, n, { forceEdits = false } = {}) {
+    const problems = []
+    const sqlPath = join(dir, 'migration.sql')
+    if (!existsSync(sqlPath)) return problems
+    const sql = readFileSync(sqlPath, 'utf8')
+    const others = parseMigrationMarker(sql, n)
+    if (others === null) {
+        if (!forceEdits) problems.push(`${label}/migration.sql ${NO_HASH}`)
+        return problems
+    }
+    if (sealState(sql) !== 'sealed' && !forceEdits) {
+        problems.push(`${label}/migration.sql ${EDITED_BY_HAND}`)
+    }
+    const files = folderFiles(dir)
+    for (const [path, hash] of others) {
+        if (!files.includes(path)) {
+            if (!forceEdits)
+                problems.push(
+                    `${label}/${path} was deleted by hand (--force-edits removes the folder anyway)`,
+                )
+        } else if (bytesHash(readFileSync(join(dir, path))) !== hash && !forceEdits) {
+            problems.push(`${label}/${path} ${EDITED_BY_HAND}`)
+        }
+    }
+    for (const path of files) {
+        if (path !== 'migration.sql' && !others.has(path))
+            problems.push(`${label}/${path} was added by hand`)
+    }
+    return problems
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1685,10 +1778,10 @@ const NO_HASH =
  * may be applied) and `warnings`. Reads only.
  *
  * A problem is: a file of the feature without the marker for this name, a file added by hand in
- * its folders, a file or the table block whose content differs from what the generator wrote
- * (skipped with `forceEdits`), a registration line changed by hand (its name stays after the
- * generated lines are taken out), a migration that holds more than the table or that a later
- * migration builds on, or a target on a shared branch (skipped with `force`).
+ * its folders or its migration folder, a file, the table block or a file of the migration folder
+ * whose content differs from what the generator wrote (skipped with `forceEdits`), a
+ * registration line changed by hand (its name stays after the generated lines are taken out), a
+ * migration that holds more than the table or that a later migration builds on, or a target on a shared branch (skipped with `force`).
  */
 export function planRemoval(root, n, { force = false, forceEdits = false } = {}) {
     const p = pathsOf(n)
@@ -1769,6 +1862,11 @@ export function planRemoval(root, n, { force = false, forceEdits = false } = {})
             ? migrationProblems(readFileSync(sql, 'utf8'), n)
             : ['no migration.sql']
         for (const problem of found) problems.push(`${p.migrations}/${folder}: ${problem}`)
+        problems.push(
+            ...migrationEdits(join(root, p.migrations, folder), `${p.migrations}/${folder}`, n, {
+                forceEdits,
+            }),
+        )
         problems.push(...chainProblems(root, folder))
     }
     if (present === 0 && !hasTable && migrations.length === 0) {
@@ -1901,9 +1999,9 @@ schemas), the route registration and a documentation stub. Example: pnpm gen:res
 It refuses when database/schema.ts has a change without a migration (make db-generate first).
 
 --remove takes back a generated feature that is not merged, all of it or nothing: only files
-with the generator's marker whose content is what it wrote (--force-edits removes files and the
-table edited by hand too), registration lines as generated, the newest migration only (none
-builds on it), and nothing that is on origin/dev or origin/main (run git fetch first; --force
+with the generator's marker whose content is what it wrote (--force-edits removes files, the
+table and the migration edited by hand too), registration lines as generated, the newest
+migration only (none builds on it), and nothing that is on origin/dev or origin/main (run git fetch first; --force
 skips only that check). Docs: documentation/en/backend/gen-resource.md`
 
 export function parseArgs(argv) {
