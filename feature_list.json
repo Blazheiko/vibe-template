@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "refactor/feat-399-pgvector-module-migrations",
             "dependencies": ["feat-398"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "make check clean; make test-pg 75/739 passed, 0 skipped; make test-redis 22/257, 0 skipped; docs build+verify; schema dump old vs new chain equal (column order aside); workflows run by hand (see progress.md)"
         },
         {
             "id": "feat-400",
