@@ -20,7 +20,7 @@ ENV_FILE := packages/backend/.env
 
 .PHONY: help setup first-run init doctor install env build-shared \
 	dev dev-backend dev-frontend dev-landing dev-playground prod-local prod-smoke start \
-	check check-fast check-static verify-makefile verify-compose check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
+	check check-fast check-static verify-makefile verify-compose verify-modules check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
 	db-create db-migrate db-generate gen-resource db-seed db-studio user-role user-mfa-reset mfa-keys \
@@ -92,13 +92,16 @@ check: check-static test ## Everything the CI quality job checks: check-static a
 check-fast: ## Fast inner loop: format, lint, typecheck and tests of what changed since origin/dev (ARGS=--dry-run)
 	@node scripts/check-fast.mjs $(ARGS)
 
-check-static: build-shared verify-makefile verify-compose format-check typecheck lint check-bundle-graph check-cold-start check-migration-drift ## make check without the unit tests (CI runs them with coverage)
+check-static: build-shared verify-makefile verify-compose verify-modules format-check typecheck lint check-bundle-graph check-cold-start check-migration-drift ## make check without the unit tests (CI runs them with coverage)
 
 verify-makefile: ## Check that Makefile targets are described and call existing scripts
 	@node scripts/verify-makefile.mjs
 
 verify-compose: ## Check that compose runs the app with the API prefix the image is built for
 	@node scripts/verify-compose.mjs
+
+verify-modules: ## Check the module manifests and profiles against the tree (modules/)
+	$(PNPM) modules:check
 
 check-bundle-graph: ## Frontend bundle carries no validation schema (ADR 0005)
 	$(PNPM) check:bundle-graph

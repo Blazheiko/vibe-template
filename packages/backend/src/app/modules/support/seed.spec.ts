@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import supportConfig from '#config/support.js'
 import { llmPromptTypeEnum, llmSystemPrompts } from '#database/schema.js'
 import type { ModuleSeedDb } from '../../../db/seed/module-seed.js'
-import { aiModuleSeed } from './seed.js'
+import { supportModuleSeed } from './seed.js'
 import { SEED_PROMPTS } from './seed-prompts.js'
 
 describe('SEED_PROMPTS', () => {
@@ -60,10 +60,10 @@ function fakePromptDb(existing: readonly string[] = []): {
     return { db: { insert } as unknown as ModuleSeedDb, types, targets }
 }
 
-describe('aiModuleSeed', () => {
+describe('supportModuleSeed', () => {
     it('inserts every missing prompt, one line per type, keyed by the type', async () => {
         const { db, types, targets } = fakePromptDb()
-        const lines = await aiModuleSeed.run(db)
+        const lines = await supportModuleSeed.run(db)
 
         expect(lines).toEqual(
             SEED_PROMPTS.map((p) => ({
@@ -77,8 +77,8 @@ describe('aiModuleSeed', () => {
 
     it('is idempotent: a second run only skips', async () => {
         const { db, types } = fakePromptDb()
-        await aiModuleSeed.run(db)
-        const second = await aiModuleSeed.run(db)
+        await supportModuleSeed.run(db)
+        const second = await supportModuleSeed.run(db)
 
         expect(second.map((line) => line.outcome)).toEqual(
             SEED_PROMPTS.map(() => ({ status: 'skipped', reason: 'already_exists' })),
@@ -88,7 +88,7 @@ describe('aiModuleSeed', () => {
 
     it('skips a prompt that exists and inserts the rest', async () => {
         const { db } = fakePromptDb(['SUPPORT_SYSTEM'])
-        const lines = await aiModuleSeed.run(db)
+        const lines = await supportModuleSeed.run(db)
 
         expect(Object.fromEntries(lines.map((line) => [line.label, line.outcome.status]))).toEqual(
             Object.fromEntries(

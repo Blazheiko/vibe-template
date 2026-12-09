@@ -84,7 +84,7 @@ flowchart LR
 
 ## Модулі (app/modules/)
 
-Модуль — опційна частина застосунку, яку можна прибрати з проєкту разом з її рядками реєстрації (план спрощення шаблону, Ф4). Зараз виділено два: `ai` (промпти, облік використання LLM, адаптери провайдерів, задача `llm-prompt-retention`, сід промптів) і `support` (чат підтримки, база знань); `support` залежить від `ai`. Файли модуля лишаються на своїх місцях (фічі в `app/features`, сервіси, конфіг); перелік файлів кожного модуля — у правилі межі ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts)).
+Модуль — опційна частина застосунку, яку можна прибрати з проєкту разом з її рядками реєстрації (план спрощення шаблону, Ф4). Зараз виділено два: `ai` (промпти, облік використання LLM, адаптери провайдерів, задача `llm-prompt-retention`) і `support` (чат підтримки, база знань, промпти чату та їхній сід); `support` залежить від `ai`. Файли модуля лишаються на своїх місцях (фічі в `app/features`, сервіси, конфіг); перелік файлів, рядків у слотах і залежностей кожного модуля — у його маніфесті `modules/<назва>/module.json` ([Маніфести модулів](/backend/modules)), правило межі ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts)) бере їх звідти.
 
 - **Точки складання.** Базовий код підключає модуль лише в точках складання, у іменованих слотах `// @module-slot <назва>`, а імпорти модуля стоять блоком під `// @module-imports`. Модуль займає в слоті один рядок або блок.
 
@@ -99,12 +99,12 @@ flowchart LR
     | `repositories` | [`app/repositories/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/index.ts)                       | repository модуля (barrel — єдиний вхід у репозиторії) |
 
 - **Вхід модуля** — файл `app/modules/<назва>/<вхід>.ts` для кожного слота. Входи окремі, а не один `index.ts`: `db:seed` не завантажує маршрутів і Redis, а `validateRuntimeConfig` — адаптерів.
-- **Між модулями** — лише через `app/modules/<назва>/index.ts` і лише модуль, від якого залежить імпортер: `support` бере з `ai` промпти, адаптери, облік і бюджет токенів через [`modules/ai/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/ai/index.ts). Імпорт через `index.ts` модуля простежується далі за правилами між фічами. Відомі винятки перелічені в правилі з фічею, яка їх прибере.
+- **Між модулями** — лише через `app/modules/<назва>/index.ts` і лише модуль, від якого залежить імпортер: `support` бере з `ai` промпти, адаптери, облік і бюджет токенів через [`modules/ai/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/ai/index.ts). Імпорт через `index.ts` модуля простежується далі за правилами між фічами. Відомі винятки перелічуються в правилі з фічею, яка їх прибере (зараз їх немає).
 - **Фронтенд** тримає те саме правило ([`module-boundary.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/__tests__/module-boundary.spec.ts)): `support` підключається через [`src/modules/support/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/modules/support/index.ts) у слотах роутера (`router`, `admin-routes`), меню (`menu-navigation`, `menu-legal`), адмін-сторінок (`admin-pages`) і виходу з сесії (`session-reset`).
 - Правило червоніє на імпорті модуля з базового коду поза точками складання, на імпорті в обхід входу слота, між модулями в обхід `index.ts` і на рядку модуля поза блоком під якорем; для кожного випадку є негативний контроль.
 
 ::: warning План
-Маніфест модуля, профілі `base` / `full`, команди `new-project` і `template:add` (план спрощення шаблону, Ф4, feat-400…402) ще не реалізовані. Таблиці модулів поки що описані в спільній `database/schema.ts` і в спільних міграціях (feat-399).
+Команди `new-project` і `template:add` (план спрощення шаблону, Ф4, feat-401, feat-402) ще не реалізовані. Таблиці модулів поки що описані в спільній `database/schema.ts`; міграції модулів окремі ([ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md)).
 :::
 
 ## Контракти в packages/shared

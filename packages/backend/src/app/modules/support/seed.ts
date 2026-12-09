@@ -2,11 +2,13 @@ import type { ModuleSeed, ModuleSeedLine } from '../../../db/seed/module-seed.js
 import { llmSystemPrompts } from '#database/schema.js'
 import { SEED_PROMPTS } from './seed-prompts.js'
 
-// The seed of the `ai` module: the entry of the `seed` slot of db/seed/module-seeds.ts. Inserts
-// each system prompt that is missing, by its type; an existing prompt (edited or not) is never
-// changed, so a second run only skips.
-export const aiModuleSeed: ModuleSeed = {
-    module: 'ai',
+// The seed of the `support` module: the entry of the `seed` slot of db/seed/module-seeds.ts. The
+// prompts are the support prompts (their texts are the fallbacks in config/support.ts); they are
+// stored in the prompt table of `ai`, which `support` requires. Inserts each system prompt that is
+// missing, by its type; an existing prompt (edited or not) is never changed, so a second run only
+// skips.
+export const supportModuleSeed: ModuleSeed = {
+    module: 'support',
     async run(db): Promise<ModuleSeedLine[]> {
         const lines: ModuleSeedLine[] = []
         for (const prompt of SEED_PROMPTS) {

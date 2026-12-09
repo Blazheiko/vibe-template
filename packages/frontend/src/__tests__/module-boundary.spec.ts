@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -14,19 +14,27 @@ import { SRC, sourceFiles } from './source-files'
 // A module's name; a string, so the rule reads the same with one module as with several.
 type ModuleName = string
 
-// The files of each module, relative to src/: a folder ends with `/`, a file is named in full.
-const MODULE_FILES: Readonly<Record<ModuleName, readonly string[]>> = {
-    support: [
-        'modules/support/',
-        'views/SupportView.vue',
-        'views/admin/AdminKnowledgeBaseView.vue',
-        'components/admin/KnowledgeBaseArticleForm.vue',
-        'composables/useSupportChat.ts',
-        'composables/useKnowledgeBaseInit.ts',
-        'stores/support.ts',
-        'utils/support-send.ts',
-    ],
-}
+// The files of each module, relative to src/: its manifest's entries under packages/frontend/src/
+// (modules/<name>/module.json, checked against the tree by `make verify-modules`), tests left
+// out. A folder ends with `/`, a file is named in full.
+const MODULES_DIR = join(SRC, '../../../modules')
+const FRONTEND_SRC = 'packages/frontend/src/'
+const MODULE_FILES: Readonly<Record<ModuleName, readonly string[]>> = Object.fromEntries(
+    readdirSync(MODULES_DIR, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => {
+            const manifest = JSON.parse(
+                readFileSync(join(MODULES_DIR, entry.name, 'module.json'), 'utf8'),
+            ) as { name: ModuleName; files: string[] }
+            return [
+                manifest.name,
+                manifest.files
+                    .filter((path) => path.startsWith(FRONTEND_SRC))
+                    .map((path) => path.slice(FRONTEND_SRC.length))
+                    .filter((path) => !/(^|\/)__tests__\/|\.spec\.ts$/.test(path)),
+            ]
+        }),
+)
 
 // The assembly points and the slots each holds. An explicit list: a new one is a decision.
 const ASSEMBLY_POINTS: Readonly<Record<string, readonly string[]>> = {

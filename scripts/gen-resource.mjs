@@ -26,20 +26,18 @@
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import {
-    cpSync,
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readdirSync,
-    readFileSync,
-    rmSync,
-    statSync,
-    writeFileSync,
-} from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+    applyPlan,
+    createJournal,
+    driftOf,
+    drizzleKitOf,
+    generateIntoCopy,
+    runFailure,
+    undoAndThrow,
+} from './change-plan.mjs'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -1170,24 +1168,6 @@ export function withoutComments(text) {
 }
 
 /**
- * Removes the parent folders of `dirs` that are empty, then their parents while those are empty.
- * Returns the folders it removed, innermost first.
- */
-function removeEmptyFolders(root, dirs) {
-    const removed = []
-    for (const dir of dirs) {
-        let path = dirname(dir)
-        while (path !== '.' && existsSync(join(root, path))) {
-            if (readdirSync(join(root, path)).length > 0) break
-            rmSync(join(root, path), { recursive: true, force: true })
-            removed.push(path)
-            path = dirname(path)
-        }
-    }
-    return removed
-}
-
-/**
  * The contract modules of `shared`, by path from the root: shared/src/contracts/* and the
  * contract.ts of every feature folder in shared/src/features/.
  */
@@ -1367,111 +1347,24 @@ function sealFeature(root, n, paths) {
 // ---------------------------------------------------------------------------------------------
 // The migration
 
-/** Only what a Node process needs: no database settings reach drizzle-kit (as the drift check). */
-function minimalEnv() {
-    const env = { NO_COLOR: '1' }
-    for (const key of ['PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP', 'SYSTEMROOT']) {
-        if (process.env[key] !== undefined) env[key] = process.env[key]
-    }
-    return env
-}
-
-const GENERATE_TIMEOUT_MS = 300_000
-
-/**
- * The real `drizzle-kit generate` of `root`: `run({ schema, out, name })` writes the migrations of
- * the schema into `out` through a config without database settings (as check-migration-drift.ts
- * does): no .env and no running PostgreSQL. Answers like spawnSync. Tests pass their own `run`.
- */
-function drizzleKitOf(root, log) {
-    const backend = join(root, 'packages/backend')
-    const bin = join(backend, 'node_modules/drizzle-kit/bin.cjs')
-    let built = false
-    return ({ schema, out, name }) => {
-        if (!built && !existsSync(join(root, 'packages/shared/dist/index.js'))) {
-            log('Building shared: drizzle-kit loads the schema, which imports its dist/.')
-            const build = spawnSync('pnpm', ['--filter', 'shared', 'build'], {
-                cwd: root,
-                stdio: 'inherit',
-            })
-            if (build.status !== 0) throw new Error('pnpm --filter shared build failed')
-        }
-        built = true
-        const work = mkdtempSync(join(tmpdir(), 'gen-resource-config-'))
-        try {
-            const config = join(work, 'drizzle.config.mjs')
-            const settings = { schema, out, dialect: 'postgresql' }
-            writeFileSync(config, `export default ${JSON.stringify(settings, null, 4)}\n`)
-            const args = [bin, 'generate', '--config', config]
-            if (name !== undefined) args.push('--name', name)
-            // stdin closed: a question drizzle-kit would ask (a rename) fails instead of hanging.
-            return spawnSync(process.execPath, args, {
-                cwd: backend,
-                env: minimalEnv(),
-                stdio: ['ignore', 'pipe', 'pipe'],
-                encoding: 'utf8',
-                timeout: GENERATE_TIMEOUT_MS,
-            })
-        } finally {
-            rmSync(work, { recursive: true, force: true })
-        }
-    }
-}
-
-/**
- * Runs `kit` against a temporary copy of the migrations of `root`, so the real folder is never
- * written. Answers the run and the folders it added, with their migration.sql.
- */
-function generateIntoCopy(root, kit, name) {
-    const p = `${BACKEND}/drizzle/migrations`
-    const work = mkdtempSync(join(tmpdir(), 'gen-resource-'))
-    const out = join(work, 'migrations')
-    cpSync(join(root, p), out, { recursive: true })
-    const before = new Set(readdirSync(out))
-    let run
-    try {
-        run = kit({ schema: join(root, `${BACKEND}/database/schema.ts`), out, name })
-    } catch (error) {
-        rmSync(work, { recursive: true, force: true })
-        throw error
-    }
-    const added = readdirSync(out)
-        .filter((entry) => !before.has(entry))
-        .map((entry) => {
-            const sql = join(out, entry, 'migration.sql')
-            return { name: entry, sql: existsSync(sql) ? readFileSync(sql, 'utf8') : '' }
-        })
-    return { run, added, out, cleanup: () => rmSync(work, { recursive: true, force: true }) }
-}
-
-const runFailure = (run) =>
-    run.error !== undefined || run.status !== 0
-        ? `${run.error?.message ?? `exit code ${String(run.status ?? run.signal)}`}:\n${run.stdout ?? ''}\n${run.stderr ?? ''}`
-        : null
-
 /**
  * The drift check before anything is written: the schema of `root` must match its migration
  * snapshots, or the migration of the feature would carry the other change too. Throws when not.
  */
 function checkNoDrift(root, n, kit) {
-    const { run, added, cleanup } = generateIntoCopy(root, kit, undefined)
-    try {
-        if (added.length > 0) {
-            throw new Error(
-                `Cannot generate ${n.plural}: ${BACKEND}/database/schema.ts has changes no migration ` +
-                    'holds, and drizzle-kit would put them into the migration of the feature. ' +
-                    'Add their migration first (make db-generate) or undo them; drizzle-kit would write:\n' +
-                    added.map((entry) => `-- ${entry.name}/migration.sql\n${entry.sql}`).join('\n'),
-            )
-        }
-        const failure = runFailure(run)
-        if (failure !== null) {
-            throw new Error(
-                `Cannot generate ${n.plural}: the drift check (drizzle-kit generate) failed (${failure}`,
-            )
-        }
-    } finally {
-        cleanup()
+    const { added, failure } = driftOf(root, kit)
+    if (added.length > 0) {
+        throw new Error(
+            `Cannot generate ${n.plural}: ${BACKEND}/database/schema.ts has changes no migration ` +
+                'holds, and drizzle-kit would put them into the migration of the feature. ' +
+                'Add their migration first (make db-generate) or undo them; drizzle-kit would write:\n' +
+                added.map((entry) => `-- ${entry.name}/migration.sql\n${entry.sql}`).join('\n'),
+        )
+    }
+    if (failure !== null) {
+        throw new Error(
+            `Cannot generate ${n.plural}: the drift check (drizzle-kit generate) failed (${failure}`,
+        )
     }
 }
 
@@ -1509,7 +1402,7 @@ export function migrationProblems(sql, n) {
  * reaches the real migrations only when it is the one expected migration of this table alone.
  * Returns the folder it wrote.
  */
-function generateMigration(root, n, kit) {
+function generateMigration(root, n, kit, journal) {
     const { run, added, out, cleanup } = generateIntoCopy(root, kit, n.migration)
     try {
         const failure = runFailure(run)
@@ -1528,16 +1421,13 @@ function generateMigration(root, n, kit) {
         }
         sealMigration(join(out, added[0].name), n)
         const target = `${pathsOf(n).migrations}/${added[0].name}`
-        created.migrations.push(target)
+        journal.track(target)
         cpSync(join(out, added[0].name), join(root, target), { recursive: true })
         return target
     } finally {
         cleanup()
     }
 }
-
-/** The migration folders of the current generate run (module state, reset by each run). */
-const created = { migrations: [] }
 
 /**
  * Why removing the migration `folder` would break the chain: a later migration's snapshot names
@@ -1685,40 +1575,22 @@ export async function generate({
     }
     const kit = drizzleKit ?? drizzleKitOf(root, log)
     if (migration) checkNoDrift(root, n, kit)
-    const p = pathsOf(n)
     const files = renderFiles(n)
     const changed = edits(n)
-    // Every edited file as it was: a failure writes it back.
-    const originals = new Map(
-        changed.map((edit) => [edit.path, readFileSync(join(root, edit.path), 'utf8')]),
-    )
-    created.migrations = []
+    // Every step goes through the journal: a failure puts the tree back as it was.
+    const journal = createJournal(root)
     try {
-        for (const { path, content } of files) {
-            mkdirSync(dirname(join(root, path)), { recursive: true })
-            writeFileSync(join(root, path), content)
-        }
+        for (const { path, content } of files) journal.write(path, content)
         for (const edit of changed) {
-            writeFileSync(join(root, edit.path), edit.add(originals.get(edit.path)))
+            journal.write(edit.path, edit.add(readFileSync(join(root, edit.path), 'utf8')))
         }
         const written = files.map((file) => file.path)
         if (format) await formatFiles(root, [...written, ...changed.map((edit) => edit.path)])
         sealFeature(root, n, written)
-        if (migration) written.push(generateMigration(root, n, kit))
+        if (migration) written.push(generateMigration(root, n, kit, journal))
         return { names: n, written, edited: changed.map((edit) => edit.path) }
     } catch (error) {
-        // The folders and files did not exist before (conflicts() checked): all of them go.
-        for (const path of [
-            p.feature,
-            p.sharedFeature,
-            ...files.map((file) => file.path),
-            ...created.migrations,
-        ]) {
-            rmSync(join(root, path), { recursive: true, force: true })
-        }
-        removeEmptyFolders(root, [p.sharedFeature])
-        for (const [path, text] of originals) writeFileSync(join(root, path), text)
-        throw error
+        undoAndThrow(journal, error, `Generating ${n.plural}`, { rethrow: true })
     }
 }
 
@@ -1892,71 +1764,6 @@ export function planRemoval(root, n, { force = false, forceEdits = false } = {})
     return { deletes, writes, problems, warnings }
 }
 
-/** Every file and folder under `path`, with the bytes of each file. */
-function backup(root, path) {
-    const dirs = []
-    const files = []
-    const walk = (rel) => {
-        const abs = join(root, rel)
-        if (statSync(abs).isDirectory()) {
-            dirs.push(rel)
-            for (const entry of readdirSync(abs)) walk(`${rel}/${entry}`)
-        } else files.push([rel, readFileSync(abs)])
-    }
-    walk(path)
-    return { dirs, files }
-}
-
-/**
- * Applies a checked plan. On a failure every step taken is undone: the edited files get their
- * text back, the deleted files and folders are written again. `faultAt` throws before that step
- * (the test of the undo).
- */
-function applyPlan(root, plan, n, faultAt) {
-    const saved = plan.deletes.map((path) => backup(root, path))
-    const originals = plan.writes.map(({ path }) => [path, readFileSync(join(root, path))])
-    const pruned = []
-    let step = 0
-    const next = () => {
-        if (step++ === faultAt) throw new Error(`fault injected at step ${String(faultAt)}`)
-    }
-    try {
-        for (const { path, text } of plan.writes) {
-            next()
-            writeFileSync(join(root, path), text)
-        }
-        for (const path of plan.deletes) {
-            next()
-            rmSync(join(root, path), { recursive: true, force: true })
-        }
-        next()
-        // shared/src/features/ did not exist before the first generated feature: it goes when
-        // empty.
-        const p = pathsOf(n)
-        pruned.push(...removeEmptyFolders(root, [p.feature, p.sharedFeature]))
-    } catch (error) {
-        try {
-            for (const path of pruned.reverse()) mkdirSync(join(root, path), { recursive: true })
-            for (const { dirs, files } of saved) {
-                for (const dir of dirs) mkdirSync(join(root, dir), { recursive: true })
-                for (const [path, bytes] of files) writeFileSync(join(root, path), bytes)
-            }
-            for (const [path, bytes] of originals) writeFileSync(join(root, path), bytes)
-        } catch (restoreError) {
-            throw new AggregateError(
-                [error, restoreError],
-                `Removing ${n.plural} failed, and putting the tree back failed too: inspect git ` +
-                    'status and restore by hand (git checkout, git clean)',
-                { cause: restoreError },
-            )
-        }
-        throw new Error(
-            `Removing ${n.plural} failed and was undone: ${error instanceof Error ? error.message : String(error)}`,
-            { cause: error },
-        )
-    }
-}
-
 /**
  * Takes a generated feature that is not merged yet back out of `root`: its files, its migration
  * and its lines in the shared files. Plans every change first and refuses (changing nothing) when
@@ -1980,7 +1787,13 @@ export function remove({
                 `unchanged, is removed.\n  - ${plan.problems.join('\n  - ')}`,
         )
     }
-    applyPlan(root, plan, n, faultAt)
+    // shared/src/features/ did not exist before the first generated feature: it goes when empty.
+    const p = pathsOf(n)
+    applyPlan(
+        root,
+        { writes: plan.writes, deletes: plan.deletes, prune: [p.feature, p.sharedFeature] },
+        { label: `Removing ${n.plural}`, faultAt },
+    )
     for (const path of plan.deletes) log(`removed  ${path}`)
     for (const { path } of plan.writes) log(`edited   ${path}`)
     return { names: n, removed: plan.deletes, warnings: plan.warnings }
