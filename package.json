@@ -27,6 +27,7 @@
         "gen:resource": "node scripts/gen-resource.mjs",
         "new-project": "node scripts/new-project.mjs",
         "modules:check": "node scripts/modules.mjs check",
+        "template:add": "node scripts/template-add.mjs",
         "services:up": "docker compose --env-file packages/backend/.env up -d --wait",
         "services:down": "docker compose --env-file packages/backend/.env --profile app down",
         "app:build": "./scripts/docker-build.sh",
