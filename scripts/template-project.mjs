@@ -111,8 +111,9 @@ export function addEnvVariables(project, source, names, others) {
 /**
  * Where the template is named and the project keeps the name on purpose: the copyright notice of
  * the license (MIT asks to keep it), the pages about the template's author (attribution), the
- * internal history of the template (docs/: plans, decisions) and the record of the template
- * (.template.json). Paths from the project root; a folder ends with `/`.
+ * internal history of the template (docs/: plans, decisions), the record of the template
+ * (.template.json) and this file, whose rule template:add applies in the project to the module
+ * files it brings. Paths from the project root; a folder ends with `/`.
  */
 export const RENAME_EXCEPTIONS = [
     'LICENSE',
@@ -120,6 +121,7 @@ export const RENAME_EXCEPTIONS = [
     'documentation/reference/author.md',
     'documentation/en/reference/author.md',
     TEMPLATE_FILE,
+    'scripts/template-project.mjs',
 ]
 
 /** Never walked: dependencies, Git and caches. */

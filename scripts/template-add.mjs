@@ -38,7 +38,7 @@ import {
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { applyPlan, driftOf, drizzleKitOf, runFailure } from './change-plan.mjs'
 import { loadManifests, MODULES_DIR, moduleFiles, planAdd } from './modules.mjs'
@@ -480,7 +480,8 @@ const FORMATTED = /\.(ts|tsx|js|mjs|vue|json|md|css)$/
 async function loadPrettier(root) {
     try {
         const path = createRequire(join(root, 'package.json')).resolve('prettier')
-        return await import(path)
+        const prettier = await import(pathToFileURL(path).href)
+        return prettier.default ?? prettier
     } catch {
         return null
     }
