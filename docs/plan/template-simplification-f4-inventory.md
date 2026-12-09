@@ -51,7 +51,7 @@
 **Backend, код** (`packages/backend/src/`):
 
 - `app/modules/ai/` — `index.ts` (публічний вхід для `support`), `routes.ts`, `jobs.ts`, `startup.ts`,
-  `config.ts`, `seed.ts`, `seed-prompts.ts` (колишній `db/seed/prompts.ts`);
+  `config.ts` (сід промптів у feat-400 переїхав у `support`, див. нижче);
 - `app/features/prompts/`, `app/features/llm-usage/`;
 - `app/services/ai/` (адаптери OpenAI / xAI / Mistral, `ai-provider`, `ai-request-signal`, облік і
   бюджет у `usage/`);
@@ -63,8 +63,7 @@
 
 **Backend, тести модуля:** усі `*.spec.ts` / `*.test.ts` у папках вище, а також
 `app/scheduler/jobs/llm-prompt-retention.spec.ts`, `config/ai.spec.ts`,
-`scripts/purge-llm-prompts-cli.redis.test.ts`, `app/modules/ai/seed.spec.ts`,
-`app/modules/ai/seed.pg.test.ts`.
+`scripts/purge-llm-prompts-cli.redis.test.ts`.
 
 **Вміст модуля в базових файлах** (розділити у feat-399 / feat-400):
 
@@ -108,10 +107,11 @@
 `requires: ["ai"]` — з `ai` лише через `app/modules/ai/index.ts` (промпти, адаптери, облік і бюджет
 токенів, `aiConfig`).
 
-**Backend, код:** `app/modules/support/` (`routes.ts`, `ws-routes.ts`, `config.ts`),
+**Backend, код:** `app/modules/support/` (`routes.ts`, `ws-routes.ts`, `config.ts`, `seed.ts`, `seed-prompts.ts`),
 `app/features/support/` (HTTP, WS, база знань, вбудовування, блокування in-flight), `config/support.ts`.
 
-**Backend, тести модуля:** усі `*.spec.ts` / `*.test.ts` у `app/features/support/`, `config/support.spec.ts`.
+**Backend, тести модуля:** усі `*.spec.ts` / `*.test.ts` у `app/features/support/`, `config/support.spec.ts`,
+`app/modules/support/seed.spec.ts`, `app/modules/support/seed.pg.test.ts`.
 
 **Вміст модуля в базових файлах:**
 

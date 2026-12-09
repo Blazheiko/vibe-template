@@ -630,14 +630,13 @@ export function parseArgs(argv) {
 function main() {
     const options = parseArgs(process.argv.slice(2))
     if (options.command === 'check') {
-        const problems = checkModules(
-            options.root === undefined ? REPO_ROOT : resolve(options.root),
-        )
+        const checkRoot = options.root === undefined ? REPO_ROOT : resolve(options.root)
+        const problems = checkModules(checkRoot)
         if (problems.length > 0) {
             console.error(`Module manifests do not match the tree:\n  - ${problems.join('\n  - ')}`)
             process.exit(1)
         }
-        const count = loadManifests(REPO_ROOT).size
+        const count = loadManifests(checkRoot).size
         console.log(`verify-modules: ${String(count)} manifests and the profiles match the tree`)
         return
     }

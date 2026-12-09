@@ -105,3 +105,13 @@ with `requires` checks; a manifest check in `make check`.
   own feature).
 - `make check-fast` does not run `verify-modules` (it is part of `make check`).
 - Pre-existing, out of scope: CI `quality` fails the `/login` cold-start budget on `dev`.
+
+## Review fixes
+
+- Inventory: the prompt seed files (`seed.ts`, `seed-prompts.ts`, `seed.spec.ts`,
+  `seed.pg.test.ts`) are listed under `support`, no longer under `ai`.
+- `scripts/modules.mjs check --root <dir>` counts the manifests of the tree it checked.
+- After the fixes: `node --test scripts/modules.test.mjs` 13/13; `make check` exit 0 (scripts 207,
+  backend 288/4272, frontend 144/2039, api-playground 12/129, landing 6/103,
+  `verify-modules: 2 manifests and the profiles match the tree`). No backend/DB/UI/docs-site change, so
+  test-pg / test-redis / docs results above stand.
