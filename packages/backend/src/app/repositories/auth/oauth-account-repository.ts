@@ -1,7 +1,7 @@
 import { db } from '#database/db.js'
 import { oauthAccounts } from '#database/schema.js'
 import { eq, and } from 'drizzle-orm'
-import type { DbExecutor } from '../transaction.js'
+import type { DbExecutor } from '#database/transaction.js'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 import type { OAuthAccountId, UserId } from '#app/domain/ids.js'
 import type { OAuthProvider } from 'shared/responses'

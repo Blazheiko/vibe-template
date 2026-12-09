@@ -1,4 +1,4 @@
-import { isServerRejection } from '#app/repositories/db-errors.js'
+import { isServerRejection } from '#database/db-errors.js'
 import { ms, toIsoDateTime, type IsoDateTime } from 'shared/brand'
 import { access, readdir, readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'

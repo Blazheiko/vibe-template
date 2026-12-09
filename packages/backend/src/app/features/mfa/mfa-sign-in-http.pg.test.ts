@@ -13,7 +13,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
 import type * as SessionIndex from '#vendor/utils/session/session-index.js'
 import type * as SessionStorage from '#vendor/utils/session/redis-session-storage.js'
-import type * as Transaction from '#app/repositories/transaction.js'
+import type * as Transaction from '#database/transaction.js'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type * as WsTokenService from '#app/services/auth/generate-ws-token-service.js'
 
@@ -241,7 +241,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
         },
     }
 })
-vi.mock('#app/repositories/transaction.js', async (importActual) => {
+vi.mock('#database/transaction.js', async (importActual) => {
     const actual = await importActual<typeof Transaction>()
     return {
         ...actual,
@@ -300,8 +300,8 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     const { mfaBindCookieName, mfaTicketCookieName } =
         await import('#vendor/utils/session/request-session.js')
     const { getSession } = await import('#vendor/utils/session/redis-session-storage.js')
-    const { totpFactorRepository, userRepository, withTransaction } =
-        await import('#app/repositories/index.js')
+    const { totpFactorRepository, userRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { RedisUnavailableError } =
         await import('#vendor/utils/network/errors/redis-unavailable-error.js')
     const { recoveryCodes } = await import('./recovery-codes-service.js')

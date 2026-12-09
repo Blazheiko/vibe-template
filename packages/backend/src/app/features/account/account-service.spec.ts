@@ -23,6 +23,8 @@ const enforceThrottleMock = vi.fn()
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: userRepositoryMock,
     userPreferencesRepository: userPreferencesRepositoryMock,
+}))
+vi.mock('#database/transaction.js', () => ({
     withTransaction: withTransactionMock,
 }))
 vi.mock('#app/services/auth/enforce-throttle.js', () => ({

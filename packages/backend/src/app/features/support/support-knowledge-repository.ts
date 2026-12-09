@@ -3,7 +3,7 @@ import { supportKnowledgeBase } from '#database/schema.js'
 import { and, asc, count, eq, sql } from 'drizzle-orm'
 import type { InferSelectModel } from 'drizzle-orm'
 import { SupportArticleId } from '#app/domain/ids.js'
-import type { DbExecutor, DbTransaction } from '#app/repositories/transaction.js'
+import type { DbExecutor, DbTransaction } from '#database/transaction.js'
 
 export type KbRow = InferSelectModel<typeof supportKnowledgeBase>
 export interface KbArticleRow extends Omit<KbRow, 'embedding'> {

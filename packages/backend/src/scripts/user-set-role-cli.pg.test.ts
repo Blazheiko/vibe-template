@@ -66,8 +66,8 @@ describeIf(hasPg && hasRedis)('user:set-role (feat-240)', async () => {
         }
     const { USER_EVENTS_CHANNEL } = await import('#app/services/communication/user-event-bus.js')
     const { runUserSetRole } = await import('./user-set-role-cli.js')
-    const { webauthnCredentialRepository, withTransaction } =
-        await import('#app/repositories/index.js')
+    const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { default: mfaConfig } = (await import('#config/mfa.js')) as unknown as {
         default: { staffFactor: 'any' | 'passkey' }
     }

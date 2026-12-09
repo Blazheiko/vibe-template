@@ -7,9 +7,9 @@ import { throttlePolicies } from '#config/throttle-policies.js'
 import {
     userPreferencesRepository,
     userRepository,
-    withTransaction,
     type UserPreferencesPatch,
 } from '#app/repositories/index.js'
+import { withTransaction } from '#database/transaction.js'
 import { profileTransformer } from './profile-transformer.js'
 import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
 import { userEventBus } from '#app/services/communication/user-event-bus.js'

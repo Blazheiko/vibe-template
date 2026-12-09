@@ -120,8 +120,8 @@ describeIf(hasPg && hasRedis)('passwordless sign-in over HTTP (feat-246 P3)', as
     const { default: webauthnConfig } = await import('#config/webauthn.js')
     const { getSession } = await import('#vendor/utils/session/redis-session-storage.js')
     const { default: sessionConfig } = await import('#config/session.js')
-    const { webauthnCredentialRepository, withTransaction } =
-        await import('#app/repositories/index.js')
+    const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
         await import('./webauthn-ceremony-service.js')
 

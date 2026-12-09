@@ -18,10 +18,9 @@ import { throttlePolicies } from '#config/throttle-policies.js'
 import {
     totpFactorRepository,
     userRepository,
-    withTransaction,
-    type DbExecutor,
     type TotpFactorRow,
 } from '#app/repositories/index.js'
+import { withTransaction, type DbExecutor } from '#database/transaction.js'
 import { auditService } from '#app/services/audit/audit-service.js'
 import { withProof, withRole, type UserAuditActor } from '#app/services/audit/audit-actor.js'
 import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'

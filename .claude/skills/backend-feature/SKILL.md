@@ -102,11 +102,13 @@ Change the layers together; each generated test shows what its layer owns.
   names every field (no spread of the row, no `pick` by a list), so a new column stays on the server
   until it is added here and to the response schema. Update its spec with the new fields.
 - **Repository** (`<one>-repository.ts`): Drizzle only, no logging, no decisions; every user-owned
-  query is scoped by `userId`; methods that may run in a transaction take `executor = db`.
+  query is scoped by `userId`; methods that may run in a transaction take `executor = db`
+  (`DbExecutor` from `#database/transaction.js`).
 - **Service** (`<one>-service.ts` + spec): expected outcomes are `AppResult` built with
   `#app/services/shared/errors.js` (`notFound`, `badRequest`, `conflict`, `forbidden`, …); database
-  failures are not wrapped (they throw → 500, ADR 0004). No `#database/*`, no HTTP. A multi-step
-  write that must roll back on `Result.err` uses `withTransactionResult`.
+  failures are not wrapped (they throw → 500, ADR 0004). No `#database/db.js` or `#database/schema.js`
+  (the database helpers `#database/transaction.js` and `#database/db-errors.js` are allowed), no HTTP.
+  A multi-step write that must roll back on `Result.err` uses `withTransactionResult`.
 - **Controller** (`<one>-controller.ts`): `(context, userId)` arrow handlers answering
   `AppResult<SuccessValue<Response>>`; params typed with `ParamsOf<Contracts['get']>` so a renamed
   `:id` breaks the build; never imports a repository.
@@ -194,7 +196,9 @@ Golden path by hand: `make db-migrate`, `make dev`, sign in and call the routes 
   their `index.ts`, and that import takes the layer of the file each name comes from: a helper
   (a file with no layer suffix), a repository or a transformer never takes another feature's
   service; the service of its own feature passes what it needs as an argument.
-- Controllers and routes never import repositories; services never import `#database/*`;
+- Controllers and routes never import repositories or the database helpers
+  (`#database/transaction.js`, `db-errors.js`, `db-clock.js`, imported by their own path, never
+  through the repositories barrel); services never import `#database/db.js` or `#database/schema.js`;
   repositories do not log; transformers are pure (a repository row type only).
 - No row type (`$inferSelect`, `database/schema` types) in controllers or `shared`; never a
   `bigint` or `Date` in an answer — always through the transformer.

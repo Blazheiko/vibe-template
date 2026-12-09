@@ -12,7 +12,7 @@ import {
     webauthnCredentialRepository,
     totpFactorRepository,
 } from '#app/repositories/index.js'
-import type { DbTransaction } from '#app/repositories/transaction.js'
+import type { DbTransaction } from '#database/transaction.js'
 import { pushSubscriptionService } from '#app/features/push-subscriptions/index.js'
 import type { AuditEventInput } from '#app/services/audit/audit-service.js'
 import { normalizeEmail } from '#app/services/auth/auth-normalize.js'

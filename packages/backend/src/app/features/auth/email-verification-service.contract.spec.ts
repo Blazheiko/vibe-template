@@ -60,6 +60,8 @@ vi.mock('#app/repositories/index.js', () => ({
     userRepository: userRepositoryMock,
     emailVerificationRepository: verificationRepositoryMock,
     emailLinkVerificationRepository: linkRepositoryMock,
+}))
+vi.mock('#database/transaction.js', () => ({
     withTransaction: (work: (tx: unknown) => Promise<unknown>) => withTransactionMock(work),
 }))
 vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: emailServiceMock }))

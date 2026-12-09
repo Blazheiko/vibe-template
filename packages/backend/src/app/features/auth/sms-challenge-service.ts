@@ -2,12 +2,8 @@ import { Result } from 'better-result'
 import { type UnixMs, addMs, nowUnixMs, toMs } from 'shared/brand'
 import { otpCodeOf, type OtpHash } from '#app/domain/secrets.js'
 import { authConfig } from '#config/auth.js'
-import {
-    smsAuthChallengeRepository,
-    withTransaction,
-    type SmsAuthChallengeRow,
-} from '#app/repositories/index.js'
-import type { DbExecutor } from '#app/repositories/transaction.js'
+import { smsAuthChallengeRepository, type SmsAuthChallengeRow } from '#app/repositories/index.js'
+import { withTransaction, type DbExecutor } from '#database/transaction.js'
 import { parseSmsChallengeId } from '#app/domain/ids.js'
 import { smsVerificationProvider } from '#app/services/auth/sms-verification-provider.js'
 import { badRequest, type AppResult } from '#app/services/shared/errors.js'

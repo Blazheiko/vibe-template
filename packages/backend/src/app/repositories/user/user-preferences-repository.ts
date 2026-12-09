@@ -2,7 +2,7 @@ import { db } from '#database/db.js'
 import { userPreferences, users } from '#database/schema.js'
 import { eq, sql } from 'drizzle-orm'
 import type { InferSelectModel } from 'drizzle-orm'
-import type { DbExecutor } from '../transaction.js'
+import type { DbExecutor } from '#database/transaction.js'
 import type { UserId } from '#app/domain/ids.js'
 
 export type UserPreferencesRow = InferSelectModel<typeof userPreferences>

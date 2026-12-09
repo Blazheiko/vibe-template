@@ -114,7 +114,8 @@ describeIf(hasPg && hasRedis)('OAuth sign-in with a second factor (feat-245 M8)'
     const { mfaTicketCookieName } = await import('#vendor/utils/session/request-session.js')
     const { oauthService } = await import('./oauth-service.js')
     const { completeSecondStep } = await import('#app/features/mfa/mfa-sign-in-service.js')
-    const { totpFactorRepository, withTransaction } = await import('#app/repositories/index.js')
+    const { totpFactorRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { recoveryCodes } = await import('#app/features/mfa/recovery-codes-service.js')
     const { mfaSecretBox, totpSecretOwner } =
         await import('#app/services/auth/mfa/mfa-secret-box.js')

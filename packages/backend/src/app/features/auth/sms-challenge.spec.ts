@@ -23,6 +23,8 @@ const issueMock = vi.fn()
 
 vi.mock('#app/repositories/index.js', () => ({
     smsAuthChallengeRepository: repo,
+}))
+vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
 vi.mock('#app/services/auth/sms-verification-provider.js', () => ({

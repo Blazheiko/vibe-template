@@ -1,6 +1,6 @@
 import { db } from '#database/db.js'
 import { sessionCheckDb } from '#database/session-check-db.js'
-import type { DbExecutor, DbTransaction } from '../transaction.js'
+import type { DbExecutor, DbTransaction } from '#database/transaction.js'
 import { users } from '#database/schema.js'
 import type { UserId } from '#app/domain/ids.js'
 import type { SessionToken } from '#app/domain/secrets.js'

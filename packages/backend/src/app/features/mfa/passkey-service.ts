@@ -24,9 +24,9 @@ import webauthnConfig from '#config/webauthn.js'
 import {
     userRepository,
     webauthnCredentialRepository,
-    withTransaction,
     type WebAuthnCredentialRow,
 } from '#app/repositories/index.js'
+import { withTransaction } from '#database/transaction.js'
 import { auditService } from '#app/services/audit/audit-service.js'
 import { withProof, withRole, type UserAuditActor } from '#app/services/audit/audit-actor.js'
 import { signInCapability } from '#app/services/auth/sign-in-methods-service.js'
@@ -40,7 +40,7 @@ import {
 } from '#app/services/shared/errors.js'
 import type { Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
-import { isUniqueViolation } from '#app/repositories/db-errors.js'
+import { isUniqueViolation } from '#database/db-errors.js'
 import { retirePendingContactLinks } from './contact-links-service.js'
 import {
     hasRecoveryContactOf,

@@ -59,7 +59,8 @@ describeIf(hasPg)('MFA reset by an administrator and the CLI (feat-247 S2)', asy
     const { db, pool } = await import('#database/db.js')
     const { users, totpFactors, mfaRecoveryCodes, auditEvents, webauthnCredentials } =
         await import('#database/schema.js')
-    const { totpFactorRepository, withTransaction } = await import('#app/repositories/index.js')
+    const { totpFactorRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { recoveryCodes } = await import('./recovery-codes-service.js')
     const { mfaResetService } = await import('./mfa-reset-service.js')
     const { loadMfaFactors } = await import('#app/services/auth/mfa/mfa-account.js')

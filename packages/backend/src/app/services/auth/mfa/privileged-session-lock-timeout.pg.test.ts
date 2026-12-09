@@ -154,7 +154,7 @@ describeIf(hasPg && hasRedis)('a session deletion whose lock wait is cut', async
     const { completeSecondStep } = await import('#app/features/mfa/mfa-sign-in-service.js')
     const { mfaBinding, mfaTicketStore, newTicketId } =
         await import('#app/features/mfa/mfa-ticket.js')
-    const { currentTransactionId, withTransaction } = await import('#app/repositories/index.js')
+    const { currentTransactionId, withTransaction } = await import('#database/transaction.js')
     const { mfaBindCookieName, mfaTicketCookieName } =
         await import('#vendor/utils/session/request-session.js')
     const BIND_VALUE = 'bind-value-of-this-browser' as MfaBindValue

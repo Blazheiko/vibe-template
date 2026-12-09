@@ -2,7 +2,7 @@ import { db } from '#database/db.js'
 import { llmSystemPrompts } from '#database/schema.js'
 import { eq, sql } from 'drizzle-orm'
 import type { InferSelectModel } from 'drizzle-orm'
-import type { DbExecutor, DbTransaction } from '#app/repositories/transaction.js'
+import type { DbExecutor, DbTransaction } from '#database/transaction.js'
 
 export type PromptRow = InferSelectModel<typeof llmSystemPrompts>
 export type PromptType = PromptRow['type']

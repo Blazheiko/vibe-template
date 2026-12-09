@@ -17,7 +17,7 @@ describeIf(hasPg)('passkey storage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, webauthnCredentials, notifications } = await import('#database/schema.js')
     const { webauthnCredentialRepository: repo } = await import('#app/repositories/index.js')
-    const { withTransaction } = await import('#app/repositories/transaction.js')
+    const { withTransaction } = await import('#database/transaction.js')
 
     const created: UserId[] = []
     afterAll(async () => {

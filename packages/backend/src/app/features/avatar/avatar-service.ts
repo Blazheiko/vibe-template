@@ -1,4 +1,4 @@
-import { isServerRejection } from '#app/repositories/db-errors.js'
+import { isServerRejection } from '#database/db-errors.js'
 import type { EntityId } from 'shared/brand'
 import type { SessionToken } from '#app/domain/secrets.js'
 import { randomUUID } from 'node:crypto'

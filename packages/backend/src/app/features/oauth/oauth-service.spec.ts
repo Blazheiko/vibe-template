@@ -139,6 +139,8 @@ vi.mock('#app/repositories/index.js', () => ({
     },
     oauthAccountRepository: oauthAccountRepositoryMock,
     oauthLinkVerificationRepository: oauthLinkVerificationRepositoryMock,
+}))
+vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work(TX),
 }))
 

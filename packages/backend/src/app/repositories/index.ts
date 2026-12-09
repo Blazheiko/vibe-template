@@ -18,7 +18,6 @@ export { oauthLinkVerificationRepository } from './auth/oauth-link-verification-
 export { userOnlineRepository } from './communication/user-online-repository.js'
 export { smsAuthChallengeRepository } from './auth/sms-auth-challenge-repository.js'
 export { auditEventsRepository } from './audit/audit-events-repository.js'
-export { readClockTimestamp } from './audit/audit-clock.js'
 
 export type {
     UserPreferencesRow,
@@ -73,6 +72,3 @@ export type {
     AuditEventFilters,
     AuditEventCursor,
 } from './audit/audit-events-repository.js'
-export { withTransaction } from './transaction.js'
-export type { DbExecutor, DbTransaction } from './transaction.js'
-export { currentTransactionId, transactionStatus } from './transaction.js'

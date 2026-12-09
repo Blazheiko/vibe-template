@@ -3,7 +3,7 @@ import type { InferSelectModel } from 'drizzle-orm'
 
 import { db } from '#database/db.js'
 import { users, webauthnCredentials } from '#database/schema.js'
-import type { DbExecutor } from '../transaction.js'
+import type { DbExecutor } from '#database/transaction.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 import type { PasskeyDeviceType } from 'shared/responses'
 

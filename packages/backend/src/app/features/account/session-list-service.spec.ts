@@ -41,6 +41,8 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => storage)
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: repositories,
+}))
+vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>) => work(TX),
 }))
 vi.mock('#app/features/auth/index.js', () => ({ retirePendingResets }))
