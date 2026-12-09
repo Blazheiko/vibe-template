@@ -1,11 +1,11 @@
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 
 // The support page against faked answers, written before its logic moved into
 // useSupportChat so that the move is checked against it. The chat itself runs over the
 // WebSocket (SupportView.spec.ts covers sending and the streamed answer); here: the history,
 // its earlier pages, clearing it, and a failed load.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 
 const message = (id: string, role: 'user' | 'assistant', content: string) => ({
     id,

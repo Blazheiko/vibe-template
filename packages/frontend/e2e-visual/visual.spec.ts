@@ -1,11 +1,18 @@
 import type { Page } from '@playwright/test'
 
-import { expect, test, type Api } from '../e2e/mock/support.js'
+import { expect, sessionUser, test, type Api } from '../e2e/mock/support.js'
 
 // feat-282 (T22): the key screens in light and dark, on a desktop and a phone, against faked
 // answers (the mock fixture). See playwright.visual.config.ts for how and when to run it.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'admin' }
+// Unverified: the baselines show the dashboard's email reminder.
+const USER = sessionUser({
+    id: '1',
+    name: 'Jane',
+    email: 'jane@example.com',
+    role: 'admin',
+    emailVerified: false,
+})
 
 const ADMIN_USERS = (['admin', 'kb_editor', 'user', 'support_operator'] as const).map(
     (role, index) => ({

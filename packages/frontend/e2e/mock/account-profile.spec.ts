@@ -1,9 +1,9 @@
-import { expect, NO_PREFERENCES, test } from './support.js'
+import { expect, NO_PREFERENCES, sessionUser, test } from './support.js'
 
 // feat-232 T13: the profile form of the account page against faked answers. The real backend
 // runs the same flows in e2e-live/account-profile.spec.ts.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 
 const profile = (fields: Record<string, unknown>, revision: string) => ({
     status: 'success',

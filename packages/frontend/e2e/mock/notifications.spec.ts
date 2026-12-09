@@ -1,10 +1,10 @@
 import { scrollY, wheel, windowOverflows } from './scroll-helpers.js'
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 
 // feat-236 T8: the notification center against faked answers. The signals over the socket and
 // two browsers run against the real backend in e2e-live/notifications.spec.ts.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 
 const item = (id: string, over: Record<string, unknown> = {}) => ({
     id,

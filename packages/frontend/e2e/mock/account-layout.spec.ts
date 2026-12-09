@@ -1,4 +1,4 @@
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 import type { Locator, Page } from '@playwright/test'
 
 import { accountLoaded, LANDINGS, serveAccount } from './account-fakes.js'
@@ -8,7 +8,7 @@ import { anchorTop, topOf, userScrollTo } from './scroll-helpers.js'
 // sections); on a phone one column, no navigation. Inside a section the title and
 // description sit above the card on every width.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 const LONG_USER_AGENT =
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) ' +
     'Chrome/158.0.0.0 Safari/537.36'

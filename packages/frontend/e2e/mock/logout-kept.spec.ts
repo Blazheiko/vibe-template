@@ -1,10 +1,10 @@
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 
 // feat-283 (Р13 of docs/plan/passkeys-mfa-plan.md, useSessionLifecycle.ts): when the server
 // keeps the session through every repeat of the sign-out (503 logout_retry), the menu says so
 // instead of a blocking alert, and the user stays signed in; a later sign-out works.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 const KEPT = {
     status: 'error',
     code: 'service_unavailable',

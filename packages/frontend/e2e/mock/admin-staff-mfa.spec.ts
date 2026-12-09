@@ -1,4 +1,4 @@
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 import type { Page } from '@playwright/test'
 
 import { serveAccount } from './account-fakes.js'
@@ -8,7 +8,7 @@ import { anchorTop, topOf } from './scroll-helpers.js'
 // refuses a staff session for the staff MFA rule; the page leaves for the account's security
 // section, which says what to do.
 
-const ADMIN = { id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' }
+const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 const REFUSED = (reason: string) => ({
     status: 'error',
     code: 'forbidden',

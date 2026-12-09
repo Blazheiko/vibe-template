@@ -2,13 +2,13 @@ import type { Locator, Page, Route } from '@playwright/test'
 
 import { serveAccount } from './account-fakes.js'
 import { scrollY } from './scroll-helpers.js'
-import { CSRF_TOKEN, expect, NO_PREFERENCES, test } from './support.js'
+import { expect, initRecoveryAnswer, sessionUser, test } from './support.js'
 
 // One header on every page but the sign-in page, its height the
 // --header-height token, and where its Back button goes.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
-const ADMIN = { ...USER, name: 'Staff', role: 'admin' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
+const ADMIN = sessionUser({ ...USER, name: 'Staff', role: 'admin' })
 
 const VIEWPORTS = [
     { width: 1280, height: 800, token: 56 },
@@ -127,14 +127,7 @@ test.describe('header variants', () => {
         page,
         api,
     }) => {
-        await page.route('**/api/main/init', (route) =>
-            json(route, {
-                status: 'ok',
-                user: { ...USER, preferences: NO_PREFERENCES, revision: '0' },
-                csrfToken: CSRF_TOKEN,
-                recovery: { expiresAt: '2026-11-22T12:15:00.000Z', replaced: false },
-            }),
-        )
+        await page.route('**/api/main/init', (route) => json(route, initRecoveryAnswer(USER)))
         await serveAccount(api)
         await api.answer('account/passkeys', 200, { status: 'success', passkeys: [] })
         // The account page reads the recovery state again from the MFA status.

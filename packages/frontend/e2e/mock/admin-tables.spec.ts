@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { scrollY } from './scroll-helpers.js'
-import { expect, test, type Api } from './support.js'
+import { expect, sessionUser, test, type Api } from './support.js'
 
 /** The e2e tsconfig has no DOM lib: the browser global, typed. */
 interface StyleReader {
@@ -11,7 +11,7 @@ interface StyleReader {
 // feat-301 (story 62): the admin tables share one density, keep their column headers on screen
 // while the rows scroll, and show roles and statuses as badges.
 
-const ADMIN = { id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' }
+const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 const ROLES = ['user', 'support_operator', 'kb_editor', 'user_admin', 'admin'] as const
 
 const user = (id: number) => ({
