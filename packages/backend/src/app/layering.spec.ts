@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -441,36 +441,46 @@ const extractFromText = (
         (literal) => resolveFrom(from, literal.text),
     )
 
-// Modules (documentation/backend/architecture.md, "Модулі"; docs/plan/template-simplification-
-// f4-tasks.md, feat-398): an optional part of the application that the base code reaches only at
-// its assembly points. The files of each module, by name: a folder ends with `/`, a file is named
-// in full. Tests are not in the graph; their inventory is in docs/plan/template-simplification-
-// f4-inventory.md.
-type ModuleName = 'ai' | 'support'
-const MODULE_FILES: Readonly<Record<ModuleName, readonly string[]>> = {
-    ai: [
-        'app/modules/ai/',
-        'app/features/prompts/',
-        'app/features/llm-usage/',
-        'app/services/ai/',
-        'app/repositories/ai/',
-        'app/scheduler/jobs/llm-prompt-retention.ts',
-        'config/ai.ts',
-        'scripts/purge-llm-prompts.ts',
-        'scripts/purge-llm-prompts-cli.ts',
-    ],
-    support: ['app/modules/support/', 'app/features/support/', 'config/support.ts'],
+// Modules (documentation/backend/architecture.md, "Модулі"; documentation/backend/modules.md): an
+// optional part of the application that the base code reaches only at its assembly points. The
+// files of each module and the modules it requires come from its manifest,
+// modules/<name>/module.json (checked against the tree by `make verify-modules`): its entries
+// under packages/backend/src/, a folder ending with `/`, a file named in full. Tests are not in
+// the graph, so test files are left out.
+type ModuleName = string
+interface ModuleManifest {
+    readonly name: ModuleName
+    readonly files: readonly string[]
+    readonly requires: readonly ModuleName[]
 }
-const MODULE_NAMES = Object.keys(MODULE_FILES) as ModuleName[]
+const MODULES_DIR = join(packageRoot, '../../modules')
+const BACKEND_SRC = 'packages/backend/src/'
+const MANIFESTS: readonly ModuleManifest[] = readdirSync(MODULES_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map(
+        (entry) =>
+            JSON.parse(
+                readFileSync(join(MODULES_DIR, entry.name, 'module.json'), 'utf8'),
+            ) as ModuleManifest,
+    )
+const MODULE_FILES: Readonly<Record<ModuleName, readonly string[]>> = Object.fromEntries(
+    MANIFESTS.map((manifest) => [
+        manifest.name,
+        manifest.files
+            .filter((path) => path.startsWith(BACKEND_SRC))
+            .map((path) => path.slice(BACKEND_SRC.length))
+            .filter((path) => !/\.(spec|test)\.ts$/.test(path)),
+    ]),
+)
+const MODULE_NAMES: readonly ModuleName[] = Object.keys(MODULE_FILES)
 const ownedBy = (path: string, entry: string): boolean =>
     entry.endsWith('/') ? path.startsWith(entry) : path === entry
 const moduleOf = (path: string): ModuleName | undefined =>
-    MODULE_NAMES.find((name) => MODULE_FILES[name].some((entry) => ownedBy(path, entry)))
+    MODULE_NAMES.find((name) => (MODULE_FILES[name] ?? []).some((entry) => ownedBy(path, entry)))
 /** The modules a module may import, through their index.ts only. */
-const MODULE_REQUIRES: Readonly<Record<ModuleName, readonly ModuleName[]>> = {
-    ai: [],
-    support: ['ai'],
-}
+const MODULE_REQUIRES: Readonly<Record<ModuleName, readonly ModuleName[]>> = Object.fromEntries(
+    MANIFESTS.map((manifest) => [manifest.name, manifest.requires]),
+)
 /**
  * The assembly points: the only base files that import a module. Each holds its named slots
  * (`// @module-slot <name>`) and takes from a module only that module's entry for its slot,
@@ -500,14 +510,7 @@ interface ModuleException {
     readonly why: string
     readonly followUp: string
 }
-const KNOWN_MODULE_EXCEPTIONS: readonly ModuleException[] = [
-    {
-        from: 'app/modules/ai/seed-prompts.ts',
-        to: 'config/support.ts',
-        why: 'the seeded prompts are the support prompts: their texts are the fallbacks of support',
-        followUp: 'feat-400 (the manifests decide where the default prompts live)',
-    },
-]
+const KNOWN_MODULE_EXCEPTIONS: readonly ModuleException[] = []
 const moduleBoundaryOffenders = (among: readonly ImportEdge[]): string[] =>
     among
         .filter((edge) => {
@@ -525,7 +528,7 @@ const moduleBoundaryOffenders = (among: readonly ImportEdge[]): string[] =>
             // Another module: only one it requires, only through its index.ts.
             if (source !== undefined) {
                 return !(
-                    MODULE_REQUIRES[source].includes(target) &&
+                    (MODULE_REQUIRES[source] ?? []).includes(target) &&
                     edge.to === `app/modules/${target}/index.ts`
                 )
             }
@@ -1599,7 +1602,7 @@ describe('module boundary', () => {
     it('every file and folder a module names exists', () => {
         expect(
             MODULE_NAMES.flatMap((name) =>
-                MODULE_FILES[name]
+                (MODULE_FILES[name] ?? [])
                     .filter((entry) => !files.some((file) => ownedBy(file, entry)))
                     .map((entry) => `${name}: ${entry}`),
             ),
@@ -1609,7 +1612,7 @@ describe('module boundary', () => {
             files.filter(
                 (file) =>
                     MODULE_NAMES.filter((name) =>
-                        MODULE_FILES[name].some((entry) => ownedBy(file, entry)),
+                        (MODULE_FILES[name] ?? []).some((entry) => ownedBy(file, entry)),
                     ).length > 1,
             ),
         ).toEqual([])
@@ -1648,7 +1651,7 @@ describe('module boundary', () => {
                 ...edgeTo('app/services/user/user-service.ts', '#app/modules/ai/index.js'),
                 typeOnly: true,
             },
-            edgeTo('db/seed/run-seed.ts', '../../app/modules/ai/seed.js'),
+            edgeTo('db/seed/run-seed.ts', '../../app/modules/support/seed.js'),
             // An assembly point past the entry of its slot.
             edgeTo('app/routes/http-routes.ts', '#app/features/prompts/routes.js'),
             edgeTo('app/routes/http-routes.ts', '#app/modules/ai/jobs.js'),

@@ -1,11 +1,10 @@
 # Ф4: інвентар файлів модулів `ai` і `support`
 
-**Статус:** чернетка майбутнього маніфесту (feat-398, 2026-12-09). Маніфест і механізм `strip` / `add`
-— feat-400; таблиці й міграції — feat-399. Task list:
-[`template-simplification-f4-tasks.md`](./template-simplification-f4-tasks.md). Шляхи — на момент
-написання; виробничі файли модуля, їхні точки складання й слоти перевіряють правила межі
-(`packages/backend/src/app/layering.spec.ts`, `packages/frontend/src/__tests__/module-boundary.spec.ts`),
-тож там — джерело правди для коду, а тут — повний перелік для маніфесту.
+**Статус:** історична чернетка (feat-398, 2026-12-09). З feat-400 джерело правди — маніфести
+`modules/ai/module.json`, `modules/support/module.json` і `modules/profiles.json` (перевіряє
+`make verify-modules`; правила межі беруть з них файли й `requires`); опис — сторінка документації
+`backend/modules.md`. Task list: [`template-simplification-f4-tasks.md`](./template-simplification-f4-tasks.md).
+Нижче — інвентар на момент feat-398 з поправками feat-400 (позначено).
 
 ## Слоти
 
@@ -36,13 +35,14 @@
 
 - **`ai`:** `routes` — `...aiModuleRoutes` (після `...supportModuleRoutes`, щоб порядок таблиці не
   змінився); `jobs` — `...aiModuleJobs` (друга позиція, як було); `startup` — `await aiModuleStartup()`;
-  `config` — `aiModuleConfigCheck()`; `seed` — `aiModuleSeed`; `repositories` — блок
+  `config` — `aiModuleConfigCheck()`; `repositories` — блок
   `export { llmUsageRepository }` + `export type { LlmTextUsageRow, … }`.
 - **`support`:** `routes` — `...supportModuleRoutes`; `ws-routes` — `...supportModuleWsRoutes`;
   `config` — `supportModuleConfigCheck()`; фронтенд: `router` — `...supportModuleRoutes`,
   `admin-routes` — `...supportModuleAdminRoutes`, `admin-pages` — `...supportModuleAdminPages`,
   `menu-navigation` / `menu-legal` — `...supportModuleNavigationItems` / `...supportModuleLegalItems`,
-  `session-reset` — `useSupportModuleSessionReset()`.
+  `session-reset` — `useSupportModuleSessionReset()`; `seed` — `supportModuleSeed` (feat-400: сід промптів
+  перенесено з `ai`).
 
 ## Модуль `ai`
 
@@ -51,7 +51,7 @@
 **Backend, код** (`packages/backend/src/`):
 
 - `app/modules/ai/` — `index.ts` (публічний вхід для `support`), `routes.ts`, `jobs.ts`, `startup.ts`,
-  `config.ts`, `seed.ts`, `seed-prompts.ts` (колишній `db/seed/prompts.ts`);
+  `config.ts` (сід промптів у feat-400 переїхав у `support`, див. нижче);
 - `app/features/prompts/`, `app/features/llm-usage/`;
 - `app/services/ai/` (адаптери OpenAI / xAI / Mistral, `ai-provider`, `ai-request-signal`, облік і
   бюджет у `usage/`);
@@ -63,8 +63,7 @@
 
 **Backend, тести модуля:** усі `*.spec.ts` / `*.test.ts` у папках вище, а також
 `app/scheduler/jobs/llm-prompt-retention.spec.ts`, `config/ai.spec.ts`,
-`scripts/purge-llm-prompts-cli.redis.test.ts`, `app/modules/ai/seed.spec.ts`,
-`app/modules/ai/seed.pg.test.ts`.
+`scripts/purge-llm-prompts-cli.redis.test.ts`.
 
 **Вміст модуля в базових файлах** (розділити у feat-399 / feat-400):
 
@@ -97,20 +96,22 @@
 **Фронтенд:** окремих файлів немає (адмін-сторінок промптів і використання LLM у SPA немає; їх
 використовує `api-playground` через `shared/contracts`).
 
-**Відкрите питання (feat-400):** сід промптів `ai` бере тексти з `config/support.ts` (це fallback
-сервісів `support`, а типи промптів — `SUPPORT_*`). Правило межі тримає це як відомий виняток
-`app/modules/ai/seed-prompts.ts -> config/support.ts`; рішення — перенести тексти в `ai` або сід
-промптів у `support`.
+**Рішення feat-400 (було відкритим питанням):** сід промптів брав тексти з `config/support.ts` (fallback
+сервісів `support`, типи промптів — `SUPPORT_*`), тож він переїхав у `support`:
+`app/modules/support/seed.ts`, `seed-prompts.ts`, `seed.spec.ts`, `seed.pg.test.ts`, рядок у слоті `seed`
+— `supportModuleSeed`. Виняток правила межі `app/modules/ai/seed-prompts.ts -> config/support.ts`
+прибрано; таблиця промптів лишається за `ai` (`support` її потребує через `requires`).
 
 ## Модуль `support`
 
 `requires: ["ai"]` — з `ai` лише через `app/modules/ai/index.ts` (промпти, адаптери, облік і бюджет
 токенів, `aiConfig`).
 
-**Backend, код:** `app/modules/support/` (`routes.ts`, `ws-routes.ts`, `config.ts`),
+**Backend, код:** `app/modules/support/` (`routes.ts`, `ws-routes.ts`, `config.ts`, `seed.ts`, `seed-prompts.ts`),
 `app/features/support/` (HTTP, WS, база знань, вбудовування, блокування in-flight), `config/support.ts`.
 
-**Backend, тести модуля:** усі `*.spec.ts` / `*.test.ts` у `app/features/support/`, `config/support.spec.ts`.
+**Backend, тести модуля:** усі `*.spec.ts` / `*.test.ts` у `app/features/support/`, `config/support.spec.ts`,
+`app/modules/support/seed.spec.ts`, `app/modules/support/seed.pg.test.ts`.
 
 **Вміст модуля в базових файлах:**
 
@@ -142,7 +143,8 @@
 - Тести: `views/__tests__/SupportView.spec.ts`, `views/admin/__tests__/AdminKnowledgeBaseView.spec.ts`,
   `composables/__tests__/useSupportChat.spec.ts`, `stores/__tests__/support.spec.ts`,
   `utils/__tests__/support-send.spec.ts`, `utils/__tests__/api-core-support.spec.ts`; e2e
-  `e2e/mock/support.spec.ts`, `e2e/mock/admin-knowledge-base.spec.ts`, `e2e/mock/support.ts`.
+  `e2e/mock/support.spec.ts`, `e2e/mock/admin-knowledge-base.spec.ts`. (feat-400: `e2e/mock/support.ts` —
+  спільний тестовий каркас e2e, його імпортують усі mock-специфікації; це база, не модуль.)
 - Вміст модуля в базових файлах: `utils/api.ts` (`supportApi`, `adminKnowledgeBaseApi`, типи),
   локалі `locales/{en,uk,pl}.ts` (`menu.support`, тексти чату й бази знань), іконка `kb` у
   `views/admin/AdminLayout.vue`, базові тести з `/support` (`MenuButton.spec.ts`,
@@ -160,6 +162,8 @@
 
 **Лендинг:** згадка pgvector у `packages/landing/src/content/{en,uk,pl}.ts` (feat-401).
 
-**Лишається в базі (рішення feat-400):** `components/AiDisclosureBanner.vue` у `App.vue` і сторінка
-`views/AiPolicy.vue` (`/ai-policy`, пункт меню `menu.aiPolicy`) — юридичні тексти про AI; у профілі
-`base` вони неточні, тож або переходять у `support`, або стають умовними.
+**Рішення feat-400:** `components/AiDisclosureBanner.vue` у `App.vue` і сторінка `views/AiPolicy.vue`
+(`/ai-policy`, пункт меню `menu.aiPolicy`) — юридичні тексти про AI, а єдина AI-функція, яку бачить
+користувач, — чат підтримки; тож вони належать `support`. Перенесення потребує нового слота в `App.vue`
+(шаблон Vue, якоря там немає) і поки не зроблене: маніфест `support` називає їх в `inBase`. Перенести —
+до приймання `base` у feat-401 (інакше `base` показуватиме неточні тексти).

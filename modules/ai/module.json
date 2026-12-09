@@ -1,0 +1,166 @@
+{
+    "name": "ai",
+    "description": "Prompts, LLM usage accounting and budget, the provider adapters (OpenAI, xAI, Mistral), the llm-prompt-retention job.",
+    "requires": [],
+    "files": [
+        "packages/backend/src/app/modules/ai/",
+        "packages/backend/src/app/features/prompts/",
+        "packages/backend/src/app/features/llm-usage/",
+        "packages/backend/src/app/services/ai/",
+        "packages/backend/src/app/repositories/ai/",
+        "packages/backend/src/app/scheduler/jobs/llm-prompt-retention.ts",
+        "packages/backend/src/app/scheduler/jobs/llm-prompt-retention.spec.ts",
+        "packages/backend/src/config/ai.ts",
+        "packages/backend/src/config/ai.spec.ts",
+        "packages/backend/src/scripts/purge-llm-prompts.ts",
+        "packages/backend/src/scripts/purge-llm-prompts-cli.ts",
+        "packages/backend/src/scripts/purge-llm-prompts-cli.redis.test.ts"
+    ],
+    "slots": [
+        {
+            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "slot": "imports",
+            "lines": ["import { aiModuleRoutes } from '#app/modules/ai/routes.js'"],
+            "after": ["support"]
+        },
+        {
+            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "slot": "routes",
+            "lines": ["    ...aiModuleRoutes,"],
+            "after": ["support"]
+        },
+        {
+            "file": "packages/backend/src/app/scheduler/jobs/index.ts",
+            "slot": "imports",
+            "lines": ["import { aiModuleJobs } from '#app/modules/ai/jobs.js'"]
+        },
+        {
+            "file": "packages/backend/src/app/scheduler/jobs/index.ts",
+            "slot": "jobs",
+            "lines": ["    ...aiModuleJobs,"]
+        },
+        {
+            "file": "packages/backend/src/index.ts",
+            "slot": "imports",
+            "lines": ["import { aiModuleStartup } from '#app/modules/ai/startup.js'"]
+        },
+        {
+            "file": "packages/backend/src/index.ts",
+            "slot": "startup",
+            "lines": ["        await aiModuleStartup()"]
+        },
+        {
+            "file": "packages/backend/src/app/start/validate-runtime-config.ts",
+            "slot": "imports",
+            "lines": ["import { aiModuleConfigCheck } from '#app/modules/ai/config.js'"]
+        },
+        {
+            "file": "packages/backend/src/app/start/validate-runtime-config.ts",
+            "slot": "config",
+            "lines": ["    aiModuleConfigCheck()"]
+        },
+        {
+            "file": "packages/backend/src/app/repositories/index.ts",
+            "slot": "repositories",
+            "lines": [
+                "export { llmUsageRepository } from './ai/usage/llm-usage-repository.js'",
+                "export type {",
+                "    LlmTextUsageRow,",
+                "    LlmTextUsageInsert,",
+                "    TextFeature,",
+                "    TextStatRow,",
+                "    TextFilter,",
+                "} from './ai/usage/llm-usage-repository.js'"
+            ]
+        }
+    ],
+    "env": {
+        "file": "packages/backend/.env.optional.example",
+        "variables": [
+            "AI_TEXT_DRIVER",
+            "AI_REQUEST_TIMEOUT_MS",
+            "AI_SUPPORT_DAILY_TOKEN_BUDGET",
+            "AI_SUPPORT_PROMPT_ALLOWANCE_TOKENS",
+            "AI_USAGE_STORE_PROMPTS",
+            "AI_USAGE_PROMPT_RETENTION_DAYS",
+            "PROMPT_CACHE_TTL_MS",
+            "OPENAI_API_KEY",
+            "OPENAI_CHAT_MODEL",
+            "OPENAI_CHAT_API_URL",
+            "OPENAI_EMBEDDING_MODEL",
+            "OPENAI_EMBEDDING_DIMENSIONS",
+            "XAI_API_KEY",
+            "XAI_CHAT_MODEL",
+            "MISTRAL_API_KEY",
+            "MISTRAL_TEXT_MODEL"
+        ]
+    },
+    "packages": {
+        "packages/backend/package.json": {
+            "dependencies": ["openai", "@ai-sdk/xai", "@mistralai/mistralai", "ai"],
+            "scripts": ["llm:purge-prompts"]
+        }
+    },
+    "migrations": ["packages/backend/src/drizzle/migrations/20261209155931_ai_module/"],
+    "sql": [],
+    "infrastructure": {},
+    "docs": ["documentation/backend/ai.md", "documentation/en/backend/ai.md"],
+    "inBase": [
+        {
+            "path": "packages/backend/src/database/schema.ts",
+            "what": "tables llm_system_prompts, llm_text_usage; enum llm_prompt_type"
+        },
+        {
+            "path": "packages/backend/src/database/relations.ts",
+            "what": "relations of the ai tables"
+        },
+        {
+            "path": "packages/backend/src/database/ids.ts",
+            "what": "LlmSystemPromptId, LlmTextUsageId"
+        },
+        {
+            "path": "packages/shared/src/contracts/prompts.ts",
+            "what": "the prompt contracts"
+        },
+        {
+            "path": "packages/shared/src/responses/prompt-controller.ts",
+            "what": "prompt responses"
+        },
+        {
+            "path": "packages/shared/src/responses/llm-usage-controller.ts",
+            "what": "LLM usage responses"
+        },
+        {
+            "path": "packages/shared/src/schemas/main/prompt-test.ts",
+            "what": "prompt test schema"
+        },
+        {
+            "path": "packages/shared/src/schemas/main/prompt-update.ts",
+            "what": "prompt update schema"
+        },
+        {
+            "path": "packages/shared/src/schemas/query/usage.ts",
+            "what": "usage query schema"
+        },
+        {
+            "path": "packages/shared/src/contracts/admin.ts",
+            "what": "textUsage, usageStats"
+        },
+        {
+            "path": "packages/shared/src/access",
+            "what": "permissions ai_usage.read, prompts.manage"
+        },
+        {
+            "path": "packages/shared/src/audit/audit-actions.ts",
+            "what": "ai.prompt.updated, target llm_prompt"
+        },
+        {
+            "path": "documentation/backend/scheduler.md",
+            "what": "llm-prompt-retention (and the en twin)"
+        },
+        {
+            "path": "documentation/backend/configuration.md",
+            "what": "AI_* variables (and the en twin)"
+        }
+    ]
+}

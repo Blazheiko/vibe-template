@@ -25,6 +25,7 @@
         "push:vapid": "pnpm --filter backend push:vapid",
         "mfa:keys": "pnpm --filter backend mfa:keys",
         "gen:resource": "node scripts/gen-resource.mjs",
+        "modules:check": "node scripts/modules.mjs check",
         "services:up": "docker compose --env-file packages/backend/.env up -d --wait",
         "services:down": "docker compose --env-file packages/backend/.env --profile app down",
         "app:build": "./scripts/docker-build.sh",
