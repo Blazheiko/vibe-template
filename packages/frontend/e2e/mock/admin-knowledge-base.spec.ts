@@ -1,9 +1,9 @@
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 
 // The knowledge base page asks with the app's ConfirmDialog, not window.confirm().
 // Until now no spec covered this page beyond opening it (admin-roles, admin-staff-mfa).
 
-const ADMIN = { id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' }
+const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 const ARTICLE = {
     id: 'kb1',
     title: 'Resetting a password',

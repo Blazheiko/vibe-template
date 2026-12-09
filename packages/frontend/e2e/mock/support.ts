@@ -1,5 +1,14 @@
 import { expect, test as base } from '@playwright/test'
 import type { Locator, Page, Request, Route } from '@playwright/test'
+import {
+    AUTH_METHODS,
+    INIT_ANONYMOUS,
+    initAnswer,
+    MFA_STATE_NONE,
+    NO_OAUTH_PROVIDERS,
+    PASSKEY_OPTIONS,
+    type SessionUser,
+} from './fixtures.js'
 
 // feat-069 (G2): the auth modals against faked API answers. Nothing here reaches a backend:
 // every request the modals make is answered by a `page.route` handler of the test, and a request
@@ -7,16 +16,18 @@ import type { Locator, Page, Request, Route } from '@playwright/test'
 // split of that file (J) can be checked against them; a behaviour that looks like a bug is
 // recorded as it is and said so in the spec.
 
-export const CSRF_TOKEN = 'a'.repeat(43)
-
-/** A profile with no preference chosen. */
-export const NO_PREFERENCES = {
-    locale: null,
-    timeZone: null,
-    theme: null,
-    colorTheme: null,
-    fontSize: null,
-}
+// The answers themselves live in fixtures.ts, typed and checked against the shared schemas.
+export {
+    CSRF_TOKEN,
+    initAnswer,
+    initRecoveryAnswer,
+    initUser,
+    NO_PREFERENCES,
+    RECOVERY,
+    sessionUser,
+    SIGNED_IN,
+} from './fixtures.js'
+export type { SessionUser } from './fixtures.js'
 
 export interface Recorded {
     method: string
@@ -40,7 +51,7 @@ export interface Api {
         options?: { delayMs?: number; onRequest?: () => void },
     ) => Promise<void>
     /** From now on `main/init` says this user is signed in (null: nobody). */
-    setSession: (user: object | null) => void
+    setSession: (user: SessionUser | null) => void
     /** Let requests nobody answered through with an empty 200 instead of failing the test. */
     ignoreOtherRequests: () => void
 }
@@ -63,7 +74,6 @@ const recordOf = (request: Request): Recorded => {
  * token. Everything else under /api is the test's to answer; whatever it leaves unanswered is
  * collected, answered with a refused connection, and fails the test when it ends.
  */
-const METHODS_DEFAULT = { status: 'success', phonePasswordLogin: true, phoneSms: true }
 
 export const test = base.extend<{ api: Api; authMethods: undefined }>({
     // Every sign-in page asks GET /auth/methods. Fixtures are lazy, so a test that
@@ -75,7 +85,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
                 await route.fulfill({
                     status: 200,
                     contentType: 'application/json',
-                    body: JSON.stringify(METHODS_DEFAULT),
+                    body: JSON.stringify(AUTH_METHODS),
                 })
             })
             await use(undefined)
@@ -85,7 +95,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
     api: async ({ page }, use) => {
         const calls: Recorded[] = []
         const unanswered: string[] = []
-        let session: object | null = null
+        let session: SessionUser | null = null
         let lenient = false
 
         // Playwright runs the handler registered LAST first: the catch-all goes in first, so it
@@ -109,27 +119,14 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
                 await route.fulfill({
                     status: 200,
                     contentType: 'application/json',
-                    body: JSON.stringify({
-                        status: 'ok',
-                        // Init carries the profile preferences and their revision.
-                        user: { preferences: NO_PREFERENCES, revision: '0', ...session },
-                        wsUrl: 'ws://127.0.0.1:65535',
-                        wsToken: 'e2eWsToken000001',
-                        csrfToken: CSRF_TOKEN,
-                        storage: {},
-                    }),
+                    body: JSON.stringify(initAnswer(session)),
                 })
                 return
             }
             await route.fulfill({
                 status: 401,
                 contentType: 'application/json',
-                body: JSON.stringify({
-                    status: 'error',
-                    code: 'unauthorized',
-                    message: 'Unauthorized',
-                    csrfToken: CSRF_TOKEN,
-                }),
+                body: JSON.stringify(INIT_ANONYMOUS),
             })
         })
         // The sign-in page asks for passkey options for the autofill (conditional UI);
@@ -138,15 +135,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
-                body: JSON.stringify({
-                    status: 'success',
-                    challengeId: 'AAAAAAAAAAAAAAAAAAAAAA',
-                    options: {
-                        challenge: 'Y2hhbGxlbmdl',
-                        allowCredentials: [],
-                        userVerification: 'required',
-                    },
-                }),
+                body: JSON.stringify(PASSKEY_OPTIONS),
             })
         })
         // The sign-in page asks whether this browser holds a second step (after a
@@ -155,7 +144,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
-                body: JSON.stringify({ status: 'none' }),
+                body: JSON.stringify(MFA_STATE_NONE),
             })
         })
         // The phone capabilities of the backend: sign-in by number and SMS. A test
@@ -164,11 +153,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
-                body: JSON.stringify({
-                    status: 'success',
-                    phonePasswordLogin: true,
-                    phoneSms: true,
-                }),
+                body: JSON.stringify(AUTH_METHODS),
             })
         })
         // Which social buttons the page shows: none.
@@ -176,7 +161,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
-                body: JSON.stringify({ status: 'success', providers: [] }),
+                body: JSON.stringify(NO_OAUTH_PROVIDERS),
             })
         })
 
@@ -246,15 +231,6 @@ export const fieldError = (modal: Locator, id: string): Locator =>
     modal
         .locator(`#${id}`)
         .locator('xpath=following-sibling::div[contains(@class,"error-message")]')
-
-/** A signed-in answer of an auth endpoint, as the server sends it. */
-export const SIGNED_IN = {
-    status: 'success',
-    user: { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' },
-    wsUrl: 'ws://127.0.0.1:65535',
-    wsToken: 'e2eWsToken000001',
-    csrfToken: CSRF_TOKEN,
-}
 
 /**
  * A real mouse click on the place of a (disabled) control. `locator.click()` waits for a disabled

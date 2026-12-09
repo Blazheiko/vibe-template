@@ -1,15 +1,12 @@
-import { expect, test } from './support.js'
+import type { Role } from 'shared/access'
+import { expect, sessionUser, test } from './support.js'
 
 // Each role sees the admin pages it may use,
 // `/admin` opens the first of them, a page it may not use goes to that first page, and a role
 // without admin permissions goes to the account page. The backend checks every request anyway.
 
-const session = (role: string) => ({
-    id: '1',
-    name: 'Staff',
-    email: 'staff@example.test',
-    role,
-})
+const session = (role: Role) =>
+    sessionUser({ id: '1', name: 'Staff', email: 'staff@example.test', role })
 
 const MENU = ['Knowledge Base', 'Users', 'User Online', 'History Online', 'Audit Log']
 

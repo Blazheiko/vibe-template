@@ -1,6 +1,6 @@
 import type { Route } from '@playwright/test'
 
-import { CSRF_TOKEN, expect, NO_PREFERENCES, openLogin, SIGNED_IN, test } from './support.js'
+import { expect, initRecoveryAnswer, openLogin, RECOVERY, SIGNED_IN, test } from './support.js'
 
 // feat-245 against faked answers: the
 // second sign-in step and the step-up dialog. A real backend gives a fresh proof at every
@@ -223,10 +223,7 @@ test.describe('second sign-in step', () => {
         await page.route('**/api/auth/mfa/verify', async (route) => {
             recovering = true
             // The answer carries the recovery state; the client stores it before navigating.
-            await json(route, 200, {
-                ...SIGNED_IN,
-                recovery: { expiresAt: '2026-11-22T12:15:00.000Z', replaced: false },
-            })
+            await json(route, 200, { ...SIGNED_IN, recovery: RECOVERY })
         })
         // main/init of a recovery session: no WebSocket, `recovery` set.
         await page.route('**/api/main/init', async (route) => {
@@ -234,12 +231,7 @@ test.describe('second sign-in step', () => {
                 await route.fallback()
                 return
             }
-            await json(route, 200, {
-                status: 'ok',
-                user: { ...USER, preferences: NO_PREFERENCES, revision: '0' },
-                csrfToken: CSRF_TOKEN,
-                recovery: { expiresAt: '2026-11-22T12:15:00.000Z', replaced: false },
-            })
+            await json(route, 200, initRecoveryAnswer(USER))
         })
         const refused = {
             status: 'error',

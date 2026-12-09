@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
+import { initAnswer, sessionUser } from './mock/fixtures.js'
 
 const IPHONE_VIEWPORT = { width: 390, height: 844 }
 
@@ -51,15 +52,18 @@ test.describe('mobile layout regression', () => {
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
-                body: JSON.stringify({
-                    status: 'ok',
-                    user: { id: '1', name: 'E2E User', email: 'e2e@example.com', role: 'user' },
-                    // App.vue signs the user in only with a non-empty wsUrl and wsToken;
-                    // the socket itself fails to connect, which this test does not need.
-                    wsUrl: 'ws://127.0.0.1:65535',
-                    wsToken: 'e2eWsToken000001',
-                    storage: {},
-                }),
+                // App.vue signs the user in only with a non-empty wsUrl and wsToken;
+                // the socket itself fails to connect, which this test does not need.
+                body: JSON.stringify(
+                    initAnswer(
+                        sessionUser({
+                            id: '1',
+                            name: 'E2E User',
+                            email: 'e2e@example.com',
+                            role: 'user',
+                        }),
+                    ),
+                ),
             })
         })
 

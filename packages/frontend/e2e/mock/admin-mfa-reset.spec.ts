@@ -1,10 +1,10 @@
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 
 // feat-247 against faked answers: an admin
 // resets the second factors of another account from the users list, with a reason and after the
 // step-up dialog; a reset that would leave no way to sign in is explained.
 
-const ADMIN = { id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' }
+const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 const USER = {
     id: '7',
     name: 'Jane',

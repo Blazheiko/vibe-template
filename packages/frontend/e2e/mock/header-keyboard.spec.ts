@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test'
 
-import { expect, test, type Api } from './support.js'
+import { expect, sessionUser, test, type Api } from './support.js'
 
 // The header and its menu by keyboard and by accessible name, on a phone, against
 // faked answers.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 
 async function signedInOnNotifications(page: Page, api: Api): Promise<void> {
     api.ignoreOtherRequests()

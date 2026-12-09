@@ -1,14 +1,14 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { accountLoaded, serveAccount } from './account-fakes.js'
-import { expect, test, type Api } from './support.js'
+import { expect, sessionUser, test, type Api } from './support.js'
 
 // A long page prints to its end. The header and the floating banners are not
 // printed; nothing between the page's last part and the document clips it to a window-high box,
 // so the printed document holds it. The admin area (an ownScroll page) prints its whole table.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
-const ADMIN = { id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
+const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 
 const user = (id: number) => ({
     id: String(id),

@@ -1,4 +1,4 @@
-import { clickWhereItIs, expect, NO_PREFERENCES, test } from './support.js'
+import { clickWhereItIs, expect, NO_PREFERENCES, sessionUser, test } from './support.js'
 import type { Locator, Page, Route } from '@playwright/test'
 
 import { ACCOUNT_DATA_DELAY_MS, accountLoaded, LANDINGS, serveAccount } from './account-fakes.js'
@@ -23,7 +23,7 @@ const NO_ANCHORING =
     'no scroll anchoring in this engine: the router guarantees the coordinate, not the row ' +
     '(docs/plan/window-scroll-plan.md, Р5)'
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 const withFont = (fontSize: number | null) => ({
     ...USER,
     preferences: { ...NO_PREFERENCES, fontSize },

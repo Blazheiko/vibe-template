@@ -1,9 +1,9 @@
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 
 // feat-155 (review 2026-11-10, M4): the admin user list is paged. The first page says there is
 // more and hands out a cursor; "Load more" asks for the page after it and adds it to the list.
 
-const ADMIN = { id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' }
+const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 
 const user = (id: number) => ({
     id: String(id),
@@ -71,7 +71,9 @@ test('the admin user list loads the next page through the cursor of the first', 
 // A user_admin changes a role from the list; the dialog offers only the roles it
 // manages, and a refusal shows the server's reason.
 test('a user_admin changes the role of a user from the list', async ({ page, api }) => {
-    api.setSession({ id: '1', name: 'People', email: 'people@example.test', role: 'user_admin' })
+    api.setSession(
+        sessionUser({ id: '1', name: 'People', email: 'people@example.test', role: 'user_admin' }),
+    )
     api.ignoreOtherRequests()
     await api.answer('admin/users?*', 200, {
         status: 'success',

@@ -1,12 +1,12 @@
 import type { Page, Route } from '@playwright/test'
 
-import { CSRF_TOKEN, expect, NO_PREFERENCES, openLogin, SIGNED_IN, test } from './support.js'
+import { expect, initRecoveryAnswer, openLogin, sessionUser, SIGNED_IN, test } from './support.js'
 
 // The dashboard, where a sign-in ends, and the way the menu, the logo and
 // Back lead to it.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
-const ADMIN = { ...USER, name: 'Staff', role: 'admin' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
+const ADMIN = sessionUser({ ...USER, name: 'Staff', role: 'admin' })
 
 const header = (page: Page) => page.getByTestId('app-header')
 
@@ -236,14 +236,7 @@ test.describe('the dashboard', () => {
         page,
         api,
     }) => {
-        await page.route('**/api/main/init', (route) =>
-            json(route, {
-                status: 'ok',
-                user: { ...USER, preferences: NO_PREFERENCES, revision: '0' },
-                csrfToken: CSRF_TOKEN,
-                recovery: { expiresAt: '2026-11-22T12:15:00.000Z', replaced: false },
-            }),
-        )
+        await page.route('**/api/main/init', (route) => json(route, initRecoveryAnswer(USER)))
         await api.answer('account/mfa', 200, {
             status: 'success',
             totp: { enabled: true, createdAt: '2026-11-01T10:00:00.000Z' },
