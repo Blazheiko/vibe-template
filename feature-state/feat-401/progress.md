@@ -2,7 +2,7 @@
 
 ## State
 
-Review. All items of the "feat-401" section of `docs/plan/template-simplification-f4-tasks.md`
+Done. All items of the "feat-401" section of `docs/plan/template-simplification-f4-tasks.md`
 are done; the acceptance ran end to end for both profiles.
 
 ## Scope
@@ -92,6 +92,28 @@ documented rule, empties the registry, generates secrets; the Git history decisi
   `vendor/start/upload-limits.transport.spec.ts` (20 parallel 50 MiB uploads, a 400 instead of
   413/429); 3/3 green alone; the spec is not changed here.
 
+## Review fixes
+
+- `--git` after a failed `pnpm install --lockfile-only`: no commit; the run stops with "made but
+  not committed" (test with a failing `pnpm` on PATH).
+- The commit's identity: the `--git` test sets `GIT_AUTHOR_*` / `GIT_COMMITTER_*` (a CI runner
+  has none); a failed commit names `user.name` / `user.email` and keeps the made project.
+- A failure before the project is complete removes what was written (test on a template of
+  profiles only).
+- `verify-modules` requires `modules/profiles.json` when the tree has no `.template.json` (test).
+- `support` edits: the pgvector row, note and mentions of `README.md`, and `OPENAI_API_KEY` of
+  `.env.prod.example`; checked in generated `base` (gone, Prettier clean, verify-modules) and
+  `full` (kept after the rename, verify-modules 2 manifests).
+- `backend/architecture.md` (uk + en): the stale "new-project is not implemented" warning now
+  names only `template:add`.
+- Evidence after the fixes: template `make check` exit 0 (verify-makefile 62, verify-modules 2
+  manifests and profiles, drift clean, cold start 136.3/136.7 KB; backend 290 / 4275, frontend
+  144 / 2041, api-playground 12 / 129, landing 6 / 103, scripts 220, 0 fail, 0 skipped);
+  `pnpm docs:build && pnpm docs:verify` passed; a `base` project with `--git` (lockfile step
+  on): one commit, clean tree, `pnpm install --frozen-lockfile` ok, `format:check` clean. No
+  backend runtime code changed after the PG/Redis runs above, so `make test-pg` /
+  `make test-redis` were not re-run.
+
 ## Out of scope (noted)
 
 - The AI disclosure banner (`App.vue`), `/ai-policy` and the support card of
@@ -100,6 +122,12 @@ documented rule, empties the registry, generates secrets; the Git history decisi
 - Module documentation pages (`backend/ai.md` …) stay in a `base` project; so do the shared
   contracts, permissions, audit actions and locale texts (`inBase`).
 - `template:add` (feat-402), migration squashing.
+- In a generated project, `guide/new-project.md` (uk + en) and the `new-project` row of
+  `reference/make.md` stay (the row says the target is template-only); its link to
+  `scripts/new-project.mjs` is renamed to the project's repository, where the file is absent.
+  Removing them needs link and table rewrites across several pages: a follow-up.
+- The "AI providers" row of `README.md` stays in `base` (Optional; part of the AI text left
+  for the follow-up above).
 
 ## Notes for Next Session
 

@@ -488,7 +488,35 @@ export function newProject({
             `The template checkout has uncommitted changes: the project is made from ${template.commit} without them.`,
         )
     }
+    const created = !existsSync(target)
     mkdirSync(target, { recursive: true })
+    try {
+        return makeProject({
+            name,
+            profile,
+            repo,
+            git,
+            lockfile,
+            templateRoot,
+            log,
+            target,
+            template,
+        })
+    } catch (error) {
+        if (error instanceof Unfinished) throw error
+        // A half-made project would block the next run (the target must be empty): it goes.
+        if (created) rmSync(target, { recursive: true, force: true })
+        else
+            for (const entry of readdirSync(target))
+                rmSync(join(target, entry), { recursive: true, force: true })
+        throw error
+    }
+}
+
+/** A failure after the project is complete: the project stays for the user to finish by hand. */
+class Unfinished extends Error {}
+
+function makeProject({ name, profile, repo, git, lockfile, templateRoot, log, target, template }) {
     log(`Copying ${template.commit.slice(0, 12)} into ${target}`)
     const archive = spawnSync('git', ['-C', templateRoot, 'archive', '--format=tar', 'HEAD'], {
         maxBuffer: 1024 * 1024 * 1024,
@@ -538,6 +566,13 @@ export function newProject({
     if (lockfile) {
         log('Updating pnpm-lock.yaml to the packages of the profile (pnpm install --lockfile-only)')
         if (!run('pnpm', ['install', '--lockfile-only', '--prefer-offline'], target)) {
+            // A commit now would hold a lockfile that does not match the package.json files.
+            if (git) {
+                throw new Unfinished(
+                    `pnpm install --lockfile-only failed: the project in ${target} is made but not ` +
+                        'committed; run `pnpm install` there, then `git init` and commit.',
+                )
+            }
             log(
                 'pnpm install --lockfile-only failed: run `pnpm install` in the project before committing.',
             )
@@ -558,7 +593,12 @@ export function newProject({
                 ],
                 target,
             )
-        if (!ok) throw new Error('git init / commit failed in the project')
+        if (!ok) {
+            throw new Unfinished(
+                `git init / commit failed in ${target} (are git user.name and user.email set?): ` +
+                    'the project is made; commit it by hand.',
+            )
+        }
     }
     return { dir: target, modules, template, secrets: env.created ? env.values : undefined }
 }

@@ -138,10 +138,34 @@ for (const profile of ['base', 'full']) {
     })
 }
 
+/** Runs `body` with `vars` set in process.env (children inherit them), then restores it. */
+const withEnv = (vars, body) => {
+    const saved = Object.fromEntries(Object.keys(vars).map((key) => [key, process.env[key]]))
+    Object.assign(process.env, vars)
+    try {
+        body()
+    } finally {
+        for (const [key, value] of Object.entries(saved)) {
+            if (value === undefined) Reflect.deleteProperty(process.env, key)
+            else process.env[key] = value
+        }
+    }
+}
+
+// The commit needs an identity: a CI runner has none configured.
+const GIT_IDENTITY = {
+    GIT_AUTHOR_NAME: 't',
+    GIT_AUTHOR_EMAIL: 't@example.com',
+    GIT_COMMITTER_NAME: 't',
+    GIT_COMMITTER_EMAIL: 't@example.com',
+}
+
 test('new-project --git: one commit of the whole tree', () => {
     withTemp((dir) => {
         const target = join(dir, 'acme')
-        newProject({ name: 'acme', profile: 'base', dir: target, lockfile: false, git: true })
+        withEnv(GIT_IDENTITY, () =>
+            newProject({ name: 'acme', profile: 'base', dir: target, lockfile: false, git: true }),
+        )
         const git = (...args) =>
             execFileSync('git', ['-C', target, ...args], { encoding: 'utf8' }).trim()
         assert.equal(git('rev-list', '--count', 'HEAD'), '1')
@@ -149,6 +173,64 @@ test('new-project --git: one commit of the whole tree', () => {
         assert.match(git('log', '-1', '--format=%s'), /^Create acme from .+ \(base\)$/)
         // .env is ignored: the secrets stay out of the history.
         assert.equal(git('ls-files', 'packages/backend/.env'), '')
+    })
+})
+
+test('new-project --git: a failed lockfile step leaves the project uncommitted', () => {
+    withTemp((dir) => {
+        // A pnpm that fails, first on PATH.
+        const bin = join(dir, 'bin')
+        mkdirSync(bin)
+        writeFileSync(join(bin, 'pnpm'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+        const target = join(dir, 'acme')
+        withEnv({ ...GIT_IDENTITY, PATH: `${bin}:${process.env.PATH ?? ''}` }, () =>
+            assert.throws(
+                () => newProject({ name: 'acme', profile: 'base', dir: target, git: true }),
+                /not committed/,
+            ),
+        )
+        // The project stays for the user to finish; no history was made.
+        assert.equal(existsSync(join(target, 'package.json')), true)
+        assert.equal(existsSync(join(target, '.git')), false)
+    })
+})
+
+test('a failure while making the project removes what it wrote', () => {
+    withTemp((dir) => {
+        // A template of profiles only: the copy is made, then the steps after it fail (no Makefile).
+        const template = join(dir, 'template')
+        mkdirSync(join(template, 'modules'), { recursive: true })
+        writeFileSync(join(template, 'modules/profiles.json'), '{ "base": [], "full": [] }\n')
+        const git = (...args) =>
+            execFileSync('git', [
+                '-C',
+                template,
+                '-c',
+                'user.email=t@example.com',
+                '-c',
+                'user.name=t',
+                ...args,
+            ])
+        git('init', '--quiet')
+        git('add', '--all')
+        git('commit', '--quiet', '--message', 'profiles')
+        const target = join(dir, 'acme')
+        const logged = []
+        assert.throws(() =>
+            newProject({
+                name: 'acme',
+                profile: 'base',
+                dir: target,
+                lockfile: false,
+                templateRoot: template,
+                log: (line) => logged.push(line),
+            }),
+        )
+        assert.ok(
+            logged.some((line) => line.startsWith('Copying')),
+            logged.join('\n'),
+        )
+        assert.equal(existsSync(target), false)
     })
 })
 

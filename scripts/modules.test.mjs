@@ -285,6 +285,15 @@ test('the check names what does not hold', () => {
     })
 })
 
+test('the profiles are required in the template, not in a project with .template.json', () => {
+    withFixture((root) => {
+        rmSync(join(root, 'modules/profiles.json'))
+        assert.match(checkModules(root).join('\n'), /profiles\.json does not exist/)
+        writeFileSync(join(root, '.template.json'), '{}\n')
+        assert.doesNotMatch(checkModules(root).join('\n'), /profiles\.json/)
+    })
+})
+
 test('the check names a slot whose lines are missing or moved', () => {
     withFixture((root) => {
         const file = 'packages/backend/src/app/start/validate-runtime-config.ts'

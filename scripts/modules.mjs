@@ -499,7 +499,11 @@ export function checkModules(root = REPO_ROOT) {
             if (/cycle/.test(error.message)) problems.push(`${manifest.name}: ${error.message}`)
         }
     }
-    // A project made by new-project has no profiles: its modules are in .template.json.
+    // A project made by new-project has no profiles: its modules are in .template.json. The
+    // template (no .template.json) has to have them: new-project reads them.
+    if (!exists(PROFILES_FILE) && !exists('.template.json')) {
+        problems.push(`${PROFILES_FILE} does not exist (needed without .template.json)`)
+    }
     if (exists(PROFILES_FILE)) {
         const profiles = loadProfiles(root)
         for (const required of ['base', 'full']) {

@@ -138,6 +138,31 @@
             "file": "packages/landing/src/content/pl.ts",
             "with": "Drizzle ORM z migracjami i pgvector.",
             "without": "Drizzle ORM z migracjami."
+        },
+        {
+            "file": "README.md",
+            "with": "| **PostgreSQL** + **pgvector**             |",
+            "without": "| **PostgreSQL**                            |"
+        },
+        {
+            "file": "README.md",
+            "with": "enable them.\n\n> **pgvector is required** while the support module is installed (it is in the\n> template), even if you never enable AI. The support knowledge base stores OpenAI\n> embeddings in a `vector(1536)` column and finds relevant articles by cosine\n> distance (`<=>`) in SQL, so the module's migration runs `CREATE EXTENSION IF NOT\nEXISTS vector` and stops with a hint when the server has no pgvector. The stock\n> `postgres` Docker image does not include it; `POSTGRES_IMAGE` in\n> `packages/backend/.env` is `pgvector/pgvector:pg16` (or install pgvector for\n> your PostgreSQL). Details:\n> [Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector).\n",
+            "without": "enable them.\n"
+        },
+        {
+            "file": "README.md",
+            "with": "PostgreSQL with pgvector, Redis,",
+            "without": "PostgreSQL, Redis,"
+        },
+        {
+            "file": "README.md",
+            "with": "PostgreSQL with pgvector already installed locally?",
+            "without": "PostgreSQL already installed locally?"
+        },
+        {
+            "file": ".env.prod.example",
+            "with": "GITHUB_REDIRECT_URI=\n# AI of the support chat.\nOPENAI_API_KEY=\n",
+            "without": "GITHUB_REDIRECT_URI=\n"
         }
     ],
     "env": {
