@@ -1,8 +1,9 @@
 import { eq } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 import type { NewWebAuthnCredential } from './webauthn-credential-repository.js'
 
@@ -12,7 +13,7 @@ vi.mock('#logger', () => ({
 
 // The passkeys as the migration
 // created them, the counter that only grows and the WebAuthn user handle.
-describe.skipIf(!hasPg)('passkey storage on PostgreSQL', async () => {
+describeIf(hasPg)('passkey storage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, webauthnCredentials, notifications } = await import('#database/schema.js')
     const { webauthnCredentialRepository: repo } = await import('#app/repositories/index.js')

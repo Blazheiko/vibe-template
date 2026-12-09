@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { Role } from 'shared/access'
 
 import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../../test-support/describe-if.js'
 import { testAdminActor } from '../../../../test-support/audit-actor.js'
 import { waitForLockWaiters } from '../../../../test-support/race-barrier.js'
 import {
@@ -72,7 +73,7 @@ vi.mock('#app/services/communication/role-change-announcer.js', () => ({
     announceRoleChanged: vi.fn(),
 }))
 
-describe.skipIf(!hasPg || !hasRedis)('a privileged write against a revoked session', async () => {
+describeIf(hasPg && hasRedis)('a privileged write against a revoked session', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, auditEvents } = await import('#database/schema.js')
     const { default: client, redisHealth } = (await import('#database/redis.js')) as unknown as {

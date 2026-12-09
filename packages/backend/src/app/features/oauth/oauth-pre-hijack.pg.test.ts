@@ -8,6 +8,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { appErrorMessage } from '#app/services/shared/errors.js'
 import { testProofHolder, testRequest } from '../../../test-support/audit-actor.js'
 import type { OneTimeTokenRowId, UserId } from '#app/domain/ids.js'
@@ -86,7 +87,7 @@ vi.mock('arctic', () => {
 const sha256 = (value: string): TokenHash =>
     createHash('sha256').update(value).digest('hex') as TokenHash
 
-describe.skipIf(!hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
+describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')

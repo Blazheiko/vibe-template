@@ -3,9 +3,10 @@ import type { NormalizedEmail } from '#app/domain/email.js'
 import type { OtpHash } from '#app/domain/secrets.js'
 
 import { sql } from 'drizzle-orm'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 
 // The auth-token-cleanup job deletes one-time tokens and SMS challenges whose
@@ -36,7 +37,7 @@ const MINUTE = 60 * 1000
 const JUST_BEFORE = new Date(BEFORE.getTime() - 2 * MINUTE)
 const JUST_AFTER = new Date(BEFORE.getTime() + 2 * MINUTE)
 
-describe.skipIf(!hasPg)('auth token cleanup on PostgreSQL', async () => {
+describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')

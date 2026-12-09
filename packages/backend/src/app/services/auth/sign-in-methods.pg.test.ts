@@ -3,12 +3,13 @@ import type { NormalizedEmail } from '#app/domain/email.js'
 import type { SessionToken } from '#app/domain/secrets.js'
 import type { OAuthAccountId } from '#app/domain/ids.js'
 import { eq } from 'drizzle-orm'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 import type { SessionAuthState } from 'shared/mfa'
 import type { OAuthProvider } from 'shared/responses'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // feat-199 (security review 2026-11-12, M-2) against a real PostgreSQL: a link is removed only
@@ -28,7 +29,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
 
-describe.skipIf(!hasPg)('sign-in methods on PostgreSQL', async () => {
+describeIf(hasPg)('sign-in methods on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { hashPassword } = await import('metautil')

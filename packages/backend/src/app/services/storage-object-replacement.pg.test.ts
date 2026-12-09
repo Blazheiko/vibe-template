@@ -4,6 +4,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { testAdminActor } from '../../test-support/audit-actor.js'
 
 import { hasPg } from '../../test-support/pg-test-db.js'
+import { describeIf } from '../../test-support/describe-if.js'
 import { PNG_BYTES } from '../../test-support/image-fixtures.js'
 import type { SupportArticleId, UserId } from '#app/domain/ids.js'
 
@@ -66,7 +67,7 @@ const pgRejection = (): Error =>
 
 const actor = testAdminActor()
 
-describe.skipIf(!hasPg)('storage object replacement (feat-116)', async () => {
+describeIf(hasPg)('storage object replacement (feat-116)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { supportKnowledgeBase, users } = await import('#database/schema.js')

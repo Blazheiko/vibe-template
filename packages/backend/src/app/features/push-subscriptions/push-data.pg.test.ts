@@ -4,6 +4,7 @@ import { uid } from '../../../test-support/ids.js'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { PushSubscriptionId, UserId } from '#app/domain/ids.js'
 
 vi.mock('#logger', () => ({
@@ -13,7 +14,7 @@ vi.mock('#logger', () => ({
 // feat-022 (code-issues items 20, 21): the push data paths keep their results
 // while dropping the N+1 and the JS aggregation. The legacy implementations are
 // copied here verbatim as the reference.
-describe.skipIf(!hasPg)('push data access on PostgreSQL', async () => {
+describeIf(hasPg)('push data access on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { pushNotificationLogs, pushSubscriptions, users } = await import('#database/schema.js')
     const { pushNotificationLogRepository } = await import('./push-notification-log-repository.js')

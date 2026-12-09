@@ -2,9 +2,10 @@ import { eq, inArray } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { OtpHash, SessionToken, TokenHash } from '#app/domain/secrets.js'
 import { hashPassword } from 'metautil'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -67,7 +68,7 @@ redis.client = redisClient
 
 const PASSWORD = 'current-password-123'
 
-describe.skipIf(!hasPg || !hasRedis)('re-check budget and reset links (feat-109)', async () => {
+describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { passwordResetTokens, smsAuthChallenges, users } = await import('#database/schema.js')

@@ -3,9 +3,10 @@ import type { NormalizedEmail } from '#app/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -107,7 +108,7 @@ vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => {
     return { ...actual, notifyNewSignIn: newSignIn }
 })
 
-describe.skipIf(!hasPg || !hasRedis)('passwordless sign-in over HTTP (feat-246 P3)', async () => {
+describeIf(hasPg && hasRedis)('passwordless sign-in over HTTP (feat-246 P3)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, auditEvents } = await import('#database/schema.js')

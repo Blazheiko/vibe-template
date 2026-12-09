@@ -4,9 +4,10 @@ import type { TokenHash } from '#app/domain/secrets.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -109,7 +110,7 @@ const CHROME_MAC =
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 const FIREFOX_LINUX = 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0'
 
-describe.skipIf(!hasPg || !hasRedis)('account sessions over HTTP (feat-233)', async () => {
+describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, passwordResetTokens } = await import('#database/schema.js')

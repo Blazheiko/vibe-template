@@ -7,6 +7,7 @@ import type { Redis } from 'ioredis'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { enrollTestTotp, type TestTotp } from '../../../test-support/test-totp.js'
 import {
     cleanupTestRedis,
@@ -111,7 +112,7 @@ vi.mock('#app/features/support/support-embedding-service.js', () => ({
 
 const PASSWORD = 'audit-http-secret-123'
 
-describe.skipIf(!hasPg || !hasRedis)('GET /admin/audit-events (feat-235)', async () => {
+describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { auditEvents, llmSystemPrompts, supportKnowledgeBase, users } =

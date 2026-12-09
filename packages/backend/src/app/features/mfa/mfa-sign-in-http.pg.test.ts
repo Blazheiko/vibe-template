@@ -18,6 +18,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type * as WsTokenService from '#app/services/auth/generate-ws-token-service.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -285,7 +286,7 @@ vi.mock('#app/repositories/transaction.js', async (importActual) => {
     }
 })
 
-describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8)', async () => {
+describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, mfaRecoveryCodes } = await import('#database/schema.js')

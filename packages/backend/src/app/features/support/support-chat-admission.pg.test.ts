@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi, type MockInst
 import type { SupportChatStage } from './support-llm-service.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { getFreePort } from '../../../test-support/raw-http.js'
 import {
     cleanupTestRedis,
@@ -105,7 +106,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
 
-describe.skipIf(!hasPg || !hasRedis)('support chat admission over WebSocket', async () => {
+describeIf(hasPg && hasRedis)('support chat admission over WebSocket', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, supportChatHistory } = await import('#database/schema.js')

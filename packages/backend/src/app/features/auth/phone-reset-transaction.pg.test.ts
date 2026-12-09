@@ -1,9 +1,10 @@
 import { eq, inArray } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { OtpCode, TokenHash } from '#app/domain/secrets.js'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { appErrorMessage } from '../../services/shared/errors.js'
 import { testProofHolder } from '../../../test-support/audit-actor.js'
@@ -40,7 +41,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 const CODE = '123456' as OtpCode
 const NEW_PASSWORD = 'new-password-123'
 
-describe.skipIf(!hasPg)('phone password reset transaction on PostgreSQL', async () => {
+describeIf(hasPg)('phone password reset transaction on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { passwordResetTokens, smsAuthChallenges, users } = await import('#database/schema.js')

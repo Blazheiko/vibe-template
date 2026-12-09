@@ -7,6 +7,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from 'shared/access'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
 import type { UserId } from '#app/domain/ids.js'
 
@@ -34,7 +35,7 @@ vi.mock('#config/mfa.js', async (importOriginal) => {
     return { default: { ...actual.default, requiredForStaff: true } }
 })
 
-describe.skipIf(!hasPg)('roleAssignmentService on PostgreSQL', async () => {
+describeIf(hasPg)('roleAssignmentService on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents, users } = await import('#database/schema.js')
     const { auditService } = await import('#app/services/audit/audit-service.js')

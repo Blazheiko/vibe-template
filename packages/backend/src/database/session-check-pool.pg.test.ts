@@ -7,6 +7,7 @@ import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../test-support/pg-test-db.js'
+import { describeIf } from '../test-support/describe-if.js'
 
 // ADR 0002: the users.session_token lookup must not just stop being waited for, it
 // must be cancelled — otherwise a stuck query keeps its pooled connection. Real
@@ -30,7 +31,7 @@ vi.mock('#logger', () => ({ default: silent }))
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-describe.skipIf(!hasPg)('session-check pool on PostgreSQL', async () => {
+describeIf(hasPg)('session-check pool on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { default: databaseConfig } = await import('#config/database.js')

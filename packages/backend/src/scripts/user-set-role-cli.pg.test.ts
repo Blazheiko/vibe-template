@@ -2,9 +2,10 @@ import { eq, inArray } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { UserId } from '#app/domain/ids.js'
 import { Redis } from 'ioredis'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../test-support/pg-test-db.js'
+import { describeIf } from '../test-support/describe-if.js'
 import { hasRedis, REDIS_TEST_URL } from '../test-support/redis-test-client.js'
 import { enrollTestTotp } from '../test-support/test-totp.js'
 
@@ -55,7 +56,7 @@ vi.mock('#config/mfa.js', async (importOriginal) => {
     return { default: { ...actual.default, requiredForStaff: true, staffFactor: 'any' } }
 })
 
-describe.skipIf(!hasPg || !hasRedis)('user:set-role (feat-240)', async () => {
+describeIf(hasPg && hasRedis)('user:set-role (feat-240)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents, users } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =

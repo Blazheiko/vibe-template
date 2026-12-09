@@ -1,8 +1,9 @@
 import { eq, sql } from 'drizzle-orm'
 import type { AuditEventId } from '#app/domain/ids.js'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../test-support/pg-test-db.js'
+import { describeIf } from '../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -11,7 +12,7 @@ vi.mock('#logger', () => ({
 // The migration creates audit_events append-only. An UPDATE is refused by the
 // trigger, a DELETE (the retention job) passes, and a row without occurred_at is refused: there
 // is no default to fall back to.
-describe.skipIf(!hasPg)('audit_events schema on PostgreSQL', async () => {
+describeIf(hasPg)('audit_events schema on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents } = await import('#database/schema.js')
 

@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -91,7 +92,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
     }
 })
 
-describe.skipIf(!hasPg || !hasRedis)('session revocation on PostgreSQL and Redis', async () => {
+describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')

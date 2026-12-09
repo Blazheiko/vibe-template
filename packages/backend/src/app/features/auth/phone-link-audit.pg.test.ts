@@ -1,8 +1,9 @@
 import { asc, eq } from 'drizzle-orm'
 import type { OtpCode, SessionToken } from '#app/domain/secrets.js'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
 import { appErrorMessage } from '#app/services/shared/errors.js'
@@ -34,7 +35,7 @@ vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
 const CODE = '123456' as OtpCode
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
-describe.skipIf(!hasPg)('phone link and its audit event on PostgreSQL', async () => {
+describeIf(hasPg)('phone link and its audit event on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { auditEvents, smsAuthChallenges, users } = await import('#database/schema.js')

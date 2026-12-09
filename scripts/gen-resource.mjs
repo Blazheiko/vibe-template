@@ -67,7 +67,9 @@ const RESERVED = new Set([
         ' ',
     ),
     ...'badRequest notFound getTypedPayload authenticatedGroup defineAuthenticatedRoute'.split(' '),
-    ...'fromResult repository load row describe it expect vi afterEach afterAll'.split(' '),
+    ...'fromResult repository load row describe describeIf it expect vi afterEach afterAll'.split(
+        ' ',
+    ),
     ...'Object Array Date Promise Map Set String Number Boolean Symbol Error Record Partial Pick'.split(
         ' ',
     ),
@@ -389,10 +391,11 @@ function constName(n) {
 }
 
 const repositoryPgTestTs = (n) => `import { inArray } from 'drizzle-orm'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { UserId } from '#app/domain/ids.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 
 vi.mock('#logger', () => ({
@@ -401,7 +404,7 @@ vi.mock('#logger', () => ({
 
 // The ${n.manyWords} repository on a real PostgreSQL with the migrations applied: each query
 // reaches the rows of their owner only.
-describe.skipIf(!hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
+describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { ${n.repository} } = await import('./${n.singular}-repository.js')

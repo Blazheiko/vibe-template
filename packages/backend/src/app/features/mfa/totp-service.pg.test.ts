@@ -2,9 +2,10 @@ import { nowUnixMs, addMs, ms } from 'shared/brand'
 import { and, eq } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { SessionToken } from '#app/domain/secrets.js'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 import type { UserId } from '#app/domain/ids.js'
@@ -39,7 +40,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
 
-describe.skipIf(!hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => {
+describeIf(hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, totpFactors, auditEvents, mfaRecoveryCodes } =
         await import('#database/schema.js')

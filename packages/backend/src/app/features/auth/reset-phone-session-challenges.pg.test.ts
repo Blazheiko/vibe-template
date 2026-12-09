@@ -1,9 +1,10 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import type { SmsChallengeId } from '#app/domain/ids.js'
 import { Result } from 'better-result'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -12,7 +13,7 @@ vi.mock('#logger', () => ({
 // feat-204 (security review 2026-11-12, L-3) against a real PostgreSQL: a phone reset
 // challenge belongs to a browser session and lives next to the challenge of another session,
 // at most two per number. Nobody retires a challenge they did not start.
-describe.skipIf(!hasPg)('phone reset challenges per session on PostgreSQL', async () => {
+describeIf(hasPg)('phone reset challenges per session on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges } = await import('#database/schema.js')

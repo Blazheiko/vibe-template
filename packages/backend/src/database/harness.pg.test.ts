@@ -1,8 +1,9 @@
 import { readdirSync } from 'node:fs'
 import { sql } from 'drizzle-orm'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { MIGRATIONS_FOLDER, hasPg } from '../test-support/pg-test-db.js'
+import { describeIf } from '../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -10,7 +11,7 @@ vi.mock('#logger', () => ({
 
 // Smoke test of the pg harness: the app's own `db` reaches the throwaway database
 // prepared by pg-global-setup.ts, with pgvector and every migration applied.
-describe.skipIf(!hasPg)('pg test harness', async () => {
+describeIf(hasPg)('pg test harness', async () => {
     const { db, pool } = await import('#database/db.js')
 
     afterAll(async () => {

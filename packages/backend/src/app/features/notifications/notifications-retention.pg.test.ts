@@ -1,8 +1,10 @@
 import { eq, inArray, sql } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { UserId } from '#app/domain/ids.js'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 
 vi.mock('#logger', () => ({
@@ -13,7 +15,7 @@ vi.mock('#logger', () => ({
 // (documentation/backend/scheduler.md). The rows are stamped in 2001, so the notifications other
 // test files write (stamped now) never qualify.
 
-describe.skipIf(!hasPg)('notifications-retention on PostgreSQL', async () => {
+describeIf(hasPg)('notifications-retention on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, notifications } = await import('#database/schema.js')
     const { withTransaction } = await import('#app/repositories/index.js')
@@ -22,15 +24,19 @@ describe.skipIf(!hasPg)('notifications-retention on PostgreSQL', async () => {
     const { notificationsRetentionService } = await import('./notifications-retention-service.js')
 
     const CUTOFF = new Date('2001-06-01T12:00:00.000Z')
-    const [owner] = await db
-        .insert(users)
-        .values({
-            name: 'retention-test',
-            email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-        })
-        .returning({ id: users.id })
-    if (owner === undefined) throw new Error('user not inserted')
-    const userId = owner.id
+    let userId: UserId
+
+    beforeAll(async () => {
+        const [owner] = await db
+            .insert(users)
+            .values({
+                name: 'retention-test',
+                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
+            })
+            .returning({ id: users.id })
+        if (owner === undefined) throw new Error('user not inserted')
+        userId = owner.id
+    })
 
     const insertAt = async (createdAt: string, count = 1, read = false): Promise<void> => {
         await db.insert(notifications).values(

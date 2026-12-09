@@ -8,6 +8,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { testAdminActor } from '../../../test-support/audit-actor.js'
 import { waitForLockWaiters } from '../../../test-support/race-barrier.js'
 import { REDIS_TEST_URL } from '../../../test-support/redis-test-client.js'
@@ -54,7 +55,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
 const run = promisify(execFile)
 const BACKEND = fileURLToPath(new URL('../../../../', import.meta.url))
 
-describe.skipIf(!hasPg)('MFA reset by an administrator and the CLI (feat-247 S2)', async () => {
+describeIf(hasPg)('MFA reset by an administrator and the CLI (feat-247 S2)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, totpFactors, mfaRecoveryCodes, auditEvents, webauthnCredentials } =
         await import('#database/schema.js')

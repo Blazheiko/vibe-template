@@ -10,6 +10,7 @@ import type * as SessionStorage from '#vendor/utils/session/redis-session-storag
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -117,7 +118,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
     }
 })
 
-describe.skipIf(!hasPg || !hasRedis)('session revocation over HTTP', async () => {
+describeIf(hasPg && hasRedis)('session revocation over HTTP', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, passwordResetTokens } = await import('#database/schema.js')

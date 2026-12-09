@@ -1,9 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { UserId } from '#app/domain/ids.js'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -11,7 +12,7 @@ vi.mock('#logger', () => ({
 
 // The provider's access and refresh tokens are not stored. The migrations are
 // applied by the global setup, so what the database really looks like is what is checked.
-describe.skipIf(!hasPg)('oauth_accounts on PostgreSQL', async () => {
+describeIf(hasPg)('oauth_accounts on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { oauthAccountRepository } = await import('#app/repositories/index.js')

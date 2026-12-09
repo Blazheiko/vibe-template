@@ -7,6 +7,7 @@ import { eq, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 // feat-232 T4-T5: the user_preferences table (CHECK constraints, cascade) and the upsert of
 // userPreferencesRepository.applyPatch, on a real PostgreSQL.
@@ -24,7 +25,7 @@ const silent = vi.hoisted(() => {
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 
-describe.skipIf(!hasPg)('user_preferences on PostgreSQL', async () => {
+describeIf(hasPg)('user_preferences on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')

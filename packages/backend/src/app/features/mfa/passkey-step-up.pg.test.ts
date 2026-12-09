@@ -4,9 +4,10 @@ import type { SessionToken } from '#app/domain/secrets.js'
 import type { UserId } from '#app/domain/ids.js'
 
 import { eq } from 'drizzle-orm'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 
@@ -27,7 +28,7 @@ const silent = vi.hoisted(() => {
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 
-describe.skipIf(!hasPg)('passkey step-up on PostgreSQL (feat-246 P4)', async () => {
+describeIf(hasPg)('passkey step-up on PostgreSQL (feat-246 P4)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { default: webauthnConfig } = await import('#config/webauthn.js')
