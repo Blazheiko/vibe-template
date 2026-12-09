@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-393",
-            "name": "gen:resource --remove never deletes a hand-edited migration without --force-edits",
-            "description": "External review (Ф3, docs/plan/template-simplification-plan.md): --remove deleted a generated migration whose migration.sql was edited by hand (title length changed), because migrationProblems only limits the allowed statements. Seal the migration folder at generate time like every other generated file (a marker with the SHA-256 of the folder: migration.sql, snapshot.json and anything else drizzle-kit writes), refuse on --remove when it differs unless --force-edits, keep the chain, shared-branch and transactional checks; tests, docs (uk + en gen-resource.md), backend-feature skill.",
-            "owner": "Blazheiko",
-            "branch": "fix/feat-393-remove-edited-migration",
-            "dependencies": ["feat-389"],
-            "status": "in_progress",
-            "evidence": ""
-        }
-    ]
+    "features": []
 }
