@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-401",
-            "name": "make new-project NAME=... PROFILE=base|full",
-            "description": "Generates a project into a separate directory: applies the profile with a consistent migration chain, .template.json (template version, installed modules, postgres compose|external), POSTGRES_IMAGE by the installed modules, renaming with a defined rule, landing pgvector only in full, empty registry, secrets; end-to-end acceptance on stock postgres:16 with demo admin MFA login. Task list: docs/plan/template-simplification-f4-tasks.md (feat-401).",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-401-new-project",
-            "dependencies": ["feat-400"],
-            "status": "review",
-            "evidence": "See feature-state/feat-401/progress.md and the PR"
-        },
-        {
             "id": "feat-402",
             "name": "template:add in a generated project",
             "description": "Adds modules from the template version in .template.json: checks before writing (anchors, files, requires, drift, pgvector matrix for external), a new module migration at the end of the chain, one undoable write plan incl. .env/.env.example/.template.json, message by database mode; acceptance incl. schema equivalence with full. Task list: docs/plan/template-simplification-f4-tasks.md (feat-402).",
