@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-402-template-add",
             "dependencies": ["feat-401"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
