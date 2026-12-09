@@ -17,10 +17,11 @@ pnpm dev
 ## Local Development Setup
 
 The backend requires a configured `.env` file and a reachable **PostgreSQL**
-database with the **pgvector** extension before it can start successfully: the
-support knowledge base keeps embeddings in a `vector(1536)` column (locally use
-the `pgvector/pgvector:pg16` image; see
-[Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector)).
+database before it can start successfully. The support module keeps embeddings in
+a `vector(1536)` column, so its migration installs **pgvector** (`CREATE EXTENSION
+vector`): the server needs the extension, which the image in `POSTGRES_IMAGE`
+(`pgvector/pgvector:pg16`) has; see
+[Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector).
 **Redis** is required for session
 storage, WebSocket coordination, and presence-related flows. S3-compatible
 storage, SMTP, Sentry, push notifications, and AI providers are optional

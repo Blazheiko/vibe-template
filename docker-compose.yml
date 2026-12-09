@@ -1,10 +1,10 @@
-# Local services for development: PostgreSQL with pgvector, Redis, SeaweedFS (S3) and Mailpit (SMTP),
+# Local services for development: PostgreSQL (POSTGRES_IMAGE), Redis, SeaweedFS (S3) and Mailpit (SMTP),
 # and, under the `app` profile, the application itself.
 #
 # Services only; the backend and frontend run on the host (`pnpm dev`):
 #   pnpm services:up      # docker compose --env-file packages/backend/.env up -d --wait
 #   pnpm services:down    # stop everything, keep the data
-#   docker compose down -v  # stop and delete the volumes
+#   docker compose --env-file packages/backend/.env down -v  # stop and delete the volumes
 #
 # The whole application in containers, as built for production (backend serves the SPA):
 #   pnpm app:build        # scripts/docker-build.sh: vibe-template:local and vibe-template-landing:local
@@ -77,9 +77,11 @@ x-app-environment: &app-environment
 
 services:
     postgres:
-        # The stock postgres image has no pgvector, and the schema needs the `vector` type.
-        # The database itself and the extension are made by `pnpm --filter backend db:create`.
-        image: pgvector/pgvector:pg16
+        # POSTGRES_IMAGE from packages/backend/.env (.env.example): an image with pgvector while the
+        # support module is installed (its migration runs CREATE EXTENSION vector), stock postgres
+        # otherwise. The database is made by `pnpm --filter backend db:create`, the extension by
+        # `db:migrate`. A new image reuses the postgres-data volume (same major version).
+        image: ${POSTGRES_IMAGE:?set POSTGRES_IMAGE in packages/backend/.env (see .env.example)}
         restart: unless-stopped
         environment:
             POSTGRES_USER: ${PGSQL_USER:-postgres}

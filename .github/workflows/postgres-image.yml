@@ -1,0 +1,37 @@
+name: PostgreSQL image
+
+# Called by the workflows that run a PostgreSQL service (ci.yml, pg-tests.yml, e2e-extra.yml):
+# reads POSTGRES_IMAGE from packages/backend/.env.example, the same value docker-compose.yml runs
+# locally, so the image follows the installed modules (pgvector while `support` is installed).
+# A service `image:` cannot read `env`, only `needs`: hence a job of its own.
+on:
+    workflow_call:
+        outputs:
+            image:
+                description: POSTGRES_IMAGE of packages/backend/.env.example
+                value: ${{ jobs.read.outputs.image }}
+
+permissions:
+    contents: read
+
+jobs:
+    read:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        outputs:
+            image: ${{ steps.read.outputs.image }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  sparse-checkout: packages/backend/.env.example
+                  sparse-checkout-cone-mode: false
+
+            - id: read
+              run: |
+                  image="$(sed -n 's/^POSTGRES_IMAGE=//p' packages/backend/.env.example)"
+                  if [ -z "$image" ]; then
+                      echo "::error file=packages/backend/.env.example::no POSTGRES_IMAGE"
+                      exit 1
+                  fi
+                  echo "PostgreSQL image: $image"
+                  echo "image=$image" >> "$GITHUB_OUTPUT"

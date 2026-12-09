@@ -65,26 +65,26 @@
 
 Залежності: feat-398.
 
-- [ ] ADR: одноразове переписування застосованих міграцій (виняток із правила AGENTS.md;
+- [x] ADR: одноразове переписування застосованих міграцій (виняток із правила AGENTS.md;
       продакшну немає); що робити з локальними БД, які застосували старий ланцюжок
       (`db:reset`).
-- [ ] Увесь DDL таблиць `ai` і `support` з 10 міграцій вище переноситься в міграції модулів
+- [x] Увесь DDL таблиць `ai` і `support` з 10 міграцій вище переноситься в міграції модулів
       (по одній на модуль, у кінці ланцюжка); базові міграції їх більше не містять. Окремо
       розібрати `…_user_role_staff_roles`: що в ній стосується `llm_*`.
-- [ ] Власний SQL модуля `support` окремим файлом: DO-блок, потім
+- [x] Власний SQL модуля `support` окремим файлом: DO-блок, потім
       `CREATE EXTENSION IF NOT EXISTS vector`. Матриця очікуваних результатів (та сама, що в
       `template:add` для `external`): **(1)** `vector` немає в `pg_available_extensions` → помилка
       з підказкою «на сервері немає розширення»; **(2)** розширення доступне, не встановлене в БД,
       роль не має права встановити → помилка з підказкою, що попросити в адміністратора БД;
       **(3)** `vector` уже встановлено в БД або роль може встановити → міграція проходить.
-- [ ] `db:create` і `pg-global-setup.ts` не виконують `CREATE EXTENSION`; перевірка розширення з
+- [x] `db:create` і `pg-global-setup.ts` не виконують `CREATE EXTENSION`; перевірка розширення з
       `harness.pg.test.ts` → PG-тест модуля `support`.
-- [ ] `POSTGRES_IMAGE` у `docker-compose.yml`, prod-compose, CI-workflows і `.env.example`
+- [x] `POSTGRES_IMAGE` у `docker-compose.yml`, prod-compose, CI-workflows і `.env.example`
       (у шаблоні — `pgvector/pgvector:pg16`, бо шаблон = `full`); `verify-compose*.mjs` знають
       змінну.
-- [ ] Перевірити, що `pgvector/pgvector:pg16` відкриває том даних `postgres:16` (перехід образу з
+- [x] Перевірити, що `pgvector/pgvector:pg16` відкриває том даних `postgres:16` (перехід образу з
       тим самим томом).
-- [ ] Документація: `documentation/backend/database.md`, `ai.md`, `configuration.md`,
+- [x] Документація: `documentation/backend/database.md`, `ai.md`, `configuration.md`,
       `deployment.md` (обидві локалі).
 
 **Готово:** схема чистої БД після нового ланцюжка збігається зі схемою до змін (дамп схеми

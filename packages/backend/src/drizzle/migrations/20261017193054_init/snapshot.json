@@ -7,39 +7,6 @@
     "footprints": [
         {
             "statementType": "create_enum",
-            "statementTarget": ["enum", "public", "chat_role"],
-            "writes": [
-                "s|enum|public.chat_role",
-                "n|enum|public.chat_role",
-                "e|enum|public.chat_role",
-                "n|type|public.chat_role"
-            ],
-            "reads": ["n|sch|public"]
-        },
-        {
-            "statementType": "create_enum",
-            "statementTarget": ["enum", "public", "llm_prompt_type"],
-            "writes": [
-                "s|enum|public.llm_prompt_type",
-                "n|enum|public.llm_prompt_type",
-                "e|enum|public.llm_prompt_type",
-                "n|type|public.llm_prompt_type"
-            ],
-            "reads": ["n|sch|public"]
-        },
-        {
-            "statementType": "create_enum",
-            "statementTarget": ["enum", "public", "llm_text_feature"],
-            "writes": [
-                "s|enum|public.llm_text_feature",
-                "n|enum|public.llm_text_feature",
-                "e|enum|public.llm_text_feature",
-                "n|type|public.llm_text_feature"
-            ],
-            "reads": ["n|sch|public"]
-        },
-        {
-            "statementType": "create_enum",
             "statementTarget": ["enum", "public", "push_notification_status"],
             "writes": [
                 "s|enum|public.push_notification_status",
@@ -112,33 +79,6 @@
         },
         {
             "statementType": "create_table",
-            "statementTarget": ["table", "public", "llm_system_prompts"],
-            "writes": [
-                "s|tbl|public.llm_system_prompts",
-                "n|tbl|public.llm_system_prompts",
-                "e|tbl|public.llm_system_prompts",
-                "n|rel|public.llm_system_prompts",
-                "n|type|public.llm_system_prompts",
-                "n|rel|public.llm_system_prompts_pkey",
-                "n|rel|public.llm_system_prompts_type_key"
-            ],
-            "reads": ["n|sch|public", "n|enum|public.llm_prompt_type"]
-        },
-        {
-            "statementType": "create_table",
-            "statementTarget": ["table", "public", "llm_text_usage"],
-            "writes": [
-                "s|tbl|public.llm_text_usage",
-                "n|tbl|public.llm_text_usage",
-                "e|tbl|public.llm_text_usage",
-                "n|rel|public.llm_text_usage",
-                "n|type|public.llm_text_usage",
-                "n|rel|public.llm_text_usage_pkey"
-            ],
-            "reads": ["n|sch|public", "n|enum|public.llm_text_feature"]
-        },
-        {
-            "statementType": "create_table",
             "statementTarget": ["table", "public", "oauth_accounts"],
             "writes": [
                 "s|tbl|public.oauth_accounts",
@@ -207,32 +147,6 @@
         },
         {
             "statementType": "create_table",
-            "statementTarget": ["table", "public", "support_chat_history"],
-            "writes": [
-                "s|tbl|public.support_chat_history",
-                "n|tbl|public.support_chat_history",
-                "e|tbl|public.support_chat_history",
-                "n|rel|public.support_chat_history",
-                "n|type|public.support_chat_history",
-                "n|rel|public.support_chat_history_pkey"
-            ],
-            "reads": ["n|sch|public", "n|enum|public.chat_role"]
-        },
-        {
-            "statementType": "create_table",
-            "statementTarget": ["table", "public", "support_knowledge_base"],
-            "writes": [
-                "s|tbl|public.support_knowledge_base",
-                "n|tbl|public.support_knowledge_base",
-                "e|tbl|public.support_knowledge_base",
-                "n|rel|public.support_knowledge_base",
-                "n|type|public.support_knowledge_base",
-                "n|rel|public.support_knowledge_base_pkey"
-            ],
-            "reads": ["n|sch|public"]
-        },
-        {
-            "statementType": "create_table",
             "statementTarget": ["table", "public", "user_online"],
             "writes": [
                 "s|tbl|public.user_online",
@@ -298,61 +212,6 @@
                 "n|tbl|public.email_verifications",
                 "n|sch|public",
                 "n|col|public.email_verifications.user_id"
-            ]
-        },
-        {
-            "statementType": "create_index",
-            "statementTarget": ["index", "public", "llm_text_usage", "llm_text_usage_user_id_fkey"],
-            "writes": [
-                "s|idx|public.llm_text_usage_user_id_fkey",
-                "n|idx|public.llm_text_usage_user_id_fkey",
-                "e|idx|public.llm_text_usage_user_id_fkey",
-                "n|rel|public.llm_text_usage_user_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.llm_text_usage",
-                "n|sch|public",
-                "n|col|public.llm_text_usage.user_id"
-            ]
-        },
-        {
-            "statementType": "create_index",
-            "statementTarget": [
-                "index",
-                "public",
-                "llm_text_usage",
-                "llm_text_usage_prompt_id_idx"
-            ],
-            "writes": [
-                "s|idx|public.llm_text_usage_prompt_id_idx",
-                "n|idx|public.llm_text_usage_prompt_id_idx",
-                "e|idx|public.llm_text_usage_prompt_id_idx",
-                "n|rel|public.llm_text_usage_prompt_id_idx"
-            ],
-            "reads": [
-                "n|tbl|public.llm_text_usage",
-                "n|sch|public",
-                "n|col|public.llm_text_usage.llm_system_prompt_id"
-            ]
-        },
-        {
-            "statementType": "create_index",
-            "statementTarget": [
-                "index",
-                "public",
-                "llm_text_usage",
-                "llm_text_usage_created_at_idx"
-            ],
-            "writes": [
-                "s|idx|public.llm_text_usage_created_at_idx",
-                "n|idx|public.llm_text_usage_created_at_idx",
-                "e|idx|public.llm_text_usage_created_at_idx",
-                "n|rel|public.llm_text_usage_created_at_idx"
-            ],
-            "reads": [
-                "n|tbl|public.llm_text_usage",
-                "n|sch|public",
-                "n|col|public.llm_text_usage.created_at"
             ]
         },
         {
@@ -493,46 +352,6 @@
         },
         {
             "statementType": "create_index",
-            "statementTarget": [
-                "index",
-                "public",
-                "support_chat_history",
-                "support_chat_history_user_idx"
-            ],
-            "writes": [
-                "s|idx|public.support_chat_history_user_idx",
-                "n|idx|public.support_chat_history_user_idx",
-                "e|idx|public.support_chat_history_user_idx",
-                "n|rel|public.support_chat_history_user_idx"
-            ],
-            "reads": [
-                "n|tbl|public.support_chat_history",
-                "n|sch|public",
-                "n|col|public.support_chat_history.user_id"
-            ]
-        },
-        {
-            "statementType": "create_index",
-            "statementTarget": [
-                "index",
-                "public",
-                "support_knowledge_base",
-                "support_kb_category_idx"
-            ],
-            "writes": [
-                "s|idx|public.support_kb_category_idx",
-                "n|idx|public.support_kb_category_idx",
-                "e|idx|public.support_kb_category_idx",
-                "n|rel|public.support_kb_category_idx"
-            ],
-            "reads": [
-                "n|tbl|public.support_knowledge_base",
-                "n|sch|public",
-                "n|col|public.support_knowledge_base.category"
-            ]
-        },
-        {
-            "statementType": "create_index",
             "statementTarget": ["index", "public", "user_online", "user_online_user_id_idx"],
             "writes": [
                 "s|idx|public.user_online_user_id_idx",
@@ -653,44 +472,6 @@
         },
         {
             "statementType": "create_fk",
-            "statementTarget": ["table", "public", "llm_text_usage"],
-            "writes": [
-                "s|fk|public.llm_text_usage.llm_text_usage_user_id_users_id_fkey",
-                "n|fk|public.llm_text_usage.llm_text_usage_user_id_users_id_fkey",
-                "e|fk|public.llm_text_usage.llm_text_usage_user_id_users_id_fkey",
-                "n|con|public.llm_text_usage.llm_text_usage_user_id_users_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.llm_text_usage",
-                "n|sch|public",
-                "n|tbl|public.users",
-                "n|sch|public",
-                "n|col|public.llm_text_usage.user_id",
-                "n|col|public.users.id",
-                "e|uniqueness|public.users.id"
-            ]
-        },
-        {
-            "statementType": "create_fk",
-            "statementTarget": ["table", "public", "llm_text_usage"],
-            "writes": [
-                "s|fk|public.llm_text_usage.llm_text_usage_llm_system_prompt_id_llm_system_prompts_id_fkey",
-                "n|fk|public.llm_text_usage.llm_text_usage_llm_system_prompt_id_llm_system_prompts_id_fkey",
-                "e|fk|public.llm_text_usage.llm_text_usage_llm_system_prompt_id_llm_system_prompts_id_fkey",
-                "n|con|public.llm_text_usage.llm_text_usage_llm_system_prompt_id_llm_system_prompts_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.llm_text_usage",
-                "n|sch|public",
-                "n|tbl|public.llm_system_prompts",
-                "n|sch|public",
-                "n|col|public.llm_text_usage.llm_system_prompt_id",
-                "n|col|public.llm_system_prompts.id",
-                "e|uniqueness|public.llm_system_prompts.id"
-            ]
-        },
-        {
-            "statementType": "create_fk",
             "statementTarget": ["table", "public", "oauth_accounts"],
             "writes": [
                 "s|fk|public.oauth_accounts.oauth_accounts_user_id_users_id_fkey",
@@ -786,25 +567,6 @@
         },
         {
             "statementType": "create_fk",
-            "statementTarget": ["table", "public", "support_chat_history"],
-            "writes": [
-                "s|fk|public.support_chat_history.support_chat_history_user_id_users_id_fkey",
-                "n|fk|public.support_chat_history.support_chat_history_user_id_users_id_fkey",
-                "e|fk|public.support_chat_history.support_chat_history_user_id_users_id_fkey",
-                "n|con|public.support_chat_history.support_chat_history_user_id_users_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.support_chat_history",
-                "n|sch|public",
-                "n|tbl|public.users",
-                "n|sch|public",
-                "n|col|public.support_chat_history.user_id",
-                "n|col|public.users.id",
-                "e|uniqueness|public.users.id"
-            ]
-        },
-        {
-            "statementType": "create_fk",
             "statementTarget": ["table", "public", "user_online"],
             "writes": [
                 "s|fk|public.user_online.user_online_user_id_users_id_fkey",
@@ -833,18 +595,6 @@
         {
             "schema": "public",
             "name": "email_verifications",
-            "isRlsEnabled": false,
-            "entityType": "tables"
-        },
-        {
-            "schema": "public",
-            "name": "llm_system_prompts",
-            "isRlsEnabled": false,
-            "entityType": "tables"
-        },
-        {
-            "schema": "public",
-            "name": "llm_text_usage",
             "isRlsEnabled": false,
             "entityType": "tables"
         },
@@ -880,18 +630,6 @@
         },
         {
             "schema": "public",
-            "name": "support_chat_history",
-            "isRlsEnabled": false,
-            "entityType": "tables"
-        },
-        {
-            "schema": "public",
-            "name": "support_knowledge_base",
-            "isRlsEnabled": false,
-            "entityType": "tables"
-        },
-        {
-            "schema": "public",
             "name": "user_online",
             "isRlsEnabled": false,
             "entityType": "tables"
@@ -901,24 +639,6 @@
             "name": "users",
             "isRlsEnabled": false,
             "entityType": "tables"
-        },
-        {
-            "schema": "public",
-            "name": "chat_role",
-            "values": ["user", "assistant"],
-            "entityType": "enums"
-        },
-        {
-            "schema": "public",
-            "name": "llm_prompt_type",
-            "values": ["SUPPORT_SYSTEM", "SUPPORT_FIRST_CHAT", "SUPPORT_QUERY_TRANSLATION"],
-            "entityType": "enums"
-        },
-        {
-            "schema": "public",
-            "name": "llm_text_feature",
-            "values": ["PROMPT_TEST", "SUPPORT_CHAT", "SUPPORT_QUERY_TRANSLATION"],
-            "entityType": "enums"
         },
         {
             "schema": "public",
@@ -1103,253 +823,6 @@
         {
             "schema": "public",
             "table": "email_verifications",
-            "name": "created_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "id",
-            "type": "bigserial",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "type",
-            "type": "llm_prompt_type",
-            "typeSchema": "public",
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "topic",
-            "type": "varchar(100)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "content",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "model",
-            "type": "varchar(100)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "temperature",
-            "type": "real",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "max_tokens",
-            "type": "integer",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "created_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "updated_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "id",
-            "type": "bigserial",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "user_id",
-            "type": "bigint",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "llm_system_prompt_id",
-            "type": "bigint",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "model",
-            "type": "varchar(100)",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "feature",
-            "type": "llm_text_feature",
-            "typeSchema": "public",
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "final_prompt",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "''",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "prompt_tokens",
-            "type": "integer",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "0",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "completion_tokens",
-            "type": "integer",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "0",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "total_tokens",
-            "type": "integer",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "0",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
             "name": "created_at",
             "type": "timestamp",
             "typeSchema": null,
@@ -2129,214 +1602,6 @@
         },
         {
             "schema": "public",
-            "table": "support_chat_history",
-            "name": "id",
-            "type": "bigserial",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_chat_history",
-            "name": "user_id",
-            "type": "bigint",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_chat_history",
-            "name": "role",
-            "type": "chat_role",
-            "typeSchema": "public",
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_chat_history",
-            "name": "content",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_chat_history",
-            "name": "screenshots",
-            "type": "jsonb",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_chat_history",
-            "name": "created_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "id",
-            "type": "bigserial",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "title",
-            "type": "varchar(255)",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "content",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "category",
-            "type": "varchar(100)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "embedding",
-            "type": "vector(1536)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "screenshot_key",
-            "type": "varchar(500)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "screenshot_mime",
-            "type": "varchar(50)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "is_active",
-            "type": "boolean",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "true",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "created_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "updated_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
             "table": "user_online",
             "name": "id",
             "type": "bigserial",
@@ -2743,69 +2008,6 @@
         },
         {
             "schema": "public",
-            "table": "llm_text_usage",
-            "name": "llm_text_usage_user_id_fkey",
-            "nameExplicit": true,
-            "columns": [
-                {
-                    "value": "user_id",
-                    "isExpression": false,
-                    "asc": true,
-                    "nullsFirst": false,
-                    "opclass": null
-                }
-            ],
-            "isUnique": false,
-            "where": null,
-            "with": "",
-            "method": "btree",
-            "concurrently": false,
-            "entityType": "indexes"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "llm_text_usage_prompt_id_idx",
-            "nameExplicit": true,
-            "columns": [
-                {
-                    "value": "llm_system_prompt_id",
-                    "isExpression": false,
-                    "asc": true,
-                    "nullsFirst": false,
-                    "opclass": null
-                }
-            ],
-            "isUnique": false,
-            "where": null,
-            "with": "",
-            "method": "btree",
-            "concurrently": false,
-            "entityType": "indexes"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "llm_text_usage_created_at_idx",
-            "nameExplicit": true,
-            "columns": [
-                {
-                    "value": "created_at",
-                    "isExpression": false,
-                    "asc": true,
-                    "nullsFirst": false,
-                    "opclass": null
-                }
-            ],
-            "isUnique": false,
-            "where": null,
-            "with": "",
-            "method": "btree",
-            "concurrently": false,
-            "entityType": "indexes"
-        },
-        {
-            "schema": "public",
             "table": "oauth_accounts",
             "name": "oauth_accounts_user_id_fkey",
             "nameExplicit": true,
@@ -2960,48 +2162,6 @@
         },
         {
             "schema": "public",
-            "table": "support_chat_history",
-            "name": "support_chat_history_user_idx",
-            "nameExplicit": true,
-            "columns": [
-                {
-                    "value": "user_id",
-                    "isExpression": false,
-                    "asc": true,
-                    "nullsFirst": false,
-                    "opclass": null
-                }
-            ],
-            "isUnique": false,
-            "where": null,
-            "with": "",
-            "method": "btree",
-            "concurrently": false,
-            "entityType": "indexes"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "support_kb_category_idx",
-            "nameExplicit": true,
-            "columns": [
-                {
-                    "value": "category",
-                    "isExpression": false,
-                    "asc": true,
-                    "nullsFirst": false,
-                    "opclass": null
-                }
-            ],
-            "isUnique": false,
-            "where": null,
-            "with": "",
-            "method": "btree",
-            "concurrently": false,
-            "entityType": "indexes"
-        },
-        {
-            "schema": "public",
             "table": "user_online",
             "name": "user_online_user_id_idx",
             "nameExplicit": true,
@@ -3140,32 +2300,6 @@
         },
         {
             "schema": "public",
-            "table": "llm_text_usage",
-            "name": "llm_text_usage_user_id_users_id_fkey",
-            "nameExplicit": false,
-            "columns": ["user_id"],
-            "schemaTo": "public",
-            "tableTo": "users",
-            "columnsTo": ["id"],
-            "onUpdate": "NO ACTION",
-            "onDelete": "CASCADE",
-            "entityType": "fks"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "llm_text_usage_llm_system_prompt_id_llm_system_prompts_id_fkey",
-            "nameExplicit": false,
-            "columns": ["llm_system_prompt_id"],
-            "schemaTo": "public",
-            "tableTo": "llm_system_prompts",
-            "columnsTo": ["id"],
-            "onUpdate": "NO ACTION",
-            "onDelete": "SET NULL",
-            "entityType": "fks"
-        },
-        {
-            "schema": "public",
             "table": "oauth_accounts",
             "name": "oauth_accounts_user_id_users_id_fkey",
             "nameExplicit": false,
@@ -3231,19 +2365,6 @@
         },
         {
             "schema": "public",
-            "table": "support_chat_history",
-            "name": "support_chat_history_user_id_users_id_fkey",
-            "nameExplicit": false,
-            "columns": ["user_id"],
-            "schemaTo": "public",
-            "tableTo": "users",
-            "columnsTo": ["id"],
-            "onUpdate": "NO ACTION",
-            "onDelete": "CASCADE",
-            "entityType": "fks"
-        },
-        {
-            "schema": "public",
             "table": "user_online",
             "name": "user_online_user_id_users_id_fkey",
             "nameExplicit": false,
@@ -3267,22 +2388,6 @@
             "schema": "public",
             "table": "email_verifications",
             "name": "email_verifications_pkey",
-            "columns": ["id"],
-            "nameExplicit": false,
-            "entityType": "pks"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "llm_system_prompts_pkey",
-            "columns": ["id"],
-            "nameExplicit": false,
-            "entityType": "pks"
-        },
-        {
-            "schema": "public",
-            "table": "llm_text_usage",
-            "name": "llm_text_usage_pkey",
             "columns": ["id"],
             "nameExplicit": false,
             "entityType": "pks"
@@ -3323,22 +2428,6 @@
             "schema": "public",
             "table": "sms_auth_challenges",
             "name": "sms_auth_challenges_pkey",
-            "columns": ["id"],
-            "nameExplicit": false,
-            "entityType": "pks"
-        },
-        {
-            "schema": "public",
-            "table": "support_chat_history",
-            "name": "support_chat_history_pkey",
-            "columns": ["id"],
-            "nameExplicit": false,
-            "entityType": "pks"
-        },
-        {
-            "schema": "public",
-            "table": "support_knowledge_base",
-            "name": "support_knowledge_base_pkey",
             "columns": ["id"],
             "nameExplicit": false,
             "entityType": "pks"
@@ -3392,15 +2481,6 @@
             "name": "password_reset_tokens_token_hash_key",
             "nameExplicit": true,
             "columns": ["token_hash"],
-            "nullsNotDistinct": false,
-            "entityType": "uniques"
-        },
-        {
-            "schema": "public",
-            "table": "llm_system_prompts",
-            "name": "llm_system_prompts_type_key",
-            "nameExplicit": false,
-            "columns": ["type"],
             "nullsNotDistinct": false,
             "entityType": "uniques"
         },

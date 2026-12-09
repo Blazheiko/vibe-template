@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-399",
-            "name": "pgvector out of the base, ai/support migrations split",
-            "description": "ADR for the one-off rewrite of applied migrations; ai/support DDL from the 10 migrations that touch it moves into one migration per module at the end of the chain; support's own SQL (DO block with the three-case pgvector matrix, then CREATE EXTENSION); db:create and pg-global-setup no longer create vector; POSTGRES_IMAGE in compose, prod compose and CI; docs. Task list: docs/plan/template-simplification-f4-tasks.md (feat-399).",
-            "owner": "Blazheiko",
-            "branch": "refactor/feat-399-pgvector-module-migrations",
-            "dependencies": ["feat-398"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-400",
             "name": "Module manifests, profiles, strip/add mechanism",
             "description": "Shared plan/drift-check/apply-with-undo mechanism extracted from gen-resource; manifest format; ai and support manifests (support requires ai); modules/profiles (base, full) read only by new-project; tree operations for removing and adding a module with requires checks; manifest check in make check. Task list: docs/plan/template-simplification-f4-tasks.md (feat-400).",

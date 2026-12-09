@@ -3,7 +3,7 @@
     "version": "9",
     "dialect": "postgres",
     "id": "a40ded0d-779e-4808-a6e4-6ddd7648b80b",
-    "prevIds": ["7746ae13-fcf9-4d99-b9ca-f6caa3bca89c"],
+    "prevIds": ["dd8865d5-f003-4cd3-8a63-3cabe9e8fc60"],
     "footprints": [
         {
             "statementType": "drop_column",

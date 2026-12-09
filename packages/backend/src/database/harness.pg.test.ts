@@ -10,7 +10,8 @@ vi.mock('#logger', () => ({
 }))
 
 // Smoke test of the pg harness: the app's own `db` reaches the throwaway database
-// prepared by pg-global-setup.ts, with pgvector and every migration applied.
+// prepared by pg-global-setup.ts, with every migration applied (pgvector comes from the
+// support module's migration: app/modules/support/pgvector-migration.pg.test.ts).
 describeIf(hasPg)('pg test harness', async () => {
     const { db, pool } = await import('#database/db.js')
 
@@ -24,13 +25,6 @@ describeIf(hasPg)('pg test harness', async () => {
         )
         expect(result.rows[0]?.one).toBe(1)
         expect(result.rows[0]?.name).toMatch(/^vibe_test_[0-9a-f]{12}$/)
-    })
-
-    it('has the vector extension', async () => {
-        const result = await db.execute<{ '?column?': number }>(
-            sql`SELECT 1 FROM pg_extension WHERE extname = 'vector'`,
-        )
-        expect(result.rows).toHaveLength(1)
     })
 
     it('applied every migration folder', async () => {

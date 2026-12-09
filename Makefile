@@ -157,7 +157,7 @@ services-down: ## Stop services and the app, keep the data
 
 ##@ Database
 
-db-create: ## Create the database and the vector extension
+db-create: ## Create the database (extensions come from the module migrations)
 	$(PNPM) --filter backend db:create
 
 db-migrate: ## Apply Drizzle migrations

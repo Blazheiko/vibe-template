@@ -157,7 +157,11 @@ jobs:
                       packages/landing/playwright-report/
                   retention-days: 14
 
-    # The SPA served by the real backend with PostgreSQL (pgvector), Redis and a mail sink:
+    # POSTGRES_IMAGE of packages/backend/.env.example, for the postgres service of e2e-live.
+    postgres-image:
+        uses: ./.github/workflows/postgres-image.yml
+
+    # The SPA served by the real backend with PostgreSQL (POSTGRES_IMAGE), Redis and a mail sink:
     # what the mocks of the `e2e` job cannot show, e.g. that a password reset in one browser signs
     # another one out. The run uses a database and a Redis key prefix of its own.
     # Three suites: `live`, `live-passkey` (another backend mode) and `live-prefix` (a
@@ -168,12 +172,13 @@ jobs:
     # fail the suite's step. `pnpm --filter frontend test:e2e:live` runs the same steps locally
     # (scripts/live-e2e.mjs).
     e2e-live:
+        needs: postgres-image
         runs-on: ubuntu-24.04
         # 20 + room for retried browser dependencies.
         timeout-minutes: 35
         services:
             postgres:
-                image: pgvector/pgvector:pg16
+                image: ${{ needs.postgres-image.outputs.image }}
                 env:
                     POSTGRES_PASSWORD: postgres
                 ports:

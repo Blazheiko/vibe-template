@@ -93,7 +93,7 @@ After `make env`, `packages/backend/.env` is ready for a local run; what the val
 | --------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `services-up`   | `services:up`           | PostgreSQL, Redis, S3 and Mailpit from `docker-compose.yml`, waits for healthy; `ARGS="redis s3 mailpit"` — only the listed ones                               |
 | `services-down` | `services:down`         | stops the services and the app, data stays in volumes                                                                                                          |
-| `db-create`     | `backend db:create`     | creates the DB and the `vector` extension                                                                                                                      |
+| `db-create`     | `backend db:create`     | creates the DB (extensions come from the module migrations)                                                                                                    |
 | `db-migrate`    | `backend db:migrate`    | applies Drizzle migrations                                                                                                                                     |
 | `db-generate`   | `backend db:generate`   | generates a migration from the schema                                                                                                                          |
 | `gen-resource`  | `gen:resource`          | generates an owner-scoped CRUD feature: `ARGS=<name>`, `ARGS="--remove <name>"` takes back one not yet merged ([Resource generator](/en/backend/gen-resource)) |
