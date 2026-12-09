@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-401-new-project",
             "dependencies": ["feat-400"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "See feature-state/feat-401/progress.md and the PR"
         },
         {
             "id": "feat-402",
