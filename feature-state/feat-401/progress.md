@@ -17,7 +17,7 @@ documented rule, empties the registry, generates secrets; the Git history decisi
 ## What changed
 
 - `scripts/new-project.mjs` (+ `new-project.test.mjs`), `make new-project NAME= PROFILE= [DIR=]
-  [ARGS="--repo o/n --git --no-lockfile"]`, `pnpm new-project`; `check-names --root <dir>`.
+[ARGS="--repo o/n --git --no-lockfile"]`, `pnpm new-project`; `check-names --root <dir>`.
     - Copy = `git archive HEAD` of the checkout (only read); the target must be absent or empty
       and outside it.
     - Profile: `strip` of the other modules, their migration folders removed and the snapshot
