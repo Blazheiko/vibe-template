@@ -13,7 +13,7 @@ This page follows the path of an HTTP request and a WebSocket connection from pr
 [index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts), in the `start()` function:
 
 1. `validateRuntimeConfig()` — configuration check (see [/en/backend/configuration](/en/backend/configuration));
-2. `promptService.load()`;
+2. the module startups in the `startup` slot (the `ai` module: `promptService.load()`, see [Modules](/en/backend/architecture#modules-app-modules));
 3. `routesHandler(httpRoutes)` and `routesHandler(wsRoutes)` from [router.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts) expand the groups into a flat list of `RouteItem` (the `appConfig.pathPrefix` prefix, merging of `middlewares`, inheritance of `rateLimit`, extraction of `:param` into `parametersKey`);
 4. `createWsRoutesByUrl` builds the WS route table (exact URL match only, no `:param`);
 5. `initServer(...)` from [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts) calls `configureWebsockets`, `configureHttp` and `listen` (or `listen_unix` if `unixPath` is set). The listen token is stored in `state.listenSocket`.

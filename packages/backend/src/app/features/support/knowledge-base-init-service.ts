@@ -3,7 +3,7 @@ import { ms, toIsoDateTime, type IsoDateTime } from 'shared/brand'
 import { access, readdir, readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { openaiEmbeddingAdapter } from '#app/services/ai/adapters/openai-embedding-adapter.js'
+import { openaiEmbeddingAdapter } from '#app/modules/ai/index.js'
 import { supportKnowledgeRepository } from './support-knowledge-repository.js'
 import { supportEmbeddingService } from './support-embedding-service.js'
 import {

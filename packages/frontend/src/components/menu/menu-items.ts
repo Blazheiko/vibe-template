@@ -3,6 +3,8 @@
 // would change how the menu looks.
 
 import type en from '@/locales/en'
+// @module-imports
+import { supportModuleLegalItems, supportModuleNavigationItems } from '@/modules/support'
 
 export type MenuGroupName = 'navigation' | 'account' | 'legal'
 
@@ -37,13 +39,13 @@ export const ITEM_ICONS = {
     logout: 'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z',
 } as const
 
-/** The Navigation group after the Dashboard item, which MenuButton renders itself. */
+/**
+ * The Navigation group after the Dashboard item, which MenuButton renders itself. A module adds its
+ * items at the `menu-navigation` and `menu-legal` slots.
+ */
 export const NAVIGATION_ITEMS: readonly MenuLink[] = [
-    {
-        labelKey: 'menu.support',
-        path: '/support',
-        icon: 'M12 2a10 10 0 1 0 10 10A10.01 10.01 0 0 0 12 2Zm1 17h-2v-2h2Zm2.07-7.75-.9.92A3.49 3.49 0 0 0 13 15h-2v-.5a4 4 0 0 1 1.17-2.83l1.24-1.26A1.96 1.96 0 0 0 14 9a2 2 0 0 0-4 0H8a4 4 0 0 1 8 0 3.2 3.2 0 0 1-.93 2.25Z',
-    },
+    // @module-slot menu-navigation
+    ...supportModuleNavigationItems,
     {
         labelKey: 'menu.about',
         path: '/about',
@@ -53,11 +55,8 @@ export const NAVIGATION_ITEMS: readonly MenuLink[] = [
 
 /** The Legal group. Support is here too, with its own icon (the duplicate is kept on purpose). */
 export const LEGAL_ITEMS: readonly MenuLink[] = [
-    {
-        labelKey: 'menu.support',
-        path: '/support',
-        icon: 'M12 1c-4.97 0-9 4.03-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h3c1.66 0 3-1.34 3-3v-7c0-4.97-4.03-9-9-9z',
-    },
+    // @module-slot menu-legal
+    ...supportModuleLegalItems,
     {
         labelKey: 'menu.aiPolicy',
         path: '/ai-policy',

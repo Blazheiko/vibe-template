@@ -8,7 +8,6 @@ import configApp from '#config/app.js'
 import { createWsRoutesByUrl, routesHandler } from '#vendor/start/router.js'
 import httpRoutes from '#app/routes/http-routes.js'
 import wsRoutes from '#app/routes/ws-routes.js'
-import { promptService } from '#app/features/prompts/index.js'
 import { getDummyPasswordHash } from '#app/features/auth/index.js'
 import '#app/start/index.js'
 import { validateRuntimeConfig } from '#app/start/validate-runtime-config.js'
@@ -30,6 +29,8 @@ import rateLimitRedis, { connectRateLimitRedis } from '#database/redis-rate-limi
 import schedulerConfig from '#config/scheduler.js'
 import { createAppScheduler } from '#app/scheduler/app-scheduler.js'
 import type { Scheduler } from '#app/scheduler/scheduler.js'
+// @module-imports
+import { aiModuleStartup } from '#app/modules/ai/startup.js'
 
 // Built at startup (a SCHEDULER_DISABLED_JOBS typo stops it before the server listens),
 // started after initServer when SCHEDULER_ENABLED, stopped before the pools and Redis close.
@@ -53,7 +54,9 @@ const start = async (): Promise<void> => {
 
         scheduler = createAppScheduler()
         connectRateLimitRedis()
-        await promptService.load()
+        // What each module prepares before the server listens.
+        // @module-slot startup
+        await aiModuleStartup()
         // The first login without a password to check would otherwise pay two scrypt calls
         // (making the dummy hash, then checking it) and stand out by its time. Not fatal:
         // getDummyPasswordHash forgets a failure and the login makes the hash itself.

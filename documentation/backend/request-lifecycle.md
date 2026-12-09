@@ -13,7 +13,7 @@ sidebar:
 [index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts) у функції `start()`:
 
 1. `validateRuntimeConfig()` — перевірка конфігурації (див. [/backend/configuration](/backend/configuration));
-2. `promptService.load()`;
+2. старт модулів у слоті `startup` (модуль `ai`: `promptService.load()`, див. [Модулі](/backend/architecture#модулі-app-modules));
 3. `routesHandler(httpRoutes)` і `routesHandler(wsRoutes)` з [router.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts) розгортають групи у плоский список `RouteItem` (префікс `appConfig.pathPrefix`, злиття `middlewares`, успадкування `rateLimit`, витяг `:param` у `parametersKey`);
 4. `createWsRoutesByUrl` будує таблицю WS-маршрутів (лише точний збіг URL, без `:param`);
 5. `initServer(...)` з [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts) викликає `configureWebsockets`, `configureHttp` і `listen` (або `listen_unix`, якщо задано `unixPath`). Токен прослуховування зберігається в `state.listenSocket`.

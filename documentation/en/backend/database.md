@@ -210,7 +210,7 @@ Run in the backend package (`pnpm --filter ./packages/backend <script>`):
 
 ## Seed
 
-`db:seed` can be run repeatedly: it skips existing rows and overwrites nothing. Everything runs in a single transaction, so on an error nothing is left in the DB and the command exits with code 1. The logic is in [`src/db/seed/run-seed.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/seed/run-seed.ts).
+`db:seed` can be run repeatedly: it skips existing rows and overwrites nothing. Everything runs in a single transaction, so on an error nothing is left in the DB and the command exits with code 1. The logic is in [`src/db/seed/run-seed.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/seed/run-seed.ts); the reference data of the modules is written by their seeds from the `seed` slot in [`module-seeds.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/seed/module-seeds.ts), first, in the same transaction (the prompts are the seed of the `ai` module, [`modules/ai/seed.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/ai/seed.ts)).
 
 | What                                                                                                    | When               | Repeated run                                                                                 |
 | ------------------------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
@@ -226,7 +226,7 @@ Run in the backend package (`pnpm --filter ./packages/backend <script>`):
 - For each record, the report prints `inserted` or `skipped (<reason>)`: `already_exists`, `exists_without_admin_role`, `missing_credentials`, `demo_disabled`.
 
 ::: info Prompt cache
-The backend reads prompts at startup (`promptService.load()` in [`src/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts)) and reloads them in the background once the cache is older than `PROMPT_CACHE_TTL_MS` (60 s by default, [`prompt-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/prompts/prompt-service.ts)). Prompts inserted by a seed while the backend runs show up without a restart, within the TTL.
+The backend reads prompts at startup (`promptService.load()` in the startup of the `ai` module, [`modules/ai/startup.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/ai/startup.ts), from the `startup` slot of [`src/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts)) and reloads them in the background once the cache is older than `PROMPT_CACHE_TTL_MS` (60 s by default, [`prompt-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/prompts/prompt-service.ts)). Prompts inserted by a seed while the backend runs show up without a restart, within the TTL.
 :::
 
 ### The first admin in production

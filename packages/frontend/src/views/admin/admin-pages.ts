@@ -2,9 +2,11 @@ import { isStaffRole, roleHasPermission, type Permission, type Role } from 'shar
 
 import { SIGNED_IN_HOME } from '@/utils/navigation-target'
 import { staffMfaTarget, type StaffMfaReason } from '@/utils/staff-mfa'
+// @module-imports
+import { supportModuleAdminPages } from '@/modules/support'
 
 // The pages of the admin area and the permission each one needs; the router and
-// the menu read this one list. Hiding is a convenience: the backend checks every request.
+// the menu read this one list. A module adds its pages at the `admin-pages` slot. Hiding is a convenience: the backend checks every request.
 
 export interface AdminPage {
     path: string
@@ -14,7 +16,8 @@ export interface AdminPage {
 }
 
 export const ADMIN_PAGES: readonly AdminPage[] = [
-    { path: '/admin/knowledge-base', label: 'Knowledge Base', icon: 'kb', permission: 'kb.read' },
+    // @module-slot admin-pages
+    ...supportModuleAdminPages,
     { path: '/admin/users', label: 'Users', icon: 'users', permission: 'users.read' },
     {
         path: '/admin/user-online',

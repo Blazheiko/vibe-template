@@ -6,9 +6,11 @@ import Login from '@/views/Login.vue'
 import { adminRedirect } from '@/views/admin/admin-pages'
 import { recoveryGuardTarget } from '@/utils/navigation-target'
 import { useUserStore, waitForApp } from '@/stores/user'
+// @module-imports
+import { supportModuleAdminRoutes, supportModuleRoutes } from '@/modules/support'
 
 // Every page except Login is a lazy chunk, so a cold /login loads only the sign-in
-// page. A chunk that fails to load is recovered by utils/preload-recovery.ts.
+// page. A module (src/modules/<name>) adds its pages at the `router` and `admin-routes` slots. A chunk that fails to load is recovered by utils/preload-recovery.ts.
 // Do not call a store outside a navigation guard
 // const userStore = useUserStore()
 const routes: RouteRecordRaw[] = [
@@ -49,15 +51,8 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/ResetPasswordView.vue'),
         meta: { public: true },
     },
-    {
-        path: '/support',
-        name: 'Support',
-        component: () => import('@/views/SupportView.vue'),
-        meta: {
-            requiresAuth: true,
-            ownScroll: true,
-        },
-    },
+    // @module-slot router
+    ...supportModuleRoutes,
     // Where a sign-in ends, the logo and the menu lead.
     {
         path: '/dashboard',
@@ -122,12 +117,8 @@ const routes: RouteRecordRaw[] = [
         // `/admin` itself goes to the first page the role may see (the guard below).
         meta: { requiresAuth: true, requiresStaff: true, ownScroll: true },
         children: [
-            {
-                path: 'knowledge-base',
-                name: 'AdminKnowledgeBase',
-                component: () => import('@/views/admin/AdminKnowledgeBaseView.vue'),
-                meta: { permission: 'kb.read' },
-            },
+            // @module-slot admin-routes
+            ...supportModuleAdminRoutes,
             {
                 path: 'users',
                 name: 'AdminUsers',

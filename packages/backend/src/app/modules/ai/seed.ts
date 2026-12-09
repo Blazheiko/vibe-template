@@ -1,0 +1,28 @@
+import type { ModuleSeed, ModuleSeedLine } from '../../../db/seed/module-seed.js'
+import { llmSystemPrompts } from '#database/schema.js'
+import { SEED_PROMPTS } from './seed-prompts.js'
+
+// The seed of the `ai` module: the entry of the `seed` slot of db/seed/module-seeds.ts. Inserts
+// each system prompt that is missing, by its type; an existing prompt (edited or not) is never
+// changed, so a second run only skips.
+export const aiModuleSeed: ModuleSeed = {
+    module: 'ai',
+    async run(db): Promise<ModuleSeedLine[]> {
+        const lines: ModuleSeedLine[] = []
+        for (const prompt of SEED_PROMPTS) {
+            const rows = await db
+                .insert(llmSystemPrompts)
+                .values(prompt)
+                .onConflictDoNothing({ target: llmSystemPrompts.type })
+                .returning({ id: llmSystemPrompts.id })
+            lines.push({
+                label: `prompt ${prompt.type}`,
+                outcome:
+                    rows.length > 0
+                        ? { status: 'inserted' }
+                        : { status: 'skipped', reason: 'already_exists' },
+            })
+        }
+        return lines
+    },
+}

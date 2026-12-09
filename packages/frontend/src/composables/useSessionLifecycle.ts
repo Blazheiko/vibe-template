@@ -3,10 +3,11 @@ import { LOGOUT_RETRY_REASON } from 'shared/errors'
 import { authApi, mainApi } from '@/utils/api'
 import type { ApiResponse } from '@/utils/api-error'
 import { getErrorReason, isUnauthorizedError } from '@/utils/response-normalizer'
-import { useSupportStore } from '@/stores/support'
 import { usePushStore } from '@/stores/push'
 import { useUserStore } from '@/stores/user'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
+// @module-imports
+import { useSupportModuleSessionReset } from '@/modules/support'
 
 /**
  * A 503 `logout_retry` means the server kept the session (a
@@ -28,13 +29,17 @@ const quietly = async (step: () => Promise<void>): Promise<void> => {
 
 export const useSessionLifecycle = () => {
     const router = useRouter()
-    const supportStore = useSupportStore()
+    // What a sign-out clears of each module.
+    const moduleResets = [
+        // @module-slot session-reset
+        useSupportModuleSessionReset(),
+    ]
     const pushStore = usePushStore()
     const userStore = useUserStore()
     const { websocketClose } = useWebSocketConnection()
 
     const resetSessionScopedState = () => {
-        supportStore.reset()
+        for (const reset of moduleResets) reset()
         pushStore.resetPushSubscriptionState()
     }
 

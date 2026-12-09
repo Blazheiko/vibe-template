@@ -39,23 +39,24 @@
 
 Залежності: —. Поведінка застосунку не змінюється, файли модулів не видаляються.
 
-- [ ] Іменовані якорі в точках реєстрації (`// @module-slot routes`, `ws-routes`, `jobs`, `seed`,
+- [x] Іменовані якорі в точках реєстрації (`// @module-slot routes`, `ws-routes`, `jobs`, `seed`,
       `startup`, фронтенд: `router`, `menu`, `admin-pages`); кожен модуль підключається одним
       рядком (або блоком) у кожному слоті.
-- [ ] `promptService.load()` у `src/index.ts` → startup-хук модуля `ai`, викликаний зі слоту.
-- [ ] `llm-prompt-retention` → реєструється модулем `ai` у слоті `jobs`.
-- [ ] Сід промптів (`db/seed/prompts.ts`, `llmSystemPrompts` у `drizzle-seed-store.ts`,
+- [x] `promptService.load()` у `src/index.ts` → startup-хук модуля `ai`, викликаний зі слоту.
+- [x] `llm-prompt-retention` → реєструється модулем `ai` у слоті `jobs`.
+- [x] Сід промптів (`db/seed/prompts.ts`, `llmSystemPrompts` у `drizzle-seed-store.ts`,
       `SEED_PROMPTS` у `run-seed.ts`) → сід модуля `ai` у слоті `seed`; ідемпотентність
       (`onConflictDoNothing` за `type`) під тестом.
-- [ ] Маршрути `prompts`, `llm-usage`, `support` (HTTP і WS) — через слоти.
-- [ ] Фронтенд: маршрути, меню, адмін-сторінки KB/промптів/використання LLM — через слоти.
-- [ ] Перевірка межі: базовий код не імпортує модулі `ai` / `support`. Виняток — точки складання
+- [x] Маршрути `prompts`, `llm-usage`, `support` (HTTP і WS) — через слоти.
+- [x] Фронтенд: маршрути, меню, адмін-сторінки KB/промптів/використання LLM — через слоти.
+- [x] Перевірка межі: базовий код не імпортує модулі `ai` / `support`. Виняток — точки складання
       (файли зі слотами: `http-routes.ts`, `ws-routes.ts`, `scheduler/jobs/index.ts`, сід,
       `src/index.ts`, фронтенд-роутер, меню, адмін-сторінки), і лише публічний вхід модуля
       (`index.ts` модуля). Перелік точок складання — явний список у правилі, не шаблон шляху.
       `support` імпортує з `ai` лише публічний вхід. Правило — у `layering.spec.ts` або ESLint.
-- [ ] Інвентар файлів кожного модуля (бекенд, фронтенд, `shared`, тести, документація обох
-      локалей, env-змінні з `.env.example`, залежності пакетів) — чернетка майбутнього маніфесту.
+- [x] Інвентар файлів кожного модуля (бекенд, фронтенд, `shared`, тести, документація обох
+      локалей, env-змінні з `.env.example`, залежності пакетів) — чернетка майбутнього маніфесту:
+      [`template-simplification-f4-inventory.md`](./template-simplification-f4-inventory.md).
 
 **Готово:** `make check` чистий; `make test-pg` / `make test-redis` (виконано / пропущено);
 `pnpm --filter frontend test:e2e`; правило межі червоніє на навмисному імпорті з базового коду.
