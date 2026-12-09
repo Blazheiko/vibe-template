@@ -19,6 +19,8 @@ export default defineConfig({
         // *.redis.test.ts and *.pg.test.ts need a real Redis / PostgreSQL:
         // run them with `pnpm test:redis` / `pnpm test:pg`.
         exclude: [...configDefaults.exclude, 'dist/**', '**/*.redis.test.ts', '**/*.pg.test.ts'],
+        // A unit test that opens a PostgreSQL connection fails (no-postgres-in-unit-tests.ts).
+        setupFiles: ['./src/test-support/no-postgres-in-unit-tests.ts'],
         // Applies only with --coverage (`test:coverage`, `make coverage`, CI quality job); reporters
         // stay in the CLI script. `include` puts every source file in the report, loaded by a test
         // or not (Vitest 4+ has no `coverage.all`).

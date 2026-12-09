@@ -76,6 +76,12 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
         logCommitted: vi.fn(),
     },
 }))
+// The notification center is not reached: its delivery runs in the background against the
+// database and would outlive the test (notification-service.spec.ts covers it).
+const securityNotice = vi.hoisted(() => vi.fn())
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
+    userNotificationService: { security: securityNotice, supportReply: vi.fn() },
+}))
 vi.mock('#app/features/auth/password-reset-notice-service.js', () => ({
     announcePasswordReset: announcePasswordResetMock,
 }))
@@ -447,6 +453,7 @@ describe('passwordResetService', () => {
         expect(Result.isOk(result)).toBe(true)
         if (Result.isOk(result)) {
             expect(result.value).toEqual({ status: 'success', signInMethods: ['github'] })
+            expect(securityNotice).toHaveBeenCalledWith(7n, 'password_reset')
             // The notice gets the account as it is after the reset.
             expect(announcePasswordResetMock).toHaveBeenCalledWith(
                 expect.objectContaining({ userId: expect.any(BigInt) as bigint }),
@@ -741,6 +748,7 @@ describe('passwordResetService', () => {
         )
         expect(destroyAllSessionsMock).toHaveBeenCalledWith('old-session-token')
         expect(passwordResetRepositoryMock.markUsed).toHaveBeenCalledWith(11n, TX)
+        expect(securityNotice).toHaveBeenCalledWith(7n, 'password_reset')
     })
 
     it('completes phone-only password reset and revokes all sessions', async () => {
@@ -813,6 +821,7 @@ describe('passwordResetService', () => {
             TX,
         )
         expect(passwordResetRepositoryMock.invalidatePendingByUserId).toHaveBeenCalledWith(8n, TX)
+        expect(securityNotice).toHaveBeenCalledWith(8n, 'password_reset')
     })
 
     it('completes the phone reset when the Redis cleanup fails', async () => {
