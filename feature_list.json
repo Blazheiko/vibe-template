@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-400-module-manifests",
             "dependencies": ["feat-399"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "make check clean (scripts 207, backend 288/4272, frontend 144/2039, shared 171); test-pg 75/739, 0 skipped; test-redis 22/257, 0 skipped; docs:build && docs:verify passed; strip X && add X byte for byte for ai, support, both; requires and fault-injection refusals leave the tree unchanged."
         },
         {
             "id": "feat-401",
