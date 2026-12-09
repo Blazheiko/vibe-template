@@ -4,6 +4,7 @@ import { Result } from 'better-result'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // feat-214 (security review 2026-11-12 follow-ups, item 8): register/phone/start and
@@ -49,7 +50,7 @@ vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
     },
 }))
 
-describe.skipIf(!hasPg)('SMS budget of register and link phone starts on PostgreSQL', async () => {
+describeIf(hasPg)('SMS budget of register and link phone starts on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges, users } = await import('#database/schema.js')

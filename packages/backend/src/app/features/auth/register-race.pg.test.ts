@@ -5,6 +5,7 @@ import { eq, inArray, sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
@@ -47,7 +48,7 @@ const GENERIC = {
         'If the email can be used for registration, continue with the verification instructions sent to your inbox.',
 }
 
-describe.skipIf(!hasPg)('registration races on PostgreSQL', async () => {
+describeIf(hasPg)('registration races on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, smsAuthChallenges } = await import('#database/schema.js')

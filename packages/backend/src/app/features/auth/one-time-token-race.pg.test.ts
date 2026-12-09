@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { testProofHolder, testRequest } from '../../../test-support/audit-actor.js'
 import type { OneTimeTokenRowId, UserId } from '#app/domain/ids.js'
@@ -45,7 +46,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
 const sha256 = (value: string): TokenHash =>
     createHash('sha256').update(value).digest('hex') as TokenHash
 
-describe.skipIf(!hasPg)('one-time tokens on PostgreSQL', async () => {
+describeIf(hasPg)('one-time tokens on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, passwordResetTokens, emailVerifications, emailLinkVerifications } =

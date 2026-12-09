@@ -1,8 +1,9 @@
 import type { Redis } from 'ioredis'
 import pg from 'pg'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../test-support/pg-test-db.js'
+import { describeIf } from '../../test-support/describe-if.js'
 import { createTestRedis, hasRedis, sleep } from '../../test-support/redis-test-client.js'
 import type { Outcome } from './job.js'
 
@@ -51,7 +52,7 @@ vi.mock('#logger', () => ({ default: silent }))
 
 const quiet = { info: () => undefined, warn: () => undefined, error: () => undefined }
 
-describe.skipIf(!hasPg || !hasRedis)('scheduler shutdown with SQL in flight', async () => {
+describeIf(hasPg && hasRedis)('scheduler shutdown with SQL in flight', async () => {
     const { pool } = await import('#database/db.js')
     const { connectionOptions } = await import('#database/pool-options.js')
     const { default: client, redisHealth } = (await import('#database/redis.js')) as unknown as {

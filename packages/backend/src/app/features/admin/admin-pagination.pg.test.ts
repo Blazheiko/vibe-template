@@ -4,6 +4,7 @@ import { uid } from '../../../test-support/ids.js'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { UserId, UserOnlineId } from '#app/domain/ids.js'
 
 vi.mock('#logger', () => ({
@@ -16,7 +17,7 @@ vi.mock('#vendor/utils/logger.js', () => ({
 // feat-155 (review 2026-11-10, M4): the admin lists page by "one row more than the page". The
 // repository clamped the query to 100 rows, so a page of 100 never saw its 101st row: no next
 // page, and everything older than the newest 100 was out of reach.
-describe.skipIf(!hasPg)('admin list pagination on PostgreSQL', async () => {
+describeIf(hasPg)('admin list pagination on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { userOnline, users } = await import('#database/schema.js')
     const { adminOnlineHistoryService } = await import('./admin-online-history-service.js')

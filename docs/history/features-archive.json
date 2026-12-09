@@ -2370,6 +2370,13 @@
             "status": "done",
             "prs": [1194],
             "evidence": "PR #1194. Cause: unmocked notification center ran fire-and-forget Drizzle queries against localhost:5432 (password-reset-service.spec.ts, auth-service.regression.spec.ts); both mock it now, unit setup file refuses pg connects. Loop 50 runs under load: leaking 50/50 -> 0/50. make check exit 0 (backend 4242, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-392",
+            "name": "PG and Redis suites never touch a service when they are skipped",
+            "status": "done",
+            "prs": [1195],
+            "evidence": "PR #1195. Vitest calls skipped describe factories: retention pg test inserted a user / 11 pg suites connected to Redis via await import of #database/redis.js. Async factories gated by describeIf (factory not called when skipped), insert in beforeAll, AST guard skipped-suites.spec.ts. Skipped test:pg with no service: 1 failed file + 1 PG/11 Redis connects -> 0 failed, 0 connects. make check exit 0 (backend 4247, frontend 2020, api-playground 129, landing 103, shared 171); test-pg 734 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         }
     ]
 }

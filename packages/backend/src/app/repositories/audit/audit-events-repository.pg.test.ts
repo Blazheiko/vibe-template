@@ -1,8 +1,9 @@
 import { eq, sql } from 'drizzle-orm'
 import type { AuditEventId } from '#app/domain/ids.js'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -10,7 +11,7 @@ vi.mock('#logger', () => ({
 
 // The keyset pages of the audit log on a real PostgreSQL, the microsecond
 // bounds of `from` and `to`, and the stamp taken after a row lock.
-describe.skipIf(!hasPg)('audit events repository on PostgreSQL', async () => {
+describeIf(hasPg)('audit events repository on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents, supportKnowledgeBase } = await import('#database/schema.js')
     const { auditEventsRepository, withTransaction } = await import('#app/repositories/index.js')

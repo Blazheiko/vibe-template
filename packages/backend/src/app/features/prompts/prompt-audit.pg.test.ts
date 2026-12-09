@@ -1,8 +1,9 @@
 import { and, eq } from 'drizzle-orm'
 import { uid } from '../../../test-support/ids.js'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
 
 vi.mock('#logger', () => ({
@@ -11,7 +12,7 @@ vi.mock('#logger', () => ({
 
 // An edit of a prompt and its `ai.prompt.updated` event commit together,
 // the "before" is the row locked by the edit, and an edit to the stored values changes nothing.
-describe.skipIf(!hasPg)('prompt edits in the audit log', async () => {
+describeIf(hasPg)('prompt edits in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents, llmSystemPrompts } = await import('#database/schema.js')
     const { promptRepository } = await import('./prompt-repository.js')

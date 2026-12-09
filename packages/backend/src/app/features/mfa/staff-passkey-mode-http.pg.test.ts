@@ -10,6 +10,7 @@ import type { Role } from 'shared/access'
 import type { StaffFactorMode } from 'shared/mfa'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -139,7 +140,7 @@ vi.mock('#app/features/support/support-embedding-service.js', () => ({
 const PASSWORD = 'staff-passkey-mode-123'
 const NEW_PASSWORD = 'recovered-pass-123'
 
-describe.skipIf(!hasPg || !hasRedis)('staff passkey mode over HTTP (feat-248 X2)', async () => {
+describeIf(hasPg && hasRedis)('staff passkey mode over HTTP (feat-248 X2)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, auditEvents } = await import('#database/schema.js')

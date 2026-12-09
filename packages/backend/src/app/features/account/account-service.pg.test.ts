@@ -5,9 +5,10 @@ import { uid } from '../../../test-support/ids.js'
 
 import { Result } from 'better-result'
 import { eq } from 'drizzle-orm'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 // feat-232 T6: accountService against a real PostgreSQL. The Redis throttle is not under test
 // here (account-throttle.redis.test.ts covers it) and always allows.
@@ -33,7 +34,7 @@ vi.mock('#app/services/auth/enforce-throttle.js', async () => {
     return { enforceThrottle: () => Promise.resolve(R.ok(undefined)) }
 })
 
-describe.skipIf(!hasPg)('accountService on PostgreSQL', async () => {
+describeIf(hasPg)('accountService on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')

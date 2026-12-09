@@ -4,9 +4,10 @@ import { uid } from '../../../test-support/ids.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { enrollTestTotp, type TestTotp } from '../../../test-support/test-totp.js'
 import {
     cleanupTestRedis,
@@ -109,7 +110,7 @@ vi.mock('#app/features/support/support-embedding-service.js', () => ({
 
 const PASSWORD = 'role-http-secret-123'
 
-describe.skipIf(!hasPg || !hasRedis)('PATCH /admin/users/:id/role (feat-241)', async () => {
+describeIf(hasPg && hasRedis)('PATCH /admin/users/:id/role (feat-241)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { auditEvents, users } = await import('#database/schema.js')

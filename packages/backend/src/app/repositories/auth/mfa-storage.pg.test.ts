@@ -1,9 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { RecoveryCodeHash } from '#app/domain/secrets.js'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { UserId } from '#app/domain/ids.js'
 
 vi.mock('#logger', () => ({
@@ -12,7 +13,7 @@ vi.mock('#logger', () => ({
 
 // The TOTP factors and the recovery
 // codes as the migrations created them, and the conditional updates that make a code one-time.
-describe.skipIf(!hasPg)('MFA storage on PostgreSQL', async () => {
+describeIf(hasPg)('MFA storage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, totpFactors, mfaRecoveryCodes, notifications } =
         await import('#database/schema.js')

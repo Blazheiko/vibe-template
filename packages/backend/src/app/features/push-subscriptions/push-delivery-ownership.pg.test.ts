@@ -2,9 +2,10 @@ import { eq } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 import type { PushSubscriptionId, UserId } from '#app/domain/ids.js'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 // feat-148 (review 2026-11-10, M9): where a notification of an account goes after the
 // subscription of a shared browser was released or moved. Repositories and PostgreSQL are real;
@@ -30,7 +31,7 @@ vi.mock('#app/websocket/ws-connection-registry.js', () => ({
     wsConnectionRegistry: { isUserOnline: vi.fn(() => false) },
 }))
 
-describe.skipIf(!hasPg)('push delivery after a browser changes accounts', async () => {
+describeIf(hasPg)('push delivery after a browser changes accounts', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { pushSubscriptionRepository } = await import('./push-subscription-repository.js')

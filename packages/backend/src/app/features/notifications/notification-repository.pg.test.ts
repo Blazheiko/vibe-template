@@ -1,8 +1,9 @@
 import { eq, inArray } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { NotificationId, UserId } from '#app/domain/ids.js'
 
 vi.mock('#logger', () => ({
@@ -10,7 +11,7 @@ vi.mock('#logger', () => ({
 }))
 
 // The notification and preference repositories on a real PostgreSQL.
-describe.skipIf(!hasPg)('notification repositories on PostgreSQL', async () => {
+describeIf(hasPg)('notification repositories on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, notifications, notificationPreferences } = await import('#database/schema.js')
     const { notificationRepository } = await import('./notification-repository.js')

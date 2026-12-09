@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import type { NormalizedEmail } from '#app/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -11,7 +12,7 @@ vi.mock('#logger', () => ({
 
 // The admin reads of the usage log on real PostgreSQL, through the service the controller calls:
 // a page and its total answer the same filter, and the stats add up what was written.
-describe.skipIf(!hasPg)('llmUsageQueryService on PostgreSQL', async () => {
+describeIf(hasPg)('llmUsageQueryService on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { llmTextUsage, users } = await import('#database/schema.js')
     const { llmUsageRepository } = await import('#app/repositories/index.js')

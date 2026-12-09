@@ -1,9 +1,10 @@
 import { eq, inArray, sql } from 'drizzle-orm'
 import type { SupportArticleId } from '#app/domain/ids.js'
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, expect, it, vi } from 'vitest'
 import { testAdminActor } from '../../../test-support/audit-actor.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 // feat-114 (R11b) on real PostgreSQL. The embedding call is held open by the test, so the order in
 // which indexings finish is chosen, not hoped for:
@@ -59,7 +60,7 @@ const until = async (condition: () => boolean): Promise<void> => {
 
 const actor = testAdminActor()
 
-describe.skipIf(!hasPg)('KB embedding consistency (feat-114)', async () => {
+describeIf(hasPg)('KB embedding consistency (feat-114)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { supportKnowledgeBase } = await import('#database/schema.js')
     const { supportKnowledgeRepository } = await import('./support-knowledge-repository.js')

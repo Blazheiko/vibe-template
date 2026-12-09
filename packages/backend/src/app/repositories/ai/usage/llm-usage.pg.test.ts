@@ -1,9 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import { uid } from '../../../../test-support/ids.js'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -11,7 +12,7 @@ vi.mock('#logger', () => ({
 
 // feat-028 (code-issues item 53): NULL tokens mean "provider did not report
 // usage", system calls have no user, embeddings get their own feature.
-describe.skipIf(!hasPg)('llm_text_usage on PostgreSQL', async () => {
+describeIf(hasPg)('llm_text_usage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { llmTextUsage, users } = await import('#database/schema.js')
     const { llmUsageRepository } = await import('#app/repositories/index.js')

@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 
 import type { SessionAuthState } from 'shared/mfa'
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { auditLogLines, testAdminActor, testRequest } from '../../../test-support/audit-actor.js'
 import type { UserId } from '#app/domain/ids.js'
 
@@ -95,7 +96,7 @@ const freshPassword = (): SessionAuthState => ({
 const PASSWORD = 'current-password-123'
 const CODE = '123456' as OtpCode
 
-describe.skipIf(!hasPg)('sign-in methods and sessions in the audit log', async () => {
+describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')

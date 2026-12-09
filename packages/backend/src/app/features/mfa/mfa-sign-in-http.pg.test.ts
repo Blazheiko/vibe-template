@@ -18,6 +18,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type * as WsTokenService from '#app/services/auth/generate-ws-token-service.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -285,7 +286,7 @@ vi.mock('#app/repositories/transaction.js', async (importActual) => {
     }
 })
 
-describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8)', async () => {
+describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, mfaRecoveryCodes } = await import('#database/schema.js')
@@ -1213,203 +1214,210 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
     // `mfa_completion_pending`, and the browser repeats with the cookies and the CSRF token it
     // actually holds. Everything that can fail runs before its previous session is deleted, so
     // that session (the CSRF token, the ticket's binding) is still there for the repeat.
-    describe('a failed activation tail repeated by the browser itself (Р4, Р8, Р13)', async () => {
-        const { wsConnectionRegistry } = await import('#app/websocket/ws-connection-registry.js')
-        const { registerSessionDeletionLock } =
-            await import('#vendor/utils/session/session-deletion-lock.js')
-        const { sessionDeletionLock } =
-            await import('#app/features/account/session-list-service.js')
-        const { sessionExists } = await import('#vendor/utils/session/redis-session-storage.js')
+    describeIf(hasPg && hasRedis)(
+        'a failed activation tail repeated by the browser itself (Р4, Р8, Р13)',
+        async () => {
+            const { wsConnectionRegistry } =
+                await import('#app/websocket/ws-connection-registry.js')
+            const { registerSessionDeletionLock } =
+                await import('#vendor/utils/session/session-deletion-lock.js')
+            const { sessionDeletionLock } =
+                await import('#app/features/account/session-list-service.js')
+            const { sessionExists } = await import('#vendor/utils/session/redis-session-storage.js')
 
-        afterEach(() => {
-            registerSessionDeletionLock(sessionDeletionLock)
-        })
+            afterEach(() => {
+                registerSessionDeletionLock(sessionDeletionLock)
+            })
 
-        /** POST /auth/mfa/verify, its answer kept as a browser keeps it. */
-        const verify = async (browser: Browser, body: unknown) =>
-            browser.keep(await browser.request('POST', '/auth/mfa/verify', body))
-        const CONTINUE = { method: 'continue' }
+            /** POST /auth/mfa/verify, its answer kept as a browser keeps it. */
+            const verify = async (browser: Browser, body: unknown) =>
+                browser.keep(await browser.request('POST', '/auth/mfa/verify', body))
+            const CONTINUE = { method: 'continue' }
 
-        /** The repeat signs in: the browser holds the new session, and it opens the app. */
-        const expectSignedIn = async (browser: Browser, reply: Reply, userId: UserId) => {
-            expect(reply.status).toBe(200)
-            expect(reply.body).toMatchObject({ status: 'success', user: { id: String(userId) } })
-            const init = browser.keep(await browser.request('GET', '/main/init'))
-            expect(init.status).toBe(200)
-            expect(await getSession(browser.sessionId(), await tokenOf(userId))).not.toBeNull()
-        }
-
-        /**
-         * A browser signed in (password) to an account without a second factor: its session has a
-         * stored record, which the next sign-in in it replaces. (A cookie-held anonymous session
-         * has none to lose.)
-         */
-        const signedInBrowser = async () => {
-            const [row] = await db
-                .insert(users)
-                .values({
-                    name: 'mfa-tail-plain',
-                    email: `mfa-tail-plain-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                    password: await hashPassword(PASSWORD),
-                    emailVerifiedAt: new Date(),
+            /** The repeat signs in: the browser holds the new session, and it opens the app. */
+            const expectSignedIn = async (browser: Browser, reply: Reply, userId: UserId) => {
+                expect(reply.status).toBe(200)
+                expect(reply.body).toMatchObject({
+                    status: 'success',
+                    user: { id: String(userId) },
                 })
-                .returning()
-            if (row === undefined) throw new Error('user not inserted')
-            createdUserIds.push(row.id)
-            const browser = new Browser()
-            expect((await browser.firstFactor(row.email ?? '')).body).toMatchObject({
-                status: 'success',
-            })
-            browser.keep(await browser.request('GET', '/main/init'))
-            const sessionId = browser.sessionId()
-            expect(await sessionExists(sessionId, row.sessionToken)).toBe(true)
-            // Its own sign-in notice is not the one counted below.
-            newSignIn.mockClear()
-            return {
-                browser,
-                /** Whether the record of that signed-in session is still stored. */
-                stored: () => sessionExists(sessionId, row.sessionToken),
+                const init = browser.keep(await browser.request('GET', '/main/init'))
+                expect(init.status).toBe(200)
+                expect(await getSession(browser.sessionId(), await tokenOf(userId))).not.toBeNull()
             }
-        }
 
-        /** A fake socket of `userId` registered on this instance; `ended` tells its close. */
-        const fakeSocket = (userId: UserId, sessionId: string, userToken: SessionToken) => {
-            const ended: number[] = []
-            const ws = {
-                cork: (fn: () => void): void => {
-                    fn()
-                },
-                send: (): void => undefined,
-                end: (code: number): void => {
-                    ended.push(code)
-                },
+            /**
+             * A browser signed in (password) to an account without a second factor: its session has a
+             * stored record, which the next sign-in in it replaces. (A cookie-held anonymous session
+             * has none to lose.)
+             */
+            const signedInBrowser = async () => {
+                const [row] = await db
+                    .insert(users)
+                    .values({
+                        name: 'mfa-tail-plain',
+                        email: `mfa-tail-plain-${crypto.randomUUID()}@example.test` as NormalizedEmail,
+                        password: await hashPassword(PASSWORD),
+                        emailVerifiedAt: new Date(),
+                    })
+                    .returning()
+                if (row === undefined) throw new Error('user not inserted')
+                createdUserIds.push(row.id)
+                const browser = new Browser()
+                expect((await browser.firstFactor(row.email ?? '')).body).toMatchObject({
+                    status: 'success',
+                })
+                browser.keep(await browser.request('GET', '/main/init'))
+                const sessionId = browser.sessionId()
+                expect(await sessionExists(sessionId, row.sessionToken)).toBe(true)
+                // Its own sign-in notice is not the one counted below.
+                newSignIn.mockClear()
+                return {
+                    browser,
+                    /** Whether the record of that signed-in session is still stored. */
+                    stored: () => sessionExists(sessionId, row.sessionToken),
+                }
             }
-            const uuid = crypto.randomUUID()
-            wsConnectionRegistry.registerConnection(String(userId), uuid, ws as never, {
-                ip: '203.0.113.9',
-                userAgent: 'test',
-                appType: 'web',
-                sessionId: sessionIdOf(sessionId),
-                userToken,
-            })
-            return {
-                ended,
-                remove: () => wsConnectionRegistry.unregisterConnection(String(userId), uuid),
+
+            /** A fake socket of `userId` registered on this instance; `ended` tells its close. */
+            const fakeSocket = (userId: UserId, sessionId: string, userToken: SessionToken) => {
+                const ended: number[] = []
+                const ws = {
+                    cork: (fn: () => void): void => {
+                        fn()
+                    },
+                    send: (): void => undefined,
+                    end: (code: number): void => {
+                        ended.push(code)
+                    },
+                }
+                const uuid = crypto.randomUUID()
+                wsConnectionRegistry.registerConnection(String(userId), uuid, ws as never, {
+                    ip: '203.0.113.9',
+                    userAgent: 'test',
+                    appType: 'web',
+                    sessionId: sessionIdOf(sessionId),
+                    userToken,
+                })
+                return {
+                    ended,
+                    remove: () => wsConnectionRegistry.unregisterConnection(String(userId), uuid),
+                }
             }
-        }
 
-        it('(a) a claim that fails: the browser’s continue with its own cookies signs in, one notice', async () => {
-            const user = await mfaUser('mfa-tail-claim')
-            const { browser, stored } = await signedInBrowser()
-            await browser.firstFactor(user.email)
-            const before = browser.sessionId()
-            const csrfBefore = browser.csrf
+            it('(a) a claim that fails: the browser’s continue with its own cookies signs in, one notice', async () => {
+                const user = await mfaUser('mfa-tail-claim')
+                const { browser, stored } = await signedInBrowser()
+                await browser.firstFactor(user.email)
+                const before = browser.sessionId()
+                const csrfBefore = browser.csrf
 
-            inject.claim = true
-            const pending = await verify(browser, { method: 'totp', code: user.code() })
-            expect(pending.status).toBe(503)
-            expect(pending.body).toMatchObject({ reason: 'mfa_completion_pending' })
-            // No new cookie: the browser still holds its session and its CSRF token.
-            expect(browser.sessionId()).toBe(before)
-            expect(browser.csrf).toBe(csrfBefore)
-            expect(await stored()).toBe(true)
-            expect(newSignIn).not.toHaveBeenCalled()
+                inject.claim = true
+                const pending = await verify(browser, { method: 'totp', code: user.code() })
+                expect(pending.status).toBe(503)
+                expect(pending.body).toMatchObject({ reason: 'mfa_completion_pending' })
+                // No new cookie: the browser still holds its session and its CSRF token.
+                expect(browser.sessionId()).toBe(before)
+                expect(browser.csrf).toBe(csrfBefore)
+                expect(await stored()).toBe(true)
+                expect(newSignIn).not.toHaveBeenCalled()
 
-            const done = await verify(browser, CONTINUE)
-            await expectSignedIn(browser, done, user.row.id)
-            expect(browser.sessionId()).not.toBe(before)
-            expect(await stored()).toBe(false)
-            expect(newSignIn).toHaveBeenCalledTimes(1)
-        })
-
-        it('(b) a recovery cleanup that fails: the browser’s continue signs in; the rotated token’s sessions are gone, a new-token socket survives', async () => {
-            const user = await mfaUser('mfa-tail-cleanup')
-            // A session of the token the recovery sign-in rotates away (the lost device).
-            const lost = new Browser()
-            await lost.firstFactor(user.email)
-            expect((await verify(lost, { method: 'totp', code: user.code() })).status).toBe(200)
-            const oldToken = await tokenOf(user.row.id)
-            const lostSession = lost.sessionId()
-            expect(await sessionExists(lostSession, oldToken)).toBe(true)
-            newSignIn.mockClear()
-
-            const { browser, stored } = await signedInBrowser()
-            await browser.firstFactor(user.email)
-            const before = browser.sessionId()
-            inject.cleanup = true
-            const pending = await verify(browser, {
-                method: 'recovery_code',
-                code: user.codes[0] ?? '',
-            })
-            expect(pending.status).toBe(503)
-            expect(pending.body).toMatchObject({ reason: 'mfa_completion_pending' })
-            expect(browser.sessionId()).toBe(before)
-            expect(await stored()).toBe(true)
-            expect(newSignIn).not.toHaveBeenCalled()
-            const newToken = await tokenOf(user.row.id)
-            expect(newToken).not.toBe(oldToken)
-
-            // Between the attempts: a socket of the lost device's token and one of a session
-            // signed in with the new token (another tab of the recovery, say).
-            const stale = fakeSocket(user.row.id, lostSession, oldToken as SessionToken)
-            const fresh = fakeSocket(user.row.id, crypto.randomUUID(), newToken as SessionToken)
-            try {
                 const done = await verify(browser, CONTINUE)
-                expect(done.status).toBe(200)
-                expect(stale.ended).toEqual([4001])
-                expect(fresh.ended).toEqual([])
-            } finally {
-                stale.remove()
-                fresh.remove()
-            }
-            expect(await sessionExists(lostSession, oldToken)).toBe(false)
-            expect(await getSession(browser.sessionId(), newToken)).not.toBeNull()
-            expect(browser.sessionId()).not.toBe(before)
-            expect(await stored()).toBe(false)
-            expect(newSignIn).toHaveBeenCalledTimes(1)
-            expect(security).toHaveBeenCalledWith(user.row.id, 'recovery_code_used')
-            expect(
-                security.mock.calls.filter((call) => call[1] === 'recovery_code_used'),
-            ).toHaveLength(1)
-        })
-
-        it('(c) the replaced session’s lock not taken: the browser’s continue replaces it and signs in, one notice', async () => {
-            const earlier = await mfaUser('mfa-tail-lock-earlier')
-            const later = await mfaUser('mfa-tail-lock-later')
-            const browser = new Browser()
-            await browser.firstFactor(earlier.email)
-            expect((await verify(browser, { method: 'totp', code: earlier.code() })).status).toBe(
-                200,
-            )
-            browser.keep(await browser.request('GET', '/main/init'))
-            const earlierSession = browser.sessionId()
-            const earlierToken = await tokenOf(earlier.row.id)
-            newSignIn.mockClear()
-
-            // A sign-in of another account in the same browser; the signed-in session it replaces
-            // is deleted under its user's row lock, which is not taken.
-            await browser.firstFactor(later.email)
-            let refusals = 0
-            registerSessionDeletionLock(() => {
-                refusals += 1
-                return Promise.reject(new Error('lock held'))
+                await expectSignedIn(browser, done, user.row.id)
+                expect(browser.sessionId()).not.toBe(before)
+                expect(await stored()).toBe(false)
+                expect(newSignIn).toHaveBeenCalledTimes(1)
             })
-            const pending = await verify(browser, { method: 'totp', code: later.code() })
-            expect(pending.status).toBe(503)
-            expect(pending.body).toMatchObject({ reason: 'mfa_completion_pending' })
-            expect(refusals).toBe(1)
-            expect(browser.sessionId()).toBe(earlierSession)
-            expect(await sessionExists(earlierSession, earlierToken)).toBe(true)
-            // The claim ran before the deletion: the notice is out, once.
-            expect(newSignIn).toHaveBeenCalledTimes(1)
 
-            registerSessionDeletionLock(sessionDeletionLock)
-            const done = await verify(browser, CONTINUE)
-            await expectSignedIn(browser, done, later.row.id)
-            expect(await sessionExists(earlierSession, earlierToken)).toBe(false)
-            expect(newSignIn).toHaveBeenCalledTimes(1)
-        })
-    })
+            it('(b) a recovery cleanup that fails: the browser’s continue signs in; the rotated token’s sessions are gone, a new-token socket survives', async () => {
+                const user = await mfaUser('mfa-tail-cleanup')
+                // A session of the token the recovery sign-in rotates away (the lost device).
+                const lost = new Browser()
+                await lost.firstFactor(user.email)
+                expect((await verify(lost, { method: 'totp', code: user.code() })).status).toBe(200)
+                const oldToken = await tokenOf(user.row.id)
+                const lostSession = lost.sessionId()
+                expect(await sessionExists(lostSession, oldToken)).toBe(true)
+                newSignIn.mockClear()
+
+                const { browser, stored } = await signedInBrowser()
+                await browser.firstFactor(user.email)
+                const before = browser.sessionId()
+                inject.cleanup = true
+                const pending = await verify(browser, {
+                    method: 'recovery_code',
+                    code: user.codes[0] ?? '',
+                })
+                expect(pending.status).toBe(503)
+                expect(pending.body).toMatchObject({ reason: 'mfa_completion_pending' })
+                expect(browser.sessionId()).toBe(before)
+                expect(await stored()).toBe(true)
+                expect(newSignIn).not.toHaveBeenCalled()
+                const newToken = await tokenOf(user.row.id)
+                expect(newToken).not.toBe(oldToken)
+
+                // Between the attempts: a socket of the lost device's token and one of a session
+                // signed in with the new token (another tab of the recovery, say).
+                const stale = fakeSocket(user.row.id, lostSession, oldToken as SessionToken)
+                const fresh = fakeSocket(user.row.id, crypto.randomUUID(), newToken as SessionToken)
+                try {
+                    const done = await verify(browser, CONTINUE)
+                    expect(done.status).toBe(200)
+                    expect(stale.ended).toEqual([4001])
+                    expect(fresh.ended).toEqual([])
+                } finally {
+                    stale.remove()
+                    fresh.remove()
+                }
+                expect(await sessionExists(lostSession, oldToken)).toBe(false)
+                expect(await getSession(browser.sessionId(), newToken)).not.toBeNull()
+                expect(browser.sessionId()).not.toBe(before)
+                expect(await stored()).toBe(false)
+                expect(newSignIn).toHaveBeenCalledTimes(1)
+                expect(security).toHaveBeenCalledWith(user.row.id, 'recovery_code_used')
+                expect(
+                    security.mock.calls.filter((call) => call[1] === 'recovery_code_used'),
+                ).toHaveLength(1)
+            })
+
+            it('(c) the replaced session’s lock not taken: the browser’s continue replaces it and signs in, one notice', async () => {
+                const earlier = await mfaUser('mfa-tail-lock-earlier')
+                const later = await mfaUser('mfa-tail-lock-later')
+                const browser = new Browser()
+                await browser.firstFactor(earlier.email)
+                expect(
+                    (await verify(browser, { method: 'totp', code: earlier.code() })).status,
+                ).toBe(200)
+                browser.keep(await browser.request('GET', '/main/init'))
+                const earlierSession = browser.sessionId()
+                const earlierToken = await tokenOf(earlier.row.id)
+                newSignIn.mockClear()
+
+                // A sign-in of another account in the same browser; the signed-in session it replaces
+                // is deleted under its user's row lock, which is not taken.
+                await browser.firstFactor(later.email)
+                let refusals = 0
+                registerSessionDeletionLock(() => {
+                    refusals += 1
+                    return Promise.reject(new Error('lock held'))
+                })
+                const pending = await verify(browser, { method: 'totp', code: later.code() })
+                expect(pending.status).toBe(503)
+                expect(pending.body).toMatchObject({ reason: 'mfa_completion_pending' })
+                expect(refusals).toBe(1)
+                expect(browser.sessionId()).toBe(earlierSession)
+                expect(await sessionExists(earlierSession, earlierToken)).toBe(true)
+                // The claim ran before the deletion: the notice is out, once.
+                expect(newSignIn).toHaveBeenCalledTimes(1)
+
+                registerSessionDeletionLock(sessionDeletionLock)
+                const done = await verify(browser, CONTINUE)
+                await expectSignedIn(browser, done, later.row.id)
+                expect(await sessionExists(earlierSession, earlierToken)).toBe(false)
+                expect(newSignIn).toHaveBeenCalledTimes(1)
+            })
+        },
+    )
 
     // ADR 0004: an infrastructure failure of the second step throws, and the error handler
     // answers it (classifyError): 503 service_unavailable with Retry-After for Redis, 500 for
@@ -1572,202 +1580,211 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
     // feat-256.
     // The ticket is bound to its
     // own cookie (mfa_bind), which outlives the previous session the activation deletes.
-    describe('a continuation after the previous session is gone (feat-257)', async () => {
-        const { oauthService } = await import('#app/features/oauth/oauth-service.js')
-        const { Result: R } = await import('better-result')
-        const BIND_COOKIE = mfaBindCookieName()
+    describeIf(hasPg && hasRedis)(
+        'a continuation after the previous session is gone (feat-257)',
+        async () => {
+            const { oauthService } = await import('#app/features/oauth/oauth-service.js')
+            const { Result: R } = await import('better-result')
+            const BIND_COOKIE = mfaBindCookieName()
 
-        /** A plain account with a password and no second factor. */
-        const plainUser = async (name: string) => {
-            const [row] = await db
-                .insert(users)
-                .values({
-                    name,
-                    email: `${name}-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                    password: await hashPassword(PASSWORD),
-                    emailVerifiedAt: new Date(),
-                })
-                .returning()
-            if (row === undefined) throw new Error('user not inserted')
-            createdUserIds.push(row.id)
-            return row
-        }
-
-        /**
-         * The answer of the first verify is lost: the browser still holds the previous session's
-         * cookie and CSRF token. The repeat meets csrf_guard (that session is gone); the client
-         * reads main/init (a new anonymous session and its token) and sends `continue`.
-         */
-        const lostAnswerThenContinue = async (browser: Browser, code: string) => {
-            const first = await browser.request('POST', '/auth/mfa/verify', {
-                method: 'totp',
-                code,
-            })
-            expect(first.status).toBe(200)
-            const issued = first.cookies.get(sessionConfig.cookieName)
-            expect(issued).toEqual(expect.any(String))
-            const repeat = await browser.request('POST', '/auth/mfa/verify', {
-                method: 'totp',
-                code,
-            })
-            expect(repeat.status).toBe(403)
-            expect(repeat.body).toMatchObject({ code: 'csrf_invalid' })
-            browser.keep(repeat)
-            browser.keep(await browser.request('GET', '/main/init'))
-            const done = browser.keep(
-                await browser.request('POST', '/auth/mfa/verify', { method: 'continue' }),
-            )
-            return { done, issued }
-        }
-
-        it('the ticket cookie comes with its binding cookie: Path=/, the same lifetime, cleared with it', async () => {
-            const user = await mfaUser('mfa-bind-cookie')
-            const browser = new Browser()
-            const opened = await browser.firstFactor(user.email)
-            expect(opened.cookies.get(MFA_COOKIE)).toMatch(/^[\w-]{43}$/)
-            expect(opened.cookies.get(BIND_COOKIE)).toMatch(/^[\w-]{43}$/)
-            const attributes = (name: string) => {
-                const line = opened.setCookies.find((l) => l.startsWith(`${name}=`)) ?? ''
-                return line
-                    .split(';')
-                    .slice(1)
-                    .map((part) => part.trim().toLowerCase())
-                    .filter((part) => !part.startsWith('expires='))
-                    .sort()
+            /** A plain account with a password and no second factor. */
+            const plainUser = async (name: string) => {
+                const [row] = await db
+                    .insert(users)
+                    .values({
+                        name,
+                        email: `${name}-${crypto.randomUUID()}@example.test` as NormalizedEmail,
+                        password: await hashPassword(PASSWORD),
+                        emailVerifiedAt: new Date(),
+                    })
+                    .returning()
+                if (row === undefined) throw new Error('user not inserted')
+                createdUserIds.push(row.id)
+                return row
             }
-            // Path=/ whatever the API prefix; the same lifetime, HttpOnly and SameSite=Strict.
-            expect(attributes(BIND_COOKIE)).toEqual(attributes(MFA_COOKIE))
-            expect(attributes(BIND_COOKIE)).toEqual(
-                expect.arrayContaining(['path=/', 'httponly', 'samesite=strict']),
-            )
-            // Without the binding cookie the ticket is no browser's.
-            const bind = browser.cookies.get(BIND_COOKIE) ?? ''
-            browser.cookies.delete(BIND_COOKIE)
-            const without = await browser.request('POST', '/auth/mfa/verify', {
-                method: 'totp',
-                code: user.code(),
-            })
-            expect(without.body).toMatchObject({ reason: 'mfa_ticket_invalid' })
-            // Another browser's binding value: refused, and both cookies are cleared together.
-            browser.cookies.set(BIND_COOKIE, `${bind.slice(0, -2)}xx`)
-            const stranger = await browser.request('POST', '/auth/mfa/verify', {
-                method: 'totp',
-                code: user.code(),
-            })
-            expect(stranger.body).toMatchObject({ reason: 'mfa_ticket_invalid' })
-            expect(stranger.cookies.get(BIND_COOKIE)).toBe('')
-            expect(stranger.cookies.get(MFA_COOKIE)).toBe('')
-        })
 
-        it('an anonymous previous session kept in Redis (an OAuth start): a lost answer is finished by continue', async () => {
-            const user = await mfaUser('mfa-lost-oauth-anon')
-            const browser = new Browser()
-            browser.keep(await browser.request('GET', '/main/init'))
-            // The start of an OAuth sign-in writes its state into the anonymous session, which
-            // moves it to Redis.
-            vi.spyOn(oauthService, 'getAuthorizationUrl').mockReturnValue(
-                R.ok({ url: 'https://provider.test/authorize', state: 'st', codeVerifier: 'cv' }),
-            )
-            const started = browser.keep(
-                await browser.request('GET', '/auth/oauth/google/redirect'),
-            )
-            expect(started.status).toBe(302)
-            const anonymous = browser.sessionId()
-            expect(anonymous).not.toBe('')
-            browser.keep(
-                await browser.request('POST', '/auth/login', {
-                    identifier: user.email,
-                    password: PASSWORD,
-                }),
-            )
-            const { done, issued } = await lostAnswerThenContinue(browser, user.code())
-            expect(done.status).toBe(200)
-            expect(done.body).toMatchObject({
-                status: 'success',
-                user: { id: String(user.row.id) },
-            })
-            // The session the lost answer issued, not a second one; one notice.
-            expect(browser.cookies.get(sessionConfig.cookieName)).toBe(issued)
-            expect(newSignIn).toHaveBeenCalledTimes(1)
-        })
+            /**
+             * The answer of the first verify is lost: the browser still holds the previous session's
+             * cookie and CSRF token. The repeat meets csrf_guard (that session is gone); the client
+             * reads main/init (a new anonymous session and its token) and sends `continue`.
+             */
+            const lostAnswerThenContinue = async (browser: Browser, code: string) => {
+                const first = await browser.request('POST', '/auth/mfa/verify', {
+                    method: 'totp',
+                    code,
+                })
+                expect(first.status).toBe(200)
+                const issued = first.cookies.get(sessionConfig.cookieName)
+                expect(issued).toEqual(expect.any(String))
+                const repeat = await browser.request('POST', '/auth/mfa/verify', {
+                    method: 'totp',
+                    code,
+                })
+                expect(repeat.status).toBe(403)
+                expect(repeat.body).toMatchObject({ code: 'csrf_invalid' })
+                browser.keep(repeat)
+                browser.keep(await browser.request('GET', '/main/init'))
+                const done = browser.keep(
+                    await browser.request('POST', '/auth/mfa/verify', { method: 'continue' }),
+                )
+                return { done, issued }
+            }
 
-        it('a signed-in previous session of another account: a lost answer is finished by continue', async () => {
-            const other = await plainUser('mfa-lost-other-account')
-            const user = await mfaUser('mfa-lost-after-other')
-            const browser = new Browser()
-            browser.keep(await browser.request('GET', '/main/init'))
-            const signedIn = browser.keep(
-                await browser.request('POST', '/auth/login', {
-                    identifier: other.email,
-                    password: PASSWORD,
-                }),
-            )
-            expect(signedIn.body).toMatchObject({ status: 'success' })
-            newSignIn.mockClear()
-            browser.keep(
-                await browser.request('POST', '/auth/login', {
-                    identifier: user.email,
-                    password: PASSWORD,
-                }),
-            )
-            const { done, issued } = await lostAnswerThenContinue(browser, user.code())
-            expect(done.status).toBe(200)
-            expect(done.body).toMatchObject({ user: { id: String(user.row.id) } })
-            expect(browser.cookies.get(sessionConfig.cookieName)).toBe(issued)
-            expect(newSignIn).toHaveBeenCalledTimes(1)
-        })
-
-        it('item 7: a WebSocket token Redis cannot issue after the activation: 200, the cookie, an empty token', async () => {
-            const user = await mfaUser('mfa-ws-token-down')
-            const browser = new Browser()
-            await browser.firstFactor(user.email)
-            inject.wsToken = true
-            const reply = browser.keep(
-                await browser.request('POST', '/auth/mfa/verify', {
+            it('the ticket cookie comes with its binding cookie: Path=/, the same lifetime, cleared with it', async () => {
+                const user = await mfaUser('mfa-bind-cookie')
+                const browser = new Browser()
+                const opened = await browser.firstFactor(user.email)
+                expect(opened.cookies.get(MFA_COOKIE)).toMatch(/^[\w-]{43}$/)
+                expect(opened.cookies.get(BIND_COOKIE)).toMatch(/^[\w-]{43}$/)
+                const attributes = (name: string) => {
+                    const line = opened.setCookies.find((l) => l.startsWith(`${name}=`)) ?? ''
+                    return line
+                        .split(';')
+                        .slice(1)
+                        .map((part) => part.trim().toLowerCase())
+                        .filter((part) => !part.startsWith('expires='))
+                        .sort()
+                }
+                // Path=/ whatever the API prefix; the same lifetime, HttpOnly and SameSite=Strict.
+                expect(attributes(BIND_COOKIE)).toEqual(attributes(MFA_COOKIE))
+                expect(attributes(BIND_COOKIE)).toEqual(
+                    expect.arrayContaining(['path=/', 'httponly', 'samesite=strict']),
+                )
+                // Without the binding cookie the ticket is no browser's.
+                const bind = browser.cookies.get(BIND_COOKIE) ?? ''
+                browser.cookies.delete(BIND_COOKIE)
+                const without = await browser.request('POST', '/auth/mfa/verify', {
                     method: 'totp',
                     code: user.code(),
-                }),
-            )
-            expect(reply.status).toBe(200)
-            expect(reply.body).toMatchObject({ status: 'success', wsToken: '', wsUrl: '' })
-            expect(reply.cookies.get(sessionConfig.cookieName)).toEqual(expect.any(String))
-            // main/init, which the client sends next, issues it.
-            const init = await browser.request('GET', '/main/init')
-            expect(init.status).toBe(200)
-            expect(init.body['wsToken']).toEqual(expect.any(String))
-            expect(init.body['wsToken']).not.toBe('')
-        })
-
-        it('item 7: a failure reading the user before the activation: 503 pending, no new cookie; the repeat signs in', async () => {
-            const user = await mfaUser('mfa-user-read-down')
-            const browser = new Browser()
-            await browser.firstFactor(user.email)
-            const before = browser.cookies.get(sessionConfig.cookieName)
-            vi.spyOn(userRepository, 'findById').mockRejectedValueOnce(
-                Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }),
-            )
-            const body = { method: 'totp', code: user.code() }
-            const pending = browser.keep(await browser.request('POST', '/auth/mfa/verify', body))
-            expect(pending.status).toBe(503)
-            expect(pending.body).toMatchObject({ reason: 'mfa_completion_pending' })
-            expect(pending.cookies.has(sessionConfig.cookieName)).toBe(false)
-            expect(browser.cookies.get(sessionConfig.cookieName)).toBe(before)
-            const ok = browser.keep(await browser.request('POST', '/auth/mfa/verify', body))
-            expect(ok.status).toBe(200)
-        })
-
-        it('item 7: the fallback is the MFA activation only: a password sign-in still fails without the token', async () => {
-            const other = await plainUser('mfa-ws-token-plain')
-            const browser = new Browser()
-            browser.keep(await browser.request('GET', '/main/init'))
-            inject.wsToken = true
-            const reply = await browser.request('POST', '/auth/login', {
-                identifier: other.email,
-                password: PASSWORD,
+                })
+                expect(without.body).toMatchObject({ reason: 'mfa_ticket_invalid' })
+                // Another browser's binding value: refused, and both cookies are cleared together.
+                browser.cookies.set(BIND_COOKIE, `${bind.slice(0, -2)}xx`)
+                const stranger = await browser.request('POST', '/auth/mfa/verify', {
+                    method: 'totp',
+                    code: user.code(),
+                })
+                expect(stranger.body).toMatchObject({ reason: 'mfa_ticket_invalid' })
+                expect(stranger.cookies.get(BIND_COOKIE)).toBe('')
+                expect(stranger.cookies.get(MFA_COOKIE)).toBe('')
             })
-            expect(reply.status).toBe(503)
-        })
-    })
+
+            it('an anonymous previous session kept in Redis (an OAuth start): a lost answer is finished by continue', async () => {
+                const user = await mfaUser('mfa-lost-oauth-anon')
+                const browser = new Browser()
+                browser.keep(await browser.request('GET', '/main/init'))
+                // The start of an OAuth sign-in writes its state into the anonymous session, which
+                // moves it to Redis.
+                vi.spyOn(oauthService, 'getAuthorizationUrl').mockReturnValue(
+                    R.ok({
+                        url: 'https://provider.test/authorize',
+                        state: 'st',
+                        codeVerifier: 'cv',
+                    }),
+                )
+                const started = browser.keep(
+                    await browser.request('GET', '/auth/oauth/google/redirect'),
+                )
+                expect(started.status).toBe(302)
+                const anonymous = browser.sessionId()
+                expect(anonymous).not.toBe('')
+                browser.keep(
+                    await browser.request('POST', '/auth/login', {
+                        identifier: user.email,
+                        password: PASSWORD,
+                    }),
+                )
+                const { done, issued } = await lostAnswerThenContinue(browser, user.code())
+                expect(done.status).toBe(200)
+                expect(done.body).toMatchObject({
+                    status: 'success',
+                    user: { id: String(user.row.id) },
+                })
+                // The session the lost answer issued, not a second one; one notice.
+                expect(browser.cookies.get(sessionConfig.cookieName)).toBe(issued)
+                expect(newSignIn).toHaveBeenCalledTimes(1)
+            })
+
+            it('a signed-in previous session of another account: a lost answer is finished by continue', async () => {
+                const other = await plainUser('mfa-lost-other-account')
+                const user = await mfaUser('mfa-lost-after-other')
+                const browser = new Browser()
+                browser.keep(await browser.request('GET', '/main/init'))
+                const signedIn = browser.keep(
+                    await browser.request('POST', '/auth/login', {
+                        identifier: other.email,
+                        password: PASSWORD,
+                    }),
+                )
+                expect(signedIn.body).toMatchObject({ status: 'success' })
+                newSignIn.mockClear()
+                browser.keep(
+                    await browser.request('POST', '/auth/login', {
+                        identifier: user.email,
+                        password: PASSWORD,
+                    }),
+                )
+                const { done, issued } = await lostAnswerThenContinue(browser, user.code())
+                expect(done.status).toBe(200)
+                expect(done.body).toMatchObject({ user: { id: String(user.row.id) } })
+                expect(browser.cookies.get(sessionConfig.cookieName)).toBe(issued)
+                expect(newSignIn).toHaveBeenCalledTimes(1)
+            })
+
+            it('item 7: a WebSocket token Redis cannot issue after the activation: 200, the cookie, an empty token', async () => {
+                const user = await mfaUser('mfa-ws-token-down')
+                const browser = new Browser()
+                await browser.firstFactor(user.email)
+                inject.wsToken = true
+                const reply = browser.keep(
+                    await browser.request('POST', '/auth/mfa/verify', {
+                        method: 'totp',
+                        code: user.code(),
+                    }),
+                )
+                expect(reply.status).toBe(200)
+                expect(reply.body).toMatchObject({ status: 'success', wsToken: '', wsUrl: '' })
+                expect(reply.cookies.get(sessionConfig.cookieName)).toEqual(expect.any(String))
+                // main/init, which the client sends next, issues it.
+                const init = await browser.request('GET', '/main/init')
+                expect(init.status).toBe(200)
+                expect(init.body['wsToken']).toEqual(expect.any(String))
+                expect(init.body['wsToken']).not.toBe('')
+            })
+
+            it('item 7: a failure reading the user before the activation: 503 pending, no new cookie; the repeat signs in', async () => {
+                const user = await mfaUser('mfa-user-read-down')
+                const browser = new Browser()
+                await browser.firstFactor(user.email)
+                const before = browser.cookies.get(sessionConfig.cookieName)
+                vi.spyOn(userRepository, 'findById').mockRejectedValueOnce(
+                    Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }),
+                )
+                const body = { method: 'totp', code: user.code() }
+                const pending = browser.keep(
+                    await browser.request('POST', '/auth/mfa/verify', body),
+                )
+                expect(pending.status).toBe(503)
+                expect(pending.body).toMatchObject({ reason: 'mfa_completion_pending' })
+                expect(pending.cookies.has(sessionConfig.cookieName)).toBe(false)
+                expect(browser.cookies.get(sessionConfig.cookieName)).toBe(before)
+                const ok = browser.keep(await browser.request('POST', '/auth/mfa/verify', body))
+                expect(ok.status).toBe(200)
+            })
+
+            it('item 7: the fallback is the MFA activation only: a password sign-in still fails without the token', async () => {
+                const other = await plainUser('mfa-ws-token-plain')
+                const browser = new Browser()
+                browser.keep(await browser.request('GET', '/main/init'))
+                inject.wsToken = true
+                const reply = await browser.request('POST', '/auth/login', {
+                    identifier: other.email,
+                    password: PASSWORD,
+                })
+                expect(reply.status).toBe(503)
+            })
+        },
+    )
 
     describe('the failure count of the second step (feat-256)', () => {
         const redisDown = () => new RedisUnavailableError('Redis down (settle)')
@@ -1857,7 +1874,7 @@ describe.skipIf(!hasPg || !hasRedis)('second sign-in step over HTTP (feat-245 M8
         })
     })
 
-    describe('a passkey as the second step (feat-246 P4)', async () => {
+    describeIf(hasPg && hasRedis)('a passkey as the second step (feat-246 P4)', async () => {
         const { default: webauthnConfig } = await import('#config/webauthn.js')
         const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
         const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =

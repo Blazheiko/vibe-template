@@ -1,8 +1,9 @@
 import { inArray } from 'drizzle-orm'
 import { Result } from 'better-result'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 // feat-212 (security review 2026-11-12, L-3; found by a review of main @ 76c18a7): a phone
 // reset start spent the hourly SMS budget of the number after a cooldown and capacity check made
@@ -40,7 +41,7 @@ vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
 
-describe.skipIf(!hasPg)('SMS budget of a phone reset start on PostgreSQL', async () => {
+describeIf(hasPg)('SMS budget of a phone reset start on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges } = await import('#database/schema.js')

@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { PushSubscriptionId, UserId } from '#app/domain/ids.js'
 
 // The session token handler (loaded with the real route table) refuses to import
@@ -92,7 +93,7 @@ vi.mock('#app/middlewares/csrf-guard.js', () => ({
 // row by id alone after a user-scoped UPDATE, so a foreign id answered 200 with
 // another user's subscription (endpoint, push keys, IP, user agent). Requests go
 // through a real uWebSockets.js server with the real route table and PostgreSQL.
-describe.skipIf(!hasPg)('push subscription ownership over HTTP on PostgreSQL', async () => {
+describeIf(hasPg)('push subscription ownership over HTTP on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { pushNotificationLogs, pushSubscriptions, users } = await import('#database/schema.js')
 

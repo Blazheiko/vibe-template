@@ -2,9 +2,10 @@ import { nowUnixMs } from 'shared/brand'
 import { eq } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { SessionToken } from '#app/domain/secrets.js'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
@@ -39,7 +40,7 @@ vi.mock('#app/services/notifications/email-service.js', () => ({
     emailService: { send: () => Promise.resolve({ status: 'ok', value: { id: 'm' } }) },
 }))
 
-describe.skipIf(!hasPg)('passkey service on PostgreSQL (feat-246 P2)', async () => {
+describeIf(hasPg)('passkey service on PostgreSQL (feat-246 P2)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, webauthnCredentials, auditEvents, mfaRecoveryCodes } =
         await import('#database/schema.js')

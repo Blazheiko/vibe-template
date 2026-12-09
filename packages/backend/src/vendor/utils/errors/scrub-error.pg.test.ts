@@ -1,9 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 // feat-102 on a real PostgreSQL, through the real logger.
 // - The app's db (drizzle 1.0.0-rc.5 without `paramsInErrors`) keeps params out of
@@ -26,7 +27,7 @@ vi.mock('#app/services/observability/sentry-service.js', () => ({
     },
 }))
 
-describe.skipIf(!hasPg)('error scrubbing on PostgreSQL', async () => {
+describeIf(hasPg)('error scrubbing on PostgreSQL', async () => {
     process.env['APP_ENV'] = 'prod'
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')

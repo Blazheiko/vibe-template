@@ -3,6 +3,7 @@ import type { SupportArticleId } from '#app/domain/ids.js'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -10,7 +11,7 @@ vi.mock('#logger', () => ({
 
 // feat-025 (code-issues item 25): embedding writes use the schema objects and
 // clearEmbedding is a single atomic statement.
-describe.skipIf(!hasPg)('supportKnowledgeRepository embeddings on PostgreSQL', async () => {
+describeIf(hasPg)('supportKnowledgeRepository embeddings on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { supportKnowledgeBase } = await import('#database/schema.js')
     const { supportKnowledgeRepository } = await import('./support-knowledge-repository.js')

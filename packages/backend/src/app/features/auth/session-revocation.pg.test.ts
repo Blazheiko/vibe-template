@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -91,7 +92,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
     }
 })
 
-describe.skipIf(!hasPg || !hasRedis)('session revocation on PostgreSQL and Redis', async () => {
+describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
@@ -537,7 +538,7 @@ describe.skipIf(!hasPg || !hasRedis)('session revocation on PostgreSQL and Redis
     // feat-195 (M-1): a WebSocket connection that only pings is never checked against the
     // session, so a revoked session kept its sockets and the broadcasts sent to them. The real
     // registry holds fake sockets here; everything else runs unchanged.
-    describe('WebSocket connections of a revoked session', async () => {
+    describeIf(hasPg && hasRedis)('WebSocket connections of a revoked session', async () => {
         const { wsConnectionRegistry } = await import('#app/websocket/ws-connection-registry.js')
         const { wsSessionRevocation } = await import('#app/services/auth/ws-session-revocation.js')
         const { passwordResetService } =

@@ -1,15 +1,16 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { Result } from 'better-result'
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 
 // feat-134 (L2): two starts for one phone both passed the resend cooldown (each read "nothing
 // pending"), then each retired the pending challenges and created its own; in the order
 // read, read, retire, retire, create, create both stayed live (two SMS, a double budget of tries).
 // The barrier holds both after that read; the advisory lock in openChallenge lets one through.
-describe.skipIf(!hasPg)('two SMS starts for one phone on PostgreSQL', async () => {
+describeIf(hasPg)('two SMS starts for one phone on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges } = await import('#database/schema.js')

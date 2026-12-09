@@ -4,6 +4,7 @@ import { uid } from '../../../test-support/ids.js'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { PNG_BYTES } from '../../../test-support/image-fixtures.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
 
@@ -29,7 +30,7 @@ vi.mock('#logger', () => ({
 
 const png = { filename: 'a.png', type: 'image/png', data: PNG_BYTES } as never
 
-describe.skipIf(!hasPg)('knowledge-base changes in the audit log', async () => {
+describeIf(hasPg)('knowledge-base changes in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents, supportKnowledgeBase } = await import('#database/schema.js')
     const { supportKnowledgeRepository } = await import('./support-knowledge-repository.js')

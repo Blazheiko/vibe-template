@@ -4,6 +4,7 @@ import type { OtpCode, OtpHash } from '#app/domain/secrets.js'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { appErrorMessage } from '../../services/shared/errors.js'
 import type * as OtpHashModule from '../../services/auth/otp-verification-hash.js'
 import { testProofHolder, testUserActor } from '../../../test-support/audit-actor.js'
@@ -50,7 +51,7 @@ vi.mock('#app/services/auth/otp-verification-hash.js', async (importOriginal) =>
 const PARALLEL = 10
 const MAX = 3
 
-describe.skipIf(!hasPg)('SMS attempt budget on PostgreSQL', async () => {
+describeIf(hasPg)('SMS attempt budget on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges, users } = await import('#database/schema.js')

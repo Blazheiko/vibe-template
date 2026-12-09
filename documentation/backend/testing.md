@@ -60,7 +60,7 @@ Spec-файли, яким потрібен `db`, мокають `#database/db.js
 | `*.redis.test.ts` | [vitest.redis.config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/vitest.redis.config.ts) | `pnpm --filter backend test:redis` | `REDIS_TEST_URL` | [redis-tests.yml](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/redis-tests.yml) |
 | `*.pg.test.ts`    | [vitest.pg.config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/vitest.pg.config.ts)       | `pnpm --filter backend test:pg`    | `PG_TEST_URL`    | [pg-tests.yml](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/pg-tests.yml)       |
 
-Без змінної всі suites пропускаються (`describe.skipIf`), тож скрипти безпечно запускати будь-де. Частині `*.pg.test.ts` потрібна ще й `REDIS_TEST_URL`: тести, що поєднують PostgreSQL і Redis (відкликання сесій, WebSocket-реєстр, підтримка, зупинка планувальника); без неї вони пропускаються, навіть коли `PG_TEST_URL` задано. [pg-tests.yml](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/pg-tests.yml) піднімає для них Redis; локально: `PG_TEST_URL=… REDIS_TEST_URL=redis://127.0.0.1:6379/15 make test-pg`. Файли виконуються послідовно (`fileParallelism: false`).
+Без змінної всі suites пропускаються (`describeIf` / `describe.skipIf`) і не роблять жодного I/O (див. нижче), тож скрипти безпечно запускати будь-де. Частині `*.pg.test.ts` потрібна ще й `REDIS_TEST_URL`: тести, що поєднують PostgreSQL і Redis (відкликання сесій, WebSocket-реєстр, підтримка, зупинка планувальника); без неї вони пропускаються, навіть коли `PG_TEST_URL` задано. [pg-tests.yml](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/pg-tests.yml) піднімає для них Redis; локально: `PG_TEST_URL=… REDIS_TEST_URL=redis://127.0.0.1:6379/15 make test-pg`. Файли виконуються послідовно (`fileParallelism: false`).
 
 **PostgreSQL.** Перед тестами [pg-global-setup.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/pg-global-setup.ts) через `PG_TEST_URL` (адмінське з'єднання, зазвичай до бази `postgres`) створює тимчасову базу `vibe_test_<random>`, вмикає `vector`, застосовує міграції з `src/drizzle/migrations` у ту саму таблицю `drizzle.__drizzle_migrations`, що й `db:migrate`, і виставляє `PGSQL_*` на цю базу. Тому `db` з `#database/db.js` і всі репозиторії в тестах працюють зі справжньою схемою без моків. Після прогону база видаляється (`DROP DATABASE … WITH (FORCE)`). Потрібен образ з pgvector — той самий `pgvector/pgvector:pg16`, що в CI.
 
@@ -73,7 +73,15 @@ PG_TEST_URL=postgres://postgres:postgres@127.0.0.1:55433/postgres pnpm --filter 
 docker stop vibe-pg-test
 ```
 
-Новий pg-тест: файл `<name>.pg.test.ts` поруч із кодом, `describe.skipIf(!hasPg)` з [pg-test-db.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/pg-test-db.ts), `#database/db.js` імпортується динамічно всередині `describe`, а в `afterAll` — `pool.end()`. Тестові дані кожен файл створює й прибирає сам: база спільна для всього прогону. Зразок — [harness.pg.test.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/harness.pg.test.ts).
+Новий pg-тест: файл `<name>.pg.test.ts` поруч із кодом, `describeIf(hasPg)` з [describe-if.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/describe-if.ts) і `hasPg` з [pg-test-db.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/pg-test-db.ts), `#database/db.js` імпортується динамічно всередині фабрики suite, а в `afterAll` — `pool.end()`. Тестові дані кожен файл створює й прибирає сам: база спільна для всього прогону. Зразок — [harness.pg.test.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/harness.pg.test.ts).
+
+**Пропущений suite не робить I/O.** Vitest викликає фабрику пропущеного `describe` (у тому числі `describe.skipIf`), щоб перелічити його тести, тож усе, що фабрика робить на верхньому рівні, виконується й без `PG_TEST_URL` / `REDIS_TEST_URL` — проти тієї бази чи Redis, на які вказують `PGSQL_*` / `REDIS_*`, зазвичай локальних dev-сервісів. Тому:
+
+- підготовка даних (вставки, очищення, підключення) — у `beforeAll` / `beforeEach` або в самих тестах, ніколи на верхньому рівні фабрики;
+- фабрика, яка завантажує модулі через `await import(...)`, асинхронна й загорнута в `describeIf(умова)`: він не викликає фабрику пропущеного suite (файл звітується як skipped, без переліку тестів). Сам імпорт — теж I/O: `#database/redis.js` відкриває з'єднання ще під час імпорту;
+- фабрика звичайного `describe.skipIf` — синхронна (лінивий клієнт `createTestRedis()` на її верхньому рівні можна, `connect` — у `beforeAll`).
+
+Правила перевіряє [skipped-suites.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/skipped-suites.spec.ts) у звичайному `pnpm test`: AST кожного `*.pg.test.ts` і `*.redis.test.ts`, без завантаження модулів.
 
 ## Схема і міграції
 

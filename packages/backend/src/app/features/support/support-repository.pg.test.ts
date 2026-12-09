@@ -3,6 +3,7 @@ import type { NormalizedEmail } from '#app/domain/email.js'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { SupportMessageId, UserId } from '#app/domain/ids.js'
 
 vi.mock('#logger', () => ({
@@ -11,7 +12,7 @@ vi.mock('#logger', () => ({
 
 // A user message is stored once per client message id: a resend after a lost answer carries
 // the same id and must not add a second row, even when it races the original.
-describe.skipIf(!hasPg)('supportRepository.addUserMessageOnce on PostgreSQL', async () => {
+describeIf(hasPg)('supportRepository.addUserMessageOnce on PostgreSQL', async () => {
     const { db } = await import('#database/db.js')
     const { users, supportChatHistory } = await import('#database/schema.js')
     const { supportRepository } = await import('./support-repository.js')
@@ -96,7 +97,7 @@ describe.skipIf(!hasPg)('supportRepository.addUserMessageOnce on PostgreSQL', as
 
 // feat-063, D3: the history is read in pages for the UI and as a bounded recent slice for the
 // prompt; neither is an unbounded read, and both are ordered by id (createdAt can tie).
-describe.skipIf(!hasPg)('supportRepository history reads on PostgreSQL', async () => {
+describeIf(hasPg)('supportRepository history reads on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { supportRepository } = await import('./support-repository.js')
