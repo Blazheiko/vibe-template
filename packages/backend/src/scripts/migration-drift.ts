@@ -42,7 +42,10 @@ export function hashTree(dir: string): string {
 
 // A drizzle-kit config with no imports and no dbCredentials: `generate` compares the schema with
 // the snapshots and needs no database, so the check runs without .env or a running PostgreSQL.
-export function driftConfigSource(paths: { schema: string; out: string }): string {
+export function driftConfigSource(paths: {
+    schema: string | readonly string[]
+    out: string
+}): string {
     const config = { schema: paths.schema, out: paths.out, dialect: 'postgresql' }
     return `export default ${JSON.stringify(config, null, 4)}\n`
 }

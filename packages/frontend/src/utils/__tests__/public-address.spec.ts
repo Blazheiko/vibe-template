@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { moduleInstalled } from '@/__tests__/modules'
 
 import router from '@/router'
 import { isPublicAddress } from '../route-path'
@@ -30,12 +31,16 @@ describe('isPublicAddress', () => {
         },
     )
 
-    it.each(['/account', '/support', '/notifications', '/admin', '/admin/users'])(
-        '%s is private',
-        (path) => {
-            expect(isPublicAddress(router, path)).toBe(false)
-        },
-    )
+    it.each([
+        '/account',
+        // A route of the support module.
+        ...(moduleInstalled('support') ? ['/support'] : []),
+        '/notifications',
+        '/admin',
+        '/admin/users',
+    ])('%s is private', (path) => {
+        expect(isPublicAddress(router, path)).toBe(false)
+    })
 
     it('an unknown address is the public 404 page', () => {
         expect(router.resolve('/no-such-page').name).toBe('NotFound')

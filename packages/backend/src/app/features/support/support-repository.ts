@@ -1,5 +1,5 @@
 import { db } from '#database/db.js'
-import { supportChatHistory } from '#database/schema.js'
+import { supportChatHistory } from '#database/modules/support.js'
 import { and, desc, eq, lt } from 'drizzle-orm'
 import type { InferSelectModel } from 'drizzle-orm'
 import type { SupportMessageId, UserId } from '#app/domain/ids.js'

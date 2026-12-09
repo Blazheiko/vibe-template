@@ -48,6 +48,10 @@ To call any HTTP or WS route by hand there is a separate application, [API Playg
 
 ## 1. Rename
 
+::: tip A project made with `make new-project`
+[`make new-project`](/en/guide/new-project) already renamed the template: the packages, the product name, the compose project, the images, the database, `APP_NAME` and the documentation addresses. What is left below is your product's own texts and images.
+:::
+
 The product name and the texts about it live in one file: [`packages/shared/src/product/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/product/index.ts). Change `PRODUCT` there:
 
 | Field          | Where it shows up                                                                                          |

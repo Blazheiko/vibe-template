@@ -14,7 +14,8 @@ vi.mock('#logger', () => ({
 // the same id and must not add a second row, even when it races the original.
 describeIf(hasPg)('supportRepository.addUserMessageOnce on PostgreSQL', async () => {
     const { db } = await import('#database/db.js')
-    const { users, supportChatHistory } = await import('#database/schema.js')
+    const { users } = await import('#database/schema.js')
+    const { supportChatHistory } = await import('#database/modules/support.js')
     const { supportRepository } = await import('./support-repository.js')
 
     const created: UserId[] = []
@@ -205,7 +206,7 @@ describeIf(hasPg)('supportRepository history reads on PostgreSQL', async () => {
         it('keeps the insertion order for rows with the same timestamp', async () => {
             const user = await newUser()
             const at = new Date('2026-01-01T00:00:00.000Z')
-            const { supportChatHistory } = await import('#database/schema.js')
+            const { supportChatHistory } = await import('#database/modules/support.js')
             await db.insert(supportChatHistory).values([
                 { userId: user, role: 'user', content: 'a', createdAt: at },
                 { userId: user, role: 'assistant', content: 'b', createdAt: at },

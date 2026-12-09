@@ -186,7 +186,8 @@ test('the drift check reads a copy of the migrations and reports what drizzle-ki
         const kit =
             (sql) =>
             ({ out, schema }) => {
-                assert.match(schema, /database\/schema\.ts$/)
+                assert.match(schema[0], /database\/schema\.ts$/)
+                assert.match(schema[1], /database\/modules\/\*\.ts$/)
                 if (sql !== undefined) {
                     mkdirSync(join(out, '20990101000000_drift'))
                     writeFileSync(join(out, '20990101000000_drift/migration.sql'), sql)

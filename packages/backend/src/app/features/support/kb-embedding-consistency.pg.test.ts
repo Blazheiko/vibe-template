@@ -62,7 +62,7 @@ const actor = testAdminActor()
 
 describeIf(hasPg)('KB embedding consistency (feat-114)', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { supportKnowledgeBase } = await import('#database/schema.js')
+    const { supportKnowledgeBase } = await import('#database/modules/support.js')
     const { supportKnowledgeRepository } = await import('./support-knowledge-repository.js')
     const { supportEmbeddingService } = await import('./support-embedding-service.js')
     const { knowledgeBaseService } = await import('./knowledge-base-service.js')

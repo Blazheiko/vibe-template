@@ -19,22 +19,33 @@ type ModuleName = string
 // out. A folder ends with `/`, a file is named in full.
 const MODULES_DIR = join(SRC, '../../../modules')
 const FRONTEND_SRC = 'packages/frontend/src/'
-const MODULE_FILES: Readonly<Record<ModuleName, readonly string[]>> = Object.fromEntries(
-    readdirSync(MODULES_DIR, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => {
-            const manifest = JSON.parse(
-                readFileSync(join(MODULES_DIR, entry.name, 'module.json'), 'utf8'),
-            ) as { name: ModuleName; files: string[] }
-            return [
-                manifest.name,
-                manifest.files
-                    .filter((path) => path.startsWith(FRONTEND_SRC))
-                    .map((path) => path.slice(FRONTEND_SRC.length))
-                    .filter((path) => !/(^|\/)__tests__\/|\.spec\.ts$/.test(path)),
-            ]
-        }),
+interface ModuleManifest {
+    readonly name: ModuleName
+    readonly files: readonly string[]
+    readonly slots: readonly { readonly file: string }[]
+}
+// A generated project holds the manifests of its installed modules only, none at all in `base`.
+const MANIFESTS: readonly ModuleManifest[] = (
+    existsSync(MODULES_DIR) ? readdirSync(MODULES_DIR, { withFileTypes: true }) : []
 )
+    .filter((entry) => entry.isDirectory())
+    .map(
+        (entry) =>
+            JSON.parse(
+                readFileSync(join(MODULES_DIR, entry.name, 'module.json'), 'utf8'),
+            ) as ModuleManifest,
+    )
+const MODULE_FILES: Readonly<Record<ModuleName, readonly string[]>> = Object.fromEntries(
+    MANIFESTS.map((manifest) => [
+        manifest.name,
+        manifest.files
+            .filter((path) => path.startsWith(FRONTEND_SRC))
+            .map((path) => path.slice(FRONTEND_SRC.length))
+            .filter((path) => !/(^|\/)__tests__\/|\.spec\.ts$/.test(path)),
+    ]),
+)
+/** The rule tests below take files of the `support` module as samples; without it they skip. */
+const HAS_SAMPLE_MODULE = 'support' in MODULE_FILES
 
 // The assembly points and the slots each holds. An explicit list: a new one is a decision.
 const ASSEMBLY_POINTS: Readonly<Record<string, readonly string[]>> = {
@@ -126,6 +137,9 @@ describe('module boundary', () => {
                 .filter((edge) => /^(@\/|\.)/.test(edge.specifier) && edge.to === undefined)
                 .map((edge) => `${edge.from} -> ${edge.specifier}`),
         ).toEqual([])
+    })
+
+    it.runIf(HAS_SAMPLE_MODULE)('resolves the aliases into a module', () => {
         expect(resolveSpecifier('router/index.ts', '@/modules/support')).toBe(
             'modules/support/index.ts',
         )
@@ -145,52 +159,65 @@ describe('module boundary', () => {
     })
 
     it('the base code imports a module only at an assembly point, through its index.ts', () => {
-        // Every assembly point takes a module: a stale one would check nothing.
-        expect(
-            Object.keys(ASSEMBLY_POINTS).filter(
-                (point) =>
-                    !edges.some(
-                        (edge) =>
-                            edge.from === point &&
-                            edge.to !== undefined &&
-                            moduleOf(edge.to) !== undefined,
-                    ),
+        // Every assembly point an installed module has a slot in takes a module: a stale one
+        // would check nothing.
+        const used = new Set(
+            MANIFESTS.flatMap((manifest) =>
+                manifest.slots
+                    .filter((entry) => entry.file.startsWith(FRONTEND_SRC))
+                    .map((entry) => entry.file.slice(FRONTEND_SRC.length)),
             ),
+        )
+        expect(
+            Object.keys(ASSEMBLY_POINTS)
+                .filter((point) => used.has(point))
+                .filter(
+                    (point) =>
+                        !edges.some(
+                            (edge) =>
+                                edge.from === point &&
+                                edge.to !== undefined &&
+                                moduleOf(edge.to) !== undefined,
+                        ),
+                ),
         ).toEqual([])
         expect(boundaryOffenders(edges)).toEqual([])
     })
 
-    it('names an import of a module from the base code or past its index.ts', () => {
-        const samples = [
-            ...importsOf('App.vue', "import { useSupportStore } from '@/stores/support'"),
-            ...importsOf(
-                'stores/user.ts',
-                "import type { SupportChatMessage } from '@/stores/support'",
-            ),
-            ...importsOf(
-                'views/DashboardView.vue',
-                "const page = () => import('@/views/SupportView.vue')",
-            ),
-            // An assembly point past the entry.
-            ...importsOf(
-                'router/index.ts',
-                "const kb = () => import('@/views/admin/AdminKnowledgeBaseView.vue')",
-            ),
-            ...importsOf(
-                'composables/useSessionLifecycle.ts',
-                "import { useSupportStore } from '../stores/support'",
-            ),
-        ]
-        expect(samples.map((sample) => sample.to)).not.toContain(undefined)
-        expect(boundaryOffenders([...edges, ...samples])).toEqual(
-            samples.map((sample) => `${sample.from} -> ${sample.specifier}`),
-        )
-        expect(
-            boundaryOffenders(
-                importsOf('router/index.ts', "import { a } from '@/modules/support'"),
-            ),
-        ).toEqual([])
-    })
+    it.runIf(HAS_SAMPLE_MODULE)(
+        'names an import of a module from the base code or past its index.ts',
+        () => {
+            const samples = [
+                ...importsOf('App.vue', "import { useSupportStore } from '@/stores/support'"),
+                ...importsOf(
+                    'stores/user.ts',
+                    "import type { SupportChatMessage } from '@/stores/support'",
+                ),
+                ...importsOf(
+                    'views/DashboardView.vue',
+                    "const page = () => import('@/views/SupportView.vue')",
+                ),
+                // An assembly point past the entry.
+                ...importsOf(
+                    'router/index.ts',
+                    "const kb = () => import('@/views/admin/AdminKnowledgeBaseView.vue')",
+                ),
+                ...importsOf(
+                    'composables/useSessionLifecycle.ts',
+                    "import { useSupportStore } from '../stores/support'",
+                ),
+            ]
+            expect(samples.map((sample) => sample.to)).not.toContain(undefined)
+            expect(boundaryOffenders([...edges, ...samples])).toEqual(
+                samples.map((sample) => `${sample.from} -> ${sample.specifier}`),
+            )
+            expect(
+                boundaryOffenders(
+                    importsOf('router/index.ts', "import { a } from '@/modules/support'"),
+                ),
+            ).toEqual([])
+        },
+    )
 
     it('every assembly point holds its slots, and takes a module in a block under its anchor', () => {
         const problems = Object.entries(ASSEMBLY_POINTS).flatMap(([point, slots]) => {

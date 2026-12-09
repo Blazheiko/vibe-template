@@ -12,7 +12,7 @@ vi.mock('#logger', () => ({
 // that is rolled back, so the prompts other suites keep are left as they were.
 describeIf(hasPg)('support module seed on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { llmSystemPrompts } = await import('#database/schema.js')
+    const { llmSystemPrompts } = await import('#database/modules/ai.js')
     const { eq } = await import('drizzle-orm')
     const { supportModuleSeed } = await import('./seed.js')
     const { SEED_PROMPTS } = await import('./seed-prompts.js')

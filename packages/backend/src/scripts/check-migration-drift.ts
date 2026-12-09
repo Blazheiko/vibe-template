@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url'
 
 import { driftConfigSource, hashTree, listEntries, newEntries } from './migration-drift.js'
 
-// Checks that src/database/schema.ts matches the migration snapshots:
+// Checks that src/database/schema.ts (with the module tables of src/database/modules/) matches
+// the migration snapshots:
 //
 //   pnpm --filter backend db:check-drift      (make check-migration-drift, part of make check)
 //
@@ -21,7 +22,11 @@ import { driftConfigSource, hashTree, listEntries, newEntries } from './migratio
 const GENERATE_TIMEOUT_MS = 120_000
 
 const backendRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const schemaPath = join(backendRoot, 'src/database/schema.ts')
+// The base schema and the tables of each installed module, as drizzle.config.ts names them.
+const schemaPaths = [
+    join(backendRoot, 'src/database/schema.ts'),
+    join(backendRoot, 'src/database/modules/*.ts'),
+]
 const migrationsDir = join(backendRoot, 'src/drizzle/migrations')
 const drizzleKitBin = join(backendRoot, 'node_modules/drizzle-kit/bin.cjs')
 
@@ -39,7 +44,7 @@ function check(workDir: string): number {
     const out = join(workDir, 'migrations')
     const config = join(workDir, 'drizzle.config.mjs')
     cpSync(migrationsDir, out, { recursive: true })
-    writeFileSync(config, driftConfigSource({ schema: schemaPath, out }))
+    writeFileSync(config, driftConfigSource({ schema: schemaPaths, out }))
     const before = listEntries(out)
 
     // stdin is closed: a change drizzle-kit would ask about (a rename) fails instead of hanging.

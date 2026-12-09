@@ -7,6 +7,7 @@ import { type } from '@arktype/type'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { RouteItem } from '#vendor/types/types.js'
+import { absentModuleContractKeys } from '../../test-support/modules.js'
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
 // contract and nothing else, with its schemas next to it: `defineRoute({ contract, schemas,
@@ -98,7 +99,10 @@ const contractModules = async (): Promise<unknown[]> => {
     ]
 }
 
-/** The contracts of shared/contracts and of the feature folders, as `<method> <path>`. */
+/**
+ * The contracts of shared/contracts and of the feature folders, as `<method> <path>`, without
+ * those of a module this tree does not have.
+ */
 const contractKeys = async (): Promise<string[]> => {
     const exported: unknown[] = (await contractModules()).flatMap((module) =>
         Object.values(module as Record<string, unknown>),
@@ -116,7 +120,11 @@ const contractKeys = async (): Promise<string[]> => {
                     typeof (item as { path?: unknown }).path === 'string',
             ),
     )
-    return groups.flatMap((group) => Object.values(group).map((c) => `${c.method} ${c.path}`))
+    // A module that is not installed leaves its contracts in shared, without a route.
+    const absent = absentModuleContractKeys()
+    return groups
+        .flatMap((group) => Object.values(group).map((c) => `${c.method} ${c.path}`))
+        .filter((key) => !absent.includes(key))
 }
 
 /** Contracts without a route and routes without a contract, each as its key. */

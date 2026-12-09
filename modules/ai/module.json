@@ -4,6 +4,7 @@
     "requires": [],
     "files": [
         "packages/backend/src/app/modules/ai/",
+        "packages/backend/src/database/modules/ai.ts",
         "packages/backend/src/app/features/prompts/",
         "packages/backend/src/app/features/llm-usage/",
         "packages/backend/src/app/services/ai/",
@@ -74,6 +75,7 @@
             ]
         }
     ],
+    "edits": [],
     "env": {
         "file": "packages/backend/.env.optional.example",
         "variables": [
@@ -106,14 +108,6 @@
     "infrastructure": {},
     "docs": ["documentation/backend/ai.md", "documentation/en/backend/ai.md"],
     "inBase": [
-        {
-            "path": "packages/backend/src/database/schema.ts",
-            "what": "tables llm_system_prompts, llm_text_usage; enum llm_prompt_type"
-        },
-        {
-            "path": "packages/backend/src/database/relations.ts",
-            "what": "relations of the ai tables"
-        },
         {
             "path": "packages/backend/src/database/ids.ts",
             "what": "LlmSystemPromptId, LlmTextUsageId"

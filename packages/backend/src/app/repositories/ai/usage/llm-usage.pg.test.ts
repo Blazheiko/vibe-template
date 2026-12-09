@@ -14,7 +14,8 @@ vi.mock('#logger', () => ({
 // usage", system calls have no user, embeddings get their own feature.
 describeIf(hasPg)('llm_text_usage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { llmTextUsage, users } = await import('#database/schema.js')
+    const { users } = await import('#database/schema.js')
+    const { llmTextUsage } = await import('#database/modules/ai.js')
     const { llmUsageRepository } = await import('#app/repositories/index.js')
     const model = `usage-test-${String(Date.now())}`
     let userId = uid(0)

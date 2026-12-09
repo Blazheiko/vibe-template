@@ -30,7 +30,7 @@ const quietly = async (step: () => Promise<void>): Promise<void> => {
 export const useSessionLifecycle = () => {
     const router = useRouter()
     // What a sign-out clears of each module.
-    const moduleResets = [
+    const moduleResets: (() => void)[] = [
         // @module-slot session-reset
         useSupportModuleSessionReset(),
     ]

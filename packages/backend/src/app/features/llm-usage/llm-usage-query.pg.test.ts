@@ -14,7 +14,8 @@ vi.mock('#logger', () => ({
 // a page and its total answer the same filter, and the stats add up what was written.
 describeIf(hasPg)('llmUsageQueryService on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { llmTextUsage, users } = await import('#database/schema.js')
+    const { users } = await import('#database/schema.js')
+    const { llmTextUsage } = await import('#database/modules/ai.js')
     const { llmUsageRepository } = await import('#app/repositories/index.js')
     const { llmUsageQueryService } = await import('./llm-usage-query-service.js')
 

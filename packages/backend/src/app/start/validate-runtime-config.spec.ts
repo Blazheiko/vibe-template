@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { moduleInstalled } from '../../test-support/modules.js'
+
 const ORIGINAL_ENV = { ...process.env }
 
 function restoreEnv(): void {
@@ -491,7 +493,8 @@ describe('CSRF startup checks', () => {
     })
 })
 
-describe('the daily LLM token budget (feat-063, D2)', () => {
+// The budget check is the config slot of the ai module.
+describe.runIf(moduleInstalled('ai'))('the daily LLM token budget (feat-063, D2)', () => {
     it('refuses to start in a production-like environment with the budget switched off', async () => {
         process.env['APP_ENV'] = 'prod'
         process.env['AI_SUPPORT_DAILY_TOKEN_BUDGET'] = '0'
@@ -584,7 +587,8 @@ describe('env parsing contract', () => {
         'CSP_REPORT_ONLY',
         'CSRF_ENFORCE',
         'CSRF_STRICT_ORIGIN',
-        'AI_USAGE_STORE_PROMPTS',
+        // Checked by the config slot of the ai module.
+        ...(moduleInstalled('ai') ? ['AI_USAGE_STORE_PROMPTS'] : []),
     ]
     const integers = [
         'PORT',
@@ -597,10 +601,11 @@ describe('env parsing contract', () => {
         'AUTH_SMS_MAX_SENDS_PER_IP_PER_HOUR',
         'AUTH_EMAIL_LINK_COOLDOWN_SECONDS',
         'AUTH_LOGIN_MAX_ATTEMPTS_PER_IP',
-        'AI_REQUEST_TIMEOUT_MS',
-        'PROMPT_CACHE_TTL_MS',
-        'AI_SUPPORT_DAILY_TOKEN_BUDGET',
-        'SUPPORT_EMBEDDING_BATCH_SIZE',
+        // Checked by the config slots of the ai and support modules.
+        ...(moduleInstalled('ai')
+            ? ['AI_REQUEST_TIMEOUT_MS', 'PROMPT_CACHE_TTL_MS', 'AI_SUPPORT_DAILY_TOKEN_BUDGET']
+            : []),
+        ...(moduleInstalled('support') ? ['SUPPORT_EMBEDDING_BATCH_SIZE'] : []),
         'READINESS_CHECK_TIMEOUT_MS',
         'HTTP_GLOBAL_RATE_LIMIT_MAX',
         'WS_ROLE_RECHECK_INTERVAL_MS',

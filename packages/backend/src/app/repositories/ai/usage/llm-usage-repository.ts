@@ -1,5 +1,5 @@
 import { db } from '#database/db.js'
-import { llmTextUsage } from '#database/schema.js'
+import { llmTextUsage } from '#database/modules/ai.js'
 import { eq, sql, desc, and, gte, lte } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel, SQL } from 'drizzle-orm'
 import { noCheckpoint, type Checkpoint } from '#app/services/shared/checkpoint.js'

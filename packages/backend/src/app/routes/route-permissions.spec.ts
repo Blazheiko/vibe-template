@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ROLES } from 'shared/access'
 import type { HttpContext, RouteItem, WsContext } from '#vendor/types/types.js'
+import { moduleInstalled } from '../../test-support/modules.js'
 
 // Who may reach every admin route, from the real route lists. The expectations
 // are the tables below, written from the plan and not read from shared/access, so a mistake
@@ -111,6 +112,19 @@ const WS_ROUTE_PERMISSION: Record<string, string | null> = {
     'api/admin/unsubscribe_online_users': null,
 }
 
+/** The module a row of the table belongs to; its routes exist only while it is installed. */
+const moduleOfRow = (row: string): string | undefined =>
+    row.includes('/knowledge-base')
+        ? 'support'
+        : row.includes('api/prompts') || row.includes('api/admin/usage/')
+          ? 'ai'
+          : undefined
+/** The rows of the table whose routes this tree has. */
+const installedRows = Object.keys(HTTP_ROUTE_PERMISSION).filter((row) => {
+    const module = moduleOfRow(row)
+    return module === undefined || moduleInstalled(module)
+})
+
 const key = (route: RouteItem): string => `${route.method} ${route.url}`
 const isAdminHttp = (route: RouteItem): boolean =>
     route.url.startsWith('api/admin/') ||
@@ -146,8 +160,11 @@ afterEach(() => {
 })
 
 describe('HTTP access matrix (feat-240)', () => {
-    it('lists exactly the admin and prompt routes of the table, the root GET /prompts included', () => {
-        expect(adminHttp.map(key).sort()).toEqual(Object.keys(HTTP_ROUTE_PERMISSION).sort())
+    it('lists exactly the admin and prompt routes of the table', () => {
+        expect(adminHttp.map(key).sort()).toEqual([...installedRows].sort())
+    })
+
+    it.runIf(moduleInstalled('ai'))('the table holds the root GET /prompts (module ai)', () => {
         expect(adminHttp.map(key)).toContain('get api/prompts')
     })
 

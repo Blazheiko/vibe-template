@@ -1,5 +1,5 @@
 import { db } from '#database/db.js'
-import { supportKnowledgeBase } from '#database/schema.js'
+import { supportKnowledgeBase } from '#database/modules/support.js'
 import { and, asc, count, eq, sql } from 'drizzle-orm'
 import type { InferSelectModel } from 'drizzle-orm'
 import { SupportArticleId } from '#app/domain/ids.js'

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { moduleInstalled } from '../../test-support/modules.js'
 
 import type { UserConnection } from '#vendor/types/types.js'
 
@@ -123,31 +124,39 @@ describe('a protected WS route refuses before its handler', () => {
         expect(adminHandlers.subscribeOnlineUsers).toHaveBeenCalledOnce()
     })
 
-    it('a support message on a connection without a user is answered 401, nothing admitted', async () => {
-        const reply = await send('support/support_chat', connection({ role: 'user' }), {
-            message: 'hello',
-        })
+    // A route of the support module.
+    it.runIf(moduleInstalled('support'))(
+        'a support message on a connection without a user is answered 401, nothing admitted',
+        async () => {
+            const reply = await send('support/support_chat', connection({ role: 'user' }), {
+                message: 'hello',
+            })
 
-        expect(reply).toMatchObject({ data: { status: 'error', code: 'unauthorized' } })
-        expect(supportService.admitChat).not.toHaveBeenCalled()
-    })
+            expect(reply).toMatchObject({ data: { status: 'error', code: 'unauthorized' } })
+            expect(supportService.admitChat).not.toHaveBeenCalled()
+        },
+    )
 
-    it('a payload the route schema refuses never reaches the handler', async () => {
-        const reply = await send(
-            'support/support_chat',
-            connection({ userId: '7', role: 'user' }),
-            {
-                message: 42,
-            },
-        )
+    // A route of the support module.
+    it.runIf(moduleInstalled('support'))(
+        'a payload the route schema refuses never reaches the handler',
+        async () => {
+            const reply = await send(
+                'support/support_chat',
+                connection({ userId: '7', role: 'user' }),
+                {
+                    message: 42,
+                },
+            )
 
-        expect(reply).toMatchObject({
-            status: 'error',
-            data: null,
-            error: { code: 'validation_failed' },
-        })
-        expect(supportService.admitChat).not.toHaveBeenCalled()
-    })
+            expect(reply).toMatchObject({
+                status: 'error',
+                data: null,
+                error: { code: 'validation_failed' },
+            })
+            expect(supportService.admitChat).not.toHaveBeenCalled()
+        },
+    )
 })
 
 describe('the reply of a WS route is checked against its response schema', () => {

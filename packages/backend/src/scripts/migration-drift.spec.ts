@@ -76,6 +76,15 @@ describe('driftConfigSource', () => {
         expect(source).toContain('"dialect": "postgresql"')
     })
 
+    it('takes the base schema and the module schema glob as a list', () => {
+        const source = driftConfigSource({
+            schema: ['/repo/schema.ts', '/repo/modules/*.ts'],
+            out: '/tmp/x/migrations',
+        })
+        expect(source).toContain('"/repo/schema.ts",')
+        expect(source).toContain('"/repo/modules/*.ts"')
+    })
+
     it('escapes quotes in paths', () => {
         expect(driftConfigSource({ schema: "/it's/schema.ts", out: '/a"b' })).toContain(
             '"out": "/a\\"b"',

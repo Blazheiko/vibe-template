@@ -2433,6 +2433,13 @@
             "status": "done",
             "prs": [1213],
             "evidence": "PR #1213. scripts/change-plan.mjs (journal, applyPlan with undo, drift check) shared with gen-resource; manifests modules/ai, modules/support (support requires ai), modules/profiles.json (base, full); scripts/modules.mjs check/strip/add, verify-modules in make check; prompt seed moved to support. make check exit 0 (backend 288/4272, frontend 144/2039, shared 171, api-playground 129, landing 103, documentation 34, scripts 207); test-pg 75 files/739 tests, 0 skipped; test-redis 22 files/257 tests, 0 skipped; docs:build && docs:verify passed; strip X && add X byte for byte for ai, support, both; requires and fault-injection refusals leave the tree unchanged."
+        },
+        {
+            "id": "feat-401",
+            "name": "make new-project NAME=... PROFILE=base|full",
+            "status": "done",
+            "prs": [1214],
+            "evidence": "PR #1214. scripts/new-project.mjs (make new-project NAME= PROFILE=base|full, --git, check-names): git archive copy, profile strip with joined migration chain, POSTGRES_IMAGE by modules, rename rule, empty registry, .template.json, secrets; module tables in database/modules/*.ts, module-aware base tests, manifest edits (landing, README, .env.prod). make check exit 0 (backend 290/4275, frontend 144/2041, api-playground 12/129, landing 6/103, shared 171, scripts 220; 0 skipped); make test-pg 76 files/737 tests, make test-redis 22/257, 0 skipped; docs:build+verify passed; acceptance base on postgres:16 (make check, test-pg 61/603 0 skipped, MFA login, no vector/ai/support) and full on pgvector (test-pg 76/737)."
         }
     ]
 }

@@ -1,5 +1,6 @@
 import { type } from '@arktype/type'
 import { describe, expect, it, vi } from 'vitest'
+import { moduleInstalled } from '../../test-support/modules.js'
 
 import {
     AVATAR_MAX_FILE_BYTES,
@@ -52,14 +53,17 @@ describe('upload routes', () => {
         expect(route?.maxBodySize).toBe(multipartBodyLimit(AVATAR_MAX_FILE_BYTES))
     })
 
-    it('limits a knowledge-base screenshot to a 5 MiB file plus the multipart framing', () => {
-        const route = routes.find(
-            (r) => r.method === 'post' && r.url === 'api/admin/knowledge-base/:id/screenshot',
-        )
+    it.runIf(moduleInstalled('support'))(
+        'limits a knowledge-base screenshot to a 5 MiB file plus the multipart framing',
+        () => {
+            const route = routes.find(
+                (r) => r.method === 'post' && r.url === 'api/admin/knowledge-base/:id/screenshot',
+            )
 
-        expect(KB_SCREENSHOT_MAX_FILE_BYTES).toBe(5 * 1024 * 1024)
-        expect(route?.maxBodySize).toBe(multipartBodyLimit(KB_SCREENSHOT_MAX_FILE_BYTES))
-    })
+            expect(KB_SCREENSHOT_MAX_FILE_BYTES).toBe(5 * 1024 * 1024)
+            expect(route?.maxBodySize).toBe(multipartBodyLimit(KB_SCREENSHOT_MAX_FILE_BYTES))
+        },
+    )
 
     it('rate-limits the avatar routes per IP', () => {
         const avatar = routes.filter((r) => r.url.startsWith('api/avatar/'))
@@ -99,7 +103,7 @@ describe('pre-auth body limits of the route table (feat-202)', async () => {
         expect(appConfig.defaultJsonBodySize).toBeLessThan(appConfig.maxJsonBodySize)
     })
 
-    it('only the knowledge-base article and prompt routes take more JSON than the default', () => {
+    it('only the knowledge-base article and prompt routes take more JSON than the default (modules support, ai)', () => {
         const raised = withBody
             .filter(
                 (route) =>
@@ -110,9 +114,10 @@ describe('pre-auth body limits of the route table (feat-202)', async () => {
             .sort()
 
         expect(raised).toEqual([
-            'post api/admin/knowledge-base',
-            'put api/admin/knowledge-base/:id',
-            'put api/prompts/:type',
+            ...(moduleInstalled('support')
+                ? ['post api/admin/knowledge-base', 'put api/admin/knowledge-base/:id']
+                : []),
+            ...(moduleInstalled('ai') ? ['put api/prompts/:type'] : []),
         ])
     })
 
@@ -148,7 +153,7 @@ describe('pre-auth body limits of the route table (feat-202)', async () => {
         }
     })
 
-    it('rate-limits the knowledge-base screenshot upload', () => {
+    it.runIf(moduleInstalled('support'))('rate-limits the knowledge-base screenshot upload', () => {
         const route = routes.find(
             (r) => r.method === 'post' && r.url === 'api/admin/knowledge-base/:id/screenshot',
         )

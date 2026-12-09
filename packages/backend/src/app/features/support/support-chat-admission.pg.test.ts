@@ -109,7 +109,8 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 describeIf(hasPg && hasRedis)('support chat admission over WebSocket', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
-    const { users, supportChatHistory } = await import('#database/schema.js')
+    const { users } = await import('#database/schema.js')
+    const { supportChatHistory } = await import('#database/modules/support.js')
     const { default: redisClient, redisHealth } =
         (await import('#database/redis.js')) as unknown as {
             default: Redis

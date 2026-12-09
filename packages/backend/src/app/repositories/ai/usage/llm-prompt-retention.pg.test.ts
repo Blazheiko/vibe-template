@@ -17,7 +17,7 @@ vi.mock('#logger', () => ({
 // removes.
 describeIf(hasPg)('llm_text_usage prompt retention on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { llmTextUsage } = await import('#database/schema.js')
+    const { llmTextUsage } = await import('#database/modules/ai.js')
     const { llmUsageRepository } = await import('#app/repositories/index.js')
     const { promptPurgeBatch } = await import('#app/repositories/ai/usage/llm-usage-repository.js')
 
