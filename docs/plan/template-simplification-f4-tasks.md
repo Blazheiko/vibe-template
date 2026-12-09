@@ -126,7 +126,8 @@
       (`prevIds`) для профілю; migration drift проєкту чистий.
 - [ ] `.template.json`: репозиторій + SHA / тег шаблону, встановлені модулі,
       `postgres: compose | external` (за замовчуванням `compose`). Після створення це єдине
-      джерело складу проєкту для `template:add` / `template:strip`; файл профілів у проєкт не
+      джерело складу проєкту для `template:add` (окремого `template:strip` у проєкті в першому
+      зрізі немає: видалення — лише всередині `new-project`); файл профілів у проєкт не
       копіюється.
 - [ ] `POSTGRES_IMAGE` за фактичним складом (`base` → `postgres:16`).
 - [ ] Лендинг: згадка pgvector (`packages/landing/src/content/*.ts`) — частина модуля `support`;
@@ -160,8 +161,9 @@
       власний SQL. Наявні міграції не змінюються. БД команда не чіпає.
 - [ ] Один план запису: файли обох модулів, міграція, `.env.example`, `.env` (лише `POSTGRES_IMAGE`
       та env модуля, решта значень недоторкана), `.template.json`; відкат на збої.
-- [ ] Повідомлення після успіху: перестворити сервіс PostgreSQL (`make services-up`), потім
-      `db:migrate` і `db:seed`.
+- [ ] Повідомлення після успіху залежить від `postgres` у `.template.json`: для `compose` —
+      перестворити сервіс PostgreSQL (`make services-up`), потім `db:migrate` і `db:seed`; для
+      `external` — лише `db:migrate` і `db:seed` (образ і сервіс команда не чіпає).
 - [ ] Документація команди (обидві локалі), зокрема вимога pgvector для керованої БД.
 
 **Готово:** у проєкті `base` на `postgres:16` з уже створеним демо-адміном: `template:add support`
