@@ -274,7 +274,9 @@ RowIdOf<typeof NoteId>` у `database/ids.ts` дають і бренд, і `NoteI
 - `full` — усі модулі: `ai`, `support`, `oauth`, `push`, `sentry`, `pwa`, `themes`;
 - `base` — без опційних модулів, на звичайному PostgreSQL (без pgvector).
 
-Той самий файл читають `new-project`, `template:strip`, `template:add` і nightly CI.
+Джерела складу не дублюються: стартовий набір модулів `new-project` бере лише з файлу профілів;
+`template:add` / `template:strip` у проєкті — лише з `.template.json` (фактичний склад); nightly CI
+не має власного переліку модулів і запускає `new-project` з `PROFILE=base|full`.
 
 Профіль — лише **початковий склад** проєкту. Після `new-project` фактичний склад застосунку
 записано в проєкті (`.template.json`: версія шаблону + встановлені модулі), і `add` / `strip` його
