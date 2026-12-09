@@ -2419,6 +2419,13 @@
             "status": "done",
             "prs": [1210],
             "evidence": "PR #1210. Named module slots (// @module-imports + // @module-slot: routes, ws-routes, jobs, startup, config, seed, repositories; frontend router, admin-routes, admin-pages, menu-navigation, menu-legal, session-reset); ai and support register through app/modules/<name>/ entries; module boundary rule in layering.spec.ts and frontend module-boundary.spec.ts with negative controls; inventory docs/plan/template-simplification-f4-inventory.md. make check exit 0 (backend 287/4269, frontend 144/2039, shared 171, api-playground 129, landing 103, documentation 34, scripts 187); test-pg 74 files/735 tests, 0 skipped; test-redis 22 files/257 tests, 0 skipped; e2e 367 passed, 1 failed (mock install-app-firefox; Firefox does not launch here, mock-firefox 78 and firefox 3 not run); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-399",
+            "name": "pgvector out of the base, ai/support migrations split",
+            "status": "done",
+            "prs": [1212],
+            "evidence": "PR #1212. ADR 0008 (one-off rewrite of applied migrations); ai/support DDL in …_ai_module / …_support_module at the end of the chain, support SQL with the three-case pgvector matrix then CREATE EXTENSION; db:create and pg-global-setup create no extension; POSTGRES_IMAGE in .env.example, compose, prod smoke and CI (postgres-image.yml). make check exit 0 (backend 288/4272, frontend 144/2039, shared 171, api-playground 129, landing 103, documentation 34, scripts 187); test-pg 75 files/739 tests, 0 skipped; test-redis 22 files/257 tests, 0 skipped; docs:build && docs:verify passed; schema dump old vs new chain equal (column order aside); backend started on a fresh migrated DB (prompts loaded, ready 200, demo login); workflows run by hand on the branch."
         }
     ]
 }
