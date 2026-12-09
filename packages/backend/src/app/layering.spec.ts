@@ -116,7 +116,82 @@ const resolveImport = (
         : toSrcPath(resolvedModule.resolvedFileName)
 }
 
-const collectImports = (): { edges: ImportEdge[]; files: string[] } => {
+// A dynamic import whose argument is not a string literal: it resolves to no file, so it
+// would escape every rule below; the backend has none (a test below keeps it so).
+interface NonLiteralImport {
+    readonly from: string
+    readonly text: string
+}
+
+/**
+ * The import edges of one source file, read from its AST. `resolve` turns a specifier into a
+ * path under src (undefined outside it). Shared by the graph below and by the extraction fixture.
+ */
+const extractImports = (
+    sourceFile: ts.SourceFile,
+    from: string,
+    resolve: (literal: ts.StringLiteralLike) => string | undefined,
+): { edges: ImportEdge[]; nonLiteral: NonLiteralImport[] } => {
+    const edges: ImportEdge[] = []
+    const nonLiteral: NonLiteralImport[] = []
+    const add = (
+        literal: ts.StringLiteralLike,
+        kind: ImportKind,
+        typeOnly: boolean,
+        bindings?: readonly ImportBinding[],
+    ) => {
+        edges.push({
+            from,
+            to: resolve(literal),
+            specifier: literal.text,
+            kind,
+            typeOnly,
+            bindings,
+        })
+    }
+
+    const visit = (node: ts.Node): void => {
+        if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+            add(
+                node.moduleSpecifier,
+                'import',
+                node.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword,
+                importBindings(node.importClause),
+            )
+        } else if (
+            ts.isExportDeclaration(node) &&
+            node.moduleSpecifier !== undefined &&
+            ts.isStringLiteral(node.moduleSpecifier)
+        ) {
+            add(node.moduleSpecifier, 'export', node.isTypeOnly, exportBindings(node.exportClause))
+        } else if (
+            ts.isCallExpression(node) &&
+            node.expression.kind === ts.SyntaxKind.ImportKeyword
+        ) {
+            const argument = node.arguments[0]
+            if (argument !== undefined && ts.isStringLiteralLike(argument)) {
+                add(argument, 'dynamic', false)
+            } else {
+                nonLiteral.push({ from, text: node.getText(sourceFile) })
+            }
+        } else if (
+            ts.isImportTypeNode(node) &&
+            ts.isLiteralTypeNode(node.argument) &&
+            ts.isStringLiteral(node.argument.literal)
+        ) {
+            add(node.argument.literal, 'import-type-node', true)
+        }
+        ts.forEachChild(node, visit)
+    }
+    ts.forEachChild(sourceFile, visit)
+    return { edges, nonLiteral }
+}
+
+const collectImports = (): {
+    edges: ImportEdge[]
+    files: string[]
+    nonLiteralImports: NonLiteralImport[]
+} => {
     // One program over the backend sources. Imports are resolved below, by hand, so
     // dependencies and lib files are never loaded or type-checked.
     const program = ts.createProgram({
@@ -125,64 +200,26 @@ const collectImports = (): { edges: ImportEdge[]; files: string[] } => {
     })
     const edges: ImportEdge[] = []
     const files: string[] = []
+    const nonLiteralImports: NonLiteralImport[] = []
 
     for (const sourceFile of program.getSourceFiles()) {
         const from = toSrcPath(sourceFile.fileName)
         if (from === undefined || sourceFile.isDeclarationFile || isTestFile(from)) continue
         files.push(from)
-
-        const add = (
-            literal: ts.StringLiteralLike,
-            kind: ImportKind,
-            typeOnly: boolean,
-            bindings?: readonly ImportBinding[],
-        ) => {
-            const mode = ts.getModeForUsageLocation(sourceFile, literal, options)
-            const to = resolveImport(literal.text, sourceFile.fileName, mode)
-            edges.push({ from, to, specifier: literal.text, kind, typeOnly, bindings })
-        }
-
-        const visit = (node: ts.Node): void => {
-            if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-                add(
-                    node.moduleSpecifier,
-                    'import',
-                    node.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword,
-                    importBindings(node.importClause),
-                )
-            } else if (
-                ts.isExportDeclaration(node) &&
-                node.moduleSpecifier !== undefined &&
-                ts.isStringLiteral(node.moduleSpecifier)
-            ) {
-                add(
-                    node.moduleSpecifier,
-                    'export',
-                    node.isTypeOnly,
-                    exportBindings(node.exportClause),
-                )
-            } else if (
-                ts.isCallExpression(node) &&
-                node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-                node.arguments[0] !== undefined &&
-                ts.isStringLiteralLike(node.arguments[0])
-            ) {
-                add(node.arguments[0], 'dynamic', false)
-            } else if (
-                ts.isImportTypeNode(node) &&
-                ts.isLiteralTypeNode(node.argument) &&
-                ts.isStringLiteral(node.argument.literal)
-            ) {
-                add(node.argument.literal, 'import-type-node', true)
-            }
-            ts.forEachChild(node, visit)
-        }
-        ts.forEachChild(sourceFile, visit)
+        const found = extractImports(sourceFile, from, (literal) =>
+            resolveImport(
+                literal.text,
+                sourceFile.fileName,
+                ts.getModeForUsageLocation(sourceFile, literal, options),
+            ),
+        )
+        edges.push(...found.edges)
+        nonLiteralImports.push(...found.nonLiteral)
     }
-    return { edges, files }
+    return { edges, files, nonLiteralImports }
 }
 
-const { edges, files } = collectImports()
+const { edges, files, nonLiteralImports } = collectImports()
 
 // The layer rules cover the importers in src/app. Every import form counts, type-only
 // included: "not even as types" (documentation/backend/architecture.md).
@@ -697,8 +734,13 @@ describe('layering', () => {
     // `export … from` lines to the file that declares it, and the role of that file (its name, as
     // inside a feature) must be one the importer may import. A name the index does not re-export
     // by name, and a whole-module import (namespace, side effect, dynamic, `typeof import`),
-    // reach every file the index imports. So a helper may take another feature's helper through
-    // its index, never its service; a service or a controller may take its service.
+    // reach every file the index imports. So a helper never takes a FEATURE's service through its
+    // index; a service or a controller may. The file reached is also held to the rules of a direct
+    // import (reachedEdges below): a transformer reaches no database module and no repository at
+    // run time, a controller no repository, through an index as directly.
+    // Scope: the walk follows index.ts files only. A file outside the features that an index
+    // re-exports is classified by its folder and not followed further, and a feature helper's
+    // direct imports of app/services are not restricted here (a follow-up of feat-390).
     const isFeatureIndex = (path: string): boolean => /^app\/features\/[^/]+\/index\.ts$/.test(path)
     // A file outside the features that an index re-exports is held to the role of its folder.
     const roleReached = (path: string): FeatureRole => {
@@ -706,12 +748,17 @@ describe('layering', () => {
         if (isRepositoryFile(path) || isDatabaseModule(path)) return 'repository'
         return path.startsWith('app/services/') ? 'service' : 'helper'
     }
+    // A file reached through an index; type-only when any line on the way is (`export type`).
+    interface Reached {
+        readonly file: string
+        readonly typeOnly: boolean
+    }
     const filesThroughIndex = (
         among: readonly ImportEdge[],
         index: string,
         name: string | undefined,
         seen: ReadonlySet<string> = new Set(),
-    ): string[] => {
+    ): Reached[] => {
         if (seen.has(index)) return []
         const visited = new Set([...seen, index])
         const out = among.filter((edge) => edge.from === index && edge.to !== undefined)
@@ -727,9 +774,13 @@ describe('layering', () => {
                       )[0]
         const via =
             byName === undefined ? out.map((edge) => ({ edge, imported: undefined })) : [byName]
-        return via.flatMap(({ edge, imported }) => {
+        return via.flatMap(({ edge, imported }): Reached[] => {
             const to = edge.to ?? ''
-            return isFeatureIndex(to) ? filesThroughIndex(among, to, imported, visited) : [to]
+            if (!isFeatureIndex(to)) return [{ file: to, typeOnly: edge.typeOnly }]
+            return filesThroughIndex(among, to, imported, visited).map((reached) => ({
+                file: reached.file,
+                typeOnly: reached.typeOnly || edge.typeOnly,
+            }))
         })
     }
     const isCrossFeatureIndexEdge = (edge: ImportEdge): boolean =>
@@ -746,13 +797,66 @@ describe('layering', () => {
             ) ?? [undefined]
             return names.flatMap((name) => {
                 const above = [
-                    ...new Set(filesThroughIndex(among, edge.to ?? '', name).map(roleReached)),
+                    ...new Set(
+                        filesThroughIndex(among, edge.to ?? '', name).map((reached) =>
+                            roleReached(reached.file),
+                        ),
+                    ),
                 ].filter((role) => !FEATURE_LAYER_IMPORTS[from].includes(role))
                 if (above.length === 0) return []
                 const taken = name === undefined ? '' : ` { ${name} }`
                 return [`${edge.from} (${from}) -> ${edge.specifier}${taken} (${above.join(', ')})`]
             })
         })
+
+    // Each cross-feature import as the direct edges it amounts to: one per file it reaches, from
+    // the importer, type-only when the import or a line on the way is.
+    const reachedEdges = (among: readonly ImportEdge[]): ImportEdge[] =>
+        among.filter(isCrossFeatureIndexEdge).flatMap((edge) =>
+            (edge.bindings?.map((binding) => binding.imported) ?? [undefined]).flatMap((name) =>
+                filesThroughIndex(among, edge.to ?? '', name).map((reached): ImportEdge => ({
+                    from: edge.from,
+                    to: reached.file,
+                    specifier: `${edge.specifier}${name === undefined ? '' : ` { ${name} }`} => ${reached.file}`,
+                    kind: edge.kind,
+                    typeOnly: edge.typeOnly || reached.typeOnly,
+                })),
+            ),
+        )
+
+    // The rules on direct imports above that a feature file can break through another
+    // feature's index: no repository in the answer layers, no database client or tables in a
+    // service, a pure transformer, a helper without database and repositories.
+    const directRuleOffenders = (among: readonly ImportEdge[]): string[] => {
+        const isTransformer = (path: string): boolean =>
+            path.startsWith('app/transformers/') || isFeatureTransformer(path)
+        const runtimeRepository = among.filter(
+            (edge) =>
+                isTransformer(edge.from) &&
+                edge.to !== undefined &&
+                isRepositoryFile(edge.to) &&
+                !edge.typeOnly,
+        )
+        return [
+            ...offenders(
+                isAnswerLayer,
+                (to) => isRepositoryFile(to) || isDatabaseModule(to),
+                among,
+            ),
+            ...offenders(
+                (path) => path.startsWith('app/services/') || isFeatureService(path),
+                (to) => to === 'database/db.ts' || to === 'database/schema.ts',
+                among,
+            ),
+            ...offenders(
+                isTransformer,
+                (to) => to.startsWith('app/services/') || isDatabaseModule(to),
+                among,
+            ),
+            ...runtimeRepository.map((edge) => `${edge.from} -> ${edge.specifier}`),
+            ...helperOffenders(among),
+        ]
+    }
 
     it("across features, an import of another feature's index.ts keeps the layer order", () => {
         const crossing = edges.filter(isCrossFeatureIndexEdge)
@@ -770,6 +874,138 @@ describe('layering', () => {
                 .map(({ edge }) => `${edge.from} -> ${edge.specifier}`),
         ).toEqual([])
         expect(crossFeatureLayerOffenders(edges)).toEqual([])
+        expect(directRuleOffenders(reachedEdges(edges))).toEqual([])
+    })
+
+    // The public surface of a feature is its own services: an index that handed out a shared
+    // repository or the database client would let a layer reach them past the rules above.
+    const indexStoreOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter(
+                (edge) =>
+                    isFeatureIndex(edge.from) &&
+                    edge.to !== undefined &&
+                    (isRepositoryFile(edge.to) || isDatabaseModule(edge.to)),
+            )
+            .map((edge) => `${edge.from} -> ${edge.specifier}`)
+
+    it("a feature's index.ts re-exports no repository and no database module", () => {
+        expect(indexStoreOffenders(edges)).toEqual([])
+    })
+
+    it("names a store reached through another feature's index.ts", () => {
+        const prompts = 'app/features/prompts/index.ts'
+        const transformer = 'app/features/support/support-transformer.ts'
+        const relayRepository: ImportEdge = {
+            from: prompts,
+            to: 'app/repositories/index.ts',
+            specifier: '#app/repositories/index.js',
+            kind: 'export',
+            typeOnly: false,
+            bindings: [
+                { imported: 'usersRepository', local: 'usersRepository' },
+                { imported: 'UserRow', local: 'UserRow' },
+            ],
+        }
+        const relayDb: ImportEdge = {
+            from: prompts,
+            to: 'database/db.ts',
+            specifier: '#database/db.js',
+            kind: 'export',
+            typeOnly: false,
+            bindings: [{ imported: 'db', local: 'db' }],
+        }
+        const take = (name: string, typeOnly: boolean): ImportEdge => ({
+            from: transformer,
+            to: prompts,
+            specifier: '#app/features/prompts/index.js',
+            kind: 'import',
+            typeOnly,
+            bindings: [{ imported: name, local: name }],
+        })
+        const among = [
+            ...edges,
+            relayRepository,
+            relayDb,
+            take('usersRepository', false),
+            // A row type of a repository is what a transformer may read, through an index too.
+            take('UserRow', true),
+            take('db', true),
+        ]
+        expect(indexStoreOffenders(among)).toEqual([
+            `${prompts} -> #app/repositories/index.js`,
+            `${prompts} -> #database/db.js`,
+        ])
+        expect(directRuleOffenders(reachedEdges(among))).toEqual([
+            `${transformer} -> #app/features/prompts/index.js { db } => database/db.ts`,
+            `${transformer} -> #app/features/prompts/index.js { usersRepository } => app/repositories/index.ts`,
+        ])
+    })
+
+    // An `import()` of a computed specifier resolves to no file and would pass every rule.
+    it('every dynamic import names its module with a string literal', () => {
+        expect(nonLiteralImports.map((found) => `${found.from}: ${found.text}`)).toEqual([])
+    })
+
+    // The extraction itself, on source text: every import form, its names and its type-onlyness.
+    it('reads names, renames and type-only forms from the source text', () => {
+        const from = 'app/features/support/fixture.ts'
+        const text = [
+            "import def, { a as b, c } from '#app/features/mfa/index.js'",
+            "import type { T } from '#app/features/mfa/index.js'",
+            "import { type U } from '../prompts/index.js'",
+            "import * as ns from '#app/features/prompts/index.js'",
+            "import '#app/features/prompts/index.js'",
+            "export { x as y, z } from '#app/features/mfa/index.js'",
+            "export * from '#app/features/mfa/index.js'",
+            "export type { V } from '#app/features/mfa/index.js'",
+            "type W = typeof import('#app/features/mfa/index.js')",
+            "const lazy = () => import('#app/features/mfa/index.js')",
+            'const computed = (path: string) => import(path)',
+        ].join('\n')
+        const sourceFile = ts.createSourceFile(
+            join(srcDir, from),
+            text,
+            ts.ScriptTarget.Latest,
+            true,
+            ts.ScriptKind.TS,
+        )
+        const found = extractImports(sourceFile, from, (literal) => resolveFrom(from, literal.text))
+        const mfa = 'app/features/mfa/index.ts'
+        const prompts = 'app/features/prompts/index.ts'
+        const named = (...pairs: [string, string][]) =>
+            pairs.map(([imported, local]) => ({ imported, local }))
+        expect(
+            found.edges.map(({ to, kind, typeOnly, bindings }) => ({
+                to,
+                kind,
+                typeOnly,
+                bindings,
+            })),
+        ).toEqual([
+            {
+                to: mfa,
+                kind: 'import',
+                typeOnly: false,
+                bindings: named(['default', 'def'], ['a', 'b'], ['c', 'c']),
+            },
+            { to: mfa, kind: 'import', typeOnly: true, bindings: named(['T', 'T']) },
+            // `import { type U }` still loads the module.
+            { to: prompts, kind: 'import', typeOnly: false, bindings: named(['U', 'U']) },
+            { to: prompts, kind: 'import', typeOnly: false, bindings: undefined },
+            { to: prompts, kind: 'import', typeOnly: false, bindings: undefined },
+            {
+                to: mfa,
+                kind: 'export',
+                typeOnly: false,
+                bindings: named(['x', 'y'], ['z', 'z']),
+            },
+            { to: mfa, kind: 'export', typeOnly: false, bindings: undefined },
+            { to: mfa, kind: 'export', typeOnly: true, bindings: named(['V', 'V']) },
+            { to: mfa, kind: 'import-type-node', typeOnly: true, bindings: undefined },
+            { to: mfa, kind: 'dynamic', typeOnly: false, bindings: undefined },
+        ])
+        expect(found.nonLiteral).toEqual([{ from, text: 'import(path)' }])
     })
 
     it("names a layer that reaches a layer above it through another feature's index.ts", () => {
