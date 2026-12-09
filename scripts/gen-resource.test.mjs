@@ -601,12 +601,18 @@ test('--remove refuses a table changed by hand, unless --force-edits', async () 
         const original = read(root, schemaPath)
         await generate({ root, name: 'probe-widgets', migration: false, log: silent })
         const generated = read(root, schemaPath)
+        const at = generated.indexOf('export const probeWidgets = pgTable(')
+        assert.ok(at > 0)
         writeFileSync(
             join(root, schemaPath),
-            generated.replace(
-                "        body: text('body'),\n",
-                "        body: text('body'),\n        done: boolean('done'),\n",
-            ),
+            // The block of this feature: the tree may hold a generated demo-items above it.
+            generated.slice(0, at) +
+                generated
+                    .slice(at)
+                    .replace(
+                        "        body: text('body'),\n",
+                        "        body: text('body'),\n        done: boolean('done'),\n",
+                    ),
         )
         assert.notEqual(read(root, schemaPath), generated)
         const before = snapshot(root, WATCHED)
@@ -746,10 +752,10 @@ test('removes only the newest migration: two features, then the first refuses', 
     try {
         const kit = fakeKit()
         await generate({ root, name: 'probe-widgets', drizzleKit: kit, log: silent })
-        await generate({ root, name: 'probe-gadgets', drizzleKit: kit, log: silent })
+        await generate({ root, name: 'probe-gizmos', drizzleKit: kit, log: silent })
         const [first, second] = readdirSync(join(root, MIGRATIONS)).sort()
         assert.ok(
-            first.endsWith('_create_probe_widgets') && second.endsWith('_create_probe_gadgets'),
+            first.endsWith('_create_probe_widgets') && second.endsWith('_create_probe_gizmos'),
         )
         assert.deepEqual(snapshotOf(root, second).prevIds, [snapshotOf(root, first).id])
         assert.match(chainProblems(root, first).join('\n'), /builds on it \(snapshot prevIds\)/)
@@ -758,12 +764,12 @@ test('removes only the newest migration: two features, then the first refuses', 
         assert.throws(
             () =>
                 remove({ root, name: 'probe-widgets', force: true, forceEdits: true, log: silent }),
-            /nothing was changed[\s\S]*the migration [^\n]*_create_probe_gadgets comes after/,
+            /nothing was changed[\s\S]*the migration [^\n]*_create_probe_gizmos comes after/,
         )
         assert.deepEqual(snapshot(root, WATCHED), before)
 
         // Newest first: both go, and the chain that is left is whole.
-        remove({ root, name: 'probe-gadgets', log: silent })
+        remove({ root, name: 'probe-gizmos', log: silent })
         assert.deepEqual(readdirSync(join(root, MIGRATIONS)), [first])
         assert.deepEqual(chainProblems(root, first), [])
         remove({ root, name: 'probe-widgets', log: silent })
