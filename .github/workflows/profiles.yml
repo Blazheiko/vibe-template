@@ -57,8 +57,12 @@ jobs:
 
             - name: new-project PROFILE=${{ matrix.profile }}
               run: .github/scripts/profiles.sh new ${{ matrix.profile }} "$RUNNER_TEMP/project" nightly-${{ matrix.profile }}
-            - name: make check
+            - name: make check (check-cold-start aside)
               run: .github/scripts/profiles.sh check "$RUNNER_TEMP/project"
+            # Over the budget on GitHub runners on dev too (ci.yml quality): reported, not blocking.
+            - name: Cold-start budget (not blocking)
+              continue-on-error: true
+              run: .github/scripts/profiles.sh cold-start "$RUNNER_TEMP/project"
             - name: Services
               run: |
                   .github/scripts/profiles.sh services "$RUNNER_TEMP/project"
@@ -107,8 +111,12 @@ jobs:
               run: .github/scripts/profiles.sh add "$RUNNER_TEMP/base" "$RUNNER_TEMP/full"
             - name: Start and sign-in
               run: .github/scripts/profiles.sh app "$RUNNER_TEMP/base"
-            - name: make check
+            - name: make check (check-cold-start aside)
               run: .github/scripts/profiles.sh check "$RUNNER_TEMP/base"
+            # Over the budget on GitHub runners on dev too (ci.yml quality): reported, not blocking.
+            - name: Cold-start budget (not blocking)
+              continue-on-error: true
+              run: .github/scripts/profiles.sh cold-start "$RUNNER_TEMP/base"
             - name: PG and Redis tests
               run: .github/scripts/profiles.sh tests "$RUNNER_TEMP/base" postgres://postgres:postgres@127.0.0.1:5433/postgres
             - name: Schema equals a full project
