@@ -17,10 +17,11 @@
 #   profiles.sh app <dir>                     pnpm build, backend start, demo admin sign-in with
 #                                             MFA, admin route; `vector` installed exactly when
 #                                             an installed module needs pgvector
-#   profiles.sh tests <dir> <no-vector url> <redis url>
-#                                             make test-pg (PG_TEST_URL: the project's server,
-#                                             PG_NO_VECTOR_TEST_URL, REDIS_TEST_URL) and make
-#                                             test-redis; executed and skipped counts, a skipped
+#   profiles.sh tests <dir> <no-vector url> <redis url without database>
+#                                             make test-redis (database 15) and make test-pg
+#                                             (PG_TEST_URL: the project's server,
+#                                             PG_NO_VECTOR_TEST_URL, REDIS_TEST_URL database 14);
+#                                             executed and skipped counts, a skipped
 #                                             test fails the step. The Redis of the tests is a
 #                                             stock redis:7-alpine, as in redis-tests.yml: on
 #                                             GitHub runners the compose one (appendonly) failed
@@ -313,12 +314,14 @@ suite() {
 }
 
 cmd_tests() {
-    local dir="$1" plain="$2" redis="$3" pg
+    local dir="$1" plain="$2" redis="${3%/}" pg
     pg="postgres://$(env_get "$dir" PGSQL_USER):$(env_get "$dir" PGSQL_PASSWORD)@127.0.0.1:$(env_get "$dir" PGSQL_PORT)/postgres"
-    say "make test-pg ($dir)"
-    suite "$dir" env PG_TEST_URL="$pg" PG_NO_VECTOR_TEST_URL="$plain" REDIS_TEST_URL="$redis" make test-pg
+    # Each suite on a Redis database of its own, the Redis suite first on an empty one, as
+    # redis-tests.yml runs it.
     say "make test-redis ($dir)"
-    suite "$dir" env REDIS_TEST_URL="$redis" make test-redis
+    suite "$dir" env REDIS_TEST_URL="${redis}/15" make test-redis
+    say "make test-pg ($dir)"
+    suite "$dir" env PG_TEST_URL="$pg" PG_NO_VECTOR_TEST_URL="$plain" REDIS_TEST_URL="${redis}/14" make test-pg
 }
 
 cmd_landing() {

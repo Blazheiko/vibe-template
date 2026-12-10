@@ -84,7 +84,7 @@ jobs:
             - name: Start and sign-in
               run: .github/scripts/profiles.sh app "$RUNNER_TEMP/project"
             - name: PG and Redis tests
-              run: .github/scripts/profiles.sh tests "$RUNNER_TEMP/project" postgres://postgres:postgres@127.0.0.1:5433/postgres redis://127.0.0.1:6380/15
+              run: .github/scripts/profiles.sh tests "$RUNNER_TEMP/project" postgres://postgres:postgres@127.0.0.1:5433/postgres redis://127.0.0.1:6380
             - name: Landing
               run: .github/scripts/profiles.sh landing "$RUNNER_TEMP/project"
             - name: Names
@@ -142,7 +142,7 @@ jobs:
               continue-on-error: true
               run: .github/scripts/profiles.sh cold-start "$RUNNER_TEMP/base"
             - name: PG and Redis tests
-              run: .github/scripts/profiles.sh tests "$RUNNER_TEMP/base" postgres://postgres:postgres@127.0.0.1:5433/postgres redis://127.0.0.1:6380/15
+              run: .github/scripts/profiles.sh tests "$RUNNER_TEMP/base" postgres://postgres:postgres@127.0.0.1:5433/postgres redis://127.0.0.1:6380
             - name: Schema equals a full project
               run: .github/scripts/profiles.sh schema "$RUNNER_TEMP/base" "$RUNNER_TEMP/full"
             - name: Landing
