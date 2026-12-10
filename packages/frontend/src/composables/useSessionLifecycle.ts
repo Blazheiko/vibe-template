@@ -51,16 +51,18 @@ export interface SessionModules {
 export const useSessionLifecycle = (modules?: SessionModules) => {
     const router = useRouter()
     // What a sign-out clears of each module.
-    const moduleResets: readonly (() => void)[] = modules?.resets ?? [
+    const slotResets = (): (() => void)[] => [
         // @module-slot session-reset
         useSupportModuleSessionReset(),
         usePushModuleSessionReset(),
     ]
     // What each module does at the start of a session and around a sign-out.
-    const moduleHooks: readonly ModuleSessionHooks[] = modules?.hooks ?? [
+    const slotHooks = (): ModuleSessionHooks[] => [
         // @module-slot session-hooks
         usePushModuleSessionHooks(),
     ]
+    const moduleResets = modules?.resets ?? slotResets()
+    const moduleHooks = modules?.hooks ?? slotHooks()
     const userStore = useUserStore()
     const { websocketClose } = useWebSocketConnection()
 
