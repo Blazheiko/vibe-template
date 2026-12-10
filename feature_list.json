@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-411",
-            "name": "themes module",
-            "description": "The extra palettes (mint, lavender, rose, sunset, monochrome) as the themes module: their CSS and palettes-slot entry; the default palette, COLOR_THEMES catalog, color_theme CHECK and locale names stay in base; full += themes, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-411).",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-411-themes-module",
-            "dependencies": ["feat-410"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-412",
             "name": "Squash the base migrations",
             "description": "The 13 base migrations squashed into one 20261017193054_init (drizzle-kit generate from the base schema plus the audit trigger SQL; snapshot id kept so module migrations are untouched); ADR 0008 addendum; fresh-DB schema equal for full and base, drift clean, test-pg on the squashed chain. Task list: docs/plan/template-simplification-f4-tasks.md (feat-412).",

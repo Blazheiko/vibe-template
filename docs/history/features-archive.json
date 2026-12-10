@@ -2503,6 +2503,13 @@
             "status": "done",
             "prs": [1225],
             "evidence": "PR #1225. pwa module: manifest (service worker, install prompt, stale-build suite), src/modules/pwa entry in app-start and menu-actions, push requires pwa, full += pwa, build probe. make check exit 0 (backend 4288, frontend 2055, scripts 231); test-pg 740, test-redis 257, 0 skipped; e2e chromium 371; docs passed; profiles run 48578910872 green (attempt 3, flaky Redis timing tests on 1-2)."
+        },
+        {
+            "id": "feat-411",
+            "name": "themes module",
+            "status": "done",
+            "prs": [1226],
+            "evidence": "PR #1226. themes module: extra palettes in src/modules/themes (palettes slot, palettes.css), vite.palette reads both stylesheets, theme-boot without module CSS, module-aware palette tests, full += themes, build probe. make check exit 0 (backend 4288, frontend 2060, scripts 231); test-pg 740, test-redis 257, 0 skipped; e2e chromium 371; docs passed; profiles run 48583118269 green (attempt 3, flaky Redis timing tests on 1-2)."
         }
     ]
 }
