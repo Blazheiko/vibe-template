@@ -14,5 +14,16 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": []
+    "features": [
+        {
+            "id": "feat-416",
+            "name": "new-project --in-place: rollback, .env image, template commit tree",
+            "description": "Second review of Ф4 --in-place: a permission error no longer stops the rollback (every undo step runs, each failure is named; a plan with an unwritable path is refused before the first change); a kept packages/backend/.env is reconciled with the project (POSTGRES_IMAGE of the profile, template defaults such as PGSQL_DB_NAME follow the project); .template.json records template.tree and template:add refuses a template.commit of another tree. Task list: docs/plan/template-simplification-f4-tasks.md (Виправлення після рев'ю Ф4).",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-416-in-place-rollback-env-tree",
+            "dependencies": ["feat-414"],
+            "status": "in_progress",
+            "evidence": ""
+        }
+    ]
 }
