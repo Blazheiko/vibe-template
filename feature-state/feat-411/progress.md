@@ -28,4 +28,4 @@ Task list: docs/plan/template-simplification-f4-tasks.md (feat-411).
 - `strip themes && add themes` byte for byte (scripts/modules.test.mjs).
 - Golden path (`profiles.sh` locally): base — no palette rules in the build, module routes 404, MFA sign-in; full —
   found; base + `template:add` of every module — `requires` refused, schema catalog identical.
-- profiles.yml: see the PR.
+- profiles.yml: run 48583118269 green on attempt 3 (attempts 1-2: Redis timing tests on GitHub runners).
