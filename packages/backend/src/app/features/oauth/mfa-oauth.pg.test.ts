@@ -99,8 +99,9 @@ vi.mock('arctic', () => {
 describeIf(hasPg && hasRedis)('OAuth sign-in with a second factor (feat-245 M8)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
-    const { users, oauthAccounts, totpFactors, mfaRecoveryCodes, webauthnCredentials } =
+    const { users, totpFactors, mfaRecoveryCodes, webauthnCredentials } =
         await import('#database/schema.js')
+    const { oauthAccounts } = await import('#database/modules/oauth.js')
     const { default: redisClient, redisHealth } =
         (await import('#database/redis.js')) as unknown as {
             default: Redis

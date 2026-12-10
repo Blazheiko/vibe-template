@@ -286,24 +286,34 @@ claim, logout, MFA-входу з прив'язкою, сповіщень, спо
 
 Залежності: feat-405.
 
-- [ ] Код модуля: `app/modules/oauth/` (входи слотів `routes`, `ports`, `config`), фіча
+- [x] Код модуля: `app/modules/oauth/` (входи слотів `routes`, `ports`, `config`), фіча
       `features/oauth`, репозиторії `oauth-account` / `oauth-link-verification`, `config/oauth.ts`,
       таблиці `oauth_accounts`, `oauth_link_verifications` — у `database/modules/oauth.ts`;
       relations прибрано, якщо їх не читає жоден запит.
-- [ ] Міграції: DDL модуля прибрано з базових (`…_init`, `…_auth_token_expires_at_idx` — частково;
+- [x] Міграції: DDL модуля прибрано з базових (`…_init`, `…_auth_token_expires_at_idx` — частково;
       `…_drop_oauth_tokens` — видалено; `…_oauth_link_verifications` — лише
       `password_reset_tokens.target_email`), сутності — зі snapshots; одна міграція модуля в кінці
       ланцюжка (`…_oauth_module`). Доповнення до ADR 0008: той самий одноразовий виняток, що робити
       з локальними БД.
-- [ ] Фронтенд: `src/modules/oauth/` (кнопки провайдерів, `useOAuthProviders`, сторінка
+- [x] Фронтенд: `src/modules/oauth/` (кнопки провайдерів, `useOAuthProviders`, сторінка
       `/oauth/link/confirm`, розділ «Способи входу»), записи в слотах.
-- [ ] Маніфест `modules/oauth/module.json` (файли, слоти, env `GOOGLE_*`, `FACEBOOK_*`,
+- [x] Маніфест `modules/oauth/module.json` (файли, слоти, env `GOOGLE_*`, `FACEBOOK_*`,
       `GITHUB_*`, `GITLAB_*`, `OAUTH_FRONTEND_*`, правки `.env.prod.example`, документація
       `backend/oauth.md` обох локалей, `inBase`); `full` += `oauth`; `MODULE_CONTRACTS` тестів.
-- [ ] `profiles.sh` / `profile-sign-in.mjs`: проба модуля (`GET /auth/oauth/providers`: 200 у
+- [x] `profiles.sh` / `profile-sign-in.mjs`: проба модуля (`GET /auth/oauth/providers`: 200 у
       `full`, 404 у `base`); `template:add oauth` у сценарії `add` (його бере різниця профілів).
-- [ ] Документація: `backend/modules.md`, `guide/new-project.md`, `guide/template-add.md`,
+- [x] Документація: `backend/modules.md`, `guide/new-project.md`, `guide/template-add.md`,
       `backend/oauth.md`, `backend/auth.md` (обидві локалі).
+
+Реалізація: [`modules/oauth/module.json`](../../modules/oauth/module.json); входи `app/modules/oauth/` (`routes`,
+`ports`; слоту `config` модуль не потребує: `config/oauth.ts` перевірок старту не має), репозиторії —
+`app/repositories/oauth/` (слот `repositories`), фронтенд — `src/modules/oauth/` (слоти `router`, `sign-in-options`,
+`account-sign-in`; розділ акаунта — лінивий компонент, бюджет `/login` не змінюється). Міграція модуля —
+`20261210105340_oauth_module`; доповнення ADR 0008 від 2026-12-10. Базові тести, що проходили через OAuth: випадки
+перенесено в тести модуля (`oauth-audit.pg.test.ts`, `oauth-session-store.redis.test.ts`, `oauth-link-cleanup.pg.test.ts`,
+`oauth-id-inputs.spec.ts`, фронтенд `src/modules/oauth/__tests__/`), а там, де OAuth — лише засіб у великому HTTP-тесті,
+випадок визначається лише з модулем (`itWithModule` у `test-support/modules.ts`: без модуля його немає, а не
+пропущено). Юніт-тести claim і скидання пароля беруть порти з `test-support/fake-module-ports.ts`.
 
 **Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено); `pnpm
 --filter frontend test:e2e`; схема чистої БД після нового ланцюжка збігається зі схемою до змін

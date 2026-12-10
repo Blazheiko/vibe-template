@@ -6,7 +6,6 @@ import * as schema from './schema.js'
 // query builder, so the base keeps no reference to a table a project may not have.
 export const relations = defineRelations(schema, (r) => ({
     users: {
-        oauthAccounts: r.many.oauthAccounts({ from: r.users.id, to: r.oauthAccounts.userId }),
         emailVerifications: r.many.emailVerifications({
             from: r.users.id,
             to: r.emailVerifications.userId,
@@ -72,8 +71,5 @@ export const relations = defineRelations(schema, (r) => ({
     },
     passwordResetTokens: {
         user: r.one.users({ from: r.passwordResetTokens.userId, to: r.users.id }),
-    },
-    oauthAccounts: {
-        user: r.one.users({ from: r.oauthAccounts.userId, to: r.users.id }),
     },
 }))

@@ -12,7 +12,7 @@ import {
     type PushSubscriptionId,
     type SmsChallengeId,
 } from '#app/domain/ids.js'
-import { oauthAccountRepository, webauthnCredentialRepository } from '#app/repositories/index.js'
+import { webauthnCredentialRepository } from '#app/repositories/index.js'
 import { pushSubscriptionRepository } from '#app/features/push-subscriptions/push-subscription-repository.js'
 import { uid } from '../test-support/ids.js'
 
@@ -54,14 +54,10 @@ describe('EntityId brand', () => {
 describe('row id brands', () => {
     it('refuses swapped ids of different tables', () => {
         const userId = uid(5)
-        const linkId = 31n as OAuthAccountId
         const passkeyId = 9n as PasskeyId
         const subscriptionId = 4n as PushSubscriptionId
         const notificationId = 4n as NotificationId
         const unlink = () => [
-            oauthAccountRepository.deleteForUser(userId, linkId, {} as never),
-            // @ts-expect-error a link id is not a user id (Р11: the owner comes first)
-            oauthAccountRepository.deleteForUser(linkId, userId, {} as never),
             webauthnCredentialRepository.rename(userId, passkeyId, 'Key'),
             // @ts-expect-error a passkey id is not a user id
             webauthnCredentialRepository.rename(passkeyId, userId, 'Key'),

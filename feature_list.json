@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-406",
-            "name": "oauth module",
-            "description": "app/modules/oauth and src/modules/oauth entries in the slots; tables oauth_accounts, oauth_link_verifications in database/modules/oauth.ts; their DDL out of the base migrations into one oauth_module migration (ADR 0008 addendum); manifest, full += oauth, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-406).",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-406-oauth-module",
-            "dependencies": ["feat-405"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-407",
             "name": "push module",
             "description": "app/modules/push and src/modules/push entries in the slots; tables push_subscriptions, push_notifications_log in database/modules/push.ts; their DDL into one push_module migration (ADR 0008 addendum); VAPID script and web-push dependency in the manifest; full += push, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-407).",

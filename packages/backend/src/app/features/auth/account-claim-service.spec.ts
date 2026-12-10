@@ -27,16 +27,15 @@ const mocks = vi.hoisted(() => {
     }
 })
 
-vi.mock('#app/features/push-subscriptions/push-subscription-repository.js', () => ({
-    pushSubscriptionRepository: mocks.pushSubscriptionRepository,
-}))
+// Two modules in the `ports` slot (app/ports), standing for oauth and push.
+vi.mock('#app/ports/index.js', async () =>
+    (await import('../../../test-support/fake-module-ports.js')).fakeModulePorts(mocks),
+)
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: mocks.userRepository,
     emailVerificationRepository: mocks.emailVerificationRepository,
     emailLinkVerificationRepository: mocks.emailLinkVerificationRepository,
     passwordResetRepository: mocks.passwordResetRepository,
-    oauthLinkVerificationRepository: mocks.oauthLinkVerificationRepository,
-    oauthAccountRepository: mocks.oauthAccountRepository,
     smsAuthChallengeRepository: mocks.smsAuthChallengeRepository,
     // A claim removes the second factors too.
     totpFactorRepository: mocks.totpFactorRepository,

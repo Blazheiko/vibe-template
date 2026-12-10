@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs'
+import { it } from 'vitest'
 
 import {
     adminContracts,
+    authContracts,
     knowledgeBaseContracts,
+    oauthContracts,
     promptContracts,
     supportContracts,
     supportWsContracts,
@@ -27,6 +30,11 @@ const MODULE_CONTRACTS: Readonly<Record<string, readonly { method: string; path:
         ...Object.values(knowledgeBaseContracts),
         ...Object.values(supportWsContracts),
     ],
+    oauth: [
+        ...Object.values(oauthContracts),
+        authContracts.signInMethods,
+        authContracts.unlinkSignInMethod,
+    ],
 }
 
 /** The `<method> <path>` of every contract of a module this tree does not have. */
@@ -34,3 +42,21 @@ export const absentModuleContractKeys = (): string[] =>
     Object.entries(MODULE_CONTRACTS)
         .filter(([name]) => !moduleInstalled(name))
         .flatMap(([, contracts]) => contracts.map((c) => `${c.method} ${c.path}`))
+
+/**
+ * `it` for a case of a base test that goes through a module (an OAuth start in a session test):
+ * defined only when the module is installed, so a project without the module has no such case
+ * and none is skipped. The case loads the module's files with importModuleFile.
+ */
+export const itWithModule = (name: string): typeof it =>
+    moduleInstalled(name) ? it : (NO_CASE as unknown as typeof it)
+
+/** `it` and `it.each` that define nothing. */
+const NO_CASE = Object.assign(() => undefined, { each: () => () => undefined })
+
+/**
+ * A file of a module, loaded by a case of itWithModule: a specifier the typecheck of a project
+ * without the module does not resolve, so the caller states the shape it uses.
+ */
+export const importModuleFile = <T>(specifier: string): Promise<T> =>
+    import(/* @vite-ignore */ specifier) as Promise<T>

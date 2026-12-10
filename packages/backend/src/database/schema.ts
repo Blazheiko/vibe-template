@@ -23,7 +23,6 @@ import type {
     AuditEventId,
     MfaRecoveryCodeId,
     NotificationId,
-    OAuthAccountId,
     OneTimeTokenRowId,
     PasskeyId,
     PushNotificationLogId,
@@ -38,7 +37,6 @@ import {
     newSessionToken,
     type OtpHash,
     type RecoveryCodeHash,
-    type SessionBindingHash,
     type SessionToken,
     type TokenHash,
 } from '../app/domain/secrets.js'
@@ -60,7 +58,7 @@ import {
     type AuditTargetType,
 } from 'shared/audit'
 import type { Milliseconds } from 'shared/brand'
-import type { OAuthProvider, PasskeyDeviceType } from 'shared/responses'
+import type { PasskeyDeviceType } from 'shared/responses'
 import { ROLES } from 'shared/access'
 import {
     NOTIFICATION_CATEGORIES,
@@ -407,72 +405,6 @@ export const smsAuthChallenges = pgTable(
     (table) => [
         index('sms_auth_challenges_phone_flow_idx').on(table.phone, table.flow),
         index('sms_auth_challenges_expires_at_idx').on(table.expiresAt),
-    ],
-)
-
-export const oauthAccounts = pgTable(
-    'oauth_accounts',
-    {
-        id: bigserial('id', { mode: 'bigint' }).$type<OAuthAccountId>().primaryKey(),
-        userId: bigint('user_id', { mode: 'bigint' })
-            .$type<UserId>()
-            .notNull()
-            .references(() => users.id, { onDelete: 'cascade' }),
-        provider: varchar('provider', { length: 50 }).$type<OAuthProvider>().notNull(),
-        providerUserId: varchar('provider_user_id', { length: 255 }).notNull(),
-        providerEmail: varchar('provider_email', { length: 255 }).$type<NormalizedEmail>(),
-        providerName: varchar('provider_name', { length: 255 }),
-        providerAvatar: varchar('provider_avatar', { length: 500 }),
-        createdAt: timestamp('created_at').notNull().defaultNow(),
-        updatedAt: timestamp('updated_at')
-            .notNull()
-            .defaultNow()
-            .$onUpdate(() => new Date()),
-    },
-    (table) => [
-        unique('oauth_accounts_provider_provider_user_id_key').on(
-            table.provider,
-            table.providerUserId,
-        ),
-        index('oauth_accounts_user_id_fkey').on(table.userId),
-    ],
-)
-
-/**
- * A pending link of an OAuth identity to an existing account, confirmed by a
- * mailed one-time link. The provider's profile is kept so the link can be created on
- * confirmation; the provider's tokens are not. The confirmation must come from the browser
- * session that started the sign-in (`session_binding_hash`).
- */
-export const oauthLinkVerifications = pgTable(
-    'oauth_link_verifications',
-    {
-        id: bigserial('id', { mode: 'bigint' }).$type<OneTimeTokenRowId>().primaryKey(),
-        userId: bigint('user_id', { mode: 'bigint' })
-            .$type<UserId>()
-            .notNull()
-            .references(() => users.id, { onDelete: 'cascade' }),
-        provider: varchar('provider', { length: 50 }).$type<OAuthProvider>().notNull(),
-        providerUserId: varchar('provider_user_id', { length: 255 }).notNull(),
-        providerEmail: varchar('provider_email', { length: 255 })
-            .$type<NormalizedEmail>()
-            .notNull(),
-        providerName: varchar('provider_name', { length: 255 }),
-        providerAvatar: varchar('provider_avatar', { length: 500 }),
-        // The account's address when the link was issued: confirmed only while it is unchanged.
-        targetEmail: varchar('target_email', { length: 255 }).$type<NormalizedEmail>().notNull(),
-        sessionBindingHash: varchar('session_binding_hash', { length: 64 })
-            .$type<SessionBindingHash>()
-            .notNull(),
-        tokenHash: varchar('token_hash', { length: 64 }).$type<TokenHash>().notNull(),
-        expiresAt: timestamp('expires_at').notNull(),
-        usedAt: timestamp('used_at'),
-        createdAt: timestamp('created_at').notNull().defaultNow(),
-    },
-    (table) => [
-        unique('oauth_link_verifications_token_hash_key').on(table.tokenHash),
-        index('oauth_link_verifications_user_id_provider_idx').on(table.userId, table.provider),
-        index('oauth_link_verifications_expires_at_idx').on(table.expiresAt),
     ],
 )
 

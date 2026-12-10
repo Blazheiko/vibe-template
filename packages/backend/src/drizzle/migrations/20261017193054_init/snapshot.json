@@ -79,20 +79,6 @@
         },
         {
             "statementType": "create_table",
-            "statementTarget": ["table", "public", "oauth_accounts"],
-            "writes": [
-                "s|tbl|public.oauth_accounts",
-                "n|tbl|public.oauth_accounts",
-                "e|tbl|public.oauth_accounts",
-                "n|rel|public.oauth_accounts",
-                "n|type|public.oauth_accounts",
-                "n|rel|public.oauth_accounts_pkey",
-                "n|rel|public.oauth_accounts_provider_provider_user_id_key"
-            ],
-            "reads": ["n|sch|public"]
-        },
-        {
-            "statementType": "create_table",
             "statementTarget": ["table", "public", "password_reset_tokens"],
             "writes": [
                 "s|tbl|public.password_reset_tokens",
@@ -212,21 +198,6 @@
                 "n|tbl|public.email_verifications",
                 "n|sch|public",
                 "n|col|public.email_verifications.user_id"
-            ]
-        },
-        {
-            "statementType": "create_index",
-            "statementTarget": ["index", "public", "oauth_accounts", "oauth_accounts_user_id_fkey"],
-            "writes": [
-                "s|idx|public.oauth_accounts_user_id_fkey",
-                "n|idx|public.oauth_accounts_user_id_fkey",
-                "e|idx|public.oauth_accounts_user_id_fkey",
-                "n|rel|public.oauth_accounts_user_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.oauth_accounts",
-                "n|sch|public",
-                "n|col|public.oauth_accounts.user_id"
             ]
         },
         {
@@ -472,25 +443,6 @@
         },
         {
             "statementType": "create_fk",
-            "statementTarget": ["table", "public", "oauth_accounts"],
-            "writes": [
-                "s|fk|public.oauth_accounts.oauth_accounts_user_id_users_id_fkey",
-                "n|fk|public.oauth_accounts.oauth_accounts_user_id_users_id_fkey",
-                "e|fk|public.oauth_accounts.oauth_accounts_user_id_users_id_fkey",
-                "n|con|public.oauth_accounts.oauth_accounts_user_id_users_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.oauth_accounts",
-                "n|sch|public",
-                "n|tbl|public.users",
-                "n|sch|public",
-                "n|col|public.oauth_accounts.user_id",
-                "n|col|public.users.id",
-                "e|uniqueness|public.users.id"
-            ]
-        },
-        {
-            "statementType": "create_fk",
             "statementTarget": ["table", "public", "password_reset_tokens"],
             "writes": [
                 "s|fk|public.password_reset_tokens.password_reset_tokens_user_id_users_id_fkey",
@@ -595,12 +547,6 @@
         {
             "schema": "public",
             "name": "email_verifications",
-            "isRlsEnabled": false,
-            "entityType": "tables"
-        },
-        {
-            "schema": "public",
-            "name": "oauth_accounts",
             "isRlsEnabled": false,
             "entityType": "tables"
         },
@@ -824,149 +770,6 @@
             "schema": "public",
             "table": "email_verifications",
             "name": "created_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "id",
-            "type": "bigserial",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "user_id",
-            "type": "bigint",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "provider",
-            "type": "varchar(50)",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "provider_user_id",
-            "type": "varchar(255)",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "provider_email",
-            "type": "varchar(255)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "provider_name",
-            "type": "varchar(255)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "provider_avatar",
-            "type": "varchar(500)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "access_token",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "refresh_token",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "created_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "updated_at",
             "type": "timestamp",
             "typeSchema": null,
             "notNull": true,
@@ -2008,27 +1811,6 @@
         },
         {
             "schema": "public",
-            "table": "oauth_accounts",
-            "name": "oauth_accounts_user_id_fkey",
-            "nameExplicit": true,
-            "columns": [
-                {
-                    "value": "user_id",
-                    "isExpression": false,
-                    "asc": true,
-                    "nullsFirst": false,
-                    "opclass": null
-                }
-            ],
-            "isUnique": false,
-            "where": null,
-            "with": "",
-            "method": "btree",
-            "concurrently": false,
-            "entityType": "indexes"
-        },
-        {
-            "schema": "public",
             "table": "password_reset_tokens",
             "name": "password_reset_tokens_user_id_idx",
             "nameExplicit": true,
@@ -2300,19 +2082,6 @@
         },
         {
             "schema": "public",
-            "table": "oauth_accounts",
-            "name": "oauth_accounts_user_id_users_id_fkey",
-            "nameExplicit": false,
-            "columns": ["user_id"],
-            "schemaTo": "public",
-            "tableTo": "users",
-            "columnsTo": ["id"],
-            "onUpdate": "NO ACTION",
-            "onDelete": "CASCADE",
-            "entityType": "fks"
-        },
-        {
-            "schema": "public",
             "table": "password_reset_tokens",
             "name": "password_reset_tokens_user_id_users_id_fkey",
             "nameExplicit": false,
@@ -2394,14 +2163,6 @@
         },
         {
             "schema": "public",
-            "table": "oauth_accounts",
-            "name": "oauth_accounts_pkey",
-            "columns": ["id"],
-            "nameExplicit": false,
-            "entityType": "pks"
-        },
-        {
-            "schema": "public",
             "table": "password_reset_tokens",
             "name": "password_reset_tokens_pkey",
             "columns": ["id"],
@@ -2463,15 +2224,6 @@
             "name": "email_verifications_token_hash_key",
             "nameExplicit": true,
             "columns": ["token_hash"],
-            "nullsNotDistinct": false,
-            "entityType": "uniques"
-        },
-        {
-            "schema": "public",
-            "table": "oauth_accounts",
-            "name": "oauth_accounts_provider_provider_user_id_key",
-            "nameExplicit": true,
-            "columns": ["provider", "provider_user_id"],
             "nullsNotDistinct": false,
             "entityType": "uniques"
         },

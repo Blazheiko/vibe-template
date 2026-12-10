@@ -91,8 +91,9 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
-    const { users, oauthAccounts, pushSubscriptions, emailLinkVerifications } = schema
-    const { oauthLinkVerifications, emailVerifications } = schema
+    const { users, pushSubscriptions, emailLinkVerifications } = schema
+    const { emailVerifications } = schema
+    const { oauthAccounts, oauthLinkVerifications } = await import('#database/modules/oauth.js')
     const { oauthAccountRepository, emailLinkVerificationRepository } =
         await import('#app/repositories/index.js')
     const { emailVerificationRepository } = await import('#app/repositories/index.js')

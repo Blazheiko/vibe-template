@@ -45,6 +45,18 @@ const MODULE_PROBES = {
         },
     ],
     support: [{ path: '/support/chat/history' }, { path: '/admin/knowledge-base' }],
+    // The providers configured on the backend (none in the run: an empty list) and the sign-in
+    // methods of the demo admin.
+    oauth: [
+        {
+            path: '/auth/oauth/providers',
+            check: (json) =>
+                Array.isArray(json.providers)
+                    ? { note: `${String(json.providers.length)} providers` }
+                    : { error: 'no providers array' },
+        },
+        { path: '/auth/sign-in-methods' },
+    ],
 }
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'

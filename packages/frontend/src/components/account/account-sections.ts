@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
 // @module-imports
-import AccountSignInMethods from './AccountSignInMethods.vue'
+import { oauthModuleAccountSections } from '@/modules/oauth'
 import AccountPushSettings from './AccountPushSettings.vue'
 
 // The sections of the account page, in the order of the page. The id is the
@@ -19,11 +19,7 @@ export interface ModuleAccountSection {
 /** After the sessions: the sign-in methods a module links (OAuth). */
 export const SIGN_IN_MODULE_SECTIONS: readonly ModuleAccountSection[] = [
     // @module-slot account-sign-in
-    {
-        id: 'sign-in-methods',
-        title: 'account.signInMethods.title',
-        component: AccountSignInMethods,
-    },
+    ...oauthModuleAccountSections,
 ]
 
 /** After the appearance settings: a module's own settings (push). */

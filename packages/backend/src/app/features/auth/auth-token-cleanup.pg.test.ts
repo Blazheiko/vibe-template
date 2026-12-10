@@ -45,12 +45,12 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
         await import('#app/features/auth/auth-token-cleanup-service.js')
     const { emailVerificationRepository } = await import('#app/repositories/index.js')
     const { expiredBatchDelete } = await import('#app/repositories/auth/expired-rows.js')
+    const { moduleTokenRepositories } = await import('#app/ports/index.js')
 
     const tokenTables = [
         schema.emailVerifications,
         schema.emailLinkVerifications,
         schema.passwordResetTokens,
-        schema.oauthLinkVerifications,
     ] as const
     const allTables = [...tokenTables, schema.smsAuthChallenges] as const
 
@@ -62,21 +62,13 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
     ): Promise<void> => {
         const base = { userId, tokenHash: randomUUID().replaceAll('-', ''), expiresAt }
         const extra =
-            table === schema.oauthLinkVerifications
-                ? {
-                      provider: 'github',
-                      providerUserId: '1',
-                      providerEmail: 'cleanup@example.test' as NormalizedEmail,
-                      targetEmail: 'cleanup@example.test' as NormalizedEmail,
-                      sessionBindingHash: 'x'.repeat(64),
-                  }
-                : table === schema.emailLinkVerifications
-                  ? { targetEmail: 'cleanup@example.test' as NormalizedEmail }
-                  : {}
-        await db.insert(table as typeof schema.oauthLinkVerifications).values({
+            table === schema.emailLinkVerifications
+                ? { targetEmail: 'cleanup@example.test' as NormalizedEmail }
+                : {}
+        await db.insert(table as typeof schema.emailLinkVerifications).values({
             ...extra,
             ...base,
-        } as typeof schema.oauthLinkVerifications.$inferInsert)
+        } as typeof schema.emailLinkVerifications.$inferInsert)
     }
 
     const insertChallenge = async (expiresAt: Date): Promise<void> => {
@@ -156,10 +148,10 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
             dryRun: false,
         })
 
-        expect(counts).toEqual({ matched: 10, changed: 10 })
-        expect(await remaining(LONG_EXPIRED)).toEqual([0, 0, 0, 0, 0])
-        expect(await remaining(RECENTLY_EXPIRED)).toEqual([1, 1, 1, 1, 1])
-        expect(await remaining(VALID)).toEqual([1, 1, 1, 1, 1])
+        expect(counts).toEqual({ matched: 8, changed: 8 })
+        expect(await remaining(LONG_EXPIRED)).toEqual([0, 0, 0, 0])
+        expect(await remaining(RECENTLY_EXPIRED)).toEqual([1, 1, 1, 1])
+        expect(await remaining(VALID)).toEqual([1, 1, 1, 1])
     })
 
     it('draws the line at the cut-off itself, not hours away from it', async () => {
@@ -173,11 +165,11 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
             dryRun: false,
         })
 
-        expect(counts).toEqual({ matched: 5, changed: 5 })
-        expect(await remaining(JUST_BEFORE)).toEqual([0, 0, 0, 0, 0])
+        expect(counts).toEqual({ matched: 4, changed: 4 })
+        expect(await remaining(JUST_BEFORE)).toEqual([0, 0, 0, 0])
         // expires_at < before: a row expiring exactly at the cut-off stays.
-        expect(await remaining(BEFORE)).toEqual([1, 1, 1, 1, 1])
-        expect(await remaining(JUST_AFTER)).toEqual([1, 1, 1, 1, 1])
+        expect(await remaining(BEFORE)).toEqual([1, 1, 1, 1])
+        expect(await remaining(JUST_AFTER)).toEqual([1, 1, 1, 1])
     })
 
     it('works in batches until a batch comes back short', async () => {
@@ -191,10 +183,11 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
             batchSize: 2,
         })
 
-        expect(counts).toEqual({ matched: 25, changed: 25 })
-        // 5 rows in batches of 2: 2, 2, 1 → three queries per table.
-        expect(checkpoint).toHaveBeenCalledTimes(15)
-        expect(await remaining(LONG_EXPIRED)).toEqual([0, 0, 0, 0, 0])
+        expect(counts).toEqual({ matched: 20, changed: 20 })
+        // 5 rows in batches of 2: 2, 2, 1 → three queries per table of this file; one (short)
+        // query for each one-time token table of a module (app/ports), which holds none of them.
+        expect(checkpoint).toHaveBeenCalledTimes(12 + moduleTokenRepositories().length)
+        expect(await remaining(LONG_EXPIRED)).toEqual([0, 0, 0, 0])
     })
 
     it('runs no query after a checkpoint throws', async () => {
@@ -215,7 +208,7 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
         ).rejects.toThrow('stop')
 
         // Only the first batch of the first table went.
-        expect(await remaining(LONG_EXPIRED)).toEqual([3, 5, 5, 5, 5])
+        expect(await remaining(LONG_EXPIRED)).toEqual([3, 5, 5, 5])
     })
 
     it('counts the same rows on a dry run and changes nothing', async () => {
@@ -223,8 +216,8 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
 
         const dry = await authTokenCleanupService.purgeExpired({ before: BEFORE, dryRun: true })
 
-        expect(dry).toEqual({ matched: 15, changed: 0 })
-        expect(await remaining(LONG_EXPIRED)).toEqual([3, 3, 3, 3, 3])
+        expect(dry).toEqual({ matched: 12, changed: 0 })
+        expect(await remaining(LONG_EXPIRED)).toEqual([3, 3, 3, 3])
 
         const real = await authTokenCleanupService.purgeExpired({ before: BEFORE, dryRun: false })
         expect(real.matched).toBe(dry.matched)
@@ -240,9 +233,9 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
             authTokenCleanupService.purgeExpired({ before: BEFORE, dryRun: false, batchSize: 2 }),
         ])
 
-        expect(first.changed + second.changed).toBe(35)
-        expect(await remaining(LONG_EXPIRED)).toEqual([0, 0, 0, 0, 0])
-        expect(await remaining(RECENTLY_EXPIRED)).toEqual([1, 1, 1, 1, 1])
+        expect(first.changed + second.changed).toBe(28)
+        expect(await remaining(LONG_EXPIRED)).toEqual([0, 0, 0, 0])
+        expect(await remaining(RECENTLY_EXPIRED)).toEqual([1, 1, 1, 1])
     })
 
     // The tables are small and not analysed here, so the planner is told to avoid a sequential

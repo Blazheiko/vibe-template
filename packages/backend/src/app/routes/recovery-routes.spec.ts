@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { HttpContext } from '#vendor/types/types.js'
+import { moduleInstalled } from '../../test-support/modules.js'
 
 // Every route of the registry, for a
 // recovery session. A route behind `session_web` answers 403 `recovery_session` before its
@@ -94,8 +95,9 @@ describe('recovery session over the route registry (feat-245 Р8)', () => {
             'api/auth/login',
             'api/auth/forgot-password',
             'api/auth/reset-password',
-            'api/auth/oauth/:provider/callback',
-            'api/auth/oauth/link/confirm',
+            ...(moduleInstalled('oauth')
+                ? ['api/auth/oauth/:provider/callback', 'api/auth/oauth/link/confirm']
+                : []),
         ]) {
             expect(urls).toContain(url)
         }

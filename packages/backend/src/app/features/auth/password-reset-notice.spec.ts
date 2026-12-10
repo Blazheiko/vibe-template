@@ -8,7 +8,17 @@ const send = vi.hoisted(() => vi.fn())
 const findByUserId = vi.hoisted(() => vi.fn())
 const logger = vi.hoisted(() => ({ warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }))
 vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: { send } }))
-vi.mock('#app/repositories/index.js', () => ({ oauthAccountRepository: { findByUserId } }))
+// A module that links sign-in methods (app/ports), standing for oauth: its providers of the account.
+vi.mock('#app/ports/index.js', () => ({
+    signInMethodSources: () => [
+        {
+            providers: async (userId: bigint): Promise<string[]> => {
+                const links = (await findByUserId(userId)) as { provider: string }[]
+                return [...new Set(links.map((link) => link.provider))]
+            },
+        },
+    ],
+}))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 vi.mock('#config/app.js', () => ({ default: { frontendUrl: 'https://app.example.com' } }))
 

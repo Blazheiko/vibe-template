@@ -5,7 +5,7 @@ import type {
     SignInMethodSource,
 } from './types.js'
 // @module-imports
-import { oauthPorts } from '#app/features/oauth/index.js'
+import { oauthModulePorts } from '#app/modules/oauth/ports.js'
 import { pushPorts } from '#app/features/push-subscriptions/index.js'
 
 export type * from './types.js'
@@ -15,7 +15,7 @@ export type * from './types.js'
 // The base reads them through the functions below; with no entry, the base behaviour.
 export const modulePorts: readonly ModulePorts[] = [
     // @module-slot ports
-    oauthPorts,
+    oauthModulePorts,
     pushPorts,
 ]
 

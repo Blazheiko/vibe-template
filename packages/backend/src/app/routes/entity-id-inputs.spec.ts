@@ -26,7 +26,7 @@ import {
 // (or the status the controller answers); a schema row is checked against the schema itself,
 // the way the router validates it before the controller runs (a rejection is 422). The controllers
 // of a module have their rows next to them: app/features/support/support-id-inputs.spec.ts,
-// app/features/llm-usage/llm-usage-id-inputs.spec.ts.
+// app/features/llm-usage/llm-usage-id-inputs.spec.ts, app/features/oauth/oauth-id-inputs.spec.ts.
 
 const mocks = vi.hoisted(() => ({
     listUsers: vi.fn(),
@@ -40,7 +40,6 @@ const mocks = vi.hoisted(() => ({
     markRead: vi.fn(),
     listNotifications: vi.fn(),
     readAll: vi.fn(),
-    unlink: vi.fn(),
 }))
 
 vi.mock('#app/features/admin/admin-user-service.js', () => ({
@@ -80,9 +79,6 @@ vi.mock('#app/features/notifications/notification-center-service.js', () => ({
         readAll: mocks.readAll,
     },
 }))
-vi.mock('#app/features/oauth/sign-in-methods-service.js', () => ({
-    signInMethodsService: { unlink: mocks.unlink },
-}))
 const { default: AdminUserController } =
     await import('#app/features/admin/admin-user-controller.js')
 const { default: AdminOnlineHistoryController } =
@@ -96,8 +92,6 @@ const { default: PushSubscriptionController } =
 const { default: PasskeyController } = await import('#app/features/mfa/passkey-controller.js')
 const { default: NotificationController } =
     await import('#app/features/notifications/notification-controller.js')
-const { default: SignInMethodsController } =
-    await import('#app/features/oauth/sign-in-methods-controller.js')
 // The service module is mocked above; the cursor codec is read from the real one.
 const { decodeAuditCursor } = await vi.importActual<typeof AuditEventsQuery>(
     '#app/features/admin/audit-events-query-service.js',
@@ -129,7 +123,6 @@ function arrangeServices() {
     mocks.markRead.mockResolvedValue(notFoundResult())
     mocks.listNotifications.mockResolvedValue(Result.ok({ items: [], nextCursor: null }))
     mocks.readAll.mockResolvedValue(Result.ok({ updated: 0 }))
-    mocks.unlink.mockResolvedValue(notFoundResult())
 }
 
 describe('feat-262 contract table: controller inputs', () => {
@@ -301,16 +294,6 @@ describe('feat-262 contract table: controller inputs', () => {
             ),
         ).toBe(400)
         expect(mocks.readAll).not.toHaveBeenCalled()
-    })
-
-    it('unlink: a 2^63 id is 404 without reaching the service', async () => {
-        arrangeServices()
-        expect(
-            await call((c) => SignInMethodsController.unlink(c, USER_7), {
-                payload: { id: TOO_BIG },
-            }),
-        ).toBe(404)
-        expect(mocks.unlink).not.toHaveBeenCalled()
     })
 })
 

@@ -19,6 +19,7 @@ import type * as WsTokenService from '#app/services/auth/generate-ws-token-servi
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { importModuleFile, itWithModule } from '../../../test-support/modules.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -1583,7 +1584,6 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     describeIf(hasPg && hasRedis)(
         'a continuation after the previous session is gone (feat-257)',
         async () => {
-            const { oauthService } = await import('#app/features/oauth/oauth-service.js')
             const { Result: R } = await import('better-result')
             const BIND_COOKIE = mfaBindCookieName()
 
@@ -1669,41 +1669,47 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
                 expect(stranger.cookies.get(MFA_COOKIE)).toBe('')
             })
 
-            it('an anonymous previous session kept in Redis (an OAuth start): a lost answer is finished by continue', async () => {
-                const user = await mfaUser('mfa-lost-oauth-anon')
-                const browser = new Browser()
-                browser.keep(await browser.request('GET', '/main/init'))
-                // The start of an OAuth sign-in writes its state into the anonymous session, which
-                // moves it to Redis.
-                vi.spyOn(oauthService, 'getAuthorizationUrl').mockReturnValue(
-                    R.ok({
-                        url: 'https://provider.test/authorize',
-                        state: 'st',
-                        codeVerifier: 'cv',
-                    }),
-                )
-                const started = browser.keep(
-                    await browser.request('GET', '/auth/oauth/google/redirect'),
-                )
-                expect(started.status).toBe(302)
-                const anonymous = browser.sessionId()
-                expect(anonymous).not.toBe('')
-                browser.keep(
-                    await browser.request('POST', '/auth/login', {
-                        identifier: user.email,
-                        password: PASSWORD,
-                    }),
-                )
-                const { done, issued } = await lostAnswerThenContinue(browser, user.code())
-                expect(done.status).toBe(200)
-                expect(done.body).toMatchObject({
-                    status: 'success',
-                    user: { id: String(user.row.id) },
-                })
-                // The session the lost answer issued, not a second one; one notice.
-                expect(browser.cookies.get(sessionConfig.cookieName)).toBe(issued)
-                expect(newSignIn).toHaveBeenCalledTimes(1)
-            })
+            itWithModule('oauth')(
+                'an anonymous previous session kept in Redis (an OAuth start): a lost answer is finished by continue',
+                async () => {
+                    const { oauthService } = await importModuleFile<{
+                        oauthService: { getAuthorizationUrl: () => unknown }
+                    }>('#app/features/oauth/oauth-service.js')
+                    const user = await mfaUser('mfa-lost-oauth-anon')
+                    const browser = new Browser()
+                    browser.keep(await browser.request('GET', '/main/init'))
+                    // The start of an OAuth sign-in writes its state into the anonymous session, which
+                    // moves it to Redis.
+                    vi.spyOn(oauthService, 'getAuthorizationUrl').mockReturnValue(
+                        R.ok({
+                            url: 'https://provider.test/authorize',
+                            state: 'st',
+                            codeVerifier: 'cv',
+                        }),
+                    )
+                    const started = browser.keep(
+                        await browser.request('GET', '/auth/oauth/google/redirect'),
+                    )
+                    expect(started.status).toBe(302)
+                    const anonymous = browser.sessionId()
+                    expect(anonymous).not.toBe('')
+                    browser.keep(
+                        await browser.request('POST', '/auth/login', {
+                            identifier: user.email,
+                            password: PASSWORD,
+                        }),
+                    )
+                    const { done, issued } = await lostAnswerThenContinue(browser, user.code())
+                    expect(done.status).toBe(200)
+                    expect(done.body).toMatchObject({
+                        status: 'success',
+                        user: { id: String(user.row.id) },
+                    })
+                    // The session the lost answer issued, not a second one; one notice.
+                    expect(browser.cookies.get(sessionConfig.cookieName)).toBe(issued)
+                    expect(newSignIn).toHaveBeenCalledTimes(1)
+                },
+            )
 
             it('a signed-in previous session of another account: a lost answer is finished by continue', async () => {
                 const other = await plainUser('mfa-lost-other-account')

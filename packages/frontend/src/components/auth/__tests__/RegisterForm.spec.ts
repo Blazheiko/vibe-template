@@ -230,17 +230,3 @@ describe('RegisterForm with SMS', () => {
         expect(wrapper.emitted('account-exists')).toEqual([['+380671234567']])
     })
 })
-
-describe('RegisterForm, OAuth and the consent', () => {
-    it('the provider buttons are there at once; without consent no redirect', async () => {
-        const wrapper = track(mountForm(true))
-        await flushPromises()
-        const provider = wrapper.find('.social-buttons a, .social-buttons button')
-        expect(provider.exists()).toBe(true)
-
-        const before = window.location.href
-        await provider.trigger('click')
-        expect(window.location.href).toBe(before)
-        expect(wrapper.text()).toContain(en.auth.errorTerms)
-    })
-})
