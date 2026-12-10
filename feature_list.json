@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-409-sentry-module",
             "dependencies": ["feat-408"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
