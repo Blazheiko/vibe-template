@@ -5,49 +5,49 @@ name: Redis tests
 # Without REDIS_TEST_URL they skip, so this job is what actually exercises the
 # Lua scripts and CLIENT PAUSE scenarios.
 on:
-    # PRs to dev run no CI (AGENTS.md, "Branches and CI").
-    pull_request:
-        branches: [main]
-        paths: &redis_paths
-            - 'packages/backend/src/**'
-            - 'packages/backend/package.json'
-            - 'packages/backend/vitest*.config.ts'
-            - 'packages/shared/src/**'
-            - 'pnpm-lock.yaml'
-            - '.nvmrc'
-            - '.github/workflows/redis-tests.yml'
-            - '.github/actions/**'
-    push:
-        branches: [main]
-        paths: *redis_paths
-    workflow_dispatch:
+  # PRs to dev run no CI (AGENTS.md, "Branches and CI").
+  pull_request:
+    branches: [main]
+    paths: &redis_paths
+      - "packages/backend/src/**"
+      - "packages/backend/package.json"
+      - "packages/backend/vitest*.config.ts"
+      - "packages/shared/src/**"
+      - "pnpm-lock.yaml"
+      - ".nvmrc"
+      - ".github/workflows/redis-tests.yml"
+      - ".github/actions/**"
+  push:
+    branches: [main]
+    paths: *redis_paths
+  workflow_dispatch:
 
 permissions:
-    contents: read
+  contents: read
 
 concurrency:
-    group: redis-tests-${{ github.ref }}
-    cancel-in-progress: true
+  group: redis-tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-    test-redis:
-        runs-on: ubuntu-latest
-        services:
-            redis:
-                image: redis:7-alpine
-                ports:
-                    - 6379:6379
-                options: >-
-                    --health-cmd "redis-cli ping"
-                    --health-interval 5s
-                    --health-timeout 3s
-                    --health-retries 10
-        env:
-            REDIS_TEST_URL: redis://127.0.0.1:6379/15
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: ./.github/actions/setup
+  test-redis:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      REDIS_TEST_URL: redis://127.0.0.1:6379/15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
 
-            - run: pnpm --filter shared build
+      - run: pnpm --filter shared build
 
-            - run: pnpm --filter backend test:redis
+      - run: pnpm --filter backend test:redis
