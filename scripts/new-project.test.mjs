@@ -25,6 +25,7 @@ import {
     renameRules,
     setEnv,
     targetProblem,
+    TEMPLATE_ONLY,
     templateMentions,
     titleOf,
 } from './new-project.mjs'
@@ -81,8 +82,11 @@ for (const profile of ['base', 'full']) {
                 full,
             )
             assert.equal(existsSync(join(target, 'modules/support/module.json')), full)
-            assert.equal(existsSync(join(target, 'modules/profiles.json')), false)
-            assert.equal(existsSync(join(target, 'scripts/new-project.mjs')), false)
+            // The tools of the template (the nightly profiles run among them) stay behind.
+            for (const path of TEMPLATE_ONLY) {
+                assert.equal(existsSync(join(ROOT, path)), true, `${path} is in the template`)
+                assert.equal(existsSync(join(target, path)), false, `${path} left out`)
+            }
             assert.doesNotMatch(read(target, 'Makefile'), /new-project/)
             assert.doesNotMatch(read(target, 'package.json'), /new-project/)
 

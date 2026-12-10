@@ -1,16 +1,51 @@
-// The demo admin of a generated project signs in through the API as a browser does, then opens a
-// protected admin route (workflow profiles.yml, .github/scripts/profiles.sh):
+// The demo admin of a generated project signs in through the API as a browser does, opens a
+// protected admin route, then the routes of every module of the template (workflow profiles.yml,
+// .github/scripts/profiles.sh):
 //
-//   node .github/scripts/profile-sign-in.mjs <project dir>
+//   PROFILE_PROMPT_ROWS=<n> node .github/scripts/profile-sign-in.mjs <project dir> <template dir>
 //
 // Reads PORT, API_PATH_PREFIX, FRONTEND_URL and SEED_ADMIN_* from <project>/packages/backend/.env;
 // the backend listens on 127.0.0.1:PORT. Steps: GET main/init (session cookie, CSRF token) →
 // POST auth/login → `mfa_required` → POST auth/mfa/verify with the TOTP code of
-// SEED_ADMIN_TOTP_SECRET → GET admin/users answers 200. Exit 1 with the failing answer otherwise.
+// SEED_ADMIN_TOTP_SECRET → GET admin/users answers 200 → the probes of MODULE_PROBES: 200 for a
+// module of the project's .template.json, 404 for a module of the template it lacks. Exit 1 with
+// the failing answer otherwise.
 
 import { createHmac } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+
+/**
+ * GET routes of each module of the template (modules/<name>/module.json), as the demo admin (every
+ * permission). Every module of the template needs an entry: a module without one fails the run,
+ * so a new module cannot pass unprobed.
+ */
+const MODULE_PROBES = {
+    ai: [
+        {
+            path: '/prompts',
+            // The list is promptService's cache, filled by promptService.load() at start: it holds
+            // every row of llm_system_prompts (PROFILE_PROMPT_ROWS, counted by profiles.sh after
+            // db:seed), and db:seed writes the prompts (seed of `support`), so none is an error.
+            check: (json) => {
+                const rows = Number(process.env.PROFILE_PROMPT_ROWS)
+                if (!Number.isInteger(rows) || rows === 0) {
+                    return {
+                        error: `llm_system_prompts holds ${String(process.env.PROFILE_PROMPT_ROWS)} rows: db:seed wrote no prompt`,
+                    }
+                }
+                if (!Array.isArray(json.data)) return { error: 'no data array' }
+                if (json.data.length !== rows) {
+                    return {
+                        error: `${String(json.data.length)} prompts loaded, ${String(rows)} rows in llm_system_prompts`,
+                    }
+                }
+                return { note: `${String(rows)} prompts loaded` }
+            },
+        },
+    ],
+    support: [{ path: '/support/chat/history' }, { path: '/admin/knowledge-base' }],
+}
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
@@ -53,8 +88,20 @@ function totp(secret, nowMs = Date.now()) {
 }
 
 async function main() {
-    const root = process.argv[2]
-    if (root === undefined) throw new Error('usage: profile-sign-in.mjs <project dir>')
+    const [root, template] = process.argv.slice(2)
+    if (root === undefined || template === undefined) {
+        throw new Error('usage: profile-sign-in.mjs <project dir> <template dir>')
+    }
+    const installed = new Set(
+        JSON.parse(readFileSync(join(root, '.template.json'), 'utf8')).modules,
+    )
+    const catalog = readdirSync(join(template, 'modules')).filter((name) =>
+        existsSync(join(template, 'modules', name, 'module.json')),
+    )
+    const unprobed = catalog.filter((name) => MODULE_PROBES[name] === undefined)
+    if (unprobed.length > 0) {
+        throw new Error(`no MODULE_PROBES entry for the module(s) ${unprobed.join(', ')}`)
+    }
     const env = readEnv(join(root, 'packages/backend/.env'))
     for (const name of ['SEED_ADMIN_EMAIL', 'SEED_ADMIN_PASSWORD', 'SEED_ADMIN_TOTP_SECRET']) {
         if (!env[name]) throw new Error(`${name} is empty in packages/backend/.env`)
@@ -113,6 +160,22 @@ async function main() {
     const users = await call('GET', '/admin/users')
     if (users.status !== 200) fail('GET admin/users', users)
     console.log('  admin/users: 200')
+
+    for (const name of catalog) {
+        const has = installed.has(name)
+        for (const probe of MODULE_PROBES[name]) {
+            const answer = await call('GET', probe.path)
+            const label = `GET ${probe.path.slice(1)} (${name} ${has ? 'installed' : 'absent'})`
+            if (answer.status !== (has ? 200 : 404)) fail(label, answer)
+            let note = ''
+            if (has && probe.check !== undefined) {
+                const result = probe.check(answer.json)
+                if (result.error !== undefined) fail(`${label}: ${result.error}`, answer)
+                note = `, ${result.note}`
+            }
+            console.log(`  ${label}: ${String(answer.status)}${note}`)
+        }
+    }
 }
 
 main().catch((error) => {

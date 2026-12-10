@@ -15,8 +15,11 @@
 #                                             by the project's compose file
 #   profiles.sh database <dir>                db:create, db:migrate, db:seed --demo
 #   profiles.sh app <dir>                     pnpm build, backend start, demo admin sign-in with
-#                                             MFA, admin route; `vector` installed exactly when
-#                                             an installed module needs pgvector
+#                                             MFA, admin route; the routes of each module answer
+#                                             200 when installed, 404 when not, and the `ai`
+#                                             prompts list holds every llm_system_prompts row;
+#                                             `vector` installed exactly when an installed
+#                                             module needs pgvector
 #   profiles.sh tests <dir> <no-vector url> <redis url without database>
 #                                             make test-redis (database 15) and make test-pg
 #                                             (PG_TEST_URL: the project's server,
@@ -269,15 +272,21 @@ cmd_app() {
         fi
         sleep 1
     done
+    # The prompt rows promptService.load() must have read (0 without the `ai` table).
+    local prompts
+    prompts="$(psql_project "$dir" "$db" -c "SELECT CASE WHEN to_regclass('public.llm_system_prompts') IS NULL
+        THEN 0 ELSE (xpath('/row/c/text()', query_to_xml('SELECT count(*) AS c FROM llm_system_prompts',
+        false, true, '')))[1]::text::int END")"
     local status=0
-    node "$SCRIPTS/profile-sign-in.mjs" "$dir" || status=$?
+    PROFILE_PROMPT_ROWS="$prompts" node "$SCRIPTS/profile-sign-in.mjs" "$dir" "$TEMPLATE" || status=$?
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
     if [ "$status" -ne 0 ]; then
         tail -n 60 "$log"
         die "the sign-in failed"
     fi
-    # What the modules started with (PromptService of `ai`), for the log of the run.
+    # What the modules started with (PromptService of `ai`, jobs), for the log of the run; the
+    # module routes and the loaded prompts are asserted by profile-sign-in.mjs above.
     sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E 'PromptService|job .*registered' | head -n 10 || true
     rm -f "$log"
 
@@ -466,8 +475,13 @@ cmd_add() {
     [ -z "$out" ] || die "template:add changed existing migrations:
 $out"
     echo "  ok: existing migrations unchanged"
-    [ "$(docker inspect -f '{{.Config.Image}}' "$container")" != "$(env_get "$base" POSTGRES_IMAGE)" ] ||
-        echo "  (the image did not change)"
+    # A module that needs pgvector switches POSTGRES_IMAGE (compose postgres): the running
+    # container must then be on the old image, or the recreate below proves nothing.
+    if needs_pgvector "$base"; then
+        [ "$(docker inspect -f '{{.Config.Image}}' "$container")" != "$(env_get "$base" POSTGRES_IMAGE)" ] ||
+            die "template:add of a pgvector module left POSTGRES_IMAGE at the running image"
+        echo "  ok: POSTGRES_IMAGE now $(env_get "$base" POSTGRES_IMAGE)"
+    fi
 
     say "pnpm install, PostgreSQL recreated on $(env_get "$base" POSTGRES_IMAGE)"
     (cd "$base" && pnpm install --no-frozen-lockfile)
@@ -521,6 +535,21 @@ cmd_down() {
 [ $# -ge 1 ] || die "usage: profiles.sh <command> … (see the header)"
 command="$1"
 shift
+# The project directories among the arguments (their positions per command) as absolute paths:
+# they are read from other working directories (make -C, require()).
+case "$command" in
+new) dirs="2" ;;
+server) dirs="" ;;
+requires | add | schema) dirs="1 2" ;;
+external) dirs="1 2 3" ;;
+*) dirs="1" ;;
+esac
+args=("$@") # at least one: no command takes none
+for i in $dirs; do
+    [ "${#args[@]}" -ge "$i" ] || continue
+    args[i - 1]="$(node -e 'console.log(require("node:path").resolve(process.argv[1]))' "${args[i - 1]}")"
+done
+set -- "${args[@]}"
 case "$command" in
 new) cmd_new "$@" ;;
 check) cmd_check "$@" ;;

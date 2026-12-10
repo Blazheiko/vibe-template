@@ -4,7 +4,7 @@ name: Profiles
 # `make new-project PROFILE=base` and one made with `PROFILE=full`, and `template:add` in a base
 # project (documentation/en/guide/new-project.md, guide/template-add.md). The steps are the
 # commands of .github/scripts/profiles.sh, which runs on a laptop as well. This file lists no
-# module: each project says what it holds (.template.json, modules/<name>/module.json) and which
+# module (the routes probed per module are in .github/scripts/profile-sign-in.mjs): each project says what it holds (.template.json, modules/<name>/module.json) and which
 # PostgreSQL image it needs (POSTGRES_IMAGE of its .env.example); the modules `add` adds are those
 # of the full project missing in the base one.
 #
@@ -77,7 +77,7 @@ jobs:
                   .github/scripts/profiles.sh server profiles-no-vector "$NO_VECTOR_IMAGE" 5433
             - name: Database
               run: .github/scripts/profiles.sh database "$RUNNER_TEMP/project"
-            - name: Start and sign-in
+            - name: Start, sign-in, module routes
               run: .github/scripts/profiles.sh app "$RUNNER_TEMP/project"
             - name: PG and Redis tests
               run: .github/scripts/profiles.sh tests "$RUNNER_TEMP/project" postgres://postgres:postgres@127.0.0.1:5433/postgres redis://127.0.0.1:6380
@@ -129,7 +129,7 @@ jobs:
               run: .github/scripts/profiles.sh external "$RUNNER_TEMP/base" "$RUNNER_TEMP/full" "$RUNNER_TEMP/external" profiles-no-vector profiles-vector
             - name: template:add
               run: .github/scripts/profiles.sh add "$RUNNER_TEMP/base" "$RUNNER_TEMP/full"
-            - name: Start and sign-in
+            - name: Start, sign-in, module routes
               run: .github/scripts/profiles.sh app "$RUNNER_TEMP/base"
             - name: make check (check-cold-start aside)
               run: .github/scripts/profiles.sh check "$RUNNER_TEMP/base"
