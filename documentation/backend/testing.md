@@ -91,7 +91,7 @@ docker stop vibe-pg-test vibe-pg-plain-test
 
 `make check-migration-drift` (`pnpm --filter backend db:check-drift`, частина `make check`) перевіряє, що [`schema.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts) збігається зі знімками міграцій ([check-migration-drift.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/check-migration-drift.ts), feat-340). Скрипт копіює `src/drizzle/migrations` у тимчасову теку, пише тимчасовий конфіг drizzle-kit без `dbCredentials` і без імпортів (тож ні БД, ні `.env` не потрібні) і запускає `drizzle-kit generate` на копії. Якщо в копії з’явилася нова тека, схему змінено без міграції: скрипт друкує її `migration.sql` і завершується з кодом 1. Виправлення — `make db-generate` і перевірка SQL (див. [Базу даних](/backend/database)). Зміну, про яку drizzle-kit питає (перейменування колонки чи таблиці), перевірка теж провалює, а не зависає: `generate` без відповіді завершується з помилкою `missing_hints`, і скрипт друкує її вивід. Робочу теку міграцій скрипт не змінює: її хеш звіряється до і після прогону, а тимчасова тека видаляється й при помилці. Прогін триває близько секунди.
 
-Обмеження: перевіряється лише декларативна схема. Ручний SQL у міграціях — наприклад, тригери й функції в `20261120113018_audit_events` — `generate` не бачить і не порівнює; його покривають PG-тести (`make test-pg`), які накочують справжні міграції.
+Обмеження: перевіряється лише декларативна схема. Ручний SQL у міграціях — наприклад, тригери й функції в `20261017193054_init` (тригер `audit_events_no_update`) — `generate` не бачить і не порівнює; його покривають PG-тести (`make test-pg`), які накочують справжні міграції.
 
 ## Coverage
 

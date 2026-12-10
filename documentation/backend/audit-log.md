@@ -27,7 +27,7 @@ sidebar:
 | `changes`        | `jsonb`                             | `{ from, to }` дозволених полів                                  |
 | `metadata`       | `jsonb`                             | контекст: спосіб входу, провайдер, доказ, джерело                |
 
-Індекси: `(occurred_at, id)` для стрічки, курсора й задачі строку зберігання; той самий хвіст після `target_user_id`, `actor_user_id`, `(target_type, target_id)` і `action`; частковий індекс `request_id`. Міграція [`20261120113018_audit_events`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261120113018_audit_events/migration.sql) також додає тригер `audit_events_no_update`: `UPDATE` рядка падає. `DELETE` дозволено задачі строку зберігання. Тригер захищає від застосунку, а не від власника БД, який може його прибрати; окремої ролі БД шаблон не має.
+Індекси: `(occurred_at, id)` для стрічки, курсора й задачі строку зберігання; той самий хвіст після `target_user_id`, `actor_user_id`, `(target_type, target_id)` і `action`; частковий індекс `request_id`. Міграція [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql) також додає тригер `audit_events_no_update`: `UPDATE` рядка падає. `DELETE` дозволено задачі строку зберігання. Тригер захищає від застосунку, а не від власника БД, який може його прибрати; окремої ролі БД шаблон не має.
 
 ## Каталог дій
 

@@ -27,7 +27,7 @@ Sources: the catalog [`shared/src/audit/audit-actions.ts`](https://github.com/Bl
 | `changes`        | `jsonb`                             | `{ from, to }` of the allowed fields                                     |
 | `metadata`       | `jsonb`                             | context: the sign-in method, the provider, the proof, the source         |
 
-Indexes: `(occurred_at, id)` for the feed, the cursor and the retention job; the same tail after `target_user_id`, `actor_user_id`, `(target_type, target_id)` and `action`; a partial index on `request_id`. The migration [`20261120113018_audit_events`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261120113018_audit_events/migration.sql) also adds the trigger `audit_events_no_update`: an `UPDATE` of a row fails. `DELETE` is allowed for the retention job. The trigger guards against the application, not against the owner of the database, who can drop it; the template has no separate database role.
+Indexes: `(occurred_at, id)` for the feed, the cursor and the retention job; the same tail after `target_user_id`, `actor_user_id`, `(target_type, target_id)` and `action`; a partial index on `request_id`. The migration [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql) also adds the trigger `audit_events_no_update`: an `UPDATE` of a row fails. `DELETE` is allowed for the retention job. The trigger guards against the application, not against the owner of the database, who can drop it; the template has no separate database role.
 
 ## Catalog of actions
 
