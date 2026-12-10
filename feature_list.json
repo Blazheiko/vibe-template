@@ -72,7 +72,7 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-413-github-template",
             "dependencies": ["feat-412"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         }
     ]

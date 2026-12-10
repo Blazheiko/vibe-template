@@ -264,6 +264,11 @@ RowIdOf<typeof NoteId>` у `database/ids.ts` дають і бренд, і `NoteI
 
 ### Ф4. Модулі, профілі `base` / `full`, `new-project`
 
+**Третій зріз завершено** (2026-12-10, feat-408…413): модулі `sentry`, `pwa` (`push` вимагає `pwa`), `themes`,
+стиснутий базовий ланцюжок міграцій (доповнення ADR 0008), `new-project --in-place` для копії «Use this template».
+`full` = `ai`, `support`, `oauth`, `pwa`, `push`, `sentry`, `themes`; `base` = жодного. Лишається зовнішній крок: позначити
+репозиторій як GitHub template repository (налаштування, за власником).
+
 **Перший зріз завершено** (2026-12-10, feat-398…403): модулі `ai` + `support`, профілі `base` / `full`,
 `new-project`, `template:add`; nightly-перевірка профілів — `.github/workflows/profiles.yml`. Ручний прогін на
 гілці feat-403, усі три jobs зелені (`base`, `full`, `base + template:add`: відмова `requires`, випадки pgvector
