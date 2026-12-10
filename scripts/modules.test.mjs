@@ -139,7 +139,7 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         ])
         const withoutSentry = snapshot(root)
         add({ root, names: ['sentry'], source: ROOT })
-        assert.deepEqual(snapshot(root), full, 'strip sentry && add sentry')
+        assert.deepEqual(snapshot(root), withoutThemes, 'strip sentry && add sentry')
         strip({ root, names: ['sentry'] })
         assert.deepEqual(snapshot(root), withoutSentry)
 

@@ -59,7 +59,7 @@ make template-add ARGS="ai support"                     # те саме чере
 - `packages/backend/.env`, якщо він є: лише `POSTGRES_IMAGE` (для `postgres: compose`) і змінні модуля, що належать `.env.example`; решта значень лишається;
 - `.template.json`: до `modules` додаються нові модулі; `profile` лишається початковим складом.
 
-Записані текстові файли форматуються Prettier проєкту. Проєкт із `base` плюс `template:add ai support oauth pwa push sentry` (усі модулі `full`) має ті самі файли, що й проєкт із `full`, крім назв міграцій модулів (тест у [`scripts/template-add.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/template-add.test.mjs), він лишається в шаблоні).
+Записані текстові файли форматуються Prettier проєкту. Проєкт із `base` плюс `template:add ai support oauth pwa push sentry themes` (усі модулі `full`) має ті самі файли, що й проєкт із `full`, крім назв міграцій модулів (тест у [`scripts/template-add.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/template-add.test.mjs), він лишається в шаблоні).
 
 ## Після команди
 
@@ -83,7 +83,7 @@ make db-seed
 
 ## Приймання
 
-Вручну, а щоночі — [`profiles.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/profiles.yml) (job `base + template:add`), на проєкті `base` на `postgres:16` з уже створеним демо-адміном: `template:add support` зупиняється на `requires`; `template:add` модулів `full`, яких немає в `base` (зараз `ai support oauth pwa push sentry`), змінює лише файли; сервіс перестворено на образі з `.env` з тим самим томом, демо-адмін на місці; `db:migrate`, потім `db:seed` створює промпти, а повторний `db:seed` — жодного; на старті `promptService.load()` читає промпти, маршрути модулів (`ai`, `support`, `oauth`, `push`) відповідають, а у збірці фронтенду є чанк SDK Sentry і `service-worker.js`. Схема цієї БД збігається зі свіжою БД проєкту `full` (таблиці, індекси, обмеження, розширення, тригери; порядок колонок і назви міграцій не порівнюються). Для `external` випадки 1 і 2 зупиняють команду без змін у дереві, випадок 3 записує, і `db:migrate` проходить.
+Вручну, а щоночі — [`profiles.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/profiles.yml) (job `base + template:add`), на проєкті `base` на `postgres:16` з уже створеним демо-адміном: `template:add support` зупиняється на `requires`; `template:add` модулів `full`, яких немає в `base` (зараз `ai support oauth pwa push sentry themes`), змінює лише файли; сервіс перестворено на образі з `.env` з тим самим томом, демо-адмін на місці; `db:migrate`, потім `db:seed` створює промпти, а повторний `db:seed` — жодного; на старті `promptService.load()` читає промпти, маршрути модулів (`ai`, `support`, `oauth`, `push`) відповідають, а у збірці фронтенду є чанк SDK Sentry, `service-worker.js` і правила додаткових палітр. Схема цієї БД збігається зі свіжою БД проєкту `full` (таблиці, індекси, обмеження, розширення, тригери; порядок колонок і назви міграцій не порівнюються). Для `external` випадки 1 і 2 зупиняють команду без змін у дереві, випадок 3 записує, і `db:migrate` проходить.
 
 ::: warning План
 
