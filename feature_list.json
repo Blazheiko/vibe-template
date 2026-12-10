@@ -62,7 +62,7 @@
             "owner": "Blazheiko",
             "branch": "chore/feat-412-squash-migrations",
             "dependencies": ["feat-411"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
