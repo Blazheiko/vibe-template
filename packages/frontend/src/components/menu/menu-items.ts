@@ -2,9 +2,11 @@
 // filled 24×24 paths (`fill="currentColor"`), not the stroked UiIcon set: moving them to UiIcon
 // would change how the menu looks.
 
+import type { Component, Ref, VNode } from 'vue'
 import type en from '@/locales/en'
 // @module-imports
 import { supportModuleLegalItems, supportModuleNavigationItems } from '@/modules/support'
+import { usePwaMenuAction } from '@/composables/usePwaInstallButton'
 
 export type MenuGroupName = 'navigation' | 'account' | 'legal'
 
@@ -77,4 +79,33 @@ export const LEGAL_ITEMS: readonly MenuLink[] = [
         path: '/cookies',
         icon: 'M21.95 10.99c-1.19.03-2.26-.79-2.38-1.97-.09-.88.37-1.67 1.08-2.1-.63-1.07-1.48-1.99-2.49-2.72-.56.81-1.61 1.24-2.67.91-1.14-.36-1.81-1.51-1.6-2.67-1.09-.16-2.2-.13-3.27.09.16 1.16-.51 2.31-1.65 2.67-1.06.33-2.11-.1-2.67-.91C5.3 5.52 4.45 6.44 3.82 7.51c.71.43 1.17 1.22 1.08 2.1-.12 1.18-1.19 2-2.38 1.97-.06.45-.09.9-.09 1.36 0 .48.03.94.09 1.39 1.19-.03 2.26.79 2.38 1.97.09.88-.37 1.67-1.08 2.1.63 1.07 1.48 1.99 2.49 2.72.56-.81 1.61-1.24 2.67-.91 1.14.36 1.81 1.51 1.6 2.67 1.08.16 2.2.13 3.27-.09-.16-1.16.51-2.31 1.65-2.67 1.06-.33 2.11.1 2.67.91 1.01-.73 1.86-1.65 2.49-2.72-.71-.43-1.17-1.22-1.08-2.1.12-1.18 1.19-2 2.38-1.97.06-.45.09-.91.09-1.39 0-.46-.03-.91-.09-1.36zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z',
     },
+]
+
+/** What the menu gives the action of a module. */
+export interface MenuActionHost {
+    /** Closes the menu: an action runs from a closed menu. */
+    readonly close: () => void
+    /** Puts the focus on the menu button, where a dialog of the action gives it back. */
+    readonly focusMenuButton: () => void
+}
+
+/** An action a module adds at the top of the menu (the install item of `pwa`). */
+export interface MenuAction {
+    readonly id: string
+    /** The item shows while this is true. */
+    readonly available: Readonly<Ref<boolean>>
+    /** The item: one `.menu-item` element at its root, so the menu's styles reach it. */
+    readonly item: Component
+    readonly run: () => void
+    /** What the action shows over the page while it needs it (a teleported dialog). */
+    readonly overlay: Readonly<Ref<VNode | null>>
+}
+
+/** Called once in the setup of the menu: the action of a module for that menu. */
+export type ModuleMenuAction = (host: MenuActionHost) => MenuAction
+
+/** The actions at the top of the menu, before the groups; a module adds its own at the slot. */
+export const MENU_ACTIONS: readonly ModuleMenuAction[] = [
+    // @module-slot menu-actions
+    usePwaMenuAction,
 ]

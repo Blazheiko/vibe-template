@@ -10,6 +10,7 @@ import {
 } from 'shared/enums'
 import { isAllowedTimeZone } from 'shared/utils'
 import { isPwaMode } from '@/utils/app-type'
+import { drawnPalette } from '@/utils/palettes'
 import type { StorageConfig } from '@/utils/storage-url'
 import {
     ACCOUNT_POINTER_KEY,
@@ -95,7 +96,10 @@ export const useStateStore = defineStore('state', () => {
         shown.theme === null ? systemDark.value : shown.theme === 'dark',
     )
     const theme = computed(() => shown.theme)
-    const colorTheme = computed<ColorTheme>(() => shown.colorTheme ?? DEFAULT_COLOR_THEME)
+    // A palette this app does not draw (utils/palettes.ts) is shown as the default.
+    const colorTheme = computed<ColorTheme>(
+        () => drawnPalette(shown.colorTheme) ?? DEFAULT_COLOR_THEME,
+    )
     const fontSize = computed(() => shown.fontSize ?? DEFAULT_FONT_SIZE)
     const locale = computed(() => shown.locale)
     const timeZone = computed(() => shown.timeZone)

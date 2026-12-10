@@ -16,13 +16,10 @@ import { describeIf } from '../../../test-support/describe-if.js'
 // the original error.
 
 const { captureExceptionMock } = vi.hoisted(() => ({ captureExceptionMock: vi.fn() }))
-vi.mock('#app/services/observability/sentry-service.js', () => ({
-    sentryService: {
-        init: vi.fn(),
-        isEnabled: vi.fn(() => true),
+vi.mock('#app/services/observability/error-reporter.js', () => ({
+    errorReporter: {
         captureException: captureExceptionMock,
         captureMessage: vi.fn(),
-        withScope: vi.fn((_ctx: unknown, fn: () => unknown) => fn()),
         flush: vi.fn().mockResolvedValue(true),
     },
 }))
@@ -47,7 +44,7 @@ describeIf(hasPg)('error scrubbing on PostgreSQL', async () => {
 
     async function captureLine(log: (target: typeof logger) => void): Promise<string> {
         const lines: string[] = []
-        const stream = __loggerTestHooks.sentryStream
+        const stream = __loggerTestHooks.reportStream
         const write = stream.write.bind(stream)
         const spy = vi.spyOn(stream, 'write').mockImplementation((chunk: string) => {
             lines.push(chunk)

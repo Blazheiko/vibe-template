@@ -113,6 +113,16 @@
             "lines": ["    ...supportModuleAdminPages,"]
         },
         {
+            "file": "packages/frontend/src/components/dashboard/dashboard-cards.ts",
+            "slot": "imports",
+            "lines": ["import { supportModuleDashboardCards } from '@/modules/support'"]
+        },
+        {
+            "file": "packages/frontend/src/components/dashboard/dashboard-cards.ts",
+            "slot": "dashboard-cards",
+            "lines": ["    ...supportModuleDashboardCards,"]
+        },
+        {
             "file": "packages/frontend/src/composables/useSessionLifecycle.ts",
             "slot": "imports",
             "lines": ["import { useSupportModuleSessionReset } from '@/modules/support'"]

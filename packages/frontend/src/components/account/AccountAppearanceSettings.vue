@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The look of the app: mode, font size and palette.
+// The look of the app: mode, font size and palette (the palette when there is more than one).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AccountSection from './AccountSection.vue'
@@ -7,7 +7,8 @@ import UiButton from '@/components/ui/UiButton.vue'
 import { useStateStore } from '@/stores/state'
 import { useProfileSave } from '@/composables/useProfileSave'
 import { usePreferences } from '@/composables/usePreferences'
-import { COLOR_THEMES, FONT_SIZE_MAX, FONT_SIZE_MIN } from 'shared/enums'
+import { FONT_SIZE_MAX, FONT_SIZE_MIN } from 'shared/enums'
+import { PALETTES } from '@/utils/palettes'
 
 const { t } = useI18n()
 const stateStore = useStateStore()
@@ -96,13 +97,14 @@ const settingsMessage = computed(() => {
                 {{ t('account.settings.default') }}
             </UiButton>
         </div>
-        <fieldset class="setting-group">
+        <!-- A choice only with more than one palette (the `themes` module adds them). -->
+        <fieldset v-if="PALETTES.length > 1" class="setting-group" data-testid="palette-choice">
             <legend>{{ t('account.settings.palette') }}</legend>
             <div class="theme-grid">
                 <!-- The colour comes from the palette rules of styles.css through
                      data-theme on the swatch only, so the button keeps the surface of the page. -->
                 <button
-                    v-for="theme in COLOR_THEMES"
+                    v-for="theme in PALETTES"
                     :key="theme"
                     type="button"
                     class="theme-button"

@@ -6,13 +6,10 @@ const { captureExceptionMock, captureMessageMock } = vi.hoisted(() => ({
     captureMessageMock: vi.fn(),
 }))
 
-vi.mock('#app/services/observability/sentry-service.js', () => ({
-    sentryService: {
-        init: vi.fn(),
-        isEnabled: vi.fn(() => true),
+vi.mock('#app/services/observability/error-reporter.js', () => ({
+    errorReporter: {
         captureException: captureExceptionMock,
         captureMessage: captureMessageMock,
-        withScope: vi.fn((_ctx: unknown, fn: () => unknown) => fn()),
         flush: vi.fn().mockResolvedValue(true),
     },
 }))
@@ -39,7 +36,7 @@ afterEach(() => {
     restoreEnv()
 })
 
-describe('logger sentry forwarding', () => {
+describe('logger forwarding to the error reporter', () => {
     it('forwards error and fatal levels only', async () => {
         process.env['APP_ENV'] = 'prod'
 
@@ -92,7 +89,7 @@ describe('logger sentry forwarding', () => {
 
         const { __loggerTestHooks } = await import('./logger.js')
 
-        __loggerTestHooks.sentryStream.write(
+        __loggerTestHooks.reportStream.write(
             JSON.stringify({
                 level: 50,
                 msg: 'streamed message',
@@ -117,7 +114,7 @@ describe('logger sentry forwarding', () => {
 
             const { __loggerTestHooks } = await import('./logger.js')
 
-            expect(__loggerTestHooks.sentryStream.write(line + '\n')).toBe(true)
+            expect(__loggerTestHooks.reportStream.write(line + '\n')).toBe(true)
             expect(captureExceptionMock).not.toHaveBeenCalled()
             expect(captureMessageMock).not.toHaveBeenCalled()
         },
@@ -139,7 +136,7 @@ describe('logger sentry forwarding', () => {
     describe('Redis unavailability', () => {
         const write = async (entry: object): Promise<void> => {
             const { __loggerTestHooks } = await import('./logger.js')
-            __loggerTestHooks.sentryStream.write(JSON.stringify({ level: 50, ...entry }) + '\n')
+            __loggerTestHooks.reportStream.write(JSON.stringify({ level: 50, ...entry }) + '\n')
         }
 
         it('skips per-request logs with err.type RedisUnavailableError', async () => {
@@ -203,7 +200,7 @@ describe('logger error scrubbing', () => {
         process.env['APP_ENV'] = 'prod'
         const { default: logger, __loggerTestHooks } = await loadLogger()
         const lines: string[] = []
-        const stream = __loggerTestHooks.sentryStream
+        const stream = __loggerTestHooks.reportStream
         const write = stream.write.bind(stream)
         vi.spyOn(stream, 'write').mockImplementation((chunk: string) => {
             lines.push(chunk)

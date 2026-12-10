@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-408",
-            "name": "Base ports for the sentry, pwa and themes modules",
-            "description": "Error-reporter port in backend and frontend (slot error-reporters; logger, scheduler, response validation, shutdown, main.ts, user store, WebSocket call it), bootstrap slot at the top of the backend index.ts, frontend slots app-start (main.ts), menu actions, palettes (with the default palette as fallback in the store, theme-boot and CSS; picker hidden with one palette) and dashboard cards (the support card becomes a support entry); profile probes can check the frontend build. Filled from the existing code: no behaviour change of the template. Task list: docs/plan/template-simplification-f4-tasks.md (feat-408).",
-            "owner": "Blazheiko",
-            "branch": "refactor/feat-408-sentry-pwa-themes-ports",
-            "dependencies": ["feat-407"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-409",
             "name": "sentry module",
             "description": "app/modules/sentry and src/modules/sentry entries (error reporters, bootstrap, config); sentry services, configs, tests and e2e into the module; @sentry/* dependencies, SENTRY_* / VITE_SENTRY_* env, playwright sentry project and eslint rule through manifest edits; full += sentry, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-409).",

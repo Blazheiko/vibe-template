@@ -11,7 +11,7 @@ import type { WsBroadcastEnvelope } from 'shared/ws-client'
 const emit = vi.hoisted(() => vi.fn())
 vi.mock('@/utils/event-bus', () => ({ useEventBus: () => ({ emit }) }))
 const reportValidationFailure = vi.hoisted(() => vi.fn())
-vi.mock('@/utils/sentry-payload-summary', () => ({ reportValidationFailure }))
+vi.mock('@/utils/ws-validation-report', () => ({ reportValidationFailure }))
 
 const { useBroadcastHandler } = await import('../useBroadcastHandler')
 

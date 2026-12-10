@@ -1,6 +1,6 @@
 import { type } from '@arktype/type'
 import type { BaseType } from '@arktype/type'
-import { sentryService } from '#app/services/observability/sentry-service.js'
+import { errorReporter } from '#app/services/observability/error-reporter.js'
 import type { ResponseValidationMode } from '#config/response-validation.js'
 import logger from '#vendor/utils/logger.js'
 
@@ -243,7 +243,7 @@ const report = (
     if (rejected) logger.error(entry, message)
     else logger.warn(entry, message)
 
-    sentryService.captureMessage(message, rejected ? 'error' : 'warning', {
+    errorReporter.captureMessage(message, rejected ? 'error' : 'warning', {
         requestId: meta.requestId,
         route: meta.route,
         tags: { response_validation: mode, transport: meta.transport, kind },

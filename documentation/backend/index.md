@@ -77,7 +77,7 @@ packages/backend/src/
 │   │   ├── audit/            #   журнал аудиту і його retention
 │   │   ├── notifications/    #   пошта
 │   │   ├── communication/    #   broadcast, хто онлайн, WS-presence
-│   │   ├── observability/    #   sentry-service
+│   │   ├── observability/    #   error-reporter (порт), sentry-service
 │   │   ├── actions/          #   ToolDefinition — опис інструментів для AI
 │   │   └── shared/           #   помилки, result-хелпери, доступ до сесії
 │   ├── repositories/         # спільні repositories (Drizzle); власні repositories фічі лежать у її папці

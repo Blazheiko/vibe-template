@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from 'shared/access'
 
 import { asEntityId, asIsoDateTime, testUser } from '@/__tests__/brands'
+import { moduleInstalled } from '@/__tests__/modules'
 import en from '@/locales/en'
 import pl from '@/locales/pl'
 import uk from '@/locales/uk'
@@ -68,11 +69,14 @@ describe('DashboardView', () => {
         expect(mountDashboard({}, { locale }).get('h1').text()).toBe(title)
     })
 
-    it('leads to the account, the notifications and support', () => {
+    it('leads to the account, the notifications and, with the support module, support', () => {
         const wrapper = mountDashboard()
         expect(card(wrapper, 'account').get('a').attributes('href')).toBe('/account')
         expect(card(wrapper, 'notifications').get('a').attributes('href')).toBe('/notifications')
-        expect(card(wrapper, 'support').get('a').attributes('href')).toBe('/support')
+        // The card of the support module, while it is installed.
+        const support = card(wrapper, 'support')
+        const supportHref = support.exists() ? support.get('a').attributes('href') : null
+        expect(supportHref).toBe(moduleInstalled('support') ? '/support' : null)
     })
 
     it('shows the unread count on the notifications card, and none without unread', () => {

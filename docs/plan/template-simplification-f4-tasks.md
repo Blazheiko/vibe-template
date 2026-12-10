@@ -388,9 +388,9 @@ WebSocket без push, розділу push на сторінці акаунта 
   модуль додає решту (`mint`, `lavender`, `rose`, `sunset`, `monochrome`): їхні правила CSS і записи
   в списку доступних палітр фронтенду (слот `palettes`). Каталог `COLOR_THEMES` у `shared`, `CHECK`
   колонки `color_theme` і назви палітр у локалях лишаються базовими (`inBase`, як канал `push`):
-  без модуля збережена недоступна палітра показується як палітра за замовчуванням (стор,
-  `theme-boot`, CSS: правило палітри за замовчуванням діє й без `data-theme`), а вибір палітри
-  на сторінці акаунта прихований, коли доступна лише одна.
+  без модуля збережена недоступна палітра показується як палітра за замовчуванням (стор і
+  `theme-boot` ставлять у `data-theme` лише палітру, яку застосунок малює), а вибір палітри на
+  сторінці акаунта прихований, коли доступна лише одна.
 - **Картка підтримки на дашборді** — слот карток дашборду, запис дає `support`: у `base` немає
   картки, що веде на 404 (залишок першого зрізу).
 
@@ -405,22 +405,32 @@ WebSocket без push, розділу push на сторінці акаунта 
 Залежності: feat-407. Поведінка шаблону (`full`) не змінюється, файли модулів не переносяться:
 порти наповнюються з наявного коду.
 
-- [ ] Бекенд: порт звітування `app/services/observability/error-reporter.ts` (`captureException`,
+- [x] Бекенд: порт звітування `app/services/observability/error-reporter.ts` (`captureException`,
       `captureMessage`, `flush`; слот `error-reporters`); логер, `scheduler.ts`,
       `validate-response.ts`, `src/index.ts` (завершення, `uncaughtException`) викликають порт;
       слот `bootstrap` у `src/index.ts`. Явний список у `layering.spec.ts`.
-- [ ] Фронтенд: порт звітування `utils/error-reporter.ts` (`init`, `captureException`,
+- [x] Фронтенд: порт звітування `utils/error-reporter.ts` (`init`, `captureException`,
       `captureMessage`, `setUser`; слот `error-reporters`); `main.ts`, `stores/user.ts`,
       `useWebSocketConnection`, звіт про невалідний payload — через порт.
-- [ ] Фронтенд: слот `app-start` у `main.ts` (старт service worker і відстеження встановлення),
+- [x] Фронтенд: слот `app-start` у `main.ts` (старт service worker і відстеження встановлення),
       слот пунктів меню-дій (кнопка встановлення разом із `AppleInstallDialog` — один компонент
       запису), слот `palettes` (список доступних палітр) з фолбеком на палітру за замовчуванням у
-      сторі, `theme-boot` і CSS; вибір палітри прихований при одній палітрі.
-- [ ] Слот карток дашборду (`dashboard-cards`), картка підтримки — запис `support`.
-- [ ] `profile-sign-in.mjs`: проба модуля може перевіряти збірку фронтенду (файл або фрагмент у
+      сторі й `theme-boot`; вибір палітри прихований при одній палітрі.
+- [x] Слот карток дашборду (`dashboard-cards`), картка підтримки — запис `support`.
+- [x] `profile-sign-in.mjs`: проба модуля може перевіряти збірку фронтенду (файл або фрагмент у
       `dist`), не лише маршрут бекенду — для модулів без маршрутів.
-- [ ] Тести портів: без записів — поведінка бази (помилки лише в лог, SDK не вантажиться;
+- [x] Тести портів: без записів — поведінка бази (помилки лише в лог, SDK не вантажиться;
       без старту service worker; одна палітра, збережена інша — за замовчуванням).
+
+Реалізація: бекенд — [`error-reporter.ts`](../../packages/backend/src/app/services/observability/error-reporter.ts)
+(`createErrorReporter` над записами слоту; потік логера `reportStream`, планувальник бере `reporter`), слот
+`bootstrap` у `src/index.ts`; фронтенд — [`utils/error-reporter.ts`](../../packages/frontend/src/utils/error-reporter.ts)
+(старт e2e-помилки першого монтування — у `init` репортера Sentry), `utils/ws-validation-report.ts` (було
+`sentry-payload-summary.ts`), слот `app-start` у `main.ts` (тимчасовий запис — `utils/pwa-start.ts`), `menu-actions`
+у `menu-items.ts` (дія — пункт, доступність, клік, оверлей; `usePwaMenuAction`), `palettes` у `utils/palettes.ts`
+(`drawnPalette` у сторі й `theme-boot`; правил CSS змінювати не треба: збережена недоступна палітра не доходить до
+`data-theme`), `dashboard-cards` у `components/dashboard/dashboard-cards.ts`. Тимчасові записи `sentry`, `pwa`, `themes`
+стоять під якорями до feat-409…411. Проба збірки — `{ build, text? }` у `profile-sign-in.mjs`.
 
 **Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено); `pnpm
 --filter frontend test:e2e` (Chromium); `pnpm docs:build && pnpm docs:verify`; `strip support &&

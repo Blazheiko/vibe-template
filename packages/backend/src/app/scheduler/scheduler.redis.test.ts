@@ -73,7 +73,7 @@ function replica(jobs: Job[], state: SchedulerState = redisSchedulerState) {
         clock: { now: () => now },
         state,
         logger,
-        sentry: { captureException: vi.fn() },
+        reporter: { captureException: vi.fn() },
         stopDrainMs: 100,
     })
     return {

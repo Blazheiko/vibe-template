@@ -23,6 +23,15 @@ test.describe('support page', () => {
         api.setSession(USER)
     })
 
+    // The card the module adds to the dashboard (dashboard-cards slot).
+    test('the dashboard card leads to the support page', async ({ page, api }) => {
+        await api.answer('support/chat/history**', 200, { status: 'ok', data: [], hasMore: false })
+        await page.goto('/dashboard')
+        await page.getByTestId('dashboard-card-support').click()
+        await page.waitForURL((url) => url.pathname === '/support')
+        await expect(page.getByRole('heading', { name: 'How can we help?' })).toBeVisible()
+    })
+
     test('an empty history invites to start a conversation', async ({ page, api }) => {
         await api.answer('support/chat/history**', 200, { status: 'ok', data: [], hasMore: false })
         await page.goto('/support')
