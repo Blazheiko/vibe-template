@@ -18,20 +18,29 @@
 // - .template.json records the template (repository, commit, tag), the modules, `postgres`.
 //
 // With --git the project gets a Git history of its own: one commit of the whole tree.
+//
+// --in-place turns a fresh copy of the template made by GitHub's "Use this template" (one root
+// commit, nothing changed) into the project, in that checkout: the template commit it came from is
+// found by its tree in the template repository (--template-repo, the default the public one), so
+// .template.json names a commit template:add can fetch. The checkout of the template itself (its
+// history has more than one commit) is refused.
 // `check-names` lists the mentions of the template left under a directory, built output included.
 //
 // Documentation: documentation/en/guide/new-project.md.
 
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
+    cpSync,
     existsSync,
     mkdirSync,
+    mkdtempSync,
     readdirSync,
     readFileSync,
     rmSync,
     statSync,
     writeFileSync,
 } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -355,6 +364,7 @@ export function newProject({
     git = false,
     lockfile = true,
     templateRoot = TEMPLATE_ROOT,
+    version,
     log = () => undefined,
 }) {
     if (!NAME.test(name ?? '') || name.length > MAX_NAME) {
@@ -373,7 +383,7 @@ export function newProject({
     const problem = targetProblem(target, templateRoot)
     if (problem !== null) throw new Error(problem)
 
-    const template = templateVersion(templateRoot)
+    const template = version ?? templateVersion(templateRoot)
     if (template.dirty) {
         log(
             `The template checkout has uncommitted changes: the project is made from ${template.commit} without them.`,
@@ -497,19 +507,138 @@ function makeProject({ name, profile, repo, git, lockfile, templateRoot, log, ta
 }
 
 // ---------------------------------------------------------------------------------------------
+// A copy made by "Use this template"
+
+const gitIn = (root, args, options = {}) =>
+    spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', ...options })
+
+/**
+ * Why the checkout at `root` cannot be turned into a project in place; null when it can: a Git
+ * work tree with one commit (what GitHub's "Use this template" makes) and nothing changed.
+ */
+export function inPlaceProblem(root) {
+    const count = gitIn(root, ['rev-list', '--count', 'HEAD'])
+    if (count.status !== 0) return `${root} is not a Git checkout with a commit`
+    if (count.stdout.trim() !== '1') {
+        return (
+            `${root} has ${count.stdout.trim()} commits: --in-place takes a fresh copy made by ` +
+            '"Use this template" (one commit). For the template checkout itself use new-project ' +
+            'without --in-place.'
+        )
+    }
+    const status = gitIn(root, ['status', '--porcelain'])
+    if (status.stdout.trim() !== '')
+        return `${root} has uncommitted changes: commit or drop them first`
+    return null
+}
+
+/**
+ * The commit of `templateRepository` (a URL or a path) whose tree is the tree of HEAD at `root`:
+ * the template commit the copy was made from. Fetches the template's default branch (the last
+ * `depth` commits) into the checkout's object store, without a ref. Null when none matches.
+ */
+export function findTemplateCommit(root, templateRepository, { depth = 500 } = {}) {
+    const fetched = gitIn(root, [
+        'fetch',
+        '--quiet',
+        '--no-tags',
+        `--depth=${String(depth)}`,
+        templateRepository,
+        'HEAD',
+    ])
+    if (fetched.status !== 0) {
+        throw new Error(
+            `cannot fetch ${templateRepository}: ${fetched.stderr.trim()} (check the network, or ` +
+                'pass --template-commit <sha>)',
+        )
+    }
+    const tree = gitIn(root, ['rev-parse', 'HEAD^{tree}']).stdout.trim()
+    const listed = gitIn(root, ['rev-list', '--format=%H %T', '--no-commit-header', 'FETCH_HEAD'])
+    for (const line of listed.stdout.split('\n')) {
+        const [commit, commitTree] = line.trim().split(' ')
+        if (commitTree === tree) return commit
+    }
+    return null
+}
+
+/**
+ * Turns the fresh copy at `root` into the project, in place: the project is made from the copy's
+ * HEAD in a temporary directory (newProject), with .template.json naming the template commit,
+ * then it replaces every file of the checkout but `.git`. Nothing is committed.
+ */
+export function newProjectInPlace({
+    name,
+    profile,
+    root,
+    repo,
+    templateRepository = TEMPLATE_REPOSITORY,
+    templateCommit,
+    lockfile = true,
+    log = () => undefined,
+}) {
+    const problem = inPlaceProblem(root)
+    if (problem !== null) throw new Error(problem)
+    let commit = templateCommit
+    if (commit === undefined) {
+        log(`Finding the template commit of this copy in ${templateRepository}`)
+        commit = findTemplateCommit(root, templateRepository)
+        if (commit === null) {
+            throw new Error(
+                `no commit of ${templateRepository} has the tree of this copy: pass ` +
+                    '--template-commit <sha> (the template commit it was made from)',
+            )
+        }
+    }
+    const own = httpsRepository(gitIn(root, ['remote', 'get-url', 'origin']).stdout.trim())
+    const work = mkdtempSync(join(tmpdir(), 'new-project-in-place-'))
+    try {
+        const target = join(work, name)
+        const result = newProject({
+            name,
+            profile,
+            dir: target,
+            repo: repo ?? (own === null ? `your-org/${name}` : own.split('/').slice(-2).join('/')),
+            lockfile,
+            templateRoot: root,
+            version: {
+                repository: httpsRepository(templateRepository) ?? templateRepository,
+                commit,
+                tag: null,
+                dirty: false,
+            },
+            log,
+        })
+        log(`Replacing the files of ${root} with the project`)
+        for (const entry of readdirSync(root)) {
+            if (entry !== '.git') rmSync(join(root, entry), { recursive: true, force: true })
+        }
+        for (const entry of readdirSync(target)) {
+            cpSync(join(target, entry), join(root, entry), { recursive: true })
+        }
+        return { ...result, dir: root }
+    } finally {
+        rmSync(work, { recursive: true, force: true })
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Command line
 
 const USAGE = `Usage:
   make new-project NAME=<name> PROFILE=base|full [DIR=<dir>] [ARGS="--repo <owner/name> --git"]
   node scripts/new-project.mjs --name <name> --profile base|full [--dir <dir>] [--repo <owner/name>]
                                [--git] [--no-lockfile]
+  node scripts/new-project.mjs --in-place --name <name> --profile base|full [--repo <owner/name>]
+                               [--template-repo <url|path>] [--template-commit <sha>]
   node scripts/new-project.mjs check-names --root <dir>
+
+--in-place: in a fresh copy made by GitHub's "Use this template", that checkout becomes the project.
 
 A project made from this template in its own directory (by default next to the checkout, named
 NAME); the checkout is only read. Docs: documentation/en/guide/new-project.md`
 
 export function parseArgs(argv) {
-    const options = { command: 'create', git: false, lockfile: true }
+    const options = { command: 'create', git: false, lockfile: true, inPlace: false }
     const rest = [...argv]
     if (rest[0] === 'check-names') {
         options.command = 'check-names'
@@ -521,6 +650,8 @@ export function parseArgs(argv) {
         '--dir': 'dir',
         '--repo': 'repo',
         '--root': 'root',
+        '--template-repo': 'templateRepository',
+        '--template-commit': 'templateCommit',
     }
     for (let i = 0; i < rest.length; i++) {
         const arg = rest[i]
@@ -531,6 +662,7 @@ export function parseArgs(argv) {
             options[values[arg]] = value
         } else if (arg === '--git') options.git = true
         else if (arg === '--no-lockfile') options.lockfile = false
+        else if (arg === '--in-place') options.inPlace = true
         else if (arg === '--help' || arg === '-h') options.command = 'help'
         else throw new Error(`unknown argument ${arg}`)
     }
@@ -559,15 +691,29 @@ function main() {
         console.error(USAGE)
         process.exit(1)
     }
-    const result = newProject({
-        name: options.name,
-        profile: options.profile,
-        dir: options.dir === '' ? undefined : options.dir,
-        repo: options.repo,
-        git: options.git,
-        lockfile: options.lockfile,
-        log: (line) => console.log(line),
-    })
+    if (options.inPlace && (options.dir !== undefined || options.git)) {
+        throw new Error('--in-place makes the project in this checkout: no --dir, no --git')
+    }
+    const result = options.inPlace
+        ? newProjectInPlace({
+              name: options.name,
+              profile: options.profile,
+              root: TEMPLATE_ROOT,
+              repo: options.repo,
+              templateRepository: options.templateRepository,
+              templateCommit: options.templateCommit,
+              lockfile: options.lockfile,
+              log: (line) => console.log(line),
+          })
+        : newProject({
+              name: options.name,
+              profile: options.profile,
+              dir: options.dir === '' ? undefined : options.dir,
+              repo: options.repo,
+              git: options.git,
+              lockfile: options.lockfile,
+              log: (line) => console.log(line),
+          })
     console.log('')
     console.log(`Created ${result.dir}`)
     console.log(`  profile ${options.profile}, modules: ${result.modules.join(', ') || 'none'}`)
@@ -585,6 +731,7 @@ function main() {
         )
     }
     console.log('')
+    if (options.inPlace) console.log('Review the changes, then commit them (git add --all).')
     console.log('Next: cd into it, then make setup, make services-up, make db-create db-migrate,')
     console.log('make db-seed ARGS=--demo and make dev (documentation/en/guide/new-project.md).')
 }
