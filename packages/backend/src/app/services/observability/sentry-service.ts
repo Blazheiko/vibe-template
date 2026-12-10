@@ -1,6 +1,10 @@
 import * as Sentry from '@sentry/node'
 import type { Event, EventHint, NodeOptions, Scope, SeverityLevel } from '@sentry/node'
 
+import type {
+    ErrorReportContext,
+    ErrorReporter,
+} from '#app/services/observability/error-reporter.js'
 import sentryConfig from '#config/sentry.js'
 import {
     databaseMessageReplacements,
@@ -13,14 +17,7 @@ const SENSITIVE_KEY_RE = /token|secret|password|cookie|auth|api[_-]?key|bearer/i
 const REDACTED_HEADER_KEYS = new Set(['authorization', 'cookie'])
 const MAX_SANITIZE_DEPTH = 8
 
-export interface SentryContext {
-    requestId?: string | undefined
-    userId?: string | undefined
-    route?: string | undefined
-    method?: string | undefined
-    tags?: Record<string, string> | undefined
-    extra?: Record<string, unknown> | undefined
-}
+export type SentryContext = ErrorReportContext
 
 let initAttempted = false
 let active = false
@@ -426,3 +423,6 @@ export const sentryService = {
     withScope,
     flush,
 } as const
+
+/** The `error-reporters` slot of app/services/observability/error-reporter.ts. */
+export const sentryErrorReporter: ErrorReporter = { captureException, captureMessage, flush }

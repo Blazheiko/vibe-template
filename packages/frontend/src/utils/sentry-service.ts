@@ -2,17 +2,15 @@ import type { App } from 'vue'
 import { unref } from 'vue'
 import type { Router } from 'vue-router'
 import { i18n } from '@/plugins/i18n'
+import type { ErrorReportContext, ErrorReporter, ErrorReportLevel } from '@/utils/error-reporter'
+import { installE2eMountError } from '@/utils/e2e-mount-error'
 import { sentryConfig } from './sentry-config'
 import type * as SentrySdkModule from './sentry-sdk'
 import type * as SentryReplayModule from './sentry-replay'
 
-export interface SentryContext {
-    route?: string
-    tags?: Record<string, string>
-    extra?: Record<string, unknown>
-}
+export type SentryContext = ErrorReportContext
 
-export type SentryLevel = 'fatal' | 'error' | 'warning' | 'log' | 'info' | 'debug'
+export type SentryLevel = ErrorReportLevel
 
 interface SentryScopeLike {
     setTag(key: string, value: string): void
@@ -573,5 +571,25 @@ export const sentryService = {
         }
 
         return Sentry.flush(timeoutMs)
+    },
+}
+
+/**
+ * The `error-reporters` slot of utils/error-reporter.ts. Its start also arms the error of the
+ * first mount of the e2e Sentry build (compiled out of every other build: a static env check).
+ */
+export const sentryErrorReporter: ErrorReporter = {
+    init(app, router) {
+        if (import.meta.env.VITE_E2E_SENTRY_MOUNT_ERROR === 'true') installE2eMountError(app)
+        return sentryService.init(app, router)
+    },
+    captureException: (err, ctx) => {
+        sentryService.captureException(err, ctx)
+    },
+    captureMessage: (message, level, ctx) => {
+        sentryService.captureMessage(message, level, ctx)
+    },
+    setUser: (user) => {
+        sentryService.setUser(user)
     },
 }

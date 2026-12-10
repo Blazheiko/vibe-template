@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Profile } from 'shared'
 
-vi.mock('@/utils/sentry-service', () => ({ sentryService: { setUser: vi.fn() } }))
+vi.mock('@/utils/error-reporter', () => ({ errorReporter: { setUser: vi.fn() } }))
 vi.mock('@/utils/api', () => ({ accountApi: { getProfile: vi.fn(), updateProfile: vi.fn() } }))
 
 import { effectScope, nextTick } from 'vue'

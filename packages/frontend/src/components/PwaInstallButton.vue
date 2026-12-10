@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
+// The install item of the menu (a menu action: the menu binds its click to the root button).
 const { t } = useI18n()
-const emit = defineEmits<{ install: [] }>()
 </script>
 
 <template>
-    <button type="button" class="menu-item install-app" @click="emit('install')">
+    <button type="button" class="menu-item install-app">
         <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"

@@ -50,12 +50,16 @@ const HAS_SAMPLE_MODULE = 'support' in MODULE_FILES
 // The assembly points and the slots each holds. An explicit list: a new one is a decision.
 const ASSEMBLY_POINTS: Readonly<Record<string, readonly string[]>> = {
     'router/index.ts': ['router', 'admin-routes'],
-    'components/menu/menu-items.ts': ['menu-navigation', 'menu-legal'],
+    'components/menu/menu-items.ts': ['menu-navigation', 'menu-legal', 'menu-actions'],
     'views/admin/admin-pages.ts': ['admin-pages'],
     'composables/useSessionLifecycle.ts': ['session-reset', 'session-hooks'],
     'components/account/account-sections.ts': ['account-sign-in', 'account-settings'],
     'components/auth/sign-in-options.ts': ['sign-in-options'],
     'components/account/notification-channels.ts': ['notification-channels'],
+    'components/dashboard/dashboard-cards.ts': ['dashboard-cards'],
+    'utils/error-reporter.ts': ['error-reporters'],
+    'utils/palettes.ts': ['palettes'],
+    'main.ts': ['app-start'],
 }
 
 const ownedBy = (path: string, entry: string): boolean =>

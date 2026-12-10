@@ -504,11 +504,19 @@ const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
     'app/routes/http-routes.ts': { slots: ['routes'], entry: 'routes.ts' },
     'app/routes/ws-routes.ts': { slots: ['ws-routes'], entry: 'ws-routes.ts' },
     'app/scheduler/jobs/index.ts': { slots: ['jobs'], entry: 'jobs.ts' },
-    'index.ts': { slots: ['startup'], entry: 'startup.ts' },
+    // The early import of a module's instrumentation (`bootstrap`, first), and its startup.
+    'index.ts': {
+        slots: ['bootstrap', 'startup'],
+        entry: (to) => /^app\/modules\/[^/]+\/(bootstrap|startup)\.ts$/.test(to),
+    },
     'app/start/validate-runtime-config.ts': { slots: ['config'], entry: 'config.ts' },
     'db/seed/module-seeds.ts': { slots: ['seed'], entry: 'seed.ts' },
     'app/repositories/index.ts': { slots: ['repositories'], entry: isRepositoryModule },
     'app/ports/index.ts': { slots: ['ports'], entry: 'ports.ts' },
+    'app/services/observability/error-reporter.ts': {
+        slots: ['error-reporters'],
+        entry: 'error-reporter.ts',
+    },
 }
 /**
  * Known imports across modules outside the rule, each with the feature that removes it; the list

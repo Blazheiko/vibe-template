@@ -10,11 +10,11 @@ import {
     isUnauthorizedError,
 } from '@/utils/response-normalizer'
 import { useBroadcastHandler } from '@/composables/useBroadcastHandler'
-import { reportValidationFailure } from '@/utils/sentry-payload-summary'
+import { reportValidationFailure } from '@/utils/ws-validation-report'
 import { useEventBus } from '@/utils/event-bus'
 import { mainApi } from '@/utils/api'
 import { getCurrentAppType } from '@/utils/app-type'
-import { sentryService } from '@/utils/sentry-service'
+import { errorReporter } from '@/utils/error-reporter'
 import {
     classifyWsMessage,
     isWsBroadcast,
@@ -317,7 +317,7 @@ const handleMessage = async (messageData: string | Blob | ArrayBuffer) => {
         }
     } catch (error) {
         console.error('Error parsing message:', error)
-        sentryService.captureException(error, {
+        errorReporter.captureException(error, {
             tags: {
                 wsEvent: 'message',
             },

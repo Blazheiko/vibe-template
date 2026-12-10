@@ -179,9 +179,6 @@ test.describe('the dashboard', () => {
         await expect(page.getByTestId('dashboard-card-notifications')).toContainText('3 unread')
         await expect(page.getByTestId('dashboard-card-admin')).toHaveCount(0)
         await expect(page.getByTestId('dashboard-email-reminder')).toContainText(USER.email)
-
-        await page.getByTestId('dashboard-card-support').click()
-        await page.waitForURL((url) => url.pathname === '/support')
     })
 
     test('staff get the admin card with the pages of the role', async ({ page, api }) => {

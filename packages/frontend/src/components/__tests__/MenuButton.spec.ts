@@ -23,15 +23,26 @@ vi.mock('@/composables/useSessionLifecycle', () => ({
 vi.mock('@/composables/usePreferences', () => ({
     usePreferences: () => ({ toggleDarkMode: vi.fn() }),
 }))
+// The menu action of a module (menu-items.ts, `menu-actions`): off unless a test turns it on.
+const action = vi.hoisted(() => ({
+    available: false,
+    overlay: false,
+    run: vi.fn(),
+    host: null as null | { close: () => void; focusMenuButton: () => void },
+}))
 vi.mock('@/composables/usePwaInstallButton', async () => {
-    const { ref } = await import('vue')
+    const { h, ref } = await import('vue')
     return {
-        usePwaInstallButton: () => ({
-            isInstallAvailable: ref(false),
-            applePlatform: ref(null),
-            appleDialogOpen: ref(false),
-            installApp: vi.fn(),
-        }),
+        usePwaMenuAction: (host: { close: () => void; focusMenuButton: () => void }) => {
+            action.host = host
+            return {
+                id: 'install-app',
+                available: ref(action.available),
+                item: { render: () => h('button', { type: 'button', class: 'menu-item' }, 'Act') },
+                run: action.run,
+                overlay: ref(action.overlay ? h('div', { 'data-testid': 'action-overlay' }) : null),
+            }
+        },
     }
 })
 
@@ -137,5 +148,54 @@ describe('MenuButton navigation', () => {
         route.name = 'Dashboard'
         const onDashboard = await open(true)
         expect(navigationItems(onDashboard)[0]?.attributes('aria-current')).toBe('page')
+    })
+})
+
+// The actions of the modules at the top of the menu (the install item of `pwa`).
+describe('MenuButton module actions', () => {
+    beforeEach(() => {
+        action.available = false
+        action.overlay = false
+        action.run.mockReset()
+    })
+
+    const mountMenu = () =>
+        mount(MenuButton, {
+            global: {
+                plugins: [
+                    createPinia(),
+                    createI18n({ legacy: false, locale: 'en', messages: { en } }),
+                ],
+            },
+        })
+
+    it('an available action is the first item, followed by a divider, and runs on click', async () => {
+        action.available = true
+        const wrapper = mountMenu()
+        const dropdown = wrapper.get('.dropdown-menu')
+        const [first, second] = dropdown.element.children
+        expect(first?.textContent).toBe('Act')
+        expect(second?.classList.contains('menu-divider')).toBe(true)
+        await wrapper.get('.dropdown-menu .menu-item').trigger('click')
+        expect(action.run).toHaveBeenCalledOnce()
+    })
+
+    it('no available action: no item and no divider above the groups', () => {
+        const wrapper = mountMenu()
+        expect(wrapper.get('.dropdown-menu').element.firstElementChild?.classList).not.toContain(
+            'menu-divider',
+        )
+        expect(wrapper.text()).not.toContain('Act')
+    })
+
+    it('draws what an action shows over the page, and gives it the menu to close and refocus', async () => {
+        action.overlay = true
+        const wrapper = mountMenu()
+        expect(wrapper.find('[data-testid="action-overlay"]').exists()).toBe(true)
+        await wrapper.get('button.menu-button').trigger('click')
+        expect(wrapper.get('.dropdown-menu').classes()).toContain('show')
+        action.host?.close()
+        await wrapper.vm.$nextTick()
+        expect(wrapper.get('.dropdown-menu').classes()).not.toContain('show')
     })
 })

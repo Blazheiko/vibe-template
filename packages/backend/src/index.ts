@@ -1,4 +1,5 @@
 import 'dotenv/config'
+// @module-slot bootstrap
 import './sentry-bootstrap.js'
 import process from 'node:process'
 import logger from '#vendor/utils/logger.js'
@@ -11,7 +12,7 @@ import wsRoutes from '#app/routes/ws-routes.js'
 import { getDummyPasswordHash } from '#app/features/auth/index.js'
 import '#app/start/index.js'
 import { validateRuntimeConfig } from '#app/start/validate-runtime-config.js'
-import { sentryService } from '#app/services/observability/sentry-service.js'
+import { errorReporter } from '#app/services/observability/error-reporter.js'
 import { pool } from '#database/db.js'
 import { wsRoleSync } from '#app/websocket/ws-role-sync.js'
 import { wsSessionAuthSync } from '#app/websocket/ws-session-auth-sync.js'
@@ -147,7 +148,7 @@ const stopGracefully = async (type: string): Promise<void> => {
         await new Promise((resolve) => setImmediate(resolve))
         const drained = await websocketCoordinator.drainDisconnects(SHUTDOWN_DRAIN_MS)
         if (!drained) logger.warn('Shutdown: some user_online disconnects did not finish in time')
-        await sentryService.flush(2000)
+        await errorReporter.flush(2000)
         // Before quit: the closing connection is not an incident.
         redisHealth.stop()
         await Promise.allSettled([
@@ -179,13 +180,13 @@ const stopSIGTERM = (): void => {
 }
 const handleUncaughtException = async (err: unknown, origin: unknown): Promise<void> => {
     logger.error({ err, origin, sentrySkip: true }, 'event uncaughtException')
-    sentryService.captureException(err, {
+    errorReporter.captureException(err, {
         extra: { origin: String(origin) },
     })
 
     try {
         await stopHandler('uncaughtException')
-        await sentryService.flush(2000)
+        await errorReporter.flush(2000)
     } catch (stopError: unknown) {
         console.error(toSafeError(stopError))
     } finally {

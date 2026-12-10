@@ -1,7 +1,10 @@
 import { setTimeout as sleepFor } from 'node:timers/promises'
 import { nowUnixMs, unixMs } from 'shared/brand'
 
-import { sentryService, type SentryContext } from '#app/services/observability/sentry-service.js'
+import {
+    errorReporter,
+    type ErrorReportContext,
+} from '#app/services/observability/error-reporter.js'
 import type { HeldLease } from '#app/services/shared/redis-lease.js'
 import logger from '#logger'
 import { isRedisUnavailable } from '#vendor/utils/network/errors/redis-unavailable-error.js'
@@ -43,7 +46,7 @@ export interface SchedulerDeps {
     withLease?: WithJobLease
     state?: SchedulerState
     logger?: SchedulerLogger
-    sentry?: { captureException(err: unknown, ctx?: SentryContext): void }
+    reporter?: { captureException(err: unknown, ctx?: ErrorReportContext): void }
     /** SCHEDULER_TICK. */
     tickMs?: number
     /** How long stop() waits for the job in flight (default 5 s; not configurable by env, tests only). */
@@ -109,7 +112,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
     const withLease = deps.withLease ?? withJobLease
     const state = deps.state ?? redisSchedulerState
     const log: SchedulerLogger = deps.logger ?? logger
-    const sentry = deps.sentry ?? sentryService
+    const reporter = deps.reporter ?? errorReporter
     const tickMs = deps.tickMs ?? 30_000
     const stopDrainMs = deps.stopDrainMs ?? DEFAULT_STOP_DRAIN_MS
     const random = deps.random ?? Math.random
@@ -141,7 +144,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
         }
         const msg = `Scheduler: job ${record.job} ${record.outcome}`
         if (record.outcome === 'failed' || record.outcome === 'timeout') {
-            // Sent to Sentry below with the job tag, not a second time through the logger.
+            // Reported below with the job tag, not a second time through the logger.
             log.error({ ...entry, sentrySkip: true }, msg)
         } else if (record.outcome === 'lease-lost') {
             log.warn(entry, msg)
@@ -150,9 +153,9 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
         }
     }
 
-    const reportToSentry = (outcome: Outcome, job: string, err: unknown): void => {
+    const reportFailure = (outcome: Outcome, job: string, err: unknown): void => {
         if (outcome !== 'failed' && outcome !== 'timeout') return
-        sentry.captureException(err ?? new Error(`Scheduled job ${job} ${outcome}`), {
+        reporter.captureException(err ?? new Error(`Scheduled job ${job} ${outcome}`), {
             tags: { job, outcome },
         })
     }
@@ -306,7 +309,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                                 since: finishedAt,
                             })
                         } else {
-                            reportToSentry(outcome, job.name, ran.err)
+                            reportFailure(outcome, job.name, ran.err)
                             outcome = 'lease-lost'
                             holdLocally(job, current.consecutiveFailures)
                         }
@@ -327,7 +330,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                     )
                 }
                 if (outcome === 'failed' || outcome === 'timeout') {
-                    reportToSentry(outcome, job.name, ran.err)
+                    reportFailure(outcome, job.name, ran.err)
                 }
                 report({
                     job: job.name,
@@ -469,7 +472,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                 return { outcome: 'skipped-locked', matched: 0, changed: 0 }
             }
             const ran = leased.value
-            reportToSentry(ran.outcome, name, ran.err)
+            reportFailure(ran.outcome, name, ran.err)
             const matched = ran.result?.matched ?? 0
             const changed = ran.result?.changed ?? 0
             report({

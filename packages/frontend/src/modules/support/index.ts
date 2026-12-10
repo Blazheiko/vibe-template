@@ -1,12 +1,13 @@
 import type { RouteRecordRaw } from 'vue-router'
+import type { ModuleDashboardCard } from '@/components/dashboard/dashboard-cards'
 import type { MenuLink } from '@/components/menu/menu-items'
 import type { AdminPage } from '@/views/admin/admin-pages'
 import { useSupportStore } from '@/stores/support'
 
 // The public entry of the `support` module in the frontend
 // (docs/plan/template-simplification-f4-tasks.md, feat-398): what the assembly points take from
-// it, each at its named slot (`// @module-slot <name>`): the router, the menu, the admin pages and
-// the sign-out. The base code imports the module only here (module-boundary.spec.ts). The pages
+// it, each at its named slot (`// @module-slot <name>`): the router, the menu, the admin pages,
+// the dashboard card and the sign-out. The base code imports the module only here (module-boundary.spec.ts). The pages
 // are lazy chunks, so the cold /login loads none of them.
 
 /** The `router` slot of router/index.ts: the support chat. */
@@ -52,6 +53,17 @@ export const supportModuleLegalItems: readonly MenuLink[] = [
         labelKey: 'menu.support',
         path: '/support',
         icon: 'M12 1c-4.97 0-9 4.03-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h3c1.66 0 3-1.34 3-3v-7c0-4.97-4.03-9-9-9z',
+    },
+]
+
+/** The `dashboard-cards` slot of components/dashboard/dashboard-cards.ts: the support chat. */
+export const supportModuleDashboardCards: readonly ModuleDashboardCard[] = [
+    {
+        id: 'support',
+        to: '/support',
+        icon: 'help-circle',
+        title: 'dashboard.support.title',
+        text: 'dashboard.support.text',
     },
 ]
 

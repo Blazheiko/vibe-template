@@ -63,8 +63,8 @@ vi.mock('@/utils/api', () => ({ mainApi: { updateWsToken } }))
 vi.mock('@/composables/useBroadcastHandler', () => ({
     useBroadcastHandler: () => ({ handleBroadcast: vi.fn() }),
 }))
-vi.mock('@/utils/sentry-service', () => ({ sentryService: { captureException: vi.fn() } }))
-vi.mock('@/utils/sentry-payload-summary', () => ({ reportValidationFailure: vi.fn() }))
+vi.mock('@/utils/error-reporter', () => ({ errorReporter: { captureException: vi.fn() } }))
+vi.mock('@/utils/ws-validation-report', () => ({ reportValidationFailure: vi.fn() }))
 vi.mock('@/utils/app-type', () => ({ getCurrentAppType: () => 'web' }))
 
 const URL = 'ws://localhost/ws'

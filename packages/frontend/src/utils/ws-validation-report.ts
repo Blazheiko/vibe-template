@@ -1,4 +1,4 @@
-import { sentryService } from '@/utils/sentry-service'
+import { errorReporter } from '@/utils/error-reporter'
 
 export const summarizePayload = (payload: unknown): string => {
     if (payload === null) return 'null'
@@ -18,7 +18,7 @@ export const reportValidationFailure = (
     validationPhase: string,
     payload: unknown,
 ): void => {
-    sentryService.captureMessage('ws_payload_validation_failed', 'warning', {
+    errorReporter.captureMessage('ws_payload_validation_failed', 'warning', {
         tags: { wsEvent },
         extra: {
             validationPhase,

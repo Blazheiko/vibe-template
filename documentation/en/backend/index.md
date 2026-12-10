@@ -77,7 +77,7 @@ packages/backend/src/
 │   │   ├── audit/            #   the audit log and its retention
 │   │   ├── notifications/    #   mail
 │   │   ├── communication/    #   broadcast, who is online, WS presence
-│   │   ├── observability/    #   sentry-service
+│   │   ├── observability/    #   error-reporter (port), sentry-service
 │   │   ├── actions/          #   ToolDefinition — description of tools for AI
 │   │   └── shared/           #   errors, result helpers, session access
 │   ├── repositories/         # the shared repositories (Drizzle); a feature's own sit in its folder

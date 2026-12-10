@@ -18,7 +18,7 @@ This page follows the path of an HTTP request and a WebSocket connection from pr
 4. `createWsRoutesByUrl` builds the WS route table (exact URL match only, no `:param`);
 5. `initServer(...)` from [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts) calls `configureWebsockets`, `configureHttp` and `listen` (or `listen_unix` if `unixPath` is set). The listen token is stored in `state.listenSocket`.
 
-The `SIGINT`/`SIGHUP`/`SIGTERM` signals trigger `stopGracefully`: `stopServer` (closing all WS and the listen socket), `sentryService.flush`, closing the DB pool and Redis.
+The `SIGINT`/`SIGHUP`/`SIGTERM` signals trigger `stopGracefully`: `stopServer` (closing all WS and the listen socket), `errorReporter.flush` (the error-reporter port), closing the DB pool and Redis.
 
 ## Registering HTTP handlers
 

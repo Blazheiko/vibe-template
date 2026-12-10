@@ -7,9 +7,9 @@ const { logger, sentry } = vi.hoisted(() => ({
 }))
 
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
-vi.mock('#app/services/observability/sentry-service.js', () => ({
-    sentryService: {
-        // The real service is a no-op while Sentry is off; mirror that here.
+vi.mock('#app/services/observability/error-reporter.js', () => ({
+    errorReporter: {
+        // The port without a reporter is a no-op; mirror that here.
         captureMessage: (...args: unknown[]) => {
             if (sentry.enabled) sentry.captureMessage(...args)
         },

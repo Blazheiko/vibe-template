@@ -2,7 +2,7 @@ import type { BroadcastEventName } from 'shared/contracts'
 import type { WsBroadcastEnvelope } from 'shared/ws-client'
 
 import { useEventBus } from '@/utils/event-bus'
-import { reportValidationFailure } from '@/utils/sentry-payload-summary'
+import { reportValidationFailure } from '@/utils/ws-validation-report'
 import { broadcastGuards } from '@/utils/ws-payload-guards'
 
 const isBroadcastEvent = (name: string): name is BroadcastEventName =>

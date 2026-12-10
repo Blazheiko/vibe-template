@@ -143,7 +143,7 @@ describeIf(hasPg && hasRedis)('scheduler shutdown with SQL in flight', async () 
         const replicaA = createScheduler({
             jobs: [jobA],
             logger: quiet,
-            sentry: { captureException: vi.fn() },
+            reporter: { captureException: vi.fn() },
             stopDrainMs: STOP_DRAIN_MS,
             withLease: (options, fn) =>
                 withJobLease(options, (scope) => {
@@ -233,7 +233,7 @@ describeIf(hasPg && hasRedis)('scheduler shutdown with SQL in flight', async () 
                     if (outcome !== undefined) outcomesB.push(outcome)
                 },
             },
-            sentry: { captureException: vi.fn() },
+            reporter: { captureException: vi.fn() },
             tickMs: 200,
         })
         replicaB.start()

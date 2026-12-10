@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { AuthUser, InitResponse, IsoDateTime, Profile } from 'shared'
 import { isStaffRole, roleHasPermission, type Permission, type Role } from 'shared/access'
-import { sentryService as sentry } from '@/utils/sentry-service'
+import { errorReporter } from '@/utils/error-reporter'
 import type { StaffMfaReason } from '@/utils/staff-mfa'
 
 // Tracks the currently active initializeApp() cycle.
@@ -81,7 +81,7 @@ export const useUserStore = defineStore('user', () => {
         user.value = userData
         staffMfaRefusal.value = null
         anonymousConfirmed.value = false
-        sentry.setUser({ id: userData.id })
+        errorReporter.setUser({ id: userData.id })
     }
 
     /** The user of GET /main/init with the profile it carries. */
@@ -118,7 +118,7 @@ export const useUserStore = defineStore('user', () => {
         recovery.value = null
         staffMfaRefusal.value = null
         anonymousConfirmed.value = true
-        sentry.setUser(null)
+        errorReporter.setUser(null)
     }
 
     /** The server answered that this session has no user. */

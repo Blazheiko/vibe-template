@@ -8,17 +8,20 @@
 // the backend listens on 127.0.0.1:PORT. Steps: GET main/init (session cookie, CSRF token) →
 // POST auth/login → `mfa_required` → POST auth/mfa/verify with the TOTP code of
 // SEED_ADMIN_TOTP_SECRET → GET admin/users answers 200 → the probes of MODULE_PROBES: 200 for a
-// module of the project's .template.json, 404 for a module of the template it lacks. Exit 1 with
-// the failing answer otherwise.
+// module of the project's .template.json, 404 for a module of the template it lacks; a module
+// without routes of its own is probed in the build of the project (`pnpm build` ran before):
+// its file or text there with the module, none without. Exit 1 with the failing answer otherwise.
 
 import { createHmac } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
  * GET routes of each module of the template (modules/<name>/module.json), as the demo admin (every
- * permission). Every module of the template needs an entry: a module without one fails the run,
- * so a new module cannot pass unprobed.
+ * permission), or for a module without routes what it puts into the build: `{ build: <path in
+ * the project>, text?: RegExp }`, a file there (or, with `text`, a file under that folder whose
+ * text matches). Every module of the template needs an entry: a module without one fails the
+ * run, so a new module cannot pass unprobed.
  */
 const MODULE_PROBES = {
     ai: [
@@ -70,6 +73,23 @@ const MODULE_PROBES = {
 }
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+
+/**
+ * Whether the build of the project at `root` holds what a build probe names: the file, or a file
+ * under the folder whose text matches.
+ */
+function buildHolds(root, probe) {
+    const path = join(root, probe.build)
+    if (probe.text === undefined) return existsSync(path) && statSync(path).isFile()
+    if (!existsSync(path)) return false
+    const walk = (dir) =>
+        readdirSync(dir, { withFileTypes: true }).some((entry) =>
+            entry.isDirectory()
+                ? walk(join(dir, entry.name))
+                : probe.text.test(readFileSync(join(dir, entry.name), 'utf8')),
+        )
+    return walk(path)
+}
 
 /** The variables of a dotenv file (KEY=VALUE lines, optional quotes). */
 function readEnv(path) {
@@ -186,6 +206,15 @@ async function main() {
     for (const name of catalog) {
         const has = installed.has(name)
         for (const probe of MODULE_PROBES[name]) {
+            if (probe.build !== undefined) {
+                const label = `build ${probe.build}${probe.text === undefined ? '' : ` ${String(probe.text)}`} (${name} ${has ? 'installed' : 'absent'})`
+                const holds = buildHolds(root, probe)
+                if (holds !== has) {
+                    throw new Error(`${label}: ${holds ? 'found' : 'not found'} in the build`)
+                }
+                console.log(`  ${label}: ${holds ? 'found' : 'none'}`)
+                continue
+            }
             const answer = await call('GET', probe.path)
             const label = `GET ${probe.path.slice(1)} (${name} ${has ? 'installed' : 'absent'})`
             if (answer.status !== (has ? 200 : 404)) fail(label, answer)
