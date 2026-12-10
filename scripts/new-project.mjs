@@ -82,6 +82,11 @@ export const TEMPLATE_ONLY = [
     'scripts/modules.test.mjs',
     'scripts/template-add.test.mjs',
     PROFILES_FILE,
+    // The nightly run of the profiles: it makes projects from the template.
+    '.github/workflows/profiles.yml',
+    '.github/scripts/profiles.sh',
+    '.github/scripts/profile-sign-in.mjs',
+    '.github/scripts/schema-catalog.sql',
 ]
 const TEMPLATE_ONLY_LINES = [
     {

@@ -83,11 +83,10 @@ make db-seed
 
 ## Acceptance
 
-Run by hand on a project made with `base` on `postgres:16`, with the demo admin created: `template:add support` stops on `requires`; `template:add ai support` changes only files; the service is recreated on the image of `.env` with the same volume and the demo admin is still there; `db:migrate`, then `db:seed` creates the prompts and a second `db:seed` adds none; on start `promptService.load()` reads the prompts and the `ai` / `support` routes answer. The schema of that database matches a fresh database of a `full` project (tables, indexes, constraints, extensions, triggers; the column order and the migration names are not compared). For `external`, cases 1 and 2 stop the command with the tree unchanged, and case 3 writes and `db:migrate` passes.
+Run by hand, and nightly by [`profiles.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/profiles.yml) (job `base + template:add`), on a project made with `base` on `postgres:16`, with the demo admin created: `template:add support` stops on `requires`; `template:add ai support` changes only files; the service is recreated on the image of `.env` with the same volume and the demo admin is still there; `db:migrate`, then `db:seed` creates the prompts and a second `db:seed` adds none; on start `promptService.load()` reads the prompts and the `ai` / `support` routes answer. The schema of that database matches a fresh database of a `full` project (tables, indexes, constraints, extensions, triggers; the column order and the migration names are not compared). For `external`, cases 1 and 2 stop the command with the tree unchanged, and case 3 writes and `db:migrate` passes.
 
 ::: warning Plan
 
 - Taking a module out of a project (`template:strip`) is not in the first slice: modules are stripped only by `new-project`, for an empty database.
 - `requires` are not added by themselves: name them in the command.
-- A nightly workflow runs this scenario (feat-403).
   :::

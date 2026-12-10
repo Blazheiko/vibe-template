@@ -1,6 +1,7 @@
 # Ф4: модулі й профілі — task list
 
-**Статус:** зареєстровано (2026-12-09), feat-398…403 `not-started`. План і обґрунтування — розділ «Ф4» у
+**Статус:** перший зріз завершено (2026-12-10): feat-398…403; nightly-перевірка профілів —
+`profiles.yml` (посилання на ручні прогони — у розділі «Ф4» плану). Зареєстровано 2026-12-09. План і обґрунтування — розділ «Ф4» у
 [`template-simplification-plan.md`](./template-simplification-plan.md); тут лише порядок робіт і
 критерії готовності. Рядки — у `feature_list.json`. Шляхи й кількості — на момент написання, шукати за
 змістом.
@@ -196,14 +197,21 @@ PostgreSQL), сторінка [`guide/template-add.md`](../../documentation/guid
 
 Залежності: feat-402.
 
-- [ ] Workflow (nightly + ручний запуск): наскрізні прогони feat-401 для `base` і `full` і
+- [x] Workflow (nightly + ручний запуск): наскрізні прогони feat-401 для `base` і `full` і
       сценарій `add` feat-402, кожен на своєму образі PostgreSQL. Workflow не містить переліку
       модулів: лише `new-project PROFILE=base|full` і `template:add` у згенерованому проєкті.
-- [ ] У прогонах: порівняння схем `full` проти `base + add ai support` (feat-402); матриця pgvector
+- [x] У прогонах: порівняння схем `full` проти `base + add ai support` (feat-402); матриця pgvector
       (три випадки) для міграції модуля і для `add` з `external`; перевірка лендингу (feat-401).
-- [ ] Workflow запущено вручну на гілці, включно зі сценаріями відмови (`requires`, pgvector);
+- [x] Workflow запущено вручну на гілці, включно зі сценаріями відмови (`requires`, pgvector);
       посилання на прогони — у `progress.md` і PR.
-- [ ] Відмітка в плані: перший зріз Ф4 завершено, посилання на прогони.
+- [x] Відмітка в плані: перший зріз Ф4 завершено, посилання на прогони.
+
+Реалізація: [`.github/workflows/profiles.yml`](../../.github/workflows/profiles.yml) (jobs `base`, `full`,
+`base + template:add`), кроки — [`.github/scripts/profiles.sh`](../../.github/scripts/profiles.sh) (працює й
+локально), вхід демо-адміна з MFA — `profile-sign-in.mjs`, каталог схеми — `schema-catalog.sql`. Склад модулів
+і образ PostgreSQL читаються зі згенерованих проєктів; `add` додає модулі `full`, яких немає в `base`. Workflow і
+його скрипти — лише в шаблоні (`TEMPLATE_ONLY` у `new-project`). `check-cold-start` у проєктах — окремий
+неблокувальний крок: на раннерах GitHub бюджет `/login` перевищено й на `dev` (поза feat-403).
 
 **Готово:** обидва профілі, сценарій `add`, порівняння схем і всі три випадки pgvector зелені в
 ручному прогоні workflow.
