@@ -26,7 +26,7 @@ Task list: docs/plan/template-simplification-f4-tasks.md (feat-408).
 - `pnpm --filter frontend test:e2e`: 371 passed (Chromium); 82 Firefox tests cannot launch the
   browser locally (known, owner decision).
 - `pnpm docs:build && pnpm docs:verify`: passed.
-- profiles.yml: see the PR.
+- profiles.yml: run 48568502862 green on attempt 6 (attempts 1-5: Redis timing tests of the base + template:add job, also failing on dev run 48579023041).
 
 ## Notes for Next Session
 
