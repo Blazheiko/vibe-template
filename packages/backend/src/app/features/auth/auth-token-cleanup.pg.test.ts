@@ -45,6 +45,7 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
         await import('#app/features/auth/auth-token-cleanup-service.js')
     const { emailVerificationRepository } = await import('#app/repositories/index.js')
     const { expiredBatchDelete } = await import('#app/repositories/auth/expired-rows.js')
+    const { moduleTokenRepositories } = await import('#app/ports/index.js')
 
     const tokenTables = [
         schema.emailVerifications,
@@ -183,8 +184,9 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
         })
 
         expect(counts).toEqual({ matched: 20, changed: 20 })
-        // 5 rows in batches of 2: 2, 2, 1 → three queries per table.
-        expect(checkpoint).toHaveBeenCalledTimes(12)
+        // 5 rows in batches of 2: 2, 2, 1 → three queries per table of this file; one (short)
+        // query for each one-time token table of a module (app/ports), which holds none of them.
+        expect(checkpoint).toHaveBeenCalledTimes(12 + moduleTokenRepositories().length)
         expect(await remaining(LONG_EXPIRED)).toEqual([0, 0, 0, 0])
     })
 
