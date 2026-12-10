@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-413",
-            "name": "GitHub template repository",
-            "description": "The path from GitHub's Use this template to a project: new-project converts a fresh template copy in place (template commit found by the root tree), refuses in the template checkout; docs uk+en and README; the external GitHub settings left to the owner with exact commands. Task list: docs/plan/template-simplification-f4-tasks.md (feat-413).",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-413-github-template",
-            "dependencies": ["feat-412"],
-            "status": "not-started",
-            "evidence": ""
-        }
-    ]
+    "features": []
 }

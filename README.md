@@ -394,7 +394,15 @@ it. Details:
 
 ## Starting a new product from this template
 
-When you fork this template into a real product, work through:
+Make the project first, with the modules you want (`base`: none; `full`: all) — either from a
+checkout of this repository, or from a repository GitHub made with **Use this template**:
+
+```bash
+make new-project NAME=acme PROFILE=base               # into ../acme, this checkout only read
+make new-project NAME=acme PROFILE=base ARGS=--in-place   # in a fresh "Use this template" copy
+```
+
+Details: `documentation/en/guide/new-project.md`. Then work through:
 
 - [ ] Rename package/app branding (names, titles, manifest, metadata)
 - [ ] Replace the default legal/policy pages (privacy, terms, cookies, AI policy)

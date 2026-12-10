@@ -17,8 +17,10 @@ import { fileURLToPath } from 'node:url'
 import {
     applyRename,
     httpsRepository,
+    inPlaceProblem,
     joinMigrationChain,
     newProject,
+    newProjectInPlace,
     parseArgs,
     postgresImageFor,
     removeEnvVariables,
@@ -395,6 +397,7 @@ test('the small parts', () => {
         {
             command: 'create',
             git: true,
+            inPlace: false,
             lockfile: true,
             name: 'acme',
             profile: 'full',
@@ -404,9 +407,94 @@ test('the small parts', () => {
     assert.deepEqual(parseArgs(['check-names', '--root', '/x']), {
         command: 'check-names',
         git: false,
+        inPlace: false,
         lockfile: true,
         root: '/x',
     })
     assert.throws(() => parseArgs(['--name']), /--name needs a value/)
     assert.throws(() => parseArgs(['--bogus']), /unknown argument/)
+    assert.deepEqual(
+        parseArgs([
+            '--in-place',
+            '--name',
+            'acme',
+            '--profile',
+            'base',
+            '--template-repo',
+            '/t',
+            '--template-commit',
+            'abc',
+        ]),
+        {
+            command: 'create',
+            git: false,
+            inPlace: true,
+            lockfile: true,
+            name: 'acme',
+            profile: 'base',
+            templateRepository: '/t',
+            templateCommit: 'abc',
+        },
+    )
+})
+
+// GitHub's "Use this template": a repository with one commit of the template's tree. The template
+// repository is this checkout (a local path: no network).
+const useThisTemplate = (dir) => {
+    const archive = execFileSync('git', ['-C', ROOT, 'archive', '--format=tar', 'HEAD'], {
+        maxBuffer: 1024 * 1024 * 1024,
+    })
+    execFileSync('tar', ['-x', '-C', dir], { input: archive })
+    const git = (...args) =>
+        execFileSync(
+            'git',
+            ['-C', dir, '-c', 'user.name=copy', '-c', 'user.email=copy@example.com', ...args],
+            { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+        )
+    git('init', '--quiet', '--initial-branch=main')
+    git('add', '--all')
+    git('commit', '--quiet', '--message', 'Initial commit')
+    git('remote', 'add', 'origin', 'https://github.com/someone/acme-app.git')
+    return git
+}
+
+test('--in-place refuses the template checkout (its history) and a changed copy', () => {
+    assert.match(inPlaceProblem(ROOT), /commits: --in-place takes a fresh copy/)
+    withTemp((dir) => {
+        useThisTemplate(dir)
+        assert.equal(inPlaceProblem(dir), null)
+        writeFileSync(join(dir, 'README.md'), 'changed\n')
+        assert.match(inPlaceProblem(dir), /uncommitted changes/)
+    })
+})
+
+test('--in-place: a copy of "Use this template" becomes the project, the template commit found by its tree', () => {
+    withTemp((dir) => {
+        const git = useThisTemplate(dir)
+        // What `pnpm install` leaves in a copy: ignored, it survives the conversion.
+        mkdirSync(join(dir, 'node_modules'))
+        writeFileSync(join(dir, 'node_modules/kept.txt'), 'ignored\n')
+        const head = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], {
+            encoding: 'utf8',
+        }).trim()
+        const result = newProjectInPlace({
+            name: 'acme',
+            profile: 'base',
+            root: dir,
+            templateRepository: ROOT,
+            lockfile: false,
+        })
+        assert.equal(result.dir, dir)
+        assert.deepEqual(result.modules, [])
+        const record = JSON.parse(read(dir, '.template.json'))
+        assert.equal(record.template.commit, head, 'the template commit of the copy')
+        assert.equal(record.template.repository, ROOT)
+        assert.deepEqual(record.project, { name: 'acme', repository: 'someone/acme-app' })
+        // The checkout stays: its history, its remote; the template's own tools are gone.
+        assert.equal(git('rev-list', '--count', 'HEAD').trim(), '1')
+        assert.equal(existsSync(join(dir, 'scripts/new-project.mjs')), false)
+        assert.deepEqual(readdirSync(join(dir, 'modules')), [], 'no module manifest in base')
+        assert.equal(read(dir, 'node_modules/kept.txt'), 'ignored\n', 'ignored files stay')
+        assert.equal(templateMentions(dir).length, 0, 'no mention of the template left')
+    })
 })
