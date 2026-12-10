@@ -1,0 +1,154 @@
+{
+    "name": "sentry",
+    "description": "Error reporting to Sentry: the backend SDK (@sentry/node, started by the bootstrap slot before the server loads) and the frontend SDK (@sentry/vue, a dynamic import with Session Replay), their scrubbing of tokens and personal data, as the reporters of the error-reporter ports. Without it errors are only logged.",
+    "requires": [],
+    "files": [
+        "packages/backend/src/app/modules/sentry/",
+        "packages/backend/src/app/services/observability/sentry-service.ts",
+        "packages/backend/src/app/services/observability/sentry-service.spec.ts",
+        "packages/backend/src/config/sentry.ts",
+        "packages/backend/src/config/sentry.spec.ts",
+        "packages/frontend/src/modules/sentry/",
+        "packages/frontend/src/utils/sentry-service.ts",
+        "packages/frontend/src/utils/sentry-sdk.ts",
+        "packages/frontend/src/utils/sentry-replay.ts",
+        "packages/frontend/src/utils/sentry-config.ts",
+        "packages/frontend/src/utils/e2e-mount-error.ts",
+        "packages/frontend/src/utils/__tests__/sentry-service.spec.ts",
+        "packages/frontend/src/utils/__tests__/sentry-tracing.spec.ts",
+        "packages/frontend/src/utils/__tests__/sentry-lazy.spec.ts",
+        "packages/frontend/e2e/sentry/",
+        "packages/frontend/e2e/mock/sentry-off.spec.ts"
+    ],
+    "slots": [
+        {
+            "file": "packages/backend/src/index.ts",
+            "slot": "bootstrap",
+            "lines": ["import '#app/modules/sentry/bootstrap.js'"]
+        },
+        {
+            "file": "packages/backend/src/app/services/observability/error-reporter.ts",
+            "slot": "imports",
+            "lines": [
+                "import { sentryModuleErrorReporter } from '#app/modules/sentry/error-reporter.js'"
+            ]
+        },
+        {
+            "file": "packages/backend/src/app/services/observability/error-reporter.ts",
+            "slot": "error-reporters",
+            "lines": ["    sentryModuleErrorReporter,"]
+        },
+        {
+            "file": "packages/backend/src/app/start/validate-runtime-config.ts",
+            "slot": "imports",
+            "lines": ["import { sentryModuleConfigCheck } from '#app/modules/sentry/config.js'"],
+            "after": ["ai", "support", "push"]
+        },
+        {
+            "file": "packages/backend/src/app/start/validate-runtime-config.ts",
+            "slot": "config",
+            "lines": ["    sentryModuleConfigCheck()"],
+            "after": ["ai", "support", "push"]
+        },
+        {
+            "file": "packages/frontend/src/utils/error-reporter.ts",
+            "slot": "imports",
+            "lines": ["import { sentryModuleErrorReporter } from '@/modules/sentry'"]
+        },
+        {
+            "file": "packages/frontend/src/utils/error-reporter.ts",
+            "slot": "error-reporters",
+            "lines": ["    sentryModuleErrorReporter,"]
+        }
+    ],
+    "edits": [
+        {
+            "file": "packages/frontend/playwright.config.ts",
+            "with": "const MOCK_ORIGIN = `http://localhost:${String(MOCK_PORT)}`\n\n// Sentry Session Replay only records in a real browser, and it is off in every other\n// build. The specs in e2e/sentry/ get a build with replay on and a DSN on the page's own\n// origin; they answer the envelopes themselves (page.route) and read what the SDK sends.\nconst SENTRY_PORT = 4175\nconst SENTRY_ORIGIN = `http://localhost:${String(SENTRY_PORT)}`\n",
+            "without": "const MOCK_ORIGIN = `http://localhost:${String(MOCK_PORT)}`\n"
+        },
+        {
+            "file": "packages/frontend/playwright.config.ts",
+            "with": "        // What Sentry Session Replay sends. One browser: the point is the SDK.\n        {\n            name: 'sentry',\n            testMatch: 'sentry/**/*.spec.ts',\n            timeout: 60 * 1000,\n            use: {\n                ...devices['Desktop Chrome'],\n                baseURL: SENTRY_ORIGIN,\n            },\n        },\n\n        /* Test against branded browsers. */",
+            "without": "        /* Test against branded browsers. */"
+        },
+        {
+            "file": "packages/frontend/playwright.config.ts",
+            "with": "        },\n        {\n            command:\n                'pnpm exec vite build --outDir dist-e2e-sentry --emptyOutDir && ' +\n                `pnpm exec vite preview --outDir dist-e2e-sentry --port ${String(SENTRY_PORT)} --strictPort`,\n            port: SENTRY_PORT,\n            env: {\n                VITE_BASE_URL: SENTRY_ORIGIN,\n                VITE_SENTRY_ENABLED: 'true',\n                // No such project: the spec answers the envelope requests itself.\n                VITE_SENTRY_DSN: `http://public@localhost:${String(SENTRY_PORT)}/1`,\n                VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE: '1',\n                VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE: '0',\n                VITE_SENTRY_TRACES_SAMPLE_RATE: '1',\n                // `?e2e-mount-error` throws once during the first mount.\n                VITE_E2E_SENTRY_MOUNT_ERROR: 'true',\n            },\n            reuseExistingServer: false,\n            timeout: 180 * 1000,\n        },\n    ],\n})\n",
+            "without": "        },\n    ],\n})\n"
+        },
+        {
+            "file": "packages/frontend/.env.example",
+            "with": "# dev proxy) from packages/backend/.env or the shell and compiles it in as VITE_API_PATH_PREFIX.\nVITE_SENTRY_DSN=\nVITE_SENTRY_ENABLED=\nVITE_SENTRY_ENVIRONMENT=\nVITE_SENTRY_RELEASE=\nVITE_SENTRY_TRACES_SAMPLE_RATE=\nVITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE=\nVITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE=\n",
+            "without": "# dev proxy) from packages/backend/.env or the shell and compiles it in as VITE_API_PATH_PREFIX.\n"
+        }
+    ],
+    "env": {
+        "file": "packages/backend/.env.optional.example",
+        "variables": [
+            "SENTRY_DSN",
+            "SENTRY_ENABLED",
+            "SENTRY_ENVIRONMENT",
+            "SENTRY_RELEASE",
+            "SENTRY_TRACES_SAMPLE_RATE"
+        ]
+    },
+    "packages": {
+        "packages/backend/package.json": {
+            "dependencies": ["@sentry/node"]
+        },
+        "packages/frontend/package.json": {
+            "dependencies": ["@sentry/vue"]
+        }
+    },
+    "migrations": [],
+    "sql": [],
+    "infrastructure": {},
+    "docs": [],
+    "inBase": [
+        {
+            "path": "packages/backend/src/app/services/observability/error-reporter.ts",
+            "what": "the error-reporter port: without a reporter an error is only logged"
+        },
+        {
+            "path": "packages/backend/src/vendor/utils/logger.ts",
+            "what": "the log fields sentrySkip / sentryCapture (what the port skips or reports as a message), kept by name across the base"
+        },
+        {
+            "path": "packages/backend/src/config/csp.ts",
+            "what": "CSP_SENTRY_ORIGIN: the connect-src origin of an error reporter (unset without it)"
+        },
+        {
+            "path": ".env.prod.example",
+            "what": "the SENTRY_* and VITE_SENTRY_* values of a production deploy (unread without the module; other modules' edits are anchored on them)"
+        },
+        {
+            "path": "Dockerfile",
+            "what": "the VITE_SENTRY_* build args (unread without the module)"
+        },
+        {
+            "path": "docker-compose-prod.yml",
+            "what": "the VITE_SENTRY_* build args (unread without the module)"
+        },
+        {
+            "path": "packages/frontend/src/env.d.ts",
+            "what": "the types of the VITE_SENTRY_* variables"
+        },
+        {
+            "path": "packages/frontend/eslint.config.ts",
+            "what": "the rule that keeps @sentry/* imports in the Sentry service"
+        },
+        {
+            "path": "packages/frontend/scripts/cold-start-budget.mjs",
+            "what": "the Sentry SDK among the modules a cold /login must not carry"
+        },
+        {
+            "path": "packages/frontend/src/utils/strip-url-token.ts",
+            "what": "the one-time token taken out of the address before anything reads it (a reporter's replay among them)"
+        },
+        {
+            "path": "documentation/backend/observability.md",
+            "what": "the Sentry sections (and the en twin)"
+        }
+    ]
+}

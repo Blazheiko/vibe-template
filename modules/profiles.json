@@ -1,4 +1,4 @@
 {
     "base": [],
-    "full": ["ai", "support", "oauth", "push"]
+    "full": ["ai", "support", "oauth", "push", "sentry"]
 }

@@ -59,7 +59,10 @@ for (const profile of ['base', 'full']) {
             assert.equal(gitStatus(), before, 'the template checkout is unchanged')
 
             const full = profile === 'full'
-            assert.deepEqual(result.modules, full ? ['ai', 'oauth', 'push', 'support'] : [])
+            assert.deepEqual(
+                result.modules,
+                full ? ['ai', 'oauth', 'push', 'sentry', 'support'] : [],
+            )
             const record = JSON.parse(read(target, '.template.json'))
             assert.equal(
                 record.template.commit,

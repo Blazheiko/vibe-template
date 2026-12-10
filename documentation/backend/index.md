@@ -54,7 +54,6 @@ sidebar:
 ```text
 packages/backend/src/
 ├── index.ts                  # точка входу: старт сервера, graceful shutdown
-├── sentry-bootstrap.ts       # ініціалізація Sentry до решти імпортів
 ├── app/                      # логіка застосунку (ваш код)
 │   ├── features/             # по папці на домен: repository, transformer, service,
 │   │                         #   controller, routes.ts / ws-routes.ts (схеми біля маршруту), jobs.ts, тести

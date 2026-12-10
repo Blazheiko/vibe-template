@@ -9,7 +9,6 @@ import mfaConfig from '#config/mfa.js'
 import webauthnConfig from '#config/webauthn.js'
 import mailConfig from '#config/mail.js'
 import corsConfig from '#config/cors.js'
-import sentryConfig from '#config/sentry.js'
 import cspConfig from '#config/csp.js'
 import csrfConfig from '#config/csrf.js'
 import { networkConfig } from '#config/network.js'
@@ -29,6 +28,7 @@ import { NO_SMS_PROVIDER, SMS_PROVIDER_NAMES } from '#app/services/auth/sms-prov
 import { aiModuleConfigCheck } from '#app/modules/ai/config.js'
 import { supportModuleConfigCheck } from '#app/modules/support/config.js'
 import { pushModuleConfigCheck } from '#app/modules/push/config.js'
+import { sentryModuleConfigCheck } from '#app/modules/sentry/config.js'
 
 /** Per-IP limits are only as good as the client IP: warn when it is the proxy's. */
 export function getProxyWarning(): string | null {
@@ -98,7 +98,6 @@ export function validateRuntimeConfig(): void {
         ['CORS', corsConfig.configError],
         ['database', databasePoolConfig.configError],
         ['network', networkConfig.configError],
-        ['Sentry', sentryConfig.configError],
         ['session', sessionConfig.configError],
         ['scheduler', schedulerConfig.configError],
         ['auth token cleanup', authTokenCleanupConfig.configError],
@@ -126,6 +125,7 @@ export function validateRuntimeConfig(): void {
     aiModuleConfigCheck()
     supportModuleConfigCheck()
     pushModuleConfigCheck()
+    sentryModuleConfigCheck()
 
     if (healthConfig.configError !== null) {
         throw new Error(`Invalid readiness configuration: ${healthConfig.configError}`)

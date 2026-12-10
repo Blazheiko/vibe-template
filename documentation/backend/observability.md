@@ -77,9 +77,11 @@ sidebar:
 
 ## Sentry (бекенд)
 
+Sentry — модуль `sentry` ([маніфест](https://github.com/Blazheiko/vibe-template/blob/main/modules/sentry/module.json)): у проєкті без нього (`base`) немає SDK, `SENTRY_*` і `VITE_SENTRY_*` ніхто не читає, а порт звітування лише логує. Додати — [`pnpm template:add sentry`](/guide/template-add).
+
 ### Ініціалізація
 
-[sentry-bootstrap.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/sentry-bootstrap.ts) — це перший імпорт у [index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts): він завантажує `dotenv/config` і викликає `sentryService.init()`. Конфіг — [config/sentry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/sentry.ts):
+[app/modules/sentry/bootstrap.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/bootstrap.ts) (слот `bootstrap`) — це перший імпорт у [index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts): він завантажує `dotenv/config` і викликає `sentryService.init()`. Конфіг — [config/sentry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/sentry.ts):
 
 - Sentry активний, лише якщо `SENTRY_DSN` непорожній і `SENTRY_ENABLED` не `false`. Інакше всі методи сервісу — no-op.
 - В `Sentry.init` передаються `dsn`, `environment` (`SENTRY_ENVIRONMENT` або `APP_ENV`), `release`, `tracesSampleRate` (дефолт `0`). Додаткові `integrations` не задаються — діють стандартні з `@sentry/node` 11.

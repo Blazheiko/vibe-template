@@ -398,6 +398,14 @@ export function moduleMigrations({ root, source, ordered, manifests, kit }) {
         const result = []
         for (const name of ordered) {
             const manifest = manifests.get(name)
+            // No tables (database/modules/<name>.ts) and no own SQL: nothing to generate.
+            const tables = moduleFiles(source, manifest).some((path) =>
+                path.startsWith(`${BACKEND}/src/database/modules/`),
+            )
+            if (!tables && manifest.sql.length === 0) {
+                result.push({ module: name, folder: null, files: [] })
+                continue
+            }
             for (const path of moduleFiles(source, manifest)) {
                 if (!path.startsWith(`${BACKEND}/src/`)) continue
                 const to = join(backend, path.slice(BACKEND.length + 1))
