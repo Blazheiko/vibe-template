@@ -54,7 +54,6 @@ Tests (`*.spec.ts`, `*.test.ts`) live next to the code and are not shown in the 
 ```text
 packages/backend/src/
 ├── index.ts                  # entry point: server start, graceful shutdown
-├── sentry-bootstrap.ts       # Sentry initialization before the rest of the imports
 ├── app/                      # application logic (your code)
 │   ├── features/             # one folder per domain: repository, transformer, service,
 │   │                         #   controller, routes.ts / ws-routes.ts (schemas next to the route), jobs.ts, tests

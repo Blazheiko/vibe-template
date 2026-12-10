@@ -121,7 +121,7 @@ test('add support alone stops on requires, before any change', PROJECT_TEST, asy
 })
 
 test(
-    'add ai support oauth push sentry: the files of a full project, one migration per module with tables',
+    'add ai support oauth push sentry: the files of a full project, a migration per module with tables',
     PROJECT_TEST,
     async () => {
         const root = baseCopy()
@@ -140,7 +140,7 @@ test(
         assert.deepEqual(
             kit.runs.map((run) => run.name),
             [undefined, 'ai_module', 'support_module', 'oauth_module', 'push_module'],
-            'the drift check first, then a migration per module',
+            'the drift check first, then a migration per module with tables (sentry has none)',
         )
 
         // Every file is the one of a full project, but the migrations (new ones, with today's

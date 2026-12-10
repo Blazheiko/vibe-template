@@ -59,7 +59,7 @@ Everything goes into one plan, applied all or none ([`scripts/change-plan.mjs`](
 - `packages/backend/.env`, if it exists: only `POSTGRES_IMAGE` (with `postgres: compose`) and the module's variables that belong to `.env.example`; every other value stays;
 - `.template.json`: `modules` gets the new modules; `profile` stays the starting set.
 
-The written text files are formatted with the project's Prettier. A project made with `base` plus `template:add ai support oauth push` (every module of `full`) has the same files as one made with `full`, but for the names of the module migrations (tested in [`scripts/template-add.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/template-add.test.mjs), which stays in the template).
+The written text files are formatted with the project's Prettier. A project made with `base` plus `template:add ai support oauth push sentry` (every module of `full`) has the same files as one made with `full`, but for the names of the module migrations (tested in [`scripts/template-add.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/template-add.test.mjs), which stays in the template).
 
 ## After the command
 
@@ -83,7 +83,7 @@ make db-seed
 
 ## Acceptance
 
-Run by hand, and nightly by [`profiles.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/profiles.yml) (job `base + template:add`), on a project made with `base` on `postgres:16`, with the demo admin created: `template:add support` stops on `requires`; `template:add` of the modules of `full` that `base` lacks (now `ai support oauth push`) changes only files; the service is recreated on the image of `.env` with the same volume and the demo admin is still there; `db:migrate`, then `db:seed` creates the prompts and a second `db:seed` adds none; on start `promptService.load()` reads the prompts and the routes of the modules (`ai`, `support`, `oauth`, `push`) answer. The schema of that database matches a fresh database of a `full` project (tables, indexes, constraints, extensions, triggers; the column order and the migration names are not compared). For `external`, cases 1 and 2 stop the command with the tree unchanged, and case 3 writes and `db:migrate` passes.
+Run by hand, and nightly by [`profiles.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/profiles.yml) (job `base + template:add`), on a project made with `base` on `postgres:16`, with the demo admin created: `template:add support` stops on `requires`; `template:add` of the modules of `full` that `base` lacks (now `ai support oauth push sentry`) changes only files; the service is recreated on the image of `.env` with the same volume and the demo admin is still there; `db:migrate`, then `db:seed` creates the prompts and a second `db:seed` adds none; on start `promptService.load()` reads the prompts and the routes of the modules (`ai`, `support`, `oauth`, `push`) answer, and the Sentry SDK chunk is in the frontend build. The schema of that database matches a fresh database of a `full` project (tables, indexes, constraints, extensions, triggers; the column order and the migration names are not compared). For `external`, cases 1 and 2 stop the command with the tree unchanged, and case 3 writes and `db:migrate` passes.
 
 ::: warning Plan
 

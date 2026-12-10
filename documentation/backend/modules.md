@@ -9,7 +9,7 @@ sidebar:
 
 Модуль (див. [Архітектура, «Модулі»](/backend/architecture#модулі-app-modules)) описаний даними: маніфест [`modules/<назва>/module.json`](https://github.com/Blazheiko/vibe-template/tree/main/modules) перелічує все, що йому належить, а скрипт прибирає модуль із дерева або повертає його з шаблону. Системи плагінів немає: маніфест лише називає наявні файли й рядки. Код: [`scripts/modules.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/modules.mjs).
 
-Маніфести мають чотири модулі: `ai`, `support` (залежить від `ai`), `oauth` (вхід через провайдерів OAuth) і `push` (web push: підписки й доставка); те, що `oauth` і `push` додають до бази, іде через [порти](/backend/architecture#модулі-app-modules).
+Маніфести мають п'ять модулів: `ai`, `support` (залежить від `ai`), `oauth` (вхід через провайдерів OAuth), `push` (web push: підписки й доставка) і `sentry` (звіти про помилки бекенду й фронтенду в Sentry); те, що `oauth`, `push` і `sentry` додають до бази, іде через [порти й слоти](/backend/architecture#модулі-app-modules). Модуль без таблиць (`sentry`) не має міграції, і `template:add` її не генерує.
 
 ## Маніфест
 
@@ -58,7 +58,7 @@ node scripts/modules.mjs add support --from <шаблон> --root <дерево>
 - `strip` видаляє `files` модуля, його рядки в слотах (і папки, що лишилися порожніми) і повертає його правки до тексту без нього. Зупиняється, поки в дереві лишається модуль, який потребує видалюваного (`strip ai` за наявного `support`).
 - `add` копіює файли модуля з дерева шаблону й повертає його рядки в слоти й знову робить його правки. Маніфести беруться з шаблону. Зупиняється, коли потрібного модуля немає ні в дереві, ні серед доданих разом (`add support` без `ai`), коли файл модуля вже зайнятий, або коли слота немає чи в ньому вже є його рядки.
 - Обидві — операції над файлами, без БД. Усе перевіряється до першого запису, потім застосовується повністю або ніяк: на збої посередині кожен крок відкочується (змінені файли отримують свої байти назад, нові файли й папки зникають, видалені повертаються); якщо не вдався й відкат, помилка каже відновити вручну (`git status`, `git checkout`, `git clean`).
-- `strip X`, потім `add X` повертає файли й рядки слотів байт у байт (тест у [`scripts/modules.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/modules.test.mjs) для `ai`, `support`, `oauth`, `push` і всіх разом).
+- `strip X`, потім `add X` повертає файли й рядки слотів байт у байт (тест у [`scripts/modules.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/modules.test.mjs) для `ai`, `support`, `oauth`, `push`, `sentry` і всіх разом).
 - Модуль є в дереві, коли там є його перший файл.
 
 Механізм плану й відкату та перевірку дрейфу міграцій поділяє з [`pnpm gen:resource`](/backend/gen-resource): [`scripts/change-plan.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/change-plan.mjs).

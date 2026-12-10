@@ -321,7 +321,7 @@ test('the check names what does not hold', () => {
             /ai: left-pad is not a dependency/,
             /modules\/stray\/index\.ts: no manifest modules\/stray/,
             /base has support without ai/,
-            /full lacks oauth, push, support/,
+            /full lacks oauth, push, sentry, support/,
         ]) {
             assert.match(problems, expected)
         }

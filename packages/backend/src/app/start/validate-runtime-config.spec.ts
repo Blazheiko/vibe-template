@@ -711,15 +711,18 @@ describe('APP_UNIX_PATH length (feat-112)', () => {
 
 describe('database and Sentry settings at startup (feat-113)', () => {
     // The check of the sentry module (its config slot).
-    itWithModule('sentry')('refuses an invalid SENTRY_TRACES_SAMPLE_RATE instead of warning and tracing nothing', async () => {
-        process.env['SENTRY_TRACES_SAMPLE_RATE'] = '1.5'
-        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
-        expect(() => {
-            validateRuntimeConfig()
-        }).toThrow(
-            'Invalid Sentry configuration: SENTRY_TRACES_SAMPLE_RATE must be a number from 0 to 1, got "1.5"',
-        )
-    })
+    itWithModule('sentry')(
+        'refuses an invalid SENTRY_TRACES_SAMPLE_RATE instead of warning and tracing nothing',
+        async () => {
+            process.env['SENTRY_TRACES_SAMPLE_RATE'] = '1.5'
+            const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+            expect(() => {
+                validateRuntimeConfig()
+            }).toThrow(
+                'Invalid Sentry configuration: SENTRY_TRACES_SAMPLE_RATE must be a number from 0 to 1, got "1.5"',
+            )
+        },
+    )
 
     it('refuses an invalid DB_QUERY_TIMEOUT_MS', async () => {
         process.env['DB_QUERY_TIMEOUT_MS'] = '10s'
