@@ -440,19 +440,29 @@ add support` байт у байт з новим слотом.
 
 Залежності: feat-408.
 
-- [ ] Бекенд: `app/modules/sentry/` (входи `error-reporters`, `bootstrap`, `config`),
+- [x] Бекенд: `app/modules/sentry/` (входи `error-reporters`, `bootstrap`, `config`),
       `sentry-service`, `sentry-bootstrap`, `config/sentry.ts`, тести; залежність `@sentry/node`.
-- [ ] Фронтенд: `src/modules/sentry/` (вхід слоту `error-reporters`), `sentry-service`,
+- [x] Фронтенд: `src/modules/sentry/` (вхід слоту `error-reporters`), `sentry-service`,
       `sentry-sdk`, `sentry-replay`, `sentry-config`, тести, e2e `e2e/sentry/` і `sentry-off`;
       залежності `@sentry/vue` (та інші `@sentry/*`); проєкт `sentry` у `playwright.config.ts` і
       правило ESLint «Sentry лише в сервісі» — правками маніфесту.
-- [ ] Маніфест `modules/sentry/module.json`: env (`SENTRY_*` бекенду, `VITE_SENTRY_*` фронтенду —
+- [x] Маніфест `modules/sentry/module.json`: env (`SENTRY_*` бекенду, `VITE_SENTRY_*` фронтенду —
       правкою, бо `env` одного файлу), правки `.env.prod.example` / `docker-compose-prod.yml`,
       документація `backend/observability.md` (розділ Sentry або сторінка модуля), `inBase`;
       `full` += `sentry`.
-- [ ] Проба в `profile-sign-in.mjs`: чанк SDK Sentry у збірці фронтенду є в `full`, немає в `base`.
-- [ ] Документація (uk + en): `backend/modules.md`, `backend/observability.md`,
+- [x] Проба в `profile-sign-in.mjs`: чанк SDK Sentry у збірці фронтенду є в `full`, немає в `base`.
+- [x] Документація (uk + en): `backend/modules.md`, `backend/observability.md`,
       `backend/configuration.md`, `guide/new-project.md`, `guide/template-add.md`.
+
+Реалізація: [`modules/sentry/module.json`](../../modules/sentry/module.json); бекенд — `app/modules/sentry/`
+(`error-reporter.ts`, `bootstrap.ts` — колишній `src/sentry-bootstrap.ts`, `config.ts` — перевірка `SENTRY_*` переїхала
+зі списку бази в слот `config`), `sentry-service.ts` і `config/sentry.ts` на своїх місцях; фронтенд — `src/modules/sentry/`
+(вхід `error-reporters`; старт e2e-помилки першого монтування — у `init` репортера), утиліти `sentry-*` і e2e на своїх
+місцях. Правки маніфесту: проєкт `sentry` і його збірка в `playwright.config.ts`, `VITE_SENTRY_*` у
+`packages/frontend/.env.example`. `.env.prod.example`, `Dockerfile`, `docker-compose-prod.yml` (змінні збірки) — `inBase`:
+на рядках `SENTRY_*` тримаються правки інших модулів. Модуль без таблиць не має міграції: `template:add` її не генерує й
+записує маніфест (виправлено на шляху: маніфест такого модуля не записувався — знайшов ручний golden path). Проба —
+чанк SDK у `dist/assets` (`sentry.javascript.`).
 
 **Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено); `pnpm
 --filter frontend test:e2e` (Chromium, включно з проєктом `sentry`); `strip sentry && add sentry`

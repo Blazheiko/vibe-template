@@ -2482,6 +2482,20 @@
             "status": "done",
             "prs": [1221],
             "evidence": "PR #1221. push module: manifest, app/modules/push entries (routes, ports, config), tables in database/modules/push.ts, DDL into 20261210121522_push_module (ADR 0008 addendum, schema unchanged), frontend src/modules/push, full = ai support oauth push, nightly probe; preference channels filtered in update answers too. make check exit 0 (backend 4284, frontend 2045, scripts 231); test-pg 740, test-redis 257, 0 skipped; e2e chromium 370; docs passed; profiles run 48547780137 green (attempt 3, flaky Redis timing tests on 1-2)."
+        },
+        {
+            "id": "feat-408",
+            "name": "Base ports for the sentry, pwa and themes modules",
+            "status": "done",
+            "prs": [1223],
+            "evidence": "PR #1223. Error-reporter port (backend, frontend), bootstrap, app-start, menu-actions, palettes and dashboard-cards slots filled from the existing code (support card now a support entry), build probes. make check exit 0 (backend 4288, frontend 2055, scripts 231); test-pg 740, test-redis 257, 0 skipped; e2e chromium 371; docs passed; profiles run 48568502862 green (attempt 6, flaky Redis timing tests on 1-5, also on dev run 48579023041)."
+        },
+        {
+            "id": "feat-409",
+            "name": "sentry module",
+            "status": "done",
+            "prs": [1224],
+            "evidence": "PR #1224. sentry module: manifest, app/modules/sentry entries (error-reporter, bootstrap, config), src/modules/sentry, full += sentry, build probe; template:add writes the manifest of a module without tables. make check exit 0 (backend 4288, frontend 2055, scripts 231); test-pg 740, test-redis 257, 0 skipped; e2e chromium 370 (+1 flaky); docs passed; profiles run 48576193402 green (attempt 8, flaky Redis timing tests on 1-7)."
         }
     ]
 }
