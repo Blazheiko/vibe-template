@@ -2447,6 +2447,13 @@
             "status": "done",
             "prs": [1215],
             "evidence": "PR #1215. scripts/template-add.mjs (pnpm/make template:add <module...> [--from] [--root]): modules from the template commit in .template.json, checks before any write (requires, anchors, taken files, drift, pgvector matrix for external), one new module migration per module at the end of the chain, one undoable write plan incl. .env/.env.example/.template.json, next steps by database mode; scripts/template-project.mjs shared with new-project; guide/template-add (uk+en). make check exit 0 (backend 290/4275, frontend 144/2041, api-playground 12/129, landing 6/103, shared 171, documentation 34, scripts 230; 0 skipped); docs:build+verify passed; acceptance on a base project: add ai support, pgvector image swap with data kept, db-migrate 16, seed 3 prompts, MFA login + module routes 200, project make check exit 0, test-pg 76/736, test-redis 22/257, 0 skipped; schema identical to a full project (catalog 518 lines, pg_dump 1159); external cases 1/2 refused with a clean tree, case 3 written."
+        },
+        {
+            "id": "feat-403",
+            "name": "Nightly check of the base/full profiles",
+            "status": "done",
+            "prs": [1216],
+            "evidence": "PR #1216. .github/workflows/profiles.yml (nightly + manual, template-only) with .github/scripts/profiles.sh, profile-sign-in.mjs, schema-catalog.sql: base and full projects end to end (make check, POSTGRES_IMAGE, migrate, seed --demo, MFA sign-in, module routes 200 when installed / 404 when not, ai prompts loaded = llm_system_prompts rows, vector iff a module needs it, test-pg/test-redis 0 skipped, landing, names) and base + template:add (requires refused, external pgvector cases 1-3, image swap with volume kept, seed twice same counts, schema catalog identical to full). Runs 48496915822 and 48501102591 green: base test-redis 18/219, test-pg 61/603; full and add test-redis 22/257, test-pg 76/737; 0 skipped; catalog 422=422 lines. make check exit 0 (backend 290/4275, frontend 144/2041, api-playground 12/129, landing 6/103, shared 171, documentation 34, scripts 230; 0 skipped); docs:build+verify passed."
         }
     ]
 }
