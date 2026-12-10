@@ -90,6 +90,20 @@ the end of the chain, applies one undoable write plan (module files, migration, 
       tree byte-identical after).
     - Throwaway containers and their anonymous volumes removed; other containers untouched.
 
+## Review fixes
+
+- `--root <project>` (accepted by `parseArgs`) is now in USAGE (`--help`) and in the option table
+  of `guide/template-add.md` (uk + en), with `--from`.
+- The six tests that work on a generated project carry `{ timeout: 300_000 }`: a hang fails
+  instead of stalling `make check`. The reviewer's 30 minutes came from a loaded machine:
+  `node --test scripts/template-add.test.mjs` takes 33 s at load average 26 (10 pass, 0 skipped),
+  34 s inside `make check`; the base and full projects are made once per run, each test copies
+  the base project (about 1.5-3.5 s per test, the first one 14 s incl. both new-project runs).
+- After the fixes: `make check` exit 0 in 4 min 23 s (backend 290/4275, frontend 144/2041,
+  api-playground 12/129, landing 6/103, shared 171, documentation 34, scripts 230; 0 skipped);
+  `pnpm docs:build && pnpm docs:verify` passed. test-pg/test-redis not rerun (no backend code
+  changed; the acceptance numbers above stand).
+
 ## Out of scope / notes
 
 - `template:strip` in a project, automatic `requires`, nightly workflow (feat-403).
