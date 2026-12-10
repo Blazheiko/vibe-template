@@ -19,4 +19,12 @@ Task list: docs/plan/template-simplification-f4-tasks.md (feat-413).
 - `make check`: exit 0 — backend 4288, frontend 2060, shared 171, api-playground 129, landing 103,
   documentation 34, scripts 233 (incl. `--in-place`: a copy with one commit → the project, the template commit found
   by its tree in a local template repository, no mention of the template left; the template checkout and a changed
-  copy refused).
+  copy refused, ignored files such as `node_modules` kept).
+- `pnpm docs:build && pnpm docs:verify`: passed.
+- Golden path by hand: a "Use this template" copy (one commit of this tree, `origin` set) → `pnpm install` →
+  `make new-project NAME=trial PROFILE=base ARGS="--in-place --template-repo <this checkout>"` → the template commit
+  found (= HEAD), `project.repository` from `origin`, `node_modules` kept → `pnpm install` → `make check` exit 0 in the
+  converted project (backend 3619 passed / 13 skipped, frontend 1526 / 3 skipped, scripts 194). The lookup against the
+  real public repository (`findTemplateCommit`, a copy of `origin/main`) found the `main` commit.
+- profiles.yml: run 48587315834 green on attempt 3 (on the commit before the `--in-place` change that keeps ignored
+  files; the profiles do not use `--in-place`).
