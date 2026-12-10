@@ -83,6 +83,29 @@ support`: existing migrations unchanged; PostgreSQL recreated on pgvector/pgvect
   https://github.com/Blazheiko/vibe-template/actions/runs/48496546051 (experiment: the template's own Redis suite fails 4 such cases in the same
   job, so not project-specific). The green run needed one retry of
   `logout-all.redis.test.ts` "a stop after several DELs…" in base and add.
+- **Review fixes** (independent review): `profile-sign-in.mjs` probes the routes of every module
+  of the template (`MODULE_PROBES`; a template module without an entry fails the run): 200 when
+  the project's `.template.json` has the module, 404 when not; `GET prompts` must list exactly the
+  `llm_system_prompts` rows (counted by `profiles.sh app` after the seed) and at least one, so
+  "db:seed creates the prompts" and "promptService.load() reads them" are asserted, not logged.
+  `profiles.sh add` fails when a pgvector module leaves POSTGRES_IMAGE at the running image;
+  project dirs are resolved to absolute paths (relative dirs work); `new-project.test.mjs` checks
+  every `TEMPLATE_ONLY` path is in the template and absent from a base/full project;
+  `backend/deployment.md` (uk + en) names the module-route checks.
+    - Run by hand on the branch, green: https://github.com/Blazheiko/vibe-template/actions/runs/48501102591
+      (commit fad02fca with the temporary push trigger, reverted next). `base`: prompts,
+      support/chat/history, admin/knowledge-base 404; test-redis 18/219, test-pg 61/603, 0 skipped.
+      `full`: the three 200, 3 prompts loaded; test-redis 22/257, test-pg 76/737, 0 skipped.
+      `base + template:add`: POSTGRES_IMAGE now pgvector/pgvector:pg16, second seed same counts
+      (21 tables), the three 200 with 3 prompts loaded; test-redis 22/257, test-pg 76/737,
+      0 skipped; schema catalog 422 = 422 lines. One retry of `logout-all.redis.test.ts` "a stop
+      after several DELs" in full and add (known, see below).
+    - Locally (relative project dirs, own ports 55432/55433, containers and volumes removed after):
+      base app step 404 x3, full 200 x3 + 3 prompts, requires refusal, add + app 200 x3 + 3 prompts;
+      negative: prompts deleted in full → the app step fails ("llm_system_prompts holds 0 rows").
+    - Template `make check` after the fixes: exit 0 (backend 290/4275, frontend 144/2041,
+      api-playground 12/129, landing 6/103, shared 171, documentation 34, scripts 230; 0 skipped);
+      `pnpm docs:build && pnpm docs:verify` passed; `node --test scripts/new-project.test.mjs` 11/11.
 - Local run of the same script (macOS, Docker, own ports and containers, all removed after):
   add scenario (requires, external 1/2/3, add, recreate, seed twice, sign-in, test-pg 76/737 and
   test-redis 22/257 0 skipped, schema identical 422 lines, landing) and a base profile (sign-in,
