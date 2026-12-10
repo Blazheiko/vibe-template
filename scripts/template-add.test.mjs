@@ -157,11 +157,11 @@ test(
         assert.equal(record.profile, 'base', 'the profile stays the starting set')
         assert.match(
             read(root, 'packages/backend/.env'),
-            /^POSTGRES_IMAGE=pgvector\/pgvector:pg16$/m,
+            /^POSTGRES_IMAGE=pgvector\/pgvector:1\.0\.0-pg16-trixie$/m,
         )
         assert.match(
             read(root, 'packages/backend/.env.example'),
-            /^POSTGRES_IMAGE=pgvector\/pgvector:pg16$/m,
+            /^POSTGRES_IMAGE=pgvector\/pgvector:1\.0\.0-pg16-trixie$/m,
         )
 
         const folders = readdirSync(join(root, MIGRATIONS)).sort()
@@ -266,7 +266,7 @@ test(
         )
         assert.match(
             read(root, 'packages/backend/.env.example'),
-            /^POSTGRES_IMAGE=pgvector\/pgvector:pg16$/m,
+            /^POSTGRES_IMAGE=pgvector\/pgvector:1\.0\.0-pg16-trixie$/m,
         )
 
         // ai alone needs no pgvector: no probe.
@@ -405,12 +405,12 @@ test('the small parts', () => {
 
     const compose = nextSteps({
         postgres: 'compose',
-        image: 'pgvector/pgvector:pg16',
+        image: 'pgvector/pgvector:1.0.0-pg16-trixie',
         packages: true,
     })
     assert.match(
         compose.join('\n'),
-        /pnpm install[\s\S]*docker pull pgvector\/pgvector:pg16[\s\S]*services-up[\s\S]*db-migrate[\s\S]*db-seed/,
+        /pnpm install[\s\S]*docker pull pgvector\/pgvector:1\.0\.0-pg16-trixie[\s\S]*services-up[\s\S]*db-migrate[\s\S]*db-seed/,
     )
     const external = nextSteps({ postgres: 'external', image: 'x', packages: false })
     assert.doesNotMatch(external.join('\n'), /services-up|docker pull|pnpm install/)

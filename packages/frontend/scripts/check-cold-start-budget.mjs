@@ -17,11 +17,11 @@ import { SHIPPED_LOCALE_CODES } from 'shared/enums'
 
 import { classicScripts, coldStartFiles, forbiddenModules, heaviest } from './cold-start-budget.mjs'
 
-// The budget, gzip bytes. Set from the measurement of the build it guards plus about 2 %
-// headroom; lower it whenever a change shrinks the cold start. Last measured: en 127 038,
-// uk 137 737, pl 136 555 (max uk), with GET /auth/methods on the sign-in page (useAuthMethods
-// is needed before the modal opens, so it is not lazy).
-const BUDGET_BYTES = 140_000
+// The budget, gzip bytes. Set from the measurement of the build it guards plus about 2–3 %
+// headroom; lower it whenever a change shrinks the cold start. Last measured (2026-12-10, after the
+// ai/support module slots): uk 140 070 on GitHub runners (ci.yml quality, profiles full), 136.7 KB
+// on macOS; the heaviest locale is uk. GitHub runners measure a few hundred bytes more than macOS.
+const BUDGET_BYTES = 144_000
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 

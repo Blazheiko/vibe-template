@@ -55,7 +55,7 @@ Everything goes into one plan, applied all or none ([`scripts/change-plan.mjs`](
 - **a new migration per module**, at the end of the chain, with the current timestamp: drizzle-kit generates it from the module's schema (`database/modules/<name>.ts`) in a temporary copy of the project, and the module's own SQL (the manifest's `sql`: for `support` the pgvector check and `CREATE EXTENSION IF NOT EXISTS vector`) comes first in it. The migrations of the template are not copied (their timestamps are older than the project's last migration), and the existing migrations are not changed;
 - the module's package dependencies (the template's version) and scripts in their `package.json`;
 - the module's variables in their example file (`packages/backend/.env.optional.example`): back where they were in the template when the file is as `new-project` left it, otherwise at its end;
-- `POSTGRES_IMAGE` in `packages/backend/.env.example`, by the modules installed after the command: `pgvector/pgvector:pg16` with `support`;
+- `POSTGRES_IMAGE` in `packages/backend/.env.example`, by the modules installed after the command: `pgvector/pgvector:1.0.0-pg16-trixie` with `support`;
 - `packages/backend/.env`, if it exists: only `POSTGRES_IMAGE` (with `postgres: compose`) and the module's variables that belong to `.env.example`; every other value stays;
 - `.template.json`: `modules` gets the new modules; `profile` stays the starting set.
 
@@ -68,7 +68,7 @@ The command prints the steps by `postgres`:
 ```bash
 # postgres: compose
 pnpm install          # the dependencies of the modules
-docker pull pgvector/pgvector:pg16   # a stale local image logs a collation mismatch
+docker pull pgvector/pgvector:1.0.0-pg16-trixie   # a stale local image logs a collation mismatch
 make services-up      # recreates PostgreSQL on the new POSTGRES_IMAGE, the same data volume
 make db-migrate       # the module migrations
 make db-seed          # the module seed data (the support prompts); again: no duplicates
@@ -79,7 +79,7 @@ make db-migrate
 make db-seed
 ```
 
-`pgvector/pgvector:pg16` opens the data volume of `postgres:16` (the same major version), so the users and the demo admin stay. A managed database (Dokploy, a cloud service) needs pgvector on the server before `support`: the check above stops the command until it is there. The module seed is idempotent (the prompts are inserted with `onConflictDoNothing` by `type`).
+`pgvector/pgvector:1.0.0-pg16-trixie` opens the data volume of `postgres:16` (the same major version), so the users and the demo admin stay. A managed database (Dokploy, a cloud service) needs pgvector on the server before `support`: the check above stops the command until it is there. The module seed is idempotent (the prompts are inserted with `onConflictDoNothing` by `type`).
 
 ## Acceptance
 

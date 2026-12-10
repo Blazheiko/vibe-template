@@ -55,7 +55,7 @@ make template-add ARGS="ai support"                     # те саме чере
 - **нова міграція на кожен модуль**, у кінці ланцюжка, з поточною позначкою часу: drizzle-kit генерує її зі схеми модуля (`database/modules/<name>.ts`) у тимчасовій копії проєкту, а власний SQL модуля (`sql` маніфесту: для `support` — перевірка pgvector і `CREATE EXTENSION IF NOT EXISTS vector`) іде в ній першим. Міграції шаблону не копіюються (їхні позначки часу старші за останню міграцію проєкту), наявні міграції не змінюються;
 - залежності пакетів модуля (версія шаблону) і скрипти в їхньому `package.json`;
 - змінні модуля в їхньому файлі-прикладі (`packages/backend/.env.optional.example`): на тих самих місцях, що в шаблоні, коли файл такий, яким його лишив `new-project`, інакше — в кінці файлу;
-- `POSTGRES_IMAGE` у `packages/backend/.env.example` за модулями, встановленими після команди: `pgvector/pgvector:pg16` із `support`;
+- `POSTGRES_IMAGE` у `packages/backend/.env.example` за модулями, встановленими після команди: `pgvector/pgvector:1.0.0-pg16-trixie` із `support`;
 - `packages/backend/.env`, якщо він є: лише `POSTGRES_IMAGE` (для `postgres: compose`) і змінні модуля, що належать `.env.example`; решта значень лишається;
 - `.template.json`: до `modules` додаються нові модулі; `profile` лишається початковим складом.
 
@@ -68,7 +68,7 @@ make template-add ARGS="ai support"                     # те саме чере
 ```bash
 # postgres: compose
 pnpm install          # залежності модулів
-docker pull pgvector/pgvector:pg16   # застарілий локальний образ дає collation mismatch
+docker pull pgvector/pgvector:1.0.0-pg16-trixie   # застарілий локальний образ дає collation mismatch
 make services-up      # перестворює PostgreSQL на новому POSTGRES_IMAGE, той самий том даних
 make db-migrate       # міграції модулів
 make db-seed          # початкові дані модуля (промпти підтримки); повторно — без дублікатів
@@ -79,7 +79,7 @@ make db-migrate
 make db-seed
 ```
 
-`pgvector/pgvector:pg16` відкриває том даних `postgres:16` (та сама major-версія), тож користувачі й демо-адмін лишаються. Керованій БД (Dokploy, хмарний сервіс) потрібен pgvector на сервері до `support`: перевірка вище зупиняє команду, доки його немає. Сід модуля ідемпотентний (промпти вставляються з `onConflictDoNothing` за `type`).
+`pgvector/pgvector:1.0.0-pg16-trixie` відкриває том даних `postgres:16` (та сама major-версія), тож користувачі й демо-адмін лишаються. Керованій БД (Dokploy, хмарний сервіс) потрібен pgvector на сервері до `support`: перевірка вище зупиняє команду, доки його немає. Сід модуля ідемпотентний (промпти вставляються з `onConflictDoNothing` за `type`).
 
 ## Приймання
 

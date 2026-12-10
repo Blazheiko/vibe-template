@@ -30,7 +30,7 @@ pnpm equivalent: `pnpm new-project --name acme --profile base` (the same options
 1. **Copies a commit, not the working tree.** The project is `git archive HEAD` of the checkout: changes not committed are not in it (the command says so when the tree is dirty). So the commit in `.template.json` is exactly what the project was made from.
 2. **Applies the profile.** `modules/profiles.json` says which modules the profile has; every other module is stripped ([Module manifests](/en/backend/modules)): its files, its lines in the slots and its edits of base text, its migrations, its manifest, its package dependencies and scripts, its variables in `.env.optional.example`. `base` has no module, `full` has `ai` and `support`.
 3. **Keeps the migration chain consistent.** A module's migration folder goes, and the snapshot that followed it takes its `prevIds`: the snapshots hold diffs, so the chain without the module is the chain of the rest. The tables of a module live in its own schema file (`packages/backend/src/database/modules/<name>.ts`, read by drizzle-kit next to `schema.ts`), so the migration drift check of the project (`make check`) stays clean.
-4. **Sets `POSTGRES_IMAGE`** in `packages/backend/.env.example` by the modules left: `pgvector/pgvector:pg16` when one needs pgvector (`support`), `postgres:16` otherwise. In `base` the database has no `vector` extension at all.
+4. **Sets `POSTGRES_IMAGE`** in `packages/backend/.env.example` by the modules left: `pgvector/pgvector:1.0.0-pg16-trixie` when one needs pgvector (`support`), `postgres:16` otherwise. In `base` the database has no `vector` extension at all.
 5. **The landing** names pgvector only with `support` (the edit of the `support` manifest in `packages/landing/src/content/{en,uk,pl}.ts`).
 6. **Renames the template** to the project (the rule below) and formats the renamed files with the template's Prettier.
 7. **Empties the registry** (`feature_list.json`, `docs/history/features-archive.json`) and takes out the tools of the template itself: `scripts/new-project.mjs` and its test, `scripts/modules.test.mjs`, `scripts/template-add.test.mjs`, `modules/profiles.json`, the `new-project` target and script, the nightly run of the profiles (`.github/workflows/profiles.yml` and its scripts in `.github/scripts/`).
@@ -101,8 +101,13 @@ make dev
 
 A module left out by the profile can be added later: [`pnpm template:add`](/en/guide/template-add). Then [Your project on the template](/en/guide/your-project): the texts, the icons, your own domain.
 
+::: info Note: AI in a `base` project
+
+The AI disclosure banner (`AiDisclosureBanner` in `App.vue`) and the [`/ai-policy`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/AiPolicy.vue) page stay in a `base` project on purpose: they describe a **potential capability**, the AI features the project gets once it adds the modules with [`pnpm template:add ai support`](/en/guide/template-add). While the `ai` and `support` modules are absent, the app calls no AI, and the texts of the banner and the page speak of features that are not there yet. If the project plans no AI, remove the banner and the page or change their texts before publishing ([legal pages](/en/guide/your-project)).
+:::
+
 ::: warning Plan
 
-- Some of a stripped module stays in base files, by design of this first slice (the manifest names it under `inBase`): the shared contracts, permissions and audit actions, the locale texts, the module's documentation pages, and in the SPA the AI disclosure banner, the `/ai-policy` page and the support card of the dashboard. Their move into the module needs new slots.
+- Some of a stripped module stays in base files, by design of this first slice (the manifest names it under `inBase`): the shared contracts, permissions and audit actions, the locale texts, the module's documentation pages, and in the SPA the support card of the dashboard. Its move into the module needs new slots.
 - Squashing the migrations of a new project into one is not done yet.
   :::

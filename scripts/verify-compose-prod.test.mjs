@@ -71,7 +71,7 @@ test('published ports are refused', () => {
 
 test('a database service in the file is refused', () => {
     const problems = problemsOf((c) => {
-        c.services.postgres = { image: 'pgvector/pgvector:pg16' }
+        c.services.postgres = { image: 'pgvector/pgvector:1.0.0-pg16-trixie' }
         c.volumes = { 'postgres-data': {} }
     })
     assert.match(problems.join('\n'), /postgres is in the file/)

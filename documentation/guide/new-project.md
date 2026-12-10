@@ -30,7 +30,7 @@ make new-project NAME=acme PROFILE=full DIR=../acme-full ARGS="--repo acme-inc/a
 1. **Копіює коміт, а не робоче дерево.** Проєкт — це `git archive HEAD` checkout: незакомічених змін у ньому немає (команда попереджає, коли дерево брудне). Тож коміт у `.template.json` — саме те, з чого зроблено проєкт.
 2. **Застосовує профіль.** `modules/profiles.json` каже, які модулі має профіль; решту модулів прибрано ([Маніфести модулів](/backend/modules)): файли, рядки в слотах і правки базового тексту, міграції, маніфест, залежності пакетів і скрипти, змінні в `.env.optional.example`. `base` — без модулів, `full` — `ai` і `support`.
 3. **Зберігає узгоджений ланцюжок міграцій.** Папка міграції модуля зникає, а snapshot, що йшов за нею, бере її `prevIds`: snapshots зберігають різниці, тож ланцюжок без модуля — це ланцюжок решти. Таблиці модуля живуть у його власному файлі схеми (`packages/backend/src/database/modules/<name>.ts`, drizzle-kit читає його поруч зі `schema.ts`), тож перевірка migration drift у проєкті (`make check`) чиста.
-4. **Ставить `POSTGRES_IMAGE`** у `packages/backend/.env.example` за модулями, що лишилися: `pgvector/pgvector:pg16`, коли якомусь потрібен pgvector (`support`), інакше `postgres:16`. У `base` розширення `vector` у БД немає взагалі.
+4. **Ставить `POSTGRES_IMAGE`** у `packages/backend/.env.example` за модулями, що лишилися: `pgvector/pgvector:1.0.0-pg16-trixie`, коли якомусь потрібен pgvector (`support`), інакше `postgres:16`. У `base` розширення `vector` у БД немає взагалі.
 5. **Лендинг** згадує pgvector лише з `support` (правка маніфесту `support` у `packages/landing/src/content/{en,uk,pl}.ts`).
 6. **Перейменовує шаблон** на проєкт (правило нижче) і форматує змінені файли Prettier шаблону.
 7. **Очищає реєстр** (`feature_list.json`, `docs/history/features-archive.json`) і прибирає інструменти самого шаблону: `scripts/new-project.mjs` з тестом, `scripts/modules.test.mjs`, `scripts/template-add.test.mjs`, `modules/profiles.json`, target і скрипт `new-project`, nightly-перевірку профілів (`.github/workflows/profiles.yml` і її скрипти в `.github/scripts/`).
@@ -101,8 +101,13 @@ make dev
 
 Модуль, якого немає в профілі, можна додати пізніше: [`pnpm template:add`](/guide/template-add). Далі — [Свій проєкт на шаблоні](/guide/your-project): тексти, іконки, власний домен.
 
+::: info Примітка: AI у проєкті `base`
+
+Банер про використання AI (`AiDisclosureBanner` у `App.vue`) і сторінка [`/ai-policy`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/AiPolicy.vue) лишаються в проєкті `base` свідомо: вони описують **потенційну можливість** — AI-функції, які проєкт отримає, коли додасть модулі командою [`pnpm template:add ai support`](/guide/template-add). Доки модулів `ai` і `support` немає, застосунок AI не викликає, а тексти банера й сторінки говорять про функції, яких ще немає. Якщо проєкт не планує AI, приберіть банер і сторінку або змініть їхні тексти перед публікацією ([юридичні сторінки](/guide/your-project)).
+:::
+
 ::: warning План
 
-- Частина прибраного модуля в першому зрізі лишається в базових файлах (маніфест називає її в `inBase`): контракти `shared`, дозволи й дії аудиту, тексти локалей, сторінки документації модуля, а в SPA — банер про AI, сторінка `/ai-policy` і картка підтримки на дашборді. Їх перенесення в модуль потребує нових слотів.
+- Частина прибраного модуля в першому зрізі лишається в базових файлах (маніфест називає її в `inBase`): контракти `shared`, дозволи й дії аудиту, тексти локалей, сторінки документації модуля, а в SPA — картка підтримки на дашборді. Їх перенесення в модуль потребує нових слотів.
 - Стискання міграцій нового проєкту в одну ще не зроблене.
   :::
