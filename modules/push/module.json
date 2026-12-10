@@ -108,11 +108,6 @@
             "without": "- Admin area"
         },
         {
-            "file": "packages/backend/src/scripts/README.md",
-            "with": "| `generate-vapid-keys.ts`   | `pnpm --filter backend push:vapid [--write] [--force]`                                      | Generates a VAPID key pair for Web Push. Prints it, or with `--write` saves it to `packages/backend/.env`; refuses to replace existing keys without `--force` (that breaks existing subscriptions).                                                                                                                                                                                                                                                                                                                                                                                                                                                               |\n| `mfa-keys.ts`",
-            "without": "| `mfa-keys.ts`"
-        },
-        {
             "file": "README.md",
             "with": "- **Push notifications** — server-side delivery of web push notifications to\n  connected clients.\n- **Installable PWA**",
             "without": "- **Installable PWA**"
@@ -201,6 +196,10 @@
         {
             "path": "documentation/backend/notifications.md",
             "what": "push as a channel of the notification center (and the en twin)"
+        },
+        {
+            "path": "packages/backend/src/scripts/README.md",
+            "what": "the row of generate-vapid-keys.ts (a table the project rename realigns, so not an edit)"
         }
     ]
 }
