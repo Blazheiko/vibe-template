@@ -88,6 +88,19 @@ make new-project NAME=acme PROFILE=full DIR=../acme-full ARGS="--repo acme-inc/a
 
 Без `--git` у проєкті немає `.git`: створіть репозиторій самі. З `--git` — один коміт `Create <NAME> from <template> at <sha> (<profile>)` на `main`, і `git status` одразу чистий. Історія самого шаблону не переноситься: проєкт починається з цього коміту, а версію шаблону називає `.template.json`.
 
+## З «Use this template» GitHub
+
+Репозиторій шаблону може бути GitHub template repository: **Use this template** створює новий репозиторій з одним комітом із деревом шаблону (гілка за замовчуванням, `main`: останній реліз). Ця копія ще шаблон; перетворіть її на проєкт у тому ж checkout:
+
+```bash
+git clone https://github.com/<you>/<repo>.git && cd <repo>
+pnpm install
+make new-project NAME=<name> PROFILE=base ARGS=--in-place
+git add --all && git commit -m "Make <name> from the template"
+```
+
+`--in-place` бере лише свіжу копію: Git checkout з одним комітом і без змін (checkout самого шаблону з його історією команда відмовляє). Коміт шаблону, з якого зроблено копію, вона знаходить за деревом у репозиторії шаблону (`--template-repo <url|шлях>`, за замовчуванням `https://github.com/Blazheiko/vibe-template`; бере останні 500 комітів його гілки за замовчуванням, без ref) і записує в `.template.json`, тож [`pnpm template:add`](/guide/template-add) згодом отримає модулі. Без мережі або для копії старішого коміту — `--template-commit <sha>`. Репозиторій проєкту (`project.repository`, правило перейменування) — `origin` checkout, якщо `--repo` не називає інший. Далі все як вище, у тимчасовій теці, і результат замінює всі файли checkout, крім `.git`; нічого не комітиться. Тест — [`scripts/new-project.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.test.mjs).
+
 ## Після створення
 
 ```bash

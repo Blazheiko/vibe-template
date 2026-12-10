@@ -88,6 +88,19 @@ The check: `node scripts/new-project.mjs check-names --root <dir>` (the template
 
 Without `--git` the project has no `.git`: create the repository yourself. With `--git` it gets one commit, `Create <NAME> from <template> at <sha> (<profile>)`, on `main`, and `git status` is clean right after. The template's own history is not carried over: the project starts from that commit, and `.template.json` names the template version.
 
+## From GitHub's "Use this template"
+
+The template repository can be a GitHub template repository: **Use this template** makes a new repository whose one commit holds the template's tree (the default branch, `main`: the last release). That copy is still the template; turn it into the project in that checkout:
+
+```bash
+git clone https://github.com/<you>/<repo>.git && cd <repo>
+pnpm install
+make new-project NAME=<name> PROFILE=base ARGS=--in-place
+git add --all && git commit -m "Make <name> from the template"
+```
+
+`--in-place` takes only a fresh copy: a Git checkout with one commit and nothing changed (the template checkout itself, with its history, is refused). It finds the template commit the copy was made from by its tree in the template repository (`--template-repo <url|path>`, by default `https://github.com/Blazheiko/vibe-template`; it fetches the last 500 commits of its default branch, without a ref) and writes it into `.template.json`, so [`pnpm template:add`](/en/guide/template-add) can fetch the modules later. Without the network, or for a copy of an older commit, pass `--template-commit <sha>`. The project's repository (`project.repository`, the rename rule) is the checkout's `origin` unless `--repo` names another. Then everything goes as above, in a temporary directory, and the result replaces every file of the checkout but `.git`; nothing is committed. Tested in [`scripts/new-project.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.test.mjs).
+
 ## After creating
 
 ```bash
