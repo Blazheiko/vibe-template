@@ -47,8 +47,8 @@ jobs:
         name: ${{ matrix.profile }}
         runs-on: ubuntu-latest
         timeout-minutes: 60
-        # The Redis of test-pg / test-redis, as redis-tests.yml runs it (the project's compose
-        # Redis, with appendonly, serves the app).
+        # The Redis of test-pg / test-redis, a stock one as redis-tests.yml runs it; the project's
+        # compose Redis serves the app.
         services:
             redis-test:
                 image: redis:7-alpine
@@ -62,26 +62,13 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                profile: [base]
+                profile: [base, full]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/setup
 
             - name: new-project PROFILE=${{ matrix.profile }}
               run: .github/scripts/profiles.sh new ${{ matrix.profile }} "$RUNNER_TEMP/project" nightly-${{ matrix.profile }}
-            - name: EXPERIMENT template test-redis
-              continue-on-error: true
-              run: pnpm --filter shared build && REDIS_TEST_URL=redis://127.0.0.1:6380/15 pnpm --filter backend test:redis
-            - name: EXPERIMENT project test-redis (fresh)
-              continue-on-error: true
-              run: cd "$RUNNER_TEMP/project" && REDIS_TEST_URL=redis://127.0.0.1:6380/13 make test-redis
-            - name: EXPERIMENT project test-redis without VITEST_MAX_WORKERS
-              continue-on-error: true
-              run: cd "$RUNNER_TEMP/project" && env -u VITEST_MAX_WORKERS REDIS_TEST_URL=redis://127.0.0.1:6380/12 make test-redis
-            - name: EXPERIMENT project test-redis after moving .env
-              continue-on-error: true
-              run: cd "$RUNNER_TEMP/project" && mv packages/backend/.env /tmp/env.keep && REDIS_TEST_URL=redis://127.0.0.1:6380/11 make test-redis; mv /tmp/env.keep packages/backend/.env
-            - run: exit 1
             - name: make check (check-cold-start aside)
               run: .github/scripts/profiles.sh check "$RUNNER_TEMP/project"
             # Over the budget on GitHub runners on dev too (ci.yml quality): reported, not blocking.
@@ -109,12 +96,11 @@ jobs:
     # same volume → db:migrate, db:seed twice → start and sign-in → make check, test-pg, test-redis
     # → its schema equals a fresh database of a full project → landing.
     add:
-        if: false
         name: base + template:add
         runs-on: ubuntu-latest
         timeout-minutes: 75
-        # The Redis of test-pg / test-redis, as redis-tests.yml runs it (the project's compose
-        # Redis, with appendonly, serves the app).
+        # The Redis of test-pg / test-redis, a stock one as redis-tests.yml runs it; the project's
+        # compose Redis serves the app.
         services:
             redis-test:
                 image: redis:7-alpine
