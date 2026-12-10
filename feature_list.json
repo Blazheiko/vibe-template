@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "fix/feat-415-reporters-squash-docs",
             "dependencies": ["feat-408", "feat-412"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         }
     ]
