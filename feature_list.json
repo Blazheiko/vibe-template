@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-412",
-            "name": "Squash the base migrations",
-            "description": "The 13 base migrations squashed into one 20261017193054_init (drizzle-kit generate from the base schema plus the audit trigger SQL; snapshot id kept so module migrations are untouched); ADR 0008 addendum; fresh-DB schema equal for full and base, drift clean, test-pg on the squashed chain. Task list: docs/plan/template-simplification-f4-tasks.md (feat-412).",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-412-squash-migrations",
-            "dependencies": ["feat-411"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-413",
             "name": "GitHub template repository",
             "description": "The path from GitHub's Use this template to a project: new-project converts a fresh template copy in place (template commit found by the root tree), refuses in the template checkout; docs uk+en and README; the external GitHub settings left to the owner with exact commands. Task list: docs/plan/template-simplification-f4-tasks.md (feat-413).",
