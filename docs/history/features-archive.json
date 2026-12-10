@@ -2468,6 +2468,13 @@
             "status": "done",
             "prs": [1219],
             "evidence": "PR #1219. Ports in app/ports (claim clean-up, token tables, sign-in method sources, after-logout, notification channels) filled by the oauth and push features; sign-in-method routes in the oauth feature; frontend slots session-hooks, account-sign-in/settings, sign-in-options, notification-channels. make check exit 0 (backend 4278, frontend 2041, scripts 231); test-pg 737, test-redis 257, 0 skipped; e2e chromium 370 passed (Firefox does not launch locally); docs passed."
+        },
+        {
+            "id": "feat-406",
+            "name": "oauth module",
+            "status": "done",
+            "prs": [1220],
+            "evidence": "PR #1220. oauth module: manifest, app/modules/oauth entries, tables in database/modules/oauth.ts, DDL into 20261210105340_oauth_module (ADR 0008 addendum, schema unchanged), frontend src/modules/oauth, full += oauth, nightly probe. make check exit 0 (backend 4279, frontend 2041, scripts 231); test-pg 739, test-redis 257, 0 skipped; e2e chromium 370; docs passed; profiles run 48535878714 green (attempt 3, flaky Redis timing tests on 1-2)."
         }
     ]
 }
