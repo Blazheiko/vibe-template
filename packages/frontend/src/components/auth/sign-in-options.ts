@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
 // @module-imports
-import SocialAuthButtons from '@/components/SocialAuthButtons.vue'
+import { oauthModuleSignInOptions } from '@/modules/oauth'
 
 /**
  * The other ways in that the modules offer under the sign-in and registration forms (the OAuth
@@ -10,5 +10,5 @@ import SocialAuthButtons from '@/components/SocialAuthButtons.vue'
  */
 export const SIGN_IN_OPTIONS: readonly Component[] = [
     // @module-slot sign-in-options
-    SocialAuthButtons,
+    ...oauthModuleSignInOptions,
 ]

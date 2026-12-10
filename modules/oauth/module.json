@@ -1,0 +1,201 @@
+{
+    "name": "oauth",
+    "description": "Sign-in through OAuth providers (Google, Facebook, GitHub, GitLab): the redirect and callback, the mailed link that confirms a link into an existing account, the sign-in methods of the account, and what OAuth adds to the base through its ports.",
+    "requires": [],
+    "files": [
+        "packages/backend/src/app/modules/oauth/",
+        "packages/backend/src/database/modules/oauth.ts",
+        "packages/backend/src/app/features/oauth/",
+        "packages/backend/src/app/repositories/oauth/",
+        "packages/backend/src/config/oauth.ts",
+        "packages/frontend/src/modules/oauth/",
+        "packages/frontend/src/components/SocialAuthButtons.vue",
+        "packages/frontend/src/components/__tests__/SocialAuthButtons.spec.ts",
+        "packages/frontend/src/composables/useOAuthProviders.ts",
+        "packages/frontend/src/views/OAuthLinkConfirmView.vue",
+        "packages/frontend/src/views/__tests__/OAuthLinkConfirmView.spec.ts",
+        "packages/frontend/src/components/account/AccountSignInMethods.vue",
+        "packages/frontend/e2e/mock/oauth-link.spec.ts"
+    ],
+    "slots": [
+        {
+            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "slot": "imports",
+            "lines": ["import { oauthModuleRoutes } from '#app/modules/oauth/routes.js'"],
+            "after": ["support", "ai"]
+        },
+        {
+            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "slot": "routes",
+            "lines": ["    ...oauthModuleRoutes,"],
+            "after": ["support", "ai"]
+        },
+        {
+            "file": "packages/backend/src/app/ports/index.ts",
+            "slot": "imports",
+            "lines": ["import { oauthModulePorts } from '#app/modules/oauth/ports.js'"]
+        },
+        {
+            "file": "packages/backend/src/app/ports/index.ts",
+            "slot": "ports",
+            "lines": ["    oauthModulePorts,"]
+        },
+        {
+            "file": "packages/backend/src/app/repositories/index.ts",
+            "slot": "repositories",
+            "lines": [
+                "export { oauthAccountRepository } from './oauth/oauth-account-repository.js'",
+                "export { oauthLinkVerificationRepository } from './oauth/oauth-link-verification-repository.js'",
+                "export type { OAuthAccountRow, OAuthAccountInsert } from './oauth/oauth-account-repository.js'",
+                "export type {",
+                "    OAuthLinkVerificationRow,",
+                "    OAuthLinkVerificationInsert,",
+                "} from './oauth/oauth-link-verification-repository.js'"
+            ],
+            "after": ["ai"]
+        },
+        {
+            "file": "packages/frontend/src/router/index.ts",
+            "slot": "imports",
+            "lines": ["import { oauthModuleRoutes } from '@/modules/oauth'"],
+            "after": ["support"]
+        },
+        {
+            "file": "packages/frontend/src/router/index.ts",
+            "slot": "router",
+            "lines": ["    ...oauthModuleRoutes,"],
+            "after": ["support"]
+        },
+        {
+            "file": "packages/frontend/src/components/auth/sign-in-options.ts",
+            "slot": "imports",
+            "lines": ["import { oauthModuleSignInOptions } from '@/modules/oauth'"]
+        },
+        {
+            "file": "packages/frontend/src/components/auth/sign-in-options.ts",
+            "slot": "sign-in-options",
+            "lines": ["    ...oauthModuleSignInOptions,"]
+        },
+        {
+            "file": "packages/frontend/src/components/account/account-sections.ts",
+            "slot": "imports",
+            "lines": ["import { oauthModuleAccountSections } from '@/modules/oauth'"]
+        },
+        {
+            "file": "packages/frontend/src/components/account/account-sections.ts",
+            "slot": "account-sign-in",
+            "lines": ["    ...oauthModuleAccountSections,"]
+        }
+    ],
+    "edits": [
+        {
+            "file": ".env.prod.example",
+            "with": "\nSENTRY_DSN=\n# OAuth providers (optional): the callback is https://<APP_DOMAIN>/<API_PATH_PREFIX>/auth/oauth/<provider>/callback\nGOOGLE_CLIENT_ID=\nGOOGLE_CLIENT_SECRET=\nGOOGLE_REDIRECT_URI=\nGITHUB_CLIENT_ID=\nGITHUB_CLIENT_SECRET=\nGITHUB_REDIRECT_URI=\n",
+            "without": "\nSENTRY_DSN=\n"
+        },
+        {
+            "file": "README.md",
+            "with": "  and email linking to an existing account\n- OAuth redirect/callback foundation (`auth/oauth/:provider/redirect` and\n  `/callback`)\n",
+            "without": "  and email linking to an existing account\n"
+        }
+    ],
+    "env": {
+        "file": "packages/backend/.env.optional.example",
+        "variables": [
+            "GOOGLE_CLIENT_ID",
+            "GOOGLE_CLIENT_SECRET",
+            "GOOGLE_REDIRECT_URI",
+            "FACEBOOK_CLIENT_ID",
+            "FACEBOOK_CLIENT_SECRET",
+            "FACEBOOK_REDIRECT_URI",
+            "GITHUB_CLIENT_ID",
+            "GITHUB_CLIENT_SECRET",
+            "GITHUB_REDIRECT_URI",
+            "GITLAB_CLIENT_ID",
+            "GITLAB_CLIENT_SECRET",
+            "GITLAB_REDIRECT_URI",
+            "OAUTH_FRONTEND_SUCCESS_URL",
+            "OAUTH_FRONTEND_ERROR_URL",
+            "OAUTH_FRONTEND_LINK_PENDING_URL"
+        ]
+    },
+    "packages": {
+        "packages/backend/package.json": {
+            "dependencies": ["arctic"]
+        }
+    },
+    "migrations": ["packages/backend/src/drizzle/migrations/20261210105340_oauth_module/"],
+    "sql": [],
+    "infrastructure": {},
+    "docs": ["documentation/backend/oauth.md", "documentation/en/backend/oauth.md"],
+    "inBase": [
+        {
+            "path": "packages/backend/src/database/ids.ts",
+            "what": "OAuthAccountId"
+        },
+        {
+            "path": "packages/backend/src/app/features/mfa/mfa-ticket.ts",
+            "what": "PendingOAuthLink: the link a ticket carries to the second step (written through app/ports)"
+        },
+        {
+            "path": "packages/backend/src/app/services/auth/oauth-provider-titles.ts",
+            "what": "the provider names in mails and notices (the `oauth` sign-in method of a session)"
+        },
+        {
+            "path": "packages/shared/src/contracts/oauth.ts",
+            "what": "the OAuth contracts"
+        },
+        {
+            "path": "packages/shared/src/contracts/auth.ts",
+            "what": "signInMethods, unlinkSignInMethod"
+        },
+        {
+            "path": "packages/shared/src/responses/oauth-controller.ts",
+            "what": "OAuth responses"
+        },
+        {
+            "path": "packages/shared/src/schemas/auth/oauth-link-confirm.ts",
+            "what": "the link confirmation schema"
+        },
+        {
+            "path": "packages/shared/src/schemas/auth/unlink-sign-in-method.ts",
+            "what": "the unlink schema"
+        },
+        {
+            "path": "packages/shared/src/mfa",
+            "what": "`oauth` as the first factor of a session"
+        },
+        {
+            "path": "packages/shared/src/audit/audit-actions.ts",
+            "what": "auth.oauth.linked, auth.sign_in_method.unlinked, oauthRemoved of auth.account.claimed"
+        },
+        {
+            "path": "packages/frontend/src/utils/api.ts",
+            "what": "oauth providers, link confirmation, resend, sign-in methods"
+        },
+        {
+            "path": "packages/frontend/src/utils/oauth-provider-label.ts",
+            "what": "provider names in the session list, notifications, reset page"
+        },
+        {
+            "path": "packages/frontend/src/utils/post-sign-in-target.ts",
+            "what": "the target kept across an OAuth round trip (App.vue, the sign-in flow)"
+        },
+        {
+            "path": "packages/frontend/src/views/Login.vue",
+            "what": "the messages of an OAuth return (?oauth=, ?error=oauth_failed): never shown without the module"
+        },
+        {
+            "path": "packages/frontend/src/components/account/AccountAvatarSection.vue",
+            "what": "the resend of a pending OAuth address: shown only for a pending address, which only the module sets"
+        },
+        {
+            "path": "packages/frontend/src/locales",
+            "what": "the OAuth and sign-in method texts"
+        },
+        {
+            "path": "documentation/backend/auth.md",
+            "what": "the sign-in method routes and the claim (and the en twin)"
+        }
+    ]
+}

@@ -21,21 +21,6 @@ CREATE TABLE "email_verifications" (
 	"created_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "oauth_accounts" (
-	"id" bigserial PRIMARY KEY,
-	"user_id" bigint NOT NULL,
-	"provider" varchar(50) NOT NULL,
-	"provider_user_id" varchar(255) NOT NULL,
-	"provider_email" varchar(255),
-	"provider_name" varchar(255),
-	"provider_avatar" varchar(500),
-	"access_token" text,
-	"refresh_token" text,
-	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL,
-	CONSTRAINT "oauth_accounts_provider_provider_user_id_key" UNIQUE("provider","provider_user_id")
-);
---> statement-breakpoint
 CREATE TABLE "password_reset_tokens" (
 	"id" bigserial PRIMARY KEY,
 	"user_id" bigint NOT NULL,
@@ -132,7 +117,6 @@ CREATE TABLE "users" (
 --> statement-breakpoint
 CREATE INDEX "email_link_verifications_user_id_idx" ON "email_link_verifications" ("user_id");--> statement-breakpoint
 CREATE INDEX "email_verifications_user_id_idx" ON "email_verifications" ("user_id");--> statement-breakpoint
-CREATE INDEX "oauth_accounts_user_id_fkey" ON "oauth_accounts" ("user_id");--> statement-breakpoint
 CREATE INDEX "password_reset_tokens_user_id_idx" ON "password_reset_tokens" ("user_id");--> statement-breakpoint
 CREATE INDEX "push_notifications_log_user_id_fkey" ON "push_notifications_log" ("user_id");--> statement-breakpoint
 CREATE INDEX "push_notifications_log_subscription_id_fkey" ON "push_notifications_log" ("subscription_id");--> statement-breakpoint
@@ -146,7 +130,6 @@ CREATE INDEX "user_online_disconnected_at_idx" ON "user_online" ("disconnected_a
 CREATE UNIQUE INDEX "users_email_unique_non_null_idx" ON "users" (LOWER("email")) WHERE "email" IS NOT NULL;--> statement-breakpoint
 ALTER TABLE "email_link_verifications" ADD CONSTRAINT "email_link_verifications_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "email_verifications" ADD CONSTRAINT "email_verifications_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "oauth_accounts" ADD CONSTRAINT "oauth_accounts_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "password_reset_tokens" ADD CONSTRAINT "password_reset_tokens_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "push_notifications_log" ADD CONSTRAINT "push_notifications_log_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE "push_notifications_log" ADD CONSTRAINT "push_notifications_log_ckge9K4GVKeW_fkey" FOREIGN KEY ("subscription_id") REFERENCES "push_subscriptions"("id") ON DELETE SET NULL;--> statement-breakpoint

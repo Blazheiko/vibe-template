@@ -50,26 +50,6 @@
             "statementTarget": [
                 "index",
                 "public",
-                "oauth_link_verifications",
-                "oauth_link_verifications_expires_at_idx"
-            ],
-            "writes": [
-                "s|idx|public.oauth_link_verifications_expires_at_idx",
-                "n|idx|public.oauth_link_verifications_expires_at_idx",
-                "e|idx|public.oauth_link_verifications_expires_at_idx",
-                "n|rel|public.oauth_link_verifications_expires_at_idx"
-            ],
-            "reads": [
-                "n|tbl|public.oauth_link_verifications",
-                "n|sch|public",
-                "n|col|public.oauth_link_verifications.expires_at"
-            ]
-        },
-        {
-            "statementType": "create_index",
-            "statementTarget": [
-                "index",
-                "public",
                 "password_reset_tokens",
                 "password_reset_tokens_expires_at_idx"
             ],
@@ -117,30 +97,6 @@
                 "schema": "public",
                 "table": "email_verifications",
                 "name": "email_verifications_expires_at_idx",
-                "nameExplicit": true,
-                "columns": [
-                    {
-                        "value": "expires_at",
-                        "isExpression": false,
-                        "asc": true,
-                        "nullsFirst": false,
-                        "opclass": null
-                    }
-                ],
-                "isUnique": false,
-                "where": null,
-                "with": "",
-                "method": "btree",
-                "concurrently": false,
-                "entityType": "indexes"
-            }
-        },
-        {
-            "op": "create",
-            "row": {
-                "schema": "public",
-                "table": "oauth_link_verifications",
-                "name": "oauth_link_verifications_expires_at_idx",
                 "nameExplicit": true,
                 "columns": [
                     {

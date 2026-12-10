@@ -8,6 +8,7 @@ import { recoveryGuardTarget } from '@/utils/navigation-target'
 import { useUserStore, waitForApp } from '@/stores/user'
 // @module-imports
 import { supportModuleAdminRoutes, supportModuleRoutes } from '@/modules/support'
+import { oauthModuleRoutes } from '@/modules/oauth'
 
 // Every page except Login is a lazy chunk, so a cold /login loads only the sign-in
 // page. A module (src/modules/<name>) adds its pages at the `router` and `admin-routes` slots. A chunk that fails to load is recovered by utils/preload-recovery.ts.
@@ -39,13 +40,6 @@ const routes: RouteRecordRaw[] = [
         meta: { public: true },
     },
     {
-        // The mailed link that confirms an OAuth sign-in into an existing account.
-        path: '/oauth/link/confirm',
-        name: 'OAuthLinkConfirm',
-        component: () => import('@/views/OAuthLinkConfirmView.vue'),
-        meta: { public: true },
-    },
-    {
         path: '/reset-password',
         name: 'ResetPassword',
         component: () => import('@/views/ResetPasswordView.vue'),
@@ -53,6 +47,7 @@ const routes: RouteRecordRaw[] = [
     },
     // @module-slot router
     ...supportModuleRoutes,
+    ...oauthModuleRoutes,
     // Where a sign-in ends, the logo and the menu lead.
     {
         path: '/dashboard',

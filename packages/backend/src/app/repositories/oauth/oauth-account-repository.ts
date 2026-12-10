@@ -1,5 +1,5 @@
 import { db } from '#database/db.js'
-import { oauthAccounts } from '#database/schema.js'
+import { oauthAccounts } from '#database/modules/oauth.js'
 import { eq, and } from 'drizzle-orm'
 import type { DbExecutor } from '#database/transaction.js'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'

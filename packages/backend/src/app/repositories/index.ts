@@ -1,6 +1,5 @@
 export { userRepository } from './user/user-repository.js'
 export { userPreferencesRepository } from './user/user-preferences-repository.js'
-export { oauthAccountRepository } from './auth/oauth-account-repository.js'
 export { totpFactorRepository } from './auth/totp-factor-repository.js'
 export type { TotpFactorRow, NewTotpFactor } from './auth/totp-factor-repository.js'
 export { recoveryCodeRepository } from './auth/recovery-code-repository.js'
@@ -13,7 +12,6 @@ export type {
 export { emailVerificationRepository } from './auth/email-verification-repository.js'
 export { emailLinkVerificationRepository } from './auth/email-link-verification-repository.js'
 export { passwordResetRepository } from './auth/password-reset-repository.js'
-export { oauthLinkVerificationRepository } from './auth/oauth-link-verification-repository.js'
 export { userOnlineRepository } from './communication/user-online-repository.js'
 export { smsAuthChallengeRepository } from './auth/sms-auth-challenge-repository.js'
 export { auditEventsRepository } from './audit/audit-events-repository.js'
@@ -34,12 +32,7 @@ export type {
     UserOnlineInsert,
     UserOnlineUpdate,
 } from './communication/user-online-repository.js'
-export type { OAuthAccountRow, OAuthAccountInsert } from './auth/oauth-account-repository.js'
 export type { ITokenRepository } from './auth/token-repository.js'
-export type {
-    OAuthLinkVerificationRow,
-    OAuthLinkVerificationInsert,
-} from './auth/oauth-link-verification-repository.js'
 export type {
     EmailVerificationRow,
     EmailVerificationInsert,
@@ -76,3 +69,10 @@ export type {
     TextStatRow,
     TextFilter,
 } from './ai/usage/llm-usage-repository.js'
+export { oauthAccountRepository } from './oauth/oauth-account-repository.js'
+export { oauthLinkVerificationRepository } from './oauth/oauth-link-verification-repository.js'
+export type { OAuthAccountRow, OAuthAccountInsert } from './oauth/oauth-account-repository.js'
+export type {
+    OAuthLinkVerificationRow,
+    OAuthLinkVerificationInsert,
+} from './oauth/oauth-link-verification-repository.js'

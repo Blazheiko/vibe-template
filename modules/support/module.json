@@ -161,8 +161,8 @@
         },
         {
             "file": ".env.prod.example",
-            "with": "GITHUB_REDIRECT_URI=\n# AI of the support chat.\nOPENAI_API_KEY=\n",
-            "without": "GITHUB_REDIRECT_URI=\n"
+            "with": "# AI of the support chat.\nOPENAI_API_KEY=\n# No demo accounts",
+            "without": "# No demo accounts"
         }
     ],
     "env": {

@@ -2,23 +2,22 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { TokenHash } from '#app/domain/secrets.js'
 import type { OtpCode, SessionToken } from '#app/domain/secrets.js'
-import type { OAuthAccountId, OneTimeTokenRowId } from '#app/domain/ids.js'
+import type { OneTimeTokenRowId } from '#app/domain/ids.js'
 
-import { Result } from 'better-result'
 import { asc, eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SessionAuthState } from 'shared/mfa'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
-import { auditLogLines, testAdminActor, testRequest } from '../../../test-support/audit-actor.js'
+import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // feat-235 on a real PostgreSQL: every change of the ways into an account and
 // every mass revocation of its sessions writes exactly its events, with the right kind of actor
 // and proof, in the transaction of the change; a failed insert rolls the change back and leaves
-// the one-time proof usable. Providers, mail, push and Redis are stubbed as in
-// oauth-pre-hijack.pg.test.ts.
+// the one-time proof usable. Mail, push and Redis are stubbed. The OAuth links:
+// features/oauth/oauth-audit.pg.test.ts (the `oauth` module).
 
 const silent = vi.hoisted(() => {
     const logger = {
@@ -55,32 +54,6 @@ vi.mock('#app/services/notifications/email-service.js', async () => {
         },
     }
 })
-vi.mock('#config/oauth.js', () => ({
-    default: {
-        google: { clientId: 'g', clientSecret: 'g', redirectUri: 'https://app.test/g' },
-        facebook: { clientId: 'f', clientSecret: 'f', redirectUri: 'https://app.test/f' },
-        github: { clientId: 'h', clientSecret: 'h', redirectUri: 'https://app.test/h' },
-        gitlab: { clientId: 'l', clientSecret: 'l', redirectUri: 'https://app.test/l' },
-        frontendSuccessUrl: '/?oauth=success',
-        frontendErrorUrl: '/?error=oauth_failed',
-        frontendLinkPendingUrl: '/?oauth=link_pending',
-    },
-}))
-vi.mock('arctic', () => {
-    const tokens = { accessToken: () => 'provider-access-token' }
-    class Client {
-        validateAuthorizationCode = () => Promise.resolve(tokens)
-        createAuthorizationURL = () => new URL('https://provider.test/authorize')
-    }
-    return {
-        Google: Client,
-        Facebook: Client,
-        GitHub: Client,
-        GitLab: Client,
-        generateState: () => 'state',
-        generateCodeVerifier: () => 'verifier',
-    }
-})
 
 const sha256 = (value: string): TokenHash =>
     createHash('sha256').update(value).digest('hex') as TokenHash
@@ -100,18 +73,15 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
-    const { auditEvents, users, oauthAccounts, passwordResetTokens, smsAuthChallenges } = schema
-    const { oauthLinkVerifications, emailLinkVerifications } = schema
-    const { oauthAccountRepository, emailLinkVerificationRepository } =
-        await import('#app/repositories/index.js')
+    const { auditEvents, users, passwordResetTokens, smsAuthChallenges } = schema
+    const { emailLinkVerifications } = schema
+    const { emailLinkVerificationRepository } = await import('#app/repositories/index.js')
     const { auditService } = await import('#app/services/audit/audit-service.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { sessionListService } = await import('#app/features/account/session-list-service.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
-    const { oauthService } = await import('#app/features/oauth/oauth-service.js')
     const { emailVerificationService } =
         await import('#app/features/auth/email-verification-service.js')
-    const { signInMethodsService } = await import('#app/features/oauth/sign-in-methods-service.js')
     const { hashOtpVerificationCode } = await import('#app/services/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const { hashPassword } = await import('metautil')
@@ -170,8 +140,6 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
             .from(auditEvents)
             .where(eq(auditEvents.targetUserId, userId))
             .orderBy(asc(auditEvents.id))
-    const linksOf = (userId: UserId) =>
-        db.select().from(oauthAccounts).where(eq(oauthAccounts.userId, userId))
     const failAudit = () =>
         vi.spyOn(auditService, 'record').mockRejectedValueOnce(new Error('audit insert failed'))
 
@@ -199,60 +167,6 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
 
     const request = () => ({ requestId: randomUUID(), logger: { info: vi.fn() } })
 
-    const provider = (profile: { id: string; email: NormalizedEmail }): void => {
-        vi.stubGlobal(
-            'fetch',
-            vi.fn((url: string) => {
-                const body = url.startsWith('https://www.googleapis.com/')
-                    ? {
-                          id: profile.id,
-                          email: profile.email,
-                          name: 'G',
-                          verified_email: true,
-                      }
-                    : {
-                          id: profile.id,
-                          email: profile.email,
-                          name: 'Facebook Person',
-                      }
-                return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })
-            }),
-        )
-    }
-    const fakeAuth = () => ({
-        getUserId: () => null,
-        getPresentedUserToken: () => undefined,
-        check: () => false,
-        login: (userId: string | undefined, token: string | undefined) =>
-            Promise.resolve(
-                userId === undefined || token === undefined
-                    ? null
-                    : {
-                          publicId: 'p'.repeat(22),
-                          ip: '',
-                          userAgent: '',
-                          method: 'oauth' as const,
-                          signedInAt: new Date().toISOString(),
-                      },
-            ),
-        logout: () => Promise.resolve(true),
-        logoutAll: () => Promise.resolve({ deleted: 0, complete: true }),
-        // A second-step sign-in is not exercised here.
-        getMfaTicketCookie: () => undefined,
-        getMfaBindCookie: () => undefined,
-        setMfaTicketCookie: () => undefined,
-        planLogin: () => {
-            throw new Error('not used')
-        },
-        prepareLogin: () => Promise.resolve('conflict' as const),
-        activateLogin: () => Promise.resolve('gone' as const),
-    })
-    const mailedToken = (to: string): string => {
-        const message = [...mail.sent].reverse().find((m) => m.to === to)
-        const match = message?.text.match(/token=([\w-]+)/)
-        if (match?.[1] === undefined) throw new Error(`no link mailed to ${to}`)
-        return decodeURIComponent(match[1])
-    }
 
     beforeEach(() => {
         mail.sent.length = 0
@@ -488,17 +402,9 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
             })
         })
 
-        it('an unverified account: the reset and the claim with both providers, one stamp', async () => {
+        it('an unverified account: the reset and the claim, one stamp', async () => {
             const email = address('reset-claim')
             const user = await insertUser({ email, phone: nextPhone() })
-            for (const name of ['github', 'facebook'] as const) {
-                await oauthAccountRepository.create({
-                    userId: user.id,
-                    provider: name,
-                    providerUserId: `${name}-${String(now)}-${String(counter)}`,
-                    providerEmail: email,
-                })
-            }
             const { raw } = await insertResetLink(user.id, email)
             const req = request()
 
@@ -511,6 +417,7 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
             ])
             const [resetEvent, claimed] = events
             expect(resetEvent?.metadata).toEqual({ proof: 'email_link', claimed: true })
+            // OAuth links of a claimed account: oauth-audit.pg.test.ts (the `oauth` module).
             expect(claimed).toMatchObject({
                 actorKind: 'proof_holder',
                 actorUserId: null,
@@ -518,7 +425,7 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
                     proof: 'email_link',
                     passwordCleared: true,
                     phoneRemoved: true,
-                    oauthRemoved: ['facebook', 'github'],
+                    oauthRemoved: [],
                     pushSubscriptionsRemoved: 0,
                     mfaRemoved: false,
                 },
@@ -612,138 +519,6 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
         })
     })
 
-    // ─── OAuth links ─────────────────────────────────────────────────────────────────────────
-
-    describe('an OAuth link proved by the provider (linkTrusted)', () => {
-        const callback = (req = request()) =>
-            oauthService.handleCallback(
-                'google',
-                'code',
-                'st',
-                'st',
-                'cv',
-                fakeAuth(),
-                'browser',
-                req,
-            )
-
-        it('a verified account: one auth.oauth.linked by a proof holder', async () => {
-            const email = address('trusted')
-            const user = await insertUser({ email, verified: true })
-            provider({ id: `g-trusted-${String(now)}-${String(counter)}`, email })
-            const req = request()
-
-            expect((await callback(req)).isOk()).toBe(true)
-
-            const events = await eventsOf(user.id)
-            expect(events).toHaveLength(1)
-            expect(events[0]).toMatchObject({
-                action: 'auth.oauth.linked',
-                actorKind: 'proof_holder',
-                actorUserId: null,
-                requestId: req.requestId,
-                metadata: { method: 'oauth', provider: 'google', proof: 'oauth_provider_email' },
-            })
-        })
-
-        it('an unverified account: the link and the claim', async () => {
-            const email = address('trusted-claim')
-            const user = await insertUser({ email })
-            provider({ id: `g-claim-${String(now)}-${String(counter)}`, email })
-
-            expect((await callback()).isOk()).toBe(true)
-
-            const events = await eventsOf(user.id)
-            expect(events.map((event) => event.action)).toEqual([
-                'auth.oauth.linked',
-                'auth.account.claimed',
-            ])
-            expect(events[1]?.metadata).toMatchObject({
-                proof: 'oauth_provider_email',
-                passwordCleared: true,
-            })
-        })
-
-        it('a failed insert links nothing and claims nothing', async () => {
-            const email = address('trusted-fail')
-            const user = await insertUser({ email })
-            provider({ id: `g-fail-${String(now)}-${String(counter)}`, email })
-            failAudit()
-
-            await expect(callback()).rejects.toThrow('audit insert failed')
-
-            expect(await linksOf(user.id)).toEqual([])
-            const after = await userRow(user.id)
-            expect(after.emailVerifiedAt).toBeNull()
-            expect(after.password).toBe(user.password)
-            expect(await eventsOf(user.id)).toEqual([])
-        })
-    })
-
-    describe('an OAuth link confirmed by mail (confirmLink)', () => {
-        const startLink = async (email: NormalizedEmail) => {
-            provider({ id: `fb-${String(now)}-${String(counter)}`, email })
-            const started = await oauthService.handleCallback(
-                'facebook',
-                'code',
-                'st',
-                'st',
-                'cv',
-                fakeAuth(),
-                'owner-browser',
-                testRequest(),
-            )
-            expect(Result.isOk(started)).toBe(true)
-            return mailedToken(email)
-        }
-
-        it('writes auth.oauth.linked by the link holder, and the claim of an unverified account', async () => {
-            const email = address('mailed')
-            const user = await insertUser({ email })
-            const token = await startLink(email)
-            const req = request()
-
-            const confirmed = await oauthService.confirmLink(
-                token,
-                fakeAuth(),
-                'owner-browser',
-                req,
-            )
-
-            expect(confirmed.isOk()).toBe(true)
-            const events = await eventsOf(user.id)
-            expect(events.map((event) => event.action)).toEqual([
-                'auth.oauth.linked',
-                'auth.account.claimed',
-            ])
-            expect(events[0]).toMatchObject({
-                actorKind: 'proof_holder',
-                actorUserId: null,
-                requestId: req.requestId,
-                metadata: { method: 'oauth', provider: 'facebook', proof: 'oauth_email_link' },
-            })
-        })
-
-        it('a failed insert keeps the mailed link usable', async () => {
-            const email = address('mailed-fail')
-            const user = await insertUser({ email, verified: true })
-            const token = await startLink(email)
-            failAudit()
-
-            await expect(
-                oauthService.confirmLink(token, fakeAuth() as never, 'owner-browser', request()),
-            ).rejects.toThrow('audit insert failed')
-
-            const [pending] = await db
-                .select({ usedAt: oauthLinkVerifications.usedAt })
-                .from(oauthLinkVerifications)
-                .where(eq(oauthLinkVerifications.tokenHash, sha256(token)))
-            expect(pending?.usedAt).toBeNull()
-            expect(await linksOf(user.id)).toEqual([])
-            expect(await eventsOf(user.id)).toEqual([])
-        })
-    })
-
     // ─── e-mail link and unlink ──────────────────────────────────────────────────────────────
 
     describe('an e-mail address linked from a session of the account', () => {
@@ -804,54 +579,4 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
         })
     })
 
-    describe('removing a sign-in method', () => {
-        const arrange = async () => {
-            const email = address('unlink')
-            const user = await insertUser({ email, verified: true })
-            const link = await oauthAccountRepository.create({
-                userId: user.id,
-                provider: 'github',
-                providerUserId: `gh-${String(now)}-${String(counter)}`,
-                providerEmail: email,
-            })
-            return { user, link }
-        }
-        const unlink = (
-            user: { id: UserId; sessionToken: SessionToken },
-            linkId: OAuthAccountId,
-            actor = testAdminActor(user.id),
-        ) =>
-            signInMethodsService.unlink(user.id, {
-                linkId,
-                presentedSessionToken: user.sessionToken,
-                sessionAuth: freshPassword(),
-                sessionStored: sessionStillStored,
-                actor,
-            })
-
-        it('writes one auth.sign_in_method.unlinked by the user', async () => {
-            const { user, link } = await arrange()
-
-            expect((await unlink(user, link.id)).isOk()).toBe(true)
-
-            const events = await eventsOf(user.id)
-            expect(events).toHaveLength(1)
-            expect(events[0]).toMatchObject({
-                action: 'auth.sign_in_method.unlinked',
-                actorKind: 'user',
-                actorUserId: user.id,
-                metadata: { method: 'oauth', provider: 'github', proof: 'password' },
-            })
-        })
-
-        it('a failed insert keeps the link', async () => {
-            const { user, link } = await arrange()
-            failAudit()
-
-            await expect(unlink(user, link.id)).rejects.toThrow('audit insert failed')
-
-            expect((await linksOf(user.id)).map((row) => row.id)).toEqual([link.id])
-            expect(await eventsOf(user.id)).toEqual([])
-        })
-    })
 })
