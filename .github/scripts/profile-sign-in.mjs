@@ -60,6 +60,9 @@ const MODULE_PROBES = {
         },
         { path: '/auth/sign-in-methods' },
     ],
+    // No routes: the Sentry SDK chunk of the frontend build (a dynamic import, emitted only when
+    // the module is there; @sentry/core names its SDK `sentry.javascript.<name>`).
+    sentry: [{ build: 'packages/frontend/dist/assets', text: /sentry\.javascript\./ }],
     // The push subscriptions of the demo admin (none: an empty list).
     push: [
         {

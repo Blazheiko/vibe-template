@@ -121,20 +121,20 @@ test('add support alone stops on requires, before any change', PROJECT_TEST, asy
 })
 
 test(
-    'add ai support oauth push: the files of a full project, one migration per module at the end',
+    'add ai support oauth push sentry: the files of a full project, one migration per module with tables',
     PROJECT_TEST,
     async () => {
         const root = baseCopy()
         const kit = fakeKit()
         const result = await templateAdd({
             root,
-            names: ['support', 'ai', 'oauth', 'push'],
+            names: ['support', 'ai', 'oauth', 'push', 'sentry'],
             kit,
             ...quiet,
         })
         assert.deepEqual(
             result.modules,
-            ['ai', 'support', 'oauth', 'push'],
+            ['ai', 'support', 'oauth', 'push', 'sentry'],
             'the order of requires',
         )
         assert.deepEqual(
@@ -159,12 +159,13 @@ test(
             'modules/ai/module.json',
             'modules/oauth/module.json',
             'modules/push/module.json',
+            'modules/sentry/module.json',
             'modules/support/module.json',
             'packages/backend/.env',
         ])
 
         const record = JSON.parse(read(root, '.template.json'))
-        assert.deepEqual(record.modules, ['ai', 'oauth', 'push', 'support'])
+        assert.deepEqual(record.modules, ['ai', 'oauth', 'push', 'sentry', 'support'])
         assert.equal(record.profile, 'base', 'the profile stays the starting set')
         assert.match(
             read(root, 'packages/backend/.env'),

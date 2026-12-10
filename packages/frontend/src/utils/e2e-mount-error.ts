@@ -1,7 +1,7 @@
 import type { App, ComponentPublicInstance } from 'vue'
 
 /**
- * For the e2e Sentry build only (VITE_E2E_SENTRY_MOUNT_ERROR, see main.ts),
+ * For the e2e Sentry build only (VITE_E2E_SENTRY_MOUNT_ERROR, see sentry-service.ts),
  * a page opened with `?e2e-mount-error` throws once, in the root component, during the first
  * mount. e2e/sentry/early-errors.spec.ts checks that the error reaches the SDK, which the
  * app awaits before mounting.

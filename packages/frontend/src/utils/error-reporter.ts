@@ -1,7 +1,7 @@
 import type { App } from 'vue'
 import type { Router } from 'vue-router'
 // @module-imports
-import { sentryErrorReporter } from '@/utils/sentry-service'
+import { sentryModuleErrorReporter } from '@/modules/sentry'
 
 /**
  * Where the app reports an error beyond the console: the reporters a module adds at the slot
@@ -33,7 +33,7 @@ export interface ErrorReporter {
 
 const REPORTERS: readonly ErrorReporter[] = [
     // @module-slot error-reporters
-    sentryErrorReporter,
+    sentryModuleErrorReporter,
 ]
 
 /** The port over `reporters` (exported for its tests; the app uses `errorReporter`). */

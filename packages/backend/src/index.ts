@@ -1,6 +1,6 @@
 import 'dotenv/config'
 // @module-slot bootstrap
-import './sentry-bootstrap.js'
+import '#app/modules/sentry/bootstrap.js'
 import process from 'node:process'
 import logger from '#vendor/utils/logger.js'
 import { toSafeError } from '#vendor/utils/errors/scrub-error.js'

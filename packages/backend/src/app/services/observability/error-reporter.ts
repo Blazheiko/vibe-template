@@ -1,5 +1,5 @@
 // @module-imports
-import { sentryErrorReporter } from '#app/services/observability/sentry-service.js'
+import { sentryModuleErrorReporter } from '#app/modules/sentry/error-reporter.js'
 
 /**
  * Where the backend reports an error beyond its log: the reporters a module adds at the slot
@@ -30,7 +30,7 @@ export interface ErrorReporter {
 
 const REPORTERS: readonly ErrorReporter[] = [
     // @module-slot error-reporters
-    sentryErrorReporter,
+    sentryModuleErrorReporter,
 ]
 
 /** The port over `reporters` (exported for its tests; the app uses `errorReporter`). */
