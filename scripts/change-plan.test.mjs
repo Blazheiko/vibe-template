@@ -105,6 +105,36 @@ test('a fault before any step leaves the tree byte for byte as it was', () => {
     }
 })
 
+test('deletesFirst replaces a folder by a file; modes are written and put back', () => {
+    const root = tree()
+    try {
+        chmodSync(join(root, 'a/one.txt'), 0o755)
+        const plan = {
+            writes: [
+                { path: 'a/b', text: 'a file now\n', mode: 0o600 },
+                { path: 'a/one.txt', text: 'changed\n', mode: 0o644 },
+            ],
+            deletes: ['a/b/two.txt'],
+            prune: ['a/b/two.txt'],
+        }
+        const mode = (path) => statSync(join(root, path)).mode & 0o777
+        // The deletion and the pruning first, then the 2 writes: a fault at each is undone.
+        for (let step = 0; step <= 3; step++) {
+            assert.throws(() =>
+                applyPlan(root, plan, { label: 'Testing', faultAt: step, deletesFirst: true }),
+            )
+            assert.equal(readFileSync(join(root, 'a/b/two.txt'), 'utf8'), 'two\n')
+            assert.equal(mode('a/one.txt'), 0o755, `step ${String(step)}: the mode is put back`)
+        }
+        applyPlan(root, plan, { label: 'Testing', deletesFirst: true })
+        assert.equal(readFileSync(join(root, 'a/b'), 'utf8'), 'a file now\n')
+        assert.equal(mode('a/b'), 0o600)
+        assert.equal(mode('a/one.txt'), 0o644)
+    } finally {
+        rmSync(root, { recursive: true, force: true })
+    }
+})
+
 test('the journal keeps the first state of a path written twice, and tracked outside changes', () => {
     const root = tree()
     try {
