@@ -2531,6 +2531,13 @@
             "status": "done",
             "prs": [1230],
             "evidence": "PR #1230. --in-place refuses a shallow clone; conflicts with local untracked/ignored files refused before any change (existing .env kept); replacement all or none (applyPlan deletesFirst, modes kept); --template-commit full SHA only. Repro F1-F3 before/after on temp copies. make check exit 0 (backend 4288, frontend 2060, scripts 235); docs passed; profiles run 48622702389: base and base + template:add green, full green except the known flaky logout-all Redis timing test."
+        },
+        {
+            "id": "feat-415",
+            "name": "Error reporters survive a sync throw; guide records the squash",
+            "status": "done",
+            "prs": [1233],
+            "evidence": "PR #1233. Backend flush() and frontend init() of each reporter run through settle(): a sync throw no longer stops the rest (tests both sides); guide/new-project (uk + en): base one migration, full five. make check exit 0 (backend 4289, frontend 2061, scripts 235); docs passed."
         }
     ]
 }

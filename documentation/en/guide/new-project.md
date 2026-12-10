@@ -29,7 +29,7 @@ pnpm equivalent: `pnpm new-project --name acme --profile base` (the same options
 
 1. **Copies a commit, not the working tree.** The project is `git archive HEAD` of the checkout: changes not committed are not in it (the command says so when the tree is dirty). So the commit in `.template.json` is exactly what the project was made from.
 2. **Applies the profile.** `modules/profiles.json` says which modules the profile has; every other module is stripped ([Module manifests](/en/backend/modules)): its files, its lines in the slots and its edits of base text, its migrations, its manifest, its package dependencies and scripts, its variables in `.env.optional.example`. `base` has no module, `full` has every module of the template (`ai`, `support`, `oauth`, `pwa`, `push`, `sentry`, `themes`).
-3. **Keeps the migration chain consistent.** A module's migration folder goes, and the snapshot that followed it takes its `prevIds`: the snapshots hold diffs, so the chain without the module is the chain of the rest. The tables of a module live in its own schema file (`packages/backend/src/database/modules/<name>.ts`, read by drizzle-kit next to `schema.ts`), so the migration drift check of the project (`make check`) stays clean.
+3. **Keeps the migration chain consistent.** A module's migration folder goes, and the snapshot that followed it takes its `prevIds`: the snapshots hold diffs, so the chain without the module is the chain of the rest. The tables of a module live in its own schema file (`packages/backend/src/database/modules/<name>.ts`, read by drizzle-kit next to `schema.ts`), so the migration drift check of the project (`make check`) stays clean. The base migrations of the template are squashed into one (`20261017193054_init`, feat-412, [Database](/en/backend/database)), so a new `base` project has one migration and `full` five: `…_init` and one each for the modules `ai`, `support`, `oauth`, `push` (`pwa`, `sentry`, `themes` have no tables).
 4. **Sets `POSTGRES_IMAGE`** in `packages/backend/.env.example` by the modules left: `pgvector/pgvector:1.0.0-pg16-trixie` when one needs pgvector (`support`), `postgres:16` otherwise. In `base` the database has no `vector` extension at all.
 5. **The landing** names pgvector only with `support` (the edit of the `support` manifest in `packages/landing/src/content/{en,uk,pl}.ts`).
 6. **Renames the template** to the project (the rule below) and formats the renamed files with the template's Prettier.
@@ -123,5 +123,4 @@ The AI disclosure banner (`AiDisclosureBanner` in `App.vue`) and the [`/ai-polic
 ::: warning Plan
 
 - Some of a stripped module stays in base files, by design of this first slice (the manifest names it under `inBase`): the shared contracts, permissions and audit actions, the locale texts, the module's documentation pages.
-- Squashing the migrations of a new project into one is not done yet.
   :::

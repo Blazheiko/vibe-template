@@ -598,9 +598,9 @@ docs:verify`.
 
 Залежності: feat-408, feat-412.
 
-- [ ] Порт error reporter: синхронний throw з `init()` / `flush()` одного репортера не зупиняє решту
+- [x] Порт error reporter: синхронний throw з `init()` / `flush()` одного репортера не зупиняє решту
       (try/catch навколо виклику плюс обробка відхиленого promise) — бекенд і фронтенд, тести на обидва.
-- [ ] `guide/new-project.md` (uk + en): замість «стискання міграцій ще не зроблене» — результат feat-412:
+- [x] `guide/new-project.md` (uk + en): замість «стискання міграцій ще не зроблене» — результат feat-412:
       новий проєкт `base` має одну міграцію, `full` — п'ять.
 
 **Готово:** `make check`; `pnpm docs:build && pnpm docs:verify`.
