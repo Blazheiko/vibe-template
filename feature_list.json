@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-404",
-            "name": "Ф4 follow-ups: cold-start budget, pinned pgvector image, AI pages note",
-            "description": "Raise the /login cold-start budget over the GitHub-runner measurement (about 140 070 B gzip) and make the profiles nightly fail on it again; pin POSTGRES_IMAGE to the latest pgvector release (pgvector/pgvector:1.0.0-pg16-trixie) wherever the template sets it; document that a base project keeps the AI disclosure banner and /ai-policy as a potential capability (template:add ai support), with a note.",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-404-f4-followups",
-            "dependencies": ["feat-403"],
-            "status": "in_progress",
-            "evidence": ""
-        }
-    ]
+    "features": []
 }
