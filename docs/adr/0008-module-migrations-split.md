@@ -90,3 +90,30 @@ make db-create db-migrate db-seed ARGS=--demo
   дані на місці, `CREATE EXTENSION vector` проходить. Обидва образи мають бути на одній базі Debian
   (зараз — trixie); застарілий локальний образ pgvector на bookworm дає попередження про версію
   collation, тож перед переходом — `docker pull` обох.
+
+## Доповнення 2026-12-10: модуль `oauth` (feat-406)
+
+Другий зріз Ф4 робить модулем `oauth`; той самий одноразовий виняток з правила «застосовані міграції не
+редагуються» (продакшну немає) застосовано до його таблиць.
+
+- З базових міграцій прибрано DDL таблиць `oauth_accounts` і `oauth_link_verifications`:
+  `…_init` (таблиця `oauth_accounts`, її індекс і зовнішній ключ), `…_auth_token_expires_at_idx` (індекс
+  `oauth_link_verifications_expires_at_idx`), `…_oauth_link_verifications` (лишилося лише
+  `ALTER TABLE password_reset_tokens ADD COLUMN target_email`; назва теки не змінюється). Міграцію
+  `…_drop_oauth_tokens` (лише колонки `oauth_accounts`) видалено, `prevIds` наступного snapshot
+  перелінковано. Сутності таблиць прибрано зі snapshots (`ddl` / `deltas` / `footprints`).
+- Нова міграція модуля в кінці ланцюжка — `20261210105340_oauth_module`, згенерована `drizzle-kit
+generate` з `database/modules/oauth.ts` (після `…_ai_module` і `…_support_module`).
+- Схема чистої БД після нового ланцюжка збігається зі схемою до змін (`pg_dump --schema-only`,
+  нормалізовано порядок рядків); migration drift чистий.
+- Те, що OAuth робив у базовому auth (claim, способи входу, другий крок MFA, таблиця токенів у
+  `auth-token-cleanup`), іде через порти `app/ports` (feat-405); без модуля база їх не має.
+
+**Локальні БД**, які застосували ланцюжок до feat-406: журнал `drizzle.__drizzle_migrations` має
+`…_drop_oauth_tokens`, якої вже немає, а `…_oauth_module` впаде на наявних таблицях. Як і для
+feat-399, БД перестворюється (дані шаблону демонстраційні):
+
+```bash
+docker compose --env-file packages/backend/.env exec postgres dropdb -U postgres --force vibe_template
+make db-create db-migrate db-seed ARGS=--demo
+```

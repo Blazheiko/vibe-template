@@ -77,4 +77,3 @@ export const oauthLinkVerifications = pgTable(
         index('oauth_link_verifications_expires_at_idx').on(table.expiresAt),
     ],
 )
-

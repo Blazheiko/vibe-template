@@ -143,7 +143,6 @@ const recordOf = async (id: string) => {
     return json === null ? null : (JSON.parse(json) as { data: Record<string, unknown> })
 }
 
-
 /** Context of a request with the session cookie and CSRF header. */
 const createRequest = (sessionId = 'current', options: { allowInRecovery?: boolean } = {}) => {
     const cookie = createSignedToken(`${USER_TOKEN}.${sessionId}`)
@@ -171,7 +170,6 @@ const createRequest = (sessionId = 'current', options: { allowInRecovery?: boole
     )
     return { context, responseData }
 }
-
 
 beforeAll(async () => {
     if (!hasRedis) return

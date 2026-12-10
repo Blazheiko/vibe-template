@@ -49,7 +49,10 @@ export const absentModuleContractKeys = (): string[] =>
  * and none is skipped. The case loads the module's files with importModuleFile.
  */
 export const itWithModule = (name: string): typeof it =>
-    moduleInstalled(name) ? it : ((() => undefined) as unknown as typeof it)
+    moduleInstalled(name) ? it : (NO_CASE as unknown as typeof it)
+
+/** `it` and `it.each` that define nothing. */
+const NO_CASE = Object.assign(() => undefined, { each: () => () => undefined })
 
 /**
  * A file of a module, loaded by a case of itWithModule: a specifier the typecheck of a project

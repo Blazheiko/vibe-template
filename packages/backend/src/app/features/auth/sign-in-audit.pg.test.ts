@@ -167,7 +167,6 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
 
     const request = () => ({ requestId: randomUUID(), logger: { info: vi.fn() } })
 
-
     beforeEach(() => {
         mail.sent.length = 0
         authConfig.phonePasswordLogin = true
@@ -578,5 +577,4 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
             expect(await eventsOf(user.id)).toEqual([])
         })
     })
-
 })

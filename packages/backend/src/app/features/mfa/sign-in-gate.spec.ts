@@ -3,6 +3,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
+import { moduleInstalled } from '../../../test-support/modules.js'
 
 // feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, «Одна точка входу»): every place that creates a
 // signed-in session is known, and every one that a returning account reaches asks the second-step
@@ -50,10 +51,14 @@ describe('sign-in call sites (feat-245 Р4)', () => {
             'features/auth/auth-service.ts: renewSession',
             // A passkey with user verification is itself a level-2 sign-in.
             'features/mfa/passkey-sign-in-service.ts: verify',
-            // The mailed link confirmation (gated in the same function, below the claim).
-            'features/oauth/oauth-service.ts: confirmLink',
-            // Every OAuth sign-in (gated in the same function).
-            'features/oauth/oauth-service.ts: finishSignIn',
+            ...(moduleInstalled('oauth')
+                ? [
+                      // The mailed link confirmation (gated in the same function, below the claim).
+                      'features/oauth/oauth-service.ts: confirmLink',
+                      // Every OAuth sign-in (gated in the same function).
+                      'features/oauth/oauth-service.ts: finishSignIn',
+                  ]
+                : []),
         ])
     })
 
@@ -75,6 +80,8 @@ describe('sign-in call sites (feat-245 Р4)', () => {
             login.indexOf('buildAuthSuccess('),
         )
 
+        // The OAuth sign-ins, when the `oauth` module is installed.
+        if (!moduleInstalled('oauth')) return
         const oauth = readFileSync(join(APP, 'features/oauth/oauth-service.ts'), 'utf8')
         const finish = oauth.slice(oauth.indexOf('async function finishSignIn('))
         expect(finish.indexOf('startSecondStepIfRequired(')).toBeLessThan(

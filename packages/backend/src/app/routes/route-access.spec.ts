@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { type } from '@arktype/type'
 
 import { nonWirePaths, unknownPaths } from '#app/routes/response-schema-guards.js'
+import { itWithModule } from '../../test-support/modules.js'
 import type { HttpContext, RouteItem } from '#vendor/types/types.js'
 import { BroadcastEventSchemas } from 'shared/schemas'
 
@@ -297,7 +298,7 @@ describe('response schema guards (feat-046)', () => {
         expect(failed.map((route) => route.url)).toEqual([])
     })
 
-    it.each(['strict', 'log'] as const)(
+    itWithModule('oauth').each(['strict', 'log'] as const)(
         '%s keeps the canonical error of GET /auth/oauth/:provider/redirect',
         (mode) => {
             // Unknown provider → mapControllerError → 400 with `code` (reviewer P1).
