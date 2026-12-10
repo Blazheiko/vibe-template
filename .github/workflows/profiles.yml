@@ -58,7 +58,7 @@ jobs:
             - name: Services
               run: |
                   .github/scripts/profiles.sh services "$RUNNER_TEMP/project"
-                  .github/scripts/profiles.sh server no-vector "$NO_VECTOR_IMAGE" 5433
+                  .github/scripts/profiles.sh server profiles-no-vector "$NO_VECTOR_IMAGE" 5433
             - name: Database
               run: .github/scripts/profiles.sh database "$RUNNER_TEMP/project"
             - name: Start and sign-in
@@ -93,12 +93,12 @@ jobs:
                   .github/scripts/profiles.sh database "$RUNNER_TEMP/base"
             - name: Servers of the pgvector matrix
               run: |
-                  .github/scripts/profiles.sh server no-vector "$NO_VECTOR_IMAGE" 5433
-                  .github/scripts/profiles.sh server vector "$(sed -n 's/^POSTGRES_IMAGE=//p' "$RUNNER_TEMP/full/packages/backend/.env.example")" 5434
+                  .github/scripts/profiles.sh server profiles-no-vector "$NO_VECTOR_IMAGE" 5433
+                  .github/scripts/profiles.sh server profiles-vector "$(sed -n 's/^POSTGRES_IMAGE=//p' "$RUNNER_TEMP/full/packages/backend/.env.example")" 5434
             - name: template:add refuses a missing requires
               run: .github/scripts/profiles.sh requires "$RUNNER_TEMP/base" "$RUNNER_TEMP/full"
             - name: External database, pgvector cases 1-3
-              run: .github/scripts/profiles.sh external "$RUNNER_TEMP/base" "$RUNNER_TEMP/full" "$RUNNER_TEMP/external" no-vector vector
+              run: .github/scripts/profiles.sh external "$RUNNER_TEMP/base" "$RUNNER_TEMP/full" "$RUNNER_TEMP/external" profiles-no-vector profiles-vector
             - name: template:add
               run: .github/scripts/profiles.sh add "$RUNNER_TEMP/base" "$RUNNER_TEMP/full"
             - name: Start and sign-in
