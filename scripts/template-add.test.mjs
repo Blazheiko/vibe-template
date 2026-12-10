@@ -144,7 +144,8 @@ test(
         )
 
         // Every file is the one of a full project, but the migrations (new ones, with today's
-        // stamps), the manifests that name them, the record and the lockfile (pnpm install).
+        // stamps), the manifests that name them (a module without tables keeps its own), the
+        // record and the lockfile (pnpm install).
         const { full } = projects()
         const got = treeOf(root)
         const want = treeOf(full)
@@ -159,7 +160,6 @@ test(
             'modules/ai/module.json',
             'modules/oauth/module.json',
             'modules/push/module.json',
-            'modules/sentry/module.json',
             'modules/support/module.json',
             'packages/backend/.env',
         ])
