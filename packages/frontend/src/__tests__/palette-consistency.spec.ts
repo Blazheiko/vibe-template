@@ -61,9 +61,8 @@ describe('light accents (Р15)', () => {
 
     // A palette of the `themes` module comes after styles.css and sets the dark page tint again.
     it('every drawn palette has the dark page tint of styles.css', () => {
-        for (const theme of drawn) {
-            expect(paletteOf(dark, theme)['--surface-0'], theme).toBe(darkPalette['--surface-0'])
-        }
+        const tints = drawn.map((theme) => [theme, paletteOf(dark, theme)['--surface-0']])
+        expect(tints).toEqual(drawn.map((theme) => [theme, darkPalette['--surface-0']]))
     })
 
     it('contrastRatio matches known WCAG values', () => {
