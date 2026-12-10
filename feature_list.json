@@ -14,5 +14,66 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": []
+    "features": [
+        {
+            "id": "feat-408",
+            "name": "Base ports for the sentry, pwa and themes modules",
+            "description": "Error-reporter port in backend and frontend (slot error-reporters; logger, scheduler, response validation, shutdown, main.ts, user store, WebSocket call it), bootstrap slot at the top of the backend index.ts, frontend slots app-start (main.ts), menu actions, palettes (with the default palette as fallback in the store, theme-boot and CSS; picker hidden with one palette) and dashboard cards (the support card becomes a support entry); profile probes can check the frontend build. Filled from the existing code: no behaviour change of the template. Task list: docs/plan/template-simplification-f4-tasks.md (feat-408).",
+            "owner": "Blazheiko",
+            "branch": "refactor/feat-408-sentry-pwa-themes-ports",
+            "dependencies": ["feat-407"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-409",
+            "name": "sentry module",
+            "description": "app/modules/sentry and src/modules/sentry entries (error reporters, bootstrap, config); sentry services, configs, tests and e2e into the module; @sentry/* dependencies, SENTRY_* / VITE_SENTRY_* env, playwright sentry project and eslint rule through manifest edits; full += sentry, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-409).",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-409-sentry-module",
+            "dependencies": ["feat-408"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-410",
+            "name": "pwa module",
+            "description": "src/modules/pwa entries (app-start, menu install action); service worker, sw-manager, install prompt and Apple dialog, vite.sw.config.ts, tsconfig.sw.json, tests and e2e into the module; build-sw through manifest edits; push requires pwa; manifest.json, icons and PWA meta stay in base; full += pwa, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-410).",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-410-pwa-module",
+            "dependencies": ["feat-409"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-411",
+            "name": "themes module",
+            "description": "The extra palettes (mint, lavender, rose, sunset, monochrome) as the themes module: their CSS and palettes-slot entry; the default palette, COLOR_THEMES catalog, color_theme CHECK and locale names stay in base; full += themes, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-411).",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-411-themes-module",
+            "dependencies": ["feat-410"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-412",
+            "name": "Squash the base migrations",
+            "description": "The 13 base migrations squashed into one 20261017193054_init (drizzle-kit generate from the base schema plus the audit trigger SQL; snapshot id kept so module migrations are untouched); ADR 0008 addendum; fresh-DB schema equal for full and base, drift clean, test-pg on the squashed chain. Task list: docs/plan/template-simplification-f4-tasks.md (feat-412).",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-412-squash-migrations",
+            "dependencies": ["feat-411"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-413",
+            "name": "GitHub template repository",
+            "description": "The path from GitHub's Use this template to a project: new-project converts a fresh template copy in place (template commit found by the root tree), refuses in the template checkout; docs uk+en and README; the external GitHub settings left to the owner with exact commands. Task list: docs/plan/template-simplification-f4-tasks.md (feat-413).",
+            "owner": "Blazheiko",
+            "branch": "feat/feat-413-github-template",
+            "dependencies": ["feat-412"],
+            "status": "not-started",
+            "evidence": ""
+        }
+    ]
 }

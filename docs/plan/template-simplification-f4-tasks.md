@@ -1,6 +1,6 @@
 # Ф4: модулі й профілі — task list
 
-**Статус:** перший зріз завершено (2026-12-10): feat-398…403; другий зріз (`oauth`, `push`) завершено 2026-12-10: feat-405…407; nightly-перевірка профілів —
+**Статус:** перший зріз завершено (2026-12-10): feat-398…403; другий зріз (`oauth`, `push`) завершено 2026-12-10: feat-405…407; третій зріз (`sentry`, `pwa`, `themes`, стискання міграцій, template repository) зареєстровано 2026-12-10: feat-408…413; nightly-перевірка профілів —
 `profiles.yml` (посилання на ручні прогони — у розділі «Ф4» плану). Зареєстровано 2026-12-09. План і обґрунтування — розділ «Ф4» у
 [`template-simplification-plan.md`](./template-simplification-plan.md); тут лише порядок робіт і
 критерії готовності. Рядки — у `feature_list.json`. Шляхи й кількості — на момент написання, шукати за
@@ -353,12 +353,178 @@ docs:verify`; ручний прогін `profiles.yml` на гілці зеле�
 WebSocket без push, розділу push на сторінці акаунта немає; ручний прогін `profiles.yml` (`base`,
 `full`, `base + template:add` з `ai support oauth push`) зелений, посилання в PR.
 
+## Третій зріз: `sentry`, `pwa`, `themes`, стискання міграцій, GitHub template repository
+
+Зареєстровано 2026-12-10: feat-408…413. Модель та сама: маніфест, слоти, `full` = усі модулі
+(`ai`, `support`, `oauth`, `push`, `sentry`, `pwa`, `themes`), `base` = жодного. Спершу порти бази
+без зміни поведінки шаблону (feat-408), потім по модулю на фічу, потім стискання міграцій і
+підготовка template repository.
+
+**Рішення про базу без модулів.**
+
+- **Звіти про помилки (`sentry`).** База звітує через **порт звітування**: бекенд —
+  `app/services/observability/error-reporter.ts`, фронтенд — `utils/error-reporter.ts`, обидва зі
+  слотом `error-reporters`. Без модуля помилки лише логуються (бекенд — pino, як зараз без
+  `SENTRY_DSN`; фронтенд — нічого не надсилається, SDK не вантажиться, як зараз з
+  `VITE_SENTRY_ENABLED=false`). Логер, планувальник, валідація відповідей, завершення процесу,
+  `main.ts`, стор користувача й WebSocket викликають порт, а не `sentryService`. Ранній імпорт
+  інструментування бекенду (`sentry-bootstrap`) — слот `bootstrap` першим рядком `src/index.ts`.
+  Поля логу `sentrySkip` / `sentryCapture` (що порт пропускає чи надсилає повідомленням) і
+  `CSP_SENTRY_ORIGIN` лишаються базовими (`inBase`): перейменування зачепило б десятки базових
+  файлів без зміни поведінки.
+- **PWA (`pwa`).** Модуль — service worker (кеш збірки, офлайн-старт, оновлення з банером
+  «доступна нова версія», власний конфіг збірки `vite.sw.config.ts`, `tsconfig.sw.json`) і кнопка
+  встановлення в меню (`pwa-install`, `AppleInstallDialog`). Старт у `main.ts` — слот `app-start`;
+  пункт меню — слот компонентів меню. Без модуля застосунок — звичайний SPA: service worker не
+  реєструється, кнопки встановлення немає; нову збірку підхоплює наявне відновлення після
+  невдалого завантаження чанка (`preload-recovery`). `manifest.json`, іконки, splash і PWA-мета в
+  `index.html` лишаються в базі (`inBase`): це брендинг (favicon, `og:image`, кольори теми), а не
+  поведінка; `app-type` (`web` / `pwa` у WebSocket і адмінці) — теж база.
+  **`push` вимагає `pwa`** (`requires: ["pwa"]`): підписка бере `navigator.serviceWorker.ready`, а
+  push приходить у service worker. Обробники `push` / `notificationclick` лишаються у файлі service
+  worker модуля `pwa` (без підписок вони не спрацьовують), а не слотом `push` у файлі `pwa`: `add pwa`
+  копіює файли з шаблону `full`, тож рядок `push` у файлі `pwa` прийшов би разом із ним.
+- **Палітри (`themes`).** У базі — палітра за замовчуванням (`DEFAULT_COLOR_THEME`, `ocean`);
+  модуль додає решту (`mint`, `lavender`, `rose`, `sunset`, `monochrome`): їхні правила CSS і записи
+  в списку доступних палітр фронтенду (слот `palettes`). Каталог `COLOR_THEMES` у `shared`, `CHECK`
+  колонки `color_theme` і назви палітр у локалях лишаються базовими (`inBase`, як канал `push`):
+  без модуля збережена недоступна палітра показується як палітра за замовчуванням (стор,
+  `theme-boot`, CSS: правило палітри за замовчуванням діє й без `data-theme`), а вибір палітри
+  на сторінці акаунта прихований, коли доступна лише одна.
+- **Картка підтримки на дашборді** — слот карток дашборду, запис дає `support`: у `base` немає
+  картки, що веде на 404 (залишок першого зрізу).
+
+**Стискання міграцій — у самому шаблоні**, а не кроком `new-project` (уточнення кроку 5 плану,
+2026-12-10): продакшну немає, тож базовий ланцюжок (13 міграцій) стискається один раз в одну
+`…_init`; міграції модулів лишаються окремими й прибираються `strip` як зараз. `new-project` і
+`template:add` отримують стислий ланцюжок без власного кроку стискання. Той самий одноразовий
+виняток із правила «застосовані міграції не редагуються» — доповнення до ADR 0008.
+
+## feat-408. Порти бази для `sentry`, `pwa`, `themes`
+
+Залежності: feat-407. Поведінка шаблону (`full`) не змінюється, файли модулів не переносяться:
+порти наповнюються з наявного коду.
+
+- [ ] Бекенд: порт звітування `app/services/observability/error-reporter.ts` (`captureException`,
+      `captureMessage`, `flush`; слот `error-reporters`); логер, `scheduler.ts`,
+      `validate-response.ts`, `src/index.ts` (завершення, `uncaughtException`) викликають порт;
+      слот `bootstrap` у `src/index.ts`. Явний список у `layering.spec.ts`.
+- [ ] Фронтенд: порт звітування `utils/error-reporter.ts` (`init`, `captureException`,
+      `captureMessage`, `setUser`; слот `error-reporters`); `main.ts`, `stores/user.ts`,
+      `useWebSocketConnection`, звіт про невалідний payload — через порт.
+- [ ] Фронтенд: слот `app-start` у `main.ts` (старт service worker і відстеження встановлення),
+      слот пунктів меню-дій (кнопка встановлення разом із `AppleInstallDialog` — один компонент
+      запису), слот `palettes` (список доступних палітр) з фолбеком на палітру за замовчуванням у
+      сторі, `theme-boot` і CSS; вибір палітри прихований при одній палітрі.
+- [ ] Слот карток дашборду (`dashboard-cards`), картка підтримки — запис `support`.
+- [ ] `profile-sign-in.mjs`: проба модуля може перевіряти збірку фронтенду (файл або фрагмент у
+      `dist`), не лише маршрут бекенду — для модулів без маршрутів.
+- [ ] Тести портів: без записів — поведінка бази (помилки лише в лог, SDK не вантажиться;
+      без старту service worker; одна палітра, збережена інша — за замовчуванням).
+
+**Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено); `pnpm
+--filter frontend test:e2e` (Chromium); `pnpm docs:build && pnpm docs:verify`; `strip support &&
+add support` байт у байт з новим слотом.
+
+## feat-409. Модуль `sentry`
+
+Залежності: feat-408.
+
+- [ ] Бекенд: `app/modules/sentry/` (входи `error-reporters`, `bootstrap`, `config`),
+      `sentry-service`, `sentry-bootstrap`, `config/sentry.ts`, тести; залежність `@sentry/node`.
+- [ ] Фронтенд: `src/modules/sentry/` (вхід слоту `error-reporters`), `sentry-service`,
+      `sentry-sdk`, `sentry-replay`, `sentry-config`, тести, e2e `e2e/sentry/` і `sentry-off`;
+      залежності `@sentry/vue` (та інші `@sentry/*`); проєкт `sentry` у `playwright.config.ts` і
+      правило ESLint «Sentry лише в сервісі» — правками маніфесту.
+- [ ] Маніфест `modules/sentry/module.json`: env (`SENTRY_*` бекенду, `VITE_SENTRY_*` фронтенду —
+      правкою, бо `env` одного файлу), правки `.env.prod.example` / `docker-compose-prod.yml`,
+      документація `backend/observability.md` (розділ Sentry або сторінка модуля), `inBase`;
+      `full` += `sentry`.
+- [ ] Проба в `profile-sign-in.mjs`: чанк SDK Sentry у збірці фронтенду є в `full`, немає в `base`.
+- [ ] Документація (uk + en): `backend/modules.md`, `backend/observability.md`,
+      `backend/configuration.md`, `guide/new-project.md`, `guide/template-add.md`.
+
+**Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено); `pnpm
+--filter frontend test:e2e` (Chromium, включно з проєктом `sentry`); `strip sentry && add sentry`
+байт у байт; `pnpm docs:build && pnpm docs:verify`; ручний прогін `profiles.yml` зелений
+(посилання); вручну: `base` — помилка сервера лише в лог, SDK у збірці немає; `full` — є.
+
+## feat-410. Модуль `pwa`
+
+Залежності: feat-409.
+
+- [ ] Код модуля: `src/modules/pwa/` (входи `app-start`, пункт меню), `service-worker.ts`,
+      `sw-manager`, `sw-precache`, `sw-request-policy`, `pwa-install`, `apple-install`,
+      `usePwaInstallButton`, `PwaInstallButton.vue`, `AppleInstallDialog.vue`, `vite.sw.config.ts`,
+      `tsconfig.sw.json`, тести й e2e (`install-app-*`, `update-notification`, e2e-security
+      service worker); script `build-sw` і його виклик у `build` — правками маніфесту, як і
+      посилання `tsconfig.json` / `tsconfig.node.json`.
+- [ ] `push.requires = ["pwa"]` (див. рішення вище); `profiles.json` замкнений щодо `requires`.
+- [ ] Маніфест `modules/pwa/module.json`, `inBase` (`manifest.json`, іконки, splash, PWA-мета
+      `index.html`, `app-type`, `/service-worker.js` у статичному сервері бекенду, банер оновлення в
+      `App.vue` слухає подію шини); `full` += `pwa`.
+- [ ] Проба: `dist/service-worker.js` є в `full`, немає в `base`.
+- [ ] Документація (uk + en): `frontend/index.md` (PWA), `backend/modules.md`,
+      `guide/new-project.md`, `guide/template-add.md`, `backend/web-push-notification.md`
+      (`push` вимагає `pwa`).
+
+**Готово:** як у feat-409, для `pwa`; додатково в `base` збірка без service worker, кнопки
+встановлення немає; `template:add push` без `pwa` зупиняється й називає залежність.
+
+## feat-411. Модуль `themes`
+
+Залежності: feat-410.
+
+- [ ] Код модуля: `src/modules/themes/` (вхід слоту `palettes`), CSS додаткових палітр (світлий і
+      темний режими) окремим файлом модуля; `vite.palette.ts` читає палітри з обох файлів.
+- [ ] Маніфест `modules/themes/module.json`, `inBase` (`COLOR_THEMES`, `CHECK` колонки
+      `color_theme`, назви палітр у локалях, згадки палітр на лендингу — правками); `full` +=
+      `themes`.
+- [ ] Проба: правило `[data-theme=mint]` у CSS збірки є в `full`, немає в `base`.
+- [ ] Тести палітр (`palette-consistency`, контраст e2e) — по палітрах, які є в дереві.
+- [ ] Документація (uk + en): `frontend/index.md` (палітри), `backend/modules.md`,
+      `guide/new-project.md`, `guide/template-add.md`.
+
+**Готово:** як у feat-409, для `themes`; додатково в `base` вибору палітри немає, профіль зі
+збереженою додатковою палітрою показується в палітрі за замовчуванням.
+
+## feat-412. Стискання базових міграцій
+
+Залежності: feat-411.
+
+- [ ] 13 базових міграцій → одна `20261017193054_init` (назва теки лишається, щоб іти перед
+      міграціями модулів): SQL і snapshot згенеровано `drizzle-kit generate` з базової схеми, плюс
+      власний SQL поза snapshot (тригер `audit_events_no_update`); id snapshot — id останнього
+      базового, тож `prevIds` міграцій модулів не змінюються.
+- [ ] Доповнення до ADR 0008: виняток, що робити з локальними БД (перестворити).
+- [ ] Приймання: каталог схеми (`schema-catalog.sql`) і `pg_dump --schema-only` чистої БД — старий
+      ланцюжок = новий, для `full` і для `base` (`new-project`); migration drift чистий;
+      `make test-pg` (зокрема PG-тест аудиту) на стиснутому ланцюжку.
+- [ ] Документація: `backend/database.md` / `backend/migrations` (обидві локалі) — стислий ланцюжок.
+
+**Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено); порівняння
+схем (обидва профілі) у PR; ручний прогін `profiles.yml` зелений.
+
+## feat-413. GitHub template repository
+
+Залежності: feat-412.
+
+- [ ] Шлях «Use this template» → проєкт: у копії шаблону, створеній GitHub, `new-project` перетворює
+      дерево на проєкт на місці (профіль, перейменування, реєстр, `.template.json` з комітом
+      шаблону, знайденим за деревом кореневого коміту копії); у checkout самого шаблону команда
+      відмовляє.
+- [ ] Документація (uk + en): `guide/new-project.md` (розділ про template repository), README.
+- [ ] Зовнішні кроки (позначити репозиторій як template, налаштування) — **не виконуються**:
+      точні команди — в описі PR для власника.
+
+**Готово:** `make check`; сценарій у тестах скриптів (копія з одним кореневим комітом → проєкт;
+checkout шаблону → відмова); ручний прогін `profiles.yml` зелений; `pnpm docs:build && pnpm
+docs:verify`.
+
 ## Після першого зрізу
 
 Не реєструвати, доки перший зріз не завершено; обсяг уточнити за його результатом.
 
 - **`oauth` і `push`:** зареєстровано — розділ «Другий зріз» вище (feat-405…407).
-- **`sentry`, `pwa`, `themes`** — за тією ж моделлю, по одному.
-- **Стискання міграцій у `new-project`:** приймання — порівняння схем двох чистих БД (повний
-  ланцюжок проти базової міграції), включно з SQL поза snapshot, і PG-тест аудиту на стиснутій БД.
-- **GitHub template repository.**
+- **`sentry`, `pwa`, `themes`, стискання міграцій, GitHub template repository:** зареєстровано —
+  розділ «Третій зріз» вище (feat-408…413).
