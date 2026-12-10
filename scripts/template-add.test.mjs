@@ -104,7 +104,13 @@ function baseCopy(change = () => undefined) {
 
 const quiet = { from: ROOT, log: () => undefined }
 
-test('add support alone stops on requires, before any change', async () => {
+/**
+ * A test on a generated project takes seconds (about 35 s for the suite on a loaded machine);
+ * the limit turns a hang into a failure instead of stalling `make check`.
+ */
+const PROJECT_TEST = { timeout: 300_000 }
+
+test('add support alone stops on requires, before any change', PROJECT_TEST, async () => {
     const root = baseCopy()
     const before = treeOf(root)
     await assert.rejects(
@@ -114,83 +120,94 @@ test('add support alone stops on requires, before any change', async () => {
     assert.deepEqual(treeOf(root), before)
 })
 
-test('add ai support: the files of a full project, one migration per module at the end', async () => {
-    const root = baseCopy()
-    const kit = fakeKit()
-    const result = await templateAdd({ root, names: ['support', 'ai'], kit, ...quiet })
-    assert.deepEqual(result.modules, ['ai', 'support'], 'the order of requires')
-    assert.deepEqual(
-        kit.runs.map((run) => run.name),
-        [undefined, 'ai_module', 'support_module'],
-        'the drift check first, then a migration per module',
-    )
+test(
+    'add ai support: the files of a full project, one migration per module at the end',
+    PROJECT_TEST,
+    async () => {
+        const root = baseCopy()
+        const kit = fakeKit()
+        const result = await templateAdd({ root, names: ['support', 'ai'], kit, ...quiet })
+        assert.deepEqual(result.modules, ['ai', 'support'], 'the order of requires')
+        assert.deepEqual(
+            kit.runs.map((run) => run.name),
+            [undefined, 'ai_module', 'support_module'],
+            'the drift check first, then a migration per module',
+        )
 
-    // Every file is the one of a full project, but the migrations (new ones, with today's
-    // stamps), the manifests that name them, the record and the lockfile (pnpm install).
-    const { full } = projects()
-    const got = treeOf(root)
-    const want = treeOf(full)
-    const migration = (path) =>
-        path.startsWith(`${MIGRATIONS}/`) && /_(ai|support)_module\//.test(path)
-    const differs = [...new Set([...Object.keys(got), ...Object.keys(want)])]
-        .filter((path) => got[path] !== want[path])
-        .filter((path) => !migration(path))
-        .sort()
-    assert.deepEqual(differs, [
-        '.template.json',
-        'modules/ai/module.json',
-        'modules/support/module.json',
-        'packages/backend/.env',
-    ])
+        // Every file is the one of a full project, but the migrations (new ones, with today's
+        // stamps), the manifests that name them, the record and the lockfile (pnpm install).
+        const { full } = projects()
+        const got = treeOf(root)
+        const want = treeOf(full)
+        const migration = (path) =>
+            path.startsWith(`${MIGRATIONS}/`) && /_(ai|support)_module\//.test(path)
+        const differs = [...new Set([...Object.keys(got), ...Object.keys(want)])]
+            .filter((path) => got[path] !== want[path])
+            .filter((path) => !migration(path))
+            .sort()
+        assert.deepEqual(differs, [
+            '.template.json',
+            'modules/ai/module.json',
+            'modules/support/module.json',
+            'packages/backend/.env',
+        ])
 
-    const record = JSON.parse(read(root, '.template.json'))
-    assert.deepEqual(record.modules, ['ai', 'support'])
-    assert.equal(record.profile, 'base', 'the profile stays the starting set')
-    assert.match(read(root, 'packages/backend/.env'), /^POSTGRES_IMAGE=pgvector\/pgvector:pg16$/m)
-    assert.match(
-        read(root, 'packages/backend/.env.example'),
-        /^POSTGRES_IMAGE=pgvector\/pgvector:pg16$/m,
-    )
+        const record = JSON.parse(read(root, '.template.json'))
+        assert.deepEqual(record.modules, ['ai', 'support'])
+        assert.equal(record.profile, 'base', 'the profile stays the starting set')
+        assert.match(
+            read(root, 'packages/backend/.env'),
+            /^POSTGRES_IMAGE=pgvector\/pgvector:pg16$/m,
+        )
+        assert.match(
+            read(root, 'packages/backend/.env.example'),
+            /^POSTGRES_IMAGE=pgvector\/pgvector:pg16$/m,
+        )
 
-    const folders = readdirSync(join(root, MIGRATIONS)).sort()
-    const [ai, support] = folders.slice(-2)
-    assert.match(ai, /^2099\d{10}_ai_module$/)
-    assert.match(support, /^2099\d{10}_support_module$/)
-    const manifest = JSON.parse(read(root, 'modules/support/module.json'))
-    assert.deepEqual(manifest.migrations, [`${MIGRATIONS}/${support}/`])
-    const fullManifest = JSON.parse(read(full, 'modules/support/module.json'))
-    assert.deepEqual({ ...manifest, migrations: [] }, { ...fullManifest, migrations: [] })
-    // The own SQL of support (pgvector) comes first in its migration.
-    const sql = read(root, `${MIGRATIONS}/${support}/migration.sql`)
-    assert.ok(
-        sql.startsWith(
-            read(root, 'packages/backend/src/app/modules/support/pgvector.sql').trimEnd(),
-        ),
-    )
-    assert.match(sql, /--> statement-breakpoint\nCREATE TABLE "t_support_module" \(\);\n$/)
-    assert.equal(
-        read(root, `${MIGRATIONS}/${ai}/migration.sql`),
-        'CREATE TABLE "t_ai_module" ();\n',
-    )
+        const folders = readdirSync(join(root, MIGRATIONS)).sort()
+        const [ai, support] = folders.slice(-2)
+        assert.match(ai, /^2099\d{10}_ai_module$/)
+        assert.match(support, /^2099\d{10}_support_module$/)
+        const manifest = JSON.parse(read(root, 'modules/support/module.json'))
+        assert.deepEqual(manifest.migrations, [`${MIGRATIONS}/${support}/`])
+        const fullManifest = JSON.parse(read(full, 'modules/support/module.json'))
+        assert.deepEqual({ ...manifest, migrations: [] }, { ...fullManifest, migrations: [] })
+        // The own SQL of support (pgvector) comes first in its migration.
+        const sql = read(root, `${MIGRATIONS}/${support}/migration.sql`)
+        assert.ok(
+            sql.startsWith(
+                read(root, 'packages/backend/src/app/modules/support/pgvector.sql').trimEnd(),
+            ),
+        )
+        assert.match(sql, /--> statement-breakpoint\nCREATE TABLE "t_support_module" \(\);\n$/)
+        assert.equal(
+            read(root, `${MIGRATIONS}/${ai}/migration.sql`),
+            'CREATE TABLE "t_ai_module" ();\n',
+        )
 
-    // Installed now: a second add stops.
-    await assert.rejects(
-        templateAdd({ root, names: ['ai'], kit: fakeKit(), ...quiet }),
-        /ai is installed already/,
-    )
-})
+        // Installed now: a second add stops.
+        await assert.rejects(
+            templateAdd({ root, names: ['ai'], kit: fakeKit(), ...quiet }),
+            /ai is installed already/,
+        )
+    },
+)
 
-test('the migration drift of the project stops the command before any change', async () => {
-    const root = baseCopy()
-    const before = treeOf(root)
-    await assert.rejects(
-        templateAdd({ root, names: ['ai'], kit: fakeKit({ drift: true }), ...quiet }),
-        /changes no migration holds[\s\S]*t_drift/,
-    )
-    assert.deepEqual(treeOf(root), before)
-})
+test(
+    'the migration drift of the project stops the command before any change',
+    PROJECT_TEST,
+    async () => {
+        const root = baseCopy()
+        const before = treeOf(root)
+        await assert.rejects(
+            templateAdd({ root, names: ['ai'], kit: fakeKit({ drift: true }), ...quiet }),
+            /changes no migration holds[\s\S]*t_drift/,
+        )
+        assert.deepEqual(treeOf(root), before)
+    },
+)
 
-test('a failure half-way through the plan leaves the project as it was', async () => {
+test('a failure half-way through the plan leaves the project as it was', PROJECT_TEST, async () => {
     const root = baseCopy()
     const before = treeOf(root)
     await assert.rejects(
@@ -200,75 +217,92 @@ test('a failure half-way through the plan leaves the project as it was', async (
     assert.deepEqual(treeOf(root), before)
 })
 
-test('postgres external: pgvector cases 1 and 2 stop before any change, case 3 writes', async () => {
-    const external = (root) => {
-        const record = JSON.parse(read(root, '.template.json'))
-        writeJson(root, '.template.json', { ...record, postgres: 'external' })
-    }
-    for (const [found, message] of [
-        [{ case: 1, where: 'db.example.com:5432' }, /has no pgvector extension/],
-        [{ case: 2, role: 'app', database: 'acme' }, /role "app" may not install it/],
-    ]) {
+test(
+    'postgres external: pgvector cases 1 and 2 stop before any change, case 3 writes',
+    PROJECT_TEST,
+    async () => {
+        const external = (root) => {
+            const record = JSON.parse(read(root, '.template.json'))
+            writeJson(root, '.template.json', { ...record, postgres: 'external' })
+        }
+        for (const [found, message] of [
+            [{ case: 1, where: 'db.example.com:5432' }, /has no pgvector extension/],
+            [{ case: 2, role: 'app', database: 'acme' }, /role "app" may not install it/],
+        ]) {
+            const root = baseCopy(external)
+            const before = treeOf(root)
+            await assert.rejects(
+                templateAdd({
+                    root,
+                    names: ['ai', 'support'],
+                    kit: fakeKit(),
+                    probe: async () => found,
+                    ...quiet,
+                }),
+                message,
+            )
+            assert.deepEqual(treeOf(root), before, `case ${String(found.case)}: nothing changed`)
+        }
         const root = baseCopy(external)
-        const before = treeOf(root)
-        await assert.rejects(
-            templateAdd({
-                root,
-                names: ['ai', 'support'],
-                kit: fakeKit(),
-                probe: async () => found,
-                ...quiet,
-            }),
-            message,
-        )
-        assert.deepEqual(treeOf(root), before, `case ${String(found.case)}: nothing changed`)
-    }
-    const root = baseCopy(external)
-    const env = read(root, 'packages/backend/.env')
-    let probed = 0
-    const result = await templateAdd({
-        root,
-        names: ['ai', 'support'],
-        kit: fakeKit(),
-        probe: async () => {
-            probed++
-            return { case: 3, role: 'app', database: 'acme', installed: true }
-        },
-        ...quiet,
-    })
-    assert.equal(probed, 1)
-    assert.equal(result.postgres, 'external')
-    assert.deepEqual(JSON.parse(read(root, '.template.json')).modules, ['ai', 'support'])
-    assert.equal(read(root, 'packages/backend/.env'), env, 'external: .env (the image) untouched')
-    assert.match(
-        read(root, 'packages/backend/.env.example'),
-        /^POSTGRES_IMAGE=pgvector\/pgvector:pg16$/m,
-    )
-
-    // ai alone needs no pgvector: no probe.
-    const plain = baseCopy(external)
-    await templateAdd({
-        root: plain,
-        names: ['ai'],
-        kit: fakeKit(),
-        probe: async () => assert.fail('ai needs no pgvector'),
-        ...quiet,
-    })
-    assert.match(read(plain, 'packages/backend/.env.example'), /^POSTGRES_IMAGE=postgres:16$/m)
-})
-
-test('without --from the template commit is fetched from template.repository', async () => {
-    const root = baseCopy((copy) => {
-        const record = JSON.parse(read(copy, '.template.json'))
-        writeJson(copy, '.template.json', {
-            ...record,
-            template: { ...record.template, repository: ROOT },
+        const env = read(root, 'packages/backend/.env')
+        let probed = 0
+        const result = await templateAdd({
+            root,
+            names: ['ai', 'support'],
+            kit: fakeKit(),
+            probe: async () => {
+                probed++
+                return { case: 3, role: 'app', database: 'acme', installed: true }
+            },
+            ...quiet,
         })
-    })
-    const result = await templateAdd({ root, names: ['ai'], kit: fakeKit(), log: () => undefined })
-    assert.deepEqual(result.modules, ['ai'])
-    assert.ok(existsSync(join(root, 'packages/backend/src/app/modules/ai')))
-})
+        assert.equal(probed, 1)
+        assert.equal(result.postgres, 'external')
+        assert.deepEqual(JSON.parse(read(root, '.template.json')).modules, ['ai', 'support'])
+        assert.equal(
+            read(root, 'packages/backend/.env'),
+            env,
+            'external: .env (the image) untouched',
+        )
+        assert.match(
+            read(root, 'packages/backend/.env.example'),
+            /^POSTGRES_IMAGE=pgvector\/pgvector:pg16$/m,
+        )
+
+        // ai alone needs no pgvector: no probe.
+        const plain = baseCopy(external)
+        await templateAdd({
+            root: plain,
+            names: ['ai'],
+            kit: fakeKit(),
+            probe: async () => assert.fail('ai needs no pgvector'),
+            ...quiet,
+        })
+        assert.match(read(plain, 'packages/backend/.env.example'), /^POSTGRES_IMAGE=postgres:16$/m)
+    },
+)
+
+test(
+    'without --from the template commit is fetched from template.repository',
+    PROJECT_TEST,
+    async () => {
+        const root = baseCopy((copy) => {
+            const record = JSON.parse(read(copy, '.template.json'))
+            writeJson(copy, '.template.json', {
+                ...record,
+                template: { ...record.template, repository: ROOT },
+            })
+        })
+        const result = await templateAdd({
+            root,
+            names: ['ai'],
+            kit: fakeKit(),
+            log: () => undefined,
+        })
+        assert.deepEqual(result.modules, ['ai'])
+        assert.ok(existsSync(join(root, 'packages/backend/src/app/modules/ai')))
+    },
+)
 
 test('readRecord: a missing or incomplete .template.json', () => {
     const dir = mkdtempSync(join(tmpdir(), 'template-add-record-'))

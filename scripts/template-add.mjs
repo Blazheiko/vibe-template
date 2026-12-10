@@ -1,7 +1,7 @@
 // `pnpm template:add <module…>` in a project made by `make new-project`: puts modules of the
 // template into the project, from the template version the project was made from.
 //
-//   pnpm template:add <module…> [--from <template checkout>]
+//   pnpm template:add <module…> [--from <template checkout>] [--root <project>]
 //
 // The project's .template.json is the one source: the template version (repository and commit)
 // the modules come from, the modules already installed, and where the database lives (`postgres`:
@@ -751,7 +751,11 @@ export function nextSteps({ postgres, image, packages }) {
 // Command line
 
 const USAGE = `Usage:
-  pnpm template:add <module…> [--from <template checkout>]
+  pnpm template:add <module…> [--from <template checkout>] [--root <project>]
+
+  --from <checkout>  a local Git checkout of the template holding the commit of .template.json
+                     (default: git fetch --depth 1 from template.repository)
+  --root <project>   the project to change (default: the project this script is in)
 
 Adds modules of the template to this project, from the template version in .template.json; the
 database is not touched (db:migrate and db:seed follow). Docs: documentation/en/guide/template-add.md`

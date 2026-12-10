@@ -19,6 +19,7 @@ make template-add ARGS="ai support"                     # the same through make
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `<module…>`         | the modules to add, in any order (the ones a module requires go first). A module that requires another needs it installed already or added in the same command              |
 | `--from <checkout>` | takes the template from a local Git checkout that holds the commit of `.template.json`; without it the commit is fetched from `template.repository` (`git fetch --depth 1`) |
+| `--root <project>`  | the project to change; without it, the project the script belongs to                                                                                                        |
 
 ## Where the module comes from
 
