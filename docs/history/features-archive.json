@@ -2461,6 +2461,13 @@
             "status": "done",
             "prs": [1217],
             "evidence": "PR #1217. /login budget 144 000 B (profiles nightly blocks on it again); POSTGRES_IMAGE pinned to pgvector/pgvector:1.0.0-pg16-trixie with a consistency test; AI banner and /ai-policy documented as a potential capability in base. make check exit 0 (backend 4275, frontend 2041, scripts 231); test-pg 76/737, test-redis 22/257, 0 skipped; docs passed; profiles, ci, pg-tests runs green."
+        },
+        {
+            "id": "feat-405",
+            "name": "Base ports for the oauth and push modules",
+            "status": "done",
+            "prs": [1219],
+            "evidence": "PR #1219. Ports in app/ports (claim clean-up, token tables, sign-in method sources, after-logout, notification channels) filled by the oauth and push features; sign-in-method routes in the oauth feature; frontend slots session-hooks, account-sign-in/settings, sign-in-options, notification-channels. make check exit 0 (backend 4278, frontend 2041, scripts 231); test-pg 737, test-redis 257, 0 skipped; e2e chromium 370 passed (Firefox does not launch locally); docs passed."
         }
     ]
 }
