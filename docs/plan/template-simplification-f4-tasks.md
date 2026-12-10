@@ -1,6 +1,6 @@
 # Ф4: модулі й профілі — task list
 
-**Статус:** перший зріз завершено (2026-12-10): feat-398…403; другий зріз (`oauth`, `push`) — feat-405…407, зареєстровано 2026-12-10; nightly-перевірка профілів —
+**Статус:** перший зріз завершено (2026-12-10): feat-398…403; другий зріз (`oauth`, `push`) завершено 2026-12-10: feat-405…407; nightly-перевірка профілів —
 `profiles.yml` (посилання на ручні прогони — у розділі «Ф4» плану). Зареєстровано 2026-12-09. План і обґрунтування — розділ «Ф4» у
 [`template-simplification-plan.md`](./template-simplification-plan.md); тут лише порядок робіт і
 критерії готовності. Рядки — у `feature_list.json`. Шляхи й кількості — на момент написання, шукати за
@@ -326,20 +326,28 @@ docs:verify`; ручний прогін `profiles.yml` на гілці зеле�
 
 Залежності: feat-406.
 
-- [ ] Код модуля: `app/modules/push/` (входи `routes`, `ports`, `config`), фіча
+- [x] Код модуля: `app/modules/push/` (входи `routes`, `ports`, `config`), фіча
       `features/push-subscriptions`, `config/push.ts`, `scripts/generate-vapid-keys.ts` і його
       script, залежність `web-push`; таблиці `push_subscriptions`, `push_notifications_log`, enum
       `push_notification_status` — у `database/modules/push.ts`.
-- [ ] Міграції: DDL модуля прибрано з `…_init` і `…_notification_center` (частково), сутності — зі
+- [x] Міграції: DDL модуля прибрано з `…_init` і `…_notification_center` (частково), сутності — зі
       snapshots; міграція `…_push_module` у кінці ланцюжка; доповнення до ADR 0008.
-- [ ] Фронтенд: `src/modules/push/` (`stores/push.ts`, `utils/push-device.ts`,
+- [x] Фронтенд: `src/modules/push/` (`stores/push.ts`, `utils/push-device.ts`,
       `AccountPushSettings.vue`), записи в слотах (`account-sections`, `session-start`, `sign-out`,
       `session-reset`, канал налаштувань).
-- [ ] Маніфест `modules/push/module.json` (env `VAPID_*`, `PUSH_*`, документація
+- [x] Маніфест `modules/push/module.json` (env `VAPID_*`, `PUSH_*`, документація
       `backend/web-push-notification.md` обох локалей, `inBase`); `full` += `push`; проба
       модуля в `profiles.sh` (`GET /push-subscriptions/vapid-public-key`).
-- [ ] Документація: `backend/modules.md`, `backend/notifications.md`, `guide/new-project.md`,
+- [x] Документація: `backend/modules.md`, `backend/notifications.md`, `guide/new-project.md`,
       `guide/template-add.md` (обидві локалі).
+
+Реалізація: [`modules/push/module.json`](../../modules/push/module.json); входи `app/modules/push/` (`routes`,
+`ports`, `config` — перевірка конфігурації push, перенесена з feat-405), фронтенд — `src/modules/push/` (слоти
+`session-hooks`, `session-reset`, `account-settings`, `notification-channels`; розділ акаунта — лінивий компонент).
+`scripts/env-file.ts` — частина модуля (його читає лише `generate-vapid-keys.ts`). Міграція модуля —
+`20261210121522_push_module`; доповнення ADR 0008. `useSessionLifecycle` бере модулі аргументом у тесті (без
+аргументу — слоти), тож базовий spec не залежить від встановлених модулів. Знайдено й виправлено: налаштування
+сповіщень фільтрували канали лише при завантаженні, а не у відповіді на зміну.
 
 **Готово:** як у feat-406, для `push`; додатково в `base` сповіщення зберігаються й приходять у
 WebSocket без push, розділу push на сторінці акаунта немає; ручний прогін `profiles.yml` (`base`,

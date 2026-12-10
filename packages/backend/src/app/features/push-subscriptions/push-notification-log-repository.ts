@@ -1,5 +1,5 @@
 import { db } from '#database/db.js'
-import { pushNotificationLogs } from '#database/schema.js'
+import { pushNotificationLogs } from '#database/modules/push.js'
 import { and, count, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import type { InferInsertModel } from 'drizzle-orm'
 

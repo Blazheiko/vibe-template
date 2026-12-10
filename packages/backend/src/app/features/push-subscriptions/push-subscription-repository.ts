@@ -1,5 +1,5 @@
 import { db } from '#database/db.js'
-import { pushNotificationLogs, pushSubscriptions } from '#database/schema.js'
+import { pushNotificationLogs, pushSubscriptions } from '#database/modules/push.js'
 import { and, count, desc, eq, inArray } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 import type { DbExecutor } from '#database/transaction.js'

@@ -1,0 +1,205 @@
+{
+    "name": "push",
+    "description": "Web push: the subscriptions of a user's browsers (VAPID), the test push, the push log, and what push adds to the base through its ports: the delivery channel of the notification center, the clean-up on a claim and on a logout.",
+    "requires": [],
+    "files": [
+        "packages/backend/src/app/modules/push/",
+        "packages/backend/src/database/modules/push.ts",
+        "packages/backend/src/app/features/push-subscriptions/",
+        "packages/backend/src/config/push.ts",
+        "packages/backend/src/config/push.spec.ts",
+        "packages/backend/src/scripts/generate-vapid-keys.ts",
+        "packages/backend/src/scripts/env-file.ts",
+        "packages/backend/src/scripts/env-file.spec.ts",
+        "packages/frontend/src/modules/push/",
+        "packages/frontend/src/stores/push.ts",
+        "packages/frontend/src/stores/__tests__/push.spec.ts",
+        "packages/frontend/src/utils/push-device.ts",
+        "packages/frontend/src/utils/__tests__/push-device.spec.ts",
+        "packages/frontend/src/components/account/AccountPushSettings.vue"
+    ],
+    "slots": [
+        {
+            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "slot": "imports",
+            "lines": ["import { pushModuleRoutes } from '#app/modules/push/routes.js'"],
+            "after": ["support", "ai", "oauth"]
+        },
+        {
+            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "slot": "routes",
+            "lines": ["    ...pushModuleRoutes,"],
+            "after": ["support", "ai", "oauth"]
+        },
+        {
+            "file": "packages/backend/src/app/ports/index.ts",
+            "slot": "imports",
+            "lines": ["import { pushModulePorts } from '#app/modules/push/ports.js'"],
+            "after": ["oauth"]
+        },
+        {
+            "file": "packages/backend/src/app/ports/index.ts",
+            "slot": "ports",
+            "lines": ["    pushModulePorts,"],
+            "after": ["oauth"]
+        },
+        {
+            "file": "packages/backend/src/app/start/validate-runtime-config.ts",
+            "slot": "imports",
+            "lines": ["import { pushModuleConfigCheck } from '#app/modules/push/config.js'"],
+            "after": ["ai", "support"]
+        },
+        {
+            "file": "packages/backend/src/app/start/validate-runtime-config.ts",
+            "slot": "config",
+            "lines": ["    pushModuleConfigCheck()"],
+            "after": ["ai", "support"]
+        },
+        {
+            "file": "packages/frontend/src/composables/useSessionLifecycle.ts",
+            "slot": "imports",
+            "lines": [
+                "import { usePushModuleSessionHooks, usePushModuleSessionReset } from '@/modules/push'"
+            ],
+            "after": ["support"]
+        },
+        {
+            "file": "packages/frontend/src/composables/useSessionLifecycle.ts",
+            "slot": "session-reset",
+            "lines": ["        usePushModuleSessionReset(),"],
+            "after": ["support"]
+        },
+        {
+            "file": "packages/frontend/src/composables/useSessionLifecycle.ts",
+            "slot": "session-hooks",
+            "lines": ["        usePushModuleSessionHooks(),"]
+        },
+        {
+            "file": "packages/frontend/src/components/account/account-sections.ts",
+            "slot": "imports",
+            "lines": ["import { pushModuleAccountSections } from '@/modules/push'"],
+            "after": ["oauth"]
+        },
+        {
+            "file": "packages/frontend/src/components/account/account-sections.ts",
+            "slot": "account-settings",
+            "lines": ["    ...pushModuleAccountSections,"]
+        },
+        {
+            "file": "packages/frontend/src/components/account/notification-channels.ts",
+            "slot": "imports",
+            "lines": ["import { pushModuleNotificationChannels } from '@/modules/push'"]
+        },
+        {
+            "file": "packages/frontend/src/components/account/notification-channels.ts",
+            "slot": "notification-channels",
+            "lines": ["    ...pushModuleNotificationChannels,"]
+        }
+    ],
+    "edits": [
+        {
+            "file": ".env.prod.example",
+            "with": "# Web push: pnpm --filter backend push:vapid (on your machine), then the three values.\nVAPID_PUBLIC_KEY=\nVAPID_PRIVATE_KEY=\nVAPID_SUBJECT=mailto:admin@example.com\n# Server error reporting.",
+            "without": "# Server error reporting."
+        },
+        {
+            "file": "README.md",
+            "with": "- Push notification subscription management plus a \"send test push\" endpoint\n- Admin area",
+            "without": "- Admin area"
+        },
+        {
+            "file": "README.md",
+            "with": "- **Push notifications** — server-side delivery of web push notifications to\n  connected clients.\n- **Installable PWA**",
+            "without": "- **Installable PWA**"
+        },
+        {
+            "file": "README.md",
+            "with": "| Push notifications                  | `VAPID_*` keys                                |\n| Avatar uploads / KB screenshots     | S3 or MinIO (`S3_*`)                          |\n",
+            "without": "| Avatar uploads / KB screenshots     | S3 or MinIO (`S3_*`)                          |\n"
+        }
+    ],
+    "env": {
+        "file": "packages/backend/.env.optional.example",
+        "variables": [
+            "VAPID_PUBLIC_KEY",
+            "VAPID_PRIVATE_KEY",
+            "VAPID_SUBJECT",
+            "PUSH_ALLOWED_ENDPOINT_HOSTS",
+            "PUSH_MAX_SUBSCRIPTIONS_PER_USER"
+        ]
+    },
+    "packages": {
+        "packages/backend/package.json": {
+            "dependencies": ["web-push", "@types/web-push"],
+            "scripts": ["push:vapid"]
+        },
+        "package.json": {
+            "scripts": ["push:vapid"]
+        }
+    },
+    "migrations": ["packages/backend/src/drizzle/migrations/20261210121522_push_module/"],
+    "sql": [],
+    "infrastructure": {},
+    "docs": [
+        "documentation/backend/web-push-notification.md",
+        "documentation/en/backend/web-push-notification.md"
+    ],
+    "inBase": [
+        {
+            "path": "packages/backend/src/database/ids.ts",
+            "what": "PushSubscriptionId, PushNotificationLogId"
+        },
+        {
+            "path": "packages/backend/src/app/features/notifications/notification-push-texts.ts",
+            "what": "the push texts of the notification kinds, sent through the delivery channels of app/ports"
+        },
+        {
+            "path": "packages/shared/src/contracts/push-subscriptions.ts",
+            "what": "the push subscription contracts"
+        },
+        {
+            "path": "packages/shared/src/responses/push-subscription-controller.ts",
+            "what": "push responses"
+        },
+        {
+            "path": "packages/shared/src/schemas/push-subscription",
+            "what": "push schemas"
+        },
+        {
+            "path": "packages/shared/src/schemas/auth/logout.ts",
+            "what": "pushEndpoint of the logout body"
+        },
+        {
+            "path": "packages/shared/src/notifications",
+            "what": "the `push` channel of the notification preferences (and its CHECK in the base migration)"
+        },
+        {
+            "path": "packages/shared/src/audit/audit-actions.ts",
+            "what": "pushSubscriptionsRemoved of auth.account.claimed"
+        },
+        {
+            "path": "packages/shared/src/limits",
+            "what": "PUSH_ENDPOINT_MAX_LENGTH"
+        },
+        {
+            "path": "packages/frontend/src/utils/api.ts",
+            "what": "pushSubscriptionApi, the push endpoint of authApi.logout"
+        },
+        {
+            "path": "packages/frontend/src/service-worker.ts",
+            "what": "the push and notification click handlers of the service worker (a future pwa module)"
+        },
+        {
+            "path": "packages/frontend/src/locales",
+            "what": "the push texts"
+        },
+        {
+            "path": "documentation/backend/notifications.md",
+            "what": "push as a channel of the notification center (and the en twin)"
+        },
+        {
+            "path": "packages/backend/src/scripts/README.md",
+            "what": "the row of generate-vapid-keys.ts (a table the project rename realigns, so not an edit)"
+        }
+    ]
+}

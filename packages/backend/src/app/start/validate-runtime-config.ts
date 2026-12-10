@@ -13,7 +13,6 @@ import sentryConfig from '#config/sentry.js'
 import cspConfig from '#config/csp.js'
 import csrfConfig from '#config/csrf.js'
 import { networkConfig } from '#config/network.js'
-import pushConfig from '#config/push.js'
 import rateLimitConfig from '#config/rate-limit.js'
 import redisConfig from '#config/redis.js'
 import { throttlePolicyConfigError } from '#config/throttle-policies.js'
@@ -29,6 +28,7 @@ import { NO_SMS_PROVIDER, SMS_PROVIDER_NAMES } from '#app/services/auth/sms-prov
 // @module-imports
 import { aiModuleConfigCheck } from '#app/modules/ai/config.js'
 import { supportModuleConfigCheck } from '#app/modules/support/config.js'
+import { pushModuleConfigCheck } from '#app/modules/push/config.js'
 
 /** Per-IP limits are only as good as the client IP: warn when it is the proxy's. */
 export function getProxyWarning(): string | null {
@@ -98,7 +98,6 @@ export function validateRuntimeConfig(): void {
         ['CORS', corsConfig.configError],
         ['database', databasePoolConfig.configError],
         ['network', networkConfig.configError],
-        ['push', pushConfig.configError],
         ['Sentry', sentryConfig.configError],
         ['session', sessionConfig.configError],
         ['scheduler', schedulerConfig.configError],
@@ -126,6 +125,7 @@ export function validateRuntimeConfig(): void {
     // @module-slot config
     aiModuleConfigCheck()
     supportModuleConfigCheck()
+    pushModuleConfigCheck()
 
     if (healthConfig.configError !== null) {
         throw new Error(`Invalid readiness configuration: ${healthConfig.configError}`)

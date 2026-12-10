@@ -88,11 +88,12 @@ const withFixture = (body) => {
 
 test('the manifests and the profiles match this tree', () => {
     assert.deepEqual(checkModules(ROOT), [])
-    assert.deepEqual([...manifests.keys()], ['ai', 'oauth', 'support'])
+    assert.deepEqual([...manifests.keys()], ['ai', 'oauth', 'push', 'support'])
     assert.deepEqual(manifests.get('support').requires, ['ai'])
     assert.deepEqual(manifests.get('oauth').requires, [])
-    assert.deepEqual(loadProfiles(ROOT), { base: [], full: ['ai', 'support', 'oauth'] })
-    assert.deepEqual(installedModules(ROOT, manifests), ['ai', 'oauth', 'support'])
+    assert.deepEqual(manifests.get('push').requires, [])
+    assert.deepEqual(loadProfiles(ROOT), { base: [], full: ['ai', 'support', 'oauth', 'push'] })
+    assert.deepEqual(installedModules(ROOT, manifests), ['ai', 'oauth', 'push', 'support'])
 })
 
 test('the fixture is checked like the tree', () => {
@@ -104,7 +105,7 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         const full = snapshot(root)
 
         strip({ root, names: ['support'] })
-        assert.deepEqual(installedModules(root, manifests), ['ai', 'oauth'])
+        assert.deepEqual(installedModules(root, manifests), ['ai', 'oauth', 'push'])
         assert.equal(existsSync(join(root, 'packages/frontend/src/modules/support')), false)
         // The landing names pgvector only with support, in every locale.
         for (const locale of ['en', 'uk', 'pl']) {
@@ -114,8 +115,12 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         const withoutSupport = snapshot(root)
 
         strip({ root, names: ['ai'] })
-        assert.deepEqual(installedModules(root, manifests), ['oauth'])
+        assert.deepEqual(installedModules(root, manifests), ['oauth', 'push'])
         const withoutAi = snapshot(root)
+
+        strip({ root, names: ['push'] })
+        assert.deepEqual(installedModules(root, manifests), ['oauth'])
+        const withoutPush = snapshot(root)
 
         strip({ root, names: ['oauth'] })
         assert.deepEqual(installedModules(root, manifests), [])
@@ -130,10 +135,13 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         assert.match(http, /\/\/ @module-slot routes\n {4}\.\.\.adminRoutes,/)
         // The base tree holds no module and still passes the slot checks it can: every anchor
         // is there.
-        assert.deepEqual(planAdd(root, ['ai', 'support', 'oauth'], ROOT).problems, [])
+        assert.deepEqual(planAdd(root, ['ai', 'support', 'oauth', 'push'], ROOT).problems, [])
 
         add({ root, names: ['oauth'], source: ROOT })
-        assert.deepEqual(snapshot(root), withoutAi, 'strip oauth && add oauth')
+        assert.deepEqual(snapshot(root), withoutPush, 'strip oauth && add oauth')
+
+        add({ root, names: ['push'], source: ROOT })
+        assert.deepEqual(snapshot(root), withoutAi, 'strip push && add push')
 
         add({ root, names: ['ai'], source: ROOT })
         assert.deepEqual(snapshot(root), withoutSupport, 'strip ai && add ai')
@@ -141,8 +149,8 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         add({ root, names: ['support'], source: ROOT })
         assert.deepEqual(snapshot(root), full, 'strip support && add support')
 
-        strip({ root, names: ['ai', 'support', 'oauth'] })
-        add({ root, names: ['oauth', 'support', 'ai'], source: ROOT })
+        strip({ root, names: ['ai', 'support', 'oauth', 'push'] })
+        add({ root, names: ['push', 'oauth', 'support', 'ai'], source: ROOT })
         assert.deepEqual(snapshot(root), full, 'strip all && add oauth support ai')
         assert.deepEqual(checkModules(root), [])
     })
@@ -151,7 +159,8 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
 test('the slot order does not depend on the order modules come back in', () => {
     withFixture((root) => {
         const full = snapshot(root)
-        strip({ root, names: ['support', 'ai', 'oauth'] })
+        strip({ root, names: ['support', 'ai', 'oauth', 'push'] })
+        add({ root, names: ['push'], source: ROOT })
         add({ root, names: ['oauth'], source: ROOT })
         add({ root, names: ['ai'], source: ROOT })
         add({ root, names: ['support'], source: ROOT })
@@ -288,7 +297,7 @@ test('the check names what does not hold', () => {
             /ai: left-pad is not a dependency/,
             /modules\/stray\/index\.ts: no manifest modules\/stray/,
             /base has support without ai/,
-            /full lacks oauth, support/,
+            /full lacks oauth, push, support/,
         ]) {
             assert.match(problems, expected)
         }

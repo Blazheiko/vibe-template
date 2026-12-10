@@ -113,9 +113,12 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityNotice, supportReply: vi.fn() },
 }))
 // The logout removes the push record of the browser it came from.
-vi.mock('#app/features/push-subscriptions/push-subscription-service.js', () => ({
-    pushSubscriptionService: { deleteOwnSubscriptionByEndpoint: deletePushRecordMock },
-}))
+// A module in the `ports` slot standing for push: its step after a logout (app/ports).
+vi.mock('#app/ports/index.js', async () =>
+    (await import('../../../test-support/fake-module-ports.js')).fakeModulePorts({
+        deletePushRecord: deletePushRecordMock,
+    }),
+)
 vi.mock('#app/features/auth/email-verification-service.js', () => ({
     emailVerificationService: {
         sendVerificationEmailAfterRegistration: vi.fn(),
@@ -1113,7 +1116,7 @@ const ROWS: readonly Row[] = [
             expect(deletePushRecordMock).toHaveBeenCalledOnce()
             expect(loggerMock.warn).toHaveBeenCalledWith(
                 expect.objectContaining({ userId: '7' }),
-                'Logout: removing the push record failed',
+                'Logout: a module step failed',
             )
         },
     },

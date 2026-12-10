@@ -91,7 +91,7 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
-    const { users, pushSubscriptions, emailLinkVerifications } = schema
+    const { users, emailLinkVerifications } = schema
     const { emailVerifications } = schema
     const { oauthAccounts, oauthLinkVerifications } = await import('#database/modules/oauth.js')
     const { oauthAccountRepository, emailLinkVerificationRepository } =
@@ -101,8 +101,6 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
     const { emailVerificationService } =
         await import('#app/features/auth/email-verification-service.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
-    const { pushSubscriptionService } =
-        await import('#app/features/push-subscriptions/push-subscription-service.js')
     const { hashPassword } = await import('metautil')
 
     const now = Date.now()
@@ -260,12 +258,6 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
                 providerUserId: `fb-${String(now)}`,
                 providerEmail: email,
             })
-            await db.insert(pushSubscriptions).values({
-                userId: attacker.id,
-                endpoint: `https://fcm.googleapis.com/fcm/send/${String(now)}`,
-                p256dhKey: 'key',
-                authKey: 'auth',
-            })
             // Path D: a pending change of address to the attacker's mailbox.
             const [pendingLink] = await db
                 .insert(emailLinkVerifications)
@@ -289,12 +281,6 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
             expect(row?.sessionToken).not.toBe(attacker.sessionToken)
             const links = await linksOf(attacker.id)
             expect(links.map((link) => link.provider)).toEqual(['google'])
-            expect(
-                await db
-                    .select()
-                    .from(pushSubscriptions)
-                    .where(eq(pushSubscriptions.userId, attacker.id)),
-            ).toHaveLength(0)
             const [link] = await db
                 .select()
                 .from(emailLinkVerifications)
@@ -552,91 +538,6 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
         })
     })
     // What a request admitted before a claim may still write after it.
-    describe('a push subscription from a session a claim revoked', () => {
-        const subscription = (label: string) => ({
-            endpoint: `https://fcm.googleapis.com/fcm/send/${label}-${String(now)}-${String(counter)}`,
-            p256dhKey: 'attacker-key',
-            authKey: 'attacker-auth',
-        })
-        const devicesOf = async (userId: UserId) =>
-            db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId))
-
-        it('is refused after the claim, and nothing is inserted', async () => {
-            const email = address('push')
-            const attacker = await insertUser({ email })
-            // The attacker's request was authenticated with this token; the owner then claims.
-            provider({ id: `g-push-${String(now)}`, email })
-            const claimed = await callback('google', fakeAuth().auth)
-            expect(Result.isOk(claimed)).toBe(true)
-
-            const result = await pushSubscriptionService.createSubscription(
-                attacker.id,
-                subscription('after-claim'),
-                attacker.sessionToken,
-            )
-
-            expect(Result.isError(result) && result.error).toMatchObject({
-                reason: 'session_revoked',
-            })
-            expect(await devicesOf(attacker.id)).toHaveLength(0)
-        })
-
-        it('waits for a claim holding the user lock, then is refused', async () => {
-            const attacker = await insertUser({ email: address('push-lock') })
-            const client = await pool.connect()
-            try {
-                await client.query('BEGIN')
-                await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [
-                    attacker.id.toString(),
-                ])
-                let settled = false
-                const pending = pushSubscriptionService
-                    .createSubscription(
-                        attacker.id,
-                        subscription('during-claim'),
-                        attacker.sessionToken,
-                    )
-                    .finally(() => {
-                        settled = true
-                    })
-                await new Promise((resolve) => setTimeout(resolve, 200))
-                expect(settled).toBe(false)
-                // What a claim does under the lock: rotate the token, remove the devices.
-                await client.query('UPDATE users SET session_token = $1 WHERE id = $2', [
-                    `rotated-${String(now)}`,
-                    attacker.id.toString(),
-                ])
-                await client.query('DELETE FROM push_subscriptions WHERE user_id = $1', [
-                    attacker.id.toString(),
-                ])
-                await client.query('COMMIT')
-
-                const result = await pending
-                expect(Result.isError(result) && result.error).toMatchObject({
-                    reason: 'session_revoked',
-                })
-            } finally {
-                client.release()
-            }
-            expect(await devicesOf(attacker.id)).toHaveLength(0)
-        })
-
-        it('is written while the session is current (control)', async () => {
-            const owner = await insertUser({
-                email: address('push-ok'),
-                verified: true,
-            })
-
-            const result = await pushSubscriptionService.createSubscription(
-                owner.id,
-                subscription('current'),
-                owner.sessionToken,
-            )
-
-            expect(Result.isOk(result)).toBe(true)
-            expect(await devicesOf(owner.id)).toHaveLength(1)
-        })
-    })
 
     describe('concurrent callbacks of one new identity (feat-098)', () => {
         it('leave one user and one link; both browsers are signed in to it', async () => {

@@ -117,3 +117,22 @@ feat-399, БД перестворюється (дані шаблону демо�
 docker compose --env-file packages/backend/.env exec postgres dropdb -U postgres --force vibe_template
 make db-create db-migrate db-seed ARGS=--demo
 ```
+
+## Доповнення 2026-12-10: модуль `push` (feat-407)
+
+Той самий одноразовий виняток застосовано до таблиць модуля `push`.
+
+- З базових міграцій прибрано DDL enum `push_notification_status` і таблиць `push_subscriptions`,
+  `push_notifications_log`: `…_init` (enum, обидві таблиці, їхні індекси й зовнішні ключі) і
+  `…_notification_center` (`ALTER TABLE push_subscriptions DROP COLUMN notification_types`; решта
+  міграції — таблиці центру сповіщень — лишилася). Сутності прибрано зі snapshots.
+- Нова міграція модуля в кінці ланцюжка — `20261210121522_push_module` (після `…_oauth_module`),
+  згенерована `drizzle-kit generate` з `database/modules/push.ts`; `push_subscriptions` створюється
+  одразу без `notification_types`.
+- Схема чистої БД після нового ланцюжка збігається зі схемою до змін (`pg_dump --schema-only`,
+  нормалізовано порядок рядків, назви обмежень ті самі); migration drift чистий.
+- Обмеження `notification_preferences_channel_check` (`'push', 'email'`) лишається базовим: канали
+  — каталог `shared/notifications`, а не модуль.
+
+**Локальні БД**, які застосували ланцюжок до feat-407, перестворюються так само, як вище
+(`dropdb`, потім `make db-create db-migrate db-seed ARGS=--demo`).

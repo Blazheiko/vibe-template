@@ -32,16 +32,6 @@
             "reads": ["n|sch|public"]
         },
         {
-            "statementType": "drop_column",
-            "statementTarget": ["column", "public", "push_subscriptions", "notification_types"],
-            "writes": [
-                "s|col|public.push_subscriptions.notification_types",
-                "n|col|public.push_subscriptions.notification_types",
-                "e|col|public.push_subscriptions.notification_types"
-            ],
-            "reads": ["n|tbl|public.push_subscriptions", "n|sch|public"]
-        },
-        {
             "statementType": "create_index",
             "statementTarget": ["index", "public", "notifications", "notifications_user_id_id_idx"],
             "writes": [
@@ -548,10 +538,6 @@
                 "value": "\"link\" IS NULL OR \"link\" LIKE '/%'",
                 "entityType": "checks"
             }
-        },
-        {
-            "op": "drop",
-            "key": "columns\u0000[\"public\",\"push_subscriptions\",\"notification_types\"]"
         }
     ]
 }

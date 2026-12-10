@@ -71,6 +71,8 @@ The text is not stored: the client builds it from `kind` and `params` in the lan
 
 A push of a category the user turned off reaches no device. If the preferences cannot be read the push is skipped, not sent under the default: the default could override a stored `false`. The push toggle of the account page is about the subscription of this device; the preferences are about categories. The test push ignores them.
 
+Push is the `push` [module](/en/backend/modules): the notification center delivers through the channels of [`app/ports`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/ports/index.ts) (`notificationChannel`), and the push module is the one channel there. Without it a notification is stored and signalled over WebSocket and no push goes; the preferences are not read for it, and the account page shows no push channel (the server keeps the preference of every channel of the catalog).
+
 ## API
 
 All routes are in a group with `session_web`, `csrf_guard` and `auth_guard`; each is bound to the user of the session.

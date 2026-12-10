@@ -8,6 +8,10 @@ sidebar:
 
 Web Push lets the server show the user a system notification **even when the tab with the application is closed**: the message is delivered by the browser's push service (Google FCM for Chrome, Mozilla autopush for Firefox, Apple for Safari), and shown by a Service Worker. The template already has everything needed: subscription in the frontend, storing subscriptions in PostgreSQL, sending through the [`web-push`](https://github.com/web-push-libs/web-push) library, a send log and statistics. All you need to make it work is VAPID keys.
 
+::: info A module
+Web push is the `push` [module](/en/backend/modules) ([`modules/push/module.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/push/module.json)): a project made with `PROFILE=full` has it, one made with `PROFILE=base` does not, and [`pnpm template:add push`](/en/guide/template-add) adds it later. Its tables (`push_subscriptions`, `push_notifications_log`) are in [`database/modules/push.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/modules/push.ts) and made by the module's migration. What it adds to the base goes through the [ports](/en/backend/architecture#modules-app-modules) (`app/modules/push/ports.ts`): the [notification center](/en/backend/notifications) delivers through it, a claim of an unverified account removes the subscriptions, a logout the record of the browser that signed out. Without the module: notifications are stored and signalled over WebSocket, no push is sent, the account page has no push section and the notification preferences show no push channel; the push handler of the service worker stays (a future `pwa` module).
+:::
+
 ## How it works
 
 1. The user enables notifications in the account ([`UserAccount.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/UserAccount.vue)). The browser asks for permission (`Notification.requestPermission()`).

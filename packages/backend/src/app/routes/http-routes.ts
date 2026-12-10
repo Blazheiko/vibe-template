@@ -18,12 +18,12 @@ import {
     stepUpRoutes,
 } from '#app/features/mfa/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
-import { pushSubscriptionRoutes } from '#app/features/push-subscriptions/routes.js'
 import type { HttpRouteList } from '#app/routing/contract-types.js'
 // @module-imports
 import { supportModuleRoutes } from '#app/modules/support/routes.js'
 import { aiModuleRoutes } from '#app/modules/ai/routes.js'
 import { oauthModuleRoutes } from '#app/modules/oauth/routes.js'
+import { pushModuleRoutes } from '#app/modules/push/routes.js'
 
 // The route table: the routes of every feature, each declared with its schemas in the feature's
 // routes.ts (docs/adr/0005-route-contracts.md). The order is the order of the table. A module
@@ -53,7 +53,6 @@ export default [
     },
     passkeySignInRoutes,
     mainRoutes,
-    ...pushSubscriptionRoutes,
     avatarRoutes,
     accountRoutes,
     mfaRoutes,
@@ -63,5 +62,6 @@ export default [
     ...supportModuleRoutes,
     ...aiModuleRoutes,
     ...oauthModuleRoutes,
+    ...pushModuleRoutes,
     ...adminRoutes,
 ] satisfies HttpRouteList

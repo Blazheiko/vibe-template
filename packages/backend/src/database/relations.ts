@@ -19,14 +19,6 @@ export const relations = defineRelations(schema, (r) => ({
             to: r.passwordResetTokens.userId,
         }),
         onlineSessions: r.many.userOnline({ from: r.users.id, to: r.userOnline.userId }),
-        pushSubscriptions: r.many.pushSubscriptions({
-            from: r.users.id,
-            to: r.pushSubscriptions.userId,
-        }),
-        pushNotificationLogs: r.many.pushNotificationLogs({
-            from: r.users.id,
-            to: r.pushNotificationLogs.userId,
-        }),
         notifications: r.many.notifications({ from: r.users.id, to: r.notifications.userId }),
         notificationPreferences: r.many.notificationPreferences({
             from: r.users.id,
@@ -48,20 +40,6 @@ export const relations = defineRelations(schema, (r) => ({
     },
     notificationPreferences: {
         user: r.one.users({ from: r.notificationPreferences.userId, to: r.users.id }),
-    },
-    pushSubscriptions: {
-        user: r.one.users({ from: r.pushSubscriptions.userId, to: r.users.id }),
-        notificationLogs: r.many.pushNotificationLogs({
-            from: r.pushSubscriptions.id,
-            to: r.pushNotificationLogs.subscriptionId,
-        }),
-    },
-    pushNotificationLogs: {
-        user: r.one.users({ from: r.pushNotificationLogs.userId, to: r.users.id }),
-        subscription: r.one.pushSubscriptions({
-            from: r.pushNotificationLogs.subscriptionId,
-            to: r.pushSubscriptions.id,
-        }),
     },
     emailVerifications: {
         user: r.one.users({ from: r.emailVerifications.userId, to: r.users.id }),

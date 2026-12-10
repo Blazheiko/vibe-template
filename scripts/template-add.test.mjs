@@ -121,21 +121,25 @@ test('add support alone stops on requires, before any change', PROJECT_TEST, asy
 })
 
 test(
-    'add ai support oauth: the files of a full project, one migration per module at the end',
+    'add ai support oauth push: the files of a full project, one migration per module at the end',
     PROJECT_TEST,
     async () => {
         const root = baseCopy()
         const kit = fakeKit()
         const result = await templateAdd({
             root,
-            names: ['support', 'ai', 'oauth'],
+            names: ['support', 'ai', 'oauth', 'push'],
             kit,
             ...quiet,
         })
-        assert.deepEqual(result.modules, ['ai', 'support', 'oauth'], 'the order of requires')
+        assert.deepEqual(
+            result.modules,
+            ['ai', 'support', 'oauth', 'push'],
+            'the order of requires',
+        )
         assert.deepEqual(
             kit.runs.map((run) => run.name),
-            [undefined, 'ai_module', 'support_module', 'oauth_module'],
+            [undefined, 'ai_module', 'support_module', 'oauth_module', 'push_module'],
             'the drift check first, then a migration per module',
         )
 
@@ -145,7 +149,7 @@ test(
         const got = treeOf(root)
         const want = treeOf(full)
         const migration = (path) =>
-            path.startsWith(`${MIGRATIONS}/`) && /_(ai|support|oauth)_module\//.test(path)
+            path.startsWith(`${MIGRATIONS}/`) && /_(ai|support|oauth|push)_module\//.test(path)
         const differs = [...new Set([...Object.keys(got), ...Object.keys(want)])]
             .filter((path) => got[path] !== want[path])
             .filter((path) => !migration(path))
@@ -154,12 +158,13 @@ test(
             '.template.json',
             'modules/ai/module.json',
             'modules/oauth/module.json',
+            'modules/push/module.json',
             'modules/support/module.json',
             'packages/backend/.env',
         ])
 
         const record = JSON.parse(read(root, '.template.json'))
-        assert.deepEqual(record.modules, ['ai', 'oauth', 'support'])
+        assert.deepEqual(record.modules, ['ai', 'oauth', 'push', 'support'])
         assert.equal(record.profile, 'base', 'the profile stays the starting set')
         assert.match(
             read(root, 'packages/backend/.env'),
@@ -171,8 +176,9 @@ test(
         )
 
         const folders = readdirSync(join(root, MIGRATIONS)).sort()
-        const [ai, support, oauth] = folders.slice(-3)
+        const [ai, support, oauth, push] = folders.slice(-4)
         assert.match(oauth, /^2099\d{10}_oauth_module$/)
+        assert.match(push, /^2099\d{10}_push_module$/)
         assert.match(ai, /^2099\d{10}_ai_module$/)
         assert.match(support, /^2099\d{10}_support_module$/)
         const manifest = JSON.parse(read(root, 'modules/support/module.json'))

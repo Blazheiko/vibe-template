@@ -2475,6 +2475,13 @@
             "status": "done",
             "prs": [1220],
             "evidence": "PR #1220. oauth module: manifest, app/modules/oauth entries, tables in database/modules/oauth.ts, DDL into 20261210105340_oauth_module (ADR 0008 addendum, schema unchanged), frontend src/modules/oauth, full += oauth, nightly probe. make check exit 0 (backend 4279, frontend 2041, scripts 231); test-pg 739, test-redis 257, 0 skipped; e2e chromium 370; docs passed; profiles run 48535878714 green (attempt 3, flaky Redis timing tests on 1-2)."
+        },
+        {
+            "id": "feat-407",
+            "name": "push module",
+            "status": "done",
+            "prs": [1221],
+            "evidence": "PR #1221. push module: manifest, app/modules/push entries (routes, ports, config), tables in database/modules/push.ts, DDL into 20261210121522_push_module (ADR 0008 addendum, schema unchanged), frontend src/modules/push, full = ai support oauth push, nightly probe; preference channels filtered in update answers too. make check exit 0 (backend 4284, frontend 2045, scripts 231); test-pg 740, test-redis 257, 0 skipped; e2e chromium 370; docs passed; profiles run 48547780137 green (attempt 3, flaky Redis timing tests on 1-2)."
         }
     ]
 }

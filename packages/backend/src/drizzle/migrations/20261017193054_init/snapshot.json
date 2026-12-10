@@ -7,17 +7,6 @@
     "footprints": [
         {
             "statementType": "create_enum",
-            "statementTarget": ["enum", "public", "push_notification_status"],
-            "writes": [
-                "s|enum|public.push_notification_status",
-                "n|enum|public.push_notification_status",
-                "e|enum|public.push_notification_status",
-                "n|type|public.push_notification_status"
-            ],
-            "reads": ["n|sch|public"]
-        },
-        {
-            "statementType": "create_enum",
             "statementTarget": ["enum", "public", "sms_auth_challenge_flow"],
             "writes": [
                 "s|enum|public.sms_auth_challenge_flow",
@@ -88,33 +77,6 @@
                 "n|type|public.password_reset_tokens",
                 "n|rel|public.password_reset_tokens_pkey",
                 "n|rel|public.password_reset_tokens_token_hash_key"
-            ],
-            "reads": ["n|sch|public"]
-        },
-        {
-            "statementType": "create_table",
-            "statementTarget": ["table", "public", "push_notifications_log"],
-            "writes": [
-                "s|tbl|public.push_notifications_log",
-                "n|tbl|public.push_notifications_log",
-                "e|tbl|public.push_notifications_log",
-                "n|rel|public.push_notifications_log",
-                "n|type|public.push_notifications_log",
-                "n|rel|public.push_notifications_log_pkey"
-            ],
-            "reads": ["n|sch|public", "n|enum|public.push_notification_status"]
-        },
-        {
-            "statementType": "create_table",
-            "statementTarget": ["table", "public", "push_subscriptions"],
-            "writes": [
-                "s|tbl|public.push_subscriptions",
-                "n|tbl|public.push_subscriptions",
-                "e|tbl|public.push_subscriptions",
-                "n|rel|public.push_subscriptions",
-                "n|type|public.push_subscriptions",
-                "n|rel|public.push_subscriptions_pkey",
-                "n|rel|public.push_subscriptions_endpoint_key"
             ],
             "reads": ["n|sch|public"]
         },
@@ -218,66 +180,6 @@
                 "n|tbl|public.password_reset_tokens",
                 "n|sch|public",
                 "n|col|public.password_reset_tokens.user_id"
-            ]
-        },
-        {
-            "statementType": "create_index",
-            "statementTarget": [
-                "index",
-                "public",
-                "push_notifications_log",
-                "push_notifications_log_user_id_fkey"
-            ],
-            "writes": [
-                "s|idx|public.push_notifications_log_user_id_fkey",
-                "n|idx|public.push_notifications_log_user_id_fkey",
-                "e|idx|public.push_notifications_log_user_id_fkey",
-                "n|rel|public.push_notifications_log_user_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.push_notifications_log",
-                "n|sch|public",
-                "n|col|public.push_notifications_log.user_id"
-            ]
-        },
-        {
-            "statementType": "create_index",
-            "statementTarget": [
-                "index",
-                "public",
-                "push_notifications_log",
-                "push_notifications_log_subscription_id_fkey"
-            ],
-            "writes": [
-                "s|idx|public.push_notifications_log_subscription_id_fkey",
-                "n|idx|public.push_notifications_log_subscription_id_fkey",
-                "e|idx|public.push_notifications_log_subscription_id_fkey",
-                "n|rel|public.push_notifications_log_subscription_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.push_notifications_log",
-                "n|sch|public",
-                "n|col|public.push_notifications_log.subscription_id"
-            ]
-        },
-        {
-            "statementType": "create_index",
-            "statementTarget": [
-                "index",
-                "public",
-                "push_subscriptions",
-                "push_subscriptions_user_id_fkey"
-            ],
-            "writes": [
-                "s|idx|public.push_subscriptions_user_id_fkey",
-                "n|idx|public.push_subscriptions_user_id_fkey",
-                "e|idx|public.push_subscriptions_user_id_fkey",
-                "n|rel|public.push_subscriptions_user_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.push_subscriptions",
-                "n|sch|public",
-                "n|col|public.push_subscriptions.user_id"
             ]
         },
         {
@@ -462,63 +364,6 @@
         },
         {
             "statementType": "create_fk",
-            "statementTarget": ["table", "public", "push_notifications_log"],
-            "writes": [
-                "s|fk|public.push_notifications_log.push_notifications_log_user_id_users_id_fkey",
-                "n|fk|public.push_notifications_log.push_notifications_log_user_id_users_id_fkey",
-                "e|fk|public.push_notifications_log.push_notifications_log_user_id_users_id_fkey",
-                "n|con|public.push_notifications_log.push_notifications_log_user_id_users_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.push_notifications_log",
-                "n|sch|public",
-                "n|tbl|public.users",
-                "n|sch|public",
-                "n|col|public.push_notifications_log.user_id",
-                "n|col|public.users.id",
-                "e|uniqueness|public.users.id"
-            ]
-        },
-        {
-            "statementType": "create_fk",
-            "statementTarget": ["table", "public", "push_notifications_log"],
-            "writes": [
-                "s|fk|public.push_notifications_log.push_notifications_log_ckge9K4GVKeW_fkey",
-                "n|fk|public.push_notifications_log.push_notifications_log_ckge9K4GVKeW_fkey",
-                "e|fk|public.push_notifications_log.push_notifications_log_ckge9K4GVKeW_fkey",
-                "n|con|public.push_notifications_log.push_notifications_log_ckge9K4GVKeW_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.push_notifications_log",
-                "n|sch|public",
-                "n|tbl|public.push_subscriptions",
-                "n|sch|public",
-                "n|col|public.push_notifications_log.subscription_id",
-                "n|col|public.push_subscriptions.id",
-                "e|uniqueness|public.push_subscriptions.id"
-            ]
-        },
-        {
-            "statementType": "create_fk",
-            "statementTarget": ["table", "public", "push_subscriptions"],
-            "writes": [
-                "s|fk|public.push_subscriptions.push_subscriptions_user_id_users_id_fkey",
-                "n|fk|public.push_subscriptions.push_subscriptions_user_id_users_id_fkey",
-                "e|fk|public.push_subscriptions.push_subscriptions_user_id_users_id_fkey",
-                "n|con|public.push_subscriptions.push_subscriptions_user_id_users_id_fkey"
-            ],
-            "reads": [
-                "n|tbl|public.push_subscriptions",
-                "n|sch|public",
-                "n|tbl|public.users",
-                "n|sch|public",
-                "n|col|public.push_subscriptions.user_id",
-                "n|col|public.users.id",
-                "e|uniqueness|public.users.id"
-            ]
-        },
-        {
-            "statementType": "create_fk",
             "statementTarget": ["table", "public", "user_online"],
             "writes": [
                 "s|fk|public.user_online.user_online_user_id_users_id_fkey",
@@ -558,18 +403,6 @@
         },
         {
             "schema": "public",
-            "name": "push_notifications_log",
-            "isRlsEnabled": false,
-            "entityType": "tables"
-        },
-        {
-            "schema": "public",
-            "name": "push_subscriptions",
-            "isRlsEnabled": false,
-            "entityType": "tables"
-        },
-        {
-            "schema": "public",
             "name": "sms_auth_challenges",
             "isRlsEnabled": false,
             "entityType": "tables"
@@ -585,12 +418,6 @@
             "name": "users",
             "isRlsEnabled": false,
             "entityType": "tables"
-        },
-        {
-            "schema": "public",
-            "name": "push_notification_status",
-            "values": ["SENT", "FAILED", "PENDING"],
-            "entityType": "enums"
         },
         {
             "schema": "public",
@@ -853,370 +680,6 @@
             "notNull": true,
             "dimensions": 0,
             "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "id",
-            "type": "bigserial",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "user_id",
-            "type": "bigint",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "subscription_id",
-            "type": "bigint",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "message_title",
-            "type": "varchar(255)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "message_body",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "message_data",
-            "type": "jsonb",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "sent_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "status",
-            "type": "push_notification_status",
-            "typeSchema": "public",
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "error_message",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "response_data",
-            "type": "jsonb",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "id",
-            "type": "bigserial",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "user_id",
-            "type": "bigint",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "endpoint",
-            "type": "varchar(500)",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "p256dh_key",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "auth_key",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "user_agent",
-            "type": "text",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "ip_address",
-            "type": "varchar(45)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "is_active",
-            "type": "boolean",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "true",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "created_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "updated_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": true,
-            "dimensions": 0,
-            "default": "now()",
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "last_used_at",
-            "type": "timestamp",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "device_type",
-            "type": "varchar(50)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "browser_name",
-            "type": "varchar(100)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "browser_version",
-            "type": "varchar(50)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "os_name",
-            "type": "varchar(100)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "os_version",
-            "type": "varchar(50)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "notification_types",
-            "type": "jsonb",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
-            "generated": null,
-            "identity": null,
-            "entityType": "columns"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "timezone",
-            "type": "varchar(50)",
-            "typeSchema": null,
-            "notNull": false,
-            "dimensions": 0,
-            "default": null,
             "generated": null,
             "identity": null,
             "entityType": "columns"
@@ -1832,69 +1295,6 @@
         },
         {
             "schema": "public",
-            "table": "push_notifications_log",
-            "name": "push_notifications_log_user_id_fkey",
-            "nameExplicit": true,
-            "columns": [
-                {
-                    "value": "user_id",
-                    "isExpression": false,
-                    "asc": true,
-                    "nullsFirst": false,
-                    "opclass": null
-                }
-            ],
-            "isUnique": false,
-            "where": null,
-            "with": "",
-            "method": "btree",
-            "concurrently": false,
-            "entityType": "indexes"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "push_notifications_log_subscription_id_fkey",
-            "nameExplicit": true,
-            "columns": [
-                {
-                    "value": "subscription_id",
-                    "isExpression": false,
-                    "asc": true,
-                    "nullsFirst": false,
-                    "opclass": null
-                }
-            ],
-            "isUnique": false,
-            "where": null,
-            "with": "",
-            "method": "btree",
-            "concurrently": false,
-            "entityType": "indexes"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "push_subscriptions_user_id_fkey",
-            "nameExplicit": true,
-            "columns": [
-                {
-                    "value": "user_id",
-                    "isExpression": false,
-                    "asc": true,
-                    "nullsFirst": false,
-                    "opclass": null
-                }
-            ],
-            "isUnique": false,
-            "where": null,
-            "with": "",
-            "method": "btree",
-            "concurrently": false,
-            "entityType": "indexes"
-        },
-        {
-            "schema": "public",
             "table": "sms_auth_challenges",
             "name": "sms_auth_challenges_phone_flow_idx",
             "nameExplicit": true,
@@ -2095,45 +1495,6 @@
         },
         {
             "schema": "public",
-            "table": "push_notifications_log",
-            "name": "push_notifications_log_user_id_users_id_fkey",
-            "nameExplicit": false,
-            "columns": ["user_id"],
-            "schemaTo": "public",
-            "tableTo": "users",
-            "columnsTo": ["id"],
-            "onUpdate": "NO ACTION",
-            "onDelete": "SET NULL",
-            "entityType": "fks"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "push_notifications_log_ckge9K4GVKeW_fkey",
-            "nameExplicit": false,
-            "columns": ["subscription_id"],
-            "schemaTo": "public",
-            "tableTo": "push_subscriptions",
-            "columnsTo": ["id"],
-            "onUpdate": "NO ACTION",
-            "onDelete": "SET NULL",
-            "entityType": "fks"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "push_subscriptions_user_id_users_id_fkey",
-            "nameExplicit": false,
-            "columns": ["user_id"],
-            "schemaTo": "public",
-            "tableTo": "users",
-            "columnsTo": ["id"],
-            "onUpdate": "NO ACTION",
-            "onDelete": "CASCADE",
-            "entityType": "fks"
-        },
-        {
-            "schema": "public",
             "table": "user_online",
             "name": "user_online_user_id_users_id_fkey",
             "nameExplicit": false,
@@ -2165,22 +1526,6 @@
             "schema": "public",
             "table": "password_reset_tokens",
             "name": "password_reset_tokens_pkey",
-            "columns": ["id"],
-            "nameExplicit": false,
-            "entityType": "pks"
-        },
-        {
-            "schema": "public",
-            "table": "push_notifications_log",
-            "name": "push_notifications_log_pkey",
-            "columns": ["id"],
-            "nameExplicit": false,
-            "entityType": "pks"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "push_subscriptions_pkey",
             "columns": ["id"],
             "nameExplicit": false,
             "entityType": "pks"
@@ -2233,15 +1578,6 @@
             "name": "password_reset_tokens_token_hash_key",
             "nameExplicit": true,
             "columns": ["token_hash"],
-            "nullsNotDistinct": false,
-            "entityType": "uniques"
-        },
-        {
-            "schema": "public",
-            "table": "push_subscriptions",
-            "name": "push_subscriptions_endpoint_key",
-            "nameExplicit": false,
-            "columns": ["endpoint"],
             "nullsNotDistinct": false,
             "entityType": "uniques"
         },

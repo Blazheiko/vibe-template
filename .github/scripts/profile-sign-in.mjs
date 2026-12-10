@@ -57,6 +57,16 @@ const MODULE_PROBES = {
         },
         { path: '/auth/sign-in-methods' },
     ],
+    // The push subscriptions of the demo admin (none: an empty list).
+    push: [
+        {
+            path: '/push-subscriptions',
+            check: (json) =>
+                Array.isArray(json.subscriptions)
+                    ? { note: `${String(json.subscriptions.length)} subscriptions` }
+                    : { error: 'no subscriptions array' },
+        },
+    ],
 }
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'

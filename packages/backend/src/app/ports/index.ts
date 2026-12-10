@@ -6,7 +6,7 @@ import type {
 } from './types.js'
 // @module-imports
 import { oauthModulePorts } from '#app/modules/oauth/ports.js'
-import { pushPorts } from '#app/features/push-subscriptions/index.js'
+import { pushModulePorts } from '#app/modules/push/ports.js'
 
 export type * from './types.js'
 
@@ -16,7 +16,7 @@ export type * from './types.js'
 export const modulePorts: readonly ModulePorts[] = [
     // @module-slot ports
     oauthModulePorts,
-    pushPorts,
+    pushModulePorts,
 ]
 
 /** The one-time token tables of the modules. */

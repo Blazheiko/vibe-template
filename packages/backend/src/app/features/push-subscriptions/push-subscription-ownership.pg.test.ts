@@ -95,7 +95,8 @@ vi.mock('#app/middlewares/csrf-guard.js', () => ({
 // through a real uWebSockets.js server with the real route table and PostgreSQL.
 describeIf(hasPg)('push subscription ownership over HTTP on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { pushNotificationLogs, pushSubscriptions, users } = await import('#database/schema.js')
+    const { users } = await import('#database/schema.js')
+    const { pushNotificationLogs, pushSubscriptions } = await import('#database/modules/push.js')
 
     const now = Date.now()
     const ids = {

@@ -6,6 +6,7 @@ import {
     authContracts,
     knowledgeBaseContracts,
     oauthContracts,
+    pushSubscriptionContracts,
     promptContracts,
     supportContracts,
     supportWsContracts,
@@ -35,6 +36,7 @@ const MODULE_CONTRACTS: Readonly<Record<string, readonly { method: string; path:
         authContracts.signInMethods,
         authContracts.unlinkSignInMethod,
     ],
+    push: Object.values(pushSubscriptionContracts),
 }
 
 /** The `<method> <path>` of every contract of a module this tree does not have. */

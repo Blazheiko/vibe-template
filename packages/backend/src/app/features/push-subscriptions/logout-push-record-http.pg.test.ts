@@ -105,7 +105,8 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 describeIf(hasPg && hasRedis)('POST /auth/logout and the push record', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
-    const { users, pushSubscriptions } = await import('#database/schema.js')
+    const { users } = await import('#database/schema.js')
+    const { pushSubscriptions } = await import('#database/modules/push.js')
     const { default: redisClient, redisHealth } =
         (await import('#database/redis.js')) as unknown as {
             default: Redis

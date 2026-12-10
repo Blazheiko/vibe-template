@@ -14,16 +14,5 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": [
-        {
-            "id": "feat-407",
-            "name": "push module",
-            "description": "app/modules/push and src/modules/push entries in the slots; tables push_subscriptions, push_notifications_log in database/modules/push.ts; their DDL into one push_module migration (ADR 0008 addendum); VAPID script and web-push dependency in the manifest; full += push, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-407).",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-407-push-module",
-            "dependencies": ["feat-406"],
-            "status": "not-started",
-            "evidence": ""
-        }
-    ]
+    "features": []
 }
