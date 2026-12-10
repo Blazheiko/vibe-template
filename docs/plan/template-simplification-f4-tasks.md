@@ -473,20 +473,27 @@ add support` байт у байт з новим слотом.
 
 Залежності: feat-409.
 
-- [ ] Код модуля: `src/modules/pwa/` (входи `app-start`, пункт меню), `service-worker.ts`,
+- [x] Код модуля: `src/modules/pwa/` (входи `app-start`, пункт меню), `service-worker.ts`,
       `sw-manager`, `sw-precache`, `sw-request-policy`, `pwa-install`, `apple-install`,
       `usePwaInstallButton`, `PwaInstallButton.vue`, `AppleInstallDialog.vue`, `vite.sw.config.ts`,
       `tsconfig.sw.json`, тести й e2e (`install-app-*`, `update-notification`, e2e-security
       service worker); script `build-sw` і його виклик у `build` — правками маніфесту, як і
       посилання `tsconfig.json` / `tsconfig.node.json`.
-- [ ] `push.requires = ["pwa"]` (див. рішення вище); `profiles.json` замкнений щодо `requires`.
-- [ ] Маніфест `modules/pwa/module.json`, `inBase` (`manifest.json`, іконки, splash, PWA-мета
+- [x] `push.requires = ["pwa"]` (див. рішення вище); `profiles.json` замкнений щодо `requires`.
+- [x] Маніфест `modules/pwa/module.json`, `inBase` (`manifest.json`, іконки, splash, PWA-мета
       `index.html`, `app-type`, `/service-worker.js` у статичному сервері бекенду, банер оновлення в
       `App.vue` слухає подію шини); `full` += `pwa`.
-- [ ] Проба: `dist/service-worker.js` є в `full`, немає в `base`.
-- [ ] Документація (uk + en): `frontend/index.md` (PWA), `backend/modules.md`,
+- [x] Проба: `dist/service-worker.js` є в `full`, немає в `base`.
+- [x] Документація (uk + en): `frontend/index.md` (PWA), `backend/modules.md`,
       `guide/new-project.md`, `guide/template-add.md`, `backend/web-push-notification.md`
       (`push` вимагає `pwa`).
+
+Реалізація: [`modules/pwa/module.json`](../../modules/pwa/module.json); вхід `src/modules/pwa/index.ts`
+(`pwaModuleStart` у `app-start`, `pwaModuleMenuActions` у `menu-actions`); service worker, утиліти, компоненти й тести
+на своїх місцях, тест збірки worker — `src/modules/pwa/__tests__/sw-build.spec.ts` (з базових `vite-targets` /
+`build-timestamp`). Правки маніфесту: `build-sw` у `build`, `tsconfig.sw.json` у `tsconfig.json`, typecheck
+`e2e-stale-build`, набір `stale-build` у `e2e-extra.yml` проєкту (сам workflow шаблону не змінено). `MenuButton.spec.ts`
+мокає дії меню, а не модуль. Проба — `dist/service-worker.js`.
 
 **Готово:** як у feat-409, для `pwa`; додатково в `base` збірка без service worker, кнопки
 встановлення немає; `template:add push` без `pwa` зупиняється й називає залежність.

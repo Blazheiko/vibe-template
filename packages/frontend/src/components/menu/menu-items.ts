@@ -6,7 +6,7 @@ import type { Component, Ref, VNode } from 'vue'
 import type en from '@/locales/en'
 // @module-imports
 import { supportModuleLegalItems, supportModuleNavigationItems } from '@/modules/support'
-import { usePwaMenuAction } from '@/composables/usePwaInstallButton'
+import { pwaModuleMenuActions } from '@/modules/pwa'
 
 export type MenuGroupName = 'navigation' | 'account' | 'legal'
 
@@ -107,5 +107,5 @@ export type ModuleMenuAction = (host: MenuActionHost) => MenuAction
 /** The actions at the top of the menu, before the groups; a module adds its own at the slot. */
 export const MENU_ACTIONS: readonly ModuleMenuAction[] = [
     // @module-slot menu-actions
-    usePwaMenuAction,
+    ...pwaModuleMenuActions,
 ]

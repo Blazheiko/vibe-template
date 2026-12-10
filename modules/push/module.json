@@ -1,7 +1,7 @@
 {
     "name": "push",
     "description": "Web push: the subscriptions of a user's browsers (VAPID), the test push, the push log, and what push adds to the base through its ports: the delivery channel of the notification center, the clean-up on a claim and on a logout.",
-    "requires": [],
+    "requires": ["pwa"],
     "files": [
         "packages/backend/src/app/modules/push/",
         "packages/backend/src/database/modules/push.ts",
@@ -184,10 +184,6 @@
         {
             "path": "packages/frontend/src/utils/api.ts",
             "what": "pushSubscriptionApi, the push endpoint of authApi.logout"
-        },
-        {
-            "path": "packages/frontend/src/service-worker.ts",
-            "what": "the push and notification click handlers of the service worker (a future pwa module)"
         },
         {
             "path": "packages/frontend/src/locales",

@@ -18,7 +18,7 @@ import {
     isChunkLoadError,
 } from '@/utils/preload-recovery'
 // @module-imports
-import { startPwa } from '@/utils/pwa-start'
+import { pwaModuleStart } from '@/modules/pwa'
 
 void bootstrap()
 
@@ -27,7 +27,7 @@ void bootstrap()
 // the page is missed.
 const APP_START: readonly (() => void)[] = [
     // @module-slot app-start
-    startPwa,
+    pwaModuleStart,
 ]
 for (const start of APP_START) start()
 

@@ -10,6 +10,7 @@ import uk from '@/locales/uk'
 import { useStateStore } from '@/stores/state'
 import MenuButton from '../MenuButton.vue'
 import { at } from '../../__tests__/at'
+import type * as MenuItems from '@/components/menu/menu-items'
 
 /** The menu item of the support module, while it is installed. */
 const SUPPORT = moduleInstalled('support') ? ['Support'] : []
@@ -30,19 +31,29 @@ const action = vi.hoisted(() => ({
     run: vi.fn(),
     host: null as null | { close: () => void; focusMenuButton: () => void },
 }))
-vi.mock('@/composables/usePwaInstallButton', async () => {
+// The actions of the menu (menu-items.ts, `menu-actions`): one fake action, whatever modules the
+// tree has, so these cases run in a project without `pwa` too.
+vi.mock('@/components/menu/menu-items', async (importOriginal) => {
     const { h, ref } = await import('vue')
+    const original = await importOriginal<typeof MenuItems>()
     return {
-        usePwaMenuAction: (host: { close: () => void; focusMenuButton: () => void }) => {
-            action.host = host
-            return {
-                id: 'install-app',
-                available: ref(action.available),
-                item: { render: () => h('button', { type: 'button', class: 'menu-item' }, 'Act') },
-                run: action.run,
-                overlay: ref(action.overlay ? h('div', { 'data-testid': 'action-overlay' }) : null),
-            }
-        },
+        ...original,
+        MENU_ACTIONS: [
+            (host: { close: () => void; focusMenuButton: () => void }) => {
+                action.host = host
+                return {
+                    id: 'fake-action',
+                    available: ref(action.available),
+                    item: {
+                        render: () => h('button', { type: 'button', class: 'menu-item' }, 'Act'),
+                    },
+                    run: action.run,
+                    overlay: ref(
+                        action.overlay ? h('div', { 'data-testid': 'action-overlay' }) : null,
+                    ),
+                }
+            },
+        ],
     }
 })
 

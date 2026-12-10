@@ -61,7 +61,7 @@ for (const profile of ['base', 'full']) {
             const full = profile === 'full'
             assert.deepEqual(
                 result.modules,
-                full ? ['ai', 'oauth', 'push', 'sentry', 'support'] : [],
+                full ? ['ai', 'oauth', 'push', 'pwa', 'sentry', 'support'] : [],
             )
             const record = JSON.parse(read(target, '.template.json'))
             assert.equal(

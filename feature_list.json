@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-410",
-            "name": "pwa module",
-            "description": "src/modules/pwa entries (app-start, menu install action); service worker, sw-manager, install prompt and Apple dialog, vite.sw.config.ts, tsconfig.sw.json, tests and e2e into the module; build-sw through manifest edits; push requires pwa; manifest.json, icons and PWA meta stay in base; full += pwa, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-410).",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-410-pwa-module",
-            "dependencies": ["feat-409"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-411",
             "name": "themes module",
             "description": "The extra palettes (mint, lavender, rose, sunset, monochrome) as the themes module: their CSS and palettes-slot entry; the default palette, COLOR_THEMES catalog, color_theme CHECK and locale names stay in base; full += themes, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-411).",
