@@ -20,7 +20,7 @@ sidebar:
 
 ## Таблиці
 
-`notifications` (міграція [`20261120170831_notification_center`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261120170831_notification_center/migration.sql)):
+`notifications` (міграція [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql)):
 
 | Колонка      | Тип                               | Значення                                       |
 | ------------ | --------------------------------- | ---------------------------------------------- |

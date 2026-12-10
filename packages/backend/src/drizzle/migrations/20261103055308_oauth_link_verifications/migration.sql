@@ -1,1 +1,0 @@
-ALTER TABLE "password_reset_tokens" ADD COLUMN "target_email" varchar(255);

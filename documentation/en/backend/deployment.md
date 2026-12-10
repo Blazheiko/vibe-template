@@ -213,7 +213,7 @@ done
 ::: warning Migrations are not backward compatible
 The template has no deployments of its own and keeps no compatibility layers: a migration may drop what the previous version of the server still reads, and the API may refuse what a tab of the previous frontend still sends. Running migrations before the old instances are stopped is safe only when the release says so. A release that is not:
 
-- **feat-236** (`20261120170831_notification_center`, before feat-407: since then the `push` module migration makes `push_subscriptions` without the column) drops `push_subscriptions.notification_types`. An old instance still selects that column, so its push subscription routes and its push sends fail until it is replaced. A tab of the old frontend still sends `notificationTypes` when it subscribes to push and gets a `422` from the new server until it is reloaded (the service worker update banner offers it).
+- **feat-236** (the former `20261120170831_notification_center`, now in `…_init`; before feat-407: since then the `push` module migration makes `push_subscriptions` without the column) drops `push_subscriptions.notification_types`. An old instance still selects that column, so its push subscription routes and its push sends fail until it is replaced. A tab of the old frontend still sends `notificationTypes` when it subscribes to push and gets a `422` from the new server until it is reloaded (the service worker update banner offers it).
 
 If you run the template with traffic, stop the old instances (or put them out of the load balancer) before the migration of such a release, or split it into two releases of your own: the code that no longer reads the column first, the migration after.
 :::
