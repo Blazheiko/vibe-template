@@ -440,19 +440,29 @@ add support` байт у байт з новим слотом.
 
 Залежності: feat-408.
 
-- [ ] Бекенд: `app/modules/sentry/` (входи `error-reporters`, `bootstrap`, `config`),
+- [x] Бекенд: `app/modules/sentry/` (входи `error-reporters`, `bootstrap`, `config`),
       `sentry-service`, `sentry-bootstrap`, `config/sentry.ts`, тести; залежність `@sentry/node`.
-- [ ] Фронтенд: `src/modules/sentry/` (вхід слоту `error-reporters`), `sentry-service`,
+- [x] Фронтенд: `src/modules/sentry/` (вхід слоту `error-reporters`), `sentry-service`,
       `sentry-sdk`, `sentry-replay`, `sentry-config`, тести, e2e `e2e/sentry/` і `sentry-off`;
       залежності `@sentry/vue` (та інші `@sentry/*`); проєкт `sentry` у `playwright.config.ts` і
       правило ESLint «Sentry лише в сервісі» — правками маніфесту.
-- [ ] Маніфест `modules/sentry/module.json`: env (`SENTRY_*` бекенду, `VITE_SENTRY_*` фронтенду —
+- [x] Маніфест `modules/sentry/module.json`: env (`SENTRY_*` бекенду, `VITE_SENTRY_*` фронтенду —
       правкою, бо `env` одного файлу), правки `.env.prod.example` / `docker-compose-prod.yml`,
       документація `backend/observability.md` (розділ Sentry або сторінка модуля), `inBase`;
       `full` += `sentry`.
-- [ ] Проба в `profile-sign-in.mjs`: чанк SDK Sentry у збірці фронтенду є в `full`, немає в `base`.
-- [ ] Документація (uk + en): `backend/modules.md`, `backend/observability.md`,
+- [x] Проба в `profile-sign-in.mjs`: чанк SDK Sentry у збірці фронтенду є в `full`, немає в `base`.
+- [x] Документація (uk + en): `backend/modules.md`, `backend/observability.md`,
       `backend/configuration.md`, `guide/new-project.md`, `guide/template-add.md`.
+
+Реалізація: [`modules/sentry/module.json`](../../modules/sentry/module.json); бекенд — `app/modules/sentry/`
+(`error-reporter.ts`, `bootstrap.ts` — колишній `src/sentry-bootstrap.ts`, `config.ts` — перевірка `SENTRY_*` переїхала
+зі списку бази в слот `config`), `sentry-service.ts` і `config/sentry.ts` на своїх місцях; фронтенд — `src/modules/sentry/`
+(вхід `error-reporters`; старт e2e-помилки першого монтування — у `init` репортера), утиліти `sentry-*` і e2e на своїх
+місцях. Правки маніфесту: проєкт `sentry` і його збірка в `playwright.config.ts`, `VITE_SENTRY_*` у
+`packages/frontend/.env.example`. `.env.prod.example`, `Dockerfile`, `docker-compose-prod.yml` (змінні збірки) — `inBase`:
+на рядках `SENTRY_*` тримаються правки інших модулів. Модуль без таблиць не має міграції: `template:add` її не генерує й
+записує маніфест (виправлено на шляху: маніфест такого модуля не записувався — знайшов ручний golden path). Проба —
+чанк SDK у `dist/assets` (`sentry.javascript.`).
 
 **Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено); `pnpm
 --filter frontend test:e2e` (Chromium, включно з проєктом `sentry`); `strip sentry && add sentry`
@@ -463,20 +473,27 @@ add support` байт у байт з новим слотом.
 
 Залежності: feat-409.
 
-- [ ] Код модуля: `src/modules/pwa/` (входи `app-start`, пункт меню), `service-worker.ts`,
+- [x] Код модуля: `src/modules/pwa/` (входи `app-start`, пункт меню), `service-worker.ts`,
       `sw-manager`, `sw-precache`, `sw-request-policy`, `pwa-install`, `apple-install`,
       `usePwaInstallButton`, `PwaInstallButton.vue`, `AppleInstallDialog.vue`, `vite.sw.config.ts`,
       `tsconfig.sw.json`, тести й e2e (`install-app-*`, `update-notification`, e2e-security
       service worker); script `build-sw` і його виклик у `build` — правками маніфесту, як і
       посилання `tsconfig.json` / `tsconfig.node.json`.
-- [ ] `push.requires = ["pwa"]` (див. рішення вище); `profiles.json` замкнений щодо `requires`.
-- [ ] Маніфест `modules/pwa/module.json`, `inBase` (`manifest.json`, іконки, splash, PWA-мета
+- [x] `push.requires = ["pwa"]` (див. рішення вище); `profiles.json` замкнений щодо `requires`.
+- [x] Маніфест `modules/pwa/module.json`, `inBase` (`manifest.json`, іконки, splash, PWA-мета
       `index.html`, `app-type`, `/service-worker.js` у статичному сервері бекенду, банер оновлення в
       `App.vue` слухає подію шини); `full` += `pwa`.
-- [ ] Проба: `dist/service-worker.js` є в `full`, немає в `base`.
-- [ ] Документація (uk + en): `frontend/index.md` (PWA), `backend/modules.md`,
+- [x] Проба: `dist/service-worker.js` є в `full`, немає в `base`.
+- [x] Документація (uk + en): `frontend/index.md` (PWA), `backend/modules.md`,
       `guide/new-project.md`, `guide/template-add.md`, `backend/web-push-notification.md`
       (`push` вимагає `pwa`).
+
+Реалізація: [`modules/pwa/module.json`](../../modules/pwa/module.json); вхід `src/modules/pwa/index.ts`
+(`pwaModuleStart` у `app-start`, `pwaModuleMenuActions` у `menu-actions`); service worker, утиліти, компоненти й тести
+на своїх місцях, тест збірки worker — `src/modules/pwa/__tests__/sw-build.spec.ts` (з базових `vite-targets` /
+`build-timestamp`). Правки маніфесту: `build-sw` у `build`, `tsconfig.sw.json` у `tsconfig.json`, typecheck
+`e2e-stale-build`, набір `stale-build` у `e2e-extra.yml` проєкту (сам workflow шаблону не змінено). `MenuButton.spec.ts`
+мокає дії меню, а не модуль. Проба — `dist/service-worker.js`.
 
 **Готово:** як у feat-409, для `pwa`; додатково в `base` збірка без service worker, кнопки
 встановлення немає; `template:add push` без `pwa` зупиняється й називає залежність.
@@ -485,15 +502,22 @@ add support` байт у байт з новим слотом.
 
 Залежності: feat-410.
 
-- [ ] Код модуля: `src/modules/themes/` (вхід слоту `palettes`), CSS додаткових палітр (світлий і
+- [x] Код модуля: `src/modules/themes/` (вхід слоту `palettes`), CSS додаткових палітр (світлий і
       темний режими) окремим файлом модуля; `vite.palette.ts` читає палітри з обох файлів.
-- [ ] Маніфест `modules/themes/module.json`, `inBase` (`COLOR_THEMES`, `CHECK` колонки
+- [x] Маніфест `modules/themes/module.json`, `inBase` (`COLOR_THEMES`, `CHECK` колонки
       `color_theme`, назви палітр у локалях, згадки палітр на лендингу — правками); `full` +=
       `themes`.
-- [ ] Проба: правило `[data-theme=mint]` у CSS збірки є в `full`, немає в `base`.
-- [ ] Тести палітр (`palette-consistency`, контраст e2e) — по палітрах, які є в дереві.
-- [ ] Документація (uk + en): `frontend/index.md` (палітри), `backend/modules.md`,
+- [x] Проба: правило `[data-theme=mint]` у CSS збірки є в `full`, немає в `base`.
+- [x] Тести палітр (`palette-consistency`, контраст e2e) — по палітрах, які є в дереві.
+- [x] Документація (uk + en): `frontend/index.md` (палітри), `backend/modules.md`,
       `guide/new-project.md`, `guide/template-add.md`.
+
+Реалізація: [`modules/themes/module.json`](../../modules/themes/module.json); вхід `src/modules/themes/index.ts`
+(`themesModulePalettes` у слоті `palettes`, імпорт `palettes.css`). Правила палітр — `src/modules/themes/palettes.css`:
+файл іде після `styles.css`, тож кожне темне правило знову задає темний `--surface-0` (тест у
+`palette-consistency.spec.ts`). `vite.palette.ts` читає обидва файли (`readPaletteSources`, `drawn`, `paletteOf`);
+`/theme-boot.js` не несе CSS модуля (плагін `theme-boot-no-css`). Тести, що перевіряють збережену палітру як дані,
+мокають `utils/palettes`; поведінку без модуля — `state-palettes.spec.ts`. Проба — `[data-theme=mint]` у CSS збірки.
 
 **Готово:** як у feat-409, для `themes`; додатково в `base` вибору палітри немає, профіль зі
 збереженою додатковою палітрою показується в палітрі за замовчуванням.
@@ -502,15 +526,22 @@ add support` байт у байт з новим слотом.
 
 Залежності: feat-411.
 
-- [ ] 13 базових міграцій → одна `20261017193054_init` (назва теки лишається, щоб іти перед
+- [x] 13 базових міграцій → одна `20261017193054_init` (назва теки лишається, щоб іти перед
       міграціями модулів): SQL і snapshot згенеровано `drizzle-kit generate` з базової схеми, плюс
       власний SQL поза snapshot (тригер `audit_events_no_update`); id snapshot — id останнього
       базового, тож `prevIds` міграцій модулів не змінюються.
-- [ ] Доповнення до ADR 0008: виняток, що робити з локальними БД (перестворити).
-- [ ] Приймання: каталог схеми (`schema-catalog.sql`) і `pg_dump --schema-only` чистої БД — старий
+- [x] Доповнення до ADR 0008: виняток, що робити з локальними БД (перестворити).
+- [x] Приймання: каталог схеми (`schema-catalog.sql`) і `pg_dump --schema-only` чистої БД — старий
       ланцюжок = новий, для `full` і для `base` (`new-project`); migration drift чистий;
       `make test-pg` (зокрема PG-тест аудиту) на стиснутому ланцюжку.
-- [ ] Документація: `backend/database.md` / `backend/migrations` (обидві локалі) — стислий ланцюжок.
+- [x] Документація: `backend/database.md` (обидві локалі) — стислий ланцюжок; посилання на прибрані міграції в
+      `audit-log`, `notifications`, `testing`, `deployment`, `roles-capabilities` — на `…_init`.
+
+Реалізація: `20261017193054_init` — `drizzle-kit generate` з базової схеми (схеми модулів на час генерації
+прибрано) + тригер `audit_events_no_update`; id snapshot = id останнього базового (`ca8036ac-…`), міграції модулів не
+змінено. Порівняння (контейнер pgvector, чисті БД): `full` — каталог 422 = 422, `pg_dump` однаковий після нормалізації
+(порядок колонок `password_reset_tokens.target_email`, рядки `\restrict`); `base` (`new-project`) — каталог 254 = 254,
+`pg_dump` однаковий; тригер на місці, `vector` у `base` немає.
 
 **Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено); порівняння
 схем (обидва профілі) у PR; ручний прогін `profiles.yml` зелений.
