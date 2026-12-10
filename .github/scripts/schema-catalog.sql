@@ -18,7 +18,7 @@ lines AS (
     JOIN user_schemas n ON n.oid = t.typnamespace
     JOIN pg_enum e ON e.enumtypid = t.oid
     UNION ALL
-    SELECT 'table ' || n.nspname || '.' || c.relname || ' ' || c.relkind
+    SELECT 'table ' || n.nspname || '.' || c.relname || ' ' || c.relkind::text
     FROM pg_class c
     JOIN user_schemas n ON n.oid = c.relnamespace
     WHERE c.relkind IN ('r', 'p', 'v', 'm')
@@ -27,8 +27,8 @@ lines AS (
         || format_type(a.atttypid, a.atttypmod)
         || CASE WHEN a.attnotnull THEN ' not null' ELSE '' END
         || COALESCE(' default ' || pg_get_expr(d.adbin, d.adrelid), '')
-        || CASE WHEN a.attidentity <> '' THEN ' identity ' || a.attidentity ELSE '' END
-        || CASE WHEN a.attgenerated <> '' THEN ' generated ' || a.attgenerated ELSE '' END
+        || CASE WHEN a.attidentity::text <> '' THEN ' identity ' || a.attidentity::text ELSE '' END
+        || CASE WHEN a.attgenerated::text <> '' THEN ' generated ' || a.attgenerated::text ELSE '' END
     FROM pg_attribute a
     JOIN pg_class c ON c.oid = a.attrelid
     JOIN user_schemas n ON n.oid = c.relnamespace

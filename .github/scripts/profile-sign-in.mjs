@@ -15,7 +15,7 @@ import { join } from 'node:path'
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
 /** The variables of a dotenv file (KEY=VALUE lines, optional quotes). */
-export function readEnv(path) {
+function readEnv(path) {
     const env = {}
     for (const line of readFileSync(path, 'utf8').split('\n')) {
         const match = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim())
@@ -43,7 +43,7 @@ function base32Decode(text) {
 }
 
 /** The TOTP code (RFC 6238: SHA-1, 30 s, 6 digits) of `secret` at `nowMs`. */
-export function totp(secret, nowMs = Date.now()) {
+function totp(secret, nowMs = Date.now()) {
     const message = Buffer.alloc(8)
     message.writeBigUInt64BE(BigInt(Math.floor(nowMs / 1000 / 30)))
     const digest = createHmac('sha1', base32Decode(secret)).update(message).digest()
@@ -64,13 +64,15 @@ async function main() {
     const cookies = new Map()
 
     const call = async (method, path, body) => {
+        // An unsafe request carries the token of the session main/init answers with: fetched
+        // first, so the cookies below hold that session.
         const headers = { Origin: origin }
-        if (cookies.size > 0) {
-            headers.Cookie = [...cookies].map(([name, value]) => `${name}=${value}`).join('; ')
-        }
         if (body !== undefined) {
             headers['Content-Type'] = 'application/json'
             headers['X-CSRF-Token'] = await csrfToken()
+        }
+        if (cookies.size > 0) {
+            headers.Cookie = [...cookies].map(([name, value]) => `${name}=${value}`).join('; ')
         }
         const response = await fetch(`${api}${path}`, {
             method,

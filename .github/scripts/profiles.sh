@@ -7,7 +7,7 @@
 #
 #   profiles.sh new <profile> <dir> <name>    make the project (with --git), its .env for this
 #                                             run (PROFILES_PG_PORT, PROFILES_REDIS_PORT,
-#                                             PROFILES_APP_PORT, demo admin with a TOTP secret),
+#                                             PROFILES_APP_PORT, a TOTP secret of the demo admin),
 #                                             pnpm install; the template's git status unchanged
 #   profiles.sh check <dir>                   make check in the project
 #   profiles.sh services <dir>                PostgreSQL (the project's POSTGRES_IMAGE) and Redis
@@ -188,16 +188,18 @@ cmd_new() {
     env_set "$dir" PORT "$app"
     env_set "$dir" APP_URL "http://localhost:${app}"
     env_set "$dir" DOMAIN "127.0.0.1:${app}"
-    env_set "$dir" SEED_ADMIN_EMAIL admin@example.com
-    env_set "$dir" SEED_ADMIN_PASSWORD "Nightly-$(openssl rand -hex 8)-9"
-    # 20 random bytes in base32 (32 characters), the form authenticator apps read.
+    # new-project wrote the demo accounts; the admin's TOTP secret is set here, so the sign-in
+    # can compute its code: 20 random bytes in base32 (the form authenticator apps read).
     env_set "$dir" SEED_ADMIN_TOTP_SECRET "$(node -e '
-        const b = require("node:crypto").randomBytes(20); const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-        let bits = 0, v = 0, s = ""
-        for (const x of b) { v = (v << 8) | x; bits += 8; while (bits >= 5) { s += a[(v >>> (bits - 5)) & 31]; bits -= 5 } }
-        console.log(s)')"
-    env_set "$dir" SEED_USER_EMAIL user@example.com
-    env_set "$dir" SEED_USER_PASSWORD "Nightly-$(openssl rand -hex 8)-8"
+        const bytes = require("node:crypto").randomBytes(20)
+        const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+        let bits = 0, value = 0, out = ""
+        for (const byte of bytes) {
+            value = (value << 8) | byte
+            bits += 8
+            while (bits >= 5) { out += alphabet[(value >>> (bits - 5)) & 31]; bits -= 5 }
+        }
+        console.log(out)')"
 
     say "pnpm install --frozen-lockfile (${name})"
     (cd "$dir" && pnpm install --frozen-lockfile)
@@ -220,7 +222,8 @@ cmd_services() {
 
 cmd_database() {
     say "db:create, db:migrate, db:seed --demo ($1)"
-    (cd "$1" && pnpm --filter backend db:create && pnpm --filter backend db:migrate &&
+    # The seed imports shared/dist.
+    (cd "$1" && pnpm --filter shared build && pnpm --filter backend db:create && pnpm --filter backend db:migrate &&
         pnpm --filter backend db:seed --demo)
 }
 
@@ -253,7 +256,8 @@ cmd_app() {
         tail -n 60 "$log"
         die "the sign-in failed"
     fi
-    grep -o '"msg":"[^"]*\(loaded\|registered\)[^"]*"' "$log" | head -n 20 || true
+    # What the modules started with (PromptService of `ai`), for the log of the run.
+    sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E 'PromptService|job .*registered' | head -n 10 || true
     rm -f "$log"
 
     extensions="$(psql_project "$dir" "$db" -c 'SELECT extname FROM pg_extension ORDER BY 1' | tr '\n' ' ')"
@@ -408,6 +412,7 @@ cmd_external() {
     [ "$(docker exec "$vector_container" psql -U postgres -d external_case3 -Atc \
         "SELECT 1 FROM pg_extension WHERE extname = 'vector'")" = 1 ] ||
         die "case 3: vector is not installed after db:migrate"
+    echo
     echo "  ok: written, db:migrate passed, vector installed"
 }
 
@@ -462,6 +467,7 @@ cmd_schema() {
     env_set "$full" PGSQL_PASSWORD "$(env_get "$base" PGSQL_PASSWORD)"
     env_set "$full" PGSQL_DB_NAME full_fresh
     (cd "$full" && pnpm --filter backend db:create && pnpm --filter backend db:migrate)
+    echo
     out="$(mktemp -d)"
     psql_project "$base" "$db" <"$SCRIPTS/schema-catalog.sql" >"$out/base-add.txt"
     psql_project "$base" full_fresh <"$SCRIPTS/schema-catalog.sql" >"$out/full.txt"
