@@ -27,3 +27,4 @@ PROFILE=base` of both trees) — catalog 254 = 254 identical, dump identical; tr
 - `pnpm docs:build && pnpm docs:verify`: passed.
 - Golden path (`profiles.sh` locally): base, full and base + `template:add` of every module green; schema
   catalog of base + add = a fresh full project (422 = 422).
+- profiles.yml: run 48586302862 green on attempt 7 (attempts 1-6: Redis timing tests on GitHub runners).
