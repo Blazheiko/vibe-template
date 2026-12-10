@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
     existsSync,
     mkdirSync,
@@ -8,6 +9,7 @@ import {
     readdirSync,
     readFileSync,
     rmSync,
+    statSync,
     writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -458,22 +460,131 @@ const useThisTemplate = (dir) => {
     return git
 }
 
-test('--in-place refuses the template checkout (its history) and a changed copy', () => {
-    assert.match(inPlaceProblem(ROOT), /commits: --in-place takes a fresh copy/)
+// Git in `dir` with an identity of its own, its output as text.
+const gitAt =
+    (dir) =>
+    (...args) =>
+        execFileSync(
+            'git',
+            ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args],
+            { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+        )
+
+// Small repositories: the checks read only the history and the status, not the template's files.
+test('--in-place refuses the template checkout (its history), a shallow clone and a changed copy', () => {
     withTemp((dir) => {
-        useThisTemplate(dir)
-        assert.equal(inPlaceProblem(dir), null)
-        writeFileSync(join(dir, 'README.md'), 'changed\n')
-        assert.match(inPlaceProblem(dir), /uncommitted changes/)
+        const copy = join(dir, 'copy')
+        mkdirSync(copy)
+        const git = gitAt(copy)
+        git('init', '--quiet', '--initial-branch=main')
+        writeFileSync(join(copy, 'README.md'), 'one\n')
+        git('add', '--all')
+        git('commit', '--quiet', '--message', 'Initial commit')
+        assert.equal(inPlaceProblem(copy), null, 'a fresh copy: one commit, nothing changed')
+        writeFileSync(join(copy, 'README.md'), 'changed\n')
+        assert.match(inPlaceProblem(copy), /uncommitted changes/)
+
+        // The template checkout: a history of more than one commit.
+        git('commit', '--quiet', '--all', '--message', 'Second commit')
+        assert.match(inPlaceProblem(copy), /has 2 commits: --in-place takes a fresh copy/)
+
+        // A shallow clone of it shows one commit: refused for being shallow.
+        const shallow = join(dir, 'shallow')
+        execFileSync('git', ['clone', '--quiet', '--depth=1', `file://${copy}`, shallow], {
+            stdio: 'ignore',
+        })
+        assert.equal(gitAt(shallow)('rev-list', '--count', 'HEAD').trim(), '1')
+        assert.match(
+            inPlaceProblem(shallow),
+            /shallow clone \(git clone --depth\).*without --depth/,
+        )
+
+        assert.match(inPlaceProblem(join(dir, 'none')), /not a Git checkout/)
+    })
+})
+
+/** Every file and folder under `dir` but `.git`: path, mode and a hash of the bytes. */
+const snapshot = (dir) => {
+    const found = []
+    const walk = (rel) => {
+        for (const entry of readdirSync(join(dir, rel), { withFileTypes: true }).sort((a, b) =>
+            a.name.localeCompare(b.name),
+        )) {
+            const path = rel === '' ? entry.name : `${rel}/${entry.name}`
+            if (path === '.git') continue
+            const mode = (statSync(join(dir, path)).mode & 0o7777).toString(8)
+            if (entry.isDirectory()) {
+                found.push(`${path}/ ${mode}`)
+                walk(path)
+            } else {
+                const hash = createHash('sha1')
+                    .update(readFileSync(join(dir, path)))
+                    .digest('hex')
+                found.push(`${path} ${mode} ${hash}`)
+            }
+        }
+    }
+    walk('')
+    return found
+}
+
+test('--in-place changes nothing on a short --template-commit, a local file in the way, or a failure half-way', () => {
+    withTemp((dir) => {
+        const git = useThisTemplate(dir)
+        const options = {
+            name: 'acme',
+            profile: 'base',
+            root: dir,
+            templateRepository: ROOT,
+            lockfile: false,
+        }
+        const before = snapshot(dir)
+        const unchanged = (what) => {
+            assert.deepEqual(snapshot(dir), before, `${what}: the tree is as before`)
+            assert.equal(git('status', '--porcelain'), '', `${what}: git status is clean`)
+            assert.equal(existsSync(join(dir, 'scripts/new-project.mjs')), true, what)
+            assert.equal(git('rev-parse', '--is-shallow-repository').trim(), 'false', what)
+        }
+
+        // .template.json records a full SHA: template:add takes no other.
+        const head = git('rev-parse', 'HEAD').trim()
+        assert.throws(
+            () => newProjectInPlace({ ...options, templateCommit: head.slice(0, 8) }),
+            /--template-commit must be the full 40-character SHA/,
+        )
+        unchanged('short --template-commit')
+
+        // An ignored, non-empty folder where the project writes a file: refused before any change.
+        writeFileSync(join(dir, '.git/info/exclude'), '.template.json\n')
+        mkdirSync(join(dir, '.template.json'))
+        writeFileSync(join(dir, '.template.json/local.txt'), 'local\n')
+        const inTheWay = snapshot(dir)
+        assert.throws(
+            () => newProjectInPlace(options),
+            /nothing was changed: local files that Git does not track[^]*\.template\.json\/: a local folder where the project has a file/,
+        )
+        assert.deepEqual(snapshot(dir), inTheWay, 'the folder in the way: the tree is as before')
+        rmSync(join(dir, '.template.json'), { recursive: true })
+        unchanged('a local folder in the way')
+
+        // A failure half-way (after the deletions, among the writes): every step is put back.
+        for (const faultAt of [5, 1500]) {
+            assert.throws(
+                () => newProjectInPlace({ ...options, faultAt }),
+                new RegExp(`failed and was undone: fault injected at step ${String(faultAt)}`),
+            )
+            unchanged(`a failure at step ${String(faultAt)}`)
+        }
     })
 })
 
 test('--in-place: a copy of "Use this template" becomes the project, the template commit found by its tree', () => {
     withTemp((dir) => {
         const git = useThisTemplate(dir)
-        // What `pnpm install` leaves in a copy: ignored, it survives the conversion.
+        // What `pnpm install` and `make env` leave in a copy: ignored, they survive the conversion.
         mkdirSync(join(dir, 'node_modules'))
         writeFileSync(join(dir, 'node_modules/kept.txt'), 'ignored\n')
+        writeFileSync(join(dir, 'packages/backend/.env'), 'APP_KEY=local\n', { mode: 0o600 })
         const head = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], {
             encoding: 'utf8',
         }).trim()
@@ -486,14 +597,23 @@ test('--in-place: a copy of "Use this template" becomes the project, the templat
         })
         assert.equal(result.dir, dir)
         assert.deepEqual(result.modules, [])
+        assert.equal(result.secrets, undefined, 'the local .env is kept: no new secrets')
+        assert.equal(read(dir, 'packages/backend/.env'), 'APP_KEY=local\n')
         const record = JSON.parse(read(dir, '.template.json'))
         assert.equal(record.template.commit, head, 'the template commit of the copy')
         assert.equal(record.template.repository, ROOT)
         assert.deepEqual(record.project, { name: 'acme', repository: 'someone/acme-app' })
         // The checkout stays: its history, its remote; the template's own tools are gone.
         assert.equal(git('rev-list', '--count', 'HEAD').trim(), '1')
+        assert.equal(
+            git('rev-parse', '--is-shallow-repository').trim(),
+            'false',
+            'not made shallow',
+        )
+        assert.equal(statSync(join(dir, 'init.sh')).mode & 0o111, 0o111, 'modes kept')
         assert.equal(existsSync(join(dir, 'scripts/new-project.mjs')), false)
-        assert.deepEqual(readdirSync(join(dir, 'modules')), [], 'no module manifest in base')
+        // No module manifest in base: the emptied folder goes (Git keeps no empty folder).
+        assert.equal(existsSync(join(dir, 'modules')), false, 'no module manifest in base')
         assert.equal(read(dir, 'node_modules/kept.txt'), 'ignored\n', 'ignored files stay')
         assert.equal(templateMentions(dir).length, 0, 'no mention of the template left')
     })

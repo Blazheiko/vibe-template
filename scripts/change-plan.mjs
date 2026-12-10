@@ -1,7 +1,7 @@
 // The change-plan mechanism of the tree tools (pnpm gen:resource, scripts/modules.mjs): a tool
 // first builds a plan of every write and deletion without changing anything, refuses when the
 // plan has problems, and applies it all or none. A failure half-way puts back every step taken
-// (edited files get their bytes back, new files and folders go, deleted ones come back); when
+// (edited files get their bytes and mode back, new files and folders go, deleted ones come back); when
 // putting back fails too, the error says to restore by hand. The drift check runs drizzle-kit
 // against a copy of the migrations: the Drizzle schema must match its migration snapshots.
 //
@@ -9,6 +9,7 @@
 
 import { spawnSync } from 'node:child_process'
 import {
+    chmodSync,
     cpSync,
     existsSync,
     mkdirSync,
@@ -25,7 +26,7 @@ import { dirname, join } from 'node:path'
 // ---------------------------------------------------------------------------------------------
 // The journal: every change through it can be undone
 
-/** Every file and folder under `path`, with the bytes of each file; null when absent. */
+/** Every file and folder under `path`, with the bytes and mode of each file; null when absent. */
 function backup(root, path) {
     const abs = join(root, path)
     if (!existsSync(abs)) return null
@@ -36,7 +37,7 @@ function backup(root, path) {
         if (statSync(file).isDirectory()) {
             dirs.push(rel)
             for (const entry of readdirSync(file)) walk(`${rel}/${entry}`)
-        } else files.push([rel, readFileSync(file)])
+        } else files.push([rel, readFileSync(file), statSync(file).mode & 0o7777])
     }
     walk(path)
     return { dirs, files }
@@ -59,9 +60,10 @@ export function createJournal(root) {
             rmSync(join(root, path), { recursive: true, force: true })
             if (saved === null) return
             for (const dir of saved.dirs) mkdirSync(join(root, dir), { recursive: true })
-            for (const [rel, bytes] of saved.files) {
+            for (const [rel, bytes, mode] of saved.files) {
                 mkdirSync(dirname(join(root, rel)), { recursive: true })
                 writeFileSync(join(root, rel), bytes)
+                chmodSync(join(root, rel), mode)
             }
         })
     }
@@ -74,11 +76,12 @@ export function createJournal(root) {
     return {
         track,
         mkdirs,
-        /** Writes `content` (text or bytes) at `path`, creating its folders. */
-        write(path, content) {
+        /** Writes `content` (text or bytes) at `path`, creating its folders; `mode` sets its mode. */
+        write(path, content, mode) {
             mkdirs(dirname(path))
             track(path)
             writeFileSync(join(root, path), content)
+            if (mode !== undefined) chmodSync(join(root, path), mode)
         },
         /** Removes the file or folder at `path`. */
         remove(path) {
@@ -133,29 +136,35 @@ export function undoAndThrow(journal, error, label, { rethrow = false } = {}) {
 }
 
 /**
- * Applies a checked plan under `root`: `writes` ({ path, text } or { path, bytes }: a new or a
- * changed file), then `deletes` (files or folders), then `prune` (folders to remove when they are
- * left empty; their empty parents go too). All or none: a failure undoes every step taken and
- * throws (undoAndThrow). `faultAt` throws before that step: the test of the undo. Each write, each
- * deletion and the pruning are one step each.
+ * Applies a checked plan under `root`: `writes` ({ path, text } or { path, bytes }, with an
+ * optional `mode`: a new or a changed file), then `deletes` (files or folders), then `prune`
+ * (folders to remove when they are left empty; their empty parents go too). `deletesFirst` runs
+ * the deletes and the pruning before the writes, for a plan that replaces a tree (a file where a
+ * folder was). All or none: a failure undoes every step taken and throws (undoAndThrow). `faultAt`
+ * throws before that step: the test of the undo. Each write, each deletion and the pruning are one
+ * step each.
  */
-export function applyPlan(root, plan, { label, faultAt } = {}) {
+export function applyPlan(root, plan, { label, faultAt, deletesFirst = false } = {}) {
     const journal = createJournal(root)
     let step = 0
     const next = () => {
         if (step++ === faultAt) throw new Error(`fault injected at step ${String(faultAt)}`)
     }
-    try {
+    const writes = () => {
         for (const write of plan.writes ?? []) {
             next()
-            journal.write(write.path, write.bytes ?? write.text)
+            journal.write(write.path, write.bytes ?? write.text, write.mode)
         }
+    }
+    try {
+        if (!deletesFirst) writes()
         for (const path of plan.deletes ?? []) {
             next()
             journal.remove(path)
         }
         next()
         journal.removeEmptyFolders(plan.prune ?? [])
+        if (deletesFirst) writes()
     } catch (error) {
         undoAndThrow(journal, error, label)
     }

@@ -22,16 +22,18 @@
 // --in-place turns a fresh copy of the template made by GitHub's "Use this template" (one root
 // commit, nothing changed) into the project, in that checkout: the template commit it came from is
 // found by its tree in the template repository (--template-repo, the default the public one), so
-// .template.json names a commit template:add can fetch. The checkout of the template itself (its
-// history has more than one commit) is refused.
+// .template.json names a commit template:add can fetch (--template-commit: a full SHA). The checkout of
+// the template itself (its history has more than one commit) and a shallow clone are refused. The
+// project replaces the tracked files all or none; a local untracked or ignored file in its way stops
+// it before any change, but for packages/backend/.env, which is kept.
 // `check-names` lists the mentions of the template left under a directory, built output included.
 //
 // Documentation: documentation/en/guide/new-project.md.
 
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
-    cpSync,
     existsSync,
+    lstatSync,
     mkdirSync,
     mkdtempSync,
     readdirSync,
@@ -44,6 +46,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { applyPlan } from './change-plan.mjs'
 import { initEnv } from './env-init.mjs'
 import { loadManifests, loadProfiles, MODULES_DIR, PROFILES_FILE, strip } from './modules.mjs'
 import {
@@ -517,6 +520,15 @@ const gitIn = (root, args, options = {}) =>
  * work tree with one commit (what GitHub's "Use this template" makes) and nothing changed.
  */
 export function inPlaceProblem(root) {
+    const shallow = gitIn(root, ['rev-parse', '--is-shallow-repository'])
+    if (shallow.status !== 0) return `${root} is not a Git checkout with a commit`
+    // A shallow clone of the template shows one commit too: its history cannot tell it from a copy.
+    if (shallow.stdout.trim() === 'true') {
+        return (
+            `${root} is a shallow clone (git clone --depth): --in-place needs the whole history ` +
+            'to tell a fresh copy from the template. Clone the repository again without --depth.'
+        )
+    }
     const count = gitIn(root, ['rev-list', '--count', 'HEAD'])
     if (count.status !== 0) return `${root} is not a Git checkout with a commit`
     if (count.stdout.trim() !== '1') {
@@ -532,40 +544,138 @@ export function inPlaceProblem(root) {
     return null
 }
 
+/** A full commit SHA: what .template.json records and template:add accepts. */
+const FULL_SHA = /^[0-9a-f]{40}$/
+
+/** A template repository given as a local path, resolved against `root`; a URL as it is. */
+const repositoryFrom = (root, repository) =>
+    /^[a-z][a-z0-9+.-]*:\/\//i.test(repository) || /^[^/]+@[^/:]+:/.test(repository)
+        ? repository
+        : resolve(root, repository)
+
 /**
  * The commit of `templateRepository` (a URL or a path) whose tree is the tree of HEAD at `root`:
  * the template commit the copy was made from. Fetches the template's default branch (the last
- * `depth` commits) into the checkout's object store, without a ref. Null when none matches.
+ * `depth` commits) into a temporary repository: the checkout's object store and history are not
+ * touched (a fetch with --depth would make it shallow). Null when none matches.
  */
 export function findTemplateCommit(root, templateRepository, { depth = 500 } = {}) {
-    const fetched = gitIn(root, [
-        'fetch',
-        '--quiet',
-        '--no-tags',
-        `--depth=${String(depth)}`,
-        templateRepository,
-        'HEAD',
-    ])
-    if (fetched.status !== 0) {
-        throw new Error(
-            `cannot fetch ${templateRepository}: ${fetched.stderr.trim()} (check the network, or ` +
-                'pass --template-commit <sha>)',
-        )
-    }
     const tree = gitIn(root, ['rev-parse', 'HEAD^{tree}']).stdout.trim()
-    const listed = gitIn(root, ['rev-list', '--format=%H %T', '--no-commit-header', 'FETCH_HEAD'])
-    for (const line of listed.stdout.split('\n')) {
-        const [commit, commitTree] = line.trim().split(' ')
-        if (commitTree === tree) return commit
+    const store = mkdtempSync(join(tmpdir(), 'new-project-template-'))
+    try {
+        gitIn(store, ['init', '--quiet', '--bare'])
+        const fetched = gitIn(store, [
+            'fetch',
+            '--quiet',
+            '--no-tags',
+            `--depth=${String(depth)}`,
+            repositoryFrom(root, templateRepository),
+            'HEAD',
+        ])
+        if (fetched.status !== 0) {
+            throw new Error(
+                `cannot fetch ${templateRepository}: ${fetched.stderr.trim()} (check the network, ` +
+                    'or pass --template-commit <sha>)',
+            )
+        }
+        const listed = gitIn(store, [
+            'rev-list',
+            '--format=%H %T',
+            '--no-commit-header',
+            'FETCH_HEAD',
+        ])
+        for (const line of listed.stdout.split('\n')) {
+            const [commit, commitTree] = line.trim().split(' ')
+            if (commitTree === tree) return commit
+        }
+        return null
+    } finally {
+        rmSync(store, { recursive: true, force: true })
     }
-    return null
+}
+
+/** Every file under `dir`, as paths relative to it. */
+function filesOf(dir) {
+    const found = []
+    const walk = (rel) => {
+        for (const entry of readdirSync(join(dir, rel), { withFileTypes: true })) {
+            const path = rel === '' ? entry.name : `${rel}/${entry.name}`
+            if (entry.isDirectory()) walk(path)
+            else found.push(path)
+        }
+    }
+    walk('')
+    return found.sort()
+}
+
+/**
+ * The replacement of the tracked files of the checkout `root` by the project in `project`, built
+ * without changing anything: `writes` (each file of the project with its bytes and mode),
+ * `deletes` (the tracked files the project has not) and `conflicts`, the local files Git does not
+ * track (untracked or ignored) that a write would overwrite or that block a folder of the project.
+ * An existing packages/backend/.env is not a conflict: it is `envKept`, and the project's is not
+ * written.
+ */
+export function replacementPlan(root, project) {
+    const tracked = new Set(gitIn(root, ['ls-files', '-z']).stdout.split('\0').filter(Boolean))
+    const local = (path) => {
+        try {
+            return lstatSync(join(root, path))
+        } catch {
+            return null
+        }
+    }
+    // A folder that holds anything but tracked files (an ignored file, an empty folder) stays.
+    const holdsLocal = (dir) =>
+        readdirSync(join(root, dir), { withFileTypes: true }).some((entry) => {
+            const path = `${dir}/${entry.name}`
+            if (!entry.isDirectory()) return !tracked.has(path)
+            return readdirSync(join(root, path)).length === 0 || holdsLocal(path)
+        })
+    const files = filesOf(project)
+    const conflicts = []
+    const writes = []
+    const seenFolders = new Set()
+    let envKept = false
+    for (const path of files) {
+        const parts = path.split('/')
+        for (let i = 1; i < parts.length; i++) {
+            const folder = parts.slice(0, i).join('/')
+            if (seenFolders.has(folder)) continue
+            seenFolders.add(folder)
+            const stat = local(folder)
+            if (stat !== null && !stat.isDirectory() && !tracked.has(folder)) {
+                conflicts.push(`${folder}: a local file where the project has a folder`)
+            }
+        }
+        const stat = local(path)
+        if (stat !== null && !tracked.has(path)) {
+            if (path === ENV_FILE && stat.isFile()) {
+                envKept = true
+                continue
+            }
+            if (!stat.isDirectory()) {
+                conflicts.push(`${path}: a local file the project would overwrite`)
+            } else if (holdsLocal(path)) {
+                conflicts.push(`${path}/: a local folder where the project has a file`)
+            }
+        }
+        const file = join(project, path)
+        writes.push({ path, bytes: readFileSync(file), mode: statSync(file).mode & 0o7777 })
+    }
+    const kept = new Set(files)
+    const deletes = [...tracked].filter((path) => !kept.has(path)).sort()
+    return { writes, deletes, conflicts, envKept }
 }
 
 /**
  * Turns the fresh copy at `root` into the project, in place: the project is made from the copy's
- * HEAD in a temporary directory (newProject), with .template.json naming the template commit,
- * then it replaces the tracked files of the checkout (ignored ones, `node_modules` among them, and
- * `.git` stay). Nothing is committed: run `pnpm install` (the lockfile follows the profile), commit.
+ * HEAD in a temporary directory (newProject), with .template.json naming the template commit
+ * (`templateCommit`: a full SHA), then it replaces the tracked files of the checkout all or none
+ * (replacementPlan, applyPlan): local untracked and ignored files (`node_modules`, an existing
+ * packages/backend/.env) and `.git` stay, and one in the way of the project stops it before any
+ * change. Nothing is committed: run `pnpm install` (the lockfile follows the profile), commit.
+ * `faultAt` fails the replacement before that step: the test of the undo.
  */
 export function newProjectInPlace({
     name,
@@ -576,7 +686,14 @@ export function newProjectInPlace({
     templateCommit,
     lockfile = true,
     log = () => undefined,
+    faultAt,
 }) {
+    if (templateCommit !== undefined && !FULL_SHA.test(templateCommit)) {
+        throw new Error(
+            '--template-commit must be the full 40-character SHA of the template commit (git ' +
+                `rev-parse <commit> in a template checkout): got ${JSON.stringify(templateCommit)}`,
+        )
+    }
     const problem = inPlaceProblem(root)
     if (problem !== null) throw new Error(problem)
     let commit = templateCommit
@@ -609,24 +726,24 @@ export function newProjectInPlace({
             },
             log,
         })
+        // The tracked files go (and the folders they leave empty) and the project's are written,
+        // all or none; local untracked and ignored files (node_modules, .env) and `.git` stay.
+        const plan = replacementPlan(root, target)
+        if (plan.conflicts.length > 0) {
+            throw new Error(
+                `nothing was changed: local files that Git does not track are in the way of the ` +
+                    `project in ${root}:\n  ${plan.conflicts.join('\n  ')}\nMove or remove them, ` +
+                    'then run the command again.',
+            )
+        }
         log(`Replacing the files of ${root} with the project`)
-        // The tracked files go (and the folders they leave empty); ignored ones such as
-        // node_modules stay, and `.git` is never touched.
-        const tracked = gitIn(root, ['ls-files', '-z']).stdout.split('\0').filter(Boolean)
-        for (const path of tracked) rmSync(join(root, path), { force: true })
-        const prune = (dir) => {
-            for (const entry of readdirSync(dir, { withFileTypes: true })) {
-                if (!entry.isDirectory() || (dir === root && entry.name === '.git')) continue
-                const child = join(dir, entry.name)
-                prune(child)
-                if (readdirSync(child).length === 0) rmSync(child, { recursive: true })
-            }
-        }
-        prune(root)
-        for (const entry of readdirSync(target)) {
-            cpSync(join(target, entry), join(root, entry), { recursive: true })
-        }
-        return { ...result, dir: root }
+        applyPlan(
+            root,
+            { writes: plan.writes, deletes: plan.deletes, prune: plan.deletes },
+            { label: `Replacing the files of ${root}`, deletesFirst: true, faultAt },
+        )
+        if (plan.envKept) log(`${ENV_FILE} exists: kept as it is, no new secrets written.`)
+        return { ...result, dir: root, secrets: plan.envKept ? undefined : result.secrets }
     } finally {
         rmSync(work, { recursive: true, force: true })
     }
