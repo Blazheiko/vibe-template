@@ -2496,6 +2496,13 @@
             "status": "done",
             "prs": [1224],
             "evidence": "PR #1224. sentry module: manifest, app/modules/sentry entries (error-reporter, bootstrap, config), src/modules/sentry, full += sentry, build probe; template:add writes the manifest of a module without tables. make check exit 0 (backend 4288, frontend 2055, scripts 231); test-pg 740, test-redis 257, 0 skipped; e2e chromium 370 (+1 flaky); docs passed; profiles run 48576193402 green (attempt 8, flaky Redis timing tests on 1-7)."
+        },
+        {
+            "id": "feat-410",
+            "name": "pwa module",
+            "status": "done",
+            "prs": [1225],
+            "evidence": "PR #1225. pwa module: manifest (service worker, install prompt, stale-build suite), src/modules/pwa entry in app-start and menu-actions, push requires pwa, full += pwa, build probe. make check exit 0 (backend 4288, frontend 2055, scripts 231); test-pg 740, test-redis 257, 0 skipped; e2e chromium 371; docs passed; profiles run 48578910872 green (attempt 3, flaky Redis timing tests on 1-2)."
         }
     ]
 }
