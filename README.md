@@ -107,7 +107,7 @@ enable them.
 > distance (`<=>`) in SQL, so the module's migration runs `CREATE EXTENSION IF NOT
 EXISTS vector` and stops with a hint when the server has no pgvector. The stock
 > `postgres` Docker image does not include it; `POSTGRES_IMAGE` in
-> `packages/backend/.env` is `pgvector/pgvector:pg16` (or install pgvector for
+> `packages/backend/.env` is `pgvector/pgvector:1.0.0-pg16-trixie` (or install pgvector for
 > your PostgreSQL). Details:
 > [Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector).
 

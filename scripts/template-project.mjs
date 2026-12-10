@@ -12,7 +12,10 @@ export const TEMPLATE_FILE = '.template.json'
 export const ENV_EXAMPLE = 'packages/backend/.env.example'
 export const ENV_FILE = 'packages/backend/.env'
 export const MIGRATIONS = 'packages/backend/src/drizzle/migrations'
-export const POSTGRES_IMAGES = { plain: 'postgres:16', pgvector: 'pgvector/pgvector:pg16' }
+export const POSTGRES_IMAGES = {
+    plain: 'postgres:16',
+    pgvector: 'pgvector/pgvector:1.0.0-pg16-trixie',
+}
 /** Where the database of a project lives (`postgres` of .template.json). */
 export const POSTGRES_MODES = ['compose', 'external']
 

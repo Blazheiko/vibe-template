@@ -66,7 +66,7 @@ The compose file derives `APP_URL`, `FRONTEND_URL`, `DOMAIN`, `LANDING_URL`, `CS
 Create them before the application: the compose service refers to their addresses, and `depends_on` cannot point at services outside the file.
 
 1. **PostgreSQL:** Project → Create Service → Database → PostgreSQL.
-    - Docker Image: `POSTGRES_IMAGE` of `packages/backend/.env.example` (`pgvector/pgvector:pg16` in the template). The stock image has no `vector`, and the `support` module's migration stops on it.
+    - Docker Image: `POSTGRES_IMAGE` of `packages/backend/.env.example` (`pgvector/pgvector:1.0.0-pg16-trixie` in the template). The stock image has no `vector`, and the `support` module's migration stops on it.
     - Set the Database Name (`vibe_template`), User and Password, and leave External Port empty.
     - Click Deploy.
 2. **Redis:** Create Service → Database → Redis, with a password and no External Port. Click Deploy.
@@ -150,7 +150,7 @@ curl -fsS https://app.example.com/api/ready
 | Symptom                                                                      | Cause and fix                                                                                                                 |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `migrate` cannot connect to the database                                     | the databases are not created, a wrong Internal Host, the service is not on `dokploy-network` (turn off Isolated Deployments) |
-| `migrate`: `support module: the PostgreSQL server has no pgvector extension` | PostgreSQL runs the stock image: use `pgvector/pgvector:pg16` (`POSTGRES_IMAGE`)                                              |
+| `migrate`: `support module: the PostgreSQL server has no pgvector extension` | PostgreSQL runs the stock image: use `pgvector/pgvector:1.0.0-pg16-trixie` (`POSTGRES_IMAGE`)                                 |
 | the deploy stops with `required variable … is missing`                       | the variable is not set in Environment                                                                                        |
 | 502 from Traefik                                                             | a wrong port in Domains: `app` is `3000`, `landing` is `8080`                                                                 |
 | no cookie is set, the sign-in does not hold                                  | `APP_DOMAIN` is not the domain the site is opened from, or HTTPS is off                                                       |

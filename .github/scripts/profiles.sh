@@ -215,10 +215,8 @@ cmd_new() {
 }
 
 # make check without check-cold-start: the prerequisites of the project's own check-static (read
-# from its Makefile, so the list follows it), then test. The /login budget is a property of the
-# template's bundle, checked by ci.yml; on GitHub runners it measures a few hundred bytes more than
-# on macOS and is over the budget on dev (known, outside this workflow), so `cold-start` runs it
-# as a step of its own that does not fail the run.
+# from its Makefile, so the list follows it), then test. The /login budget runs as a step of its
+# own (`cold-start`), so the run names it on its own when the project's bundle grows over it.
 cmd_check() {
     local targets
     targets="$(sed -n 's/^check-static: *\([^#]*\)##.*/\1/p' "$1/Makefile" | tr ' ' '\n' |

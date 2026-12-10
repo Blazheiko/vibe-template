@@ -20,7 +20,7 @@ The backend requires a configured `.env` file and a reachable **PostgreSQL**
 database before it can start successfully. The support module keeps embeddings in
 a `vector(1536)` column, so its migration installs **pgvector** (`CREATE EXTENSION
 vector`): the server needs the extension, which the image in `POSTGRES_IMAGE`
-(`pgvector/pgvector:pg16`) has; see
+(`pgvector/pgvector:1.0.0-pg16-trixie`) has; see
 [Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector).
 **Redis** is required for session
 storage, WebSocket coordination, and presence-related flows. S3-compatible

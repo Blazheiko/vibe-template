@@ -66,7 +66,7 @@ flowchart LR
 Створіть їх до застосунку: compose-сервіс посилається на їхні адреси, а `depends_on` на сервіси поза файлом неможливий.
 
 1. **PostgreSQL:** Project → Create Service → Database → PostgreSQL.
-    - Docker Image: `POSTGRES_IMAGE` з `packages/backend/.env.example` (у шаблоні `pgvector/pgvector:pg16`). У стандартного образу немає `vector`, і міграція модуля `support` на ньому зупиниться.
+    - Docker Image: `POSTGRES_IMAGE` з `packages/backend/.env.example` (у шаблоні `pgvector/pgvector:1.0.0-pg16-trixie`). У стандартного образу немає `vector`, і міграція модуля `support` на ньому зупиниться.
     - Задайте Database Name (`vibe_template`), User і Password, а External Port залиште порожнім.
     - Натисніть Deploy.
 2. **Redis:** Create Service → Database → Redis, з паролем і без External Port. Натисніть Deploy.
@@ -150,7 +150,7 @@ curl -fsS https://app.example.com/api/ready
 | Симптом                                                                      | Причина і що робити                                                                                                            |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `migrate` не підключається до бази                                           | бази не створено, не той Internal Host, сервіс не в `dokploy-network` (вимкніть Isolated Deployments)                          |
-| `migrate`: `support module: the PostgreSQL server has no pgvector extension` | у PostgreSQL стандартний образ: потрібен `pgvector/pgvector:pg16` (`POSTGRES_IMAGE`)                                           |
+| `migrate`: `support module: the PostgreSQL server has no pgvector extension` | у PostgreSQL стандартний образ: потрібен `pgvector/pgvector:1.0.0-pg16-trixie` (`POSTGRES_IMAGE`)                              |
 | деплой зупиняється з `required variable … is missing`                        | змінну не задано в Environment                                                                                                 |
 | 502 від Traefik                                                              | не той порт у Domains: `app` — `3000`, `landing` — `8080`                                                                      |
 | cookie не встановлюється, вхід не тримається                                 | `APP_DOMAIN` не той, з якого відкрито сайт, або HTTPS не ввімкнено                                                             |

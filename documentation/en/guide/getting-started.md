@@ -88,12 +88,12 @@ The full list of variables with defaults is on the [Configuration](/en/backend/c
 
 [docker-compose.yml](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose.yml) in the root starts everything the backend talks to locally. The backend and frontend themselves run on the host via `pnpm dev`. How to run the app in containers too is described below: [The whole app in Docker Compose](#the-whole-app-in-docker-compose).
 
-| Service  | Image                                       | Port on `127.0.0.1`                          | Purpose                                                    |
-| -------- | ------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------- |
-| postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:pg16`) | `PGSQL_PORT` (5432)                          | database with pgvector                                     |
-| redis    | `redis:7-alpine`                            | `REDIS_PORT` (6379)                          | sessions, WebSocket, throttling                            |
-| s3       | `chrislusf/seaweedfs`                       | `S3_HOST_PORT` (8333)                        | S3-compatible storage: avatars, knowledge base screenshots |
-| mailpit  | `axllent/mailpit`                           | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | catches all emails, web interface `http://localhost:8025`  |
+| Service  | Image                                                    | Port on `127.0.0.1`                          | Purpose                                                    |
+| -------- | -------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------- |
+| postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:1.0.0-pg16-trixie`) | `PGSQL_PORT` (5432)                          | database with pgvector                                     |
+| redis    | `redis:7-alpine`                                         | `REDIS_PORT` (6379)                          | sessions, WebSocket, throttling                            |
+| s3       | `chrislusf/seaweedfs`                                    | `S3_HOST_PORT` (8333)                        | S3-compatible storage: avatars, knowledge base screenshots |
+| mailpit  | `axllent/mailpit`                                        | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | catches all emails, web interface `http://localhost:8025`  |
 
 ```bash
 make services-up     # pnpm services:up: docker compose --env-file packages/backend/.env up -d --wait

@@ -29,6 +29,7 @@ import {
     templateMentions,
     titleOf,
 } from './new-project.mjs'
+import { POSTGRES_IMAGES } from './template-project.mjs'
 
 // new-project on this template (its HEAD commit, into a temporary directory, without the lockfile
 // step that needs the registry) and its parts on small fixtures.
@@ -98,7 +99,7 @@ for (const profile of ['base', 'full']) {
                 assert.deepEqual(ids[i].prevIds, [ids[i - 1].id], migrations[i])
 
             // POSTGRES_IMAGE and the landing follow the modules.
-            const image = full ? 'pgvector/pgvector:pg16' : 'postgres:16'
+            const image = full ? 'pgvector/pgvector:1.0.0-pg16-trixie' : 'postgres:16'
             assert.match(
                 read(target, 'packages/backend/.env.example'),
                 new RegExp(`^POSTGRES_IMAGE=${image}$`, 'm'),
@@ -367,6 +368,14 @@ test('removeEnvVariables drops the variables and a comment left without them', (
     )
 })
 
+test('the template (profile full) runs the pinned pgvector image new-project and template:add set', () => {
+    const image = /^POSTGRES_IMAGE=(.+)$/m.exec(
+        readFileSync(join(ROOT, 'packages/backend/.env.example'), 'utf8'),
+    )?.[1]
+    assert.equal(image, POSTGRES_IMAGES.pgvector)
+    assert.match(POSTGRES_IMAGES.pgvector, /^pgvector\/pgvector:\d+\.\d+\.\d+-pg\d+-[a-z]+$/)
+})
+
 test('the small parts', () => {
     assert.equal(setEnv('A=1\nB=2\n', 'B', '3'), 'A=1\nB=3\n')
     assert.equal(setEnv('A=1', 'C', 'x'), 'A=1\nC=x\n')
@@ -376,7 +385,7 @@ test('the small parts', () => {
     assert.equal(postgresImageFor([{ infrastructure: {} }]), 'postgres:16')
     assert.equal(
         postgresImageFor([{ infrastructure: { postgres: 'pgvector' } }]),
-        'pgvector/pgvector:pg16',
+        'pgvector/pgvector:1.0.0-pg16-trixie',
     )
     assert.deepEqual(
         parseArgs(['--name', 'acme', '--profile', 'full', '--git', '--repo', 'o/acme']),

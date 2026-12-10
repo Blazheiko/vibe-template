@@ -88,12 +88,12 @@ SEED_USER_PASSWORD=<user-password-8-32-chars>
 
 [docker-compose.yml](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose.yml) у корені запускає все, з чим говорить backend локально. Сам backend і frontend при цьому працюють на хості через `pnpm dev`. Як запустити в контейнерах і застосунок, описано нижче: [Увесь застосунок у Docker Compose](#увесь-застосунок-у-docker-compose).
 
-| Сервіс   | Образ                                       | Порт на `127.0.0.1`                          | Для чого                                                    |
-| -------- | ------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
-| postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:pg16`) | `PGSQL_PORT` (5432)                          | база даних з pgvector                                       |
-| redis    | `redis:7-alpine`                            | `REDIS_PORT` (6379)                          | сесії, WebSocket, throttling                                |
-| s3       | `chrislusf/seaweedfs`                       | `S3_HOST_PORT` (8333)                        | S3-сумісне сховище: аватари, скриншоти бази знань           |
-| mailpit  | `axllent/mailpit`                           | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | перехоплює всі листи, веб-інтерфейс `http://localhost:8025` |
+| Сервіс   | Образ                                                    | Порт на `127.0.0.1`                          | Для чого                                                    |
+| -------- | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:1.0.0-pg16-trixie`) | `PGSQL_PORT` (5432)                          | база даних з pgvector                                       |
+| redis    | `redis:7-alpine`                                         | `REDIS_PORT` (6379)                          | сесії, WebSocket, throttling                                |
+| s3       | `chrislusf/seaweedfs`                                    | `S3_HOST_PORT` (8333)                        | S3-сумісне сховище: аватари, скриншоти бази знань           |
+| mailpit  | `axllent/mailpit`                                        | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | перехоплює всі листи, веб-інтерфейс `http://localhost:8025` |
 
 ```bash
 make services-up     # pnpm services:up: docker compose --env-file packages/backend/.env up -d --wait

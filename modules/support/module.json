@@ -146,7 +146,7 @@
         },
         {
             "file": "README.md",
-            "with": "enable them.\n\n> **pgvector is required** while the support module is installed (it is in the\n> template), even if you never enable AI. The support knowledge base stores OpenAI\n> embeddings in a `vector(1536)` column and finds relevant articles by cosine\n> distance (`<=>`) in SQL, so the module's migration runs `CREATE EXTENSION IF NOT\nEXISTS vector` and stops with a hint when the server has no pgvector. The stock\n> `postgres` Docker image does not include it; `POSTGRES_IMAGE` in\n> `packages/backend/.env` is `pgvector/pgvector:pg16` (or install pgvector for\n> your PostgreSQL). Details:\n> [Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector).\n",
+            "with": "enable them.\n\n> **pgvector is required** while the support module is installed (it is in the\n> template), even if you never enable AI. The support knowledge base stores OpenAI\n> embeddings in a `vector(1536)` column and finds relevant articles by cosine\n> distance (`<=>`) in SQL, so the module's migration runs `CREATE EXTENSION IF NOT\nEXISTS vector` and stops with a hint when the server has no pgvector. The stock\n> `postgres` Docker image does not include it; `POSTGRES_IMAGE` in\n> `packages/backend/.env` is `pgvector/pgvector:1.0.0-pg16-trixie` (or install pgvector for\n> your PostgreSQL). Details:\n> [Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector).\n",
             "without": "enable them.\n"
         },
         {
@@ -243,11 +243,11 @@
         },
         {
             "path": "packages/frontend/src/components/AiDisclosureBanner.vue",
-            "what": "the AI disclosure banner (App.vue): AI legal text, follows support"
+            "what": "the AI disclosure banner (App.vue): AI legal text; stays in base on purpose, a potential capability (guide/new-project)"
         },
         {
             "path": "packages/frontend/src/views/AiPolicy.vue",
-            "what": "the /ai-policy page and the menu.aiPolicy item: AI legal text, follows support"
+            "what": "the /ai-policy page and the menu.aiPolicy item: AI legal text; stays in base on purpose, a potential capability (guide/new-project)"
         },
         {
             "path": "documentation/backend/websocket.md",
