@@ -70,7 +70,7 @@ describe('secret brands at their real call sites', () => {
         expect(typeof typeCases).toBe('function')
     })
 
-    // feat-272: the internal check takes the brands; only the session layer hook takes text.
+    // The internal check takes the brands; only the session layer hook takes text.
     it('checkSessionToken takes the user id, then the session token', () => {
         const check = (() => Promise.resolve('ok')) as typeof CheckSessionToken
         const token = sessionTokenOf('token-1')

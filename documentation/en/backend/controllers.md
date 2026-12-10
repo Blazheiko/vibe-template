@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 60
+---
+
 # Controllers
 
 A controller is the backend's **inbound adapter**: it sits between the transport (HTTP via uWebSockets.js or a WebSocket event) and the business logic. The router and middleware have already parsed the request, checked the session and CSRF, and validated the payload against a schema from `shared`; the controller receives a ready `HttpContext` / `WsContext` and only has to "translate" the request into the service's language, and the service's result into the protocol's language.
@@ -5,7 +11,7 @@ A controller is the backend's **inbound adapter**: it sits between the transport
 ## Why this layer exists
 
 - **Transport isolation.** Only the controller knows about `context.responseData`, status codes, cookies, headers, the session and the WS socket. Services know nothing about HTTP, so the same logic can be called from an HTTP route, a WS event, a script or a test.
-- **A single entry point per route.** Every line in [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) / [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts) points to a specific controller method, so from a route it is easy to find the code that serves it.
+- **A single entry point per route.** Every route in a feature's `routes.ts` / `ws-routes.ts` (registered by [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) / [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)) points to a specific controller method, so from a route it is easy to find the code that serves it.
 - **A predictable response format.** The controller builds a `{ status: 'success', ... }` response using a type from `shared/responses`, and turns service errors into the canonical body and the right status with a single function, `mapControllerError`. The client always sees the same error shape.
 - **Thin by rule.** A controller contains no business rules and does not touch the DB or external APIs. Because of this it hardly needs separate testing, and all logic worth testing is concentrated in services. The boundary is checked by [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts).
 
@@ -25,18 +31,16 @@ flowchart LR
 
 ## Structure
 
-Controllers live in [`src/app/controllers`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/controllers):
+An HTTP controller lives in the folder of its feature, `app/features/<name>/<name>-controller.ts`, next to the feature's `routes.ts`, a WS controller there too, `<name>-ws-controller.ts` next to `ws-routes.ts` ([admin-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/admin-ws-controller.ts), [support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)) (see [Features](/en/backend/architecture#features-app-features)); the liveness and readiness probes too ([`features/health/health-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/health-controller.ts)). [`src/app/controllers`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/controllers) holds only what every controller shares:
 
-- `http/` — HTTP route handlers, grouped by domain;
-- `ws/` — WebSocket event handlers ([admin-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/admin-ws-controller.ts), [support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts));
 - `shared/` — `respond` / `respondWs` and `mapControllerError` / `mapWsControllerError` ([controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/shared/controller-error.ts)) and `requireUserId` ([require-user-id.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/shared/require-user-id.ts)): the session user's id as a `UserId` (a branded `bigint`, ADR 0007) or `null`, in which case the controller responds with `mapControllerError(context, unauthorized())`.
 
 There is no separate `static/` folder in controllers: static file serving lives in the vendor layer.
 
-A controller is a default-exported object (`export default { ... }`) with async methods. In routes a method is passed as `handler: AuthController.login.bind(AuthController)` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)).
+A controller is a default-exported object (`export default { ... }`) with async methods. The controller of a feature has arrow properties, passed to its route without `.bind` (`handler: CredentialsController.forgotPassword` in [features/auth/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts)); a WS controller the same, `handler: SupportWsController.chat` ([features/support/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/ws-routes.ts)).
 
 ::: tip Numeric ids in the path and the query
-An id from a path parameter or the query (`:id`, `:subscriptionId`, `:articleId`, `userId`, `cursor`) is read by the constructor of its brand in [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`parseUserId`, `parsePushSubscriptionId`, `parseSupportArticleId`…; ADR 0007), which accepts only the canonical id of a row: decimal digits without a leading zero, from `1` to `9223372036854775807` (PostgreSQL's `bigint` bound). The check is the shared [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262), which the schemas and the frontend use too. A value outside that (`0`, `007`, `' 1'`, 30 digits, `0x10`, `-5`) is refused by the controller the same way as a non-numeric id (`400` or `404`) instead of reaching the query, where it would be a `500` (feat-161). An id field of a request schema ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) refuses such values before the controller, with `422` `validation_failed`.
+An id from a path parameter or the query (`:id`, `:subscriptionId`, `:articleId`, `userId`, `cursor`) is read by the constructor of its brand in [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`UserId.parse`, `PushSubscriptionId.parse`, `SupportArticleId.parse`…; ADR 0007), which accepts only the canonical id of a row: decimal digits without a leading zero, from `1` to `9223372036854775807` (PostgreSQL's `bigint` bound). The check is the shared [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262), which the schemas and the frontend use too. A value outside that (`0`, `007`, `' 1'`, 30 digits, `0x10`, `-5`) is refused by the controller the same way as a non-numeric id (`400` or `404`) instead of reaching the query, where it would be a `500` (feat-161). An id field of a request schema ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) refuses such values before the controller, with `422` `validation_failed`.
 :::
 
 ## Handler context
@@ -66,16 +70,16 @@ export interface WsContext<TPayload = unknown> {
 }
 ```
 
-| What you need    | HTTP                                                               | WS                                      |
-| ---------------- | ------------------------------------------------------------------ | --------------------------------------- |
-| Validated body   | `getTypedPayload(context)`                                         | `getTypedPayload(context)`              |
-| Path parameters  | `context.httpData.params.id` (strings, typed by the contract)      | —                                       |
-| Query            | `context.httpData.query` (typed if there is a `queryValidator`)    | —                                       |
-| Current user     | `context.auth.getUserId()` (`string \| null`)                      | `parseUserId(context.userData?.userId)` |
-| Session          | `context.session.sessionInfo`, `updateSessionData(...)`            | none (checked before the handler)       |
-| Status / headers | `context.responseData.status = 201`, `responseData.setHeader(...)` | `context.responseData.status` (string)  |
+| What you need    | HTTP                                                               | WS                                       |
+| ---------------- | ------------------------------------------------------------------ | ---------------------------------------- |
+| Validated body   | `getTypedPayload(context)`                                         | `getTypedPayload(context)`               |
+| Path parameters  | `context.httpData.params.id` (strings, typed by the contract)      | —                                        |
+| Query            | `context.httpData.query` (typed if there is a `queryValidator`)    | —                                        |
+| Current user     | `context.auth.getUserId()` (`string \| null`)                      | `UserId.parse(context.userData?.userId)` |
+| Session          | `context.session.sessionInfo`, `updateSessionData(...)`            | none (checked before the handler)        |
+| Status / headers | `context.responseData.status = 201`, `responseData.setHeader(...)` | `context.responseData.status` (string)   |
 
-[`getTypedPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/get-typed-payload.ts) works with both contexts and returns the payload that has already passed the route validator (see [Validation](/en/backend/validation)). Path parameters are read directly, for example in [oauth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts): `context.httpData.params["provider"] ?? ""`.
+[`getTypedPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/get-typed-payload.ts) works with both contexts and returns the payload that has already passed the route validator (see [Validation](/en/backend/validation)). Path parameters are read directly, for example in [oauth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-controller.ts): `context.httpData.params.provider`.
 
 ## HttpContext in detail
 
@@ -98,19 +102,19 @@ Do not log passwords, tokens or full request bodies.
 
 Everything that came from the client. A read-only object.
 
-| Field         | Type                                            | Description                                                                                                                                                                                                                              |
-| ------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `method`      | `Method`                                        | The route's HTTP method (`'get'`, `'post'`, …).                                                                                                                                                                                          |
-| `ip`          | `string \| null \| undefined`                   | Client IP (taking trusted proxies into account).                                                                                                                                                                                         |
-| `params`      | `TParams` (`Record<string, string>` by default) | Path parameters (`:id` → `params.id`): the third type parameter of `HttpContext`, `ParamsOf<typeof contracts.get>` of the route's contract. Always strings: an id goes through the constructor of its brand (`parseNoteId`…, see above). |
-| `payload`     | `TPayload \| null`                              | Request body after the route validator. Read it through `getTypedPayload(context)`, not directly.                                                                                                                                        |
-| `query`       | `TQuery`                                        | The validated query object, **not** `URLSearchParams`. Without a `queryValidator` it is `null` (accessing fields is a TS error). See [Validation](/en/backend/validation).                                                               |
-| `headers`     | `Map<string, string>`                           | Request headers, names in lowercase: `headers.get('user-agent')`.                                                                                                                                                                        |
-| `contentType` | `string \| undefined`                           | The request `Content-Type`.                                                                                                                                                                                                              |
-| `cookies`     | `Map<string, string>`                           | Request cookies: `cookies.get('name')`.                                                                                                                                                                                                  |
-| `isJson`      | `boolean`                                       | Whether the body arrived as JSON.                                                                                                                                                                                                        |
-| `files`       | `Map<string, UploadedFile> \| null`             | Files from `multipart/form-data`: `{ name, filename, type, data: ArrayBuffer }`. `null` if there are no files.                                                                                                                           |
-| `hasFile`     | `(name: string) => boolean`                     | Whether there is a file with this field name.                                                                                                                                                                                            |
+| Field         | Type                                            | Description                                                                                                                                                                                                                               |
+| ------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `method`      | `Method`                                        | The route's HTTP method (`'get'`, `'post'`, …).                                                                                                                                                                                           |
+| `ip`          | `string \| null \| undefined`                   | Client IP (taking trusted proxies into account).                                                                                                                                                                                          |
+| `params`      | `TParams` (`Record<string, string>` by default) | Path parameters (`:id` → `params.id`): the third type parameter of `HttpContext`, `ParamsOf<typeof contracts.get>` of the route's contract. Always strings: an id goes through the constructor of its brand (`NoteId.parse`…, see above). |
+| `payload`     | `TPayload \| null`                              | Request body after the route validator. Read it through `getTypedPayload(context)`, not directly.                                                                                                                                         |
+| `query`       | `TQuery`                                        | The validated query object, **not** `URLSearchParams`. Without a `queryValidator` it is `null` (accessing fields is a TS error). See [Validation](/en/backend/validation).                                                                |
+| `headers`     | `Map<string, string>`                           | Request headers, names in lowercase: `headers.get('user-agent')`.                                                                                                                                                                         |
+| `contentType` | `string \| undefined`                           | The request `Content-Type`.                                                                                                                                                                                                               |
+| `cookies`     | `Map<string, string>`                           | Request cookies: `cookies.get('name')`.                                                                                                                                                                                                   |
+| `isJson`      | `boolean`                                       | Whether the body arrived as JSON.                                                                                                                                                                                                         |
+| `files`       | `Map<string, UploadedFile> \| null`             | Files from `multipart/form-data`: `{ name, filename, type, data: ArrayBuffer }`. `null` if there are no files.                                                                                                                            |
+| `hasFile`     | `(name: string) => boolean`                     | Whether there is a file with this field name.                                                                                                                                                                                             |
 
 ```ts
 async getItem(context: HttpContext<unknown, ListQuery, ParamsOf<typeof itemContracts.get>>) {
@@ -237,7 +241,7 @@ Connection data (the same as `ws.getUserData()`) collected during the upgrade ([
 
 | Field                      | Description                                                                                                                                                                                                                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `userId`                   | `string \| undefined` — the user id; for services parse it with `parseUserId(userId)` (a `UserId` or `null`).                                                                                                                                                                         |
+| `userId`                   | `string \| undefined` — the user id; for services parse it with `UserId.parse(userId)` (a `UserId` or `null`).                                                                                                                                                                        |
 | `sessionId`, `userToken`   | The session the connection was opened with. Do not log them or send them to the client.                                                                                                                                                                                               |
 | `auth`                     | `SessionAuthState \| undefined` — the MFA state of the session (feat-247); `ws_can:` reads it for the staff MFA rule, [ws-session-auth-sync.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/websocket/ws-session-auth-sync.ts) keeps it up to date. |
 | `uuid`                     | Unique connection id (one user can have several tabs).                                                                                                                                                                                                                                |
@@ -248,11 +252,11 @@ Connection data (the same as `ws.getUserData()`) collected during the upgrade ([
 | `adminChannelPaused`       | The admin channel is paused after a failed role read; `ws_can:` refuses until the next read succeeds.                                                                                                                                                                                 |
 | `timeStart`                | Connection time (ms).                                                                                                                                                                                                                                                                 |
 
-The type allows `null` and `userId: undefined`, so check before use (as in [support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts)):
+The type allows `null` and `userId: undefined`, so check before use (as in [support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)):
 
 ```ts
 const userData = context.userData
-const userId = parseUserId(userData?.userId)
+const userId = UserId.parse(userData?.userId)
 if (userData === null || userId === null) {
     return appErrorToPayload(unauthorized())
 }
@@ -265,7 +269,7 @@ return { status: 'ok' }
 
 ## Returning data and status
 
-The value a method returns becomes the response body; the status is successful by default, and another one is set through `context.responseData.status` (for example `201` in [admin-knowledge-base-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/admin/admin-knowledge-base-controller.ts), `302` for redirects in OAuth). Response types come from `shared` (`shared/responses`).
+The value a method returns becomes the response body; the status is successful by default, and another one is set through `context.responseData.status` (for example `201` in [admin-knowledge-base-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/admin-knowledge-base-controller.ts), `302` for redirects in OAuth). Response types come from `shared` (`shared/responses`).
 
 ## Error mapping
 
@@ -292,17 +296,9 @@ A typical controller method is shown in [Step 7](/en/backend/adding-a-feature#st
 
 ## HTTP controller groups
 
-| Folder           | Responsibility                               | Example route                                    |
-| ---------------- | -------------------------------------------- | ------------------------------------------------ |
-| `core/`          | `ping`, client initialization, WS token      | `main/init`                                      |
-| `auth/`          | Registration, login, password reset, OAuth   | `auth/login`, `auth/oauth/:provider/redirect`    |
-| `notifications/` | Push subscriptions and test push             | `push-subscriptions/:subscriptionId`             |
-| `user/`          | User avatar                                  | `avatar` prefix                                  |
-| `support/`       | Support chat history, article screenshots    | `support/chat/history`                           |
-| `admin/`         | Knowledge base, online users, history, users | `admin/knowledge-base/:id`, `admin/users-online` |
-| `ai/`            | Prompts and LLM usage statistics             | `prompts/:type`, `admin/usage/stats`             |
+Every HTTP controller belongs to a feature: `app/features/<name>/`, next to its `routes.ts` (see [Features](/en/backend/architecture#features-app-features) and [Schemas next to the route](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group)). The smallest is [`features/health/health-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/health-controller.ts) with `ping` and `ready`.
 
-Group prefixes are in [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts); details are in [Routing](/en/backend/routing).
+Group prefixes are in the `routes.ts` of each feature; details are in [Routing](/en/backend/routing).
 
 Controllers do not access repositories or external APIs directly: this is checked by [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts).
 

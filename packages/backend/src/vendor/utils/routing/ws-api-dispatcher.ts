@@ -87,7 +87,7 @@ export default async (
             ) {
                 const handler = route.handler
                 responseData.data = await handler(context)
-                // Runtime ResponseSchema check (feat-044 §4.3.2, feat-046 §4.3). Only
+                // Runtime ResponseSchema check. Only
                 // this direct reply is checked, not later async messages or broadcasts.
                 if (route.responseCheck !== null && !isEmptyPayload(responseData.data)) {
                     const result = route.responseCheck(responseData.data, {

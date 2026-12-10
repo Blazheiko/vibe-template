@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 200
+---
+
 # Security
 
 This page describes how the backend protects HTTP and WebSocket traffic: rate limiting, CSRF, CORS, security headers and CSP, and client IP detection behind a proxy. How a user signs in and how sessions work is described on the [Authentication](/en/backend/auth) page. Everything below is described from the current code in `packages/backend/src`. For the general order of request handling, see [Request lifecycle](/en/backend/request-lifecycle).
@@ -21,7 +27,7 @@ WebSocket: upgrade level 1 (memory) → level 2 (Redis) → auth (onUpgrade) →
 | L1 — all API requests | [`config/rate-limit.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/rate-limit.ts)               | IP         | fixed-window | 60 s / 600                                                             | `HTTP_GLOBAL_RATE_LIMIT_*` |
 | HTTP route or group   | `rateLimit` in [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) | IP + route | sliding-log  | per route, e.g. the `auth` group 60 s / 10, `forgot-password` 60 s / 3 | — (in code)                |
 | WS upgrade, level 1   | [`config/rate-limit.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/rate-limit.ts)               | IP         | sliding-log  | 60 s / 120                                                             | `WS_UPGRADE_RATE_LIMIT_*`  |
-| WS messages           | `rateLimit` in [`ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)     | IP + route | sliding-log  | 60 s / 60–120                                                          | — (in code)                |
+| WS messages           | `rateLimit` in the features' `ws-routes.ts`                                                                                            | IP + route | sliding-log  | 60 s / 60–120                                                          | — (in code)                |
 
 - **L1** ([`http-rate-limit.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/rate-limit/http-rate-limit.ts)) counts every API request exactly once: routes, API 404s, `OPTIONS` preflight, and plain HTTP requests to `/<API_PATH_PREFIX>/websocket`. Static files are not counted. On a successful response L1 writes no headers; on 429 it returns `X-RateLimit-*` and `Retry-After`, and the route limit is not checked.
 - **The route limit** takes priority over the group limit. The response contains `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`; exceeding the limit gives `429 rate_limited` with `Retry-After`; a counter failure gives `503 rate_limit_unavailable` (fail-closed).
@@ -110,12 +116,13 @@ Shared limits use a separate connection ([`redis-rate-limit.ts`](https://github.
 
 ### How to add a limit
 
-Protecting the process — `rateLimit` on a route (an example from [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts); the route's contract says nothing about limits):
+Protecting the process — `rateLimit` on a route (an example from [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts); the route's contract says nothing about limits):
 
 ```ts
 defineRoute({
     contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
+    schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+    handler: CredentialsController.forgotPassword,
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
@@ -234,7 +241,7 @@ When `SERVE_STATIC=false`, HTML is served by the reverse proxy or a CDN, and the
 
 ## Account pre-hijacking
 
-An attacker can create an account with the victim's address in advance (with a password, through a provider that does not verify the address, with their own phone) and wait until the victim arrives through OAuth or confirms an email they did not request. The protection rests on one rule: an address is considered proven only by proof of mailbox ownership, and the first such proof on an unverified account takes away from the previous owner everything they configured ([plan](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/archive/oauth-pre-hijack-plan.md)).
+An attacker can create an account with the victim's address in advance (with a password, through a provider that does not verify the address, with their own phone) and wait until the victim arrives through OAuth or confirms an email they did not request. The protection rests on one rule: an address is considered proven only by proof of mailbox ownership, and the first such proof on an unverified account takes away from the previous owner everything they configured ([plan](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/oauth-pre-hijack-plan.md)).
 
 | Proof                                       | Who must click                                              | Guarantee                                                                            |
 | ------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -283,7 +290,7 @@ The IP is right only with a correct `TRUST_PROXY` ([Trust proxy](#trust-proxy-an
 
 ## Security audit
 
-The initial backend audit (15 findings) is closed: the status of each finding — the fix, the commit or PR, the test — is in [docs/security/security-analysis-status.md](https://github.com/Blazheiko/vibe-template/blob/main/docs/security/security-analysis-status.md). Each fix is verified by a regression test (feat-040).
+The initial backend audit (15 findings) is closed: the status of each finding — the fix, the commit or PR, the test — is in [docs/security/security-analysis-status.md](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/security/security-analysis-status.md). Each fix is verified by a regression test (feat-040).
 
 ## Production checklist
 

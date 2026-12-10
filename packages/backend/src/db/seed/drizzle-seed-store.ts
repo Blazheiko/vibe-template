@@ -4,26 +4,17 @@ import { normalizeEmail } from '#app/domain/email.js'
 import { sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 
-import type { DbTransaction } from '#app/repositories/index.js'
+import type { DbTransaction } from '#database/transaction.js'
 import { systemActor } from '#app/services/audit/audit-actor.js'
 import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
 import { mfaSecretBox, totpSecretOwner } from '#app/services/auth/mfa/mfa-secret-box.js'
-import { llmSystemPrompts, totpFactors, users } from '../../database/schema.js'
+import { totpFactors, users } from '../../database/schema.js'
 import type { ExistingUser, SeedStore } from './run-seed.js'
 
 type SeedDb = Pick<NodePgDatabase, 'insert' | 'select' | 'execute'>
 
 export function createDrizzleSeedStore(db: SeedDb): SeedStore {
     return {
-        async insertPromptIfMissing(prompt): Promise<boolean> {
-            const rows = await db
-                .insert(llmSystemPrompts)
-                .values(prompt)
-                .onConflictDoNothing({ target: llmSystemPrompts.type })
-                .returning({ id: llmSystemPrompts.id })
-            return rows.length > 0
-        },
-
         // Matches the partial unique index users_email_unique_non_null_idx on LOWER(email).
         async findUserByEmail(normalizedEmail): Promise<ExistingUser | undefined> {
             const [row] = await db
@@ -47,7 +38,7 @@ export function createDrizzleSeedStore(db: SeedDb): SeedStore {
                 .returning({ id: users.id })
             if (row === undefined) throw new Error('Seed user was not inserted')
             if (user.totpSecret !== undefined) {
-                // feat-247: sealed as the TOTP setup seals it, bound to the new user's id.
+                // Sealed as the TOTP setup seals it, bound to the new user's id.
                 const box = mfaSecretBox()
                 if (box === null) throw new Error('No MFA key seals the seed TOTP secret')
                 const sealed = box.seal(user.totpSecret, totpSecretOwner(row.id))
@@ -61,7 +52,7 @@ export function createDrizzleSeedStore(db: SeedDb): SeedStore {
                 })
             }
             if (user.role !== 'admin') return []
-            // feat-235: who holds the admin role, and since when; in the seed's own transaction.
+            // Who holds the admin role, and since when; in the seed's own transaction.
             // eslint-disable-next-line local/no-brand-cast -- a transaction of a schema-less db
             const tx = db as unknown as DbTransaction
             const stamp = await auditService.stamp(tx)

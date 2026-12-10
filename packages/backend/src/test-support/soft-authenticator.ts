@@ -2,7 +2,7 @@ import { createHash, generateKeyPairSync, randomBytes, sign, type KeyObject } fr
 import { isoCBOR } from '@simplewebauthn/server/helpers'
 import type { AuthenticationResponse, RegistrationResponse } from 'shared/schemas'
 
-// feat-246 (tasks P2–P4): a software WebAuthn authenticator for the tests. It makes real answers
+// A software WebAuthn authenticator for the tests. It makes real answers
 // (ES256 key, CBOR attestation object `none`, authenticator data, ECDSA signature) so the tests run
 // the same verification the server runs for a browser. Every field the server checks can be
 // changed per call: the origin, the RP ID, user verification, the counter, the user handle.

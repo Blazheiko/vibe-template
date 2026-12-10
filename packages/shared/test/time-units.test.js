@@ -14,7 +14,7 @@ import {
     unixSecondsOf,
 } from '../dist/brand/index.js'
 
-// feat-267 (plan Р7): durations become seconds rounded up (a TTL or a Retry-After never ends
+// Durations become seconds rounded up (a TTL or a Retry-After never ends
 // early), instants rounded down (a timestamp is never in the future).
 test('a duration in milliseconds becomes whole seconds rounded up, or down on request', () => {
     assert.equal(toSecondsCeil(ms(1)), 1)

@@ -4,7 +4,7 @@ import { collectEnvelopes } from './envelopes.js'
 
 // feat-205 (security review 2026-11-12, L-17): what Sentry Session Replay sends about a page
 // opened from a mailed link. The replay records the address of the page in events of the DOM
-// recorder, which no hook of the SDK lets the application rewrite, so masking alone (feat-194)
+// recorder, which no hook of the SDK lets the application rewrite, so masking alone
 // does not keep a `?token=` out of it. The token is taken out of the address before Sentry
 // starts (utils/one-time-url-token.ts); this reads the real envelopes of the real SDK.
 //
@@ -45,7 +45,7 @@ test('a replay of a page opened from a mailed link carries no token', async ({ p
     await expect(page.locator('#reset-password')).toBeVisible()
 })
 
-// feat-211: Vue Router opens the page for these spellings of its path too. The token was taken
+// Vue Router opens the page for these spellings of its path too. The token was taken
 // out only for the exact spelling, so for these it stayed in the address, the form worked (the
 // page read the query), and the token was in the replay.
 for (const [name, path] of [

@@ -38,7 +38,7 @@ test('every CsrfRejectReason is a distinct snake_case word', () => {
     for (const reason of reasons) assert.match(reason, /^[a-z]+(_[a-z]+)*$/)
 })
 
-// feat-262: the ids PostgreSQL's bigint holds, and the strings around the bound and the shape.
+// The ids PostgreSQL's bigint holds, and the strings around the bound and the shape.
 const VALID_IDS = ['1', '42', '9007199254740993', '999999999999999999', MAX_ENTITY_ID]
 const INVALID_IDS = [
     '9223372036854775808',
@@ -261,7 +261,7 @@ test('the query schemas default and parse their strings as before', async () => 
     assert.ok(AdminUserListQuerySchema({ dateFrom: 'not a date' }) instanceof type.errors)
 })
 
-// feat-155: the services clamp a page to MAX_PAGE_LIMIT, the schema rejects a larger `limit`;
+// The services clamp a page to MAX_PAGE_LIMIT, the schema rejects a larger `limit`;
 // the bound is written twice (a constant and a schema literal), so it is checked here.
 test('the page limit of the query schemas is MAX_PAGE_LIMIT', async () => {
     const { LimitIntFromString, MAX_PAGE_LIMIT, AdminUserListQuerySchema } =
@@ -276,7 +276,7 @@ test('the page limit of the query schemas is MAX_PAGE_LIMIT', async () => {
     assert.deepEqual(parsed, { cursor: '42', limit: 100 })
 })
 
-// feat-254: the logout takes this browser's push endpoint, bounded like the push subscription's.
+// The logout takes this browser's push endpoint, bounded like the push subscription's.
 test('the logout body is empty or a push endpoint bounded like the push subscription', async () => {
     const { LogoutInputSchema } = await import('../dist/schemas/index.js')
     const rejected = (value) => LogoutInputSchema(value) instanceof type.errors
@@ -289,7 +289,7 @@ test('the logout body is empty or a push endpoint bounded like the push subscrip
     assert.ok(rejected({ pushEndpoint: 'x', other: 1 }))
 })
 
-// feat-156: the bounds of a push subscription are the columns it is stored in.
+// The bounds of a push subscription are the columns it is stored in.
 test('the push subscription schemas bound every string and take no address from the client', async () => {
     const { CreateSubscriptionInputSchema, UpdateSubscriptionInputSchema } =
         await import('../dist/schemas/index.js')
@@ -318,7 +318,7 @@ test('the push subscription schemas bound every string and take no address from 
             `${field} of ${String(max + 1)} characters is rejected`,
         )
     }
-    // feat-252: the state of the record is optional and a boolean.
+    // The state of the record is optional and a boolean.
     assert.ok(!rejected(CreateSubscriptionInputSchema, { ...base, isActive: false }))
     assert.ok(rejected(CreateSubscriptionInputSchema, { ...base, isActive: 'false' }))
     assert.ok(rejected(CreateSubscriptionInputSchema, { ...base, endpoint: '' }))
@@ -392,7 +392,7 @@ test('the contracts module loads no schema', async () => {
     }
 })
 
-// feat-161: the bounds of the prompt and knowledge base schemas are their columns and what a
+// The bounds of the prompt and knowledge base schemas are their columns and what a
 // provider accepts.
 test('the prompt and knowledge base schemas bound their fields', async () => {
     const {
@@ -457,7 +457,7 @@ test('the prompt and knowledge base schemas bound their fields', async () => {
     assert.ok(!rejected(SupportKnowledgeBaseUpdateSchema, { isActive: false }))
 })
 
-// feat-266: one schema for an e-mail a client sends, used by every form that takes one.
+// One schema for an e-mail a client sends, used by every form that takes one.
 test('EmailInputSchema takes a valid address of at most 255 characters, as the forms do', async () => {
     const { EmailInputSchema, ForgotPasswordInputSchema, LinkEmailStartInputSchema } =
         await import('../dist/schemas/index.js')
@@ -472,5 +472,53 @@ test('EmailInputSchema takes a valid address of at most 255 characters, as the f
     for (const value of ['', 'jane', 'jane@', `${longest}x`]) {
         assert.ok(EmailInputSchema(value) instanceof type.errors, value)
         assert.ok(ForgotPasswordInputSchema({ email: value }) instanceof type.errors, value)
+    }
+})
+
+// The browser imports the contract of a feature folder (shared/features/<name>/contract): at run
+// time it may load the contract helper alone, never its schemas.ts or ArkType. The bundle graph
+// check proves the same on the frontend build, for the contracts the frontend imports.
+test('a feature contract may load only the contract helper at run time', async () => {
+    const { contractImportProblems } = await import('./feature-folders.js')
+    assert.deepEqual(
+        contractImportProblems(
+            "import { contract } from '../../contracts/core.js';\nexport const c = {};\n",
+        ),
+        [],
+    )
+    assert.deepEqual(
+        contractImportProblems(
+            "import type { X } from './schemas.js';\nexport type { Y } from './schemas.js';\n",
+        ),
+        [],
+    )
+    assert.deepEqual(contractImportProblems("import { CreateSchema } from './schemas.js';\n"), [
+        'loads ./schemas.js at run time',
+    ])
+    assert.deepEqual(contractImportProblems("export { CreateSchema } from './schemas.js';\n"), [
+        'loads ./schemas.js at run time',
+    ])
+    assert.deepEqual(contractImportProblems("export * from './schemas.js';\n"), [
+        'loads ./schemas.js at run time',
+    ])
+    assert.deepEqual(contractImportProblems("import './schemas.js';\n"), [
+        'loads ./schemas.js at run time',
+    ])
+    assert.deepEqual(
+        contractImportProblems("import {\n    type as t,\n} from '@arktype/type';\n"),
+        ['loads @arktype/type at run time'],
+    )
+})
+
+test('every built feature contract of this package passes that check', async () => {
+    const { existsSync, readdirSync, readFileSync } = await import('node:fs')
+    const { contractImportProblems } = await import('./feature-folders.js')
+    const features = new URL('../dist/features/', import.meta.url)
+    // No feature folder yet: nothing to check here (the test above shows the check works).
+    if (!existsSync(features)) return
+    for (const name of readdirSync(features)) {
+        const file = new URL(`${name}/contract.js`, features)
+        if (!existsSync(file)) continue
+        assert.deepEqual(contractImportProblems(readFileSync(file, 'utf8')), [], name)
     }
 })

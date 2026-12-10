@@ -137,3 +137,25 @@ export function workflowPaths(workflow) {
     const push = on.push?.paths ?? []
     return { pr, push }
 }
+
+/**
+ * Pages without a twin between the root locale and `secondLocale` (`en/<path>.md` ↔ `<path>.md`).
+ * `locales` lists every second locale, so pages of the others are not taken for root pages.
+ * Returns [{ page, message }].
+ */
+export function missingTwins(files, secondLocale = 'en', locales = [secondLocale]) {
+    const prefix = `${secondLocale}/`
+    const isRoot = (f) => !locales.some((l) => f.startsWith(`${l}/`))
+    const root = new Set(files.filter(isRoot))
+    const second = new Set(
+        files.filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length)),
+    )
+    return [
+        ...[...root]
+            .filter((f) => !second.has(f))
+            .map((f) => ({ page: f, message: `no ${secondLocale} twin at ${prefix}${f}` })),
+        ...[...second]
+            .filter((f) => !root.has(f))
+            .map((f) => ({ page: prefix + f, message: 'no twin in the root locale' })),
+    ]
+}

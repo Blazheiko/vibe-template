@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { USER_2 } from './fixtures'
 import { createVerifiedAccount, expect, loginInUi, newBrowser, session, test } from './support'
 
-// feat-235 (Р10, Р13): the audit log against the real backend. The seeded admin (USER_2) edits an article in the knowledge-base UI and a prompt through
+// The audit log against the real backend. The seeded admin (USER_2) edits an article in the knowledge-base UI and a prompt through
 // PUT /prompts/:type (there is no prompt page) and finds both events under its name; a user changes
 // the password and signs out everywhere, and the admin finds those events by the account.
 
@@ -75,7 +75,7 @@ test('an admin finds a password change and a logout everywhere by the account', 
     const userId = init.user.id
 
     // The password change goes through the account page; the sign-in a moment ago is the fresh
-    // password proof it needs (feat-245), so no step-up dialog.
+    // password proof it needs, so no step-up dialog.
     const newPassword = 'live-e2e-pass-changed'
     await user.page.locator('input[name="new-password"]').fill(newPassword)
     await user.page.locator('input[name="confirm-password"]').fill(newPassword)

@@ -105,6 +105,16 @@
             "shared-source": "./src/api-prefix/index.ts",
             "types": "./dist/api-prefix/index.d.ts",
             "import": "./dist/api-prefix/index.js"
+        },
+        "./features/*/contract": {
+            "shared-source": "./src/features/*/contract.ts",
+            "types": "./dist/features/*/contract.d.ts",
+            "import": "./dist/features/*/contract.js"
+        },
+        "./features/*/schemas": {
+            "shared-source": "./src/features/*/schemas.ts",
+            "types": "./dist/features/*/schemas.d.ts",
+            "import": "./dist/features/*/schemas.js"
         }
     },
     "files": [

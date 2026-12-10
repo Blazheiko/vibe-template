@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 260
+---
+
 # Журнал дій
 
 Адміністратор (а через нього підтримка) може відповісти, хто, коли і що змінив у способах входу акаунта, у його сесіях (масове відкликання), у базі знань і в AI-промптах. Кожен запис має виконавця, дію, об'єкт, час, request ID і перевірений у рантаймі набір значень «до/після». Журнал фільтрується, доступний ролям із дозволом `audit.read.account` (повністю — з `audit.read`, див. [Ролі та можливості](/reference/roles-capabilities)), не містить секретів, IP-адрес і контактних даних, а старі записи видаляються за конфігурованим строком (feat-235).
@@ -21,7 +27,7 @@
 | `changes`        | `jsonb`                             | `{ from, to }` дозволених полів                                  |
 | `metadata`       | `jsonb`                             | контекст: спосіб входу, провайдер, доказ, джерело                |
 
-Індекси: `(occurred_at, id)` для стрічки, курсора й задачі строку зберігання; той самий хвіст після `target_user_id`, `actor_user_id`, `(target_type, target_id)` і `action`; частковий індекс `request_id`. Міграція [`20261120113018_audit_events`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261120113018_audit_events/migration.sql) також додає тригер `audit_events_no_update`: `UPDATE` рядка падає. `DELETE` дозволено задачі строку зберігання. Тригер захищає від застосунку, а не від власника БД, який може його прибрати; окремої ролі БД шаблон не має.
+Індекси: `(occurred_at, id)` для стрічки, курсора й задачі строку зберігання; той самий хвіст після `target_user_id`, `actor_user_id`, `(target_type, target_id)` і `action`; частковий індекс `request_id`. Міграція [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql) також додає тригер `audit_events_no_update`: `UPDATE` рядка падає. `DELETE` дозволено задачі строку зберігання. Тригер захищає від застосунку, а не від власника БД, який може його прибрати; окремої ролі БД шаблон не має.
 
 ## Каталог дій
 
@@ -72,7 +78,7 @@
 
 `GET /api/admin/audit-events` (`session_web`, `csrf_guard`, `auth_guard`, `can:audit.read.account`), контракт `adminContracts.auditEvents`.
 
-Обсяг залежить від ролі ([`audit-events-query-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/admin/audit-events-query-service.ts)): з дозволом `audit.read` (`user_admin`, `admin`) видно весь журнал. Без нього (`support_operator`) видно лише дії груп `sign-in` і `sessions` з `targetType = user`; запит звужується до курсора й ліміту, тож сторінка не містить чужих рядків. Явний фільтр поза цим обсягом (`group`, будь-яка з `action`, `targetType`) — `403 forbidden` `Access denied`.
+Обсяг залежить від ролі ([`audit-events-query-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/audit-events-query-service.ts)): з дозволом `audit.read` (`user_admin`, `admin`) видно весь журнал. Без нього (`support_operator`) видно лише дії груп `sign-in` і `sessions` з `targetType = user`; запит звужується до курсора й ліміту, тож сторінка не містить чужих рядків. Явний фільтр поза цим обсягом (`group`, будь-яка з `action`, `targetType`) — `403 forbidden` `Access denied`.
 
 | Параметр                 | Значення                                                                   |
 | ------------------------ | -------------------------------------------------------------------------- |

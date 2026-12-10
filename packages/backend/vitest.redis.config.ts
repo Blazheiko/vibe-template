@@ -9,11 +9,13 @@ export default defineConfig({
     ...baseConfig,
     test: {
         ...baseConfig.test,
+        // These suites reach a real server; the unit run's connection guard is not theirs.
+        setupFiles: [],
         include: ['src/**/*.redis.test.ts'],
         exclude: [...configDefaults.exclude, 'dist/**'],
         fileParallelism: false,
         // Own report directory, so a --coverage run does not overwrite the unit report in
-        // coverage/; no thresholds: the global ones are for the unit run (feat-342).
+        // coverage/; no thresholds: the global ones are for the unit run.
         coverage: {
             ...baseConfig.test?.coverage,
             reportsDirectory: 'coverage-redis',

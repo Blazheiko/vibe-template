@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 230
+---
+
 # Caching and ETag
 
 The backend has two caching layers: an in-memory static file cache with ETag/`Cache-Control` for the browser, and several in-process in-memory caches. The JSON API is not cached by default: responses carry `Cache-Control: no-store`. How to enable static serving (`SERVE_STATIC`, `CDN_URL`) is described in [Deployment](/en/backend/deployment). How a request passes through the server is described in [Request lifecycle](/en/backend/request-lifecycle).
@@ -60,7 +66,7 @@ CORS: if `ENABLED_CORS=true`, `setCorsHeader` writes `Vary: Origin` and `Access-
 
 ## Other in-memory caches
 
-- **AI prompts:** [`prompt-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/prompt-service.ts) keeps a `Map<PromptType, PromptRow>`. It is filled by `promptService.load()` at startup ([`index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts)), and `update()` re-reads the changed row from the DB and puts it into the cache immediately. The TTL is `PROMPT_CACHE_TTL_MS` (60 s): an expired cache answers with the current values and re-reads all prompts in the background (one re-read at a time; on error the old values stay). The cache lives separately in each process, so a change on one instance reaches the others with a delay of up to the TTL; there is no pub/sub invalidation.
+- **AI prompts:** [`prompt-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/prompts/prompt-service.ts) keeps a `Map<PromptType, PromptRow>`. It is filled by `promptService.load()` at startup ([`modules/ai/startup.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/ai/startup.ts), the `startup` slot of [`index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts)), and `update()` re-reads the changed row from the DB and puts it into the cache immediately. The TTL is `PROMPT_CACHE_TTL_MS` (60 s): an expired cache answers with the current values and re-reads all prompts in the background (one re-read at a time; on error the old values stay). The cache lives separately in each process, so a change on one instance reaches the others with a delay of up to the TTL; there is no pub/sub invalidation.
 - Sessions, throttle and tokens in Redis are state, not a cache. See [Authentication](/en/backend/auth).
 
 ## Frontend: Service Worker

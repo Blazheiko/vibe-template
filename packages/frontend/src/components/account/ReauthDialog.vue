@@ -9,7 +9,7 @@ import { reauthState, type ReauthProof } from '@/composables/useReauth'
 import { authApi } from '@/utils/api'
 import { getErrorReason } from '@/utils/response-normalizer'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р15): the one dialog that confirms it is the user
+// The one dialog that confirms it is the user
 // before a sensitive action. It shows only the proofs the server listed for this account and
 // action (no password field when the password is not one of them).
 const { t } = useI18n()
@@ -20,7 +20,7 @@ const code = ref('')
 const error = ref('')
 const busy = ref(false)
 
-// feat-246: a passkey is offered first when the server lists it.
+// A passkey is offered first when the server lists it.
 const usable = computed(() =>
     (['webauthn', 'totp', 'password'] as const).filter((p) => reauthState.proofs.includes(p)),
 )
@@ -46,7 +46,7 @@ const ERRORS = new Map<string, string>([
     ['invalid_code', 'account.reauth.errorCode'],
 ])
 
-/** feat-246: the options of this session, the passkey dialog, then the step-up request. */
+/** The options of this session, the passkey dialog, then the step-up request. */
 async function passkeyProof(): Promise<ReturnType<typeof authApi.reauth> | null> {
     const options = await authApi.reauthWebauthnOptions()
     if (options.data?.status !== 'success') return null
@@ -95,7 +95,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-    <!-- feat-285: the frame and keyboard are UiModal's; above any modal it opens over. -->
+    <!-- The frame and keyboard are UiModal's; above any modal it opens over. -->
     <UiModal
         v-if="reauthState.open"
         :title="t('account.reauth.title')"

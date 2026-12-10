@@ -3,18 +3,18 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_COLOR_THEME } from 'shared/enums'
 
-import { contrastRatio, hexToRgb, readPalettes } from '../../vite.palette'
+import { contrastRatio, hexToRgb, paletteOf, readPalettes } from '../../vite.palette'
 
 /**
- * feat-294 (Р3): files that cannot import shared or styles.css repeat colours of the default
+ * Files that cannot import shared or styles.css repeat colours of the default
  * palette. Each repeated colour has a role, and this test checks it against styles.css, so a
  * palette change that misses one of these files fails here. After fixing the SVG sources run
  * `make pwa-images` (scripts/generate-pwa-images.mjs); pwa-images.spec.ts checks the PNGs.
  */
 
-const { light, dark } = readPalettes()
-const lightPalette = light[DEFAULT_COLOR_THEME]
-const darkPalette = dark[DEFAULT_COLOR_THEME]
+const { drawn, light, dark } = readPalettes()
+const lightPalette = paletteOf(light, DEFAULT_COLOR_THEME)
+const darkPalette = paletteOf(dark, DEFAULT_COLOR_THEME)
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8')
 const FRONTEND = '../../'
@@ -50,14 +50,20 @@ const hexes = (value: string | undefined): string[] =>
     [...(value ?? '').matchAll(/#[0-9a-f]{6}/gi)].map((match) => hex(match[0]))
 
 describe('light accents (Р15)', () => {
-    // The full 6 palettes x 2 modes contrast test is contrast.spec.ts (feat-305).
-    it.each(['ocean', 'mint', 'rose', 'sunset'] as const)(
+    // Every drawn palette x 2 modes contrast test is contrast.spec.ts.
+    it.each(drawn.filter((theme) => ['ocean', 'mint', 'rose', 'sunset'].includes(theme)))(
         'white text on the %s --accent-color reaches 4.5:1',
         (theme) => {
-            const ratio = contrastRatio('#ffffff', light[theme]['--accent-color']!)
+            const ratio = contrastRatio('#ffffff', paletteOf(light, theme)['--accent-color']!)
             expect(ratio).toBeGreaterThanOrEqual(4.5)
         },
     )
+
+    // A palette of the `themes` module comes after styles.css and sets the dark page tint again.
+    it('every drawn palette has the dark page tint of styles.css', () => {
+        const tints = drawn.map((theme) => [theme, paletteOf(dark, theme)['--surface-0']])
+        expect(tints).toEqual(drawn.map((theme) => [theme, darkPalette['--surface-0']]))
+    })
 
     it('contrastRatio matches known WCAG values', () => {
         expect(contrastRatio('#ffffff', '#000000')).toBeCloseTo(21, 5)
@@ -100,7 +106,7 @@ describe('files that repeat colours of the default palette', () => {
         expect(gradientStops(read(path))).toEqual([darkAccent, accentHover])
     })
 
-    // feat-306: the documentation site uses the default palette as its brand colours.
+    // The documentation site uses the default palette as its brand colours.
     it('documentation custom.css: the VitePress brand colours are the default palette', () => {
         const css = read(`${DOCS}.vitepress/theme/custom.css`)
         const lightDocs = ruleTokens(css, ':root')

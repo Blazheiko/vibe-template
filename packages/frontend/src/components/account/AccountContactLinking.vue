@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-286: linking a phone or an email to the account.
+// Linking a phone or an email to the account.
 import { ref } from 'vue'
 import { useAuthMethods } from '@/composables/useAuthMethods'
 import { useI18n } from 'vue-i18n'
@@ -17,7 +17,7 @@ const { t } = useI18n()
 const userStore = useUserStore()
 const signInAgain = useSignInAgain()
 
-// feat-351 (Р1): linking a phone sends a code, so it needs the backend's SMS provider.
+// Linking a phone sends a code, so it needs the backend's SMS provider.
 const { methods: authMethods } = useAuthMethods()
 
 const linkPhone = ref('')

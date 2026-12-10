@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { readAuditEventsRetentionConfig } from './audit-events-retention.js'
 
-// feat-235 (Р9): AUDIT_EVENTS_RETENTION_DAYS and AUDIT_EVENTS_PURGE_BATCH_SIZE.
+// AUDIT_EVENTS_RETENTION_DAYS and AUDIT_EVENTS_PURGE_BATCH_SIZE.
 
 describe('readAuditEventsRetentionConfig', () => {
     it('defaults to 365 days and batches of 1000', () => {

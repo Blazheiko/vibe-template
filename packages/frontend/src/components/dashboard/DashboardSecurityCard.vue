@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// feat-303 (Р13): the security card of the dashboard — how many sessions are active, whether the
+// The security card of the dashboard — how many sessions are active, whether the
 // authenticator app is on and how many passkeys there are. Three requests of the existing account
 // API (GET /account/sessions, GET /account/mfa, GET /account/passkeys), each with its own
 // skeleton, error and retry: a failure stays inside its part of the card and never breaks the page
-// (feat-309: the passkeys no longer ride on the MFA status, so its failure does not hide them). The card reads, it does not listen to the socket or open one. The dashboard
-// hides it in a recovery session (the guard sends such a session to the account page anyway).
+// (the passkeys do not ride on the MFA status, so its failure does not hide them). The card
+// reads, it does not listen to the socket or open one. The dashboard hides it in a recovery session (the guard sends such a session to the account page anyway).
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -31,7 +31,7 @@ const sessions = ref<Part<{ count: number; more: boolean }>>({ state: 'loading' 
 const totp = ref<Part<boolean>>({ state: 'loading' })
 /** How many passkeys the account has. */
 const passkeys = ref<Part<number>>({ state: 'loading' })
-/** feat-306: one status for the card; one per part read the same text twice. */
+/** One status for the card; one per part read the same text twice. */
 const loading = computed(() =>
     [sessions.value, totp.value, passkeys.value].some((part) => part.state === 'loading'),
 )
@@ -99,7 +99,7 @@ onMounted(() => {
         <template #icon><UiIcon name="shield" :size="22" /></template>
 
         <div class="security-card">
-            <!-- feat-306: the live region stays; only its text changes (one added together with
+            <!-- The live region stays; only its text changes (one added together with
                  its text is often not announced). -->
             <span class="visually-hidden" role="status">{{
                 loading ? t('dashboard.security.loading') : ''

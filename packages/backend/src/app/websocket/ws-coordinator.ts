@@ -1,6 +1,6 @@
 import { ms, nowUnixMs } from 'shared/brand'
 import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'
-import { parseUserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 import { presentedSessionTokenOf, sessionIdOf } from '#app/domain/secrets.js'
 import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
 import { announceSessionListChanged } from '#app/services/communication/session-list-announcer.js'
@@ -14,14 +14,14 @@ import logger from '#vendor/utils/logger.js'
 import { endSessionExpired } from '#vendor/utils/network/ws-session-expired.js'
 import { sendConnectionReady } from '#vendor/utils/network/ws-service-events.js'
 
-// feat-124: the connect INSERT of each open connection's user_online row, by socket uuid. It is
+// The connect INSERT of each open connection's user_online row, by socket uuid. It is
 // not awaited; a disconnect that came first would UPDATE nothing and leave the row open for ever,
-// so the disconnect waits for it to settle. feat-128: a failed INSERT may still have committed
+// so the disconnect waits for it to settle. A failed INSERT may still have committed
 // (a timeout or a reset connection after the COMMIT reached the server), so the disconnect UPDATE
 // runs whatever the INSERT answered; when there really is no row it finds none and only warns.
 const onlineRows = new Map<string, Promise<void>>()
 
-// feat-138 (sixth review L12): the disconnect UPDATEs still running. The shutdown closes every
+// The disconnect UPDATEs still running. The shutdown closes every
 // socket (closeAllWs) and then ends the pool; it drains these first, or pool.end() cuts them and
 // the rows stay open.
 const pendingDisconnects = new Set<Promise<void>>()
@@ -58,12 +58,12 @@ const drainDisconnects = async (timeoutMs: number): Promise<boolean> => {
 const handleConnected = async (ws: MyWebSocket, userData: UserConnection): Promise<void> => {
     const { userId } = userData
     if (userId === undefined || userData.sessionId === undefined) return
-    // feat-273: the session id as the registry keeps it.
+    // The session id as the registry keeps it.
     const sessionId = sessionIdOf(userData.sessionId)
-    // feat-271 (Р13): the id the upgrade checked, read by its brand constructor once. feat-272:
-    // one that is not a row id is logged and its socket closed, as a revoked session is; a bare
+    // The id the upgrade checked, read by its brand constructor once.
+    // One that is not a row id is logged and its socket closed, as a revoked session is; a bare
     // return would leave an unregistered socket open.
-    const ownerId = parseUserId(userId)
+    const ownerId = UserId.parse(userId)
     if (ownerId === null) {
         logger.warn(
             { socketUuid: userData.uuid },
@@ -81,10 +81,10 @@ const handleConnected = async (ws: MyWebSocket, userData: UserConnection): Promi
     }
     const connectedAt = new Date()
 
-    // feat-210: until the reads below answer, the connection is in no list a revocation closes.
+    // Until the reads below answer, the connection is in no list a revocation closes.
     // It is noted as "being opened" first, so a logout or a rotation that runs meanwhile marks
     // it; one that ran before this line is seen by the reads themselves.
-    // The vendor connection keeps the token as text; the app reads it as a SessionToken (Р13).
+    // The vendor connection keeps the token as text; the app reads it as a SessionToken.
     const userToken = presentedSessionTokenOf(userData.userToken)
     const settle = wsConnectionRegistry.beginConnecting(userId, userData.uuid, sessionId, userToken)
     let access: Awaited<ReturnType<typeof userRoleService.findAccess>>
@@ -98,7 +98,7 @@ const handleConnected = async (ws: MyWebSocket, userData: UserConnection): Promi
                 ? Promise.resolve(false)
                 : wsSessionRevocation.isSessionStored(sessionId, userToken),
         ])
-        // feat-243 (review 2026-11-21): a role change signalled while the role was read is not
+        // A role change signalled while the role was read is not
         // seen by wsRoleSync (this connection is not registered yet); it marked the connection,
         // which reads its role again. Still in the connecting list, so a revocation meanwhile
         // marks it too; from the last read to the registration nothing is awaited.
@@ -111,14 +111,14 @@ const handleConnected = async (ws: MyWebSocket, userData: UserConnection): Promi
     } finally {
         revokedMeanwhile = settle()
     }
-    // feat-107: the socket may have closed while the role was read. A closed socket must not
+    // The socket may have closed while the role was read. A closed socket must not
     // enter the registry; its close handler has already run and will not take it out again.
     if (userData.closed === true) return
-    // feat-209: the session may have been revoked after the upgrade was let in and before this
+    // The session may have been revoked after the upgrade was let in and before this
     // read. The flow that revoked it closed the connections in the registry, and this one was
     // not there yet: registered now, it would stay open until the periodic re-check. From here
     // to the registration nothing is awaited, so a revocation committed after this read finds
-    // the connection in the registry. feat-210: the same for a logout of one session, which
+    // the connection in the registry. The same for a logout of one session, which
     // rotates nothing: its stored session is gone, or the logout marked this connection.
     if (
         revokedMeanwhile ||
@@ -147,11 +147,11 @@ const handleConnected = async (ws: MyWebSocket, userData: UserConnection): Promi
         sessionId,
         userToken,
     })
-    // feat-232: registered, so events to this user reach the socket from now on; the client reads
-    // the state those events keep (the profile) after this signal (review 2026-11-19).
+    // Registered, so events to this user reach the socket from now on; the client reads
+    // the state those events keep (the profile) after this signal.
     sendConnectionReady(ws, userData)
-    // feat-233: the first socket of a session turns its "online" badge on (Р12), and opening the
-    // socket counts as activity of the session (Р4).
+    // The first socket of a session turns its "online" badge on, and opening the
+    // socket counts as activity of the session.
     if (!sessionWasOnline) announceSessionListChanged(userId)
     void touchSessionFromWs(userData)
     const connectSettled = userOnlineService
@@ -202,7 +202,7 @@ const handleDisconnected = async (
     // anything before unregistering, broadcast loops can still pick up the dead
     // socket and crash on `.send()` with "Invalid access of closed uWS.WebSocket".
     const isLastConnection = wsConnectionRegistry.unregisterConnection(userId, userData.uuid)
-    // feat-233: the last socket of a session turns its "online" badge off.
+    // The last socket of a session turns its "online" badge off.
     if (!wsConnectionRegistry.hasSessionConnection(userId, sessionId)) {
         announceSessionListChanged(userId)
     }

@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { nextTick, ref } from 'vue'
 import { at } from '../../__tests__/at'
 
-// feat-236 (Р8, Р11): the unread count is the server's. A WS signal asks to read again, reads
+// The unread count is the server's. A WS signal asks to read again, reads
 // close together are joined, a read asked for during one in flight runs once more after it, a
 // late answer of an older request and any answer for the previous account are dropped.
 
@@ -320,7 +320,7 @@ describe('notifications store', () => {
         await tick()
 
         expect(store.unreadOnly).toBe(true)
-        // feat-238: opening the panel reads the panel alone, not the history page.
+        // Opening the panel reads the panel alone, not the history page.
         expect(api.list).toHaveBeenCalledExactlyOnceWith({ limit: 10 })
         expect(store.items.map((n) => n.id)).toEqual(['5'])
         expect(store.panelItems.map((n) => n.id)).toEqual(['9', '5'])
@@ -435,7 +435,7 @@ describe('notifications store', () => {
         expect(store.unreadCount).toBe(0)
     })
 
-    // feat-293 (Р1): coming back to the history reads it again; the pages loaded stay, so the
+    // Coming back to the history reads it again; the pages loaded stay, so the
     // position below the first page can be restored.
     it('a read again keeps the loaded tail and its cursor, adds new ones on top', async () => {
         const store = useNotificationsStore()
@@ -517,7 +517,7 @@ describe('notifications store', () => {
         expect(store.next).toBe('27')
     })
 
-    // feat-306: in "unread only" the read ones leave the top, so the first page read again reaches
+    // In "unread only" the read ones leave the top, so the first page read again reaches
     // below the old cursor; the cursor follows it, or "show more" asks for ids already loaded.
     it('a first page read again that reaches below the cursor moves the cursor down', async () => {
         const store = useNotificationsStore()

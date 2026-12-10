@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: packages
+    order: 10
+---
+
 # The shared package
 
 `packages/shared` contains the contracts shared by the backend and the frontend: ArkType input schemas, response schemas and interfaces, error codes, branded types, language enums and utilities. Thanks to this, the server and the client import the same schema or type instead of keeping two copies.
@@ -13,13 +19,13 @@ flowchart LR
 Data from [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json):
 
 - `name: "shared"`, `private: true`, `type: "module"`;
-- `exports` has the root entry `.` and the subpaths `./brands`, `./schemas`, `./responses`, `./errors`, `./enums`, `./utils`, `./guards`, `./limits`, `./patterns`, `./ws-client`, `./contracts`, `./product`, `./api-prefix`, `./dev-backend`. Each points to `dist/<section>/index.js` and `.d.ts`, and its `shared-source` condition to `src/<section>/index.ts`;
+- `exports` has the root entry `.` and the subpaths `./brands`, `./schemas`, `./responses`, `./errors`, `./enums`, `./utils`, `./guards`, `./limits`, `./patterns`, `./ws-client`, `./contracts`, `./product`, `./api-prefix`, `./dev-backend`. Each points to `dist/<section>/index.js` and `.d.ts`, and its `shared-source` condition to `src/<section>/index.ts`. Two patterns export the feature folders: `./features/*/contract` and `./features/*/schemas` point to `dist/features/<name>/contract.js` and `schemas.js` (`src/…/*.ts` under `shared-source`), so a new feature folder needs no line in `exports` or in an index;
 - `build`: `tsc --build`, `dev`: `tsc --build --watch`. [tsconfig.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/tsconfig.json) builds `src` into `dist` (`composite: true`);
 - runtime dependencies: `@arktype/type`, `@ark/util`, `libphonenumber-js`.
 
 The backend and the frontend connect the package as `"shared": "workspace:*"` ([backend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/package.json), [frontend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json)).
 
-The dev servers (the Vite servers of the frontend and the playground, the backend's `tsx watch --conditions=shared-source`) read `shared` from `src/` through the `shared-source` condition, so a change there shows up without rebuilding. The Vite configs themselves are the exception: Vite loads a config before it applies the condition, so `shared/*` in a config would mean `dist`. That is why [`vite.product.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.product.ts), [`vite.build-meta.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.build-meta.ts), [`vite.backend.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.backend.ts) and [`api-playground/vite.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/vite.config.ts) import the source by a relative path (`../shared/src/<section>/index`), and ESLint forbids `shared/*` in them. Vite watches those files and restarts the dev server when they change. Everything else (typecheck, tests, `vite build`, `start`, Docker) has no such condition and reads `dist`, so it will not find the package without a build. The root `pnpm dev` first runs `build:shared` (`pnpm --filter shared build`), then builds the backend and only then starts the dev servers in parallel ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)). See also ["Scripts"](/en/reference/scripts).
+The dev servers (the Vite servers of the frontend and the playground, the backend's `tsx watch --conditions=shared-source`) read `shared` from `src/` through the `shared-source` condition, so a change there shows up without rebuilding. The Vite configs themselves are the exception: Vite loads a config before it applies the condition, so `shared/*` in a config would mean `dist`. That is why [`vite.product.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.product.ts), [`vite.build-meta.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.build-meta.ts), [`vite.backend.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.backend.ts) and [`api-playground/vite.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/vite.config.ts) import the source by a relative path (`../shared/src/<section>/index`), and ESLint forbids `shared/*` in them. Vite watches those files and restarts the dev server when they change. Vitest in the backend, frontend, landing and playground reads `src/` through that condition too. Typecheck and `pnpm lint` read the types from `dist`, but build it themselves (`tsc --build`, incremental: a fraction of a second without changes). `vite build`, `start` and Docker have no such condition and read `dist`. The root `pnpm dev` first runs `build:shared` (`pnpm --filter shared build`), then builds the backend and only then starts the dev servers in parallel ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)). See also ["Scripts"](/en/reference/scripts).
 
 ## Structure of `src/`
 
@@ -29,6 +35,7 @@ The dev servers (the Vite servers of the frontend and the playground, the backen
 | [contracts](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/contracts)          | HTTP route contracts by group (`authContracts`, `pushSubscriptionContracts`…): `contract<Body, Query, Response>()(method, path)`, `multipartContract`, `navigationContract` and `buildPath`/`buildQuery`/`buildUrl` from [core.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts). At run time a contract is only `{ method, path }` (and `kind`); schemas are imported as types, so the frontend takes it without ArkType ([Routing](/en/backend/routing#http-routes-defineroute))                                                                                                                                                                                                                                                                |
 | [enums](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/enums/languages.ts)     | `APP_LOCALE_CODES` (`as const`), `SHIPPED_LOCALE_CODES` (languages with an interface translation), language name maps and the functions `resolveLanguageName`, `resolveLanguageCode`, `isAppLocaleCode` and others                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | [errors](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/errors/error-codes.ts) | the `ErrorCode` object (`BadRequest: "bad_request"`, `ValidationFailed: "validation_failed"`, `CsrfInvalid: "csrf_invalid"`…) and the `ErrorCodeValues` list, with no runtime dependency on ArkType (the frontend imports this module). `ErrorCodeSchema` lives in `responses`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `features`                                                                                               | one folder per feature written in the feature layout (feat-388; `pnpm gen:resource` writes it): `contract.ts`, the client descriptor the browser imports (schemas as types only), and `schemas.ts`, its request and response schemas. Imported as `shared/features/<name>/contract` and `shared/features/<name>/schemas`; `check-bundle-graph` fails when the frontend bundle holds a `schemas.ts`                                                                                                                                                                                                                                                                                                                                                                                              |
 | [guards](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/guards/index.ts)       | [ws-channels.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/guards/ws-channels.ts): the whitelist of WS channels `WS_CHANNELS` (`admin`), the `WsChannel` type and the dependency-free guard `isWsChannel(value: unknown)`; it is used by `broadcastToChannel`, and the frontend can import it from `shared/guards`                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | [responses](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/responses)          | response schemas and interfaces per controller (`auth-controller.ts`, `main-controller.ts`, `admin-user-controller.ts`…). The canonical error lives in [error-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/error-response.ts): `CanonicalErrorResponseSchema` with `status: "'error'"`, `code`, `message` and the optional `reason`/`details`/`csrfToken`                                                                                                                                                                                                                                                                                                                                                                                    |
 | [schemas](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/schemas)              | ArkType input schemas by domain (`auth`, `main`, `support`, `push-subscription`, `query`, `ws`, `common`). Each schema is exported together with its type, e.g. `LoginInputSchema` / `LoginInput` in [auth/login.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/login.ts). `ws` holds the registry of push event payloads `BroadcastEventSchemas` with the types `BroadcastEventName` and `BroadcastPayload<E>` ([broadcast-events.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/ws/broadcast-events.ts))                                                                                                                                                                                                     |
@@ -43,31 +50,24 @@ For the rules of writing schemas (`'+': 'reject'`, query morphs) see ["Validatio
 
 ## Usage in the backend
 
-A route names a contract from `shared/contracts`, and its schemas are written in the [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) registry: input schemas from `shared/schemas`, response schemas from `shared/responses` as a namespace. The route table is [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts):
+A route names a contract from `shared/contracts`, and its schemas are named next to the route in a feature's `routes.ts` (`schemas: { body, response }`): input schemas from `shared/schemas`, response schemas from `shared/responses`. The route table, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), collects the `routes.ts` of the features:
 
 ```ts
-// packages/backend/src/app/routes/contract-schemas/auth.ts
-import { LoginInputSchema /* … */ } from 'shared/schemas'
-import * as ResponseSchemas from 'shared/responses'
+// packages/backend/src/app/features/auth/routes.ts
+import { ForgotPasswordInputSchema /* … */ } from 'shared/schemas'
+import { ForgotPasswordResponseSchema /* … */ } from 'shared/responses'
 import { authContracts } from 'shared/contracts'
 
-export const authSchemas = contractSchemas(authContracts, {
-    login: {
-        body: LoginInputSchema,
-        response: ResponseSchemas.LoginResponseSchema,
-    },
-    // …
-})
-
-// packages/backend/src/app/routes/http-routes.ts
 defineRoute({
-    contract: authContracts.login,
-    handler: AuthController.login.bind(AuthController),
-    description: 'Login a user by email or phone identifier',
+    contract: authContracts.forgotPassword,
+    schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+    handler: CredentialsController.forgotPassword,
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
 ```
 
-The `response` schema ends up in the doc serialization of routes and checks every response at runtime (see ["Response validation"](/en/backend/response-validation)). Controllers import only types, e.g. `import type { SupportChatInput } from 'shared/schemas'` in [ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts). Services use utilities, such as `resolveLanguageName` from `shared/enums` in [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/support/support-llm-service.ts).
+The `response` schema ends up in the doc serialization of routes and checks every response at runtime (see ["Response validation"](/en/backend/response-validation)). Controllers import only types, e.g. `import type { SupportChatInput } from 'shared/schemas'` in [support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts). Services use utilities, such as `resolveLanguageName` from `shared/enums` in [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-llm-service.ts).
 
 ## Usage in the frontend
 
@@ -94,7 +94,11 @@ What is covered:
 
 ## How to add a contract
 
+A new feature puts its schemas and its contract into `src/features/<name>/`: `schemas.ts` (input and response schemas with their types) and `contract.ts` (`contract<Body, Query, Response>()(method, path)` from `../../contracts/core.js`, the schemas imported with `import type`). No index and no `exports` line is edited. `pnpm gen:resource <name>` writes both; the tutorial ["Adding a feature"](/en/backend/adding-a-feature) explains them.
+
+The sections written before (`auth`, `push-subscription`, `support`…) keep their layout; a change there goes this way:
+
 1. Put an input schema in `src/schemas/<domain>/<name>.ts`, and a response schema or interface in `src/responses/<controller>.ts`. Export the type next to the schema (`typeof X.infer`).
 2. Add an export to the `index.ts` of the matching section (e.g. [schemas/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/index.ts)). A new section must be added both to `src/index.ts` and to `exports` in `package.json`.
-3. Rebuild the package: `pnpm build:shared` (or `pnpm --filter shared dev` in watch mode). Otherwise the backend and the frontend will see the old version of `dist`.
-4. Describe the route with a contract in `src/contracts/`, add its schemas as an entry in the backend's [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) (`body`/`query`, `response`) and then follow the steps from ["Adding a feature"](/en/backend/adding-a-feature).
+3. No manual rebuild is needed: the dev servers and the tests read `src/`, and `pnpm typecheck` and `pnpm lint` build `dist` themselves. `pnpm build:shared` is needed only before `vite build` or `start` outside `make`.
+4. Describe the route with a contract in `src/contracts/`, name its schemas next to the route in the backend feature's `routes.ts` (`schemas: { body?, query?, response }`) and then follow the steps from ["Adding a feature"](/en/backend/adding-a-feature).

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 30
+---
+
 # Toolchain
 
 Тут зібрано версії інструментів, місця, де їх закріплено, і налаштування компілятора, лінтера та форматера. Короткі правила оновлення наведено в розділі Toolchain Notes файлу [`AGENTS.md`](https://github.com/Blazheiko/vibe-template/blob/main/AGENTS.md).

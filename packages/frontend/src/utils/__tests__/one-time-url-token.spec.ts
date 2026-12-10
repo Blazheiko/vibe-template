@@ -39,7 +39,7 @@ describe('stripUrlTokenFromLocation', () => {
         },
     )
 
-    // feat-211: every spelling the router opens the page with. Compared by the exact path,
+    // Every spelling the router opens the page with. Compared by the exact path,
     // these kept their token in the address.
     it.each([
         ['/reset-password/', '/reset-password'],
@@ -178,7 +178,7 @@ describe('redirectWithoutUrlToken', () => {
         return router
     }
 
-    // feat-211: the router serves these spellings of the route, so the guard must know them.
+    // The router serves these spellings of the route, so the guard must know them.
     it.each(['/reset-password/', '/Reset-Password', '/RESET-PASSWORD/'])(
         'takes the token out of a navigation to %s',
         async (spelling) => {

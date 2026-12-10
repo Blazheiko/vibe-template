@@ -3,13 +3,13 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { findHashTarget, scrollToHash } from '../scroll-to-hash'
 
-// feat-236 (Р7): `/account#sessions` scrolls to the section once it is there.
+// `/account#sessions` scrolls to the section once it is there.
 afterEach(() => {
     document.body.innerHTML = ''
     vi.useRealTimers()
 })
 
-// feat-350 (Р5): the id comes from the router, which decodes the fragment once; it is looked up
+// The id comes from the router, which decodes the fragment once; it is looked up
 // as is, never decoded again and never read as a CSS selector.
 describe('findHashTarget', () => {
     const router = createRouter({

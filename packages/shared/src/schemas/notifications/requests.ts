@@ -2,15 +2,15 @@ import { type } from '@arktype/type'
 import { EntityIdStringSchema } from '../../brands/ids.js'
 import { NOTIFICATION_CATEGORIES, NOTIFICATION_CHANNELS } from '../../notifications/catalog.js'
 
-// POST /notifications/read-all (Р6): every notification with `id <= upTo`, an id PostgreSQL's
-// bigint holds (feat-262).
+// POST /notifications/read-all: every notification with `id <= upTo`, an id PostgreSQL's
+// bigint holds.
 export const ReadAllNotificationsInputSchema = type({
     upTo: EntityIdStringSchema,
     '+': 'reject',
 })
 export type ReadAllNotificationsInput = typeof ReadAllNotificationsInputSchema.infer
 
-// PUT /notifications/preferences (Р4): one cell of the matrix. A locked channel or one the
+// PUT /notifications/preferences: one cell of the matrix. A locked channel or one the
 // category does not have is refused by the backend with 422.
 export const UpdateNotificationPreferenceInputSchema = type({
     category: type.enumerated(...NOTIFICATION_CATEGORIES),

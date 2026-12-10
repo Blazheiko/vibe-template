@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-286: the new password of the account page.
+// The new password of the account page.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AccountSection from './AccountSection.vue'
@@ -38,12 +38,12 @@ async function changePassword(): Promise<void> {
     }
 
     isChangingPassword.value = true
-    // feat-221: the server closes the sockets of the old session (4001) before its answer
+    // The server closes the sockets of the old session (4001) before its answer
     // brings the renewed one. A token refresh started by that close would go out with the old
     // cookie, get 401 and sign the user out; it waits for the answer instead.
     suspendReconnect()
     try {
-        // feat-245 (Р3): no password field: a step-up (ReauthDialog) confirms it is the user.
+        // No password field: a step-up (ReauthDialog) confirms it is the user.
         const outcome = await withReauth(() =>
             authApi.changePassword({ newPassword: newPassword.value }),
         )

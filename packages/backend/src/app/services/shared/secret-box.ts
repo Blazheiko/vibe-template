@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 
 import type { MfaEncryptionKey } from '#config/mfa.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р9): AES-256-GCM for secrets at rest (the TOTP
+// AES-256-GCM for secrets at rest (the TOTP
 // secrets). The associated data binds a ciphertext to its owner, so a row copied to another user
 // does not decrypt there. The first key writes; every key of the list reads, by the id stored with
 // the ciphertext, which lets the keys rotate without re-encrypting everything at once.

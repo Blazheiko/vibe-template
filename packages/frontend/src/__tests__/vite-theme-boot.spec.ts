@@ -3,9 +3,14 @@ import { runInNewContext } from 'node:vm'
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 
+import { readPalettes } from '../../vite.palette'
 import { buildThemeBoot, buildThemeBootModule } from '../../vite.theme-boot'
 
-// feat-304 (Р14): /theme-boot.js is a classic script (no module syntax), so it runs in <head>
+/** A drawn palette, the last one: `rose` with the `themes` module, the default one without. */
+const { drawn } = readPalettes()
+const SAVED = drawn[drawn.length - 1] ?? 'ocean'
+
+// /theme-boot.js is a classic script (no module syntax), so it runs in <head>
 // before the stylesheet; built from src/theme-boot.ts, it stays a few hundred bytes.
 
 /** A page with this localStorage, as far as the script can see it. */
@@ -42,10 +47,10 @@ describe('buildThemeBoot', () => {
 
         const saved = page({
             'prefs:current': '7',
-            'prefs:7': JSON.stringify({ theme: 'dark', colorTheme: 'rose', fontSize: 18 }),
+            'prefs:7': JSON.stringify({ theme: 'dark', colorTheme: SAVED, fontSize: 18 }),
         })
         runInNewContext(code, saved.context)
-        expect(saved.frame()).toEqual({ theme: 'rose', dark: true, fontSize: '18px' })
+        expect(saved.frame()).toEqual({ theme: SAVED, dark: true, fontSize: '18px' })
 
         const empty = page({})
         runInNewContext(code, empty.context)

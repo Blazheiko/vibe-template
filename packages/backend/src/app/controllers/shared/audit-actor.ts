@@ -1,5 +1,5 @@
 import type { AuditProof } from 'shared/audit'
-import { asUserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 
 import type { HttpContext } from '#vendor/types/types.js'
 import {
@@ -11,8 +11,8 @@ import {
 
 export { systemActor }
 
-// The role the permission guard (can:<permission>, feat-240) read for this request (feat-235, Р6):
-// the actor of an admin route and the service checks (feat-240, Р5) take it
+// The role the permission guard (can:<permission>) read for this request:
+// the actor of an admin route and the service checks take it
 // from there, without a second query. Keyed by the context, so it lives as long as the request.
 const guardedRoles = new WeakMap<object, AuditActorRole>()
 
@@ -41,7 +41,7 @@ export function auditActorFrom(
     if (userId === null) throw new Error('auditActorFrom: no signed-in user')
     return {
         kind: 'user',
-        userId: asUserId(userId),
+        userId: UserId.of(userId),
         role: guardedRoles.get(context) ?? role,
         requestId: context.requestId,
         proof: null,

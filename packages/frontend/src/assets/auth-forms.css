@@ -2,7 +2,7 @@
    in components/auth/ and so not scoped. Every rule is under `.auth-modal`, the root class of the
    modal, so nothing outside it is touched.
 
-   feat-299 (story 60): one hierarchy in every step. The main action is a filled `.auth-button`,
+   One hierarchy in every step. The main action is a filled `.auth-button`,
    the second one is outlined in the palette (`.auth-button.secondary`), the social sign-ins are
    neutral (SocialAuthButtons). The text fields are UiInput and have their look from it; the
    checkboxes are native, in the accent. */
@@ -19,7 +19,7 @@
     text-align: center;
 }
 
-/* feat-351 (Р1): the register modal waiting for the phone capabilities. */
+/* The register modal waiting for the phone capabilities. */
 .auth-modal .auth-loading {
     display: flex;
     flex-direction: column;
@@ -147,12 +147,12 @@
     cursor: not-allowed;
 }
 
-/* feat-293: two buttons in a row do not touch. */
+/* Two buttons in a row do not touch. */
 .auth-modal .auth-button + .auth-button {
     margin-top: var(--space-3);
 }
 
-/* The second action: outlined in the palette, text --accent-text (feat-305). */
+/* The second action: outlined in the palette, text --accent-text. */
 .auth-modal .auth-button.secondary {
     background-color: transparent;
     border-color: var(--accent-color);

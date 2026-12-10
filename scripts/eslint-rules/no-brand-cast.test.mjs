@@ -23,7 +23,7 @@ const tester = new RuleTester({
         parserOptions: {
             project: './tsconfig.json',
             tsconfigRootDir: fixtures,
-            // feat-333: see no-floating-result.test.mjs.
+            // See no-floating-result.test.mjs.
             disallowAutomaticSingleRunInference: true,
         },
     },
@@ -39,7 +39,7 @@ const header = [
     "declare const brandKey: ' brand'",
     'type Brand<T, Id> = T & { readonly [brandKey]: [T, Id] }',
     "type UserId = Brand<bigint, 'UserId'>",
-    // feat-331: more brands, for a predicate that swaps one brand for another.
+    // More brands, for a predicate that swaps one brand for another.
     "type RawToken = Brand<string, 'RawToken'>",
     "type TokenHash = Brand<string, 'TokenHash'>",
     "type EntityId = Brand<string, 'EntityId'>",
@@ -49,16 +49,16 @@ const header = [
     'declare const x: bigint',
     'declare const row: unknown',
     'declare const loose: any',
-    // feat-327: a value of type `object` and a record of unknown values are opaque too.
+    // A value of type `object` and a record of unknown values are opaque too.
     'declare const obj: object',
     'declare const bag: Dict<unknown>',
     'declare const strings: Dict<string>',
-    // feat-315: a value of a known type, cast to a type with a branded field: still allowed.
+    // A value of a known type, cast to a type with a branded field: still allowed.
     'declare const dbRow: { id: UserId; name: string; extra: number }',
     'type Nested = { owner: { profile: { id: UserId } } }',
     'type Tree = { id: UserId; children: Tree[] }',
     'type Plain = { name: string; tags: string[]; self?: Plain }',
-    // feat-271: containers declared here, not taken from the lib: the checker of the CI runner
+    // Containers declared here, not taken from the lib: the checker of the CI runner
     // does not load the default lib for this fixture (Array, Promise, Set, Map, Record resolve to
     // nothing there). A generic interface is the same type reference as Promise<X> or X[], an
     // index signature the same as Record<string, X>. (The cause was the single-run inference,
@@ -69,7 +69,7 @@ const header = [
     'export {}',
     '',
 ].join('\n')
-// feat-327: a constructor module and a test file, by path (CONSTRUCTOR_MODULES, TEST_FILES).
+// A constructor module and a test file, by path (CONSTRUCTOR_MODULES, TEST_FILES).
 const constructorModule = `${fixtures}packages/shared/src/brand/index.ts`
 const testFile = `${fixtures}packages/frontend/src/__tests__/guard.spec.ts`
 
@@ -93,19 +93,19 @@ tester.run('no-brand-cast', rule, {
         valid('const d = dbRow as Row'),
         valid('const f = dbRow as { id: UserId }'),
         valid('const g = [dbRow] as [Row]'),
-        // feat-315: from unknown / any, a type without a brand anywhere stays allowed.
+        // From unknown / any, a type without a brand anywhere stays allowed.
         valid('const i = row as Dict<string>'),
         valid('function j<T extends string>(v: unknown): T {\n    return v as T\n}'),
         valid('const l = row as Plain'),
         valid('const m = loose as { name: string }'),
         // A known value through `as unknown` is a type-system workaround, not unknown data: not a
-        // brand cast, but kept only with a reason (feat-327).
+        // brand cast, but kept only with a reason.
         valid(`${disable('the row comes from a typed query')}const n = dbRow as unknown as Row`),
         valid(`${disable('a workaround')}const o = (dbRow as unknown) as Row`),
-        // feat-320: the walk stops at MAX_FIELD_DEPTH (6): a brand in the seventh level of fields
+        // The walk stops at MAX_FIELD_DEPTH (6): a brand in the seventh level of fields
         // is not looked for.
         valid('const p = row as { a: { b: { c: { d: { e: { f: { g: UserId } } } } } } }'),
-        // feat-327: a constructor module brands by a cast or a guard.
+        // A constructor module brands by a cast or a guard.
         valid('const q = x as UserId', constructorModule),
         valid('const r = row as Row', constructorModule),
         valid(
@@ -130,7 +130,7 @@ tester.run('no-brand-cast', rule, {
         valid(
             'function hasId(v: { id: UserId | null }): v is { id: UserId } {\n    return v.id !== null\n}',
         ),
-        // feat-331: the parameter carries every brand of the target type.
+        // The parameter carries every brand of the target type.
         valid(
             'function same(v: { id: EntityId; email: NormalizedEmail; n: number }): v is { id: EntityId; email: NormalizedEmail; n: 1 } {\n    return v.n === 1\n}',
         ),
@@ -141,7 +141,7 @@ tester.run('no-brand-cast', rule, {
         // A plain cast with no `unknown` step, and a single cast to unknown.
         valid('const u = dbRow as { id: UserId; name: string }'),
         valid('const v = dbRow as unknown'),
-        // feat-327: from `object` or a record of unknown values, a type without a brand.
+        // From `object` or a record of unknown values, a type without a brand.
         valid('const w = obj as Plain'),
         valid('const x0 = bag as { name: string }'),
         // A record of known values is not opaque: only the cast type is looked at.
@@ -154,14 +154,14 @@ tester.run('no-brand-cast', rule, {
         invalid('const d = (x as unknown) as UserId'),
         invalid('const e = <UserId>x'),
         invalid('const f = x as UserId | null'),
-        // feat-271: containers of a brand and a type parameter constrained to one.
+        // Containers of a brand and a type parameter constrained to one.
         invalid('const g = row as [UserId]'),
         invalid('const h = row as Box<UserId>'),
         invalid('const i = row as Pair<string, UserId | null>'),
         invalid('const j = row as Dict<UserId>'),
         invalid('const k = row as Box<Dict<UserId>>'),
         invalid('function m<T extends UserId | null>(v: unknown): T {\n    return v as T\n}'),
-        // feat-315: a cast from unknown or any to a type with a brand in a field, at any depth:
+        // A cast from unknown or any to a type with a brand in a field, at any depth:
         // a parsed record (JSON.parse) gets its brands through a check, not through `as`.
         invalid('const n = row as Row'),
         invalid('const o = row as unknown as Row'),
@@ -175,21 +175,21 @@ tester.run('no-brand-cast', rule, {
         invalid('const u = row as Tree'),
         invalid('const v = row as { owner?: { id: UserId | null } }'),
         invalid('function w<T extends Row>(v: unknown): T {\n    return v as T\n}'),
-        // feat-318: a type first met deep (its fields cut by the depth limit) is still walked
+        // A type first met deep (its fields cut by the depth limit) is still walked
         // when it comes again near the top.
-        // feat-320: the deepest level looked into, MAX_FIELD_DEPTH (6).
+        // The deepest level looked into, MAX_FIELD_DEPTH (6).
         invalid('const x1 = row as { a: { b: { c: { d: { e: { f: UserId } } } } } }'),
         invalid(
             'type Rec = { inner: { id: UserId } }\n' +
                 'type Deep = { a: { b: { c: { d: { x: Rec } } } }; y: Rec }\n' +
                 'const x2 = row as Deep',
         ),
-        // feat-327: a cast from `object` or a record of unknown values to a type with a branded
+        // A cast from `object` or a record of unknown values to a type with a branded
         // field.
         invalid('const z1 = obj as Row'),
         invalid('const z2 = bag as { id: UserId }'),
         invalid('const z3 = bag as Nested'),
-        // feat-327: a type predicate that brands, outside a constructor module.
+        // A type predicate that brands, outside a constructor module.
         invalid(
             'function isUserId(v: unknown): v is UserId {\n    return typeof v === "bigint"\n}',
             'brandPredicate',
@@ -219,7 +219,7 @@ tester.run('no-brand-cast', rule, {
             'function isRows(v: unknown): v is Box<Row> {\n    return true\n}',
             'brandPredicate',
         ),
-        // feat-331: a brand the parameter lacks, though it has another one (a brand swap).
+        // A brand the parameter lacks, though it has another one (a brand swap).
         invalid(
             'function isHash(v: RawToken): v is TokenHash {\n    return v.length === 64\n}',
             'brandPredicate',
@@ -232,7 +232,7 @@ tester.run('no-brand-cast', rule, {
             'const toUser = (v: UserId | RawToken): v is UserId | TokenHash => true',
             'brandPredicate',
         ),
-        // feat-327: `as unknown as` needs a reason, in any module but a test.
+        // `as unknown as` needs a reason, in any module but a test.
         invalid('const y1 = dbRow as unknown as Row', 'unknownDoubleCast'),
         invalid('const y2 = x as unknown as string', 'unknownDoubleCast'),
         invalid('const y3 = <Plain>(<unknown>x)', 'unknownDoubleCast'),
@@ -244,7 +244,7 @@ tester.run('no-brand-cast', rule, {
     ],
 })
 
-// feat-331: a directive that ends in a bare `--` has no reason. ESLint itself also reports that
+// A directive that ends in a bare `--` has no reason. ESLint itself also reports that
 // directive (it reads `no-brand-cast --` as an unknown rule name), which RuleTester does not
 // accept next to the rule's own report, so the rule's messages are filtered out of a Linter run.
 test('a bare trailing -- is reported as missingReason', () => {
@@ -259,7 +259,7 @@ test('a bare trailing -- is reported as missingReason', () => {
                 parserOptions: {
                     project: './tsconfig.json',
                     tsconfigRootDir: fixtures,
-                    // feat-333: see no-floating-result.test.mjs.
+                    // See no-floating-result.test.mjs.
                     disallowAutomaticSingleRunInference: true,
                 },
             },

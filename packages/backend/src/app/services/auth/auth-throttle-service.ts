@@ -13,7 +13,7 @@ end
 return count
 `
 
-// feat-110: a per-IP policy counts the client's /64 for IPv6, like the HTTP limiters.
+// A per-IP policy counts the client's /64 for IPv6, like the HTTP limiters.
 const throttleKey = (policy: ThrottlePolicy, key: string): string =>
     `auth:throttle:${policy.scope}:${policy.keyBy === 'ip' ? rateLimitKeyForIp(key) : key}`
 

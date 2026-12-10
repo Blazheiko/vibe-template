@@ -22,7 +22,8 @@ vi.mock('@/utils/apple-install', () => ({
     currentAppleInstallPlatform: () => platform.current,
 }))
 
-const { resolveInstallAvailable, usePwaInstallButton } = await import('../usePwaInstallButton')
+const { resolveInstallAvailable, usePwaInstallButton, usePwaMenuAction } =
+    await import('../usePwaInstallButton')
 
 afterEach(() => {
     state.isPWAMode = false
@@ -151,5 +152,43 @@ describe('usePwaInstallButton', () => {
         await api.installApp()
         expect(api.appleDialogOpen.value).toBe(false)
         wrapper.unmount()
+    })
+})
+
+// The menu action of the install item (menu-items.ts, `menu-actions`).
+describe('usePwaMenuAction', () => {
+    const withAction = () => {
+        const host = { close: vi.fn(), focusMenuButton: vi.fn() }
+        let action: ReturnType<typeof usePwaMenuAction> | undefined
+        mount(
+            defineComponent({
+                setup() {
+                    action = usePwaMenuAction(host)
+                    return () => h('div')
+                },
+            }),
+        )
+        if (action === undefined) throw new Error('no action')
+        return { host, action }
+    }
+
+    it('is the install item, available as the install state says', () => {
+        isInstallAvailable.value = true
+        const { action } = withAction()
+        expect(action.id).toBe('install-app')
+        expect(action.available.value).toBe(true)
+        expect(action.overlay.value).toBeNull()
+    })
+
+    it('on Safari closes the menu, returns the focus to its button and shows the Apple dialog', async () => {
+        platform.current = 'ios-safari'
+        promptPwaInstall.mockResolvedValue(null)
+        const { host, action } = withAction()
+        action.run()
+        await vi.waitFor(() => {
+            expect(action.overlay.value).not.toBeNull()
+        })
+        expect(host.close).toHaveBeenCalledOnce()
+        expect(host.focusMenuButton).toHaveBeenCalledOnce()
     })
 })

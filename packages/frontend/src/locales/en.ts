@@ -87,7 +87,7 @@ export default {
         socialLoginTooManyAttempts: 'Too many sign-in emails were sent. Please try again later.',
     },
 
-    // feat-245 (Р4): the second sign-in step.
+    // The second sign-in step.
     loginMfa: {
         passkeyHelp: 'Confirm with a passkey on this device or your phone.',
         usePasskeyButton: 'Use a passkey',
@@ -227,7 +227,7 @@ export default {
         installApp: 'Install App',
     },
 
-    // feat-296 (Р13): the dashboard, the start page after a sign-in.
+    // The dashboard, the start page after a sign-in.
     dashboard: {
         title: 'Dashboard',
         greeting: 'Hello, {name}',
@@ -261,7 +261,7 @@ export default {
         },
     },
 
-    // feat-292: the install dialog for Safari. Safari's menu items as the localised Safari names them.
+    // The install dialog for Safari. Safari's menu items as the localised Safari names them.
     pwaInstall: {
         title: 'Install {name}',
         close: 'Got it',
@@ -291,12 +291,12 @@ export default {
     header: {
         back: 'Back',
         support: 'Support',
-        // feat-295 (Р4, Р6): the logo, and the Back button of an anonymous visitor with no
+        // The logo, and the Back button of an anonymous visitor with no
         // page to go back to; the admin variant.
         home: 'Home',
         adminTitle: 'Admin Panel',
         exitAdmin: 'Back to app',
-        // Р10: the connection status shows only a problem.
+        // The connection status shows only a problem.
         connection: {
             status: 'Connection: {status}',
             reconnecting: 'Reconnecting…',
@@ -438,7 +438,7 @@ export default {
             errorTooMany: 'Too many attempts. Try again later.',
             errorGeneric: 'Could not confirm. Try again.',
         },
-        // feat-298: the section navigation and the intro of each section.
+        // The section navigation and the intro of each section.
         nav: { label: 'Account sections' },
         sections: {
             profile: 'Your name, the language of the app and your time zone.',
@@ -577,7 +577,7 @@ export default {
             errorSave: 'Could not save the setting',
             darkMode: 'Dark mode',
             palette: 'Palette',
-            // feat-294: palette names are proper names, the same in every language.
+            // Palette names are proper names, the same in every language.
             paletteNames: {
                 ocean: 'Ocean',
                 mint: 'Mint',
@@ -598,7 +598,7 @@ export default {
         },
     },
 
-    // feat-235: the admin audit log (views/admin/AdminAuditLogView.vue); action keys are those
+    // The admin audit log (views/admin/AdminAuditLogView.vue); action keys are those
     // of shared/audit with '_' for '.'.
     auditLog: {
         title: 'Audit log',
@@ -703,7 +703,7 @@ export default {
         } satisfies AuditActionLabels,
     },
 
-    // feat-236: the notification center. Kind keys are those of shared/notifications with '_'
+    // The notification center. Kind keys are those of shared/notifications with '_'
     // for '.'; {device} is "Chrome on macOS", {provider} the provider's name.
     notifications: {
         title: 'Notifications',

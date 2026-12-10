@@ -1,10 +1,16 @@
+---
+sidebar:
+    group: backend
+    order: 50
+---
+
 # Конфігурація
 
-Бекенд налаштовується лише через змінні оточення. Значення за замовчуванням і правила обов'язковості нижче взято з коду конфігураційних модулів, а не з `.env.example`.
+Бекенд налаштовується лише через змінні оточення. Значення за замовчуванням і правила обов'язковості нижче взято з коду конфігураційних модулів, а не з шаблонів `.env.example`.
 
 ## Як завантажується конфігурація
 
-- `.env` читає [`dotenv`](https://www.npmjs.com/package/dotenv) через `import "dotenv/config"`. Цей рядок стоїть першим у точці входу [`src/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts), у [`src/sentry-bootstrap.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/sentry-bootstrap.ts), у скриптах [`src/db/create-database.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/create-database.ts), [`src/db/seed.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/seed.ts) та [`src/scripts/send-test-email.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/send-test-email.ts). Файл шукається в поточній робочій директорії процесу, тобто зазвичай це `packages/backend/.env`.
+- `.env` читає [`dotenv`](https://www.npmjs.com/package/dotenv) через `import "dotenv/config"`. Цей рядок стоїть першим у точці входу [`src/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts), у [`app/modules/sentry/bootstrap.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/bootstrap.ts), у скриптах [`src/db/create-database.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/create-database.ts), [`src/db/seed.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/seed.ts) та [`src/scripts/send-test-email.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/send-test-email.ts). Файл шукається в поточній робочій директорії процесу, тобто зазвичай це `packages/backend/.env`.
 - Кожен файл у [`src/config/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/config) один раз читає `env` з `node:process` під час імпорту й повертає `Object.freeze(...)`. Якщо змінити змінну після старту, процес її не побачить.
 - PostgreSQL-налаштування збирає одна функція `resolveDatabaseConfig()` у [`src/config/database.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/database.ts). Її використовують застосунок, `db:create` ([`create-database.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/create-database.ts)) і [`drizzle.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/drizzle.config.ts), тож defaults однакові всюди. [`drizzle.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/drizzle.config.ts) не імпортує `dotenv`.
 - Булеві та цілі значення розбирає одна пара функцій, [`parseBoolean`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/env/parse-boolean.ts) і [`parseInteger`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/env/read-int.ts), через [`createEnvReader`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/env/env-reader.ts). Правила — у розділі [Булеві та цілі значення](#булеві-та-цілі-значення).
@@ -270,6 +276,8 @@ DOMAIN=127.0.0.1:4000
 
 Порожнє значення вважається незаданим. Докладніше див. на сторінці [База даних](/backend/database).
 
+`POSTGRES_IMAGE` застосунок не читає: це образ PostgreSQL, з яким [`docker-compose.yml`](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose.yml) запускає сервіс `postgres` (`--env-file packages/backend/.env`), і той самий, що беруть CI-workflows ([`postgres-image.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/postgres-image.yml) читає його з `.env.example`) і `scripts/prod-smoke.sh`. Значення за замовчуванням немає: без нього Compose зупиняється й називає змінну. У шаблоні — `pgvector/pgvector:1.0.0-pg16-trixie`, бо міграція модуля `support` встановлює pgvector ([База даних → pgvector](/backend/database#pgvector)); без модуля `support` досить `postgres:16`. Нове значення перестворює сервіс на тому самому томі (`make services-up`). Тег закріплено на конкретному релізі pgvector, major-версії PostgreSQL і Debian (`1.0.0-pg16-trixie`), а не на рухомому `pg16`: нова версія pgvector — свідома зміна `POSTGRES_IMAGE` у `.env.example` разом із `POSTGRES_IMAGES` у [`scripts/template-project.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/template-project.mjs) (його ставлять `new-project` і `template:add`).
+
 | Змінна                | Призначення                                                                                                                                                                                                                                                                                                                  | Default                                           | Обов'язковість (умова)                                   | Читає файл                                                                                                            |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `DB_CONNECTION`       | Тип клієнта БД                                                                                                                                                                                                                                                                                                               | `pg`                                              | Ні                                                       | [database.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/database.ts)           |
@@ -386,6 +394,8 @@ DOMAIN=127.0.0.1:4000
 
 ## Sentry і спостережуваність
 
+Змінні `SENTRY_*` читає модуль `sentry` (його перевірка конфігурації — у слоті `config`); у проєкті без модуля їх немає в `.env.optional.example`.
+
 | Змінна                      | Призначення                                                                                                                 | Default            | Обов'язковість (умова) | Читає файл                                                                                              |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------- |
 | `SENTRY_DSN`                | DSN Sentry; без нього Sentry вимкнено                                                                                       | немає              | Для Sentry             | [sentry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/sentry.ts) |
@@ -403,9 +413,9 @@ DOMAIN=127.0.0.1:4000
 
 Модуль [`support.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/support.ts) містить системні промпти AI-підтримки і читає `SUPPORT_DEFAULT_LANGUAGE`, `SUPPORT_SEARCH_MAX_DISTANCE` та `SUPPORT_EMBEDDING_BATCH_SIZE` (див. [AI](#ai)); недопустиме значення зупиняє старт.
 
-## Відповідність .env.example
+## Відповідність шаблонам env
 
-[`packages/backend/.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) містить усі змінні, які читає бекенд, крім `NODE_ENV` (запасне джерело для `APP_ENV`). Змінних, яких код не читає, у файлі немає.
+[`packages/backend/.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) (те, що потрібно для локального запуску; `make env` копіює його й заповнює секрети) і [`packages/backend/.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example) (усі інші налаштування з коментарями) разом містять усі змінні, які читає бекенд, крім `NODE_ENV` (запасне джерело для `APP_ENV`); кожна змінна є в одному з них, ніколи в обох. Змінних, яких код не читає, у них немає.
 
 - `TURN_SECRET` і `TURN_HOST` читає [`config/turn.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/turn.ts), але цей модуль поки ніхто не імпортує.
 - Назва `CREDENTIONALS_CORS` містить друкарську помилку, але саме так її читає код, тому змінювати її не можна.

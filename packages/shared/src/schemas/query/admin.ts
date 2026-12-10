@@ -7,7 +7,7 @@ export const AdminUserListQuerySchema = type({
     'dateFrom?': DateFromString,
     'dateTo?': DateFromString,
     'userId?': 'string',
-    /** feat-241: only the users with this role. */
+    /** Only the users with this role. */
     'role?': RoleSchema,
     /** The `nextCursor` of the previous page. */
     'cursor?': 'string',

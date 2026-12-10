@@ -4,7 +4,7 @@ import { isJobName } from '#app/scheduler/job.js'
 import { parseScheduleDuration } from '#app/scheduler/schedule.js'
 import { parseBoolean } from '#vendor/utils/env/parse-boolean.js'
 
-// feat-222 (scheduler plan Р5, Р6): the background job scheduler. The job names of
+// The background job scheduler. The job names of
 // SCHEDULER_DISABLED_JOBS are checked against the registry at startup (app/scheduler/jobs).
 
 const TICK_DEFAULT = '30s'

@@ -127,7 +127,7 @@ describe('renderBrandedEmail escapes every field', () => {
     })
 })
 
-// feat-198: a name from outside quoted in a mail the product signs.
+// A name from outside quoted in a mail the product signs.
 describe('mailSafeDisplayName', () => {
     it.each([
         ['Jane Doe', 'Jane Doe'],
@@ -164,7 +164,7 @@ describe('mailSafeDisplayName', () => {
     })
 })
 
-// feat-232: a name changed on the account page goes into the mails a verified account gets. The
+// A name changed on the account page goes into the mails a verified account gets. The
 // profile schema accepts markup (it is a valid name); the mail shows it escaped.
 describe('a name set through PATCH /account/profile', () => {
     it('is escaped in the html and plain in the text', async () => {

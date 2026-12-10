@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const storage = vi.hoisted(() => ({
     saveSession: vi.fn(),
-    // feat-233: a sign-in writes the record with its index member and meta field.
+    // A sign-in writes the record with its index member and meta field.
     createSignedInSession: vi.fn(),
     touchSession: vi.fn(() => Promise.resolve(true)),
     releaseCookieRefresh: vi.fn(),
@@ -179,7 +179,7 @@ describe('session beforeSend', () => {
         await expect(context.session.beforeSend?.()).resolves.toBeUndefined()
 
         expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
-        // feat-308: a check that cannot answer says nothing about the session: its token stays.
+        // A check that cannot answer says nothing about the session: its token stays.
         expect(responseData.payload).toEqual({ status: 'success', csrfToken: 'a'.repeat(43) })
         expect(logger.warn).toHaveBeenCalledWith(
             expect.anything(),
@@ -203,7 +203,7 @@ describe('session beforeSend', () => {
         await expect(context.session.beforeSend?.()).resolves.toBeUndefined()
 
         expect(responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
-        // feat-308: a check that cannot answer says nothing about the session: its token stays.
+        // A check that cannot answer says nothing about the session: its token stays.
         expect(responseData.payload).toEqual({ status: 'success', csrfToken: token })
         expect(logger.warn).toHaveBeenCalledWith(
             expect.anything(),
@@ -212,10 +212,10 @@ describe('session beforeSend', () => {
     })
 })
 
-// feat-088: a storage failure in auth.login / logout / logoutAll propagates without a
+// A storage failure in auth.login / logout / logoutAll propagates without a
 // log record here; the service turns it into an AppError and the controller logs it
 // once (reportAppError), so one failure is one error record, not two.
-// feat-094: a request that replaces its own session keeps the cookie it set. Both
+// A request that replaces its own session keeps the cookie it set. Both
 // guards were untested before the RequestSession refactor.
 describe('session beforeSend after the request replaced its own session', () => {
     beforeEach(() => {
@@ -261,7 +261,7 @@ describe('session beforeSend after the request replaced its own session', () => 
     })
 })
 
-// feat-308: a stored cookie that no longer opens may be one the browser has already replaced (a
+// A stored cookie that no longer opens may be one the browser has already replaced (a
 // password change, a sign-in, a sign-out answered meanwhile). An anonymous cookie in the answer to
 // it would land over the new session's, so it gets one only from the session bootstrap or when the
 // request stores anonymous state.
@@ -460,7 +460,7 @@ describe('session auth methods on a storage failure', () => {
         expect(loggerError).not.toHaveBeenCalled()
     })
 
-    // feat-101: the caller has rotated the sessionToken, so the request must leave signed
+    // The caller has rotated the sessionToken, so the request must leave signed
     // out whatever the cleanup does; destroyAllSessions reports an unavailable Redis as
     // complete: false and throws only on a bug.
     const expectAnonymous = (context: Awaited<ReturnType<typeof run>>): void => {
@@ -492,7 +492,7 @@ describe('session auth methods on a storage failure', () => {
     })
 })
 
-// feat-101: the re-sent cookie of a stored session lives as long as its Redis record. A
+// The re-sent cookie of a stored session lives as long as its Redis record. A
 // stored anonymous session presents the anon_session namespace as its user token.
 describe('the lifetime of a re-sent stored session cookie', () => {
     const restoreWith = async (cookieUserToken: string, data: Record<string, unknown>) => {
@@ -531,7 +531,7 @@ describe('the lifetime of a re-sent stored session cookie', () => {
     })
 })
 
-// feat-233 (Р3, Р4): the device written at sign-in, and lastSeenAt riding on the hourly refresh.
+// The device written at sign-in, and lastSeenAt riding on the hourly refresh.
 describe('session device and lastSeenAt', () => {
     const stored = {
         id: 's1',

@@ -21,7 +21,7 @@ import { NotificationItemSchema } from '../dist/responses/index.js'
 
 const isError = (result) => result !== null && typeof result === 'object' && 'summary' in result
 
-// feat-236 (Р2): every kind of the catalog has a category, a params schema and a link that may
+// Every kind of the catalog has a category, a params schema and a link that may
 // be stored.
 test('every kind has a known category, a params schema and a storable link', () => {
     // 9 of feat-236, 4 security kinds of feat-245 (MFA), 2 of feat-246 (passkeys), 1 of feat-247.
@@ -101,7 +101,7 @@ test('isNotificationLink: one leading slash, no scheme or host', () => {
     }
 })
 
-// Р6: limit 1–50 with 20 by default; ids are positive decimals of at most 19 digits (the bigint
+// Limit 1–50 with 20 by default; ids are positive decimals of at most 19 digits (the bigint
 // bound itself is checked by the backend before the query).
 test('list query: default limit, bounds, ids', () => {
     assert.deepEqual(ListNotificationsQuerySchema({}), { limit: 20 })
@@ -184,7 +184,7 @@ test('a notification item matches its own kind only', () => {
     )
 })
 
-// feat-321: one valid item of every kind of the catalog passes the response schema. A kind with
+// One valid item of every kind of the catalog passes the response schema. A kind with
 // no branch in NotificationItemSchema answered 500 on GET /notifications (the 7 MFA/passkey
 // kinds). A new kind needs its params here, so the test names it instead of passing silently.
 const VALID_PARAMS = {

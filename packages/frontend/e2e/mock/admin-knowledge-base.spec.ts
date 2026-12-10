@@ -1,9 +1,9 @@
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 
-// feat-283: the knowledge base page asks with the app's ConfirmDialog, not window.confirm().
+// The knowledge base page asks with the app's ConfirmDialog, not window.confirm().
 // Until now no spec covered this page beyond opening it (admin-roles, admin-staff-mfa).
 
-const ADMIN = { id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' }
+const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 const ARTICLE = {
     id: 'kb1',
     title: 'Resetting a password',
@@ -61,7 +61,7 @@ test.describe('knowledge base: delete an article', () => {
         expect(deletes).toHaveLength(1)
     })
 
-    // feat-287: the list, a new article and an edit, pinned before the page's logic moves into
+    // The list, a new article and an edit, pinned before the page's logic moves into
     // composables and subcomponents.
     test('the list shows the article with its category', async ({ page }) => {
         const row = page.locator('tr', { hasText: ARTICLE.title })

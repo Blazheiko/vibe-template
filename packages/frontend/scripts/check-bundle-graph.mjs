@@ -29,6 +29,10 @@ const FORBIDDEN = [
         pattern: /[\\/]shared[\\/]dist[\\/]responses[\\/]/,
         why: 'a response schema of shared/responses',
     },
+    {
+        pattern: /[\\/]shared[\\/]dist[\\/]features[\\/][^\\/]+[\\/]schemas\.js$/,
+        why: 'the schemas of a feature folder, shared/features/<name>/schemas',
+    },
 ]
 
 let moduleIds = []
@@ -62,7 +66,7 @@ if (found.length > 0) {
         console.error(`  ${why}: ${String(ofKind.length)} modules, e.g. ${ofKind[0].id}`)
     }
     console.error(
-        'Import schemas with `import type`; take the method and path from shared/contracts.',
+        'Import schemas with `import type`; take the method and path from shared/contracts or shared/features/<name>/contract.',
     )
     process.exit(1)
 }

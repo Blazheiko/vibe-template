@@ -13,14 +13,14 @@ import {
     mailAddresseeName,
     renderBrandedEmail,
 } from '#app/services/notifications/email-templates.js'
-import { userNotificationService } from '#app/services/notifications/user-notification-service.js'
+import { userNotificationService } from '#app/features/notifications/index.js'
 import type { SessionDevice } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { listSessions } from '#vendor/utils/session/redis-session-storage.js'
 import type { IndexPosition } from '#vendor/utils/session/session-page-cursor.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// feat-233 (Р11): a new sign-in is announced by a push that names the device and, under the
+// A new sign-in is announced by a push that names the device and, under the
 // rules below, by a mail with the details and a link to the session list. The caller of
 // auth.login decides whether to announce it (a registration, a renewal and a link are not).
 //
@@ -105,7 +105,7 @@ export function renderNewSignInEmail(notice: NewSignInMail): ReturnType<typeof r
 
 /**
  * Whether another live session of the user has the same browser, system and IP (rule 2). Follows
- * the pages of the list until a match or its end (feat-234: the first page alone missed a familiar
+ * the pages of the list until a match or its end (the first page alone would miss a familiar
  * device further down). An unknown browser or system is never familiar.
  */
 export const isFamiliarDevice = async (
@@ -167,7 +167,7 @@ export const mailNewSignIn = async (
 }
 
 /**
- * Announces a new sign-in (Р11): the push with the device, and with `mail` the mail under the
+ * Announces a new sign-in: the push with the device, and with `mail` the mail under the
  * rules above. Fire-and-forget like every security notice: the sign-in is done, and a mail or
  * push service that fails or is slow must not change or delay its answer.
  */

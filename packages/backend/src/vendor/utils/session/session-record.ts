@@ -9,7 +9,7 @@ import type {
     SessionSignInMethod,
 } from '#vendor/types/types.js'
 
-// feat-315: a session record read back from Redis is checked before it is used, by the HTTP
+// A session record read back from Redis is checked before it is used, by the HTTP
 // session storage and the WebSocket upgrade alike. A record that does not parse or has another
 // shape is a gone session (fail-closed): the reader answers as for a missing key, and the
 // sign-in starts again. The record is never logged: it holds the session tokens.
@@ -79,7 +79,7 @@ export interface SessionRecordKey {
 }
 
 /**
- * feat-320: the session the record stored under `key` holds, or null. Every writer keys a record by
+ * The session the record stored under `key` holds, or null. Every writer keys a record by
  * its own id and token (the anonymous namespace for one without a token), so a record of another
  * session or token under this key is refused like one of another shape: it would hand the request
  * that session's state (its CSRF token, its MFA level).

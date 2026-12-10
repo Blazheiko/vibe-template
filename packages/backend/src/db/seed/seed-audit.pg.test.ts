@@ -1,9 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../test-support/pg-test-db.js'
+import { describeIf } from '../../test-support/describe-if.js'
 
-// feat-247: a key that seals the admin's TOTP secret (derived from APP_KEY outside production).
+// A key that seals the admin's TOTP secret (derived from APP_KEY outside production).
 vi.hoisted(() => {
     process.env['APP_KEY'] ??= 'k'.repeat(16) + '3f9a1c7e5b2d4f60'
 })
@@ -15,7 +16,7 @@ vi.mock('#logger', () => ({
 // feat-235 (Р4, T5.7) on a real PostgreSQL: the seed writes `user.admin.created` for the admin it
 // creates in its own transaction; the demo user writes none, and a seed that rolls back leaves
 // neither the admin nor its event.
-describe.skipIf(!hasPg)('seed audit event on PostgreSQL', async () => {
+describeIf(hasPg)('seed audit event on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents, users } = await import('#database/schema.js')
     const { createDrizzleSeedStore } = await import('./drizzle-seed-store.js')
@@ -49,7 +50,7 @@ describe.skipIf(!hasPg)('seed audit event on PostgreSQL', async () => {
         await pool.end()
     })
 
-    // feat-247 (Р10): the demo admin's TOTP factor, sealed as the TOTP setup seals it.
+    // The demo admin's TOTP factor, sealed as the TOTP setup seals it.
     it('stores the TOTP factor of the created admin, sealed to its id', async () => {
         const { totpFactors } = await import('#database/schema.js')
         const { mfaSecretBox, totpSecretOwner } =

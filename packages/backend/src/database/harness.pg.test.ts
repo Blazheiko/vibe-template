@@ -1,16 +1,18 @@
 import { readdirSync } from 'node:fs'
 import { sql } from 'drizzle-orm'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { MIGRATIONS_FOLDER, hasPg } from '../test-support/pg-test-db.js'
+import { describeIf } from '../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
 // Smoke test of the pg harness: the app's own `db` reaches the throwaway database
-// prepared by pg-global-setup.ts, with pgvector and every migration applied.
-describe.skipIf(!hasPg)('pg test harness', async () => {
+// prepared by pg-global-setup.ts, with every migration applied (pgvector comes from the
+// support module's migration: app/modules/support/pgvector-migration.pg.test.ts).
+describeIf(hasPg)('pg test harness', async () => {
     const { db, pool } = await import('#database/db.js')
 
     afterAll(async () => {
@@ -23,13 +25,6 @@ describe.skipIf(!hasPg)('pg test harness', async () => {
         )
         expect(result.rows[0]?.one).toBe(1)
         expect(result.rows[0]?.name).toMatch(/^vibe_test_[0-9a-f]{12}$/)
-    })
-
-    it('has the vector extension', async () => {
-        const result = await db.execute<{ '?column?': number }>(
-            sql`SELECT 1 FROM pg_extension WHERE extname = 'vector'`,
-        )
-        expect(result.rows).toHaveLength(1)
     })
 
     it('applied every migration folder', async () => {

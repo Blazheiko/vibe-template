@@ -3,8 +3,6 @@ import { computed, nextTick, ref, onMounted, onUnmounted, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useStateStore } from '@/stores/state'
-import PwaInstallButton from '@/components/PwaInstallButton.vue'
-import AppleInstallDialog from '@/components/AppleInstallDialog.vue'
 import MenuGroup from '@/components/menu/MenuGroup.vue'
 import MenuItemIcon from '@/components/menu/MenuItemIcon.vue'
 import MenuLinkItem from '@/components/menu/MenuLinkItem.vue'
@@ -12,16 +10,16 @@ import {
     GROUP_ICONS,
     ITEM_ICONS,
     LEGAL_ITEMS,
+    MENU_ACTIONS,
     NAVIGATION_ITEMS,
     type MenuGroupName,
 } from '@/components/menu/menu-items'
-import { usePwaInstallButton } from '@/composables/usePwaInstallButton'
 import { useSessionLifecycle } from '@/composables/useSessionLifecycle'
 import { usePreferences } from '@/composables/usePreferences'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import { SIGNED_IN_HOME } from '@/utils/navigation-target'
 
-// feat-296 (Р13): the Dashboard item, for whoever is signed in outside a recovery session (the
+// The Dashboard item, for whoever is signed in outside a recovery session (the
 // header model decides).
 const props = withDefaults(defineProps<{ dashboard?: boolean }>(), { dashboard: false })
 
@@ -36,29 +34,33 @@ const preferences = usePreferences()
 const isMenuOpen = ref(false)
 
 const isLoggingOut = ref(false)
-// feat-283 (Р13): the server kept the session through every repeat of the sign-out. The menu
+// The server kept the session through every repeat of the sign-out. The menu
 // stays open with the status, and Logout tries again.
 const logoutKept = ref(false)
 
-// The accordion: one group open at a time (feat-311: each MenuGroup only reports a click).
+// The accordion: one group open at a time (each MenuGroup only reports a click).
 const openGroup = ref<MenuGroupName | null>('navigation')
 
 const toggleGroup = (group: MenuGroupName) => {
     openGroup.value = openGroup.value === group ? null : group
 }
 
-// PWA install. feat-292: the menu hides once closed, so the hamburger takes the focus before
-// the Apple dialog opens; the dialog gives it back there when it closes.
-const { isInstallAvailable, applePlatform, appleDialogOpen, installApp } = usePwaInstallButton(
-    () => {
-        closeMenu()
-    },
-    () => {
-        menuButton.value?.focus()
-    },
+// The actions of the modules at the top (the install item of `pwa`). The menu hides once closed,
+// so the hamburger takes the focus before a dialog of an action opens; the dialog gives it back
+// there when it closes.
+const actions = MENU_ACTIONS.map((useAction) =>
+    useAction({
+        close: () => {
+            closeMenu()
+        },
+        focusMenuButton: () => {
+            menuButton.value?.focus()
+        },
+    }),
 )
+const hasAction = computed(() => actions.some((action) => action.available.value))
 
-// feat-279: the id for aria-controls, the hamburger to return the focus to.
+// The id for aria-controls, the hamburger to return the focus to.
 const menuId = useId()
 const menuButton = ref<HTMLButtonElement | null>(null)
 const dropdown = ref<HTMLElement | null>(null)
@@ -116,7 +118,7 @@ const logout = async () => {
     isLoggingOut.value = true
 
     try {
-        // Р13: the server kept the session through every repeat; the user is still signed in.
+        // The server kept the session through every repeat; the user is still signed in.
         logoutKept.value = !(await logoutSession())
     } finally {
         isLoggingOut.value = false
@@ -127,11 +129,9 @@ const logout = async () => {
 
 <template>
     <div class="menu-container">
-        <AppleInstallDialog
-            v-if="appleDialogOpen && applePlatform !== null"
-            :platform="applePlatform"
-            @close="appleDialogOpen = false"
-        />
+        <template v-for="action in actions" :key="action.id">
+            <component :is="action.overlay.value" v-if="action.overlay.value !== null" />
+        </template>
 
         <button
             ref="menuButton"
@@ -147,9 +147,11 @@ const logout = async () => {
         </button>
 
         <div :id="menuId" ref="dropdown" class="dropdown-menu" :class="{ show: isMenuOpen }">
-            <!-- Install App: always on top when available. -->
-            <PwaInstallButton v-if="isInstallAvailable" @install="installApp" />
-            <div v-if="isInstallAvailable" class="menu-divider"></div>
+            <!-- The actions of the modules (Install App): always on top when available. -->
+            <template v-for="action in actions" :key="action.id">
+                <component :is="action.item" v-if="action.available.value" @click="action.run" />
+            </template>
+            <div v-if="hasAction" class="menu-divider"></div>
 
             <MenuGroup
                 :open="openGroup === 'navigation'"
@@ -237,7 +239,7 @@ const logout = async () => {
 }
 
 .menu-button {
-    /* feat-295 (Р8): a neutral control of the header, as its Back button. */
+    /* A neutral control of the header, as its Back button. */
     background: transparent;
     border: none;
     color: var(--text-primary);
@@ -285,7 +287,7 @@ const logout = async () => {
     opacity: 1;
     transform: translateY(0);
     visibility: visible;
-    /* feat-279: visible at once on open, so the first item can take the focus; the fade stays. */
+    /* Visible at once on open, so the first item can take the focus; the fade stays. */
     transition:
         opacity 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),
         transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),
@@ -311,7 +313,7 @@ const logout = async () => {
     background: none;
     border: none;
     cursor: pointer;
-    /* feat-279: not `all`: a transition of the inherited `visibility` kept an item hidden for a
+    /* Not `all`: a transition of the inherited `visibility` kept an item hidden for a
        moment after the menu opened, and Tab skipped it. */
     transition:
         background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1),
@@ -354,7 +356,7 @@ const logout = async () => {
     box-shadow: var(--shadow-sm);
 }
 
-/* feat-296 (Р13): the current page (the Dashboard item on /dashboard). */
+/* The current page (the Dashboard item on /dashboard). */
 .menu-item[aria-current='page'] {
     background-color: var(--accent-light);
     color: var(--accent-text);
@@ -403,7 +405,7 @@ const logout = async () => {
 }
 
 @media (max-width: 767.98px) {
-    /* A 44px touch target on a phone (Р6). */
+    /* A 44px touch target on a phone. */
     .menu-button {
         width: 44px;
         height: 44px;

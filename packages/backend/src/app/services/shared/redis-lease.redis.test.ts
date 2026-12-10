@@ -9,7 +9,7 @@ import {
     sleep,
 } from '../../../test-support/redis-test-client.js'
 
-// feat-222: abandon() and evalAsOwner() of the lease on a real Redis.
+// abandon() and evalAsOwner() of the lease on a real Redis.
 
 const { PREFIX } = vi.hoisted(() => ({ PREFIX: `test:${crypto.randomUUID()}:` }))
 
@@ -152,7 +152,7 @@ describe.skipIf(!hasRedis)('lease evalAsOwner()', () => {
     })
 })
 
-// feat-267 (plan Р7): the lease TTL in milliseconds reaches Redis as PX.
+// The lease TTL in milliseconds reaches Redis as PX.
 describe.skipIf(!hasRedis)('lease TTL', () => {
     it('sets the key for the milliseconds of the lease', async () => {
         const key = freshKey()

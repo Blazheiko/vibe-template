@@ -3,7 +3,7 @@ import { EntityIdSchema } from '../brands/ids.js'
 import { IsoDateTimeSchema } from '../brands/wire.js'
 import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-response.js'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6): the passkeys of the signed-in account.
+// The passkeys of the signed-in account.
 
 /** How an authenticator keeps a passkey: on one device, or synced (WebAuthn L3 backup states). */
 export const PASSKEY_DEVICE_TYPES = ['singleDevice', 'multiDevice'] as const
@@ -94,7 +94,7 @@ export const PasskeyDeleteResponseSchema = type.or(
 )
 export type PasskeyDeleteResponse = WithCanonicalError<typeof PasskeyDeleteResponseSchema.infer>
 
-/** feat-246: the options of a passwordless sign-in and the id the answer is sent back with. */
+/** The options of a passwordless sign-in and the id the answer is sent back with. */
 export const PasskeyLoginOptionsResponseSchema = type.or(
     { status: "'success'", challengeId: 'string', options: WebAuthnRequestOptionsSchema },
     CanonicalErrorResponseSchema,
@@ -103,7 +103,7 @@ export type PasskeyLoginOptionsResponse = WithCanonicalError<
     typeof PasskeyLoginOptionsResponseSchema.infer
 >
 
-/** feat-246: the options of a passkey signature for the second step or a step-up. */
+/** The options of a passkey signature for the second step or a step-up. */
 export const PasskeyChallengeResponseSchema = type.or(
     { status: "'success'", options: WebAuthnRequestOptionsSchema },
     CanonicalErrorResponseSchema,

@@ -5,10 +5,11 @@ import type { NormalizedEmail } from '#app/domain/email.js'
 import { eq } from 'drizzle-orm'
 import pg from 'pg'
 import type { Redis } from 'ioredis'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import type { Role } from 'shared/access'
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -91,11 +92,11 @@ vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
 
-describe.skipIf(!hasPg || !hasRedis)('admin WebSocket access revocation', async () => {
+describeIf(hasPg && hasRedis)('admin WebSocket access revocation', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
@@ -130,7 +131,7 @@ describe.skipIf(!hasPg || !hasRedis)('admin WebSocket access revocation', async 
             .values({
                 name: `ws-admin-${String(counter)}`,
                 email: `ws-admin-${String(counter)}-${String(now)}@example.test` as NormalizedEmail,
-                // feat-240: a staff role needs a verified email (users_staff_role_verified_email).
+                // A staff role needs a verified email (users_staff_role_verified_email).
                 emailVerifiedAt: new Date(),
                 role,
             })
@@ -152,7 +153,7 @@ describe.skipIf(!hasPg || !hasRedis)('admin WebSocket access revocation', async 
             responseData,
         )
         await sessionHandler(context, undefined, undefined)
-        // feat-247 (Р11): MFA_REQUIRED_FOR_STAFF is on by default; the session proved a second
+        // MFA_REQUIRED_FOR_STAFF is on by default; the session proved a second
         // factor a moment ago, so its staff access follows the role alone, which is the subject
         // here. The MFA side of the channel is in admin-channel-deadline.spec.ts.
         const at = new Date().toISOString()
@@ -314,7 +315,7 @@ describe.skipIf(!hasPg || !hasRedis)('admin WebSocket access revocation', async 
         expect(await deliveredTo(client)).toBe(false)
     })
 
-    // feat-240 (Р8): a raise reaches the open connection; it is told after the role was applied,
+    // A raise reaches the open connection; it is told after the role was applied,
     // so the subscription it sends next passes.
     it('raises the role on the same open connection and tells it before it subscribes', async () => {
         const promoted = await insertUser('user')
@@ -419,7 +420,7 @@ describe.skipIf(!hasPg || !hasRedis)('admin WebSocket access revocation', async 
         expect(String((await client.subscribe()).status)).toBe('403')
     })
 
-    // feat-240 (Р8): a failed read pauses the channel; the server never joins it again itself.
+    // A failed read pauses the channel; the server never joins it again itself.
     it('pauses the admin channel while the database cannot answer; the client rejoins after admin_channel_ready', async () => {
         const staying = await insertUser('admin')
         const client = await Client.connect(await wsTokenFor(staying))

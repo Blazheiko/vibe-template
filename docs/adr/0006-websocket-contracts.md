@@ -1,8 +1,8 @@
 # ADR 0006: контракти WebSocket — запити, відповіді, broadcast-події, кореляція
 
-- **Статус:** прийнято 2026-11-11 (feat-171, C6 плану code review 2026-11-10): власник обрав рекомендовані варіанти Д-WS1…Д-WS3. Реалізовано 2026-11-12: `feat-180` (#548), `feat-181` (#550), `feat-182` (#552). Під час W2 знайдено й виправлено помилку з часів пілоту ADR 0005: playground подвоював префікс групи в адресі маршруту з контрактом (`/api/admin/admin/…`).
+- **Статус:** прийнято 2026-11-11 (feat-171, C6 плану code review 2026-11-10): власник обрав рекомендовані варіанти Д-WS1…Д-WS3. Реалізовано 2026-11-12: `feat-180` (#548), `feat-181` (#550), `feat-182` (#552). Схеми біля маршруту замість реєстру — feat-387 (доповнення 2026-12-08). Під час W2 знайдено й виправлено помилку з часів пілоту ADR 0005: playground подвоював префікс групи в адресі маршруту з контрактом (`/api/admin/admin/…`).
 - **Продовжує:** [ADR 0005](./0005-route-contracts.md) (контракти HTTP-маршрутів, цільовий стан досягнуто в feat-170).
-- **Task list:** [`docs/plan/archive/ws-contracts-tasks.md`](../plan/archive/ws-contracts-tasks.md).
+- **Task list:** [`docs/plan/archive/ws-contracts-tasks.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/ws-contracts-tasks.md).
 
 ## Контекст
 
@@ -119,3 +119,58 @@ export type BroadcastContracts = {
 - **Д-WS1.** Кореляція за `id` запиту (рекомендую) чи лишити «один запит на подію» й типізувати лише payload і відповідь.
 - **Д-WS2.** Broadcast: контракт типів + вичерпний реєстр guard'ів (рекомендую) чи лишити як є (схеми + тест паритету вже ловлять розбіжність payload).
 - **Д-WS3.** Службові `service:*` — тип у `shared/ws-client` без реєстру (рекомендую) чи окремі контракти.
+
+## Доповнення 2026-12-08 (feat-387): схеми біля WS-маршруту, реєстру схем більше немає
+
+Крок 4 Ф2 [плану спрощення шаблону](../plan/template-simplification-plan.md): WS-маршрути перейшли на
+ту саму модель, що й HTTP ([ADR 0005, доповнення 2026-12-07 і 2026-12-08](./0005-route-contracts.md)).
+Рішення 1 вище («схеми — у тому самому серверному реєстрі») цим замінено; решта рішень без змін.
+
+- **Форма маршруту.** `defineWsRoute({ contract, schemas: { body?, response }, handler, … })` з
+  [`app/routing/contract-route.ts`](../../packages/backend/src/app/routing/contract-route.ts), поруч із
+  `defineRoute`. Подія — з контракту, валідатор payload і схема відповіді — зі `schemas`; middleware
+  (`ws_can:<дозвіл>`) і ліміти — налаштування маршруту та групи, як і раніше. `schemas` звіряє з
+  контрактом той самий `EntryCheck` ([`contract-types.ts`](../../packages/backend/src/app/routing/contract-types.ts)):
+  вхід `body` = тип payload, успішні гілки `response` = тип відповіді, `query` для WS-контракту
+  заборонено, `any` з будь-якого боку не проходить. Хендлер отримує payload як вихід схеми після
+  розбору і відповідає тим, що приймає схема відповіді (`NoInfer`, контраваріантно). HTTP-контракт у
+  `defineWsRoute` — помилка типів і помилка на старті (`Route contract <ключ> is not a WS contract`).
+- **Де живуть маршрути.** WS-маршрути фічі — у її `ws-routes.ts` з контролером поруч:
+  [`features/admin/ws-routes.ts`](../../packages/backend/src/app/features/admin/ws-routes.ts) +
+  `admin-ws-controller.ts` (канал `admin`), [`features/support/ws-routes.ts`](../../packages/backend/src/app/features/support/ws-routes.ts) +
+  `support-ws-controller.ts` (чат підтримки; викликає `./support-service.js` напряму, а не через
+  `index.ts`). [`app/routes/ws-routes.ts`](../../packages/backend/src/app/routes/ws-routes.ts) лише
+  реєструє їх, як `http-routes.ts`. Контролери — об'єкти стрілкових функцій, без `.bind`.
+- **Що лишилося на місці.** WS-інфраструктура, якою користуються кілька частин застосунку:
+  `app/websocket/*` (координатор, реєстр з'єднань, автентифікація сесії, синхронізація ролей),
+  `services/admin/admin-ws-channel-service.ts` (підписники каналу `admin`, відкликання, пауза — його
+  викликають координатор, синхронізація ролей і presence), `services/communication/*` (presence,
+  broadcast), `middlewares/ws-permission-guard.ts`, vendor-диспетчер. `app/controllers/` тепер містить
+  лише `shared/`.
+- **Прибрано:** `app/routes/contract-schemas/` (`index.ts`, `ws.ts`), `contractSchemas`,
+  `mergeContractSchemas`, `contractWsRouteDefiner`, `ContractKey`, `GroupSchemas` і
+  `app/controllers/ws/`. `app/routing/contract-registry.ts` перейменовано на `contract-types.ts`: у ньому
+  лишилися тільки типи (`EntryCheck`, `SchemaEntry`, `ContractMismatch`, `SuccessOf`, `PayloadOf`,
+  `QueryOutputOf`, `ParamsOf`, `HttpRouteList` / `WsRouteList`, `RouteSettings`).
+- **Гарантії `route-contracts.spec.ts`:** кожен маршрут (HTTP і WS) має контракт, схеми поруч
+  (`hasLocalSchemas`) і схему відповіді; кожен контракт `shared/contracts` — рівно один маршрут, і
+  окремо кожен WS-контракт — рівно один WS-маршрут; жодні два маршрути не мають однакових методу й
+  шляху. Негативні тести: WS-маршрут, зібраний вручну з контрактним шляхом, без схем поруч;
+  WS-маршрут без схеми відповіді; WS-контракт без маршруту і з двома маршрутами (дубль події);
+  маршрут `defineRawWsRoute` без контракту. Перевірки «немає запису реєстру без маршруту» і «HTTP-маршрут
+  із записом у реєстрі» зникли разом із реєстром: схемам більше нема звідки взятися, крім маршруту.
+- **Типові перевірки** WS у `define-route.spec.ts` перенесено на нову форму без послаблення (схема
+  іншої події, пропущена чи зайва `body`, інша `response`, `query`, `any`, HTTP-контракт, відповідь
+  хендлера, форма payload, контраваріантність, імена middleware) і додано: тип payload у хендлері =
+  вихід схеми після розбору (`expectTypeOf`), тип відповіді, який бачить `callWs`, = тип схеми
+  відповіді для реальних контрактів.
+- **Шари:** `layering.spec.ts` вважає `ws-routes.ts` фічі шаром `routes` (імпортує лише контролер і
+  хелпери, не репозиторії й модулі БД); `app/routes/ws-routes.ts` може імпортувати з фічі лише
+  `ws-routes.ts`, `http-routes.ts` — лише `routes.ts` (негативні тести для обох напрямків).
+- **Приймання.** Дамп таблиці WS-маршрутів (`routesHandler(wsRoutes)`: подія, middleware, ліміти,
+  схеми валідатора й відповіді, `responseCheck`) на `dev` і на гілці відрізняється лише іменами
+  хендлерів (`bound chat` → `chat`). Новий `app/routes/ws-routes.spec.ts` проганяє реальну таблицю
+  через диспетчер: без `users.read` чи з призупиненим каналом підписка — 403 до хендлера; повідомлення
+  чату без користувача — 401, нічого не допущено; payload, який схема відхиляє, — `validation_failed`
+  до хендлера; зайве поле відповіді — `internal_error` у `strict` і вирізане в `log`. Межа бандла
+  (`check:bundle-graph`) не змінилася: WS-контракти в `shared` ті самі, схеми лишаються в бекенді.

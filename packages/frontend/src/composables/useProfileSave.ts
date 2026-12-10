@@ -14,7 +14,7 @@ import {
 } from '@/utils/response-normalizer'
 
 /**
- * The save queue of the profile (feat-232, Р10, Р11): one per tab.
+ * The save queue of the profile: one per tab.
  *
  * Two layers: the **confirmed** profile (the last server snapshot applied, `userStore.profile`)
  * and the **pending** changes (fields the user changed that no answer has confirmed yet). The
@@ -288,11 +288,11 @@ export interface ProfileLiveSyncDeps {
 }
 
 /**
- * Live sync (feat-232, Р9 B). `user_profile_updated` comes to every connection of the user, this
+ * Live sync. `user_profile_updated` comes to every connection of the user, this
  * tab included; it is applied as any snapshot, by revision, under the pending changes. Events are
  * not replayed, and one sent between the init snapshot and the registration of a socket reaches
- * nobody here, so the profile is read again after every connection, the first one included
- * (review 2026-11-19, item 4). An answer that arrives after the account changed is dropped.
+ * nobody here, so the profile is read again after every connection, the first one included.
+ * An answer that arrives after the account changed is dropped.
  */
 export function createProfileLiveSync(deps: ProfileLiveSyncDeps) {
     return {
@@ -326,7 +326,7 @@ export function useProfileSync(): void {
     const stateStore = useStateStore()
     const queue = useProfileSave()
 
-    // Review 2026-11-19, item 5: before init answers, nobody is signed in only because the
+    // Before init answers, nobody is signed in only because the
     // session is not checked yet. The cached look of the last account stays until then; the
     // device's own shows once the session is known to be anonymous.
     watch(

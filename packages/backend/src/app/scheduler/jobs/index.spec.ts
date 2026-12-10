@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { DATABASE_WRITE_BOUND_MS } from '#app/services/shared/redis-lease.js'
+import { moduleInstalled } from '../../../test-support/modules.js'
 
 import { defineJob } from '../job.js'
 import { leaseForJob } from '../job-lease.js'
@@ -22,13 +23,14 @@ describe('job registry', () => {
     it('contains the auth token cleanup (feat-223), the prompt retention (feat-224) and the audit retention (feat-235) and the notification retention (feat-236)', () => {
         expect(jobs.map((job) => job.name)).toEqual([
             'auth-token-cleanup',
-            'llm-prompt-retention',
+            // Registered by the ai module in the jobs slot.
+            ...(moduleInstalled('ai') ? ['llm-prompt-retention'] : []),
             'audit-events-retention',
             'notifications-retention',
         ])
     })
 
-    // Р13: a job that runs into its timeout must end with `timeout`, not with a lost lease.
+    // A job that runs into its timeout must end with `timeout`, not with a lost lease.
     it.each(jobs.map((job) => [job.name, job] as const))(
         'gives %s a lease that outlives its timeout and the longest write',
         (_name, job) => {

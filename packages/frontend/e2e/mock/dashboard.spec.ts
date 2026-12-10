@@ -1,12 +1,12 @@
 import type { Page, Route } from '@playwright/test'
 
-import { CSRF_TOKEN, expect, NO_PREFERENCES, openLogin, SIGNED_IN, test } from './support.js'
+import { expect, initRecoveryAnswer, openLogin, sessionUser, SIGNED_IN, test } from './support.js'
 
-// feat-296 (Р6, Р13): the dashboard, where a sign-in ends, and the way the menu, the logo and
+// The dashboard, where a sign-in ends, and the way the menu, the logo and
 // Back lead to it.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
-const ADMIN = { ...USER, name: 'Staff', role: 'admin' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
+const ADMIN = sessionUser({ ...USER, name: 'Staff', role: 'admin' })
 
 const header = (page: Page) => page.getByTestId('app-header')
 
@@ -120,7 +120,7 @@ test.describe('the dashboard', () => {
         await expect(page).toHaveURL(/\/dashboard$/)
     })
 
-    // feat-306: the router opens the sign-in page for any spelling of it; so does this rule.
+    // The router opens the sign-in page for any spelling of it; so does this rule.
     for (const spelling of ['/login/', '/Login', '/REGISTER/']) {
         test(`a valid session on ${spelling} goes on to the dashboard`, async ({ page, api }) => {
             api.ignoreOtherRequests()
@@ -179,9 +179,6 @@ test.describe('the dashboard', () => {
         await expect(page.getByTestId('dashboard-card-notifications')).toContainText('3 unread')
         await expect(page.getByTestId('dashboard-card-admin')).toHaveCount(0)
         await expect(page.getByTestId('dashboard-email-reminder')).toContainText(USER.email)
-
-        await page.getByTestId('dashboard-card-support').click()
-        await page.waitForURL((url) => url.pathname === '/support')
     })
 
     test('staff get the admin card with the pages of the role', async ({ page, api }) => {
@@ -236,14 +233,7 @@ test.describe('the dashboard', () => {
         page,
         api,
     }) => {
-        await page.route('**/api/main/init', (route) =>
-            json(route, {
-                status: 'ok',
-                user: { ...USER, preferences: NO_PREFERENCES, revision: '0' },
-                csrfToken: CSRF_TOKEN,
-                recovery: { expiresAt: '2026-11-22T12:15:00.000Z', replaced: false },
-            }),
-        )
+        await page.route('**/api/main/init', (route) => json(route, initRecoveryAnswer(USER)))
         await api.answer('account/mfa', 200, {
             status: 'success',
             totp: { enabled: true, createdAt: '2026-11-01T10:00:00.000Z' },
@@ -267,7 +257,7 @@ test.describe('the dashboard', () => {
     })
 })
 
-// feat-303: the security card — the sessions, the authenticator app and the passkeys, read from
+// The security card — the sessions, the authenticator app and the passkeys, read from
 // the account API with a state of their own, and the links to the sections of the account page.
 
 const sessionView = (id: string, current: boolean) => ({
@@ -303,7 +293,7 @@ const MFA_STATUS = {
     staffFactor: null,
 }
 
-// feat-309: the card reads the passkeys from their own list, not from the MFA status.
+// The card reads the passkeys from their own list, not from the MFA status.
 const PASSKEYS = {
     status: 'success',
     passkeys: [
@@ -338,7 +328,7 @@ test.describe('the security card of the dashboard', () => {
 
         const card = page.getByTestId('dashboard-card-security')
         await expect(card.getByRole('heading', { level: 2 })).toHaveText('Security')
-        // Skeletons in a busy region until the sessions come; one status for the card (feat-306).
+        // Skeletons in a busy region until the sessions come; one status for the card.
         await expect(card.locator('[aria-busy="true"]')).toHaveCount(1)
         await expect(card.getByRole('status')).toHaveCount(1)
         await expect(card.getByTestId('dashboard-security-sessions')).toContainText('2')

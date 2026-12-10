@@ -5,7 +5,7 @@ import ForgotPasswordFlow from '../ForgotPasswordFlow.vue'
 import en from '../../../locales/en'
 import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
 
-// feat-351 (Р1): the reset by SMS is offered only with an SMS provider.
+// The reset by SMS is offered only with an SMS provider.
 const { forgotPasswordMock, startPhonePasswordResetMock } = vi.hoisted(() => ({
     forgotPasswordMock: vi.fn(),
     startPhonePasswordResetMock: vi.fn(),
@@ -63,7 +63,7 @@ describe('ForgotPasswordFlow and the phone capabilities', () => {
     })
 })
 
-// feat-352 (Р2): the reset by SMS takes a number only in the international format.
+// The reset by SMS takes a number only in the international format.
 describe('ForgotPasswordFlow and the number format', () => {
     it('a number without "+" gets the hint and starts nothing', async () => {
         setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: true })

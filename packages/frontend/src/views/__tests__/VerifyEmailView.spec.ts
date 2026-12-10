@@ -6,7 +6,7 @@ import { PASSWORD_MAX_LENGTH } from 'shared/limits'
 import VerifyEmailView from '../VerifyEmailView.vue'
 import en from '../../locales/en'
 
-// feat-097: a registration link opened without a session of its account asks for the account's
+// A registration link opened without a session of its account asks for the account's
 // password; a wrong password keeps the form (the link is not used up).
 
 const { verifyEmailMock, initMock, routeQuery, store } = vi.hoisted(() => {
@@ -157,7 +157,7 @@ describe('VerifyEmailView', () => {
         })
         await mountView()
 
-        // With the profile it carries (feat-232): setInitUser applies both.
+        // With the profile it carries: setInitUser applies both.
         expect(store.setInitUser).toHaveBeenCalledWith({ id: '1', email: 'jane@example.com' })
     })
 })

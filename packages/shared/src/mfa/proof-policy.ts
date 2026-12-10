@@ -1,4 +1,4 @@
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р3): which proof each sensitive action accepts. The
+// Which proof each sensitive action accepts. The
 // one place the matrix lives: the backend asks it before every action of the table (requireProof)
 // and answers 403 with the proofs this account can give; the frontend shows only those.
 //
@@ -51,7 +51,7 @@ export const DEFAULT_PROOF_WINDOWS: ProofWindows = {
 }
 
 /**
- * The proof that allowed an action (Р14), as the audit log records it: the step-up proof the row
+ * The proof that allowed an action, as the audit log records it: the step-up proof the row
  * accepted, a fresh OAuth sign-in of an account without a password (`recent_sign_in`), or the
  * recovery code of a recovery session.
  */
@@ -119,7 +119,7 @@ export function proofDecision(input: ProofInput): ProofDecision {
     const windows = input.windows ?? DEFAULT_PROOF_WINDOWS
     const auth = sessionAuthOf(input.auth)
 
-    // A recovery session (Р8) is its own mode: only the rows that rebuild the factors, and the
+    // A recovery session is its own mode: only the rows that rebuild the factors, and the
     // removals and new codes only once a replacement factor is in place (R+).
     if (auth.recovery !== undefined) {
         const needs = ROWS_ALLOWED_IN_RECOVERY[action]
@@ -179,7 +179,7 @@ export interface ProofAdmissibilityInput {
 }
 
 /**
- * feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 3): whether a proof accepted earlier still
+ * Whether a proof accepted earlier still
  * allows row `action` for the account as it is now. The first step of a two-step action (a TOTP
  * setup, the options of a passkey) keeps what the matrix accepted then; before the second step
  * writes, the factors may have changed in another session, so the kind of proof is checked again

@@ -1,11 +1,18 @@
 import type { Page } from '@playwright/test'
 
-import { expect, test, type Api } from '../e2e/mock/support.js'
+import { expect, sessionUser, test, type Api } from '../e2e/mock/support.js'
 
 // feat-282 (T22): the key screens in light and dark, on a desktop and a phone, against faked
 // answers (the mock fixture). See playwright.visual.config.ts for how and when to run it.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'admin' }
+// Unverified: the baselines show the dashboard's email reminder.
+const USER = sessionUser({
+    id: '1',
+    name: 'Jane',
+    email: 'jane@example.com',
+    role: 'admin',
+    emailVerified: false,
+})
 
 const ADMIN_USERS = (['admin', 'kb_editor', 'user', 'support_operator'] as const).map(
     (role, index) => ({
@@ -39,7 +46,7 @@ const AUDIT_EVENT = {
     metadata: null,
 }
 
-// feat-307: the knowledge base page and its form, whose buttons moved to UiButton.
+// The knowledge base page and its form, whose buttons moved to UiButton.
 const KB_ARTICLE = {
     id: 'kb1',
     title: 'Resetting a password',
@@ -78,12 +85,12 @@ async function prepare(api: Api, signedIn: boolean): Promise<void> {
         next: null,
         unreadCount: 0,
     })
-    // feat-299: the sign-in modal shows its whole hierarchy (main, outlined, social).
+    // The sign-in modal shows its whole hierarchy (main, outlined, social).
     await api.answer('auth/oauth/providers', 200, {
         status: 'success',
         providers: ['google', 'github'],
     })
-    // feat-301: a few users, so the admin list shows its rows and role badges.
+    // A few users, so the admin list shows its rows and role badges.
     await api.answer('admin/users?*', 200, {
         status: 'success',
         items: ADMIN_USERS,
@@ -98,7 +105,7 @@ async function prepare(api: Api, signedIn: boolean): Promise<void> {
     })
 }
 
-/** feat-303: the security card of the dashboard, with its two requests answered. */
+/** The security card of the dashboard, with its two requests answered. */
 async function securityCard(api: Api): Promise<void> {
     const session = (id: string, current: boolean) => ({
         id,
@@ -174,7 +181,7 @@ const SCREENS: {
         setup: knowledgeBase,
         open: (page) => page.getByRole('button', { name: 'Edit', exact: true }).click(),
     },
-    // feat-307: the font size scales the components that used --app-font-scale (now rem).
+    // The font size scales the components that used --app-font-scale (now rem).
     {
         name: 'menu-font-20',
         path: '/notifications',

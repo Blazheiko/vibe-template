@@ -1,6 +1,6 @@
 // If-None-Match evaluation for GET/HEAD (RFC 9110 §13.1.2): "*" matches any
 // current representation; otherwise a comma-separated list of entity tags,
-// compared weakly (W/"x" equals "x"). Used to answer 304 (code-issues item 40).
+// compared weakly (W/"x" equals "x"). Used to answer 304.
 const opaque = (tag: string): string => (tag.startsWith('W/') ? tag.slice(2) : tag)
 
 export function matchesIfNoneMatch(header: string, etag: string): boolean {

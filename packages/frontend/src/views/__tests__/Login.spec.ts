@@ -6,7 +6,7 @@ import en from '../../locales/en'
 import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
 import UiIcon from '@/components/ui/UiIcon.vue'
 
-// feat-352 (Р3), feat-353: the sign-in card has no logo text: it starts with the product name,
+// feat-352, feat-353: the sign-in card has no logo text: it starts with the product name,
 // and nothing is typed out.
 vi.mock('@/stores/state', () => ({ useStateStore: () => ({ isMobile: false, isPWAMode: false }) }))
 vi.mock('@/stores/user', () => ({ useUserStore: () => ({ hasUser: () => false }) }))
@@ -53,7 +53,7 @@ describe('Login card', () => {
     })
 })
 
-// feat-354: each feature card carries the UiIcon that matches its title.
+// Each feature card carries the UiIcon that matches its title.
 describe('Login feature cards', () => {
     it('draw a headset for Support, a user with a gear for Account, a phone for Notifications', () => {
         const cards = mountLogin().findAll('.feature-item')

@@ -27,10 +27,10 @@ const SENTRY_ONLY_IN_SERVICE = {
     group: ['@sentry/*'],
     message: 'Import Sentry only from src/utils/sentry-service.ts',
 }
-// feat-186: the transport is reached through the clients, under any name. Its named settings
+// The transport is reached through the clients, under any name. Its named settings
 // (setCurrentUserIdProvider, setReloadHandler) stay importable.
 // The module with or without an extension (`./base-api.ts`, `@/utils/base-api.js`) or a Vite
-// query (feat-187); `my-base-api` and `base-api-docs` are other modules.
+// query; `my-base-api` and `base-api-docs` are other modules.
 const TRANSPORT_MODULE = '(^|[/])base-api([.][cm]?[jt]sx?)?([?].*)?$'
 const TRANSPORT_ONLY_IN_CLIENT = {
     regex: TRANSPORT_MODULE,
@@ -39,7 +39,7 @@ const TRANSPORT_ONLY_IN_CLIENT = {
         'Call the API through a contract: callApi(contract, input) from @/utils/api-client (ADR 0005).',
 }
 
-// feat-193: a Vite config loads before the `shared-source` condition applies, so `shared/*` there
+// A Vite config loads before the `shared-source` condition applies, so `shared/*` there
 // is shared/dist and keeps the values of the last `shared` build. Import the source by path.
 const SHARED_SOURCE_IN_VITE_CONFIG = {
     regex: '^shared(/|$)',
@@ -71,7 +71,7 @@ export default defineConfigWithVueTs(
             '**/dist-e2e-sentry/**',
             '**/dist-ssr/**',
             '**/coverage/**',
-            // Playwright output: the html reports carry bundled trace-viewer scripts (feat-339)
+            // Playwright output: the html reports carry bundled trace-viewer scripts
             '**/playwright-report/**',
             '**/test-results/**',
         ],
@@ -105,7 +105,7 @@ export default defineConfigWithVueTs(
     },
 
     {
-        // feat-291: sentry-sdk.ts and sentry-replay.ts are the service's named imports of the SDK.
+        // sentry-sdk.ts and sentry-replay.ts are the service's named imports of the SDK.
         files: [
             'src/utils/sentry-service.ts',
             'src/utils/sentry-sdk.ts',
@@ -117,7 +117,7 @@ export default defineConfigWithVueTs(
     },
 
     {
-        // feat-285: the shared UI primitives know no domain: no store, no API, no shared types
+        // The shared UI primitives know no domain: no store, no API, no shared types
         // of the backend; a prop or an event carries what they need.
         files: ['src/components/ui/**/*.{ts,vue}'],
         ignores: ['src/components/ui/**/__tests__/**'],
@@ -133,7 +133,7 @@ export default defineConfigWithVueTs(
                                 '@/stores/*',
                                 '@/utils/api',
                                 '@/utils/api-*',
-                                // feat-290: the same through a relative path.
+                                // The same through a relative path.
                                 '**/stores/*',
                                 '**/utils/api',
                                 '**/utils/api-*',
@@ -158,7 +158,7 @@ export default defineConfigWithVueTs(
     },
 
     {
-        // feat-186: no request by hand. The transport (base-api.ts) is the one place that calls
+        // No request by hand. The transport (base-api.ts) is the one place that calls
         // fetch for the API; the service worker fetches for its cache.
         files: ['src/**/*.{ts,vue}'],
         ignores: ['src/utils/base-api.ts', 'src/service-worker.ts', 'src/**/__tests__/**'],
@@ -185,10 +185,9 @@ export default defineConfigWithVueTs(
 
     {
         // The API is called through contracts, never by hand:
-        // - HTTP through `callApi` in utils/api-client.ts (docs/adr/0005-route-contracts.md,
-        //   feat-170);
+        // - HTTP through `callApi` in utils/api-client.ts (docs/adr/0005-route-contracts.md);
         // - WS requests through `callWs` in utils/ws-client.ts, on top of the connection in
-        //   composables/useWebSocketConnection.ts (docs/adr/0006-websocket-contracts.md, feat-181).
+        //   composables/useWebSocketConnection.ts (docs/adr/0006-websocket-contracts.md).
         // One block on purpose: a second block with `no-restricted-syntax` for the same files
         // would replace this one, not add to it.
         files: ['src/**/*.{ts,vue}'],
@@ -208,7 +207,7 @@ export default defineConfigWithVueTs(
                         'Call the API through a contract: callApi(contract, input) from @/utils/api-client (ADR 0005).',
                 },
                 {
-                    // feat-186: the transport cannot be reached by a dynamic import either.
+                    // The transport cannot be reached by a dynamic import either.
                     selector: `ImportExpression[source.value=/${TRANSPORT_MODULE}/]`,
                     message:
                         'Call the API through a contract: callApi(contract, input) from @/utils/api-client (ADR 0005).',
@@ -227,7 +226,7 @@ export default defineConfigWithVueTs(
     vueTsConfigs.strictTypeChecked,
     vueTsConfigs.stylisticTypeChecked,
     {
-        // feat-322: the same type-import and exhaustiveness rules as the root eslint.config.ts.
+        // The same type-import and exhaustiveness rules as the root eslint.config.ts.
         files: ['**/*.{ts,mts,tsx,vue}'],
         rules: {
             '@typescript-eslint/switch-exhaustiveness-check': 'error',
@@ -257,7 +256,7 @@ export default defineConfigWithVueTs(
     },
 
     {
-        // feat-307: every Playwright suite (e2e, e2e-csp, e2e-live, e2e-security,
+        // Every Playwright suite (e2e, e2e-csp, e2e-live, e2e-security,
         // e2e-stale-build, e2e-visual).
         ...pluginPlaywright.configs['flat/recommended'],
         files: ['e2e/**/*.{test,spec}.{js,ts,jsx,tsx}', 'e2e-*/**/*.{test,spec}.{js,ts,jsx,tsx}'],
@@ -278,10 +277,10 @@ export default defineConfigWithVueTs(
         },
     },
     {
-        // ADR 0007 (feat-268): a branded value (EntityId, IsoDateTime…) comes from a guard, a
+        // ADR 0007: a branded value (EntityId, IsoDateTime…) comes from a guard, a
         // schema or a constructor of shared/brand, never from a cast or a type predicate here
-        // (feat-327); `as unknown as` stays only with a reason. The tests may cast.
-        // feat-271: .mts / .tsx too. feat-331: the root-level files (vite.*.ts, the Playwright
+        // ; `as unknown as` stays only with a reason. The tests may cast.
+        // .mts / .tsx too. The root-level files (vite.*.ts, the Playwright
         // configs) too, as in landing and api-playground; the tests and e2e suites stay out.
         files: ['**/*.{ts,mts,tsx,vue}'],
         ignores: ['src/**/__tests__/**', 'e2e/**', 'e2e-*/**'],
@@ -305,7 +304,7 @@ export default defineConfigWithVueTs(
         },
     },
     {
-        // feat-283: window.alert/confirm/prompt block the page and cannot be styled or tested;
+        // Window.alert/confirm/prompt block the page and cannot be styled or tested;
         // the app answers next to the field, in a status, or with ConfirmDialog.
         files: ['src/**/*.{ts,mts,tsx,vue}'],
         ignores: ['src/**/__tests__/**'],
@@ -320,7 +319,7 @@ export default defineConfigWithVueTs(
         },
     },
     {
-        // feat-325: external JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
+        // External JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
         // never cast: `JSON.parse(raw) as T` is banned outside tests (scripts/eslint-rules).
         files: ['**/*.{ts,mts,tsx,vue}'],
         ignores: ['src/**/__tests__/**', 'e2e/**', 'e2e-*/**'],

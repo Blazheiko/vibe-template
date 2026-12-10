@@ -1,6 +1,6 @@
 import { duration } from 'metautil'
 
-// feat-222 (scheduler plan Р2): typed schedules, no string DSL. Slots are computed here rather
+// Typed schedules, no string DSL. Slots are computed here rather
 // than with metautil's parseEvery/nextEvent, which give wrong slots without wrappers (see the
 // plan). A slot is the start of the current period in epoch milliseconds: the same number on
 // every replica, so it identifies the run across them.

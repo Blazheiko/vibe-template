@@ -30,7 +30,7 @@ import { requireProof } from '#app/services/auth/mfa/require-proof.js'
 import { staffPolicy } from '#app/services/auth/mfa/staff-policy.js'
 import type { UserId } from '#app/domain/ids.js'
 
-/** A role change by an admin (HTTP, feat-241) or by the user:set-role CLI (feat-240). */
+/** A role change by an admin (HTTP) or by the user:set-role CLI. */
 export type RoleAssignmentActor = UserAuditActor | SystemAuditActor
 
 export interface RoleAssignment {
@@ -43,7 +43,7 @@ export interface RoleAssignment {
 const denied = (): AppError => forbidden('Access denied')
 
 /**
- * Changes the role of a user (feat-240, docs/plan/roles-permissions-plan.md Р6). Every change runs
+ * Changes the role of a user. Every change runs
  * under one advisory lock, so changes are serialized. Under it the rows of the actor and the target
  * are locked in ascending id order (the order an MFA reset takes them too) and read again: the
  * permission guard read the actor before the transaction, and since then its session may have been
@@ -53,7 +53,7 @@ const denied = (): AppError => forbidden('Access denied')
  * Rules: the target exists (404); a user actor has users.roles.assign, does not change its own
  * role and may give and take only roles of its delegation policy (403); the same role is a no-op;
  * a staff role needs a verified email (409 identity_unverified) and, while MFA_REQUIRED_FOR_STAFF is
- * on, a second factor of the staff policy (409 mfa_not_enrolled, feat-247 Р10); the last admin
+ * on, a second factor of the staff policy (409 mfa_not_enrolled); the last admin
  * keeps the role (409 last_admin). The change and its audit event commit together.
  */
 export const roleAssignmentService = {
@@ -62,7 +62,7 @@ export const roleAssignmentService = {
         targetUserId: UserId
         role: Role
         /**
-         * feat-247 (row 9 of Р3): the auth state of the session of a user actor. A role change
+         * The auth state of the session of a user actor. A role change
          * needs a fresh proof of the actor (a factor of the staff policy once the actor has MFA).
          * The CLI (a system actor) has no session and is not asked.
          */
@@ -140,7 +140,7 @@ export const roleAssignmentService = {
                     )
                 }
                 if (mfaConfig.requiredForStaff && isStaffRole(role)) {
-                    // feat-247 (Р10): no staff account exists without MFA, so a first factor
+                    // No staff account exists without MFA, so a first factor
                     // cannot be set up by someone who knows only the password. Read under the
                     // target's row lock: a removal of its last factor waits for this change and
                     // then sees the staff role. Lowering to a role without permissions is always

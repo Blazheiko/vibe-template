@@ -116,7 +116,7 @@ test('registration, WebSocket and fonts work without violations', async ({ page 
     })
     expect(pong.payload).toBe('pong')
     expect(ws.isClosed()).toBe(false)
-    // feat-302: Inter comes from the own origin (font-src 'self'), not from Google Fonts.
+    // Inter comes from the own origin (font-src 'self'), not from Google Fonts.
     expect(await loadedInterSubsets(page)).toEqual(expect.arrayContaining(INTER_SUBSETS))
 
     expect(await violations(page)).toEqual([])
@@ -136,7 +136,7 @@ test('the service worker registers and serves the shell offline', async ({ page,
     await context.setOffline(true)
     await page.reload()
     await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible()
-    // feat-302: the font files are precached, so Inter still applies offline.
+    // The font files are precached, so Inter still applies offline.
     expect(await loadedInterSubsets(page)).toEqual(expect.arrayContaining(INTER_SUBSETS))
     await context.setOffline(false)
 

@@ -1,3 +1,13 @@
+---
+sidebar:
+    - group: first-day
+      order: 30
+      label: '3. Як влаштований бекенд'
+    - group: backend
+      order: 10
+      label: Як влаштований (для новачків)
+---
+
 # Як влаштований бекенд
 
 ::: info Перед читанням
@@ -58,14 +68,14 @@ flowchart TD
 
 Новачкам часто здається, що простіше написати все в одному обробнику. На маленькому проєкті це працює, але з ростом такий код стає важко тестувати й змінювати. Шари розділяють відповідальність:
 
-| Шар         | Відповідає за                        | Чого тут **не** має бути      | Де лежить                                    |
-| ----------- | ------------------------------------ | ----------------------------- | -------------------------------------------- |
-| Route       | URL, метод, схема, middleware, ліміт | Логіки                        | `app/routes/http-routes.ts`, `ws-routes.ts`  |
-| Middleware  | Перевірки перед обробником           | Бізнес-правил конкретної фічі | `app/middlewares/`, реєстр у `kernel.ts`     |
-| Controller  | «Перекласти» HTTP на виклик сервісу  | SQL, складних обчислень       | `app/controllers/http`, `app/controllers/ws` |
-| Service     | Бізнес-логіка, рішення, помилки      | Прямого доступу до таблиць    | `app/services/`                              |
-| Repository  | Запити до БД                         | Логування, бізнес-рішень      | `app/repositories/`                          |
-| Transformer | Форма даних для клієнта              | Звернень до БД                | `app/transformers/`                          |
+| Шар         | Відповідає за                        | Чого тут **не** має бути      | Де лежить                                                                                                  |
+| ----------- | ------------------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Route       | URL, метод, схема, middleware, ліміт | Логіки                        | реєстрація в `app/routes/http-routes.ts`, маршрути фіч в `app/features/<назва>/routes.ts` і `ws-routes.ts` |
+| Middleware  | Перевірки перед обробником           | Бізнес-правил конкретної фічі | `app/middlewares/`, реєстр у `kernel.ts`                                                                   |
+| Controller  | «Перекласти» HTTP на виклик сервісу  | SQL, складних обчислень       | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                           |
+| Service     | Бізнес-логіка, рішення, помилки      | Прямого доступу до таблиць    | `app/features/<name>/*-service.ts`; спільні — в `app/services/`                                            |
+| Repository  | Запити до БД                         | Логування, бізнес-рішень      | `app/features/<name>/*-repository.ts`; спільні — в `app/repositories/`                                     |
+| Transformer | Форма даних для клієнта              | Звернень до БД                | `app/features/<name>/*-transformer.ts`; спільні — в `app/transformers/`                                    |
 
 Що це дає на практиці:
 
@@ -91,46 +101,46 @@ return Result.ok({ user })
 
 Маршрут — це відповідь на питання «що буде, коли хтось звернеться за цією адресою». У шаблоні він не пишеться одним великим об'єктом, а складається з **трьох невеликих частин**, кожна з яких відповідає за своє. Уявіть ресторан:
 
-| Частина                | Аналогія                                         | Що в ній                                                      | Де лежить                                           |
-| ---------------------- | ------------------------------------------------ | ------------------------------------------------------------- | --------------------------------------------------- |
-| **Контракт**           | Рядок у меню: назва, що замовляєте, що отримаєте | метод, шлях, тип тіла запиту, тип query, тип відповіді        | `packages/shared/src/contracts/`                    |
-| **Запис реєстру схем** | Перевірка на кухні: чи є всі інгредієнти         | схеми для перевірки тіла, query й відповіді під час виконання | `packages/backend/src/app/routes/contract-schemas/` |
-| **Маршрут**            | Хто готує страву і кого пускають у зал           | контролер-обробник, middleware, rate limit, опис              | `packages/backend/src/app/routes/http-routes.ts`    |
+| Частина      | Аналогія                                         | Що в ній                                                      | Де лежить                                             |
+| ------------ | ------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------- |
+| **Контракт** | Рядок у меню: назва, що замовляєте, що отримаєте | метод, шлях, тип тіла запиту, тип query, тип відповіді        | `packages/shared/src/contracts/`                      |
+| **Схеми**    | Перевірка на кухні: чи є всі інгредієнти         | схеми для перевірки тіла, query й відповіді під час виконання | поруч з маршрутом, у `routes.ts` фічі                 |
+| **Маршрут**  | Хто готує страву і кого пускають у зал           | контролер-обробник, middleware, rate limit, опис              | `packages/backend/src/app/features/<назва>/routes.ts` |
+
+Схеми й маршрут записано одним викликом, але кожна частина відповідає на своє питання. `app/routes/http-routes.ts` лише збирає маршрути фіч у таблицю маршрутів.
 
 Нове слово тут одне: **контракт** — домовленість між клієнтом і сервером про те, як виглядає звернення і що буде у відповідь. Вона записана один раз, а читають її обидві сторони.
 
-### З чого складається маршрут: логін
+### З чого складається маршрут: запит на скидання пароля
 
-Візьмемо `POST /api/auth/login` і подивимось на кожну частину.
+Візьмемо `POST /api/auth/forgot-password` і подивимось на кожну частину.
 
 **1. Контракт** ([`shared/src/contracts/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/auth.ts)): метод, шлях і три типи.
 
 ```ts
-login: contract<
-    typeof LoginInputSchema.inferIn, // що клієнт надсилає в тілі
-    undefined,                       // query немає
-    LoginResponse                    // що сервер відповідає
->()('post', '/auth/login'),
+forgotPassword: contract<
+    typeof ForgotPasswordInputSchema.inferIn, // що клієнт надсилає в тілі
+    undefined,                                // query немає
+    ForgotPasswordResponse                    // що сервер відповідає
+>()('post', '/auth/forgot-password'),
 ```
 
 Шлях записано без `/api`: префікс додається окремо, одним місцем (`API_PATH_PREFIX`).
 
-**2. Запис реєстру схем** ([`contract-schemas/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/auth.ts)): справжні схеми, якими сервер перевіряє дані.
-
-```ts
-login: { body: LoginInputSchema, response: ResponseSchemas.LoginResponseSchema },
-```
-
-**3. Маршрут** ([`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts)): що саме викликати і з якими обмеженнями.
+**2. Схеми і 3. маршрут** ([`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts)): справжні схеми, якими сервер перевіряє дані, що саме викликати і з якими обмеженнями.
 
 ```ts
 defineRoute({
-    contract: authContracts.login,
-    handler: AuthController.login.bind(AuthController),
-    description: 'Login a user by email or phone identifier',
+    contract: authContracts.forgotPassword,
+    schemas: {
+        body: ForgotPasswordInputSchema,               // перевіряє тіло до handler
+        response: ForgotPasswordResponseSchema,        // перевіряє те, що відповідає handler
+    },
+    handler: CredentialsController.forgotPassword,
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },   // ліміт запитів з одного IP на цей маршрут
     // Необов'язкові поля (тут не потрібні, тому закоментовані):
     // middlewares: ['auth_guard'],                    // перевірки перед handler; так закривають для незалогінених
-    // rateLimit: { windowMs: 60_000, maxRequests: 5 }, // ліміт запитів з одного IP на цей маршрут
     // queryAllowExtra: true,                          // зайві ключі query: відкинути без 422
     // queryArrays: ['tag'],                           // ключі query, що можуть повторюватися (?tag=a&tag=b)
     // allowedContentTypes: ['json', 'urlencoded'],    // які Content-Type приймає маршрут (типово лише json)
@@ -139,20 +149,22 @@ defineRoute({
 }),
 ```
 
-Обов'язкові тут лише `contract` і `handler`, решта необов'язкова. Повний список полів з поясненнями — у [Маршрутизації](/backend/routing#усі-поля-маршруту).
+Обов'язкові тут лише `contract`, `schemas` і `handler`, решта необов'язкова. Повний список полів з поясненнями — у [Маршрутизації](/backend/routing#усі-поля-маршруту).
 
-Зверніть увагу, чого в маршруті **немає**: ні URL, ні методу, ні схем. `defineRoute` бере їх з контракту й реєстру сам. Тому їх неможливо записати двічі й розсинхронізувати.
+Зверніть увагу, чого в маршруті **немає**: ні URL, ні методу. `defineRoute` бере їх з контракту, а компілятор звіряє схеми з типами контракту: схема тіла іншого маршруту не скомпілюється. Тому нічого не записано двічі й нічого не розсинхронізується.
+
+**Одна форма для кожного HTTP-маршруту.** Реєстру схем для HTTP немає: навіть `ping` і `ready`, liveness- і readiness-проби фічі [`app/features/health/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts), називають схеми поруч із маршрутом, `defineRoute({ contract: mainContracts.ping, schemas: { response: PingResponseSchema }, handler: HealthController.ping, description: 'Ping' })`. WS-маршрути поки що беруть свої з реєстру, доки не перейдуть на ту саму форму ([Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група)).
 
 ```mermaid
 flowchart LR
   subgraph shared["packages/shared (спільне)"]
-    C["Контракт<br/>post /auth/login<br/>типи: тіло, відповідь"]
-    S["Схеми arktype<br/>LoginInputSchema"]
+    C["Контракт<br/>post /auth/forgot-password<br/>типи: тіло, відповідь"]
+    S["Схеми arktype<br/>ForgotPasswordInputSchema"]
   end
   subgraph backend["packages/backend"]
-    R["Запис реєстру<br/>body + response схеми"]
+    R["Схеми маршруту<br/>body + response"]
     D["defineRoute<br/>handler, middlewares, rateLimit"]
-    H["Роутер: POST /api/auth/login"]
+    H["Роутер: POST /api/auth/forgot-password"]
   end
   C --> D
   S --> R
@@ -179,7 +191,7 @@ flowchart TB
 
   subgraph BE["Бекенд"]
     B1["defineRoute({ contract: authContracts.login, handler })"]
-    B2["Ядро бере method і URL з контракту,<br/>перевіряє тіло схемою з реєстру"]
+    B2["Ядро бере method і URL з контракту,<br/>перевіряє тіло схемою маршруту"]
     B3["login(context: HttpContext&lt;LoginInput&gt;)"]
   end
 
@@ -199,7 +211,7 @@ sequenceDiagram
   U->>A: api.login({ identifier, password })
   Note over A: контракт дає method=post, path=/auth/login<br/>TypeScript перевіряє форму тіла
   A->>N: POST /api/auth/login + CSRF-токен
-  Note over N: той самий контракт: цей маршрут існує<br/>схема з реєстру перевіряє тіло
+  Note over N: той самий контракт: цей маршрут існує<br/>схема маршруту перевіряє тіло
   alt тіло не підходить
     N-->>A: 422 Validation failed
   else тіло правильне
@@ -227,7 +239,7 @@ sequenceDiagram
 
 - фронтенд передав у `body` зайве або неправильне поле: `pnpm typecheck` не пройде;
 - забули `params` для шляху з `:id`: не пройде;
-- у `defineRoute` вказали схему тіла іншого маршруту або забули запис у реєстрі: не пройде (а на старті сервер не запуститься);
+- у `defineRoute` вказали схему тіла іншого маршруту: не пройде;
 - контролер повертає не те, що обіцяє контракт: не пройде;
 - два контракти з тим самим `метод + шлях`: сервер не стартує.
 
@@ -235,8 +247,8 @@ sequenceDiagram
 
 1. **Схеми й типи відповіді** у `packages/shared` (`schemas/…`, `responses/…`): форма тіла і відповіді.
 2. **Контракт** у `shared/src/contracts/<група>.ts`: `contract<Тіло, Query, Відповідь>()(метод, шлях)`.
-3. **Запис реєстру** у `contract-schemas/<група>.ts`: які схеми перевіряють цей контракт. Компілятор вимагає запис для кожного контракту.
-4. **Маршрут** у `http-routes.ts` через `defineRoute` (контролер, middleware, ліміти) і **виклик на фронтенді** через `callApi(контракт, …)` у `api.ts`.
+3. **Маршрут** у `app/features/<name>/routes.ts` фічі: `defineRoute({ contract, schemas, handler })` називає схеми, що перевіряють цей контракт (компілятор звіряє їх з ним), контролер, middleware і ліміти.
+4. **Таблиця маршрутів і виклик на фронтенді**: маршрути фічі додаються в `http-routes.ts`, а фронтенд викликає їх через `callApi(контракт, …)` у `api.ts`.
 
 Повний покроковий приклад із сервісом, репозиторієм і тестами — у розділі [Додавання фічі](/backend/adding-a-feature). Усі правила маршрутизації — у розділі [Маршрутизація](/backend/routing).
 
@@ -278,17 +290,17 @@ export type LoginInput = typeof LoginInputSchema.infer // тип виведен�
 
 Цей один файл використовують три місця:
 
-- **маршрут** `POST /api/auth/login` перевіряє тіло запиту: `body: LoginInputSchema` у записі реєстру [`contract-schemas/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/auth.ts) для контракту `authContracts.login`, а контракт сам звірений з типом схеми;
+- **маршрут** `POST /api/auth/login` перевіряє тіло запиту: `schemas: { body: LoginInputSchema }` у [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts) поруч з контрактом `authContracts.login`, а контракт сам звірений з типом схеми;
 - **контролер** отримує вже типізовані дані: `login(context: HttpContext<LoginInput>)`;
 - **фронтенд** надсилає запит того самого типу: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` у [`api.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api.ts).
 
-Що це дає: перейменуйте в схемі `identifier` на `login`, перезберіть `shared` і запустіть `pnpm typecheck`. Помилки з'являться з обох боків одразу (вивід скорочено):
+Що це дає: перейменуйте в схемі `identifier` на `login` і запустіть `pnpm typecheck` (він сам збирає `shared`). Помилки з'являться з обох боків одразу (вивід скорочено):
 
 ```text
 packages/frontend typecheck: src/components/AuthModals.vue(222,13): error TS2353:
   Object literal may only specify known properties, and 'identifier' does not exist in type ...
-packages/backend typecheck: src/app/services/auth/auth-service.ts(88,67): error TS2339:
-  Property 'email' does not exist on type ...
+packages/backend typecheck: src/app/features/auth/auth-service.ts(989,50): error TS2339:
+  Property 'identifier' does not exist on type ...
 ```
 
 Без спільної схеми фронтенд і далі надсилав би `identifier`, сервер відповідав би `422`, і помилку знайшли б лише вручну.
@@ -314,13 +326,13 @@ export type UserRow = InferSelectModel<typeof users> // те, що поверт�
 export type UserInsert = InferInsertModel<typeof users> // те, що можна передати в INSERT
 ```
 
-Далі тип іде ланцюжком: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) описує публічну форму як `Omit<UserRow, 'password' | 'sessionToken' | ...>`. Додали колонку в `schema.ts` — вона з'явиться в `UserRow` і в серіалізованому користувачі без жодного ручного типу. А пароль туди не потрапить, бо його явно виключено.
+Далі тип іде ланцюжком: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) перелічує поля публічної форми, а її тип — `Required<AuthUser>` зі схеми в `shared`. Додали колонку в `schema.ts` — вона з'явиться в `UserRow`, але не у відповіді: її треба додати і в трансформер, і в схему. Тож пароль туди не потрапить, бо його ніхто не перелічив.
 
 ### Чого цей підхід не робить
 
 - **API і БД — різні контракти, і це навмисно.** Тип відповіді не виводиться з таблиці автоматично: між ними стоїть transformer, який прибирає секрети і перетворює дати та `bigint` на рядки.
 - **Захист працює там, де тип справді імпортовано.** Якщо компонент оголосить власний тип замість імпорту зі `shared`, зміну схеми TypeScript у ньому не помітить. Виняток у самому `shared` один: у `CanonicalErrorResponse` поле `details` має точніший TypeScript-тип, ніж може описати схема ([error-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/error-response.ts)).
-- **Перевірка відповіді під час виконання залежить від режиму.** Крім TypeScript під час компіляції, сервер перевіряє відповідь кожного маршруту за його схемою відповіді (`ResponseSchema`; для HTTP — `response` запису реєстру). Поза production діє `strict`: розбіжність зі схемою або зайве поле дає `500`. У production за замовчуванням діє `log`: зайві поля вирізаються з попередженням у лозі, розбіжність зі схемою все одно дає `500`. Вимкнути перевірку не можна; маршрут без `ResponseSchema` не перевіряється. Див. [Перевірка відповідей](/backend/response-validation).
+- **Перевірка відповіді під час виконання залежить від режиму.** Крім TypeScript під час компіляції, сервер перевіряє відповідь кожного маршруту за його схемою відповіді (`ResponseSchema`; для HTTP — схема `response` маршруту). Поза production діє `strict`: розбіжність зі схемою або зайве поле дає `500`. У production за замовчуванням діє `log`: зайві поля вирізаються з попередженням у лозі, розбіжність зі схемою все одно дає `500`. Вимкнути перевірку не можна; маршрут без `ResponseSchema` не перевіряється. Див. [Перевірка відповідей](/backend/response-validation).
 
 Детальніше — [Валідація](/backend/validation), [Пакет shared](/shared/), [База даних](/backend/database).
 
@@ -345,12 +357,12 @@ HTTP — це «запитав і отримав відповідь». WebSocket
 
 ## Конфігурація
 
-Усі налаштування — змінні оточення у файлі `packages/backend/.env` (зразок — `.env.example`). Під час старту `validateRuntimeConfig()` перевіряє, що конфігурація безпечна. Наприклад, сервер не запуститься, якщо секрет для хешування OTP-кодів коротший за 32 символи. Повний довідник — [Конфігурація](/backend/configuration).
+Усі налаштування — змінні оточення у файлі `packages/backend/.env` (зразки — `.env.example` для локального запуску і `.env.optional.example` для всього іншого). Під час старту `validateRuntimeConfig()` перевіряє, що конфігурація безпечна. Наприклад, сервер не запуститься, якщо секрет для хешування OTP-кодів коротший за 32 символи. Повний довідник — [Конфігурація](/backend/configuration).
 
 ## Що робити далі
 
 1. Якщо ще не запускали проєкт, пройдіть [Швидкий старт](/guide/getting-started) разом з першим сценарієм.
-2. Відкрийте [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) і пройдіть по `GET /api/main/init` від маршруту до репозиторію — це найкращий спосіб відчути структуру.
+2. Відкрийте [`features/main/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/routes.ts) і пройдіть по `GET /api/main/init` від маршруту до репозиторію — це найкращий спосіб відчути структуру.
 3. Тримайте під рукою [Глосарій](/reference/glossary), якщо зустрінете незнайомий термін.
 
 ::: tip Наступний крок

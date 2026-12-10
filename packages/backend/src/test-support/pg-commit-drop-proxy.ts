@@ -1,6 +1,6 @@
 import { connect, createServer, type Server, type Socket } from 'node:net'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4): a TCP proxy between the app's PostgreSQL pool
+// A TCP proxy between the app's PostgreSQL pool
 // and the test database that can lose the answer of one COMMIT for real. Armed, it watches the
 // frontend messages of the wire protocol: a connection whose transaction asked for its id
 // (pg_current_xact_id, what the second sign-in step keeps for reconciling) and then sends a

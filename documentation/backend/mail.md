@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: integrations
+    order: 20
+---
+
 # Пошта
 
 Бекенд надсилає листи через SMTP за допомогою [nodemailer](https://nodemailer.com/). Канал вимкнено, доки не задано змінні `SMTP_*`: їх перелік і значення за замовчуванням описані в [Конфігурації](/backend/configuration). Push-сповіщення описано окремо: [Web Push сповіщення](/backend/web-push-notification).
@@ -34,12 +40,12 @@
 
 **Імена в листах** (feat-203). Екранування не дає імені стати розміткою, але поштові клієнти самі роблять посиланням усе, що схоже на адресу, а текстова частина зберігає переноси рядків. Ім'я — це текст, який хтось увів, і цей хтось не обов'язково власник скриньки: реєстрація чужої адреси з «іменем» на кшталт «your account is locked, sign in at …» змушувала продукт надіслати це речення від свого імені. Тому діють три правила. Лист на адресу, яку ще **ніхто не підтвердив** (підтвердження email, прив'язка нової адреси), ні до кого не звертається на ім'я. Лист на адресу акаунта (скидання пароля, прив'язка OAuth) звертається на ім'я, лише коли адресу акаунта підтверджено (`mailAddresseeName`). І будь-яке ім'я, яке все ж цитується, — зокрема ім'я профілю провайдера в листі прив'язки OAuth — проходить `mailSafeDisplayName`: без ознак посилання чи адреси (`/`, `:`, `@`, `\`, `www.`, доменне закінчення), без керівних символів, в один рядок, до 60 символів; інакше воно не цитується зовсім. `renderBrandedEmail` застосовує цю перевірку до звертання сам, хай хто його викликає.
 
-| Лист                                                                  | Функція-шаблон                                   | Де викликається                                                                                                                                                                     |
-| --------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Підтвердження email («Confirm your email»)                            | `buildEmailContent`                              | [`email-verification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/email-verification-service.ts)                        |
-| Прив'язка нового email до акаунта                                     | `buildLinkEmailContent`                          | [`email-verification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/email-verification-service.ts)                        |
-| Скидання пароля                                                       | `buildResetEmailContent`                         | [`password-reset-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/password-reset-service.ts)                                |
-| Прив'язка OAuth-провайдера до акаунта («Link GitHub to your account») | `renderBrandedEmail` напряму (`startMailedLink`) | [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts), див. [OAuth](/backend/oauth#прив-язка-за-email) |
+| Лист                                                                  | Функція-шаблон                                   | Де викликається                                                                                                                                                                      |
+| --------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Підтвердження email («Confirm your email»)                            | `buildEmailContent`                              | [`email-verification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/email-verification-service.ts)                         |
+| Прив'язка нового email до акаунта                                     | `buildLinkEmailContent`                          | [`email-verification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/email-verification-service.ts)                         |
+| Скидання пароля                                                       | `buildResetEmailContent`                         | [`password-reset-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/password-reset-service.ts)                                 |
+| Прив'язка OAuth-провайдера до акаунта («Link GitHub to your account») | `renderBrandedEmail` напряму (`startMailedLink`) | [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts), див. [OAuth](/backend/oauth#прив-язка-за-email) |
 
 Посилання в листах містять сирий токен, а в БД зберігається лише його хеш. Деталі флоу — у [Автентифікації](/backend/auth#способи-входу).
 

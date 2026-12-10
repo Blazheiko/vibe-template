@@ -12,7 +12,7 @@ vi.mock('#app/services/communication/broadcast-service.js', () => ({
 const { adminWsChannelService } = await import('./admin-ws-channel-service.js')
 
 /**
- * feat-247 (Р11): MFA_REQUIRED_FOR_STAFF is on by default, so the socket's session proved its
+ * MFA_REQUIRED_FOR_STAFF is on by default, so the socket's session proved its
  * second factor a moment ago; the refusals are in admin-channel-deadline.spec.ts.
  */
 const staffAuth = (): SessionAuthState => {
@@ -72,7 +72,7 @@ describe('adminWsChannelService', () => {
         expect(Result.isOk(result)).toBe(true)
         expect(subscribe).toHaveBeenCalledWith('admin')
     })
-    // feat-240: the channel follows users.read, and a paused channel refuses until a read succeeds.
+    // The channel follows users.read, and a paused channel refuses until a read succeeds.
     it.each<[Role]>([['support_operator'], ['user_admin']])(
         'subscribes %s, which has users.read',
         (role) => {

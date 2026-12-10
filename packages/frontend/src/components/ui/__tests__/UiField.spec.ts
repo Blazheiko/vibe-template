@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import UiField from '../UiField.vue'
 
-// feat-286: the labelled field; the control in the slot is tied to the error.
+// The labelled field; the control in the slot is tied to the error.
 
 const control = ({ describedBy, invalid }: { describedBy: string | undefined; invalid: boolean }) =>
     h('input', { 'aria-describedby': describedBy, 'aria-invalid': invalid })

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 130
+---
+
 # Middleware
 
 Middleware are functions that run **before** a route handler and can stop it from running: check the session, the CSRF token, a permission of the role. Which middleware run for a request is determined by the `middlewares` field on the route and its groups — see [Routing](/en/backend/routing#a-route-is-the-single-source-of-truth).

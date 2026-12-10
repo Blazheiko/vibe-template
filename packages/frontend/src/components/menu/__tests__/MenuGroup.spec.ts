@@ -4,7 +4,7 @@ import { defineComponent, h, ref } from 'vue'
 import MenuGroup from '../MenuGroup.vue'
 import { at } from '../../../__tests__/at'
 
-// feat-311: one section of the app menu's accordion, controlled by the menu.
+// One section of the app menu's accordion, controlled by the menu.
 const mountGroup = (open: boolean) =>
     mount(MenuGroup, {
         props: { open, label: 'Legal', icon: 'M0 0h24v24H0z' },

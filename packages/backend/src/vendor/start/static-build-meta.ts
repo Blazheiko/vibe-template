@@ -25,7 +25,7 @@ const builtPrefixOf = (text: string): string | null => {
 }
 
 /**
- * feat-153 (review 2026-11-10, M6): an image built for `/api` and started with
+ * An image built for `/api` and started with
  * API_PATH_PREFIX=v1 serves a SPA whose calls never reach the API (a GET gets index.html, anything
  * else 404), with nothing in the log to say why. Compares the prefix the SPA was built for with the one the server serves.
  */

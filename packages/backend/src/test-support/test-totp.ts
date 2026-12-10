@@ -1,6 +1,6 @@
 import { nowUnixMs } from 'shared/brand'
 import type { UserId } from '#app/domain/ids.js'
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р10): MFA_REQUIRED_FOR_STAFF is on by default, so a
+// MFA_REQUIRED_FOR_STAFF is on by default, so a
 // staff account of a test has a second factor. This gives an account a confirmed TOTP factor with
 // a known secret, sealed as the service seals it, and answers its current code. The modules are
 // imported on the call: the suites import the database after their mocks and the skip check.
@@ -11,7 +11,8 @@ export interface TestTotp {
 }
 
 export async function enrollTestTotp(userId: UserId): Promise<TestTotp> {
-    const { totpFactorRepository, withTransaction } = await import('#app/repositories/index.js')
+    const { totpFactorRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { mfaSecretBox, totpSecretOwner } =
         await import('#app/services/auth/mfa/mfa-secret-box.js')
     const { generateTotpSecret, hotp, totpStepAt } = await import('#app/services/auth/mfa/totp.js')

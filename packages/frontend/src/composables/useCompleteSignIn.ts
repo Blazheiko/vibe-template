@@ -13,7 +13,7 @@ export type SignedInUser = Parameters<ReturnType<typeof useUserStore>['setUser']
  *
  * The page comes from `?redirect=`, which the router guard writes when it sends an anonymous
  * visitor to /login. It is read first: closing the modal replaces the route, and the query goes
- * with it (feat-154). A recovery sign-in always opens the account page (Р8). The app reads the
+ * with it. A recovery sign-in always opens the account page. The app reads the
  * session only after the navigation settled, so its own "where to after a sign-in" rule sees the
  * new page and leaves it alone.
  */
@@ -24,10 +24,10 @@ export function useCompleteSignIn(onSignedIn: () => void) {
     const eventBus = useEventBus()
 
     return (user: SignedInUser): void => {
-        // feat-245 (Р8): a recovery session (its state is in the store already, from the answer)
+        // A recovery session (its state is in the store already, from the answer)
         // opens only the account page's recovery wizard: `?redirect=` would open a page that
         // answers 403 `recovery_session` until main/init moves it to /account.
-        // feat-296 (Р13): otherwise a safe `?redirect=`, or the dashboard.
+        // Otherwise a safe `?redirect=`, or the dashboard.
         const target = resolveSignedInTarget({
             redirectQuery: route.query.redirect,
             storedOAuthTarget: null,

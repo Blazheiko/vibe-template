@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { itWithModule, moduleInstalled } from '../../test-support/modules.js'
+
 const ORIGINAL_ENV = { ...process.env }
 
 function restoreEnv(): void {
@@ -13,7 +15,7 @@ function restoreEnv(): void {
 }
 
 // Production-like cases below need a CSRF allowlist to get past the CSRF check, the MFA
-// encryption keys (feat-245) to get past the MFA check and a passkey RP (feat-246).
+// encryption keys to get past the MFA check and a passkey RP.
 beforeEach(() => {
     process.env['CSRF_ALLOWED_ORIGINS'] = 'https://app.test'
     process.env['MFA_ENCRYPTION_KEYS'] = `k1:${Buffer.alloc(32, 7).toString('base64')}`
@@ -27,7 +29,7 @@ afterEach(() => {
     restoreEnv()
 })
 
-// feat-351 (Р1): SMS flows, and the OTP key they need, are on only with a provider.
+// SMS flows, and the OTP key they need, are on only with a provider.
 function enableFakeSms(): void {
     process.env['AUTH_SMS_PROVIDER'] = 'fake'
     process.env['AUTH_SMS_PROVIDER_ALLOW_FAKE'] = 'true'
@@ -275,7 +277,7 @@ describe('rate limit configuration', () => {
         expect(rateLimitConfig.wsUpgrade.windowMs).toBe(1000)
     })
 
-    // feat-178: 50 ms gave intermittent 503s on login and registration on a loaded machine; the
+    // 50 ms gave intermittent 503s on login and registration on a loaded machine; the
     // default is now the timeout of the main Redis client.
     it('defaults RATE_LIMIT_REDIS_TIMEOUT_MS to 500, as REDIS_COMMAND_TIMEOUT_MS', async () => {
         delete process.env['RATE_LIMIT_REDIS_TIMEOUT_MS']
@@ -316,7 +318,7 @@ describe('getProxyWarning', () => {
         expect(await load()).toBeNull()
     })
 
-    // feat-110: a unix socket has no peer address; only the explicit flag trusts the proxy.
+    // A unix socket has no peer address; only the explicit flag trusts the proxy.
     it('warns in production for a unix socket without TRUST_UNIX_SOCKET_PROXY', async () => {
         process.env['APP_IS_PRODUCTION'] = 'true'
         process.env['APP_UNIX_PATH'] = '/tmp/app.sock'
@@ -374,7 +376,7 @@ describe('Redis main client configuration', () => {
         }).toThrow(`Invalid Redis configuration: ${name} must be an integer >= 1`)
     })
 
-    // feat-111: the prefix is part of every key and of the logout-all SCAN pattern.
+    // The prefix is part of every key and of the logout-all SCAN pattern.
     it.each(['app.prod:', 'with space', 'x'.repeat(33), 'star*'])(
         'rejects REDIS_PREFIX=%s at startup',
         async (value) => {
@@ -491,7 +493,8 @@ describe('CSRF startup checks', () => {
     })
 })
 
-describe('the daily LLM token budget (feat-063, D2)', () => {
+// The budget check is the config slot of the ai module.
+describe.runIf(moduleInstalled('ai'))('the daily LLM token budget (feat-063, D2)', () => {
     it('refuses to start in a production-like environment with the budget switched off', async () => {
         process.env['APP_ENV'] = 'prod'
         process.env['AI_SUPPORT_DAILY_TOKEN_BUDGET'] = '0'
@@ -578,13 +581,15 @@ describe('env parsing contract', () => {
         'ENABLED_CORS',
         'CREDENTIONALS_CORS',
         'TRUST_PROXY',
-        'SENTRY_ENABLED',
         'SESSION_COOKIE_HOST_PREFIX',
         'CSP_ENABLED',
         'CSP_REPORT_ONLY',
         'CSRF_ENFORCE',
         'CSRF_STRICT_ORIGIN',
-        'AI_USAGE_STORE_PROMPTS',
+        // Checked by the config slot of the ai module.
+        ...(moduleInstalled('ai') ? ['AI_USAGE_STORE_PROMPTS'] : []),
+        // Checked by the config slot of the sentry module.
+        ...(moduleInstalled('sentry') ? ['SENTRY_ENABLED'] : []),
     ]
     const integers = [
         'PORT',
@@ -597,10 +602,11 @@ describe('env parsing contract', () => {
         'AUTH_SMS_MAX_SENDS_PER_IP_PER_HOUR',
         'AUTH_EMAIL_LINK_COOLDOWN_SECONDS',
         'AUTH_LOGIN_MAX_ATTEMPTS_PER_IP',
-        'AI_REQUEST_TIMEOUT_MS',
-        'PROMPT_CACHE_TTL_MS',
-        'AI_SUPPORT_DAILY_TOKEN_BUDGET',
-        'SUPPORT_EMBEDDING_BATCH_SIZE',
+        // Checked by the config slots of the ai and support modules.
+        ...(moduleInstalled('ai')
+            ? ['AI_REQUEST_TIMEOUT_MS', 'PROMPT_CACHE_TTL_MS', 'AI_SUPPORT_DAILY_TOKEN_BUDGET']
+            : []),
+        ...(moduleInstalled('support') ? ['SUPPORT_EMBEDDING_BATCH_SIZE'] : []),
         'READINESS_CHECK_TIMEOUT_MS',
         'HTTP_GLOBAL_RATE_LIMIT_MAX',
         'WS_ROLE_RECHECK_INTERVAL_MS',
@@ -704,15 +710,19 @@ describe('APP_UNIX_PATH length (feat-112)', () => {
 })
 
 describe('database and Sentry settings at startup (feat-113)', () => {
-    it('refuses an invalid SENTRY_TRACES_SAMPLE_RATE instead of warning and tracing nothing', async () => {
-        process.env['SENTRY_TRACES_SAMPLE_RATE'] = '1.5'
-        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
-        expect(() => {
-            validateRuntimeConfig()
-        }).toThrow(
-            'Invalid Sentry configuration: SENTRY_TRACES_SAMPLE_RATE must be a number from 0 to 1, got "1.5"',
-        )
-    })
+    // The check of the sentry module (its config slot).
+    itWithModule('sentry')(
+        'refuses an invalid SENTRY_TRACES_SAMPLE_RATE instead of warning and tracing nothing',
+        async () => {
+            process.env['SENTRY_TRACES_SAMPLE_RATE'] = '1.5'
+            const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+            expect(() => {
+                validateRuntimeConfig()
+            }).toThrow(
+                'Invalid Sentry configuration: SENTRY_TRACES_SAMPLE_RATE must be a number from 0 to 1, got "1.5"',
+            )
+        },
+    )
 
     it('refuses an invalid DB_QUERY_TIMEOUT_MS', async () => {
         process.env['DB_QUERY_TIMEOUT_MS'] = '10s'

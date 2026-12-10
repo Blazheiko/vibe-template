@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 40
+---
+
 # Request lifecycle
 
 This page follows the path of an HTTP request and a WebSocket connection from process start to sending the response. Everything described below is implemented in `packages/backend/src/vendor/`; the links point to the current code.
@@ -7,12 +13,12 @@ This page follows the path of an HTTP request and a WebSocket connection from pr
 [index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts), in the `start()` function:
 
 1. `validateRuntimeConfig()` — configuration check (see [/en/backend/configuration](/en/backend/configuration));
-2. `promptService.load()`;
+2. the module startups in the `startup` slot (the `ai` module: `promptService.load()`, see [Modules](/en/backend/architecture#modules-app-modules));
 3. `routesHandler(httpRoutes)` and `routesHandler(wsRoutes)` from [router.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts) expand the groups into a flat list of `RouteItem` (the `appConfig.pathPrefix` prefix, merging of `middlewares`, inheritance of `rateLimit`, extraction of `:param` into `parametersKey`);
 4. `createWsRoutesByUrl` builds the WS route table (exact URL match only, no `:param`);
 5. `initServer(...)` from [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts) calls `configureWebsockets`, `configureHttp` and `listen` (or `listen_unix` if `unixPath` is set). The listen token is stored in `state.listenSocket`.
 
-The `SIGINT`/`SIGHUP`/`SIGTERM` signals trigger `stopGracefully`: `stopServer` (closing all WS and the listen socket), `sentryService.flush`, closing the DB pool and Redis.
+The `SIGINT`/`SIGHUP`/`SIGTERM` signals trigger `stopGracefully`: `stopServer` (closing all WS and the listen socket), `errorReporter.flush` (the error-reporter port), closing the DB pool and Redis.
 
 ## Registering HTTP handlers
 
@@ -34,7 +40,7 @@ Some requests are refused by `uWebSockets.js` (`v20.72.0`, core `v20.81.0`) itse
 
 - a request target with a byte outside visible ASCII (raw UTF-8 in the path; an encoded `%D0%BF` goes through as usual);
 - a `Host` with `/`, `?` or `#`;
-- more than about 100 headers, or a control character in a header value ([feat-215 notes](https://github.com/Blazheiko/vibe-template/blob/main/docs/security/security-review-2026-11-12-follow-ups.md)). Bytes above `0x7F` at the **ends** of a value are trimmed by uWS like spaces, not refused ([header-values.live.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/header-values.live.spec.ts)).
+- more than about 100 headers, or a control character in a header value ([feat-215 notes](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/security/security-review-2026-11-12-follow-ups.md)). Bytes above `0x7F` at the **ends** of a value are trimmed by uWS like spaces, not refused ([header-values.live.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/header-values.live.spec.ts)).
 
 **After the headers** — the route handler has already been called, and uWS finds the error after our microtasks (middleware and the controller) have run. So a check of the abort flag after reading the body does not help here: `onAborted` comes later.
 
@@ -212,5 +218,5 @@ sequenceDiagram
 For sessions, CSRF and authentication, see [Authentication](/en/backend/auth) and [Security](/en/backend/security).
 
 ::: info Out of scope
-Body limits are set by body type, and a route can only narrow them with the `maxBodySize` option (see [above](#request-body-types-and-limits)); the WS limit (`maxPayloadLength`, 1 MB) is not configurable via env. The history of decisions is in the [original plan](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/archive/http-body-limits-original-plan.md) and the [feat-008 plan](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/archive/http-body-limits-plan.md). A `PATCH` body is read; `DELETE` deliberately does not read a body (see [Routing → Methods and request body](/en/backend/routing#methods-and-request-body)).
+Body limits are set by body type, and a route can only narrow them with the `maxBodySize` option (see [above](#request-body-types-and-limits)); the WS limit (`maxPayloadLength`, 1 MB) is not configurable via env. The history of decisions is in the [original plan](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/http-body-limits-original-plan.md) and the [feat-008 plan](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/http-body-limits-plan.md). A `PATCH` body is read; `DELETE` deliberately does not read a body (see [Routing → Methods and request body](/en/backend/routing#methods-and-request-body)).
 :::

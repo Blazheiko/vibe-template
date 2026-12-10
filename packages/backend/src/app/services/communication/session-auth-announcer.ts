@@ -4,7 +4,7 @@ import { userEventBus } from '#app/services/communication/user-event-bus.js'
 import { wsSessionAuthSync } from '#app/websocket/ws-session-auth-sync.js'
 import logger from '#vendor/utils/logger.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р11): after a step-up raised the auth state of a
+// After a step-up raised the auth state of a
 // session, its connections on this instance get the new state (and admin channel deadline) at
 // once; the other instances get `session_auth_changed { sessionId }` and read the session from
 // Redis (best effort: a lost signal leaves the connection on its old state until it reconnects).

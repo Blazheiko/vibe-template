@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 60
+---
+
 # Контролери
 
 Контролер — це **вхідний адаптер** бекенду: він стоїть між транспортом (HTTP через uWebSockets.js або WebSocket-подія) і бізнес-логікою. Маршрутизатор і middleware вже розібрали запит, перевірили сесію, CSRF і провалідували payload схемою з `shared`; контролер отримує готовий `HttpContext` / `WsContext` і має лише «перекласти» запит мовою сервісу, а результат сервісу — мовою протоколу.
@@ -5,7 +11,7 @@
 ## Навіщо потрібен цей шар
 
 - **Ізоляція транспорту.** Лише контролер знає про `context.responseData`, статус-коди, cookies, заголовки, сесію і WS-сокет. Сервіси про HTTP нічого не знають, тому одну й ту саму логіку можна викликати з HTTP-маршруту, WS-події, скрипта чи тесту.
-- **Єдина точка входу для маршруту.** Кожен рядок у [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) / [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts) вказує на конкретний метод контролера — за маршрутом легко знайти код, що його обслуговує.
+- **Єдина точка входу для маршруту.** Кожен маршрут у `routes.ts` / `ws-routes.ts` фічі (їх реєструють [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) / [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)) вказує на конкретний метод контролера — за маршрутом легко знайти код, що його обслуговує.
 - **Передбачуваний формат відповіді.** Контролер збирає відповідь `{ status: 'success', ... }` за типом із `shared/responses`, а помилки сервісу перетворює на канонічне тіло й правильний статус однією функцією `mapControllerError`. Клієнт завжди бачить однакову форму помилок.
 - **Тонкість як правило.** Контролер не містить бізнес-правил, не звертається до БД і зовнішніх API. Завдяки цьому його майже не треба тестувати окремо, а вся логіка, що варта тестів, зосереджена в сервісах. Межу перевіряє [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts).
 
@@ -25,18 +31,16 @@ flowchart LR
 
 ## Структура
 
-Контролери лежать у [`src/app/controllers`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/controllers):
+HTTP-контролер лежить у папці своєї фічі, `app/features/<name>/<name>-controller.ts`, поруч з `routes.ts` фічі, WS-контролер — там само, `<name>-ws-controller.ts` поруч з `ws-routes.ts` ([admin-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/admin-ws-controller.ts), [support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)) (див. [Фічі](/backend/architecture#фічі-app-features)); перевірки живучості й готовності теж ([`features/health/health-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/health-controller.ts)). У [`src/app/controllers`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/controllers) лежить лише те, що ділять усі контролери:
 
-- `http/` — обробники HTTP-маршрутів, згруповані за доменом;
-- `ws/` — обробники WebSocket-подій ([admin-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/admin-ws-controller.ts), [support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts));
 - `shared/` — `respond` / `respondWs` і `mapControllerError` / `mapWsControllerError` ([controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/shared/controller-error.ts)) і `requireUserId` ([require-user-id.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/shared/require-user-id.ts)): id користувача сесії як `UserId` (брендований `bigint`, ADR 0007) або `null`, і тоді контролер відповідає `mapControllerError(context, unauthorized())`.
 
 Окремої теки `static/` у контролерах немає: роздача статики живе у vendor-шарі.
 
-Контролер — це об'єкт за замовчуванням (`export default { ... }`) з async-методами. У маршрутах метод передається як `handler: AuthController.login.bind(AuthController)` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)).
+Контролер — це об'єкт за замовчуванням (`export default { ... }`) з async-методами. Контролер фічі має стрілкові властивості, які передаються в маршрут без `.bind` (`handler: CredentialsController.forgotPassword` у [features/auth/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts)); WS-контролер так само, `handler: SupportWsController.chat` ([features/support/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/ws-routes.ts)).
 
 ::: tip Числові id у шляху й query
-Id з параметра шляху чи query (`:id`, `:subscriptionId`, `:articleId`, `userId`, `cursor`) читає конструктор його бренду з [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`parseUserId`, `parsePushSubscriptionId`, `parseSupportArticleId`…; ADR 0007), і він приймає лише канонічний id рядка, тобто десяткові цифри без провідного нуля, від `1` до `9223372036854775807` (межа `bigint` PostgreSQL). Перевірку робить спільна функція [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262); тією самою функцією користуються схеми і фронтенд. Значення поза цим (`0`, `007`, `' 1'`, 30 цифр, `0x10`, `-5`) контролер відхиляє так само, як нечисловий id (`400` або `404`), а не доводить до запиту, де воно дало б `500` (feat-161). Поле id у схемі запиту ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) відхиляє такі значення ще до контролера, і це дає `422` `validation_failed`.
+Id з параметра шляху чи query (`:id`, `:subscriptionId`, `:articleId`, `userId`, `cursor`) читає конструктор його бренду з [`app/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) (`UserId.parse`, `PushSubscriptionId.parse`, `SupportArticleId.parse`…; ADR 0007), і він приймає лише канонічний id рядка, тобто десяткові цифри без провідного нуля, від `1` до `9223372036854775807` (межа `bigint` PostgreSQL). Перевірку робить спільна функція [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262); тією самою функцією користуються схеми і фронтенд. Значення поза цим (`0`, `007`, `' 1'`, 30 цифр, `0x10`, `-5`) контролер відхиляє так само, як нечисловий id (`400` або `404`), а не доводить до запиту, де воно дало б `500` (feat-161). Поле id у схемі запиту ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) відхиляє такі значення ще до контролера, і це дає `422` `validation_failed`.
 :::
 
 ## Контекст обробника
@@ -66,16 +70,16 @@ export interface WsContext<TPayload = unknown> {
 }
 ```
 
-| Що потрібно         | HTTP                                                               | WS                                      |
-| ------------------- | ------------------------------------------------------------------ | --------------------------------------- |
-| Провалідоване тіло  | `getTypedPayload(context)`                                         | `getTypedPayload(context)`              |
-| Параметри шляху     | `context.httpData.params.id` (рядки, типи з контракту)             | —                                       |
-| Query               | `context.httpData.query` (типізований, якщо є `queryValidator`)    | —                                       |
-| Поточний користувач | `context.auth.getUserId()` (`string \| null`)                      | `parseUserId(context.userData?.userId)` |
-| Сесія               | `context.session.sessionInfo`, `updateSessionData(...)`            | немає (перевіряється до обробника)      |
-| Статус / заголовки  | `context.responseData.status = 201`, `responseData.setHeader(...)` | `context.responseData.status` (рядок)   |
+| Що потрібно         | HTTP                                                               | WS                                       |
+| ------------------- | ------------------------------------------------------------------ | ---------------------------------------- |
+| Провалідоване тіло  | `getTypedPayload(context)`                                         | `getTypedPayload(context)`               |
+| Параметри шляху     | `context.httpData.params.id` (рядки, типи з контракту)             | —                                        |
+| Query               | `context.httpData.query` (типізований, якщо є `queryValidator`)    | —                                        |
+| Поточний користувач | `context.auth.getUserId()` (`string \| null`)                      | `UserId.parse(context.userData?.userId)` |
+| Сесія               | `context.session.sessionInfo`, `updateSessionData(...)`            | немає (перевіряється до обробника)       |
+| Статус / заголовки  | `context.responseData.status = 201`, `responseData.setHeader(...)` | `context.responseData.status` (рядок)    |
 
-[`getTypedPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/get-typed-payload.ts) працює з обома контекстами й повертає payload, який уже пройшов валідатор маршруту (див. [Валідація](/backend/validation)). Параметри шляху беруться напряму, наприклад у [oauth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts): `context.httpData.params["provider"] ?? ""`.
+[`getTypedPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/get-typed-payload.ts) працює з обома контекстами й повертає payload, який уже пройшов валідатор маршруту (див. [Валідація](/backend/validation)). Параметри шляху беруться напряму, наприклад у [oauth-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-controller.ts): `context.httpData.params.provider`.
 
 ## HttpContext докладно
 
@@ -98,19 +102,19 @@ context.logger.error({ err: result.error }, 'Failed to load history')
 
 Усе, що прийшло від клієнта. Об'єкт тільки для читання.
 
-| Поле          | Тип                                                   | Опис                                                                                                                                                                                                                 |
-| ------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `method`      | `Method`                                              | HTTP-метод маршруту (`'get'`, `'post'`, …).                                                                                                                                                                          |
-| `ip`          | `string \| null \| undefined`                         | IP клієнта (з урахуванням довірених проксі).                                                                                                                                                                         |
-| `params`      | `TParams` (за замовчуванням `Record<string, string>`) | Параметри шляху (`:id` → `params.id`) — третій параметр `HttpContext`: `ParamsOf<typeof contracts.get>` з контракту маршруту. Завжди рядки: id проходить через конструктор свого бренду (`parseNoteId`…, див. вище). |
-| `payload`     | `TPayload \| null`                                    | Тіло запиту після валідатора маршруту. Читайте через `getTypedPayload(context)`, а не напряму.                                                                                                                       |
-| `query`       | `TQuery`                                              | Провалідований об'єкт query, **не** `URLSearchParams`. Без `queryValidator` — `null` (звертання до полів — помилка TS). Див. [Валідація](/backend/validation).                                                       |
-| `headers`     | `Map<string, string>`                                 | Заголовки запиту, імена в нижньому регістрі: `headers.get('user-agent')`.                                                                                                                                            |
-| `contentType` | `string \| undefined`                                 | `Content-Type` запиту.                                                                                                                                                                                               |
-| `cookies`     | `Map<string, string>`                                 | Cookies запиту: `cookies.get('name')`.                                                                                                                                                                               |
-| `isJson`      | `boolean`                                             | Чи тіло прийшло як JSON.                                                                                                                                                                                             |
-| `files`       | `Map<string, UploadedFile> \| null`                   | Файли з `multipart/form-data`: `{ name, filename, type, data: ArrayBuffer }`. `null`, якщо файлів немає.                                                                                                             |
-| `hasFile`     | `(name: string) => boolean`                           | Чи є файл з таким іменем поля.                                                                                                                                                                                       |
+| Поле          | Тип                                                   | Опис                                                                                                                                                                                                                  |
+| ------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `method`      | `Method`                                              | HTTP-метод маршруту (`'get'`, `'post'`, …).                                                                                                                                                                           |
+| `ip`          | `string \| null \| undefined`                         | IP клієнта (з урахуванням довірених проксі).                                                                                                                                                                          |
+| `params`      | `TParams` (за замовчуванням `Record<string, string>`) | Параметри шляху (`:id` → `params.id`) — третій параметр `HttpContext`: `ParamsOf<typeof contracts.get>` з контракту маршруту. Завжди рядки: id проходить через конструктор свого бренду (`NoteId.parse`…, див. вище). |
+| `payload`     | `TPayload \| null`                                    | Тіло запиту після валідатора маршруту. Читайте через `getTypedPayload(context)`, а не напряму.                                                                                                                        |
+| `query`       | `TQuery`                                              | Провалідований об'єкт query, **не** `URLSearchParams`. Без `queryValidator` — `null` (звертання до полів — помилка TS). Див. [Валідація](/backend/validation).                                                        |
+| `headers`     | `Map<string, string>`                                 | Заголовки запиту, імена в нижньому регістрі: `headers.get('user-agent')`.                                                                                                                                             |
+| `contentType` | `string \| undefined`                                 | `Content-Type` запиту.                                                                                                                                                                                                |
+| `cookies`     | `Map<string, string>`                                 | Cookies запиту: `cookies.get('name')`.                                                                                                                                                                                |
+| `isJson`      | `boolean`                                             | Чи тіло прийшло як JSON.                                                                                                                                                                                              |
+| `files`       | `Map<string, UploadedFile> \| null`                   | Файли з `multipart/form-data`: `{ name, filename, type, data: ArrayBuffer }`. `null`, якщо файлів немає.                                                                                                              |
+| `hasFile`     | `(name: string) => boolean`                           | Чи є файл з таким іменем поля.                                                                                                                                                                                        |
 
 ```ts
 async getItem(context: HttpContext<unknown, ListQuery, ParamsOf<typeof itemContracts.get>>) {
@@ -237,7 +241,7 @@ subscribeOnlineUsers(context: WsContext): AdminOnlineUsersWsResponse {
 
 | Поле                       | Опис                                                                                                                                                                                                                                                             |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `userId`                   | `string \| undefined` — id користувача; для сервісів розбирайте його через `parseUserId(userId)` (`UserId` або `null`).                                                                                                                                          |
+| `userId`                   | `string \| undefined` — id користувача; для сервісів розбирайте його через `UserId.parse(userId)` (`UserId` або `null`).                                                                                                                                         |
 | `sessionId`, `userToken`   | Сесія, з якою відкрито з'єднання. Не логуйте їх і не віддавайте клієнту.                                                                                                                                                                                         |
 | `auth`                     | `SessionAuthState \| undefined` — стан MFA сесії (feat-247); його читає `ws_can:` для правила MFA персоналу, оновлює [ws-session-auth-sync.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/websocket/ws-session-auth-sync.ts). |
 | `uuid`                     | Унікальний id з'єднання (один користувач може мати кілька вкладок).                                                                                                                                                                                              |
@@ -248,11 +252,11 @@ subscribeOnlineUsers(context: WsContext): AdminOnlineUsersWsResponse {
 | `adminChannelPaused`       | Адмін-канал призупинено після невдалого читання ролі; `ws_can:` відмовляє, доки наступне читання не вдасться.                                                                                                                                                    |
 | `timeStart`                | Час підключення (ms).                                                                                                                                                                                                                                            |
 
-Тип допускає `null` і `userId: undefined`, тому перевіряйте перед використанням (як у [support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts)):
+Тип допускає `null` і `userId: undefined`, тому перевіряйте перед використанням (як у [support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)):
 
 ```ts
 const userData = context.userData
-const userId = parseUserId(userData?.userId)
+const userId = UserId.parse(userData?.userId)
 if (userData === null || userId === null) {
     return appErrorToPayload(unauthorized())
 }
@@ -265,7 +269,7 @@ return { status: 'ok' }
 
 ## Повернення даних і статус
 
-Значення, яке повертає метод, стає тілом відповіді; статус за замовчуванням — успішний, інший задається через `context.responseData.status` (наприклад `201` у [admin-knowledge-base-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/admin/admin-knowledge-base-controller.ts), `302` для редиректів в OAuth). Типи відповідей беруться з `shared` (`shared/responses`).
+Значення, яке повертає метод, стає тілом відповіді; статус за замовчуванням — успішний, інший задається через `context.responseData.status` (наприклад `201` у [admin-knowledge-base-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/admin-knowledge-base-controller.ts), `302` для редиректів в OAuth). Типи відповідей беруться з `shared` (`shared/responses`).
 
 ## Мапінг помилок
 
@@ -292,17 +296,9 @@ export function mapControllerError(
 
 ## Групи HTTP-контролерів
 
-| Тека             | Відповідальність                                     | Приклад маршруту                                 |
-| ---------------- | ---------------------------------------------------- | ------------------------------------------------ |
-| `core/`          | `ping`, ініціалізація клієнта, WS-токен              | `main/init`                                      |
-| `auth/`          | Реєстрація, логін, скидання пароля, OAuth            | `auth/login`, `auth/oauth/:provider/redirect`    |
-| `notifications/` | Push-підписки й тестовий push                        | `push-subscriptions/:subscriptionId`             |
-| `user/`          | Аватар користувача                                   | префікс `avatar`                                 |
-| `support/`       | Історія чату підтримки, скріншоти статей             | `support/chat/history`                           |
-| `admin/`         | База знань, онлайн-користувачі, історія, користувачі | `admin/knowledge-base/:id`, `admin/users-online` |
-| `ai/`            | Промпти та статистика використання LLM               | `prompts/:type`, `admin/usage/stats`             |
+Кожен HTTP-контролер належить фічі: `app/features/<name>/`, поруч з її `routes.ts` (див. [Фічі](/backend/architecture#фічі-app-features) і [Схеми біля маршруту](/backend/routing#схеми-біля-маршруту-и-захищена-група)). Найменший — [`features/health/health-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/health-controller.ts) з `ping` і `ready`.
 
-Префікси груп — у [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts); деталі — у [Маршрутизації](/backend/routing).
+Префікси груп — у `routes.ts` кожної фічі; деталі — у [Маршрутизації](/backend/routing).
 
 Контролери не звертаються до репозиторіїв і зовнішніх API напряму: це перевіряє [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts).
 

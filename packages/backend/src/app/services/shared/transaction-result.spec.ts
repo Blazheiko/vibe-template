@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 // withTransaction as drizzle runs it: commit when the work returns, roll back when it throws.
 const outcomes: string[] = []
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#database/transaction.js', () => ({
     withTransaction: async <T>(work: (tx: unknown) => Promise<T>): Promise<T> => {
         try {
             const value = await work({ tx: true })

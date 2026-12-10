@@ -29,7 +29,7 @@ import { passwordLengthProblem } from '@/utils/validate-password'
 import { useAuthRequest } from '@/composables/useAuthRequest'
 import { useCompleteSignIn } from '@/composables/useCompleteSignIn'
 import { passkeyAutofillSupported, passkeysSupported, usePasskey } from '@/composables/usePasskeys'
-import SocialAuthButtons from '../SocialAuthButtons.vue'
+import { SIGN_IN_OPTIONS } from './sign-in-options'
 import MfaChallengeForm from './MfaChallengeForm.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import { useRoute } from 'vue-router'
@@ -58,7 +58,7 @@ const completeSignIn = useCompleteSignIn(() => {
     emit('signed-in')
 })
 
-// feat-351 (Р1): a number is offered and accepted where the backend signs in by number and
+// A number is offered and accepted where the backend signs in by number and
 // password; that needs no SMS provider. The label follows the answer once it comes.
 const { methods: authMethods } = useAuthMethods()
 const phoneLogin = computed(() => authMethods.value.phonePasswordLogin)
@@ -68,8 +68,8 @@ const loginPasswordError = ref('')
 const loginError = ref(props.notice)
 const isLoginLoading = ref(false)
 
-// feat-245 (Р4): the password (or an OAuth sign-in, back on /login?mfa=required) was right and
-// the account has a second factor: the second step replaces the password form. feat-246: the
+// The password (or an OAuth sign-in, back on /login?mfa=required) was right and
+// the account has a second factor: the second step replaces the password form. The
 // OAuth return names the methods of the account (`&methods=webauthn,totp,recovery_code`).
 type SecondStepMethod = 'totp' | 'recovery_code' | 'webauthn'
 const SECOND_STEP_METHODS: readonly SecondStepMethod[] = ['webauthn', 'totp', 'recovery_code']
@@ -94,16 +94,15 @@ const restartSignIn = (message: string): void => {
     loginError.value = message
 }
 
-// Р4: the second step of a password sign-in lives only in memory. After a reload the ticket cookie
+// The second step of a password sign-in lives only in memory. After a reload the ticket cookie
 // may still be there: ask before a new sign-in, so the password is not typed again (a new ticket)
 // and a confirmed attempt is finished by `continue`. Only `mfa_required` changes the form; any
 // other answer (none, an error, no network) leaves the password form.
 let secondStepAsked = false
 /**
- * A sign-in started (or its second step shown) while the answer was on its way wins. feat-257
- * (docs/plan/mfa-review-fixes-7-plan.md, item 2): a second step shown from the query of an OAuth
- * return is no sign-in of this page: after a reload (or the reload of `account_changed`) the ticket
- * may be finishing, and the answer tells the form to continue it.
+ * A sign-in started (or its second step shown) while the answer was on its way wins. A second
+ * step shown from the query of an OAuth return is no sign-in of this page: after a reload (or the
+ * reload of `account_changed`) the ticket may be finishing, and the answer tells the form to continue it.
  */
 const signInUnderway = (): boolean =>
     (secondStep.value !== null && !secondStepFromQuery) || isLoginLoading.value
@@ -147,7 +146,7 @@ function validateLoginIdentifier(): boolean {
         return false
     }
 
-    // feat-352: a number only with "+" and the country code, as it was registered.
+    // A number only with "+" and the country code, as it was registered.
     if (!isInternationalPhone(value)) {
         loginIdentifierError.value = t('auth.phoneInternationalHint')
         return false
@@ -171,7 +170,7 @@ function validateLoginPassword(): boolean {
     return true
 }
 
-// feat-246 (Р6): a sign-in with a passkey alone, by the button or from the suggestions of the
+// A sign-in with a passkey alone, by the button or from the suggestions of the
 // identifier field (conditional UI). Only one ceremony runs at a time: the button replaces the
 // waiting autofill one (the library aborts it).
 const passkeyAvailable = ref(false)
@@ -337,7 +336,7 @@ async function handleLogin(): Promise<void> {
             {{ t('auth.signInWithPasskey') }}
         </button>
 
-        <SocialAuthButtons />
+        <component :is="option" v-for="(option, index) in SIGN_IN_OPTIONS" :key="index" />
 
         <p class="auth-switch">
             {{ t('auth.noAccount') }}

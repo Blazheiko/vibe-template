@@ -37,7 +37,7 @@ vi.mock('#database/redis.js', async () => {
 vi.mock('#logger', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 // Readiness pings the database too; this suite has none. Only the Redis half and the
 // independence from the scheduler are under test.
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/features/health/health-repository.js', () => ({
     healthRepository: { pingDatabase: () => Promise.resolve() },
 }))
 
@@ -49,7 +49,7 @@ const { defineJob } = await import('./job.js')
 const { jobLeaseKey } = await import('./job-lease.js')
 const { createScheduler } = await import('./scheduler.js')
 const { redisSchedulerState, stateKey } = await import('./scheduler-state.js')
-const { readinessService } = await import('#app/services/core/readiness-service.js')
+const { readinessService } = await import('#app/features/health/readiness-service.js')
 
 const admin = createTestRedis(PREFIX)
 const MINUTE = 60_000
@@ -73,7 +73,7 @@ function replica(jobs: Job[], state: SchedulerState = redisSchedulerState) {
         clock: { now: () => now },
         state,
         logger,
-        sentry: { captureException: vi.fn() },
+        reporter: { captureException: vi.fn() },
         stopDrainMs: 100,
     })
     return {

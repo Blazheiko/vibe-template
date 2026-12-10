@@ -1,10 +1,5 @@
 import { llmUsageRepository } from '#app/repositories/index.js'
-import type {
-    LlmTextUsageRow,
-    TextFeature,
-    TextStatRow,
-    TextFilter,
-} from '#app/repositories/index.js'
+import type { TextFeature } from '#app/repositories/index.js'
 import logger from '#logger'
 import { createHash } from 'node:crypto'
 import aiConfig from '#config/ai.js'
@@ -18,8 +13,6 @@ import type {
 } from '#app/services/ai/types.js'
 import type { UserId, LlmSystemPromptId } from '#app/domain/ids.js'
 
-export type { TextFilter }
-
 export interface TextUsageRecord {
     /** NULL for system calls without a user (knowledge-base indexing). */
     userId: UserId | null
@@ -31,7 +24,7 @@ export interface TextUsageRecord {
     promptTokens: number | null
     completionTokens: number | null
     totalTokens: number | null
-    /** How the call ended (feat-118); `completed` when not given. */
+    /** How the call ended; `completed` when not given. */
     status?: TextCallStatus
     tokensEstimated?: boolean
 }
@@ -87,7 +80,7 @@ export const llmUsageService = {
     },
 
     /**
-     * `onComplete` handler for one adapter call: it writes exactly one usage row (feat-118), with
+     * `onComplete` handler for one adapter call: it writes exactly one usage row, with
      * the status and the token origin the adapter's audit gives; a second report is ignored.
      * `onUsage` sees what the provider reported (the daily budget settles with it), never an
      * estimate: without a report the budget keeps its own estimate (ADR 0003). Its failure never
@@ -122,34 +115,16 @@ export const llmUsageService = {
         }
     },
 
-    async getTextUsage(opts: {
-        limit: number
-        offset: number
-        filter?: TextFilter
-    }): Promise<{ rows: LlmTextUsageRow[]; total: number }> {
-        const filter = opts.filter ?? {}
-        const [rows, total] = await Promise.all([
-            llmUsageRepository.findText({ limit: opts.limit, offset: opts.offset, ...filter }),
-            llmUsageRepository.countText(filter),
-        ])
-        return { rows, total }
-    },
-
     /**
-     * Empties the stored prompt text (feat-065), keeping its hash and length. `olderThan: null`
+     * Empties the stored prompt text, keeping its hash and length. `olderThan: null`
      * purges all of it. With `dryRun` only counts.
      */
     purgePromptText(options: {
         olderThan: Date | null
         dryRun: boolean
-        /** feat-224: called right before every statement; throws to stop between batches. */
+        /** Called right before every statement; throws to stop between batches. */
         checkpoint?: Checkpoint
     }): Promise<PurgeCounts> {
         return llmUsageRepository.purgePromptText(options)
-    },
-
-    async getStats(): Promise<{ text: TextStatRow[] }> {
-        const text = await llmUsageRepository.getTextStats()
-        return { text }
     },
 }

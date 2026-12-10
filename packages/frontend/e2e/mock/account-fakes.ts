@@ -1,7 +1,7 @@
 import { expect, type Api } from './support.js'
 import type { Page } from '@playwright/test'
 
-// feat-350: realistic answers for every data section of `/account`. The lenient fakes
+// Realistic answers for every data section of `/account`. The lenient fakes
 // (`api.ignoreOtherRequests()`, `{ status: 'success' }` for anything) are not valid answers of
 // these contracts: the security, sessions, sign-in methods and notification sections throw while
 // rendering and end at a height of their own, which then shifts the sections below and races with
@@ -19,7 +19,7 @@ export const ACCOUNT_DATA_DELAY_MS = 600
 /**
  * A fragment landing on `/account` with the answers at once (0 ms: in the frame of the router's
  * scroll, where Firefox's scroll anchoring does not always compensate the sections growing above
- * the target) and late (`ACCOUNT_DATA_DELAY_MS`). The router holds the target either way (Р5).
+ * the target) and late (`ACCOUNT_DATA_DELAY_MS`). The router holds the target either way.
  */
 export const LANDINGS = [
     { when: 'data at once', delayMs: 0 },

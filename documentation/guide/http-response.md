@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: first-day
+    order: 50
+    label: '5. Від контролера до відповіді'
+---
+
 # Від контролера до HTTP-відповіді
 
 ::: info Перед читанням
@@ -103,7 +110,7 @@ flowchart TD
 
 ### 1. Сервіс повертає результат, а не кидає виняток
 
-Сервіс не знає про HTTP. Він повертає `Result`: або `ok` з даними, або `err` з описом помилки ([Помилки без винятків](/guide/how-backend-works#помилки-без-винятків)). Перед поверненням рядок з бази проходить через **transformer**, який готує його для JSON ([push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/push-subscription-transformer.ts)):
+Сервіс не знає про HTTP. Він повертає `Result`: або `ok` з даними, або `err` з описом помилки ([Помилки без винятків](/guide/how-backend-works#помилки-без-винятків)). Перед поверненням рядок з бази проходить через **transformer**, який готує його для JSON ([push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-transformer.ts)):
 
 ```ts
 serialize(subscription: PushSubscriptionRow): SerializedPushSubscription {

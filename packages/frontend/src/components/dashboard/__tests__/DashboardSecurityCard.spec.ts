@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '@/locales/en'
 import { at } from '../../../__tests__/at'
 
-// feat-303 (Р13): the security card of the dashboard — the active sessions, the authenticator app
+// The security card of the dashboard — the active sessions, the authenticator app
 // and the passkeys, each read from the account API with its own skeleton, error and retry.
 
 const account = vi.hoisted(() => ({ listSessions: vi.fn() }))
@@ -88,7 +88,7 @@ describe('DashboardSecurityCard', () => {
         const loading = wrapper.findAll('[aria-busy="true"]')
         expect(loading).toHaveLength(3)
         for (const region of loading) expect(region.find('.ui-skeleton').exists()).toBe(true)
-        // feat-306: one status says the card is loading; two said the same text twice.
+        // One status says the card is loading; two said the same text twice.
         const status = wrapper.findAll('[role="status"]')
         expect(status).toHaveLength(1)
         expect(at(status, 0).text()).toBe(en.dashboard.security.loading)
@@ -257,7 +257,7 @@ describe('DashboardSecurityCard', () => {
         expect(loaded.find('[aria-busy="true"]').exists()).toBe(false)
     })
 
-    // feat-306: an answer with an error is a failure whatever its body says.
+    // An answer with an error is a failure whatever its body says.
     it('an answer with an error is an error even with a body', async () => {
         account.listSessions.mockResolvedValueOnce({ ...sessions(3), error: failure().error })
         mfa.status.mockResolvedValueOnce({ ...mfaStatus(), error: failure().error })

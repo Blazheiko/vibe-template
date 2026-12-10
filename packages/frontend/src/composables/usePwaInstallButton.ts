@@ -1,5 +1,8 @@
-import { computed, ref } from 'vue'
+import { computed, h, ref } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
+import AppleInstallDialog from '@/components/AppleInstallDialog.vue'
+import PwaInstallButton from '@/components/PwaInstallButton.vue'
+import type { MenuAction, MenuActionHost } from '@/components/menu/menu-items'
 import { useStateStore } from '@/stores/state'
 import { promptPwaInstall, usePwaInstallState } from '@/utils/pwa-install'
 import type { AppleInstallPlatform } from '@/utils/apple-install'
@@ -11,7 +14,7 @@ export interface InstallAvailabilityInput {
     browserInstallAvailable: boolean
     /** This browser has `BeforeInstallPromptEvent` at all (Chromium). */
     supportsNativeInstallPrompt: boolean
-    /** feat-292: Safari on iOS / iPadOS / macOS 17+, where our own dialog tells how to install. */
+    /** Safari on iOS / iPadOS / macOS 17+, where our own dialog tells how to install. */
     applePlatform: AppleInstallPlatform | null
 }
 
@@ -84,4 +87,33 @@ export function usePwaInstallButton(
     }
 
     return { isInstallAvailable, applePlatform, appleDialogOpen, installApp }
+}
+
+/**
+ * The install item of the menu (the `menu-actions` slot of components/menu/menu-items.ts): the
+ * menu closes before the prompt, and the Apple dialog gives the focus back to the menu button.
+ */
+export function usePwaMenuAction(host: MenuActionHost): MenuAction {
+    const { isInstallAvailable, applePlatform, appleDialogOpen, installApp } = usePwaInstallButton(
+        host.close,
+        host.focusMenuButton,
+    )
+    return {
+        id: 'install-app',
+        available: isInstallAvailable,
+        item: PwaInstallButton,
+        run: () => {
+            void installApp()
+        },
+        overlay: computed(() =>
+            appleDialogOpen.value && applePlatform !== null
+                ? h(AppleInstallDialog, {
+                      platform: applePlatform,
+                      onClose: () => {
+                          appleDialogOpen.value = false
+                      },
+                  })
+                : null,
+        ),
+    }
 }

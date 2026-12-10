@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: packages
+    order: 30
+---
+
 # API Playground
 
 `packages/api-playground` is a Vue application for developers: it loads the route description from the backend and lets you call HTTP and WebSocket routes manually. This is a tool for local development only. In production it is not needed and is not intended for it.

@@ -1,4 +1,4 @@
-// feat-201 (security review 2026-11-12, M-3): how many bytes of request bodies the process is
+// How many bytes of request bodies the process is
 // buffering right now, in total and per client address. A body is read into memory before the
 // session, CSRF and auth middlewares run, and the rate limits count requests, not bytes: one
 // address could open hundreds of requests, send almost all of each body and stop, and hold

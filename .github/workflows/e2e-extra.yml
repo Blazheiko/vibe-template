@@ -1,7 +1,7 @@
 name: E2E extra
 
 # The Playwright suites that need the production build served by the real backend and are too
-# slow or heavy for every PR (feat-307): CSRF and the service worker (test:e2e:security), the
+# slow or heavy for every PR: CSRF and the service worker (test:e2e:security), the
 # CSP in both modes (test:e2e:csp) and a deploy under an open tab (test:e2e:stale-build).
 # Runs on PRs that touch what they check, nightly and by hand. Not a required check: the
 # paths filter would leave it pending on other PRs.
@@ -14,10 +14,15 @@ on:
             - 'packages/shared/**'
             # The CSP, the CSRF guard, the headers and the static server.
             - 'packages/backend/src/**'
+            # POSTGRES_IMAGE.
+            - 'packages/backend/.env.example'
+            - '.github/workflows/postgres-image.yml'
             - 'scripts/**'
             - 'pnpm-lock.yaml'
             - '.nvmrc'
             - '.github/workflows/e2e-extra.yml'
+            - '.github/actions/**'
+            - '.github/scripts/**'
     schedule:
         # Nightly, at an odd minute to stay out of the top-of-the-hour queue.
         - cron: '23 2 * * *'
@@ -31,7 +36,8 @@ concurrency:
     cancel-in-progress: true
 
 # Every suite runs the SPA served by the backend (scripts/prod-local.sh) against PostgreSQL
-# (pgvector) and Redis, as the e2e-live job of ci.yml does. Each suite (one job of the matrix) makes its own database.
+# (POSTGRES_IMAGE of packages/backend/.env.example, read by postgres-image.yml) and Redis, as the
+# e2e-live job of ci.yml does. Each suite (one job of the matrix) makes its own database.
 env:
     PGSQL_HOST: 127.0.0.1
     PGSQL_PORT: 5432
@@ -43,10 +49,14 @@ env:
     APP_KEY: ci-extra-e2e-app-key-0123456789abcdef
 
 jobs:
+    postgres-image:
+        uses: ./.github/workflows/postgres-image.yml
+
     suite:
+        needs: postgres-image
         name: ${{ matrix.suite }}
         runs-on: ubuntu-24.04
-        # Room for retried browser dependencies (feat-179); stale-build makes two production builds.
+        # Room for retried browser dependencies; stale-build makes two production builds.
         timeout-minutes: ${{ matrix.timeout }}
         strategy:
             fail-fast: false
@@ -84,7 +94,7 @@ jobs:
                           packages/frontend/test-results/stale-build/
         services:
             postgres:
-                image: pgvector/pgvector:pg16
+                image: ${{ needs.postgres-image.outputs.image }}
                 env:
                     POSTGRES_PASSWORD: postgres
                 ports:
@@ -105,7 +115,7 @@ jobs:
                     --health-retries 10
         env:
             AUTH_PHONE_ENABLED: ${{ matrix.phone-auth }}
-            # feat-351: the frontend offers the phone only when GET /auth/methods says the
+            # The frontend offers the phone only when GET /auth/methods says the
             # backend can send SMS. The fake provider is allowed here: prod-local.sh runs with
             # APP_ENV=local.
             AUTH_SMS_PROVIDER: ${{ matrix.phone-auth == 'true' && 'fake' || 'unsupported' }}
@@ -114,13 +124,7 @@ jobs:
             AUTH_STRICT_REGISTRATION: ${{ matrix.strict-registration }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: pnpm
-
-            - run: pnpm install --frozen-lockfile
+            - uses: ./.github/actions/setup
 
             - name: Playwright version
               id: playwright
@@ -132,10 +136,10 @@ jobs:
                   path: ~/.cache/ms-playwright
                   key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
-            # The browser deps as in ci.yml: apt timeouts (feat-229), cached .deb files (feat-231),
-            # retried installs with a wait for a running apt (feat-179, feat-225). Chromium only:
+            # The browser deps as in ci.yml: apt timeouts, cached .deb files,
+            # retried installs with a wait for a running apt. Chromium only:
             # every suite here runs Desktop Chrome.
-            - run: scripts/apt-timeouts.sh
+            - run: .github/scripts/apt-timeouts.sh
 
             - name: Runner image
               id: runner-image
@@ -149,17 +153,17 @@ jobs:
                   restore-keys: |
                       apt-e2e-chromium-${{ runner.os }}-
 
-            - run: scripts/apt-archives.sh ~/apt-cache
+            - run: .github/scripts/apt-archives.sh ~/apt-cache
 
             - if: steps.playwright-cache.outputs.cache-hit != 'true'
               env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps chromium
+                  RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps chromium
 
             - if: steps.playwright-cache.outputs.cache-hit == 'true'
               env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps chromium
+                  RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps chromium
 
             - if: steps.apt-cache.outputs.cache-hit != 'true'
               uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

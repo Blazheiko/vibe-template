@@ -11,7 +11,7 @@ import {
 
 declare const self: ServiceWorkerGlobalScope
 
-// API requests live under the backend's API_PATH_PREFIX (code-issues item 73).
+// API requests live under the backend's API_PATH_PREFIX.
 // The service worker never caches them: see utils/sw-request-policy.ts.
 
 const cacheName = typeof BUILD_TIMESTAMP !== 'undefined' ? BUILD_TIMESTAMP : `now: ${Date.now()}`
@@ -486,13 +486,13 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
                 includeUncontrolled: true,
             })
             .then((clientList) => {
-                // Проверяем, есть ли уже открытое окно приложения
+                // Focus an app window that is already open
                 for (const client of clientList) {
                     if (isSameTarget(client.url, url) && 'focus' in client) {
                         return client.focus()
                     }
                 }
-                // Если нет открытого окна, открываем новое
+                // Otherwise open a new one
                 // openWindow is missing in some browsers.
                 // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
                 if (self.clients.openWindow) {
@@ -503,7 +503,6 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
     )
 })
 
-// Обработка закрытия уведомления
 self.addEventListener('notificationclose', (event: NotificationEvent) => {
     console.log('[ServiceWorker] Notification closed:', event)
 })

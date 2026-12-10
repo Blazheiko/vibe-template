@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import UiInput from '@/components/ui/UiInput.vue'
 import type { RegisterPhoneStep } from '@/composables/useRegisterPhone'
 
-// feat-352 (Р2): the code step of the registration by phone, and what follows a confirmation
+// The code step of the registration by phone, and what follows a confirmation
 // whose outcome is not known yet. The state is RegisterForm's (useRegisterPhone); this shows it.
 const props = defineProps<{
     step: Exclude<RegisterPhoneStep, 'form'>

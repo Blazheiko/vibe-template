@@ -4,7 +4,7 @@
         "outDir": "./dist",
         "rootDir": "./src",
         "composite": true,
-        // feat-332: the typecheck config (`tsc --noEmit` still writes build info, it is composite)
+        // The typecheck config (`tsc --noEmit` still writes build info, it is composite)
         // keeps it out of dist/, next to tsconfig.build.json's own file; `pnpm clean` removes both.
         "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
         "disableSourceOfProjectReferenceRedirect": true,

@@ -9,7 +9,7 @@ import {
 } from '#app/services/shared/redis-lease.js'
 import logger from '#logger'
 
-// feat-222 (scheduler plan Р9, Р13): the one way to a job's lease. The scheduled run, a manual
+// The one way to a job's lease. The scheduled run, a manual
 // `job:run` and the old purge CLI all go through withJobLease, so they exclude each other and get
 // the same checkpoint.
 
@@ -19,7 +19,7 @@ export const JOB_LEASE_RENEW_EVERY_MS = ms(5_000)
 export const JOB_FINALIZE_MARGIN_MS = 10_000
 
 /**
- * Р13: the lease of a job with this timeout. Its maximum lifetime lies past the timeout plus the
+ * The lease of a job with this timeout. Its maximum lifetime lies past the timeout plus the
  * longest write, so a job that runs into its timeout ends with `timeout`, not `lease-lost`.
  */
 export const leaseForJob = (timeoutMs: number): Lease =>

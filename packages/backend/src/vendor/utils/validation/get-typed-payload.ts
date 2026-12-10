@@ -1,9 +1,9 @@
 import type { HttpContext, WsContext } from '#vendor/types/types.js'
 
 /**
- * Извлекает типизированный payload из контекста.
- * Тип payload выводится автоматически из generic параметра контекста.
- * Предполагает что валидация уже выполнена в server.ts
+ * Returns the typed payload of the context.
+ * The payload type is inferred from the context's generic parameter.
+ * Assumes validation has already run in server.ts
  */
 export function getTypedPayload<TPayload>(
     context: HttpContext<TPayload> | WsContext<TPayload>,

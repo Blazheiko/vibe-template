@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-233 (Р9): a request that renews the session (password change, "end all other sessions")
+// A request that renews the session (password change, "end all other sessions")
 // replaces the session other requests of the page were sent from. Their 401 is stale: it must
 // not sign the user out, whichever answer comes first. A read is sent once more from the renewed
 // session; a change is not.

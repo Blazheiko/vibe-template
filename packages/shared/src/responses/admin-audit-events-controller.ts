@@ -15,7 +15,7 @@ import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-r
 import type { AssertEqual, Expect } from '../schemas/query/types.js'
 
 /**
- * Who did it (feat-235, Р6). `userId` and `name` are set for a `user` actor only; `deleted` when
+ * Who did it. `userId` and `name` are set for a `user` actor only; `deleted` when
  * that account no longer exists (the log keeps the id). `proof` is what allowed the change of a
  * `proof_holder` (or the one-time proof a signed-in user also gave); `source` is set for `system`.
  */
@@ -71,12 +71,12 @@ export const AuditMetadataSchema = type({
     'oauthRemoved?': 'string[]',
     'pushSubscriptionsRemoved?': 'number',
     'mfaRemoved?': 'boolean',
-    // feat-245: the second factors.
+    // The second factors.
     'recoveryCodesIssued?': 'boolean',
     'mfaDisabled?': 'boolean',
     'count?': 'number',
     'remaining?': 'number',
-    // feat-247: the reason an administrator gave for an MFA reset.
+    // The reason an administrator gave for an MFA reset.
     'reason?': 'string',
     'method?': 'string',
     'provider?': 'string',
@@ -116,7 +116,7 @@ export type AdminAuditEventsResponse = WithCanonicalError<
     typeof AdminAuditEventsResponseSchema.infer
 >
 
-// feat-321: the keys `changes` and `metadata` may have are exactly the keys the catalog of the
+// The keys `changes` and `metadata` may have are exactly the keys the catalog of the
 // actions names (shared/audit). A key added to an action but not to the schema made the audit
 // log answer 500; one left in the schema after the catalog dropped it is dead. Nothing imports
 // this type; a drift fails to compile here.

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: integrations
+    order: 10
+---
+
 # File storage (S3)
 
 The backend stores user files in S3-compatible storage (AWS S3, MinIO, DigitalOcean Spaces, etc.). All work with it goes through a single wrapper module over `@aws-sdk/client-s3`: [`s3.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/storage/s3.ts). Currently two features use the storage: user avatars and knowledge base (support) article screenshots.
@@ -24,8 +30,8 @@ The test [`s3.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/pac
 
 | Data                  | Relative key                              | Where it is built                                                                                                                                     |
 | --------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Avatar                | `avatars/<userId>/<uuid>.<ext>`           | [avatar-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/user/avatar-service.ts)                    |
-| KB article screenshot | `knowledge-base/<articleId>/<uuid>.<ext>` | [knowledge-base-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/support/knowledge-base-service.ts) |
+| Avatar                | `avatars/<userId>/<uuid>.<ext>`           | [avatar-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/avatar-service.ts)                  |
+| KB article screenshot | `knowledge-base/<articleId>/<uuid>.<ext>` | [knowledge-base-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/knowledge-base-service.ts) |
 
 The extension (`jpg`, `png`, `webp`) and the object's `ContentType` come from the type detected from the file content (see below); the client's file name does not affect the key.
 
@@ -44,8 +50,8 @@ Presigned PUT and multipart upload from the browser directly into the bucket are
 
 Both scenarios work the same way: the browser sends `multipart/form-data` **to the backend**, and the backend checks the file and puts it into S3 itself.
 
-- **Avatar:** `POST /avatar/upload`, field `avatar`, middleware `session_web`, `csrf_guard`, `auth_guard`. Deletion: `DELETE /avatar/` ([http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), [avatar-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/user/avatar-controller.ts)).
-- **KB screenshot:** `POST /admin/knowledge-base/:id/screenshot`, field `screenshot`, additionally `can:kb.write` ([admin-knowledge-base-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/admin/admin-knowledge-base-controller.ts)).
+- **Avatar:** `POST /avatar/upload`, field `avatar`, middleware `session_web`, `csrf_guard`, `auth_guard`. Deletion: `DELETE /avatar/` ([features/avatar/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts), [avatar-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/avatar-controller.ts)).
+- **KB screenshot:** `POST /admin/knowledge-base/:id/screenshot`, field `screenshot`, additionally `can:kb.write` ([admin-knowledge-base-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/admin-knowledge-base-controller.ts)).
 
 Both routes have `allowedContentTypes: ['multipart']` and `EmptyFormInputSchema`. The global body limit for multipart is set by `APP_MAX_MULTIPART_BODY_SIZE` (50 MB by default, [app.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/app.ts)), but each of the two routes **narrows it with its own `maxBodySize`**: the allowed file size plus headroom for the multipart wrapper (`MULTIPART_OVERHEAD_BYTES`, 64 KiB: boundary lines, part headers, a few small text fields). For the avatar this is 10 MiB + 64 KiB, for the KB screenshot 5 MiB + 64 KiB ([upload-limits.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/upload-limits.ts)). A file exactly at the allowed size passes, while a body over the limit is rejected with `413` before reading (by `Content-Length`) or in the middle of the stream (chunked), so 50 MB is not collected in memory for a file the service would reject anyway. The `avatar` group additionally has a rate limit of 10 requests per minute per IP. The file check in the service remains (it gives a clear `400` error). For more on body reading, see [Request lifecycle](/en/backend/request-lifecycle).
 
@@ -58,7 +64,7 @@ Checks in the services:
 
 The type is checked **by content**: [`detectImageType`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/storage/detect-image-type.ts) reads the file signature (PNG `89 50 4E 47 0D 0A 1A 0A`, JPEG `FF D8 FF`, WebP `RIFF…WEBP`). A file is accepted only when the detected type is allowed **and** matches the `Content-Type` declared in the multipart part; otherwise `400 bad_request` ("Invalid file type"). GIF, SVG and other formats are not recognized and are rejected.
 
-Replacing an avatar and a KB screenshot follows the same order ([avatar-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/user/avatar-service.ts), [knowledge-base-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/support/knowledge-base-service.ts)):
+Replacing an avatar and a KB screenshot follows the same order ([avatar-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/avatar-service.ts), [knowledge-base-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/knowledge-base-service.ts)):
 
 1. The new object is uploaded under a new random key. If S3 refused, the row and the old object stay as they were.
 2. The row is locked (`SELECT … FOR UPDATE` in a transaction), the new key is written into it, and the repository returns **the key that was in the row at that moment** (`replaceAvatarIfSessionToken`, `replaceScreenshot`). For the avatar this happens only while the session is still current.
@@ -91,8 +97,8 @@ sequenceDiagram
 
 ## How files are served
 
-- **Avatars** are uploaded with `ACL: public-read` (decision R1) and read directly from the CDN. The backend gives the frontend `cdnUrl` (`CDN_URL`), `s3Prefix` and `s3DynamicDataPrefix` ([main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/core/main-service.ts)). The frontend builds the URL in `getStorageFileUrl` ([storage-url.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/storage-url.ts), [avatar-url.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/avatar-url.ts)). If `CDN_URL` is empty, the avatar is not shown.
-- **KB screenshots** are public: this is reference content, not a secret. The admin uploads them with `ACL: public-read` ([knowledge-base-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/support/knowledge-base-service.ts)). `GET /support/screenshot/:articleId` (requires `auth_guard`) responds, for an **active** article, with `302` and `Location: <CDN_URL>/<full key>` ([support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/support/support-controller.ts)). If `CDN_URL` is empty, the route returns `404`. For a deactivated article (`isActive = false`) the response is `404` as well: deactivation takes the article out of the support chat together with its screenshot (feat-160). The file itself stays public in the storage under its key (the key contains a UUID and cannot be guessed).
+- **Avatars** are uploaded with `ACL: public-read` (decision R1) and read directly from the CDN. The backend gives the frontend `cdnUrl` (`CDN_URL`), `s3Prefix` and `s3DynamicDataPrefix` ([main-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/main-service.ts)). The frontend builds the URL in `getStorageFileUrl` ([storage-url.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/storage-url.ts), [avatar-url.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/avatar-url.ts)). If `CDN_URL` is empty, the avatar is not shown.
+- **KB screenshots** are public: this is reference content, not a secret. The admin uploads them with `ACL: public-read` ([knowledge-base-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/knowledge-base-service.ts)). `GET /support/screenshot/:articleId` (requires `auth_guard`) responds, for an **active** article, with `302` and `Location: <CDN_URL>/<full key>` ([support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). If `CDN_URL` is empty, the route returns `404`. For a deactivated article (`isActive = false`) the response is `404` as well: deactivation takes the article out of the support chat together with its screenshot (feat-160). The file itself stays public in the storage under its key (the key contains a UUID and cannot be guessed).
 
 ::: warning Rule: support chat media only from our CDN
 Images and links that the user sees in the support chat must lead only to our origin or to `CDN_URL`. Direct links to the S3 endpoint, presigned URLs and third-party hosts are forbidden: `img-src` in the CSP allows only `'self'` and the `CDN_URL` origin, and the browser checks the origin after a redirect too. Screenshots uploaded before this change without `public-read` must be made public (ACL or a bucket policy for the `knowledge-base/` prefix), otherwise the CDN will return `403`.

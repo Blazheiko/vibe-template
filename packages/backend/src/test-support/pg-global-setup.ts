@@ -38,7 +38,6 @@ export default async function setup(): Promise<(() => Promise<void>) | undefined
     const client = new pg.Client(connection)
     try {
         await client.connect()
-        await client.query('CREATE EXTENSION IF NOT EXISTS vector')
         // Same migrations table as drizzle.config.ts, so the schema matches db:migrate.
         await migrate(drizzle({ client }), {
             migrationsFolder: MIGRATIONS_FOLDER,

@@ -1,10 +1,10 @@
 import { scrollY, wheel, windowOverflows } from './scroll-helpers.js'
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 
 // feat-236 T8: the notification center against faked answers. The signals over the socket and
 // two browsers run against the real backend in e2e-live/notifications.spec.ts.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 
 const item = (id: string, over: Record<string, unknown> = {}) => ({
     id,
@@ -153,7 +153,7 @@ test.describe('notification center', () => {
         ).toMatchObject({ body: { category: 'support', channel: 'push', enabled: false } })
     })
 
-    // feat-237 (review of #732, 1); feat-293 (Р1): the history scrolls with the page area.
+    // feat-237 (review of #732, 1); The history scrolls with the page area.
     test.describe('on a phone', () => {
         test.use({ viewport: { width: 390, height: 700 }, isMobile: true, hasTouch: true })
 
@@ -169,7 +169,7 @@ test.describe('notification center', () => {
             await page.goto('/notifications')
             const more = page.getByTestId('notifications-more')
             await expect(more).toBeAttached()
-            // feat-293, feat-350 (Р1): the window scrolls, the history has no container of its own.
+            // The window scrolls, the history has no container of its own.
             expect(await windowOverflows(page)).toBe(true)
 
             await page.getByTestId('notifications-list').hover()

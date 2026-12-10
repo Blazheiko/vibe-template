@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createConsoleErrorGuardState } from './console-error-guard-state'
 
-// feat-344: the state behind the console.error guard (console-error-guard.ts). The hooks of the
+// The state behind the console.error guard (console-error-guard.ts). The hooks of the
 // setup file only forward to it, so these cases pin what fails a test and what fails a file.
 
 describe('the console.error guard state', () => {

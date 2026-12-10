@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import UiIcon, { UI_ICON_NAMES } from '../UiIcon.vue'
 
-// feat-295 (Р7): one set of stroke icons.
+// One set of stroke icons.
 
 describe('UiIcon', () => {
     it('is a 24×24 stroke icon in currentColor, hidden from assistive technology', () => {

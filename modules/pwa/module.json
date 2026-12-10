@@ -1,0 +1,141 @@
+{
+    "name": "pwa",
+    "description": "The installable PWA: the service worker (precache of the build, offline start, a newer build announced, the push handlers the push module relies on) built by vite.sw.config.ts, and the install item of the menu (the browser's prompt, the Safari instructions). Without it the app is a plain SPA: no service worker, no install item.",
+    "requires": [],
+    "files": [
+        "packages/frontend/src/modules/pwa/",
+        "packages/frontend/src/service-worker.ts",
+        "packages/frontend/src/utils/pwa-start.ts",
+        "packages/frontend/src/utils/sw-manager.ts",
+        "packages/frontend/src/utils/sw-precache.ts",
+        "packages/frontend/src/utils/sw-request-policy.ts",
+        "packages/frontend/src/utils/pwa-install.ts",
+        "packages/frontend/src/utils/apple-install.ts",
+        "packages/frontend/src/utils/__tests__/sw-manager.spec.ts",
+        "packages/frontend/src/utils/__tests__/sw-request-policy.spec.ts",
+        "packages/frontend/src/utils/__tests__/service-worker-fetch.spec.ts",
+        "packages/frontend/src/utils/__tests__/apple-install.spec.ts",
+        "packages/frontend/src/composables/usePwaInstallButton.ts",
+        "packages/frontend/src/composables/__tests__/usePwaInstallButton.spec.ts",
+        "packages/frontend/src/components/PwaInstallButton.vue",
+        "packages/frontend/src/components/AppleInstallDialog.vue",
+        "packages/frontend/src/components/__tests__/PwaInstallButton.spec.ts",
+        "packages/frontend/src/components/__tests__/AppleInstallDialog.spec.ts",
+        "packages/frontend/vite.sw.config.ts",
+        "packages/frontend/tsconfig.sw.json",
+        "packages/frontend/e2e/mock/install-app.ts",
+        "packages/frontend/e2e/mock/install-app-chromium.spec.ts",
+        "packages/frontend/e2e/mock/install-app-firefox.spec.ts",
+        "packages/frontend/e2e/mock/install-app-webkit.spec.ts",
+        "packages/frontend/e2e/mock/update-notification.spec.ts",
+        "packages/frontend/e2e-security/service-worker.spec.ts",
+        "packages/frontend/e2e-stale-build/",
+        "packages/frontend/playwright.stale-build.config.ts",
+        "packages/frontend/scripts/stale-build-check.sh"
+    ],
+    "slots": [
+        {
+            "file": "packages/frontend/src/main.ts",
+            "slot": "imports",
+            "lines": ["import { pwaModuleStart } from '@/modules/pwa'"]
+        },
+        {
+            "file": "packages/frontend/src/main.ts",
+            "slot": "app-start",
+            "lines": ["    pwaModuleStart,"]
+        },
+        {
+            "file": "packages/frontend/src/components/menu/menu-items.ts",
+            "slot": "imports",
+            "lines": ["import { pwaModuleMenuActions } from '@/modules/pwa'"],
+            "after": ["support"]
+        },
+        {
+            "file": "packages/frontend/src/components/menu/menu-items.ts",
+            "slot": "menu-actions",
+            "lines": ["    ...pwaModuleMenuActions,"]
+        }
+    ],
+    "edits": [
+        {
+            "file": "packages/frontend/package.json",
+            "with": "\"build\": \"run-p type-check \\\"build-only {@}\\\" -- && pnpm run build-sw\",",
+            "without": "\"build\": \"run-p type-check \\\"build-only {@}\\\" --\","
+        },
+        {
+            "file": "packages/frontend/package.json",
+            "with": " && tsc --noEmit -p e2e-live/tsconfig.json && tsc --noEmit -p e2e-stale-build/tsconfig.json &&",
+            "without": " && tsc --noEmit -p e2e-live/tsconfig.json &&"
+        },
+        {
+            "file": "packages/frontend/tsconfig.json",
+            "with": "        {\n            \"path\": \"./tsconfig.vitest.json\"\n        },\n        {\n            \"path\": \"./tsconfig.sw.json\"\n        }",
+            "without": "        {\n            \"path\": \"./tsconfig.vitest.json\"\n        }"
+        },
+        {
+            "file": ".github/workflows/e2e-extra.yml",
+            "with": "                          packages/frontend/test-results/csp-report-only/\n                    # Builds A and B, serves A, opens a tab, restarts the backend on B\n                    # (packages/frontend/scripts/stale-build-check.sh).\n                    - suite: stale-build\n                      timeout: 40\n                      phone-auth: 'false'\n                      strict-registration: 'true'\n                      artifacts: |\n                          packages/frontend/playwright-report/stale-build/\n                          packages/frontend/test-results/stale-build/\n",
+            "without": "                          packages/frontend/test-results/csp-report-only/\n"
+        }
+    ],
+    "env": {},
+    "packages": {
+        "packages/frontend/package.json": {
+            "scripts": ["build-sw", "test:e2e:stale-build"]
+        }
+    },
+    "migrations": [],
+    "sql": [],
+    "infrastructure": {},
+    "docs": [],
+    "inBase": [
+        {
+            "path": "packages/frontend/index.html",
+            "what": "the manifest link, theme colours and Apple/Windows PWA meta (branding of the page)"
+        },
+        {
+            "path": "packages/frontend/vite.product.ts",
+            "what": "manifest.json and its colours (the app stays installable by the browser's own menu)"
+        },
+        {
+            "path": "packages/frontend/public/icons",
+            "what": "the icons (favicon, og:image, the manifest)"
+        },
+        {
+            "path": "packages/frontend/public/splash",
+            "what": "the Apple splash screens"
+        },
+        {
+            "path": "packages/frontend/scripts/generate-pwa-images.mjs",
+            "what": "the icon and splash renderer (make pwa-images)"
+        },
+        {
+            "path": "packages/frontend/src/utils/app-type.ts",
+            "what": "web / pwa display mode (the WebSocket app type, the admin pages)"
+        },
+        {
+            "path": "packages/frontend/src/App.vue",
+            "what": "the update toast on the event bus (update_available also comes from the API client)"
+        },
+        {
+            "path": "packages/frontend/vite.build-timestamp.ts",
+            "what": "workerBuildTimestamp, the release mark the worker build takes"
+        },
+        {
+            "path": "packages/frontend/tsconfig.node.json",
+            "what": "the include patterns of vite.sw.config.ts and playwright.stale-build.config"
+        },
+        {
+            "path": "packages/frontend/src/locales",
+            "what": "the pwaInstall texts"
+        },
+        {
+            "path": "packages/backend/src/vendor/start/static-server.ts",
+            "what": "no caching and no CSP for /service-worker.js (a project without it answers 404)"
+        },
+        {
+            "path": ".github/workflows/e2e-extra.yml",
+            "what": "the comments naming the stale-build suite"
+        }
+    ]
+}

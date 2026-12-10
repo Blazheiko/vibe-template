@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 70
+---
+
 # Сервіси
 
 Сервіс — це **серце застосунку**: тут живуть бізнес-правила, перевірка прав і власності ресурсів, оркестрація кількох репозиторіїв і зовнішніх інтеграцій (email, push, LLM, Sentry, Redis). Сервіс не знає, звідки прийшов виклик — з HTTP-контролера, WS-обробника чи фонового скрипта, — і повертає результат як значення `AppResult<T>`, а не як HTTP-відповідь.
@@ -29,11 +35,10 @@ flowchart LR
 | Домен            | Відповідальність                                                                         |
 | ---------------- | ---------------------------------------------------------------------------------------- |
 | `actions/`       | Лише типи `ToolDefinition` / `ToolCallHandler` для викликів інструментів                 |
-| `admin/`         | Онлайн-користувачі, історія онлайну, підписка адміна на WS-канал                         |
+| `admin/`         | Адмінський WS-канал: підписники, публікація подій онлайну                                |
 | `ai/`            | Адаптери LLM-провайдерів (OpenAI, Mistral, xAI), промпти, облік використання (`usage/`)  |
 | `auth/`          | Реєстрація/логін, OAuth, скидання пароля, верифікація email/SMS, throttle, WS-токен      |
 | `communication/` | Broadcast, присутність у WS, онлайн-статус, URL WebSocket                                |
-| `core/`          | `mainService`: init, сесія, оновлення WS-токена                                          |
 | `notifications/` | Email, push-підписки та відправка push                                                   |
 | `observability/` | Інтеграція із Sentry                                                                     |
 | `shared/`        | `AppError`/`AppResult`, логування 5xx (`reportAppError`), мапінг помилок у HTTP/WS, мова |
@@ -41,9 +46,11 @@ flowchart LR
 | `support/`       | Чат підтримки, база знань, ембединги, LLM, переклад запитів                              |
 | `user/`          | Аватар                                                                                   |
 
+Перевірка готовності `GET /api/ready` — сервіс фічі: [`features/health/readiness-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/readiness-service.ts); у `GET /api/ping` сервісу немає.
+
 ## Як сервіси оголошуються
 
-DI-контейнера немає. Сервіс — модульний синглтон-об'єкт (`export const authService = { ... }`, [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts)) або окрема функція (`export async function consumeAuthThrottle`, [auth-throttle-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-throttle-service.ts)). Залежності — звичайні ES-імпорти репозиторіїв і трансформерів з `#app/repositories/index.js` і `#app/transformers/index.js` (див. [Репозиторії](/backend/repositories)). Фабрика використовується лише для AI-адаптера: `export const textAdapter = createTextAdapter()` у [ai-provider.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/ai-provider.ts).
+DI-контейнера немає. Сервіс — модульний синглтон-об'єкт (`export const authService = { ... }`, [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/auth-service.ts)) або окрема функція (`export async function consumeAuthThrottle`, [auth-throttle-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-throttle-service.ts)). Залежності — звичайні ES-імпорти репозиторіїв і трансформерів з `#app/repositories/index.js` і `#app/transformers/index.js` (див. [Репозиторії](/backend/repositories)). Фабрика використовується лише для AI-адаптера: `export const textAdapter = createTextAdapter()` у [ai-provider.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/ai-provider.ts).
 
 ## Результати та помилки
 
@@ -53,12 +60,12 @@ DI-контейнера немає. Сервіс — модульний синг
 
 ## Тести сервісів
 
-Тести `*.spec.ts` лежать поруч із сервісом. Патерн: замокати `#app/repositories/index.js` і `#app/transformers/index.js` через `vi.mock`, імпортувати сервіс динамічно після моків, перевіряти `Result.isOk` / `Result.isError` для очікуваних результатів і `rejects` для збою репозиторію. Фрагмент з [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-subscription-service.spec.ts):
+Тести `*.spec.ts` лежать поруч із сервісом. Патерн: замокати `#app/repositories/index.js` і `#app/transformers/index.js` через `vi.mock` (сервіс фічі в `app/features/<name>/` мокає власні модулі репозиторію й трансформера), імпортувати сервіс динамічно після моків, перевіряти `Result.isOk` / `Result.isError` для очікуваних результатів і `rejects` для збою репозиторію. Фрагмент з [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
 
 ```ts
 import { uid } from '../../../test-support/ids.js' // a UserId for a test (ADR 0007)
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./push-subscription-repository.js', () => ({
     pushSubscriptionRepository: pushSubscriptionRepositoryMock,
 }))
 

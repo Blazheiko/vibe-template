@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../../test-support/describe-if.js'
 
 // feat-118 (R12b) on real PostgreSQL: every started provider call leaves exactly one
 // llm_text_usage row, with how it ended (status) and where its tokens come from
@@ -15,10 +16,11 @@ import type { ITextAdapter, TextStreamOptions, TokenUsage } from '#app/services/
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-describe.skipIf(!hasPg)('LLM usage audit (feat-118)', async () => {
+describeIf(hasPg)('LLM usage audit (feat-118)', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { llmTextUsage } = await import('#database/schema.js')
+    const { llmTextUsage } = await import('#database/modules/ai.js')
     const { llmUsageService } = await import('#app/services/ai/usage/llm-usage-service.js')
+    const { llmUsageRepository } = await import('#app/repositories/index.js')
     const { withUsageAudit } = await import('#app/services/ai/usage/usage-audit.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`
@@ -248,8 +250,7 @@ describe.skipIf(!hasPg)('LLM usage audit (feat-118)', async () => {
         await expect(consume(fakeAdapter({ tokens: ['x'], failAt: 0 }), model)).rejects.toThrow()
         await rowsOf(model, 3)
 
-        const { text } = await llmUsageService.getStats()
-        const stat = text.find((row) => row.model === model)
+        const stat = (await llmUsageRepository.getTextStats()).find((row) => row.model === model)
 
         expect(stat).toMatchObject({
             totalCalls: 3,

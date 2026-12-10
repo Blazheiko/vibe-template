@@ -56,7 +56,7 @@ describe('secrets typed by state', () => {
         expect(otpCodeMatches(KEY, otpCodeOf('654321'), hash)).toBe(false)
     })
 
-    // feat-272: a stored value of the hash's length that is not hex decodes shorter; it is no
+    // A stored value of the hash's length that is not hex decodes shorter; it is no
     // match, never a RangeError from timingSafeEqual.
     it('a corrupt stored OTP hash is no match, not a throw', () => {
         const code = otpCodeOf('123456')
@@ -65,7 +65,7 @@ describe('secrets typed by state', () => {
         expect(otpCodeMatches(KEY, code, corrupt)).toBe(false)
     })
 
-    // feat-273: decoding drops a non-hex suffix and an odd last digit; neither may make a match.
+    // Decoding drops a non-hex suffix and an odd last digit; neither may make a match.
     it.each([
         ['junk', 'zz'],
         ['one extra hex digit', 'a'],

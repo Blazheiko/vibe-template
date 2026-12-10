@@ -17,7 +17,7 @@ export default mergeConfig(
                 'e2e-live/**',
             ],
             root: fileURLToPath(new URL('./', import.meta.url)),
-            // feat-347: an unexpected console.error fails the test, in jsdom and in node specs.
+            // An unexpected console.error fails the test, in jsdom and in node specs.
             setupFiles: ['./src/__tests__/console-error-guard.ts'],
             // Applies only with --coverage (`test:coverage`, `make coverage`, CI quality job);
             // reporters stay in the CLI script. `include` puts every source file in the report,
@@ -31,7 +31,7 @@ export default mergeConfig(
                     'src/test-support/**',
                     '**/*.d.ts',
                 ],
-                // A ratchet 2–3 points below the 2026-12-03 baseline (feat-342). Enforced only by
+                // A ratchet 2–3 points below the 2026-12-03 baseline. Enforced only by
                 // the coverage run (CI on the release PR dev → main), not by `make check`.
                 thresholds: { statements: 71, branches: 66, functions: 68, lines: 72 },
             },

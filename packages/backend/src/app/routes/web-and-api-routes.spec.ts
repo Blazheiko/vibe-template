@@ -90,7 +90,7 @@ describe('web routes in http-routes.ts', () => {
         }
     })
 
-    // feat-351 (Р1): GET /auth/methods joins them: the sign-in page reads it before any session,
+    // GET /auth/methods joins them: the sign-in page reads it before any session,
     // and it must not create one.
     it('only the health checks and the auth capabilities are outside the web groups', () => {
         const outside = routes

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 40
+---
+
 # Життєвий цикл запиту
 
 Ця сторінка простежує шлях HTTP-запиту та WebSocket-з'єднання від старту процесу до відправки відповіді. Усе описане нижче реалізовано у `packages/backend/src/vendor/`; посилання ведуть на актуальний код.
@@ -7,12 +13,12 @@
 [index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts) у функції `start()`:
 
 1. `validateRuntimeConfig()` — перевірка конфігурації (див. [/backend/configuration](/backend/configuration));
-2. `promptService.load()`;
+2. старт модулів у слоті `startup` (модуль `ai`: `promptService.load()`, див. [Модулі](/backend/architecture#модулі-app-modules));
 3. `routesHandler(httpRoutes)` і `routesHandler(wsRoutes)` з [router.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts) розгортають групи у плоский список `RouteItem` (префікс `appConfig.pathPrefix`, злиття `middlewares`, успадкування `rateLimit`, витяг `:param` у `parametersKey`);
 4. `createWsRoutesByUrl` будує таблицю WS-маршрутів (лише точний збіг URL, без `:param`);
 5. `initServer(...)` з [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts) викликає `configureWebsockets`, `configureHttp` і `listen` (або `listen_unix`, якщо задано `unixPath`). Токен прослуховування зберігається в `state.listenSocket`.
 
-Сигнали `SIGINT`/`SIGHUP`/`SIGTERM` запускають `stopGracefully`: `stopServer` (закриття всіх WS і listen-сокета), `sentryService.flush`, закриття пулу БД і Redis.
+Сигнали `SIGINT`/`SIGHUP`/`SIGTERM` запускають `stopGracefully`: `stopServer` (закриття всіх WS і listen-сокета), `errorReporter.flush` (порт звітування), закриття пулу БД і Redis.
 
 ## Реєстрація HTTP-обробників
 
@@ -34,7 +40,7 @@
 
 - request target з байтом поза видимим ASCII (сирий UTF-8 у шляху; закодований `%D0%BF` проходить як звичайно);
 - `Host` з `/`, `?` або `#`;
-- понад ~100 заголовків або керівний символ у значенні заголовка ([нотатки feat-215](https://github.com/Blazheiko/vibe-template/blob/main/docs/security/security-review-2026-11-12-follow-ups.md)). Байти понад `0x7F` на **краях** значення uWS обрізає, як пробіли, а не відхиляє ([header-values.live.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/header-values.live.spec.ts)).
+- понад ~100 заголовків або керівний символ у значенні заголовка ([нотатки feat-215](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/security/security-review-2026-11-12-follow-ups.md)). Байти понад `0x7F` на **краях** значення uWS обрізає, як пробіли, а не відхиляє ([header-values.live.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/header-values.live.spec.ts)).
 
 **Після заголовків** — обробник маршруту вже викликано, і помилку uWS знаходить, коли наші мікрозадачі (middleware і контролер) уже виконались. Тому перевірка прапорця abort після читання тіла тут не допомагає: `onAborted` настає пізніше.
 
@@ -212,5 +218,5 @@ sequenceDiagram
 Про сесії, CSRF і автентифікацію — див. [Автентифікація](/backend/auth) і [Безпека](/backend/security).
 
 ::: info Поза рамками
-Ліміти тіла задаються за типом тіла, маршрут може лише звузити їх опцією `maxBodySize` (див. [вище](#тіло-запиту-типи-і-ліміти)); WS-ліміт (`maxPayloadLength`, 1 MB) не налаштовується через env. Історія рішень — [початковий план](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/archive/http-body-limits-original-plan.md) і [план feat-008](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/archive/http-body-limits-plan.md). Тіло `PATCH` читається; `DELETE` тіло свідомо не читає (див. [Роутинг → Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту)).
+Ліміти тіла задаються за типом тіла, маршрут може лише звузити їх опцією `maxBodySize` (див. [вище](#тіло-запиту-типи-і-ліміти)); WS-ліміт (`maxPayloadLength`, 1 MB) не налаштовується через env. Історія рішень — [початковий план](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/http-body-limits-original-plan.md) і [план feat-008](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/http-body-limits-plan.md). Тіло `PATCH` читається; `DELETE` тіло свідомо не читає (див. [Роутинг → Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту)).
 :::

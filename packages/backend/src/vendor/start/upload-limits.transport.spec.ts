@@ -16,7 +16,7 @@ import {
 } from '../../test-support/raw-http.js'
 
 /**
- * feat-063: the avatar and knowledge-base upload limits, with the real sizes, on a real
+ * The avatar and knowledge-base upload limits, with the real sizes, on a real
  * uWebSockets.js server. Before, the body limit of a multipart route was the global
  * 50 MiB, so a 10 MiB avatar limit was only checked after 50 MiB had been read.
  */
@@ -193,15 +193,16 @@ describe('avatar upload body limit (10 MiB file + framing)', () => {
 
         for (const result of results) {
             const { bytesWritten } = result
-            // feat-201: 20 uploads of one address are also over its in-flight budget (64 MiB),
+            // 20 uploads of one address are also over its in-flight budget (64 MiB),
             // so some are refused by it (429) before they reach the route limit (413).
             if (result.response === null) {
                 expect(result.reset).toBe(true)
             } else {
-                expect([
-                    'HTTP/1.1 413 Payload Too Large',
-                    'HTTP/1.1 429 Too Many Requests',
-                ]).toContain(result.response.statusLine)
+                // The raw answer in the message: a status outside these two has to say who sent it.
+                expect(
+                    ['HTTP/1.1 413 Payload Too Large', 'HTTP/1.1 429 Too Many Requests'],
+                    JSON.stringify(result.head),
+                ).toContain(result.response.statusLine)
             }
             // Without the route limit the answer came only after the global 50 MiB. Here it
             // arrives well before that; the rest is what the socket buffers already held
@@ -212,7 +213,7 @@ describe('avatar upload body limit (10 MiB file + framing)', () => {
         // 20 x 50 MiB held in memory would be a gigabyte; here at most the limit each.
         const grownMib = (process.memoryUsage().rss - rssBefore) / MIB
         expect(grownMib).toBeLessThan(20 * 12)
-        // feat-201: every refused upload gave its bytes back.
+        // Every refused upload gave its bytes back.
         const { bodyBytesInFlight } = await import('#vendor/utils/network/body-budget.js')
         await vi.waitFor(() => {
             expect(bodyBytesInFlight()).toBe(0)

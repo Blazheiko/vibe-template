@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 140
+---
+
 # Веб-маршрути і публічний API
 
 Бекенд обслуговує HTTP-маршрути двох видів, і кожному потрібен свій набір middleware:
@@ -7,7 +13,7 @@
 | **Веб-маршрут**            | SPA з `packages/frontend` у браузері користувача           | cookie сесії, яку браузер надсилає сам   | `session_web`, `csrf_guard`                      |
 | **Маршрут публічного API** | інший сервер, мобільний застосунок, скрипт, чужий фронтенд | заголовок запиту, який клієнт додає явно | немає (`session_web` і `csrf_guard` не потрібні) |
 
-Обидва види оголошуються однаково, через `defineRoute({ contract, ... })` у [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) з контрактом у `shared/contracts` і схемами в реєстрі `app/routes/contract-schemas/` ([Маршрутизація](/backend/routing#http-маршрути-defineroute)), і мають однакову валідацію, ліміти та заголовки безпеки. Відрізняються лише групою, у якій лежить маршрут. Ця сторінка пояснює, чому так, як обрати правильну групу і що ламається, якщо помилитися.
+Обидва види оголошуються однаково, через `defineRoute({ contract, schemas, handler, ... })` у `routes.ts` фічі (`app/features/<назва>/`), з контрактом у `shared/contracts` (у нової фічі — `shared/features/<name>/contract`) і схемами поруч із маршрутом ([Маршрутизація](/backend/routing#http-маршрути-defineroute)); [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) збирає їх у таблицю маршрутів. Вони мають однакову валідацію, ліміти та заголовки безпеки. Відрізняються лише групою, у якій лежить маршрут. Ця сторінка пояснює, чому так, як обрати правильну групу і що ламається, якщо помилитися.
 
 ::: tip Правило в одному реченні
 Маршрут, який викликає наш фронтенд, кладіть у групу з `middlewares: ['session_web', 'csrf_guard', ...]`. Маршрут для зовнішніх клієнтів кладіть в окрему групу без цих двох middleware і не читайте в ньому cookie.
@@ -47,29 +53,32 @@ CSRF-атака можлива лише тоді, коли браузер **са
 
 ### Як оголосити
 
-Маршрут кладеться в групу, де `session_web` стоїть першим, а `csrf_guard` — другим. Перевірки входу й дозволу (`auth_guard`, `can:<дозвіл>`) додаються після них, на групі або на окремому маршруті:
+Маршрут кладеться в групу, де `session_web` стоїть першим, а `csrf_guard` — другим. Перевірки входу й дозволу додаються після них: група лише для користувача, що увійшов, — це `authenticatedGroup`, який сам додає `auth_guard` (і `can:<дозвіл>` зі своїх `permissions`), а окремий маршрут додає власні `middlewares`:
 
 ```ts
-{
+// app/features/notes/routes.ts
+export const noteRoutes = authenticatedGroup({
     group: [
-        defineRoute({
+        defineAuthenticatedRoute({
             contract: noteContracts.list, // GET /notes
-            handler: NotesController.list.bind(NotesController),
+            schemas: { response: GetNotesResponseSchema },
+            handler: fromResult(NoteController.getNotes),
             description: 'List notes of the current user',
         }),
-        defineRoute({
+        defineAuthenticatedRoute({
             contract: noteContracts.create, // POST /notes
-            handler: NotesController.create.bind(NotesController),
+            schemas: { body: CreateNoteInputSchema, response: CreateNoteResponseSchema },
+            handler: fromResult(NoteController.createNote),
             description: 'Create a note',
         }),
     ],
     prefix: 'notes',
     description: 'Notes of the signed-in user (web)',
-    middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-},
+    middlewares: ['session_web', 'csrf_guard'], // auth_guard comes next, from authenticatedGroup
+})
 ```
 
-`noteContracts` тут — приклад (так їх оголошує [туторіал](/backend/adding-a-feature#крок-8-контракт-і-реєстрація-маршрутів)): контракти лежать у `shared/contracts`, а схеми тіла й відповіді — у записі реєстру, тому в маршруті їх немає. Так влаштовані всі групи в `http-routes.ts`: `auth`, `auth/oauth`, `main`, `push-subscriptions`, `avatar`, `support`, `prompts` і `admin`. Порядок важливий: `csrf_guard` і `auth_guard` читають сесію, яку піднімає `session_web`.
+`noteContracts` тут — приклад (так їх оголошує [туторіал](/backend/adding-a-feature#крок-8-контракт-і-маршрути)): контракти лежать у `shared/features/notes/contract.ts`, а схеми тіла й відповіді названо поруч з кожним маршрутом ([Схеми біля маршруту](/backend/routing#схеми-біля-маршруту-и-захищена-група)). Кожна група фіч (`account`, `admin`, `auth` з `auth/methods`, `avatar`, `health`, `llm-usage`, `main`, `mfa` з `auth/passkey`, `account/mfa` і `account/passkeys`, `notifications`, `oauth`, `prompts`, `push-subscriptions`, `support`) лежить в `app/features/<назва>/routes.ts`; `http-routes.ts` лише включає їх; групу `auth` він збирає з маршрутів фічі `auth` і маршрутів другого кроку й step-up фічі `mfa`. Порядок важливий: `csrf_guard` і `auth_guard` читають сесію, яку піднімає `session_web`.
 
 ### Що потрібно від клієнта
 
@@ -92,12 +101,14 @@ CSRF-атака можлива лише тоді, коли браузер **са
     group: [
         defineRoute({
             contract: publicOrderContracts.show, // GET /v1/orders/:id
-            handler: PublicOrdersController.show.bind(PublicOrdersController),
+            schemas: { response: PublicOrderResponseSchema },
+            handler: PublicOrdersController.show,
             description: 'Public API: order status',
         }),
         defineRoute({
             contract: publicOrderContracts.create, // POST /v1/orders
-            handler: PublicOrdersController.create.bind(PublicOrdersController),
+            schemas: { body: CreatePublicOrderInputSchema, response: PublicOrderResponseSchema },
+            handler: PublicOrdersController.create,
             description: 'Public API: create an order',
             rateLimit: { windowMs: 60_000, maxRequests: 10 },
         }),
@@ -108,7 +119,7 @@ CSRF-атака можлива лише тоді, коли браузер **са
 },
 ```
 
-`publicOrderContracts` — теж приклад: таку групу контрактів треба оголосити в `shared/contracts` зі шляхами від `/v1`, бо шлях контракту має починатися з префікса групи, і записати її схеми в реєстр. Маршрути отримають адреси `/api/v1/orders/:id` і `/api/v1/orders` (глобальний префікс `API_PATH_PREFIX` додається до всіх маршрутів, див. [Маршрутизація → Групи та префікси](/backend/routing#групи-та-префікси)). У репозиторії вже є два маршрути без middleware: `GET /api/ping` і `GET /api/ready`.
+`publicOrderContracts` — теж приклад: таку групу контрактів треба оголосити в `shared/contracts` зі шляхами від `/v1`, бо шлях контракту має починатися з префікса групи; схеми названо поруч з кожним маршрутом. Маршрути отримають адреси `/api/v1/orders/:id` і `/api/v1/orders` (глобальний префікс `API_PATH_PREFIX` додається до всіх маршрутів, див. [Маршрутизація → Групи та префікси](/backend/routing#групи-та-префікси)). У репозиторії вже є три маршрути без `session_web`: `GET /api/ping` і `GET /api/ready` ([`features/health`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts)) та `GET /api/auth/methods`. Їх перелічує [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/web-and-api-routes.spec.ts): новий маршрут публічного API додається в цей перелік, щоб веб-маршрут, який загубив middleware групи, не пройшов непомітно.
 
 ### Що отримує handler
 

@@ -8,7 +8,7 @@ import {
 
 // feat-154 (review 2026-11-10, M10): the router guard sends an anonymous visitor of a protected
 // page to /login?redirect=<that page>. After the sign-in the visitor used to land on /account
-// whatever the redirect said (AC-AUTH-001). feat-296 (Р13): without one, on the dashboard.
+// whatever the redirect said (AC-AUTH-001). Without one, on the dashboard.
 
 async function signInThroughTheForm(
     page: Awaited<ReturnType<typeof newBrowser>>['page'],

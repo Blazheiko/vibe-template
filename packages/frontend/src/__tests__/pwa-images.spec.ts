@@ -3,21 +3,21 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_COLOR_THEME } from 'shared/enums'
 
 import { PWA_IMAGES } from '../../scripts/generate-pwa-images.mjs'
-import { hexToRgb, readPalettes } from '../../vite.palette'
+import { hexToRgb, paletteOf, readPalettes } from '../../vite.palette'
 import { readPng, type Png } from './png'
 
 /**
- * feat-294 (Р3): the PNG icons and splash screens are rendered from the SVG sources by
+ * The PNG icons and splash screens are rendered from the SVG sources by
  * scripts/generate-pwa-images.mjs. This test samples their pixels at known points against the
  * default palette of styles.css (±2 per channel), so SVGs changed without regenerating the PNGs,
  * or a palette changed without both, fail here. Store screenshots (public/screenshots) are
- * illustrations and are not checked. feat-306: every PNG the script writes is checked here.
+ * illustrations and are not checked. Every PNG the script writes is checked here.
  */
 
 const { light, dark } = readPalettes()
-const START = hexToRgb(dark[DEFAULT_COLOR_THEME]['--accent-color']!)
-const END = hexToRgb(light[DEFAULT_COLOR_THEME]['--accent-hover']!)
-const ACCENT = hexToRgb(light[DEFAULT_COLOR_THEME]['--accent-color']!)
+const START = hexToRgb(paletteOf(dark, DEFAULT_COLOR_THEME)['--accent-color']!)
+const END = hexToRgb(paletteOf(light, DEFAULT_COLOR_THEME)['--accent-hover']!)
+const ACCENT = hexToRgb(paletteOf(light, DEFAULT_COLOR_THEME)['--accent-color']!)
 const WHITE: Rgb = [255, 255, 255]
 
 const png = (file: string): Png => readPng(new URL(`../../public/${file}`, import.meta.url))

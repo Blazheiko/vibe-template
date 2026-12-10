@@ -3,7 +3,7 @@ import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as SharedNotifications from 'shared/notifications'
 
-// feat-236 (Р5): a security mail is its call site's own flow. Whatever `notify` runs into — its
+// A security mail is its call site's own flow. Whatever `notify` runs into — its
 // checks refuse the notification, the row cannot be stored, the push fails — the mail still goes.
 // The notification service is real here; only what it depends on fails.
 
@@ -31,15 +31,22 @@ vi.mock('shared/notifications', async (importOriginal) => {
             state.failure === 'checks' ? '//evil.example' : actual.buildNotificationLink(...args),
     }
 })
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/features/notifications/notification-repository.js', () => ({
     notificationRepository: { insert },
+}))
+vi.mock('#app/features/notifications/notification-preference-repository.js', () => ({
+    notificationPreferenceRepository: { findByUserId: vi.fn(() => Promise.resolve([])) },
+}))
+vi.mock('#app/repositories/index.js', () => ({
     userRepository: { findById: findUser },
     userPreferencesRepository: { findByUserId: vi.fn(() => Promise.resolve(null)) },
-    oauthAccountRepository: { findByUserId: vi.fn(() => Promise.resolve([])) },
 }))
-vi.mock('#app/services/notifications/push-notification-sender-service.js', () => ({
-    pushNotificationSenderService: { sendToUser },
-}))
+// A module in the `ports` slot standing for push: its delivery channel (app/ports).
+vi.mock('#app/ports/index.js', async () =>
+    (await import('../../../test-support/fake-module-ports.js')).fakeModulePorts({
+        sendPush: sendToUser,
+    }),
+)
 vi.mock('#app/services/communication/user-event-bus.js', () => ({
     userEventBus: { publishToUser },
 }))
@@ -55,8 +62,10 @@ vi.mock('#logger', () => ({ default: log }))
 
 const { notifyNewSignIn } = await import('#app/services/auth/new-sign-in-notice.js')
 const { notifySignInMethodAdded } = await import('#app/services/auth/sign-in-method-notice.js')
-const { announcePasswordReset } = await import('#app/services/auth/password-reset-notice.js')
-const { userNotificationService } = await import('./user-notification-service.js')
+const { announcePasswordReset } =
+    await import('#app/features/auth/password-reset-notice-service.js')
+const { userNotificationService } =
+    await import('#app/features/notifications/user-notification-service.js')
 
 const settle = async (): Promise<void> => {
     for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve))

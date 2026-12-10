@@ -62,7 +62,7 @@ const isUrlSafe = (url: string): boolean =>
 /**
  * One static file. Small files live in memory (with br/gzip variants for text
  * types); large ones, and everything past the memory budget, are streamed from
- * disk (code-issues item 41).
+ * disk.
  */
 export type StaticEntry =
     | {
@@ -136,7 +136,7 @@ const memoryEntry = (data: string | Buffer, ext = ''): StaticEntry => ({
 
 /**
  * Cache key of a file under the static root: a URL path (`/assets/a.js`) on every OS, since the
- * keys are looked up by request URL (feat-275: `substring` kept the Windows separator).
+ * keys are looked up by request URL (`substring` would keep the Windows separator).
  */
 const toCacheKey = (root: string, filePath: string, p: path.PlatformPath = path): string =>
     '/' + p.relative(root, filePath).split(p.sep).join('/')
@@ -191,7 +191,7 @@ const cacheStaticSource = async (): Promise<Map<string, StaticEntry> | null> => 
             return null
         }
         await cacheDirectory(STATIC_PATH)
-        // feat-153: the SPA's API prefix is compiled in; say so when it is not the server's.
+        // The SPA's API prefix is compiled in; say so when it is not the server's.
         const build = await checkStaticBuildPrefix(STATIC_PATH, appConfig.pathPrefix)
         if (build.kind === 'mismatch') {
             logger.error(
@@ -214,7 +214,7 @@ const cacheStaticSource = async (): Promise<Map<string, StaticEntry> | null> => 
 // The service worker script's own CSP would govern the worker (and its fetches), so it gets none.
 const SERVICE_WORKER_PATH = '/service-worker.js'
 
-// feat-206: an HTML file is a document wherever its bytes come from. One over
+// An HTML file is a document wherever its bytes come from. One over
 // STATIC_MAX_MEMORY_FILE_SIZE, or cached after the memory budget ran out, is streamed from
 // disk and used to leave without a Content-Security-Policy. `''` is `/`, the index.
 const HTML_EXTENSIONS: ReadonlySet<string> = new Set(['', 'html', 'htm'])
@@ -234,7 +234,7 @@ const HTML_CACHE_CONTROL = 'public, max-age=0, must-revalidate'
 // Vite puts content-hashed files under /assets/: safe to keep for a year.
 const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 // Everything else keeps its name across deployments (manifest, service worker,
-// icons, audio): cacheable, but revalidated by ETag every time (code-issues item 39).
+// icons, audio): cacheable, but revalidated by ETag every time.
 const REVALIDATE_CACHE_CONTROL = 'no-cache'
 
 const cacheControlFor = (url: string): string =>
@@ -278,7 +278,7 @@ const handleHtmlRequest = (
         }
         setSecurityHeaders(res, [], 'document')
         if (notModified) {
-            // feat-112: a 304 has no body, and no Content-Length: 0 either (res.end() writes one).
+            // A 304 has no body, and no Content-Length: 0 either (res.end() writes one).
             res.endWithoutBody()
             return
         }

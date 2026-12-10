@@ -10,10 +10,10 @@ import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import { useNotificationsStore } from '@/stores/notifications'
 
-// feat-236 (Р11): the history of the user's notifications, all or the unread ones, with "show
+// The history of the user's notifications, all or the unread ones, with "show
 // more". While it is mounted the list counts as open, so every recovery point reads it again.
-// feat-300 (story 61): a card with skeleton rows while the first page loads and an empty state.
-// The page scrolls in the window like any other (feat-350), so it has no scroll box of its own.
+// A card with skeleton rows while the first page loads and an empty state.
+// The page scrolls in the window like any other, so it has no scroll box of its own.
 const { t } = useI18n()
 const route = useRoute()
 const store = useNotificationsStore()
@@ -125,9 +125,9 @@ onBeforeUnmount(() => {
                 <template #icon><UiIcon name="bell" :size="28" /></template>
             </UiEmptyState>
             <div v-else class="list" data-testid="notifications-list">
-                <!-- feat-310: one list with stable keys. A row keeps its DOM node when a gap
+                <!-- One list with stable keys. A row keeps its DOM node when a gap
                      appears above it, so the browser's scroll anchoring holds the position on
-                     Back; the gaps are rows of their own, read on demand (feat-309). -->
+                     Back; the gaps are rows of their own, read on demand. -->
                 <template v-for="row in store.rows" :key="row.key">
                     <NotificationItem v-if="row.kind === 'item'" :item="row.item" />
                     <div v-else class="gap" data-testid="notifications-gap">

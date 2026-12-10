@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: first-day
+    order: 80
+    label: '9. Your project on the template'
+---
+
 # Your project on the template
 
 This page is about turning the template into **your** product: what to rename, where to change the interface, how to add your own domain and what to do with integrations you do not need. How the workflow in the template repository itself works (`feature_list.json`, branches, Definition of Done) is described separately in [Workflow](/en/guide/workflow).
@@ -41,6 +48,10 @@ To call any HTTP or WS route by hand there is a separate application, [API Playg
 
 ## 1. Rename
 
+::: tip A project made with `make new-project`
+[`make new-project`](/en/guide/new-project) already renamed the template: the packages, the product name, the compose project, the images, the database, `APP_NAME` and the documentation addresses. What is left below is your product's own texts and images.
+:::
+
 The product name and the texts about it live in one file: [`packages/shared/src/product/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/product/index.ts). Change `PRODUCT` there:
 
 | Field          | Where it shows up                                                                                          |
@@ -65,7 +76,7 @@ What is left to replace by hand is what is not text, and the technical identifie
 
 In `.env`, change:
 
-| Variable                            | Value in `.env.example`    | Why                                                                   |
+| Variable                            | Example value              | Why                                                                   |
 | ----------------------------------- | -------------------------- | --------------------------------------------------------------------- |
 | `APP_NAME`                          | `uwebsockets-api`          | Process name (`process.title`); the product name comes from `PRODUCT` |
 | `REDIS_PREFIX`                      | `uwebsocket:`              | Redis key prefix; different projects on one Redis will not mix        |
@@ -116,10 +127,10 @@ There are three levels of decision:
 Remove from the outer layers to the inner ones, so that TypeScript tells you what else depends on the removed code:
 
 1. Pages and menu items in the frontend, routes in `src/router/index.ts`.
-2. The route group in `packages/backend/src/app/routes/http-routes.ts` (and `ws-routes.ts`, if there are WS routes). For example, AI support consists of the groups with `prefix: 'support'` and `prefix: 'prompts'`, the admin knowledge base routes and the WS routes `support_open_chat`, `support_chat`.
+2. The registration of the feature's routes in `packages/backend/src/app/routes/http-routes.ts` (and `ws-routes.ts`, if the feature has WS routes in its own `ws-routes.ts`). For example, AI support consists of the groups with `prefix: 'support'` and `prefix: 'prompts'`, the admin knowledge base routes and the WS routes `support_open_chat`, `support_chat`.
 3. The feature's controllers, services, repositories and transformers, together with their `*.spec.ts`.
-4. Tables: remove them from `schema.ts` and generate a migration (`db:generate`). The pgvector extension is needed as long as the schema has a `vector` column.
-5. Variables from `.env.example` and checks from `validate-runtime-config.ts`.
+4. Tables: remove them from `schema.ts` and generate a migration (`db:generate`). The pgvector extension is needed as long as the project has the `support` module (its migration installs `vector`).
+5. Variables from `.env.optional.example` and checks from `validate-runtime-config.ts`.
 
 After each step, run:
 

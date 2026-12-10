@@ -4,10 +4,9 @@ import { WSAdminUserOnlineUpsertPayloadSchema } from './ws-admin-user-online-ups
 import { ProfileSchema } from '../../responses/account-controller.js'
 import { RoleSchema } from '../../access/role-schema.js'
 
-// Payloads of the events the backend pushes without a request (`broadcast:<event>`),
-// docs/plan/archive/ws-async-message-validation-plan.md §4.1. The backend checks every event
-// against its schema before sending; the frontend checks it with hand-written guards
-// (no ArkType in the bundle) kept in sync by a parity test. Schemas describe JSON:
+// Payloads of the events the backend pushes without a request (`broadcast:<event>`). The
+// backend checks every event against its schema before sending; the frontend checks it with
+// hand-written guards (no ArkType in the bundle) kept in sync by a parity test. Schemas describe JSON:
 // no Date, bigint or morphs, and no '+': 'reject' — the backend mode decides on keys.
 export const BroadcastEventSchemas = {
     // `clientMessageId` is the id the client gave the message this answer is for (absent for
@@ -28,30 +27,30 @@ export const BroadcastEventSchemas = {
     }),
     admin_user_online_upsert: WSAdminUserOnlineUpsertPayloadSchema,
     admin_user_online_remove: type({ id: EntityIdSchema }),
-    // feat-232 (Р9 B): the profile after a change, to every connection of the user on every
+    // The profile after a change, to every connection of the user on every
     // instance, the one that changed it included. Applied by `revision`: an older one is dropped.
     user_profile_updated: ProfileSchema,
-    // feat-233 (Р12): the user's session list changed (a sign-in, a renewal, an ended session, a
+    // The user's session list changed (a sign-in, a renewal, an ended session, a
     // socket of a session opened or closed). No data: the client reads the first page again.
     user_sessions_changed: type({}),
-    // feat-236 (Р8): the notifications of the user changed (a new one, one or all read). A signal
+    // The notifications of the user changed (a new one, one or all read). A signal
     // with no data: a value could be older than the answer to a read the client already has.
     notifications_changed: type({}),
-    // feat-236 (Р8): the notification preferences changed; an open matrix reads them again.
+    // The notification preferences changed; an open matrix reads them again.
     notification_preferences_changed: type({}),
-    // feat-240 (Р8): the role of this connection changed; sent to the socket after the role was
+    // The role of this connection changed; sent to the socket after the role was
     // applied to it, so a request the client sends next is checked against this role.
-    // feat-247 (Р11): `reason` when the role stays and the staff MFA proof of the session went
+    // `reason` when the role stays and the staff MFA proof of the session went
     // stale: the admin channel was left and staff permissions refuse until a new proof.
     access_changed: type({ role: RoleSchema, 'reason?': "'mfa_session_required'" }),
-    // feat-240 (Р8): the admin channel of this connection, paused after a failed role read, may
+    // The admin channel of this connection, paused after a failed role read, may
     // be joined again; the client decides, it knows whether the admin area is still open.
     admin_channel_ready: type({}),
 } as const
 
 export type BroadcastEventName = keyof typeof BroadcastEventSchemas
 
-// The output of the schema (feat-268): an id is an EntityId on both sides. The backend sends
+// The output of the schema: an id is an EntityId on both sides. The backend sends
 // values it branded, and the frontend's guard checks what the schema would.
 export type BroadcastPayload<E extends BroadcastEventName> =
     (typeof BroadcastEventSchemas)[E]['infer']

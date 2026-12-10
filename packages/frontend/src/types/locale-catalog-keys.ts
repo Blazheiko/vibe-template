@@ -2,7 +2,7 @@ import type { AuditAction, AuditGroup, AuditProof, AuditTargetType } from 'share
 import type { ColorTheme } from 'shared/enums'
 import type { NotificationKind } from 'shared/notifications'
 
-// feat-321: the locale sections that name every value of a shared list. Each section of en.ts
+// The locale sections that name every value of a shared list. Each section of en.ts
 // `satisfies` its type, so a value missing from the section (or one the list no longer has) fails
 // to compile; uk and pl are typed as `typeof en`. Keys are built the way the views build them:
 // dots and hyphens become underscores.

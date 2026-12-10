@@ -1,6 +1,6 @@
 /**
  * The item at `index` of a list a test has just produced (mock calls, found elements, sent
- * frames), or a failure that names what was missing (feat-319). With noUncheckedIndexedAccess a
+ * frames), or a failure that names what was missing. With noUncheckedIndexedAccess a
  * lookup is `T | undefined`; this keeps the test's own assertion as the check instead of a
  * TypeError on `undefined`.
  */

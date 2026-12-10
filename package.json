@@ -24,6 +24,10 @@
         "docs:verify": "pnpm --filter documentation docs:verify",
         "push:vapid": "pnpm --filter backend push:vapid",
         "mfa:keys": "pnpm --filter backend mfa:keys",
+        "gen:resource": "node scripts/gen-resource.mjs",
+        "new-project": "node scripts/new-project.mjs",
+        "modules:check": "node scripts/modules.mjs check",
+        "template:add": "node scripts/template-add.mjs",
         "services:up": "docker compose --env-file packages/backend/.env up -d --wait",
         "services:down": "docker compose --env-file packages/backend/.env --profile app down",
         "app:build": "./scripts/docker-build.sh",
@@ -34,7 +38,7 @@
         "start": "pnpm --filter backend start",
         "prod:local": "PROD_LOCAL_LANDING=true ./scripts/prod-local.sh",
         "prod:smoke": "./scripts/prod-smoke.sh",
-        "lint": "eslint .",
+        "lint": "pnpm run build:shared && eslint .",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write \"**/*.{ts,tsx,js,mjs,vue,json,md,css}\"",
         "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,vue,json,md,css}\"",
@@ -56,6 +60,14 @@
         "prettier": "^3.9.10",
         "typescript": "6.0.3",
         "typescript-eslint": "^8.72.1"
+    },
+    "//pnpm.overrides": {
+        "@typescript-eslint/*": "Keep every @typescript-eslint package on the typescript-eslint line that supports TypeScript 6 (AGENTS.md, toolchain notes); move together with typescript-eslint.",
+        "vitepress>vite, @vitejs/plugin-vue@5>vite": "Security floor: vitepress 1.6 pulls a vulnerable vite 5 (2026-10-31). Remove once vitepress depends on a fixed vite; review 2027-03.",
+        "postcss-selector-parser@<6.1.5": "Security floor for a transitive dependency (2026-10-31); review 2027-03.",
+        "minimatch@<11.0.8, glob@>=9 <14.0.6": "Security floors for transitive dependencies (2026-10-31, raised 2026-12-03); review 2027-03.",
+        "cross-spawn@>=7 <7.1.0, ws@>=8 <8.23.0": "Security floors for transitive dependencies (2026-12-03); review 2027-03.",
+        "hono@<4.13.16, @hono/node-server@>=2.0.0 <2.1.6": "Security floors: both come only through @mistralai/mistralai and @modelcontextprotocol/sdk (2026-11-13). Remove with the AI module or once those SDKs pull fixed versions; review 2027-03."
     },
     "pnpm": {
         "onlyBuiltDependencies": [

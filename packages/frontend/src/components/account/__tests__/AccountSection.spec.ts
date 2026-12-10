@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import AccountSection from '../AccountSection.vue'
 import { forgetHeights } from '../section-heights'
 
-// feat-350: a busy section keeps the height it had when the page was last left at the same
+// A busy section keeps the height it had when the page was last left at the same
 // width, so Back to /account lands at the saved coordinate (no scroll anchoring drift).
 
 /** jsdom lays nothing out: the box of every section is this one. */

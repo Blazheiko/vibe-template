@@ -16,7 +16,7 @@
         "dev": "tsx watch --conditions=shared-source src/index.ts",
         "start": "node dist/index.js",
         "clean": "rm -rf dist node_modules/.tmp",
-        "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tools.json",
+        "typecheck": "tsc --build ../shared && tsc --noEmit && tsc --noEmit -p tsconfig.tools.json",
         "db:create": "tsx src/db/create-database.ts",
         "db:create:prod": "node dist/db/create-database.js",
         "db:generate": "drizzle-kit generate",
@@ -74,6 +74,7 @@
         "@vitest/coverage-v8": "^5.0.5",
         "tsx": "^4.23.15",
         "typescript": "6.0.3",
+        "vite": "^7.3.7",
         "vitest": "^5.0.5"
     }
 }

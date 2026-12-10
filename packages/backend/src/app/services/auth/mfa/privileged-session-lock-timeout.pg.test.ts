@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { Role } from 'shared/access'
 
 import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../../test-support/describe-if.js'
 import { testAdminActor } from '../../../../test-support/audit-actor.js'
 import { waitForLockWaiters } from '../../../../test-support/race-barrier.js'
 import {
@@ -19,7 +20,7 @@ import {
     hasRedis,
 } from '../../../../test-support/redis-test-client.js'
 
-// docs/plan/passkeys-mfa-plan.md (Р13), on a real PostgreSQL and a real Redis with a short
+// docs/plan/passkeys-mfa-plan.md, on a real PostgreSQL and a real Redis with a short
 // statement_timeout: a logout, or a sign-in that replaces a signed-in session, deletes the record
 // under its user's row lock. When a role change sent from that session holds the row past the
 // wait, the wait is repeated; past every wait the record stays (never deleted without the lock)
@@ -64,7 +65,7 @@ vi.mock('#database/redis.js', async () => {
     })
     return { default: client, redisHealth, withRedis: createWithRedis(client, redisHealth) }
 })
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
 vi.mock('#app/services/notifications/email-service.js', () => ({
@@ -82,14 +83,14 @@ vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => ({
     ...(await importActual<Record<string, unknown>>()),
     notifyNewSignIn: effects.notifyNewSignIn,
 }))
-vi.mock('#app/services/auth/mfa/mfa-notice.js', async (importActual) => ({
+vi.mock('#app/features/mfa/mfa-notice-service.js', async (importActual) => ({
     ...(await importActual<Record<string, unknown>>()),
     announceMfaChange: effects.announceMfaChange,
 }))
 vi.mock('#app/services/communication/role-change-announcer.js', () => ({
     announceRoleChanged: vi.fn(),
 }))
-// Injected Redis failures of the activation's tail (Р4, Р8): the effects claim fails before it
+// Injected Redis failures of the activation's tail: the effects claim fails before it
 // runs (`throw`) or after it ran, its answer lost (`lost`); the recovery cleanup stops part-way.
 // All of these run before the previous session is deleted (the last step that can fail).
 const failures = vi.hoisted((): { claim: 'none' | 'throw' | 'lost'; cleanup: boolean } => ({
@@ -129,7 +130,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
     }
 })
 
-describe.skipIf(!hasPg || !hasRedis)('a session deletion whose lock wait is cut', async () => {
+describeIf(hasPg && hasRedis)('a session deletion whose lock wait is cut', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, auditEvents } = await import('#database/schema.js')
     const { default: client, redisHealth } = (await import('#database/redis.js')) as unknown as {
@@ -139,8 +140,8 @@ describe.skipIf(!hasPg || !hasRedis)('a session deletion whose lock wait is cut'
     const storage = await import('#vendor/utils/session/redis-session-storage.js')
     const { userRepository } = await import('#app/repositories/index.js')
     const { roleAssignmentService } = await import('#app/services/user/role-assignment-service.js')
-    const { sessionDeletionLock } = await import('#app/services/user/session-list-service.js')
-    const { authService } = await import('#app/services/auth/auth-service.js')
+    const { sessionDeletionLock } = await import('#app/features/account/session-list-service.js')
+    const { authService } = await import('#app/features/auth/auth-service.js')
     const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { registerSessionDeletionLock, SessionDeletionDeferredError, LOCK_WAIT_ATTEMPTS } =
@@ -150,10 +151,10 @@ describe.skipIf(!hasPg || !hasRedis)('a session deletion whose lock wait is cut'
     const { createResponseData } = await import('#vendor/utils/network/response-data.js')
     const { default: createContext } = await import('#vendor/utils/context/http-context.js')
     const { default: sessionConfig } = await import('#config/session.js')
-    const { completeSecondStep } = await import('#app/services/auth/mfa/mfa-sign-in.js')
+    const { completeSecondStep } = await import('#app/features/mfa/mfa-sign-in-service.js')
     const { mfaBinding, mfaTicketStore, newTicketId } =
-        await import('#app/services/auth/mfa/mfa-ticket.js')
-    const { currentTransactionId, withTransaction } = await import('#app/repositories/index.js')
+        await import('#app/features/mfa/mfa-ticket.js')
+    const { currentTransactionId, withTransaction } = await import('#database/transaction.js')
     const { mfaBindCookieName, mfaTicketCookieName } =
         await import('#vendor/utils/session/request-session.js')
     const BIND_VALUE = 'bind-value-of-this-browser' as MfaBindValue
@@ -220,7 +221,7 @@ describe.skipIf(!hasPg || !hasRedis)('a session deletion whose lock wait is cut'
         const cookies = new Map<string, string>()
         if (ticketCookie !== undefined) {
             cookies.set(mfaTicketCookieName(), ticketCookie)
-            // feat-257: the ticket's binding cookie travels with it.
+            // The ticket's binding cookie travels with it.
             cookies.set(mfaBindCookieName(), BIND_VALUE)
         }
         const context = createContext(

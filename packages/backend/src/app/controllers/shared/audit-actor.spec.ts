@@ -7,7 +7,7 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-235 (Р6): the controllers build the actor of an audited change from the request.
+// The controllers build the actor of an audited change from the request.
 
 const requestLogger = { info: vi.fn() }
 const contextOf = (userId: string | null) =>

@@ -3,17 +3,17 @@ import { join } from 'node:path'
 import process from 'node:process'
 import type { ConfigEnv, Plugin } from 'vite'
 
-// A Vite config reads `shared` by path, not through shared/dist (feat-193); json.ts has no imports.
+// A Vite config reads `shared` by path, not through shared/dist; json.ts has no imports.
 import { parseJson } from '../shared/src/utils/json'
 
 /**
- * The release mark of a build, `BUILD_TIMESTAMP` (feat-307).
+ * The release mark of a build, `BUILD_TIMESTAMP`.
  *
  * A string of a millisecond epoch, as `env.d.ts` declares it: the page compares it with the
  * service worker's (sw-manager.ts: a worker built more than ten minutes after the page is a new
  * release), and the worker names its cache with it and compares that name with `caches.keys()`,
- * which are strings (a number made `activate` delete the cache `install` had just filled,
- * feat-302/306).
+ * which are strings (a number made `activate` delete the cache `install` had just
+ * filled).
  *
  * The app (vite.config.ts) and the service worker (vite.sw.config.ts) are two `vite build` runs.
  * The app build takes BUILD_TIMESTAMP from the environment (a reproducible build) or the time of
@@ -88,7 +88,7 @@ export const workerBuildTimestamp = ({ outDir }: WorkerBuildTimestampOptions): P
                 `service worker: no ${file}; build the app first (vite build), then the worker`,
             )
         }
-        // feat-325: read into `unknown`; a file that is not a JSON object with a string or number
+        // Read into `unknown`; a file that is not a JSON object with a string or number
         // mark is the same as a missing app build.
         const meta = parseJson(text)
         const mark =

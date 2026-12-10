@@ -1,11 +1,12 @@
 import { eq, inArray } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { UserId } from '#app/domain/ids.js'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { ROLES, STAFF_ROLES } from 'shared/access'
 
 import { hasPg } from '../test-support/pg-test-db.js'
+import { describeIf } from '../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -19,9 +20,9 @@ const violatedConstraint = (err: unknown): string | undefined => {
     return cause?.constraint ?? (err as { constraint?: string }).constraint
 }
 
-// feat-240 (Р3): the roles of the catalog are the values of user_role, and a staff role needs a
+// The roles of the catalog are the values of user_role, and a staff role needs a
 // verified email whatever path writes it.
-describe.skipIf(!hasPg)('schema: users.role and users_staff_role_verified_email', async () => {
+describeIf(hasPg)('schema: users.role and users_staff_role_verified_email', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const stamp = String(Date.now())

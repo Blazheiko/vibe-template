@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { moduleInstalled } from '@/__tests__/modules'
 import type { Role } from 'shared/access'
 import type { adminRedirect } from '@/views/admin/admin-pages'
 
@@ -10,7 +11,7 @@ vi.mock('@/utils/api', () => ({ accountApi: { getAccess: vi.fn() } }))
 
 const { createAccessSync } = await import('../useAccessSync')
 
-// feat-240 (Р8, Р10): the role of the tab from two sources; an older answer never wins.
+// The role of the tab from two sources; an older answer never wins.
 
 const deferred = () => {
     let resolve: (role: Role | null) => void = () => undefined
@@ -89,7 +90,10 @@ describe('access sync', () => {
         path = { path: '/admin/history-online', permission: 'users.sensitive.read', staff: true }
         store.applyAccessChanged('support_operator')
         make(() => Promise.resolve(null)).recheckRoute()
-        expect(replace).toHaveBeenCalledWith('/admin/knowledge-base')
+        // The first page support_operator may see: the knowledge base of the support module.
+        expect(replace).toHaveBeenCalledWith(
+            moduleInstalled('support') ? '/admin/knowledge-base' : '/admin/users',
+        )
 
         replace.mockReset()
         store.applyAccessChanged('user')
@@ -103,7 +107,7 @@ describe('access sync', () => {
         expect(replace).not.toHaveBeenCalled()
     })
 
-    // feat-247 (Р11): the admin channel taken away for the staff MFA rule.
+    // The admin channel taken away for the staff MFA rule.
     it('an expired staff session leaves an open admin page for the sign-in, back there after', () => {
         path = { path: '/admin/users', permission: 'users.read', staff: true }
         const signInAgain = vi.fn()
@@ -117,7 +121,7 @@ describe('access sync', () => {
         expect(signInAgain).not.toHaveBeenCalled()
     })
 
-    // feat-247 (Р10): a request of the admin area refused for the staff MFA rule.
+    // A request of the admin area refused for the staff MFA rule.
     it('a staff MFA refusal leaves the admin page for the security section, until a new sign-in', () => {
         const store = useUserStore()
         path = { path: '/admin/users', permission: 'users.read', staff: true }

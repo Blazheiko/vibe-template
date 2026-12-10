@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: guide
+    order: 30
+---
+
 # CSRF простими словами
 
 ::: info Перед читанням

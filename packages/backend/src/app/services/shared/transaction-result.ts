@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
 
-import { withTransaction, type DbTransaction } from '#app/repositories/index.js'
+import { withTransaction, type DbTransaction } from '#database/transaction.js'
 import type { AppResult } from './errors.js'
 
 // withTransaction commits when its work returns, whatever it returns, and rolls back only on a

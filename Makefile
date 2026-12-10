@@ -16,14 +16,17 @@
 PNPM ?= pnpm
 PKG ?=
 ARGS ?=
+NAME ?=
+PROFILE ?=
+DIR ?=
 ENV_FILE := packages/backend/.env
 
-.PHONY: help setup init doctor install env build-shared \
+.PHONY: help setup first-run init doctor install env build-shared new-project template-add \
 	dev dev-backend dev-frontend dev-landing dev-playground prod-local prod-smoke start \
-	check check-static verify-makefile verify-compose check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
+	check check-fast check-static verify-makefile verify-compose verify-modules check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
-	db-create db-migrate db-generate db-seed db-studio user-role user-mfa-reset mfa-keys \
+	db-create db-migrate db-generate gen-resource db-seed db-studio user-role user-mfa-reset mfa-keys \
 	app-build app-up app-down app-seed app-logs \
 	docs-dev docs-build docs-preview docs-verify \
 	build build-landing preview-landing pwa-images clean
@@ -39,6 +42,12 @@ help: ## Show this list
 
 setup: doctor install env build-shared ## First run: check tools, install deps, create .env, build shared
 
+first-run: setup services-up db-create db-migrate ## From a clean clone to a running app: setup, services, database, demo accounts
+	$(PNPM) --filter backend db:seed --demo
+	@echo ''
+	@echo 'Ready. Start the app with: make dev (SPA http://localhost:5173, landing http://localhost:5175)'
+	@echo 'Demo accounts: SEED_* in packages/backend/.env. Mail, S3, AI and more: .env.optional.example'
+
 init: install build-shared check build ## Session start for agents (init.sh): install, check, build
 
 doctor: ## Check Node, pnpm, Docker and .env
@@ -47,16 +56,17 @@ doctor: ## Check Node, pnpm, Docker and .env
 install: ## Install workspace dependencies
 	$(PNPM) install $(ARGS)
 
-env: ## Create packages/backend/.env from .env.example if it is missing
-	@if [ -f $(ENV_FILE) ]; then \
-		echo '$(ENV_FILE) already exists, left as is'; \
-	else \
-		cp $(ENV_FILE).example $(ENV_FILE) && \
-		echo 'Created $(ENV_FILE) from .env.example, review it before the first run'; \
-	fi
+env: ## Create packages/backend/.env from .env.example with new secrets and demo accounts, if it is missing
+	@node scripts/env-init.mjs
 
-build-shared: ## Build the shared package (typecheck and tests import it)
+build-shared: ## Build the shared package (builds, bundle graph and Docker read its dist)
 	$(PNPM) build:shared
+
+new-project: ## Create a project from this template in its own directory (NAME=<name> PROFILE=base|full, DIR=, ARGS="--repo <owner/name> --git")
+	@node scripts/new-project.mjs --name "$(NAME)" --profile "$(PROFILE)" $(if $(DIR),--dir "$(DIR)") $(ARGS)
+
+template-add: ## Add template modules to this project from its template version in .template.json (ARGS="<module…> [--from <template checkout>]")
+	$(PNPM) template:add $(ARGS)
 
 ##@ Development
 
@@ -88,13 +98,19 @@ start: ## Start the built backend
 
 check: check-static test ## Everything the CI quality job checks: check-static and the unit tests
 
-check-static: build-shared verify-makefile verify-compose format-check typecheck lint check-bundle-graph check-cold-start check-migration-drift ## make check without the unit tests (CI runs them with coverage)
+check-fast: ## Fast inner loop: format, lint, typecheck and tests of what changed since origin/dev (ARGS=--dry-run)
+	@node scripts/check-fast.mjs $(ARGS)
+
+check-static: build-shared verify-makefile verify-compose verify-modules format-check typecheck lint check-bundle-graph check-cold-start check-migration-drift ## make check without the unit tests (CI runs them with coverage)
 
 verify-makefile: ## Check that Makefile targets are described and call existing scripts
 	@node scripts/verify-makefile.mjs
 
 verify-compose: ## Check that compose runs the app with the API prefix the image is built for
 	@node scripts/verify-compose.mjs
+
+verify-modules: ## Check the module manifests and profiles against the tree (modules/)
+	$(PNPM) modules:check
 
 check-bundle-graph: ## Frontend bundle carries no validation schema (ADR 0005)
 	$(PNPM) check:bundle-graph
@@ -153,7 +169,7 @@ services-down: ## Stop services and the app, keep the data
 
 ##@ Database
 
-db-create: ## Create the database and the vector extension
+db-create: ## Create the database (extensions come from the module migrations)
 	$(PNPM) --filter backend db:create
 
 db-migrate: ## Apply Drizzle migrations
@@ -161,6 +177,9 @@ db-migrate: ## Apply Drizzle migrations
 
 db-generate: ## Generate a migration from the schema
 	$(PNPM) --filter backend db:generate $(ARGS)
+
+gen-resource: ## Generate an owner-scoped CRUD feature (ARGS=<name>, or ARGS="--remove <name>")
+	$(PNPM) gen:resource $(ARGS)
 
 db-seed: ## Seed reference data (ARGS=--demo for demo accounts)
 	$(PNPM) --filter backend db:seed $(ARGS)

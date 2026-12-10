@@ -12,11 +12,11 @@ export interface ApiSettings {
     enableGlobalHeaders: boolean
 }
 
-/** A JSON object that is not an array (feat-331: the items of an array became fields '0', '1'). */
+/** A JSON object that is not an array (an array would turn its items into fields '0', '1'). */
 const isRecord = (value: unknown): value is object =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** A stored JSON object, or `undefined` for no entry, broken JSON or another JSON value (feat-325). */
+/** A stored JSON object, or `undefined` for no entry, broken JSON or another JSON value. */
 const readObject = (raw: string | null): object | undefined => {
     const parsed = raw === null ? undefined : parseJson(raw)
     return isRecord(parsed) ? parsed : undefined
@@ -128,7 +128,7 @@ export const useApiSettingsStore = defineStore('api-settings', () => {
 
     const loadFromLocalStorage = () => {
         try {
-            // feat-325: an entry that is not a JSON object (broken, `null`, `42`) is no entry,
+            // An entry that is not a JSON object (broken, `null`, `42`) is no entry,
             // and every field is checked before use: storage is written by older versions too.
             const settingsData = readObject(localStorage.getItem(SETTINGS_KEY))
             if (settingsData !== undefined) {

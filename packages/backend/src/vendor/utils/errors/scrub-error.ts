@@ -59,7 +59,7 @@ function safeDbMessage(err: ErrorLike): string {
 }
 
 // The frames only: the header (`Name: message`, several lines for a query error) is rebuilt from
-// the safe message. feat-126: the frames are taken AFTER the original header. A message line that
+// the safe message. The frames are taken AFTER the original header. A message line that
 // looks like a frame (`    at …` quoted from the database) is part of the header, not a frame.
 function rebuildStack(err: ErrorLike, name: string, message: string): string {
     const stack = typeof err.stack === 'string' ? err.stack : ''
@@ -82,7 +82,7 @@ function define(target: object, key: string, value: unknown): void {
     })
 }
 
-// feat-127: only a real error is scrubbed as one. `isErrorLike` (any object with a string message)
+// Only a real error is scrubbed as one. `isErrorLike` (any object with a string message)
 // took `{ code, message }` of an AppError or a plain `payload: { message }` for an error and dropped
 // its fields. A cause or an `errors` item of an error is still scrubbed when it is merely error-like.
 const isError = (value: object): value is ErrorLike =>
@@ -130,7 +130,7 @@ function copy(err: ErrorLike, depth: number, ctx: WalkContext): ErrorLike {
     } else {
         define(safe, 'message', err.message)
         if (typeof err.stack === 'string') define(safe, 'stack', err.stack)
-        // feat-126: an error inside a plain value (`details: { err }`) is scrubbed too; it stays an
+        // An error inside a plain value (`details: { err }`) is scrubbed too; it stays an
         // error object here (its own walk, so the logger's mapping does not apply inside an error).
         const fields: WalkContext = {
             ...ctx,
@@ -186,7 +186,7 @@ const isPlainObject = (value: object): boolean => {
     return proto === Object.prototype || proto === null
 }
 
-// Errors anywhere in plain objects and arrays. Copy-on-write (feat-127): a value without an error,
+// Errors anywhere in plain objects and arrays. Copy-on-write: a value without an error,
 // a cycle or a cut is returned as it is, so most log records are not copied at all; the caller's
 // objects are never changed. A shared reference is walked once and gets one result. A cycle becomes
 // `[Circular]` and a subtree deeper than MAX_VALUE_DEPTH `[Truncated]`: an error below either
@@ -201,7 +201,7 @@ function walk(value: unknown, depth: number, ctx: WalkContext): unknown {
         return mapped
     }
     const array = Array.isArray(value)
-    // feat-137 (L11): a class instance is walked as its own enumerable fields (what JSON.stringify
+    // A class instance is walked as its own enumerable fields (what JSON.stringify
     // writes), so an error inside it is scrubbed; values serialized by their own rules (dates,
     // buffers, maps) are left as they are. Copy-on-write: without an error inside the
     // instance itself is returned.
@@ -212,7 +212,7 @@ function walk(value: unknown, depth: number, ctx: WalkContext): unknown {
 
     ctx.active.add(value)
     let result: unknown = value
-    // feat-139 (Q1): JSON.stringify writes what toJSON returns, not the fields, so that is what is
+    // JSON.stringify writes what toJSON returns, not the fields, so that is what is
     // scrubbed. A toJSON that returns its own object is read as fields below; one that throws
     // would break the whole line and becomes a marker. Nothing to replace: the value stays as is.
     const toJSON = array ? undefined : toJSONOf(value)
@@ -260,10 +260,10 @@ const newContext = (mapError: (safe: ErrorLike) => unknown): WalkContext => ({
 })
 
 /**
- * feat-126: `value` with every error in it (also inside plain objects and arrays) replaced by its
+ * `value` with every error in it (also inside plain objects and arrays) replaced by its
  * safe copy, passed through `mapError` when one is given; the caller's objects are not changed, and
  * a value with nothing to replace is returned as it is. Only a real error counts: an `Error`, or an
- * object with a string `name`, `message` and `stack` (feat-127). For log records and Sentry data,
+ * object with a string `name`, `message` and `stack`. For log records and Sentry data,
  * where an error is not always under `err`.
  */
 export function toSafeValue<T>(value: T, mapError?: (safe: Error) => unknown): T {

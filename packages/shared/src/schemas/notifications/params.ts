@@ -7,7 +7,7 @@ import {
 import { OAuthProviderSchema } from '../../responses/oauth-controller.js'
 import type { Same } from '../query/types.js'
 
-// feat-236 (Р2, Р9): what each kind of notification may carry. Only the keys named here, short
+// What each kind of notification may carry. Only the keys named here, short
 // strings; the byte size of the whole is checked by the backend before the row is written.
 const Label = type('string').atLeastLength(1).atMostLength(NOTIFICATION_PARAM_MAX_LENGTH)
 const None = type({ '+': 'reject' })
@@ -25,10 +25,8 @@ export const NotificationParamsSchemas = {
     'security.mfa_disabled': None,
     'security.recovery_codes_regenerated': None,
     'security.recovery_code_used': None,
-    // feat-246 (Р14).
     'security.passkey_added': None,
     'security.passkey_removed': None,
-    // feat-247 (Р13).
     'security.mfa_reset': None,
     'support.reply': None,
 } as const satisfies Record<NotificationKind, unknown>

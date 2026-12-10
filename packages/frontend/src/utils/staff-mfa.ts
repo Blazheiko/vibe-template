@@ -1,4 +1,4 @@
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р10): the backend refuses a staff role the admin area
+// The backend refuses a staff role the admin area
 // with 403 `mfa_required` (the account has no second factor) or `mfa_session_required` (this
 // session did not prove one recently). Either way the way out is on the account page: set up a
 // factor, or sign in again with it.

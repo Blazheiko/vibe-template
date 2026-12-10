@@ -1,7 +1,10 @@
 import { setTimeout as sleepFor } from 'node:timers/promises'
 import { nowUnixMs, unixMs } from 'shared/brand'
 
-import { sentryService, type SentryContext } from '#app/services/observability/sentry-service.js'
+import {
+    errorReporter,
+    type ErrorReportContext,
+} from '#app/services/observability/error-reporter.js'
 import type { HeldLease } from '#app/services/shared/redis-lease.js'
 import logger from '#logger'
 import { isRedisUnavailable } from '#vendor/utils/network/errors/redis-unavailable-error.js'
@@ -17,10 +20,10 @@ import {
     type SchedulerState,
 } from './scheduler-state.js'
 
-// feat-222 (scheduler plan Р3–Р8, Р10): one loop per process. Every tick (with ±20 % jitter) it
+// One loop per process. Every tick (with ±20 % jitter) it
 // walks the registry in order and runs at most one job at a time. A job runs under its lease
 // (withJobLease) when its latest slot has not succeeded yet and its backoff is over; missed slots
-// collapse into one run. The state (Р3) is read and written under the same lease.
+// collapse into one run. The state is read and written under the same lease.
 
 export const DEFAULT_STOP_DRAIN_MS = 5_000
 
@@ -43,7 +46,7 @@ export interface SchedulerDeps {
     withLease?: WithJobLease
     state?: SchedulerState
     logger?: SchedulerLogger
-    sentry?: { captureException(err: unknown, ctx?: SentryContext): void }
+    reporter?: { captureException(err: unknown, ctx?: ErrorReportContext): void }
     /** SCHEDULER_TICK. */
     tickMs?: number
     /** How long stop() waits for the job in flight (default 5 s; not configurable by env, tests only). */
@@ -61,11 +64,11 @@ export interface RunOnceResult {
 
 export interface Scheduler {
     start(): void
-    /** Р10: no new runs, abort the one in flight, wait for it up to the drain, abandon the lease otherwise. */
+    /** No new runs, abort the one in flight, wait for it up to the drain, abandon the lease otherwise. */
     stop(): Promise<void>
     /** One pass over the registry; the loop calls it every tick. */
     tick(): Promise<void>
-    /** A manual run (`job:run`): the same lease, no Р3 state read or written. */
+    /** A manual run (`job:run`): the same lease, no scheduler state read or written. */
     runOnce(
         name: string,
         options?: { dryRun?: boolean; signal?: AbortSignal },
@@ -109,7 +112,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
     const withLease = deps.withLease ?? withJobLease
     const state = deps.state ?? redisSchedulerState
     const log: SchedulerLogger = deps.logger ?? logger
-    const sentry = deps.sentry ?? sentryService
+    const reporter = deps.reporter ?? errorReporter
     const tickMs = deps.tickMs ?? 30_000
     const stopDrainMs = deps.stopDrainMs ?? DEFAULT_STOP_DRAIN_MS
     const random = deps.random ?? Math.random
@@ -141,7 +144,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
         }
         const msg = `Scheduler: job ${record.job} ${record.outcome}`
         if (record.outcome === 'failed' || record.outcome === 'timeout') {
-            // Sent to Sentry below with the job tag, not a second time through the logger.
+            // Reported below with the job tag, not a second time through the logger.
             log.error({ ...entry, sentrySkip: true }, msg)
         } else if (record.outcome === 'lease-lost') {
             log.warn(entry, msg)
@@ -150,9 +153,9 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
         }
     }
 
-    const reportToSentry = (outcome: Outcome, job: string, err: unknown): void => {
+    const reportFailure = (outcome: Outcome, job: string, err: unknown): void => {
         if (outcome !== 'failed' && outcome !== 'timeout') return
-        sentry.captureException(err ?? new Error(`Scheduled job ${job} ${outcome}`), {
+        reporter.captureException(err ?? new Error(`Scheduled job ${job} ${outcome}`), {
             tags: { job, outcome },
         })
     }
@@ -192,7 +195,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
     ): Promise<{ outcome: Outcome; result?: JobResult; err?: unknown; durationMs: number }> => {
         const startedAt = performance.now()
         let result: JobResult | undefined
-        // feat-230: whether run() threw is its own flag; `err` can be undefined (`Promise.reject()`).
+        // Whether run() threw is its own flag; `err` can be undefined (`Promise.reject()`).
         let failed = false
         let err: unknown
         try {
@@ -210,7 +213,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
             err = error
         }
         const durationMs = Math.round(performance.now() - startedAt)
-        // Р7: a run whose signal was aborted is never a success, even when run() returned.
+        // A run whose signal was aborted is never a success, even when run() returned.
         if (scope.signal.aborted) {
             return { outcome: abortedOutcome(scope.signal.reason), err, durationMs }
         }
@@ -255,7 +258,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                     return
                 }
                 if (current.nextRetryAt !== undefined && now < current.nextRetryAt) {
-                    // Р3: the backoff is shared; keep it locally so the next ticks skip Redis.
+                    // The backoff is shared; keep it locally so the next ticks skip Redis.
                     localRetry.set(job.name, {
                         nextRetryAt: current.nextRetryAt,
                         failures: current.consecutiveFailures,
@@ -306,17 +309,17 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                                 since: finishedAt,
                             })
                         } else {
-                            reportToSentry(outcome, job.name, ran.err)
+                            reportFailure(outcome, job.name, ran.err)
                             outcome = 'lease-lost'
                             holdLocally(job, current.consecutiveFailures)
                         }
                     } else if (outcome === 'lease-lost') {
-                        // Р3: the state is not touched, but the job is held back locally: the key
+                        // The state is not touched, but the job is held back locally: the key
                         // may be free again at once, and another run right away would repeat
                         // whatever made the lease go.
                         holdLocally(job, current.consecutiveFailures)
                     }
-                    // shutdown: the state is not touched (Р3).
+                    // shutdown: the state is not touched.
                 } catch (writeError: unknown) {
                     // Redis failed on the write: the slot stays due, retried after a local backoff.
                     stateWritten = false
@@ -327,7 +330,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                     )
                 }
                 if (outcome === 'failed' || outcome === 'timeout') {
-                    reportToSentry(outcome, job.name, ran.err)
+                    reportFailure(outcome, job.name, ran.err)
                 }
                 report({
                     job: job.name,
@@ -422,7 +425,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                     ])
                     drain.abort()
                     if (!finished) {
-                        // Р10: SQL may still be running; the key stays to its TTL so no other
+                        // SQL may still be running; the key stays to its TTL so no other
                         // replica starts in the middle of it. The wrapper's release is then a no-op.
                         try {
                             flight.lease?.abandon()
@@ -469,7 +472,7 @@ export function createScheduler(deps: SchedulerDeps): Scheduler {
                 return { outcome: 'skipped-locked', matched: 0, changed: 0 }
             }
             const ran = leased.value
-            reportToSentry(ran.outcome, name, ran.err)
+            reportFailure(ran.outcome, name, ran.err)
             const matched = ran.result?.matched ?? 0
             const changed = ran.result?.changed ?? 0
             report({

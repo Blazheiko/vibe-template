@@ -20,17 +20,17 @@ import {
 // the server. The user-agent and key helpers are in utils/push-device.ts.
 //
 // The browser keeps its subscription across sign-outs and accounts, and the server sends to
-// whoever owns the record, so the two are kept in step (feat-148): "enabled" means this browser's
+// whoever owns the record, so the two are kept in step: "enabled" means this browser's
 // subscription is an active record of the signed-in account. A sign-out names this browser's
 // endpoint in its request and the server deletes the record with the session, only when the
-// session really ended (feat-254); the browser's subscription goes once the sign-out went
+// session really ended; the browser's subscription goes once the sign-out went
 // through, and a sign-out the server kept touches neither. A subscription another account left
 // in this browser is removed at the next sign-in.
 
 /** How long each push step of a sign-out waits for the push service. */
 const RELEASE_TIMEOUT_MS = 3000
 
-/** What the store reads of a subscription of the list route (feat-268: the contract's type). */
+/** What the store reads of a subscription of the list route (the contract's type). */
 type ServerSubscription = Pick<SerializedPushSubscription, 'id' | 'isActive' | 'endpoint'>
 
 /**
@@ -77,7 +77,7 @@ export const usePushStore = defineStore('push', () => {
         }
     }
 
-    // Запрос разрешения на уведомления
+    // Ask for the notification permission
     const requestNotificationPermission = async (): Promise<NotificationPermission> => {
         if (!('Notification' in window)) {
             console.warn('This browser does not support notifications')
@@ -97,7 +97,7 @@ export const usePushStore = defineStore('push', () => {
         return true
     }
 
-    // Подписка на push уведомления
+    // Subscribe to push notifications
     const subscribeToPush = async (): Promise<PushSubscription | null> => {
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
             console.warn('Push messaging is not supported')
@@ -115,16 +115,16 @@ export const usePushStore = defineStore('push', () => {
             if (subscription === null) {
                 const vapidKey = await getVapidPublicKey()
                 if (!isValidVapidKey(vapidKey)) {
-                    console.error('❌ VAPID ключ не настроен или невалиден')
-                    console.info('💡 Для настройки VAPID ключа:')
-                    console.info('1. Создайте VAPID ключи: npx web-push generate-vapid-keys')
+                    console.error('❌ The VAPID key is not configured or invalid')
+                    console.info('💡 To configure the VAPID key:')
+                    console.info('1. Generate VAPID keys: npx web-push generate-vapid-keys')
                     console.info(
-                        '2. Добавьте публичный ключ в переменную окружения VITE_VAPID_PUBLIC_KEY',
+                        '2. Put the public key in the VITE_VAPID_PUBLIC_KEY environment variable',
                     )
                     console.info(
-                        `3. Или настройте эндпоинт ${apiPath('push-subscriptions/vapid-public-key')} на сервере`,
+                        `3. Or configure the ${apiPath('push-subscriptions/vapid-public-key')} endpoint on the server`,
                     )
-                    throw new Error('VAPID ключ не настроен')
+                    throw new Error('The VAPID key is not configured')
                 }
 
                 subscription = await registration.pushManager.subscribe({
@@ -145,8 +145,10 @@ export const usePushStore = defineStore('push', () => {
         } catch (error) {
             console.error('Failed to subscribe to push notifications:', error)
             if (error instanceof Error && error.message.includes('VAPID')) {
-                // Показываем пользователю понятное сообщение об ошибке VAPID
-                console.warn('⚠️ Push-уведомления временно недоступны (VAPID ключ не настроен)')
+                // A readable message for the VAPID error
+                console.warn(
+                    '⚠️ Push notifications are unavailable (the VAPID key is not configured)',
+                )
             }
             return null
         } finally {
@@ -154,7 +156,7 @@ export const usePushStore = defineStore('push', () => {
         }
     }
 
-    // Отписка от push уведомлений
+    // Unsubscribe from push notifications
     const unsubscribeFromPush = async (): Promise<boolean> => {
         if (!pushSubscription.value) {
             return true
@@ -163,7 +165,7 @@ export const usePushStore = defineStore('push', () => {
         try {
             const success = await pushSubscription.value.unsubscribe()
             if (success) {
-                // Уведомляем сервер об отписке
+                // Tell the server about the unsubscription
                 await removeSubscriptionFromServer()
 
                 pushSubscription.value = null
@@ -176,7 +178,7 @@ export const usePushStore = defineStore('push', () => {
         }
     }
 
-    // Получение VAPID публичного ключа с сервера (единственный источник)
+    // The VAPID public key from the server (the only source)
     const getVapidPublicKey = async (): Promise<string | null> => {
         try {
             const response = await pushSubscriptionApi.getVapidPublicKey()
@@ -190,7 +192,7 @@ export const usePushStore = defineStore('push', () => {
         return null
     }
 
-    // Отправка подписки на сервер
+    // Send the subscription to the server
     const sendSubscriptionToServer = async (subscription: PushSubscription): Promise<void> => {
         try {
             const browserInfo = getBrowserInfo(navigator.userAgent)
@@ -230,7 +232,7 @@ export const usePushStore = defineStore('push', () => {
         }
     }
 
-    // Удаление подписки с сервера
+    // Delete the subscription on the server
     const removeSubscriptionFromServer = async (): Promise<void> => {
         try {
             if (pushSubscriptionId.value !== null) {
@@ -256,7 +258,7 @@ export const usePushStore = defineStore('push', () => {
         }
     }
 
-    // Загрузка существующих подписок пользователя
+    // Load the user's existing subscriptions
     const ensurePushSubscriptionsLoaded = async (): Promise<void> => {
         try {
             await pushSubscriptionsResource.ensureLoaded(async () => {
@@ -331,7 +333,7 @@ export const usePushStore = defineStore('push', () => {
     }
 
     /**
-     * This browser's push endpoint, for the sign-out to name (feat-254): the server deletes its
+     * This browser's push endpoint, for the sign-out to name: the server deletes its
      * record with the session. Bounded and best effort: null when there is no subscription, push
      * is not supported, the push service is slow or fails, or the endpoint is longer than the
      * server takes (a refused body would refuse the sign-out itself).

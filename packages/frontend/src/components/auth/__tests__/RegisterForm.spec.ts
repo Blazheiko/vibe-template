@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RegisterForm from '../RegisterForm.vue'
 import en from '../../../locales/en'
 
-// feat-352 (Р2): the one registration form decides email or phone by what is typed.
+// The one registration form decides email or phone by what is typed.
 const api = vi.hoisted(() => ({
     registerEmail: vi.fn(),
     registerPhoneStart: vi.fn(),
@@ -228,19 +228,5 @@ describe('RegisterForm with SMS', () => {
         await flushPromises()
 
         expect(wrapper.emitted('account-exists')).toEqual([['+380671234567']])
-    })
-})
-
-describe('RegisterForm, OAuth and the consent', () => {
-    it('the provider buttons are there at once; without consent no redirect', async () => {
-        const wrapper = track(mountForm(true))
-        await flushPromises()
-        const provider = wrapper.find('.social-buttons a, .social-buttons button')
-        expect(provider.exists()).toBe(true)
-
-        const before = window.location.href
-        await provider.trigger('click')
-        expect(window.location.href).toBe(before)
-        expect(wrapper.text()).toContain(en.auth.errorTerms)
     })
 })

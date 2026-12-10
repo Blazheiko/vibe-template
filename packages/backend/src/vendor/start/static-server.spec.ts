@@ -106,7 +106,7 @@ describe('staticCacheHandler HTML validators', () => {
 
         expect(response.status).toBe('304 Not Modified')
         expect(response.body).toBeUndefined()
-        // feat-112: without the Content-Length: 0 that res.end() writes.
+        // Without the Content-Length: 0 that res.end() writes.
         expect(response.withoutBody).toBe(true)
     })
 
@@ -128,7 +128,7 @@ describe('staticCacheHandler HTML validators', () => {
     })
 })
 
-// feat-275: keys are URL paths whatever the OS separator.
+// Keys are URL paths whatever the OS separator.
 describe('toCacheKey', () => {
     it('maps a POSIX path under the root to a URL path', () => {
         expect(toCacheKey('/srv/public', '/srv/public/assets/a.js', path.posix)).toBe(

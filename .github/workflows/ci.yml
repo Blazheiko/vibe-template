@@ -27,23 +27,17 @@ jobs:
             VITEST_MAX_WORKERS: 2
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: pnpm
-
-            - run: pnpm install --frozen-lockfile
+            - uses: ./.github/actions/setup
 
             # A local `make check` is check-static + the unit tests. CI runs check-static here
             # (build shared, verify the Makefile and compose, format, typecheck, lint, bundle graph,
             # cold start, migration drift) and the unit tests once below: backend, frontend and
-            # shared with coverage, the other suites without (feat-349; before, make check ran them
+            # shared with coverage, the other suites without (before, make check ran them
             # all and the coverage steps ran the three again).
             - run: make check-static
               id: check
 
-            # One step per package (feat-344): a failure in one suite must not skip the others and
+            # One step per package: a failure in one suite must not skip the others and
             # their reports. Each runs after a green check-static; any failed step still fails the
             # job.
             - name: Coverage (backend)
@@ -54,7 +48,7 @@ jobs:
               if: ${{ !cancelled() && steps.check.outcome == 'success' }}
               run: pnpm --filter frontend test:coverage
 
-            # node --test thresholds (feat-345); writes no report file, so the artifact below
+            # node --test thresholds; writes no report file, so the artifact below
             # stays backend + frontend.
             - name: Coverage (shared)
               if: ${{ !cancelled() && steps.check.outcome == 'success' }}
@@ -81,17 +75,11 @@ jobs:
         # (libicudata.so.74 missing), so every WebKit and Mobile Safari test failed. Chromium and
         # Firefox were fine. Unpin once the Playwright version in use supports the newer image.
         runs-on: ubuntu-24.04
-        # 30 + up to 16 minutes of retried browser dependencies (feat-179).
+        # 30 + up to 16 minutes of retried browser dependencies.
         timeout-minutes: 40
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: pnpm
-
-            - run: pnpm install --frozen-lockfile
+            - uses: ./.github/actions/setup
 
             - run: pnpm --filter shared build
 
@@ -109,11 +97,11 @@ jobs:
                   key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
             # apt waits at most 30 s per connection, 3 retries: a mirror that does not answer
-            # costs seconds, not the whole attempt (feat-229).
-            - run: scripts/apt-timeouts.sh
+            # costs seconds, not the whole attempt.
+            - run: .github/scripts/apt-timeouts.sh
 
             # The .deb files of the browser deps, kept from earlier runs: on 2026-11-19 the mirror
-            # gave 69-500 kB/s and the ~126 MB did not fit in an attempt (feat-231). Keyed on the
+            # gave 69-500 kB/s and the ~126 MB did not fit in an attempt. Keyed on the
             # runner image and the Playwright version; an older image's files are restored as a
             # start (apt fetches only what changed) and saved again under the new key.
             - name: Runner image
@@ -128,24 +116,24 @@ jobs:
                   restore-keys: |
                       apt-e2e-${{ runner.os }}-
 
-            - run: scripts/apt-archives.sh ~/apt-cache
+            - run: .github/scripts/apt-archives.sh ~/apt-cache
 
             # All browsers of playwright.config.ts projects: chromium, firefox, webkit
             # (webkit also runs Mobile Safari). System deps come from the cached .deb files above
             # where they can, the rest from the runner's apt mirrors, which can be down for a while (2026-11-11): up to 3 attempts of
             # at most 5 minutes each (apt waits long on an unreachable mirror), 30 s and 60 s apart
-            # (scripts/retry.sh, feat-179). The job timeout leaves room for them. A timed-out attempt
+            # (.github/scripts/retry.sh). The job timeout leaves room for them. A timed-out attempt
             # leaves its `sudo apt-get` running with the dpkg lock, so before each retry
-            # scripts/wait-apt-idle.sh waits up to 4 minutes for apt to finish (feat-225).
+            # .github/scripts/wait-apt-idle.sh waits up to 4 minutes for apt to finish.
             - if: steps.playwright-cache.outputs.cache-hit != 'true'
               env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps
+                  RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps
 
             - if: steps.playwright-cache.outputs.cache-hit == 'true'
               env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps
+                  RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps
 
             - if: steps.apt-cache.outputs.cache-hit != 'true'
               uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -155,7 +143,7 @@ jobs:
 
             - run: pnpm --filter frontend test:e2e
 
-            # The landing (feat-217): its build ends with the dist/ checks (build/verify-dist.ts), the
+            # The landing: its build ends with the dist/ checks (build/verify-dist.ts), the
             # smoke tests run on `vite preview` with the browsers installed above (same Playwright).
             - run: pnpm --filter landing build
             - run: pnpm --filter landing test:e2e
@@ -169,10 +157,14 @@ jobs:
                       packages/landing/playwright-report/
                   retention-days: 14
 
-    # The SPA served by the real backend with PostgreSQL (pgvector), Redis and a mail sink:
+    # POSTGRES_IMAGE of packages/backend/.env.example, for the postgres service of e2e-live.
+    postgres-image:
+        uses: ./.github/workflows/postgres-image.yml
+
+    # The SPA served by the real backend with PostgreSQL (POSTGRES_IMAGE), Redis and a mail sink:
     # what the mocks of the `e2e` job cannot show, e.g. that a password reset in one browser signs
-    # another one out (feat-069, G3). The run uses a database and a Redis key prefix of its own.
-    # Three suites (feat-339): `live`, `live-passkey` (another backend mode) and `live-prefix` (a
+    # another one out. The run uses a database and a Redis key prefix of its own.
+    # Three suites: `live`, `live-passkey` (another backend mode) and `live-prefix` (a
     # build with API_PATH_PREFIX=v2/api). Each suite runs when the build it needs succeeded, even if
     # an earlier suite failed, and uploads a report of its own; any failed step fails the job. The
     # database (create, migrate, seed) and the backend start in each config's Playwright
@@ -180,12 +172,13 @@ jobs:
     # fail the suite's step. `pnpm --filter frontend test:e2e:live` runs the same steps locally
     # (scripts/live-e2e.mjs).
     e2e-live:
+        needs: postgres-image
         runs-on: ubuntu-24.04
-        # 20 + room for retried browser dependencies (feat-179).
+        # 20 + room for retried browser dependencies.
         timeout-minutes: 35
         services:
             postgres:
-                image: pgvector/pgvector:pg16
+                image: ${{ needs.postgres-image.outputs.image }}
                 env:
                     POSTGRES_PASSWORD: postgres
                 ports:
@@ -214,13 +207,7 @@ jobs:
             APP_KEY: ci-live-e2e-app-key-0123456789abcdef
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-            - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-              with:
-                  node-version-file: .nvmrc
-                  cache: pnpm
-
-            - run: pnpm install --frozen-lockfile
+            - uses: ./.github/actions/setup
 
             - name: Playwright version
               id: playwright
@@ -233,11 +220,11 @@ jobs:
                   key: playwright-live-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
             # apt waits at most 30 s per connection, 3 retries: a mirror that does not answer
-            # costs seconds, not the whole attempt (feat-229).
-            - run: scripts/apt-timeouts.sh
+            # costs seconds, not the whole attempt.
+            - run: .github/scripts/apt-timeouts.sh
 
             # The .deb files of the browser deps, kept from earlier runs: on 2026-11-19 the mirror
-            # gave 69-500 kB/s and the ~126 MB did not fit in an attempt (feat-231). Keyed on the
+            # gave 69-500 kB/s and the ~126 MB did not fit in an attempt. Keyed on the
             # runner image and the Playwright version; an older image's files are restored as a
             # start (apt fetches only what changed) and saved again under the new key.
             - name: Runner image
@@ -252,20 +239,20 @@ jobs:
                   restore-keys: |
                       apt-e2e-live-${{ runner.os }}-
 
-            - run: scripts/apt-archives.sh ~/apt-cache
+            - run: .github/scripts/apt-archives.sh ~/apt-cache
 
             # Chromium only: the live specs are about the session, not about the engines. The apt
-            # mirrors can be down for a while: retried as in the e2e job (scripts/retry.sh, with
-            # scripts/wait-apt-idle.sh before each retry, feat-225).
+            # mirrors can be down for a while: retried as in the e2e job (.github/scripts/retry.sh, with
+            # .github/scripts/wait-apt-idle.sh before each retry).
             - if: steps.playwright-cache.outputs.cache-hit != 'true'
               env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps chromium
+                  RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps chromium
 
             - if: steps.playwright-cache.outputs.cache-hit == 'true'
               env:
-                  RETRY_BEFORE: scripts/wait-apt-idle.sh 240
-              run: scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps chromium
+                  RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps chromium
 
             - if: steps.apt-cache.outputs.cache-hit != 'true'
               uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -290,7 +277,7 @@ jobs:
 
             # Builds everything again with API_PATH_PREFIX=v2/api: independent of the outcome of the
             # first build, but only when that build ran, i.e. the shared setup above (install,
-            # browsers) succeeded (feat-344); after a failed setup it would only add a second error.
+            # browsers) succeeded; after a failed setup it would only add a second error.
             - name: Build with API prefix
               id: build-prefix
               if: ${{ !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}

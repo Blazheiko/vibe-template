@@ -4,6 +4,7 @@ import pg from 'pg'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../test-support/pg-test-db.js'
+import { describeIf } from '../test-support/describe-if.js'
 
 // feat-113 (R10) on real PostgreSQL:
 // - a main pool with every connection busy does not delay GET /ready (its own connection);
@@ -33,12 +34,12 @@ vi.mock('#database/redis.js', () => ({ default: { ping: () => Promise.resolve('P
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-describe.skipIf(!hasPg)('readiness probe and main pool timeouts (feat-113)', async () => {
+describeIf(hasPg)('readiness probe and main pool timeouts (feat-113)', async () => {
     const { pool } = await import('#database/db.js')
     const { default: readinessProbe, createReadinessProbe } =
         await import('#database/readiness-probe.js')
     const { connectionOptions } = await import('#database/pool-options.js')
-    const { readinessService } = await import('#app/services/core/readiness-service.js')
+    const { readinessService } = await import('#app/features/health/readiness-service.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`
     const extraProbes: { end(): Promise<void> }[] = []
@@ -100,7 +101,7 @@ describe.skipIf(!hasPg)('readiness probe and main pool timeouts (feat-113)', asy
 
         const started = Date.now()
         const first = probe.ping()
-        // feat-159: pings that arrive meanwhile share the one in flight — one query, one
+        // Pings that arrive meanwhile share the one in flight — one query, one
         // connection, the same outcome.
         const parallel = Array.from({ length: 5 }, () => probe.ping())
         await sleep(100)

@@ -12,7 +12,7 @@ import type { Locator, Page } from '@playwright/test'
 import type { Api } from './support.js'
 
 // feat-069 (G2): the register modal on faked API answers. GET /auth/methods answers with SMS
-// available (support.ts, feat-351). feat-352 (Р2): one form; what is typed in the identifier field
+// available (support.ts, feat-351). One form; what is typed in the identifier field
 // decides between the email and the phone registration.
 
 const STRICT_ANSWER = {
@@ -203,7 +203,7 @@ test.describe('register by e-mail', () => {
         })
 
         // feat-075 (I): the form used to let a password longer than the server takes go out
-        // and be refused there; it now says so before it sends anything. feat-208: the limit
+        // and be refused there; it now says so before it sends anything. The limit
         // is 128, so a password manager's long password fits.
         test('a password of 129 characters is refused on the client', async ({ page, api }) => {
             const modal = await openEmailForm(page)

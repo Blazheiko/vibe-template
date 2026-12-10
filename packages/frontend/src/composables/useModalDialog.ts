@@ -11,7 +11,7 @@ import type { Ref } from 'vue'
  * that is not marked `data-modal-close`, else the panel itself. Focus that is already inside
  * the panel (a form that focuses its own field) is left alone.
  *
- * The page behind (feat-350, Р6): the page scrolls in the window, so the first dialog to open
+ * The page behind: the page scrolls in the window, so the first dialog to open
  * sets `overflow: hidden` on `<html>` and the last one to close gives back the inline value it
  * had. A dialog over a dialog, or one replacing another in the same tick (sign-in ->
  * registration), keeps the lock: unlocking waits a tick and is skipped if a dialog is open by

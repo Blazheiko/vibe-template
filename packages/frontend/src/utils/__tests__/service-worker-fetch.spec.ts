@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-// feat-316: this spec imports the service worker, which tsconfig.sw.json checks in its own
+// This spec imports the service worker, which tsconfig.sw.json checks in its own
 // worker scope; the test project needs the worker types to compile that import.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -135,7 +135,7 @@ describe('service worker: the precache list', () => {
         expect(missing).toEqual([])
     })
 
-    // feat-302 (Р12): Inter is self-hosted, so the app keeps its font offline only when every
+    // Inter is self-hosted, so the app keeps its font offline only when every
     // subset the stylesheet names is stored on install.
     it('stores every self-hosted font the stylesheet names', () => {
         const styles = readFileSync(resolve('src/styles.css'), 'utf8')

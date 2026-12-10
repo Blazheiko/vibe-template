@@ -3,7 +3,7 @@ import { inflateSync } from 'node:zlib'
 import { at } from './at'
 
 /**
- * A minimal PNG reader for the tests (feat-294): 8-bit, non-interlaced, greyscale, RGB, grey+alpha
+ * A minimal PNG reader for the tests: 8-bit, non-interlaced, greyscale, RGB, grey+alpha
  * or RGBA, which is what scripts/generate-pwa-images.mjs writes. Node's zlib only, no dependency.
  */
 export interface Png {

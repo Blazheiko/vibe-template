@@ -1,5 +1,5 @@
-// What to do after the WebSocket closed. A refused upgrade (expired session,
-// code-issues item 18) never reaches the "open" state, and the browser reports
+// What to do after the WebSocket closed. A refused upgrade (expired session)
+// never reaches the "open" state, and the browser reports
 // it as 1006 without a reason — the same as an unreachable server — so a
 // handshake that failed before opening is treated like 4001: refresh the WS
 // token over HTTP. Only the first such failure in a row refreshes at once;
@@ -7,7 +7,7 @@
 // not turn into a tight refresh loop.
 //
 // A socket the client retired itself — a sign-out, or an old socket replaced by a new one —
-// is not a lost connection (feat-151): its close event is ignored, whatever the code. The
+// is not a lost connection: its close event is ignored, whatever the code. The
 // state it belonged to was already reset when it was retired, and the current socket, if
 // there is one, is not its business.
 export type WebSocketCloseAction =

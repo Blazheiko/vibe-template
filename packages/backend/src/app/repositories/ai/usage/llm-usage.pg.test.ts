@@ -1,9 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import { uid } from '../../../../test-support/ids.js'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -11,9 +12,10 @@ vi.mock('#logger', () => ({
 
 // feat-028 (code-issues item 53): NULL tokens mean "provider did not report
 // usage", system calls have no user, embeddings get their own feature.
-describe.skipIf(!hasPg)('llm_text_usage on PostgreSQL', async () => {
+describeIf(hasPg)('llm_text_usage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { llmTextUsage, users } = await import('#database/schema.js')
+    const { users } = await import('#database/schema.js')
+    const { llmTextUsage } = await import('#database/modules/ai.js')
     const { llmUsageRepository } = await import('#app/repositories/index.js')
     const model = `usage-test-${String(Date.now())}`
     let userId = uid(0)
@@ -98,7 +100,7 @@ describe.skipIf(!hasPg)('llm_text_usage on PostgreSQL', async () => {
             feature: 'SUPPORT_CHAT',
             totalCalls: 3,
             totalTokens: 15,
-            // feat-118: these rows have reported usage or NULL (no estimate), and all completed.
+            // These rows have reported usage or NULL (no estimate), and all completed.
             estimatedTokens: 0,
             callsWithoutUsage: 1,
             abortedCalls: 0,
@@ -106,7 +108,7 @@ describe.skipIf(!hasPg)('llm_text_usage on PostgreSQL', async () => {
         })
         expect(embedding).toMatchObject({ totalCalls: 1, totalTokens: 7, callsWithoutUsage: 0 })
     })
-    // feat-044: PostgreSQL returns count(*) as a bigint string; the
+    // PostgreSQL returns count(*) as a bigint string; the
     // GetTextUsageResponseSchema total is a number.
     it('countText returns a number, not a bigint string', async () => {
         const total = await llmUsageRepository.countText({ userId })

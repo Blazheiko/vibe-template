@@ -9,7 +9,7 @@ import { useUserStore } from '@/stores/user'
 import { SIGNED_IN_HOME } from '@/utils/navigation-target'
 import NotFoundView from '../NotFoundView.vue'
 
-// Review fix (feat-296): the home link of the 404 page leads a signed-in user to the signed-in
+// Review fix: the home link of the 404 page leads a signed-in user to the signed-in
 // home, not to the sign-in page at `/`.
 
 const RouterLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }

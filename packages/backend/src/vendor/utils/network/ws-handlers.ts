@@ -62,7 +62,7 @@ export type UpgradeTokenResult =
           sessionId: string
           userId: string
           userToken: string
-          /** feat-247 (Р11): the auth state of the session, copied into the connection. */
+          /** The auth state of the session, copied into the connection. */
           auth?: SessionAuthState
       }
     | { kind: 'missing' }
@@ -120,7 +120,7 @@ const sendJson = (ws: MyWebSocket, data: WsResponseData, userData?: UserConnecti
         logger.warn('Attempted to send message to closed or invalid WebSocket')
         return
     }
-    // feat-124: the client went away while the handler worked (an AI answer, a slow query).
+    // The client went away while the handler worked (an AI answer, a slow query).
     // Nobody to answer, and touching the dead socket would throw twice (send, then close).
     if (userData?.closed === true) {
         logger.debug({ event: data.event }, 'WebSocket closed before the reply, nothing sent')
@@ -131,7 +131,7 @@ const sendJson = (ws: MyWebSocket, data: WsResponseData, userData?: UserConnecti
         ws.cork(() => {
             result = ws.send(makeJson(data))
         })
-        // 2: uWS dropped the message, the socket is over maxBackpressure (feat-107). The client
+        // 2: uWS dropped the message, the socket is over maxBackpressure. The client
         // would wait for a reply that never comes; closing lets it reconnect.
         if (result === 2) {
             logger.warn(
@@ -175,7 +175,7 @@ const routeNotFoundMessage = (message: WsMessage): WsResponseData => ({
 })
 
 const closeExpiredSession = (ws: MyWebSocket, userData: UserConnection): void => {
-    // feat-128: the session lookup before this is awaited; a socket that closed meanwhile is
+    // The session lookup before this is awaited; a socket that closed meanwhile is
     // gone already, and touching it would throw.
     if (userData.closed === true) return
     try {
@@ -204,9 +204,9 @@ const normalizeAppTypeProtocol = (rawAppType: string): 'web' | 'pwa' => {
 // Graceful shutdown
 // ---------------------------------------------------------------------------
 
-// feat-112: every socket gets 4201, whatever Redis does. feat-196: there is no token left to
+// Every socket gets 4201, whatever Redis does. There is no token left to
 // revoke, the upgrade consumed it.
-// feat-138 (sixth review L12): cleared by closeAllWs. An upgrade still waiting on its token check
+// Cleared by closeAllWs. An upgrade still waiting on its token check
 // when the shutdown began would otherwise open a socket after every socket was closed; it is
 // answered 503 instead.
 let acceptingUpgrades = true
@@ -239,7 +239,7 @@ const messageBudgetOf = (userData: UserConnection, now: number): WsMessageBudget
     return userData.messageBudget
 }
 
-// feat-149: a connection that keeps flooding. 4029 is in the range the client does not
+// A connection that keeps flooding. 4029 is in the range the client does not
 // reconnect on. A socket that closed meanwhile is gone already.
 const closeFloodingConnection = (ws: MyWebSocket, userData: UserConnection): void => {
     if (userData.closed === true) return
@@ -269,7 +269,7 @@ const closeBinaryConnection = (ws: MyWebSocket, userData: UserConnection): void 
 
 // A message over the budget (or over the running handlers) is answered with the request's event
 // and id when they can be read, so the client rejects the matching promise at once (ADR 0006:
-// a reply is matched by its id, feat-185); nothing else runs for it: no Redis, no session.
+// a reply is matched by its id); nothing else runs for it: no Redis, no session.
 const refuseOverBudget = (
     ws: MyWebSocket,
     jsonMessage: string,
@@ -304,7 +304,7 @@ const onMessage = async (
     wsRoutesByUrl: Readonly<WsRoutes>,
 ): Promise<void> => {
     const userData = ws.getUserData()
-    // feat-197 (L-11): the protocol is text only. A binary frame used to be dropped before the
+    // The protocol is text only. A binary frame used to be dropped before the
     // message budget saw it, with an error line each, so a client could send them (up to
     // maxPayloadLength) at any rate. The first one closes the connection.
     if (isBinary) {
@@ -316,7 +316,7 @@ const onMessage = async (
     const now = Date.now()
     const budget = messageBudgetOf(userData, now)
 
-    // Heartbeat confirms the transport and costs no Redis command (feat-196: the WS token is
+    // Heartbeat confirms the transport and costs no Redis command (the WS token is
     // consumed by the upgrade, there is nothing to refresh).
     if (jsonMessage === 'ping') {
         try {
@@ -332,7 +332,7 @@ const onMessage = async (
     }
 
     // First, from memory: a valid message below costs a session read, a Redis command and a
-    // PostgreSQL query (feat-149).
+    // PostgreSQL query.
     const admission = admitWsMessage(budget, configWebsocket, now)
     if (admission === 'close') {
         closeFloodingConnection(ws, userData)
@@ -387,7 +387,7 @@ const handleAdmittedMessage = async (
         }
         const message = validatedMessage.value
 
-        // feat-197 (M-4): an event no route answers is refused here, from memory. It used to
+        // An event no route answers is refused here, from memory. It used to
         // cost a session read (a Redis command and a PostgreSQL query on the pool the HTTP
         // session checks share) before the dispatcher said not_found, and no route limit
         // applies to it.
@@ -407,7 +407,7 @@ const handleAdmittedMessage = async (
         } else if (sessionResult.kind === 'missing') {
             closeExpiredSession(ws, userData)
         } else {
-            // feat-233 (Р4): an authenticated message (not a heartbeat) counts as activity.
+            // An authenticated message (not a heartbeat) counts as activity.
             void touchSessionFromWs(userData)
             // The dispatcher always answers.
             const result = await wsApiHandler(message, ws, userData, wsRoutesByUrl)
@@ -508,7 +508,7 @@ const onOpen = (ws: MyWebSocket): void => {
                 await getAppHooks().onConnected(ws, userData)
             } catch (e) {
                 logger.error({ err: e }, 'Error in onConnected hook')
-                // feat-133 (P3): the client already has connection_established, but the
+                // The client already has connection_established, but the
                 // connection never entered the registry (a database error reading the role):
                 // no broadcasts reach it and pushes go out as if the user were offline. Closed
                 // with 1011, the client reconnects and registers. A socket that closed meanwhile
@@ -540,7 +540,7 @@ const onClose = async (ws: MyWebSocket, code: number, message: ArrayBuffer): Pro
     logger.info({ code }, 'onClose code')
     logger.info({ message }, 'onClose message')
 
-    // feat-107: uWS invalidates the socket once this handler returns, and every access after an
+    // uWS invalidates the socket once this handler returns, and every access after an
     // await throws. Everything that needs the socket happens before the first await: read its
     // data, mark it closed, drop it from wsStorage, and start onDisconnected, whose synchronous
     // part takes it out of the connection registry. Only then the Redis round trip.
@@ -554,7 +554,7 @@ const onClose = async (ws: MyWebSocket, code: number, message: ArrayBuffer): Pro
     }
     wsStorage.delete(ws)
 
-    // feat-197: the place this connection took at upgrade is free again.
+    // The place this connection took at upgrade is free again.
     const slot = userData.connectionSlot
     if (slot !== undefined) {
         userData.connectionSlot = undefined
@@ -691,7 +691,7 @@ const upgradeConnection = async (
     }
 
     // No live session for a well-formed token: refuse before upgrading instead of
-    // opening a connection only to close it in onOpen (code-issues item 18). The
+    // opening a connection only to close it in onOpen. The
     // browser sees a failed handshake (close 1006); the frontend then refreshes
     // the WS token over HTTP, as it does for 4001.
     if (tokenResult.kind === 'missing') {
@@ -710,7 +710,7 @@ const upgradeConnection = async (
 
     const dataAccess = tokenResult
 
-    // feat-197 (M-4): a place among the connections of this user and of this address. Taken
+    // A place among the connections of this user and of this address. Taken
     // here, with nothing awaited between the check and res.upgrade, and given back in onClose.
     const admission = acquireWsConnection(dataAccess.userId, clientKey(ip), configWebsocket)
     if (admission.kind === 'limited') {

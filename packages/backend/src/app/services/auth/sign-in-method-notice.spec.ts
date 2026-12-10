@@ -8,7 +8,7 @@ const send = vi.hoisted(() => vi.fn())
 const security = vi.hoisted(() => vi.fn())
 const logger = vi.hoisted(() => ({ warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }))
 vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: { send } }))
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security },
 }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
@@ -26,7 +26,7 @@ const notice = (over: Record<string, unknown> = {}) => ({
     ...over,
 })
 
-// The mail is rendered with the title of the provider, the notice carries its id (feat-236).
+// The mail is rendered with the title of the provider, the notice carries its id.
 const mailInput = (over: Record<string, unknown> = {}) => ({
     name: 'Account Owner',
     providerTitle: 'GitHub',

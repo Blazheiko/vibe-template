@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: first-day
+    order: 80
+    label: '9. Свій проєкт на шаблоні'
+---
+
 # Свій проєкт на шаблоні
 
 Ця сторінка про те, як перетворити шаблон на **ваш** продукт: що перейменувати, де змінити інтерфейс, як додати свій домен і що робити з інтеграціями, які вам не потрібні. Як влаштовано процес роботи в самому репозиторії шаблону (`feature_list.json`, гілки, Definition of Done), описано окремо в [Процесі роботи](/guide/workflow).
@@ -41,6 +48,10 @@
 
 ## 1. Перейменувати
 
+::: tip Проєкт, створений `make new-project`
+[`make new-project`](/guide/new-project) уже перейменував шаблон: пакети, назву продукту, compose project, образи, БД, `APP_NAME` і адреси документації. Нижче лишається власний текст і зображення продукту.
+:::
+
 Назва продукту і тексти про нього зібрані в одному файлі: [`packages/shared/src/product/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/product/index.ts). Змініть у ньому `PRODUCT`:
 
 | Поле           | Де з'являється                                                                                       |
@@ -65,7 +76,7 @@
 
 У `.env` змініть:
 
-| Змінна                              | Значення в `.env.example`  | Навіщо                                                            |
+| Змінна                              | Приклад значення           | Навіщо                                                            |
 | ----------------------------------- | -------------------------- | ----------------------------------------------------------------- |
 | `APP_NAME`                          | `uwebsockets-api`          | Назва процесу (`process.title`); назву продукту бере `PRODUCT`    |
 | `REDIS_PREFIX`                      | `uwebsocket:`              | Префікс ключів Redis; різні проєкти на одному Redis не змішаються |
@@ -116,10 +127,10 @@
 Видаляйте від зовнішніх шарів до внутрішніх, щоб TypeScript підказував, що ще залежить від видаленого:
 
 1. Сторінки й пункти меню у фронтенді, маршрути в `src/router/index.ts`.
-2. Групу маршрутів у `packages/backend/src/app/routes/http-routes.ts` (і `ws-routes.ts`, якщо є WS-маршрути). Наприклад, AI-підтримка — це групи з `prefix: 'support'` і `prefix: 'prompts'`, адмінські маршрути бази знань і WS-маршрути `support_open_chat`, `support_chat`.
+2. Реєстрацію маршрутів фічі у `packages/backend/src/app/routes/http-routes.ts` (і `ws-routes.ts`, якщо фіча має WS-маршрути у своєму `ws-routes.ts`). Наприклад, AI-підтримка — це групи з `prefix: 'support'` і `prefix: 'prompts'`, адмінські маршрути бази знань і WS-маршрути `support_open_chat`, `support_chat`.
 3. Контролери, сервіси, репозиторії і transformers функції, разом з їхніми `*.spec.ts`.
-4. Таблиці: приберіть їх зі `schema.ts` і згенеруйте міграцію (`db:generate`). Розширення pgvector потрібне, доки в схемі є колонка `vector`.
-5. Змінні з `.env.example` і перевірки з `validate-runtime-config.ts`.
+4. Таблиці: приберіть їх зі `schema.ts` і згенеруйте міграцію (`db:generate`). Розширення pgvector потрібне, доки в проєкті є модуль `support` (його міграція встановлює `vector`).
+5. Змінні з `.env.optional.example` і перевірки з `validate-runtime-config.ts`.
 
 Після кожного кроку запускайте:
 

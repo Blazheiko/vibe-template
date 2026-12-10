@@ -15,13 +15,13 @@ const useHostPrefix = reader.bool('SESSION_COOKIE_HOST_PREFIX', appConfig.isProd
 
 const cookieName = useHostPrefix ? HOST_PREFIXED_COOKIE_NAME : PLAIN_COOKIE_NAME
 
-// Anonymous sessions (feat-057) live in a signed cookie and reach Redis only when they
+// Anonymous sessions live in a signed cookie and reach Redis only when they
 // store data; either way they expire after this, sliding with use.
 const ANON_AGE_DEFAULT = '2h'
 const readAnonAge = (): Seconds => {
     const raw = env['SESSION_ANON_TTL']
     const anonMs = ms(duration(raw === undefined || raw === '' ? ANON_AGE_DEFAULT : raw))
-    // feat-272 (Р7): a duration is rounded up into seconds; under one second it is refused, as
+    // A duration is rounded up into seconds; under one second it is refused, as
     // it was when it rounded down to 0.
     if (!Number.isFinite(anonMs) || anonMs < 1000) {
         throw new Error(
@@ -61,7 +61,7 @@ export default Object.freeze({
     /** Deadline of the users.session_token lookup, in ms (SESSION_TOKEN_CHECK_TIMEOUT_MS, default 2000). */
     tokenCheckTimeoutMs: readTokenCheckTimeoutMs(),
     /**
-     * feat-111: the absolute lifetime of a stored session, from its createdAt, in days
+     * The absolute lifetime of a stored session, from its createdAt, in days
      * (SESSION_MAX_AGE_DAYS, default 30). The 24 h TTL slides with every request; this does not.
      */
     maxAgeDays: reader.int('SESSION_MAX_AGE_DAYS', 30, { min: 1, max: 3650 }),
@@ -72,7 +72,7 @@ export default Object.freeze({
     cookie: {
         path: '/',
         httpOnly: true,
-        // feat-206: a production-like start (APP_IS_PRODUCTION=true) is Secure whatever
+        // A production-like start (APP_IS_PRODUCTION=true) is Secure whatever
         // APP_ENV says: the name of the environment is free text, the flag is the policy.
         secure: appConfig.isProductionLike || env['APP_ENV'] !== 'local',
         sameSite: 'Lax' as const, // 'Strict' || 'Lax' . 'None' is not secure use only for CSRF protection

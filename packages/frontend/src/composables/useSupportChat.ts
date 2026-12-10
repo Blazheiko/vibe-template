@@ -11,7 +11,7 @@ import { getResponseMessage } from '@/utils/response-normalizer'
 import { isEventForRequest, newClientMessageId, sendUntilAnswered } from '@/utils/support-send'
 
 /**
- * feat-287: the support conversation of SupportView — opening the chat, sending a message and
+ * The support conversation of SupportView — opening the chat, sending a message and
  * following its streamed answer over the WebSocket, the history and its earlier pages, a lost
  * connection. The view keeps only the markup.
  *
@@ -89,7 +89,7 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
         if (data.code === 'chat_interrupted') void store.loadHistory()
     }
 
-    // feat-152: an answer in progress ends with its own events, and a dropped connection sends
+    // An answer in progress ends with its own events, and a dropped connection sends
     // none: the server aborts the stream when the socket closes. Without this the input stayed
     // disabled and the typing indicator stayed on until the page was left.
     const reloadWhenConnected = ref(false)
@@ -148,7 +148,7 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
         const text = (textOverride ?? textInput.value).trim()
         if (!text || isSending.value) return
 
-        // feat-306: the message is shown at once; a history read in flight keeps it, and it is
+        // The message is shown at once; a history read in flight keeps it, and it is
         // handed over after that read (sent before, the read might or might not have it).
         const clientMessageId = newClientMessageId()
         const localId = store.addUserMessage(text, clientMessageId)
@@ -280,7 +280,7 @@ export function useSupportChat(chatContainer: Ref<HTMLElement | null>) {
 
     onUnmounted(() => {
         // The rest of the answer would arrive with nobody listening: no frozen partial text is
-        // left in the store, and the next visit reads the conversation again (feat-152).
+        // left in the store, and the next visit reads the conversation again.
         if (isSending.value || store.isStreaming) store.abandonStreaming()
         eventBus.off('support_chat_token', onSupportChatToken)
         eventBus.off('support_chat_complete', onSupportChatComplete)

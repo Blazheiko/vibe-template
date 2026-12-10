@@ -1,4 +1,4 @@
-// What `mfa:keys` is asked to do (feat-260).
+// What `mfa:keys` is asked to do.
 
 export type MfaKeysMode = 'new' | 'rotate' | 'check'
 

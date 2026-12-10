@@ -12,11 +12,10 @@ import {
 // - a session update writes only over the record it read (one Lua compare-and-set): a record a
 //   logout deleted meanwhile is not brought back, and concurrent updates both land;
 // - RequestSession.restore treats a record that vanished during its CSRF repair as no session;
-// - the OAuth redirect stops with 401 when its session vanished, instead of a state never stored;
 // - a stored session older than SESSION_MAX_AGE_DAYS is ended at restore, and (feat-119, F1) for
 //   every WebSocket message too;
-// - (feat-119, F2) an OAuth callback whose session a logout deleted after it was read signs nobody
-//   in.
+// - a session value is consumed by one consumer only.
+// The OAuth redirect and callback: app/features/oauth/oauth-session-store.redis.test.ts.
 // The users table is a Map here, as in logout-all.redis.test.ts.
 
 const { PREFIX } = vi.hoisted(() => {
@@ -39,20 +38,7 @@ vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 
 const security = vi.hoisted(() => vi.fn())
-const oauthUrl = vi.hoisted(() => vi.fn())
-const oauthCallback = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/auth/oauth-service.js', async (importActual) => {
-    const actual = await importActual<{ oauthService: object }>()
-    return {
-        ...actual,
-        oauthService: {
-            ...actual.oauthService,
-            getAuthorizationUrl: oauthUrl,
-            handleCallback: oauthCallback,
-        },
-    }
-})
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
 
@@ -62,9 +48,6 @@ vi.mock('#app/repositories/index.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return {
         ...actual,
-        // feat-109: logout-all rotates the token and retires the reset links in one
-        // transaction; there is no database in this suite.
-        withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
         passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
         userRepository: {
             findSessionToken: (id: bigint) => Promise.resolve(fakeUsers.tokens.get(String(id))),
@@ -74,7 +57,7 @@ vi.mock('#app/repositories/index.js', async (importActual) => {
                 }
                 return Promise.resolve({ id })
             },
-            // feat-096: logout-all rotates only while the presented token is current.
+            // logout-all rotates only while the presented token is current.
             updateIfSessionToken: (
                 id: bigint,
                 expected: string,
@@ -90,6 +73,11 @@ vi.mock('#app/repositories/index.js', async (importActual) => {
         },
     }
 })
+// logout-all rotates the token and retires the reset links in one transaction; there is no
+// database in this suite.
+vi.mock('#database/transaction.js', () => ({
+    withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
+}))
 vi.mock('#config/redis.js', async (importActual) => {
     const actual = await importActual<{ default: object }>()
     return { default: { ...actual.default, keyPrefix: PREFIX } }
@@ -176,7 +164,7 @@ const createRequest = (sessionId = 'current', options: { allowInRecovery?: boole
             isJson: true,
             files: null,
             hasFile: () => false,
-            // feat-245 (Р8): what the route lets a recovery session do (the router sets it).
+            // What the route lets a recovery session do (the router sets it).
             ...(options.allowInRecovery === true ? { allowInRecovery: true } : {}),
         } as never,
         responseData,
@@ -253,31 +241,9 @@ describe.skipIf(!hasRedis)('RequestSession with a vanishing or too old record (f
 
         expect(passed).toBe(false)
         expect(request.responseData.status).toBe(401)
-        // feat-308: a dead stored cookie gets an anonymous one only from main/init.
+        // A dead stored cookie gets an anonymous one only from main/init.
         expect(request.responseData.cookies.has(sessionConfig.cookieName)).toBe(false)
         expect(await recordOf('repair')).toBeNull()
-    })
-
-    it('the OAuth redirect answers 401 and stores nothing when its session vanished', async () => {
-        await save('oauth')
-        const { Result } = await import('better-result')
-        oauthUrl.mockReturnValue(
-            Result.ok({ url: 'https://provider.test/auth', state: 's', codeVerifier: 'v' }),
-        )
-        const { default: OAuthController } =
-            await import('#app/controllers/http/auth/oauth-controller.js')
-        const request = createRequest('oauth')
-        request.context.httpData.params = { provider: 'google' }
-        expect(await executeMiddlewares(['session_web'], request.context)).toBe(true)
-        // A logout in another tab, after this request restored the session.
-        await admin.del(`session:${USER_TOKEN}:oauth`)
-
-        const payload = await OAuthController.redirect(request.context as never)
-
-        expect(request.responseData.status).toBe(401)
-        expect(payload).toMatchObject({ code: 'unauthorized', reason: 'session_revoked' })
-        expect(request.responseData.headers.some((h) => h.name === 'Location')).toBe(false)
-        expect(await recordOf('oauth')).toBeNull()
     })
 
     it.each([
@@ -302,7 +268,7 @@ describe.skipIf(!hasRedis)('RequestSession with a vanishing or too old record (f
     })
 })
 
-// feat-320: a record a reader refuses is deleted only while the key still holds it (one Lua
+// A record a reader refuses is deleted only while the key still holds it (one Lua
 // compare-and-delete), and a record of another session under the key is refused.
 describe.skipIf(!hasRedis)('records a reader refuses (feat-320)', () => {
     const DAY_MS = 24 * 3600 * 1000
@@ -386,160 +352,26 @@ describe.skipIf(!hasRedis)(
     },
 )
 
-describe.skipIf(!hasRedis)('OAuth callback after a logout in another tab (feat-119, F2)', () => {
-    it('state read, then logout: no sign-in, no new signed-in session', async () => {
-        await save('cb', {
-            data: { oauthState: 'state-1', oauthCodeVerifier: 'verifier', oauthProvider: 'google' },
+describe.skipIf(!hasRedis)('a session value consumed once (review of feat-119)', () => {
+    it('the store: of 10 concurrent consumers of one value exactly one wins', async () => {
+        await save('race', {
+            data: { oauthState: 'A', oauthCodeVerifier: 'vA', oauthProvider: 'google' },
         })
-        const { default: OAuthController } =
-            await import('#app/controllers/http/auth/oauth-controller.js')
-        const request = createRequest('cb')
-        request.context.httpData.params = { provider: 'google' }
-        request.context.httpData.query = { code: 'code-1', state: 'state-1' } as never
-        expect(await executeMiddlewares(['session_web'], request.context)).toBe(true)
-        // The barrier: this request has read the state; the logout lands now.
-        await admin.del(`session:${USER_TOKEN}:cb`)
 
-        const payload = await OAuthController.callback(request.context as never)
+        const results = await Promise.all(
+            Array.from({ length: 10 }, () =>
+                storage.consumeSessionData('race', USER_TOKEN, { oauthState: 'A' }, [
+                    'oauthState',
+                    'oauthCodeVerifier',
+                ]),
+            ),
+        )
 
-        expect(oauthCallback).not.toHaveBeenCalled()
-        expect(request.responseData.status).toBe(302)
-        expect(payload).toMatchObject({ code: 'unauthorized', reason: 'session_revoked' })
-        // Nothing was signed in: the deleted record stays deleted and no other appeared.
-        expect(await recordOf('cb')).toBeNull()
-        expect(await admin.keys(`session:${USER_TOKEN}:*`)).toEqual([])
-    })
-
-    it('with the session intact, the state is consumed before the sign-in runs', async () => {
-        await save('cb-ok', {
-            data: { oauthState: 'state-1', oauthCodeVerifier: 'verifier', oauthProvider: 'google' },
-        })
-        const { Result } = await import('better-result')
-        let stateDuringSignIn: unknown = 'not called'
-        oauthCallback.mockImplementation(async () => {
-            stateDuringSignIn = (await recordOf('cb-ok'))?.data['oauthState']
-            return Result.ok({ redirectUrl: '/?oauth=success' })
-        })
-        const { default: OAuthController } =
-            await import('#app/controllers/http/auth/oauth-controller.js')
-        const request = createRequest('cb-ok')
-        request.context.httpData.params = { provider: 'google' }
-        request.context.httpData.query = { code: 'code-1', state: 'state-1' } as never
-        expect(await executeMiddlewares(['session_web'], request.context)).toBe(true)
-
-        await OAuthController.callback(request.context as never)
-
-        expect(oauthCallback).toHaveBeenCalledTimes(1)
-        expect(stateDuringSignIn).toBeUndefined()
-        expect(request.responseData.status).toBe(302)
+        expect(results.filter((result) => result.kind === 'consumed')).toHaveLength(1)
+        expect(results.filter((result) => result.kind === 'mismatch')).toHaveLength(9)
+        expect((await recordOf('race'))?.data).not.toHaveProperty('oauthState')
     })
 })
-
-describe.skipIf(!hasRedis)(
-    'OAuth state is consumed by one callback only (review of feat-119)',
-    () => {
-        const callbackRequest = (id: string, state: string) => {
-            const request = createRequest(id)
-            request.context.httpData.params = { provider: 'google' }
-            request.context.httpData.query = { code: 'code-1', state } as never
-            return request
-        }
-
-        it('two callbacks with the same state: exactly one goes on', async () => {
-            await save('twice', {
-                data: { oauthState: 'A', oauthCodeVerifier: 'vA', oauthProvider: 'google' },
-            })
-            const { Result } = await import('better-result')
-            oauthCallback.mockResolvedValue(Result.ok({ redirectUrl: '/?oauth=success' }))
-            const { default: OAuthController } =
-                await import('#app/controllers/http/auth/oauth-controller.js')
-            const first = callbackRequest('twice', 'A')
-            const second = callbackRequest('twice', 'A')
-            // Both read the session (snapshot A) before either consumes it.
-            expect(await executeMiddlewares(['session_web'], first.context)).toBe(true)
-            expect(await executeMiddlewares(['session_web'], second.context)).toBe(true)
-
-            const payloads = await Promise.all([
-                OAuthController.callback(first.context as never),
-                OAuthController.callback(second.context as never),
-            ])
-
-            expect(oauthCallback).toHaveBeenCalledTimes(1)
-            expect(payloads.filter((payload) => payload.status === 'success')).toHaveLength(1)
-            expect(payloads).toContainEqual(
-                expect.objectContaining({ message: 'OAuth state was already used or replaced' }),
-            )
-            expect((await recordOf('twice'))?.data['oauthState']).toBeUndefined()
-        })
-
-        it('a late callback with state A after a new start wrote B: it stops and B stays', async () => {
-            await save('replaced', {
-                data: { oauthState: 'A', oauthCodeVerifier: 'vA', oauthProvider: 'google' },
-            })
-            const { default: OAuthController } =
-                await import('#app/controllers/http/auth/oauth-controller.js')
-            const late = callbackRequest('replaced', 'A')
-            expect(await executeMiddlewares(['session_web'], late.context)).toBe(true)
-            // A new OAuth start in another tab, after the late callback read A.
-            await storage.updateSessionData(
-                'replaced',
-                { oauthState: 'B', oauthCodeVerifier: 'vB', oauthProvider: 'google' },
-                USER_TOKEN,
-            )
-
-            const payload = await OAuthController.callback(late.context as never)
-
-            expect(oauthCallback).not.toHaveBeenCalled()
-            expect(payload).toMatchObject({ message: 'OAuth state was already used or replaced' })
-            expect((await recordOf('replaced'))?.data).toMatchObject({
-                oauthState: 'B',
-                oauthCodeVerifier: 'vB',
-                oauthProvider: 'google',
-            })
-        })
-
-        // feat-200 (L-7): the state belongs to the provider it was issued for.
-        it('a state issued for another provider is refused and stays for its own callback', async () => {
-            await save('mixup', {
-                data: { oauthState: 'A', oauthCodeVerifier: 'vA', oauthProvider: 'github' },
-            })
-            const { default: OAuthController } =
-                await import('#app/controllers/http/auth/oauth-controller.js')
-            // The callback of google, with the state the session holds for github.
-            const wrong = callbackRequest('mixup', 'A')
-            expect(await executeMiddlewares(['session_web'], wrong.context)).toBe(true)
-
-            const payload = await OAuthController.callback(wrong.context as never)
-
-            expect(oauthCallback).not.toHaveBeenCalled()
-            expect(payload).toMatchObject({ message: 'OAuth state mismatch' })
-            expect((await recordOf('mixup'))?.data).toMatchObject({
-                oauthState: 'A',
-                oauthCodeVerifier: 'vA',
-                oauthProvider: 'github',
-            })
-        })
-
-        it('the store: of 10 concurrent consumers of one value exactly one wins', async () => {
-            await save('race', {
-                data: { oauthState: 'A', oauthCodeVerifier: 'vA', oauthProvider: 'google' },
-            })
-
-            const results = await Promise.all(
-                Array.from({ length: 10 }, () =>
-                    storage.consumeSessionData('race', USER_TOKEN, { oauthState: 'A' }, [
-                        'oauthState',
-                        'oauthCodeVerifier',
-                    ]),
-                ),
-            )
-
-            expect(results.filter((result) => result.kind === 'consumed')).toHaveLength(1)
-            expect(results.filter((result) => result.kind === 'mismatch')).toHaveLength(9)
-            expect((await recordOf('race'))?.data).not.toHaveProperty('oauthState')
-        })
-    },
-)
 
 describe.skipIf(!hasRedis)(
     'session.isStored for operations that do not write (feat-123, L5)',
@@ -559,7 +391,7 @@ describe.skipIf(!hasRedis)(
     },
 )
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р2, tasks M4): the auth state of a session.
+// The auth state of a session.
 describe.skipIf(!hasRedis)('session auth state (feat-245)', () => {
     const at = (secondsAgo: number): string =>
         new Date(Date.now() - secondsAgo * 1000).toISOString()
@@ -657,7 +489,7 @@ describe.skipIf(!hasRedis)('session auth state (feat-245)', () => {
         })
         const request = createRequest('renew')
         expect(await executeMiddlewares(['session_web', 'auth_guard'], request.context)).toBe(true)
-        const { authService } = await import('#app/services/auth/auth-service.js')
+        const { authService } = await import('#app/features/auth/auth-service.js')
         const renewed = await authService.renewSession(
             request.context.auth,
             request.context.session,
@@ -669,7 +501,7 @@ describe.skipIf(!hasRedis)('session auth state (feat-245)', () => {
     })
 })
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, tasks M7): a sign-in finished by the second step
+// A sign-in finished by the second step
 // is planned once, written as pending before the commit and made active in one transition with
 // the ticket.
 describe.skipIf(!hasRedis)('pending sign-in and its activation (feat-245)', () => {

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { updateFileAtomically } from './mfa-keys-env.js'
 
-// feat-260: a write that fails (a full disk) must not leave the temporary file with the secret.
+// A write that fails (a full disk) must not leave the temporary file with the secret.
 vi.mock('node:fs', async (importOriginal) => {
     const original = await importOriginal<typeof fs>()
     return {

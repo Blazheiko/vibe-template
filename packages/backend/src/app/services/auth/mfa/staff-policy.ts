@@ -12,14 +12,14 @@ import {
 import mfaConfig from '#config/mfa.js'
 import { conflict, type AppError } from '#app/services/shared/errors.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р10, Р11): the staff MFA policy of this deployment.
+// The staff MFA policy of this deployment.
 // Every backend consumer (role assignment, factor removal, MFA reset, can:, ws_can:, ws-role-sync,
 // the admin channel) asks it here, so the mode is read in one place.
 
 export const staffPolicy = (): StaffMfaPolicy => staffMfaPolicy(mfaConfig.staffFactor)
 
 /**
- * feat-248 (Р10): the factor the account's role needs, shown in the security section (a staff
+ * The factor the account's role needs, shown in the security section (a staff
  * member without a passkey sees a banner in the passkey mode); null without the requirement.
  */
 export const staffFactorFor = (role: Role): StaffFactorMode | null =>
@@ -35,7 +35,7 @@ export function staffSessionMeets(
 }
 
 /**
- * feat-272, feat-273: the deadline of a session while MFA_REQUIRED_FOR_STAFF is off. It never
+ * The deadline of a session while MFA_REQUIRED_FOR_STAFF is off. It never
  * comes, and it is no number: the compiler keeps it apart from an instant, so a timer, an
  * ordering or a comparison has to handle it by name (the admin channel schedules no timer for it
  * and sorts it last).
@@ -55,7 +55,7 @@ export function staffSessionDeadline(
 }
 
 /**
- * feat-248 (Р12): a factor removal that leaves a staff account without the factor its role needs
+ * A factor removal that leaves a staff account without the factor its role needs
  * (`meetsStaffMfa` of signInCapability, counted on the state after the change under the user's
  * row lock) is refused while the rule is on. Only the reset by an administrator or the CLI may
  * leave the account so; it deliberately ends the staff access until a new factor is set up.

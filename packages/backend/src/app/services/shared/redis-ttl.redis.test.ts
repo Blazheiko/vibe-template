@@ -44,7 +44,7 @@ const {
 } = await import('#vendor/utils/redis/redis-ttl.js')
 const { generateWsToken } = await import('#app/services/auth/generate-ws-token-service.js')
 const { passkeyLoginChallenges, passkeyTicketChallenges, ticketHash } =
-    await import('#app/services/auth/mfa/passkey-login-challenges.js')
+    await import('#app/features/mfa/passkey-login-challenges.js')
 
 const admin = createTestRedis(PREFIX)
 
@@ -75,7 +75,7 @@ describe.skipIf(!hasRedis)('typed Redis TTL helpers', () => {
         expect(await admin.pttl('ttl:ceil')).toBeGreaterThan(1_500)
     })
 
-    // feat-272: the forms the session layer uses.
+    // The forms the session layer uses.
     it('setIfAbsentWithTtlSeconds writes an EX expiry, only once', async () => {
         expect(await setIfAbsentWithTtlSeconds(client, 'ttl:ex-nx', 'a', seconds(90))).toBe('OK')
         expect(await setIfAbsentWithTtlSeconds(client, 'ttl:ex-nx', 'b', seconds(90))).toBeNull()

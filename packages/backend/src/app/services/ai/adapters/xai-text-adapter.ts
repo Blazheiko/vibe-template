@@ -79,7 +79,7 @@ export const xaiTextAdapter: ITextAdapter = {
             } else if (part.type === 'abort') {
                 // The AI SDK reports an abort as a stream part and ends the stream without
                 // throwing. Surface it, so a timeout is a 504 and a closed client gets no
-                // partial answer saved (code-issues item 51).
+                // partial answer saved.
                 throw abortSignal.reason
             } else if (part.type === 'error') {
                 throw part.error

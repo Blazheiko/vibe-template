@@ -1,7 +1,7 @@
 import type { Cursor, EntityId, IsoDateTime, SessionPublicId } from 'shared/brand'
 import type { User } from '@/stores/user'
 
-// Wire values for fixtures (feat-268, plan Р8): the response types brand them, and a test names
+// Wire values for fixtures: the response types brand them, and a test names
 // them by plain text. Tests may cast (ADR 0007); these keep the casts in one place and check
 // nothing, so a test can also build a value the schema would refuse.
 
@@ -14,5 +14,7 @@ export const asCursor = (text: string): Cursor => text as Cursor
 export const testUser = (fields: Partial<User> & { id: EntityId }): User => ({
     name: 'Test User',
     emailVerified: true,
+    createdAt: asIsoDateTime('2026-10-25T10:00:00.000Z'),
+    updatedAt: asIsoDateTime('2026-10-25T10:00:00.000Z'),
     ...fields,
 })

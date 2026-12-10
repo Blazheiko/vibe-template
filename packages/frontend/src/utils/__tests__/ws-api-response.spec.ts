@@ -59,7 +59,7 @@ describe('settleApiResponse', () => {
             id: 'req-b',
             status: 'error',
         } as unknown as WsReplyEnvelope)
-        // feat-180: the same event without the id is not the reply either.
+        // The same event without the id is not the reply either.
         settleApiResponse(pending, {
             event: 'api/a',
             status: 'error',

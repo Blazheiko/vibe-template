@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import en from '@/locales/en'
 
-// feat-236 (Р11): the bell — badge, "99+", "mark all read", and every way the panel closes calls
+// The bell — badge, "99+", "mark all read", and every way the panel closes calls
 // closeList exactly once, so a closed panel never keeps the list "open".
 
 const route = reactive({ fullPath: '/' })

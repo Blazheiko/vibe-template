@@ -46,7 +46,7 @@ const resolveKindLimit = (kind: BodyKind): number => {
  * The body limit of a request: the global limit of its kind, tightened by the route's
  * own `maxBodySize` when it has one (never loosened).
  *
- * feat-202: a JSON route without a limit of its own gets `defaultJsonBodySize` (100 KB), not
+ * A JSON route without a limit of its own gets `defaultJsonBodySize` (100 KB), not
  * the whole `maxJsonBodySize`: a body is read before authentication, and almost no route needs
  * megabytes of JSON. A route that does says so with `maxBodySize`, up to `maxJsonBodySize`.
  */
@@ -81,7 +81,7 @@ const getHeaders = (req: HttpRequest): Map<string, string> => {
             }
         }
     })
-    // feat-206: this runs before the rate limit, for requests that end in a 429 too. One
+    // This runs before the rate limit, for requests that end in a 429 too. One
     // debug line per request with a count, not a warning per header: anyone can send them.
     if (invalid > 0) {
         logger.debug({ invalid, names: invalidNames }, 'Invalid headers skipped')
@@ -110,7 +110,7 @@ const readData = (
     limit: number,
     contentType: string,
     abortSignal: RequestAbortSignal,
-    /** Whose in-flight budget the body is charged to (feat-201). */
+    /** Whose in-flight budget the body is charged to. */
     ipKey: string,
 ): Promise<Buffer | null> => {
     return new Promise(
@@ -128,7 +128,7 @@ const readData = (
             const chunks: Buffer[] = []
             let totalSize = 0
 
-            // feat-201: what this body has charged to the in-flight budget; given back once,
+            // What this body has charged to the in-flight budget; given back once,
             // however the read ends (complete, aborted, too large, refused, failed).
             let charged = 0
             const cleanup = (): void => {
@@ -339,5 +339,5 @@ const parseCookies = (cookieHeader: string): Map<string, string> => {
 }
 
 export { getHeaders, getData, extractParameters, parseCookies }
-// Exported for tests (feat-275: decoding of text fields through the real getParts).
+// Exported for tests (decoding of text fields through the real getParts).
 export { parseMultipart }

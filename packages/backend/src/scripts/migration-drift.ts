@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// feat-340: helpers of check-migration-drift.ts, kept apart from the process work (temp
+// Helpers of check-migration-drift.ts, kept apart from the process work (temp
 // directory, drizzle-kit run) so they can be tested on their own.
 
 // The top-level entries of a migrations directory (one folder per migration), sorted.
@@ -42,7 +42,10 @@ export function hashTree(dir: string): string {
 
 // A drizzle-kit config with no imports and no dbCredentials: `generate` compares the schema with
 // the snapshots and needs no database, so the check runs without .env or a running PostgreSQL.
-export function driftConfigSource(paths: { schema: string; out: string }): string {
+export function driftConfigSource(paths: {
+    schema: string | readonly string[]
+    out: string
+}): string {
     const config = { schema: paths.schema, out: paths.out, dialect: 'postgresql' }
     return `export default ${JSON.stringify(config, null, 4)}\n`
 }

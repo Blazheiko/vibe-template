@@ -1,14 +1,22 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
-import { parseNotificationId, parsePushSubscriptionId, parseUserId } from './ids.js'
+import {
+    defineRowId,
+    NotificationId,
+    PushSubscriptionId,
+    toEntityId,
+    UserId,
+    type RowId,
+    type RowIdOf,
+} from './ids.js'
 
 // feat-161 (review 2026-11-10): an id PostgreSQL cannot hold used to reach the query and come back
-// as a 500. feat-262: '0' and a leading zero are not ids either. feat-264: the constructors of the
+// as a 500. feat-262: '0' and a leading zero are not ids either. The constructors of the
 // branded ids replaced parseEntityId; they share one check, so every one refuses the same text.
 describe.each([
-    ['parseUserId', parseUserId],
-    ['parsePushSubscriptionId', parsePushSubscriptionId],
-    ['parseNotificationId', parseNotificationId],
+    ['UserId.parse', UserId.parse],
+    ['PushSubscriptionId.parse', PushSubscriptionId.parse],
+    ['NotificationId.parse', NotificationId.parse],
 ])('%s', (_name, parse) => {
     it.each([
         ['1', 1n],
@@ -40,5 +48,44 @@ describe.each([
     it('refuses a missing value', () => {
         expect(parse(undefined)).toBeNull()
         expect(parse(null)).toBeNull()
+    })
+})
+
+// One declaration gives the brand and its constructors (database/ids.ts, `defineRowId`).
+describe('defineRowId', () => {
+    const NoteId = defineRowId('NoteId')
+    type NoteId = RowIdOf<typeof NoteId>
+
+    it('of: an id the app wrote itself, as text or a bigint', () => {
+        expect(NoteId.of('42')).toBe(42n)
+        expect(NoteId.of(42n)).toBe(42n)
+        expect(UserId.of('7')).toBe(7n)
+    })
+
+    it.each(['0', '007', '9223372036854775808', 'abc'])(
+        'of: throws for %j, naming the brand',
+        (raw) => {
+            expect(() => NoteId.of(raw)).toThrow('NoteId.of: not a row id')
+        },
+    )
+
+    it('of: throws for a bigint outside a row id', () => {
+        expect(() => NoteId.of(0n)).toThrow('NoteId.of: not a row id')
+        expect(() => NoteId.of(-1n)).toThrow('NoteId.of: not a row id')
+    })
+
+    it('gives each declaration its own brand; a bare bigint is no row id', () => {
+        const note = NoteId.of('1')
+        const user = UserId.of('1')
+        expectTypeOf(note).toEqualTypeOf<NoteId>()
+        expectTypeOf(note).not.toEqualTypeOf<UserId>()
+        expectTypeOf<NoteId>().toExtend<RowId>()
+        expectTypeOf<bigint>().not.toExtend<RowId>()
+        // @ts-expect-error the id of another table
+        const mixed: NoteId = user
+        // @ts-expect-error a bare bigint is not an id
+        const bare: UserId = 1n
+        expect([mixed, bare]).toHaveLength(2)
+        expect(toEntityId(note)).toBe('1')
     })
 })

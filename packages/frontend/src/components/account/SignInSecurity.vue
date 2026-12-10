@@ -14,15 +14,15 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 import PasskeyList from './PasskeyList.vue'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р7, Р8, Р15): the second factors of the account. The
+// The second factors of the account. The
 // TOTP setup draws its QR code in the browser (the secret never leaves for another service);
 // recovery codes are shown once. In a recovery session this is the whole page: replace the
 // lost factor, get new codes, finish, sign in again.
 const props = withDefaults(
     defineProps<{
-        /** feat-247: the account holds a staff role (the staff MFA rule applies to it). */
+        /** The account holds a staff role (the staff MFA rule applies to it). */
         staff?: boolean
-        /** feat-247: why the admin area sent this session here, if it did. */
+        /** Why the admin area sent this session here, if it did. */
         staffReason?: StaffMfaReason | null
     }>(),
     { staff: false, staffReason: null },
@@ -38,7 +38,7 @@ interface Status {
     recoveryCodesRemaining: number
     recoveryContact: boolean
     recovery: { expiresAt: string; replaced: boolean } | null
-    /** feat-248: the factor a staff role needs on this deployment; null without one. */
+    /** The factor a staff role needs on this deployment; null without one. */
     staffFactor: 'any' | 'passkey' | null
 }
 
@@ -51,14 +51,14 @@ const codes = ref<string[] | null>(null)
 const confirmingDisable = ref(false)
 
 const inRecovery = computed(() => status.value?.recovery !== null && status.value !== null)
-// feat-246: a passkey is a second factor too.
+// A passkey is a second factor too.
 const mfaEnabled = computed(
     () => status.value !== null && (status.value.totp.enabled || status.value.passkeys > 0),
 )
 /**
- * feat-247 (Р10): what a staff account must do for the admin area. Without a factor: set one up
+ * What a staff account must do for the admin area. Without a factor: set one up
  * (also shown unasked, as a banner). With one, refused for the session: sign in again with it.
- * feat-248 (Д11): with MFA_STAFF_FACTOR=passkey only a passkey counts: a staff account without
+ * With MFA_STAFF_FACTOR=passkey only a passkey counts: a staff account without
  * one sees the banner unasked, and signs in again with the passkey.
  */
 type StaffNotice = 'factor' | 'passkey' | 'signIn' | 'signInPasskey'
@@ -88,10 +88,10 @@ const REASONS = new Map<string, string>([
     ['invalid_code', 'account.mfa.errorCode'],
     ['enrollment_not_found', 'account.mfa.errorSetupExpired'],
     ['recovery_session', 'account.mfa.errorRecoveryOrder'],
-    // feat-256: the factors changed since the setup (another session turned MFA on).
+    // The factors changed since the setup (another session turned MFA on).
     ['reauth_required', 'account.mfa.errorSetupRestart'],
     ['sign_in_again_required', 'account.mfa.errorSetupRestart'],
-    // feat-248 (Р12): the factor a staff role needs stays.
+    // The factor a staff role needs stays.
     ['mfa_required_for_role', 'account.mfa.errorStaffFactor'],
 ])
 
@@ -102,7 +102,7 @@ const signInAgain = (): void => {
     eventBus.emit('sign_in_again', '/account')
 }
 
-// feat-350: the section is busy until its first status and passkey list have come (or failed);
+// The section is busy until its first status and passkey list have come (or failed);
 // AccountSection keeps its last height meanwhile, so Back to /account does not drift.
 const statusSettled = ref(false)
 const passkeysSettled = ref(false)
@@ -155,7 +155,7 @@ async function startSetup(): Promise<void> {
 }
 
 /**
- * feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 3): refusals after which this setup can
+ * Refusals after which this setup can
  * never be confirmed (its kept proof no longer admits a factor, it lapsed, the session ended):
  * the form goes back to "Set up", which asks for the proof the account needs now. A wrong code or
  * a failure with an unknown outcome keeps the setup and the code, so the same request goes again.
@@ -247,7 +247,7 @@ const codesFile = computed(() =>
 )
 
 /**
- * feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 5): /login only once the end of the
+ * /login only once the end of the
  * recovery session is confirmed; a session the server kept, or an outcome it could not confirm,
  * stays here, signed in, and says so.
  */
@@ -444,7 +444,7 @@ onMounted(() => {
     align-items: flex-start;
 }
 
-/* feat-297: a download is a link, drawn as UiButton's secondary md button. */
+/* A download is a link, drawn as UiButton's secondary md button. */
 .mfa-download {
     display: inline-flex;
     align-items: center;

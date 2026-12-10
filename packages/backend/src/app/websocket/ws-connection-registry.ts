@@ -1,7 +1,7 @@
 import type { MyWebSocket } from '#vendor/types/types.js'
 import type { SessionId, SessionToken } from '#app/domain/secrets.js'
 
-// feat-107: each connection keeps its own ip, user agent and app type, so summaries never read
+// Each connection keeps its own ip, user agent and app type, so summaries never read
 // ws.getUserData() from a stored socket (it throws once the socket has closed).
 interface StoredConnection {
     ws: MyWebSocket
@@ -50,16 +50,16 @@ function summarizeAppType(connections: Iterable<StoredConnection>): 'web' | 'pwa
     return 'web'
 }
 
-// feat-210: connections whose upgrade was let in and whose handleConnected still awaits its
+// Connections whose upgrade was let in and whose handleConnected still awaits its
 // reads. They are not in `userStorage` yet, so a revocation that closes the user's connections
 // would miss them; it marks them here instead, and handleConnected closes a marked one.
 interface ConnectingEntry {
     userId: string
     sessionId: SessionId
-    /** The users.session_token the connection's session carries (a recovery's close, Р8). */
+    /** The users.session_token the connection's session carries (a recovery's close). */
     userToken: SessionToken | undefined
     revoked: boolean
-    // feat-243 (review 2026-11-21): a role change was signalled while the connection was being
+    // A role change was signalled while the connection was being
     // opened; the role it read may predate it, so it reads the role again before registering.
     roleStale: boolean
 }
@@ -96,9 +96,9 @@ const beginConnecting = (
 const revokeConnecting = (
     userId: string,
     sessionId?: SessionId,
-    // feat-221: a password change spares the session that asked for it.
+    // A password change spares the session that asked for it.
     exceptSessionId?: SessionId,
-    // Р8: a recovery sign-in closes only the sessions of the token it rotated.
+    // A recovery sign-in closes only the sessions of the token it rotated.
     userToken?: SessionToken,
 ): number => {
     let marked = 0
@@ -113,7 +113,7 @@ const revokeConnecting = (
     return marked
 }
 
-/** Marks the user's connections being opened: their role must be read again (feat-243). */
+/** Marks the user's connections being opened: their role must be read again. */
 const markConnectingRoleStale = (userId: string): number => {
     let marked = 0
     for (const entry of connecting.values()) {
@@ -189,7 +189,7 @@ const unregisterConnection = (userId: string, uuid: string): boolean => {
 
 const isUserOnline = (userId: string): boolean => userStorage.has(userId)
 
-/** feat-233 (Р12, Р13): whether a connection of this session is open on this instance. */
+/** Whether a connection of this session is open on this instance. */
 const hasSessionConnection = (userId: string, sessionId: SessionId): boolean => {
     const user = userStorage.get(userId)
     if (user === undefined) return false

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { type } from '@arktype/type'
 
 import { nonWirePaths, unknownPaths } from '#app/routes/response-schema-guards.js'
+import { itWithModule } from '../../test-support/modules.js'
 import type { HttpContext, RouteItem } from '#vendor/types/types.js'
 import { BroadcastEventSchemas } from 'shared/schemas'
 
@@ -29,6 +30,10 @@ const { default: httpRoutes } = await import('./http-routes.js')
 const { default: wsRoutes } = await import('./ws-routes.js')
 const { routesHandler } = await import('#vendor/start/router.js')
 const { createResponseCheck } = await import('#vendor/utils/validation/validate-response.js')
+const { defineAuthenticatedRoute, signedInRoute } = await import('#app/routing/contract-route.js')
+const { authContracts } = await import('shared/contracts')
+const { EmptyFormInputSchema } = await import('shared/schemas')
+const { ReauthOptionsResponseSchema } = await import('shared/responses')
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
 
@@ -61,31 +66,38 @@ describe('runtime response validation wiring (feat-044 T5)', () => {
 })
 
 describe('route access matrix (code-issues items 48, 67)', () => {
-    it('test-push accepts only POST', () => {
+    // The routes of the `push` module, when it is installed.
+    itWithModule('push')('test-push accepts only POST', () => {
         const testPush = pushRoutes.filter((route) => route.url.endsWith('/test-push'))
         expect(testPush.map((route) => route.method)).toEqual(['post'])
     })
 
-    it('every push-subscriptions route except vapid-public-key declares auth_guard', () => {
-        expect(pushRoutes.length).toBeGreaterThan(1)
-        for (const route of pushRoutes) {
-            expect(route.middlewares?.includes('auth_guard'), route.url).toBe(!isPublic(route))
-        }
-    })
+    itWithModule('push')(
+        'every push-subscriptions route except vapid-public-key declares auth_guard',
+        () => {
+            expect(pushRoutes.length).toBeGreaterThan(1)
+            for (const route of pushRoutes) {
+                expect(route.middlewares?.includes('auth_guard'), route.url).toBe(!isPublic(route))
+            }
+        },
+    )
 
-    it('auth_guard answers 401 for an anonymous request before the handler', async () => {
-        for (const route of pushRoutes.filter((item) => !isPublic(item))) {
-            const middlewares = (route.middlewares ?? []).slice(
-                (route.middlewares ?? []).indexOf('auth_guard'),
-            )
-            const context = anonymousContext()
-            const passed = await executeMiddlewares(middlewares, context)
-            expect(passed, route.url).toBe(false)
-            expect(context.responseData.status, route.url).toBe(401)
-        }
-    })
+    itWithModule('push')(
+        'auth_guard answers 401 for an anonymous push request before the handler',
+        async () => {
+            for (const route of pushRoutes.filter((item) => !isPublic(item))) {
+                const middlewares = (route.middlewares ?? []).slice(
+                    (route.middlewares ?? []).indexOf('auth_guard'),
+                )
+                const context = anonymousContext()
+                const passed = await executeMiddlewares(middlewares, context)
+                expect(passed, route.url).toBe(false)
+                expect(context.responseData.status, route.url).toBe(401)
+            }
+        },
+    )
 
-    // feat-351 (Р1): the sign-in page reads the phone capabilities before any session exists.
+    // The sign-in page reads the phone capabilities before any session exists.
     // Without session_web no session cookie is created; without csrf_guard no token is asked.
     it('GET /auth/methods is public, sessionless and rate limited', async () => {
         const methods = http.filter((route) => route.url === 'api/auth/methods')
@@ -102,7 +114,7 @@ describe('route access matrix (code-issues items 48, 67)', () => {
         expect(context.responseData.cookies).toEqual([])
     })
 
-    // feat-236 (Р4, Р6): the notification center is the signed-in user's own.
+    // The notification center is the signed-in user's own.
     it('every /notifications route declares session, CSRF and auth guards', () => {
         const notificationRoutes = http.filter((route) => route.url.startsWith('api/notifications'))
         expect(notificationRoutes.map((route) => `${route.method} ${route.url}`).sort()).toEqual([
@@ -120,20 +132,20 @@ describe('route access matrix (code-issues items 48, 67)', () => {
         }
     })
 
-    // feat-235 (Р7): `?action=a&action=b` is the one key of the audit log that may repeat. Who
-    // may reach each /admin route is checked by route-permissions.spec.ts (feat-240).
+    // `?action=a&action=b` is the one key of the audit log that may repeat. Who
+    // may reach each /admin route is checked by route-permissions.spec.ts.
     it('the audit log route is a GET whose action filter may repeat', () => {
         const audit = http.find((route) => route.url === 'api/admin/audit-events')
         expect(audit?.method).toBe('get')
         expect(audit?.queryArrays).toEqual(['action'])
     })
 
-    // feat-232: the profile of the signed-in user, read and changed with a session and CSRF.
+    // The profile of the signed-in user, read and changed with a session and CSRF.
     it('the account routes need a session, CSRF and a signed-in user', async () => {
         const accountRoutes = http.filter((route) => route.url.includes('/account/'))
         expect(accountRoutes.map((route) => `${route.method} ${route.url}`).sort()).toEqual([
             'del api/account/mfa/totp',
-            // feat-246: the passkeys of the account.
+            // The passkeys of the account.
             'del api/account/passkeys/:id',
             'del api/account/sessions/:id',
             'get api/account/access',
@@ -143,7 +155,7 @@ describe('route access matrix (code-issues items 48, 67)', () => {
             'get api/account/sessions',
             'patch api/account/passkeys/:id',
             'patch api/account/profile',
-            // feat-245: the second factors of the account.
+            // The second factors of the account.
             'post api/account/mfa/recovery-codes',
             'post api/account/mfa/totp/confirm',
             'post api/account/mfa/totp/setup',
@@ -162,6 +174,50 @@ describe('route access matrix (code-issues items 48, 67)', () => {
             expect(passed, route.url).toBe(false)
             expect(context.responseData.status, route.url).toBe(401)
         }
+    })
+})
+
+// docs/adr/0005-route-contracts.md: a permission (`can:*`) or any other check never runs before
+// authentication, so an anonymous request gets 401, never 403. authenticatedGroup refuses such a
+// group at start; a signedInRoute does not see its group, so the whole table is checked here.
+const PRE_AUTH = ['session_web', 'csrf_guard']
+const beforeAuthOffenders = (routes: readonly RouteItem[]): string[] =>
+    routes.flatMap((route) => {
+        const chain = route.middlewares ?? []
+        const guard = chain.indexOf('auth_guard')
+        if (guard === -1) return []
+        const before = chain.slice(0, guard).filter((name) => !PRE_AUTH.includes(name))
+        return before.length === 0 ? [] : [`${route.method} ${route.url}: ${before.join(', ')}`]
+    })
+
+describe('authentication runs first (ADR 0005)', () => {
+    it('only session_web and csrf_guard run before auth_guard on any route', () => {
+        expect(http.some((route) => route.middlewares?.includes('auth_guard') === true)).toBe(true)
+        expect(beforeAuthOffenders(http)).toEqual([])
+    })
+
+    it('names a signedInRoute placed in a group that checks a permission first', () => {
+        const misplaced = routesHandler([
+            {
+                group: [
+                    signedInRoute(
+                        defineAuthenticatedRoute({
+                            contract: authContracts.reauthOptions,
+                            schemas: {
+                                body: EmptyFormInputSchema,
+                                response: ReauthOptionsResponseSchema,
+                            },
+                            handler: () => ({ status: 'success' as const, proofs: [] }),
+                        }),
+                    ),
+                ],
+                middlewares: ['session_web', 'can:users.read'],
+                prefix: 'auth',
+            },
+        ])
+        expect(beforeAuthOffenders(misplaced)).toEqual([
+            'post api/auth/reauth/options: can:users.read',
+        ])
     })
 })
 
@@ -249,7 +305,7 @@ describe('response schema guards (feat-046)', () => {
         expect(failed.map((route) => route.url)).toEqual([])
     })
 
-    it.each(['strict', 'log'] as const)(
+    itWithModule('oauth').each(['strict', 'log'] as const)(
         '%s keeps the canonical error of GET /auth/oauth/:provider/redirect',
         (mode) => {
             // Unknown provider → mapControllerError → 400 with `code` (reviewer P1).

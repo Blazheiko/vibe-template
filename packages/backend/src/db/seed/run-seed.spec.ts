@@ -1,33 +1,23 @@
 import { hashPassword, validatePassword } from 'metautil'
 import { describe, expect, it, vi } from 'vitest'
 
-import supportConfig from '../../config/support.js'
-import { llmPromptTypeEnum } from '../../database/schema.js'
-import { SEED_PROMPTS } from './prompts.js'
+import type { ModuleSeedLine } from './module-seed.js'
 import { base32Encode } from '#app/services/auth/mfa/totp.js'
 import { runSeed } from './run-seed.js'
 import { seedCommitted } from './seed-transaction.js'
 import type { ExistingUser, SeedStore, SeedUser } from './run-seed.js'
 
 type FakeStore = SeedStore & {
-    prompts: Set<string>
     users: Map<string, ExistingUser>
     insertedUsers: SeedUser[]
 }
 
 function createFakeStore(existingUsers: Record<string, ExistingUser> = {}): FakeStore {
-    const prompts = new Set<string>()
     const users = new Map(Object.entries(existingUsers))
     const insertedUsers: SeedUser[] = []
     return {
-        prompts,
         users,
         insertedUsers,
-        insertPromptIfMissing(prompt) {
-            if (prompts.has(prompt.type)) return Promise.resolve(false)
-            prompts.add(prompt.type)
-            return Promise.resolve(true)
-        },
         findUserByEmail(email) {
             return Promise.resolve(users.get(email))
         },
@@ -35,7 +25,7 @@ function createFakeStore(existingUsers: Record<string, ExistingUser> = {}): Fake
             insertedUsers.push(user)
             const id = BigInt(users.size + 1)
             users.set(user.email, { id, role: user.role })
-            // feat-235: the Drizzle store writes the event of an admin in the same transaction.
+            // The Drizzle store writes the event of an admin in the same transaction.
             return Promise.resolve(
                 user.role === 'admin'
                     ? [{ action: 'user.admin.created', targetType: 'user', targetId: String(id) }]
@@ -54,43 +44,48 @@ const demoEnv = {
     SEED_USER_PASSWORD: 'user-password',
 }
 
-describe('SEED_PROMPTS', () => {
-    it('covers every llm_prompt_type exactly once', () => {
-        expect(SEED_PROMPTS.map((p) => p.type).sort()).toEqual(
-            [...llmPromptTypeEnum.enumValues].sort(),
-        )
-    })
-
-    it('uses the runtime fallback texts and generation settings', () => {
-        const byType = Object.fromEntries(SEED_PROMPTS.map((p) => [p.type, p]))
-        expect(byType['SUPPORT_SYSTEM']?.content).toBe(supportConfig.defaultSystemPrompt)
-        expect(byType['SUPPORT_SYSTEM']?.content).toContain('{context}')
-        expect(byType['SUPPORT_FIRST_CHAT']?.content).toBe(supportConfig.defaultFirstChatPrompt)
-        expect(byType['SUPPORT_QUERY_TRANSLATION']?.content).toBe(
-            supportConfig.defaultTranslationPrompt,
-        )
-        for (const prompt of SEED_PROMPTS) {
-            expect(prompt.temperature).toBe(
-                supportConfig.defaultGeneration[prompt.type].temperature,
-            )
-            expect(prompt.maxTokens).toBe(supportConfig.defaultGeneration[prompt.type].maxTokens)
-            expect(prompt.model).toBeNull()
-        }
-    })
-})
+// A module seed over an in-memory set: inserts the missing keys, skips the others.
+function fakeModuleSeed(keys: readonly string[]): {
+    rows: Set<string>
+    run: () => Promise<ModuleSeedLine[]>
+} {
+    const rows = new Set<string>()
+    return {
+        rows,
+        run: () =>
+            Promise.resolve(
+                keys.map((key): ModuleSeedLine => {
+                    if (rows.has(key)) {
+                        return {
+                            label: key,
+                            outcome: { status: 'skipped', reason: 'already_exists' },
+                        }
+                    }
+                    rows.add(key)
+                    return { label: key, outcome: { status: 'inserted' } }
+                }),
+            ),
+    }
+}
 
 describe('runSeed', () => {
-    it('inserts prompts and skips demo accounts without --demo, whatever APP_ENV says', async () => {
+    it('runs the module seeds and skips demo accounts without --demo, whatever APP_ENV says', async () => {
         const store = createFakeStore()
+        const first = fakeModuleSeed(['prompt A', 'prompt B'])
+        const second = fakeModuleSeed(['kb C'])
         const report = await runSeed(store, {
             demo: false,
             env: { ...demoEnv, APP_ENV: 'local' },
             hashPassword: fakeHash,
+            modules: [first.run, second.run],
         })
 
-        expect(Object.values(report.prompts)).toEqual(
-            SEED_PROMPTS.map(() => ({ status: 'inserted' })),
-        )
+        // In the order of the slot, every line of every module.
+        expect(report.modules).toEqual([
+            { label: 'prompt A', outcome: { status: 'inserted' } },
+            { label: 'prompt B', outcome: { status: 'inserted' } },
+            { label: 'kb C', outcome: { status: 'inserted' } },
+        ])
         expect(report.admin).toEqual({
             status: 'skipped',
             reason: 'demo_disabled',
@@ -101,13 +96,14 @@ describe('runSeed', () => {
 
     it('is idempotent: a second run only skips', async () => {
         const store = createFakeStore()
-        const options = { demo: true, env: demoEnv, hashPassword: fakeHash }
+        const prompts = fakeModuleSeed(['prompt A'])
+        const options = { demo: true, env: demoEnv, hashPassword: fakeHash, modules: [prompts.run] }
         await runSeed(store, options)
         const second = await runSeed(store, options)
 
-        expect(Object.values(second.prompts)).toEqual(
-            SEED_PROMPTS.map(() => ({ status: 'skipped', reason: 'already_exists' })),
-        )
+        expect(second.modules).toEqual([
+            { label: 'prompt A', outcome: { status: 'skipped', reason: 'already_exists' } },
+        ])
         expect(second.admin).toEqual({
             status: 'skipped',
             reason: 'already_exists',
@@ -207,7 +203,7 @@ describe('runSeed', () => {
         ).rejects.toThrow('insert failed')
     })
 
-    // feat-235 (Р12): the event of the created admin comes back in the report, to be logged once
+    // The event of the created admin comes back in the report, to be logged once
     // the seed's transaction committed; an admin that already exists writes none.
     it('reports the user.admin.created event of the created admin only', async () => {
         const store = createFakeStore()
@@ -231,7 +227,7 @@ describe('runSeed', () => {
     })
 })
 
-// feat-247 (Р10): the demo admin gets a TOTP factor, so it meets MFA_REQUIRED_FOR_STAFF.
+// The demo admin gets a TOTP factor, so it meets MFA_REQUIRED_FOR_STAFF.
 describe('runSeed: the TOTP factor of the demo admin', () => {
     const KNOWN = Buffer.alloc(20, 7)
     const GENERATED = Buffer.alloc(20, 9)
@@ -334,7 +330,7 @@ describe('runSeed: the TOTP factor of the demo admin', () => {
 
 describe('seedCommitted', () => {
     const report = {
-        prompts: {},
+        modules: [],
         admin: { status: 'inserted' },
         user: { status: 'inserted' },
         auditEvents: [{ action: 'user.admin.created', targetType: 'user', targetId: '1' }],

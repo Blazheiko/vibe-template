@@ -6,7 +6,7 @@ import en from '@/locales/en'
 import { headerModel, type HeaderModel } from '@/utils/header-model'
 import AppHeader from '../AppHeader.vue'
 
-// feat-295: the header's Back button, the way out of the admin area and the connection status.
+// The header's Back button, the way out of the admin area and the connection status.
 
 const router = { push: vi.fn(), back: vi.fn(), replace: vi.fn() }
 const route = reactive({ fullPath: '/support', path: '/support' })
@@ -92,7 +92,7 @@ describe('AppHeader admin variant (Р4)', () => {
     })
 })
 
-// feat-296 (Р6, Р13): the dashboard is the signed-in home.
+// The dashboard is the signed-in home.
 describe('AppHeader and the dashboard', () => {
     it('the logo leads to the dashboard for whoever is signed in, home for an anonymous visitor', () => {
         expect(mountHeader(model()).get('.brand').attributes('href')).toBe('/dashboard')
@@ -161,7 +161,7 @@ describe('AppHeader connection status (Р10)', () => {
         socket.statusWebSocket.value = 'CLOSED'
         expect(pill(mountHeader(model({ recovery: true }))).exists()).toBe(false)
     })
-    // feat-306: socketGeneration counts sockets since the page loaded; after a sign-out and a
+    // socketGeneration counts sockets since the page loaded; after a sign-out and a
     // sign-in the first connect of the new session is not a reconnect.
     it('nothing while the first socket of a new session connects', () => {
         socket.socketGeneration.value = 3

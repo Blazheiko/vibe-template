@@ -2,9 +2,10 @@ import { eq, inArray } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { UserId } from '#app/domain/ids.js'
 import { Redis } from 'ioredis'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../test-support/pg-test-db.js'
+import { describeIf } from '../test-support/describe-if.js'
 import { hasRedis, REDIS_TEST_URL } from '../test-support/redis-test-client.js'
 import { enrollTestTotp } from '../test-support/test-totp.js'
 
@@ -49,13 +50,13 @@ const silent = vi.hoisted(() => {
 })
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-// feat-248 (Р10): the staff factor mode is switched per test; the CLI reads it through the policy.
+// The staff factor mode is switched per test; the CLI reads it through the policy.
 vi.mock('#config/mfa.js', async (importOriginal) => {
     const actual = await importOriginal<{ default: Record<string, unknown> }>()
     return { default: { ...actual.default, requiredForStaff: true, staffFactor: 'any' } }
 })
 
-describe.skipIf(!hasPg || !hasRedis)('user:set-role (feat-240)', async () => {
+describeIf(hasPg && hasRedis)('user:set-role (feat-240)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents, users } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -65,8 +66,8 @@ describe.skipIf(!hasPg || !hasRedis)('user:set-role (feat-240)', async () => {
         }
     const { USER_EVENTS_CHANNEL } = await import('#app/services/communication/user-event-bus.js')
     const { runUserSetRole } = await import('./user-set-role-cli.js')
-    const { webauthnCredentialRepository, withTransaction } =
-        await import('#app/repositories/index.js')
+    const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { default: mfaConfig } = (await import('#config/mfa.js')) as unknown as {
         default: { staffFactor: 'any' | 'passkey' }
     }
@@ -121,7 +122,7 @@ describe.skipIf(!hasPg || !hasRedis)('user:set-role (feat-240)', async () => {
 
     it('gives the role, records a cli event and signals the running instances', async () => {
         const user = await insertUser(true)
-        // feat-247 (Р10): a staff role needs a second factor while MFA_REQUIRED_FOR_STAFF is on.
+        // A staff role needs a second factor while MFA_REQUIRED_FOR_STAFF is on.
         await enrollTestTotp(user.id)
 
         const result = await run(['--email', user.email.toUpperCase(), '--role', 'kb_editor'])
@@ -154,7 +155,7 @@ describe.skipIf(!hasPg || !hasRedis)('user:set-role (feat-240)', async () => {
         expect(received).toHaveLength(before)
     })
 
-    // feat-247 (Р10): no staff account without MFA, the CLI included.
+    // No staff account without MFA, the CLI included.
     it('refuses a staff role to an account without a factor: mfa_not_enrolled, exit code 1', async () => {
         const user = await insertUser(true)
         const before = received.length
@@ -169,7 +170,7 @@ describe.skipIf(!hasPg || !hasRedis)('user:set-role (feat-240)', async () => {
         expect(received).toHaveLength(before)
     })
 
-    // feat-248 (Р10, Д11): the same TOTP-only account in both modes of MFA_STAFF_FACTOR.
+    // The same TOTP-only account in both modes of MFA_STAFF_FACTOR.
     it('any gives a staff role to a TOTP-only account; passkey refuses it until a passkey', async () => {
         const anyMode = await insertUser(true)
         await enrollTestTotp(anyMode.id)

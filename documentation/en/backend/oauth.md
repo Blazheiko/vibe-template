@@ -1,6 +1,16 @@
+---
+sidebar:
+    group: backend
+    order: 190
+---
+
 # Social login
 
-A user can sign in with a social network account instead of a password. The backend supports four providers: **Google**, **Facebook**, **GitHub** and **GitLab**. The OAuth 2.0 protocol is implemented by the [`arctic`](https://arcticjs.dev/) library. Code: [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts), [`oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts).
+A user can sign in with a social network account instead of a password. The backend supports four providers: **Google**, **Facebook**, **GitHub** and **GitLab**. The OAuth 2.0 protocol is implemented by the [`arctic`](https://arcticjs.dev/) library. Code: [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts), [`oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-controller.ts).
+
+::: info A module
+OAuth is the `oauth` [module](/en/backend/modules) ([`modules/oauth/module.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/oauth/module.json)): a project made with `PROFILE=full` has it, one made with `PROFILE=base` does not, and [`pnpm template:add oauth`](/en/guide/template-add) adds it later. Its tables (`oauth_accounts`, `oauth_link_verifications`) are in [`database/modules/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/modules/oauth.ts) and made by the module's migration. What it adds to the base goes through the [ports](/en/backend/architecture#modules-app-modules) (`app/modules/oauth/ports.ts`): its links are ways into an account (counted when a factor or a link is removed, listed in the password reset notice), a claim of an unverified account removes them with their pending link verifications, and the MFA second step writes the link a sign-in decided. Without the module: no provider buttons, no `/auth/oauth/*` and `/auth/sign-in-methods` routes, no "Sign-in methods" section on the account page.
+:::
 
 ::: info Buttons in the frontend
 The frontend shows buttons **only for configured** providers: the [`SocialAuthButtons.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/SocialAuthButtons.vue) component loads the list once from `GET /api/auth/oauth/providers`. If no provider is configured, the "or sign in with" block is not shown at all.
@@ -8,7 +18,7 @@ The frontend shows buttons **only for configured** providers: the [`SocialAuthBu
 
 ## How it works
 
-The routes live in the `auth/oauth` group with the `session_web` and `csrf_guard` middleware (CSRF is not checked on `GET`, so redirects from the provider go through).
+The routes are declared in [`features/oauth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/routes.ts), in two groups with the `auth/oauth` prefix: a public one and an `authenticatedGroup` for `POST /api/auth/oauth/email/resend`. Both have the `session_web` and `csrf_guard` middleware (CSRF is not checked on `GET`, so redirects from the provider go through) and a rate limit of 20 requests per minute per IP for each route.
 
 | Route                                    | What it does                                                                                                                                                                                                                                                     |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +52,7 @@ First the controller compares the `state` from the query with the stored one in 
 
 If Redis does not respond, that is also an error redirect without a login. A narrower window remains: a logout that arrives after `state` has been consumed but before the login does not cancel the login the user has just completed with the provider.
 
-What happens in the callback ([`oauthService.handleCallback`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts)):
+What happens in the callback ([`oauthService.handleCallback`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts)):
 
 1. **`state` check.** The value from the query is compared in constant time with what was stored in the session at the redirect step ([`safeEqual`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/helpers/safe-equal.ts)). A mismatch is `OAuth state mismatch`: this rejects a forged callback (CSRF on login). By this point `oauthState` and `oauthCodeVerifier` have already been consumed (see above).
 2. **Exchange `code` for tokens** through `arctic` and request the profile from the provider API. The `code` exchange and the profile request are limited to 10 s (`OAUTH_PROVIDER_TIMEOUT_MS`, feat-125, feat-130; `arctic` sends the exchange with its own `fetch` without a signal, so the deadline is applied from outside: the callback stops waiting, and the request itself ends with an undici timeout): a provider that hangs makes the login fail with an error instead of holding the callback (and the browser) until the HTTP client timeout, about 300 s. The access token is used **once**, for this request, and is not stored afterwards (see [below](#what-is-stored)). Facebook receives the token in the `Authorization: Bearer` header rather than in the query string: in a URL it ends up in proxy and CDN logs and in `Referer`. A profile API response with a non-`2xx` code (expired token, rate limit, failure) is an error, not a profile: `fetchJson` throws, and the login ends with `Failed to exchange authorization code` (feat-108). A GitHub address list that is not an array is read as "no verified address".
@@ -59,7 +69,7 @@ What happens in the callback ([`oauthService.handleCallback`](https://github.com
 
 ## What is stored
 
-The `oauth_accounts` table holds `provider`, `provider_user_id`, `provider_email`, `provider_name`, `provider_avatar` and the creation/update time. The `provider` + `provider_user_id` pair is unique. The name of a new account (`users.name`, 100 characters) is the name from the provider's profile cut to the length of the column; in `oauth_accounts.provider_name` it is cut to 255 characters (feat-200). The profile picture is stored only as an `https://` URL of at most 500 characters; anything else (a longer address, `http://`, a relative path) becomes `null`: a value that was too long used to fail the INSERT, and with it every sign-in of that person. When `users.avatar` holds the provider's picture URL rather than a storage key, replacing or deleting the avatar makes no storage request for that value. **Provider tokens (`access_token`, `refresh_token`) are not stored**: no code ever read them, and a plain-text token in the DB is a risk with no benefit (a leaked backup or dump gives access to accounts at the providers). The columns were removed by the `drop_oauth_tokens` migration; they were nullable, so the rollback is `ADD COLUMN access_token text, ADD COLUMN refresh_token text` (the data that was there is not restored).
+The `oauth_accounts` table holds `provider`, `provider_user_id`, `provider_email`, `provider_name`, `provider_avatar` and the creation/update time. The `provider` + `provider_user_id` pair is unique. The name of a new account (`users.name`, 100 characters) is the name from the provider's profile cut to the length of the column; in `oauth_accounts.provider_name` it is cut to 255 characters (feat-200). The profile picture is stored only as an `https://` URL of at most 500 characters; anything else (a longer address, `http://`, a relative path) becomes `null`: a value that was too long used to fail the INSERT, and with it every sign-in of that person. When `users.avatar` holds the provider's picture URL rather than a storage key, replacing or deleting the avatar makes no storage request for that value. **Provider tokens (`access_token`, `refresh_token`) are not stored**: no code ever read them, and a plain-text token in the DB is a risk with no benefit (a leaked backup or dump gives access to accounts at the providers). There are no such columns: the module migration does not create them (the historical `drop_oauth_tokens` migration that dropped them left the chain in feat-406, ADR 0008 addendum).
 
 If you need access to the provider API on behalf of the user (offline), the tokens must be stored **encrypted** with a key separate from `APP_KEY`, and only when there is code that reads them.
 
@@ -69,7 +79,7 @@ The email and name from the profile are personal data. The OAuth login log conta
 
 ## Linking by email
 
-Protection against account pre-hijacking ([plan](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/archive/oauth-pre-hijack-plan.md)): an attacker creates an account with the victim's address in advance (with a password, via Facebook, with a linked phone) and waits for the victim to sign in through OAuth. That is why linking by email and the `users.email` value itself rely only on **proof of mailbox ownership**.
+Protection against account pre-hijacking ([plan](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/oauth-pre-hijack-plan.md)): an attacker creates an account with the victim's address in advance (with a password, via Facebook, with a linked phone) and waits for the victim to sign in through OAuth. That is why linking by email and the `users.email` value itself rely only on **proof of mailbox ownership**.
 
 ### Trust in the address
 
@@ -109,14 +119,14 @@ For a confirmed candidate: delete the suspicious link, reset `email_verified_at`
 
 ## Managing sign-in methods
 
-A linked identity signs in to the account whatever happens to the password: neither a password change, nor a reset, nor "log out everywhere" removes it. So the owner sees the links and can remove one (feat-199, [`sign-in-methods-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/sign-in-methods-service.ts)); on the frontend this is the "Sign-in methods" block on the account page.
+A linked identity signs in to the account whatever happens to the password: neither a password change, nor a reset, nor "log out everywhere" removes it. So the owner sees the links and can remove one (feat-199, [`sign-in-methods-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/sign-in-methods-service.ts)); on the frontend this is the "Sign-in methods" block on the account page.
 
 | Route                                   | What it does                                                                                                                  |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/auth/sign-in-methods`         | the account's links: `id`, `provider`, `name` (the profile name, only when it is safe to show), `linkedAt`; and `hasPassword` |
 | `POST /api/auth/sign-in-methods/unlink` | removes the link `{ id }`                                                                                                     |
 
-Both routes are in the `auth` web group (`session_web`, `csrf_guard`, `auth_guard`). Unlinking checks:
+Both routes are in a group of their own in [`features/oauth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/routes.ts) with the middleware and the limit of the `auth` web group (`session_web`, `csrf_guard`, `auth_guard`; 10 requests per minute per route). Unlinking checks:
 
 - **Who is asking** (feat-245). The step-up matrix ([two-step sign-in](./mfa#step-up)): an account without MFA gives a fresh password (`POST /api/auth/reauth`), an account without a password a social sign-in within the last 10 minutes, an account with MFA a fresh TOTP code. Otherwise `403` with `reason: reauth_required` and the proofs in `details.proofs` (or `sign_in_again_required`).
 - **Whose link it is.** The link is looked up among this user's links; another account's `id` gives `404`, like one that does not exist.
@@ -125,7 +135,7 @@ Both routes are in the `auth` web group (`session_web`, `csrf_guard`, `auth_guar
 
 After a link is removed the owner gets the `sign_in_method_removed` push.
 
-**A password reset** does not remove links. The answer of `reset-password` and `reset-phone/complete` carries `signInMethods`, the providers still linked; the page after the reset shows them. The account's address gets a "password was reset" email with the same list and a link to the account page ([`password-reset-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/password-reset-notice.ts)). The email is sent without waiting; its failure does not undo the reset.
+**A password reset** does not remove links. The answer of `reset-password` and `reset-phone/complete` carries `signInMethods`, the providers still linked; the page after the reset shows them. The account's address gets a "password was reset" email with the same list and a link to the account page ([`password-reset-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/password-reset-notice-service.ts)). The email is sent without waiting; its failure does not undo the reset.
 
 ## What you need to make it work
 
@@ -212,11 +222,11 @@ discord: {
 },
 ```
 
-Add these three variables to `packages/backend/.env.example` and to the table on the [Configuration](/en/backend/configuration#oauth) page.
+Add these three variables to `packages/backend/.env.optional.example` and to the table on the [Configuration](/en/backend/configuration#oauth) page.
 
 ### 2. Service
 
-In [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts):
+In [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts):
 
 ```ts
 import { Discord /* , Google, ... */ } from 'arctic'

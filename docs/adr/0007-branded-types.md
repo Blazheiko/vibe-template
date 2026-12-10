@@ -2,8 +2,8 @@
 
 - **Статус:** прийнято 2026-11-25; реалізація — feat-262 (спільний валідатор id і `shared/brand`), feat-263 і далі.
 - **Дата запису:** 2026-11-25.
-- **Джерело:** план [`docs/plan/branded-types-plan.md`](../plan/branded-types-plan.md) (редакція 5, рішення Р1–Р13), task
-  list [`docs/plan/branded-types-tasks.md`](../plan/branded-types-tasks.md).
+- **Джерело:** план [`docs/plan/branded-types-plan.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/branded-types-plan.md) (редакція 5, рішення Р1–Р13), task
+  list [`docs/plan/branded-types-tasks.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/branded-types-tasks.md).
 
 ## Контекст
 
@@ -52,8 +52,8 @@ Id рядків БД — це `bigint` у бекенді й рядок на др
 ## Наслідки
 
 - Переставлені id різних сутностей не компілюються; тести типів (`@ts-expect-error`) фіксують це для кожної пари.
-- Нова сутність отримує бренд id у `database/ids.ts`, `$type` у схемі й конструктор у `app/domain/ids.ts`
-  (`documentation/backend/adding-a-feature.md`, скіл `backend-feature`).
+- Нова сутність отримує id одним оголошенням у `database/ids.ts` (`defineRowId`, доповнення 2026-12-07) і `$type`
+  у схемі (`documentation/backend/adding-a-feature.md`, скіл `backend-feature`).
 - `$type` змінює лише типи: `db:generate` не створює міграції.
 - Приведення до бренду поза конструкторами ловить ESLint-правило `no-brand-cast` (feat-263).
 - feat-327: те саме правило ловить type predicate (`v is T`) на брендований тип поза модулями-конструкторами (їх список
@@ -66,3 +66,24 @@ Id рядків БД — це `bigint` у бекенді й рядок на др
   брендує значення через `toEntityId`, `toIsoDateTime` і конструктори `app/domain/wire.ts`, фронтенд отримує типи з
   `shared/responses`, а правило `no-brand-cast` діє й у `packages/frontend`. Брендоване поле query надсилається
   рядком (`QueryWireValue` знімає бренд). На фронтенді id різних сутностей лишаються одним `EntityId`.
+
+## Доповнення 2026-12-07 (feat-367): id рядка — одне оголошення
+
+План `docs/plan/template-simplification-plan.md`, Ф3. Нова таблиця вимагала чотирьох правок у двох файлах: тип у
+`database/ids.ts`, а в `app/domain/ids.ts` — реекспорт, `parseXId` і рядок об'єднання `RowId`. Тепер — одне місце:
+
+```ts
+// packages/backend/src/database/ids.ts
+export const NoteId = defineRowId('NoteId')
+export type NoteId = RowIdOf<typeof NoteId>
+```
+
+- **Р1 і Р4 по суті ті самі.** Значення `NoteId` — модуль-конструктор бренду: `NoteId.parse(raw): NoteId | null` (було
+  `parseNoteId`) і `NoteId.of(raw)` для id, який записав сам застосунок або БД (було `asUserId`,
+  `asSupportArticleId`…; кидає на не-id). Бренд фіксує виклик `defineRowId('NoteId')`, а не викликач: generic
+  `parseId<B>` так і не з'явився, приведення — лише всередині `defineRowId` у `database/ids.ts`.
+- **`RowId` — будь-який бренд `bigint`** (`Brand<bigint, string>`), а не перелік: голий `bigint` під нього не підходить,
+  а інших брендів `bigint`, крім id, немає. `toEntityId` не потребує правки для нової таблиці.
+- `app/domain/ids.ts` реекспортує `database/ids.ts` і тримає лише нетипові id (`SmsChallengeId` — рядок-nanoid) та
+  `toEntityId`.
+- `shared/brand` і `shared/brands` лишаються окремо (Р2): перший без ArkType, його імпортує фронтенд як значення.

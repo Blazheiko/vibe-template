@@ -6,15 +6,14 @@ import type { ConfigEnv, Plugin, UserConfig } from 'vite'
 import { describe, expect, it, vi } from 'vitest'
 
 import appConfig from '../../vite.config'
-import workerConfig from '../../vite.sw.config'
 import { buildMeta } from '../../vite.build-meta'
 import { buildTimestamp, workerBuildTimestamp } from '../../vite.build-timestamp'
 
-// feat-306: env.d.ts declares BUILD_TIMESTAMP a string. The page sends its value to the service
+// Env.d.ts declares BUILD_TIMESTAMP a string. The page sends its value to the service
 // worker and compares it with the worker's own (sw-manager.ts), and the worker names its cache
 // with it, so both bundles must define the same type: a number in one of them never equals the
 // string of the other.
-// feat-307: one release mark for both. The app build takes BUILD_TIMESTAMP (a millisecond epoch)
+// One release mark for both. The app build takes BUILD_TIMESTAMP (a millisecond epoch)
 // or the time of the build and writes it to build-meta.json; the worker build reads it there.
 
 const BUILD: ConfigEnv = { command: 'build', mode: 'production' }
@@ -94,11 +93,8 @@ describe('BUILD_TIMESTAMP of the app', () => {
     })
 })
 
+// The worker build of the `pwa` module takes the plugin (modules/pwa/__tests__/sw-build.spec.ts).
 describe('BUILD_TIMESTAMP of the service worker', () => {
-    it('vite.sw.config.ts defines it through the worker plugin', () => {
-        expect(pluginNamed(workerConfig.plugins, 'worker-build-timestamp')).toBeDefined()
-    })
-
     it('a build takes the mark of the app build in build-meta.json', () => {
         const outDir = distWith({ apiPathPrefix: 'api', buildTimestamp: '1764585600000' })
         expect(defined(workerBuildTimestamp({ outDir }), BUILD)).toBe('1764585600000')
@@ -111,7 +107,7 @@ describe('BUILD_TIMESTAMP of the service worker', () => {
         )
     })
 
-    // feat-325: a build-meta.json that is not a JSON object stops the build with the same clear
+    // A build-meta.json that is not a JSON object stops the build with the same clear
     // message, not with a TypeError or a SyntaxError of the parser.
     it.each(['null', '42', '{not json', '[]'])(
         'a build-meta.json of %s stops the build with a clear message',

@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: packages
+    order: 10
+---
+
 # Пакет shared
 
 `packages/shared` містить контракти, спільні для backend і frontend: ArkType-схеми вводу, схеми та інтерфейси відповідей, коди помилок, branded-типи, enum-и мов і утиліти. Завдяки цьому сервер і клієнт імпортують ту саму схему чи тип, а не тримають дві копії.
@@ -13,13 +19,13 @@ flowchart LR
 Дані з [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json):
 
 - `name: "shared"`, `private: true`, `type: "module"`;
-- `exports` має кореневий вхід `.` і підшляхи `./brands`, `./schemas`, `./responses`, `./errors`, `./enums`, `./utils`, `./guards`, `./limits`, `./patterns`, `./ws-client`, `./contracts`, `./product`, `./api-prefix`, `./dev-backend`. Кожен вказує на `dist/<розділ>/index.js` і `.d.ts`, а умова `shared-source` — на `src/<розділ>/index.ts`;
+- `exports` має кореневий вхід `.` і підшляхи `./brands`, `./schemas`, `./responses`, `./errors`, `./enums`, `./utils`, `./guards`, `./limits`, `./patterns`, `./ws-client`, `./contracts`, `./product`, `./api-prefix`, `./dev-backend`. Кожен вказує на `dist/<розділ>/index.js` і `.d.ts`, а умова `shared-source` — на `src/<розділ>/index.ts`. Два шаблони експортують папки фіч: `./features/*/contract` і `./features/*/schemas` вказують на `dist/features/<name>/contract.js` і `schemas.js` (`src/…/*.ts` за умови `shared-source`), тож нова папка фічі не потребує рядка ні в `exports`, ні в index;
 - `build`: `tsc --build`, `dev`: `tsc --build --watch`. [tsconfig.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/tsconfig.json) збирає `src` у `dist` (`composite: true`);
 - залежності в рантаймі: `@arktype/type`, `@ark/util`, `libphonenumber-js`.
 
 Backend і frontend підключають пакет як `"shared": "workspace:*"` ([backend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/package.json), [frontend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json)).
 
-Dev-сервери (Vite фронтенду й playground, `tsx watch --conditions=shared-source` бекенду) читають `shared` через умову `shared-source` прямо з `src/`, тож зміни в ньому видно без перезбирання. Виняток — самі Vite-конфіги: Vite завантажує конфіг раніше, ніж застосовує умову, тому `shared/*` у конфігу означало б `dist`. Тому [`vite.product.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.product.ts), [`vite.build-meta.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.build-meta.ts), [`vite.backend.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.backend.ts) і [`api-playground/vite.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/vite.config.ts) імпортують вихідний код відносним шляхом (`../shared/src/<розділ>/index`), а ESLint забороняє в них `shared/*`. Vite стежить за такими файлами й перезапускає dev-сервер, коли вони змінюються. Решта (typecheck, тести, `vite build`, `start`, Docker) умови не має й читає `dist`, тому без збірки пакета не знайде його. Кореневий `pnpm dev` спочатку запускає `build:shared` (`pnpm --filter shared build`), потім збирає backend і лише тоді паралельно стартує dev-сервери ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)). Див. також [«Скрипти»](/reference/scripts).
+Dev-сервери (Vite фронтенду й playground, `tsx watch --conditions=shared-source` бекенду) читають `shared` через умову `shared-source` прямо з `src/`, тож зміни в ньому видно без перезбирання. Виняток — самі Vite-конфіги: Vite завантажує конфіг раніше, ніж застосовує умову, тому `shared/*` у конфігу означало б `dist`. Тому [`vite.product.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.product.ts), [`vite.build-meta.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.build-meta.ts), [`vite.backend.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vite.backend.ts) і [`api-playground/vite.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/vite.config.ts) імпортують вихідний код відносним шляхом (`../shared/src/<розділ>/index`), а ESLint забороняє в них `shared/*`. Vite стежить за такими файлами й перезапускає dev-сервер, коли вони змінюються. Vitest бекенду, фронтенду, лендингу й playground теж читає `src/` через цю умову. Typecheck і `pnpm lint` читають типи з `dist`, але збирають його самі (`tsc --build`, інкрементально: без змін — частки секунди). `vite build`, `start` і Docker умови не мають і читають `dist`. Кореневий `pnpm dev` спочатку запускає `build:shared` (`pnpm --filter shared build`), потім збирає backend і лише тоді паралельно стартує dev-сервери ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)). Див. також [«Скрипти»](/reference/scripts).
 
 ## Структура `src/`
 
@@ -29,6 +35,7 @@ Dev-сервери (Vite фронтенду й playground, `tsx watch --conditio
 | [contracts](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/contracts)          | контракти HTTP-маршрутів за групами (`authContracts`, `pushSubscriptionContracts`…): `contract<Тіло, Query, Відповідь>()(метод, шлях)`, `multipartContract`, `navigationContract` і `buildPath`/`buildQuery`/`buildUrl` з [core.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/core.ts). Під час виконання контракт — лише `{ method, path }` (і `kind`), схеми імпортуються як типи, тож фронтенд бере його без ArkType ([Маршрутизація](/backend/routing#http-маршрути-defineroute))                                                                                                                                                                                                                              |
 | [enums](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/enums/languages.ts)     | `APP_LOCALE_CODES` (`as const`), `SHIPPED_LOCALE_CODES` (мови з перекладом інтерфейсу), мапи назв мов і функції `resolveLanguageName`, `resolveLanguageCode`, `isAppLocaleCode` тощо                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | [errors](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/errors/error-codes.ts) | об'єкт `ErrorCode` (`BadRequest: "bad_request"`, `ValidationFailed: "validation_failed"`, `CsrfInvalid: "csrf_invalid"`…) і список `ErrorCodeValues`, без runtime-залежності від ArkType (модуль імпортує фронтенд). `ErrorCodeSchema` — у `responses`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `features`                                                                                               | по папці на фічу, написану в розкладці фіч (feat-388; її пише `pnpm gen:resource`): `contract.ts` — клієнтський дескриптор, який імпортує браузер (схеми лише як типи), і `schemas.ts` — її схеми запитів і відповідей. Імпортуються як `shared/features/<name>/contract` і `shared/features/<name>/schemas`; `check-bundle-graph` падає, коли в бандлі фронтенду є `schemas.ts`                                                                                                                                                                                                                                                                                                                                                                            |
 | [guards](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/guards/index.ts)       | [ws-channels.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/guards/ws-channels.ts): whitelist WS-каналів `WS_CHANNELS` (`admin`), тип `WsChannel` і guard `isWsChannel(value: unknown)` без залежностей; його використовує `broadcastToChannel`, а фронтенд може імпортувати з `shared/guards`                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | [responses](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/responses)          | схеми та інтерфейси відповідей по контролерах (`auth-controller.ts`, `main-controller.ts`, `admin-user-controller.ts`…). Канонічна помилка лежить в [error-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/error-response.ts): `CanonicalErrorResponseSchema` з `status: "'error'"`, `code`, `message` і необов'язковими `reason`/`details`/`csrfToken`                                                                                                                                                                                                                                                                                                                                                     |
 | [schemas](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/schemas)              | ArkType-схеми вводу за доменами (`auth`, `main`, `support`, `push-subscription`, `query`, `ws`, `common`). Кожна схема експортується разом із типом, напр. `LoginInputSchema` / `LoginInput` у [auth/login.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/login.ts). У `ws` — реєстр payload'ів push-подій `BroadcastEventSchemas` з типами `BroadcastEventName` і `BroadcastPayload<E>` ([broadcast-events.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/ws/broadcast-events.ts))                                                                                                                                                                                        |
@@ -43,31 +50,24 @@ Dev-сервери (Vite фронтенду й playground, `tsx watch --conditio
 
 ## Використання в backend
 
-Маршрут вказує контракт з `shared/contracts`, а його схеми записано в реєстрі [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts): схеми вводу — із `shared/schemas`, схеми відповідей — з `shared/responses` як простір імен. Таблиця маршрутів — [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts):
+Маршрут вказує контракт з `shared/contracts`, а його схеми названо поруч з маршрутом у `routes.ts` фічі (`schemas: { body, response }`): схеми вводу — із `shared/schemas`, схеми відповідей — з `shared/responses`. Таблиця маршрутів, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), збирає `routes.ts` фіч:
 
 ```ts
-// packages/backend/src/app/routes/contract-schemas/auth.ts
-import { LoginInputSchema /* … */ } from 'shared/schemas'
-import * as ResponseSchemas from 'shared/responses'
+// packages/backend/src/app/features/auth/routes.ts
+import { ForgotPasswordInputSchema /* … */ } from 'shared/schemas'
+import { ForgotPasswordResponseSchema /* … */ } from 'shared/responses'
 import { authContracts } from 'shared/contracts'
 
-export const authSchemas = contractSchemas(authContracts, {
-    login: {
-        body: LoginInputSchema,
-        response: ResponseSchemas.LoginResponseSchema,
-    },
-    // …
-})
-
-// packages/backend/src/app/routes/http-routes.ts
 defineRoute({
-    contract: authContracts.login,
-    handler: AuthController.login.bind(AuthController),
-    description: 'Login a user by email or phone identifier',
+    contract: authContracts.forgotPassword,
+    schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+    handler: CredentialsController.forgotPassword,
+    description: 'Request password reset email',
+    rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
 ```
 
-Схема `response` потрапляє в doc-серіалізацію маршрутів і під час виконання перевіряє кожну відповідь (див. [«Перевірка відповідей»](/backend/response-validation)). Контролери імпортують лише типи, напр. `import type { SupportChatInput } from 'shared/schemas'` у [ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts). Сервіси користуються утилітами, як-от `resolveLanguageName` з `shared/enums` у [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/support/support-llm-service.ts).
+Схема `response` потрапляє в doc-серіалізацію маршрутів і під час виконання перевіряє кожну відповідь (див. [«Перевірка відповідей»](/backend/response-validation)). Контролери імпортують лише типи, напр. `import type { SupportChatInput } from 'shared/schemas'` у [support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts). Сервіси користуються утилітами, як-от `resolveLanguageName` з `shared/enums` у [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-llm-service.ts).
 
 ## Використання у frontend
 
@@ -94,7 +94,11 @@ defineRoute({
 
 ## Як додати контракт
 
+Нова фіча кладе свої схеми й контракт у `src/features/<name>/`: `schemas.ts` (схеми вводу й відповідей з їхніми типами) і `contract.ts` (`contract<Body, Query, Response>()(method, path)` з `../../contracts/core.js`, схеми імпортовано через `import type`). Ні index, ні `exports` не правляться. `pnpm gen:resource <name>` пише обидва файли; туторіал [«Додавання фічі»](/backend/adding-a-feature) їх пояснює.
+
+Розділи, написані раніше (`auth`, `push-subscription`, `support`…), лишаються у своїй розкладці; зміна в них іде так:
+
 1. Схему вводу покладіть у `src/schemas/<домен>/<name>.ts`, а схему чи інтерфейс відповіді у `src/responses/<controller>.ts`. Поруч зі схемою експортуйте тип (`typeof X.infer`).
 2. Додайте експорт в `index.ts` відповідного розділу (напр. [schemas/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/index.ts)). Новий розділ потрібно додати і в `src/index.ts`, і в `exports` у `package.json`.
-3. Перезберіть пакет: `pnpm build:shared` (або `pnpm --filter shared dev` у watch-режимі). Інакше backend і frontend побачать стару версію `dist`.
-4. Опишіть маршрут контрактом у `src/contracts/`, додайте його схеми записом у [`app/routes/contract-schemas/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts) бекенду (`body`/`query`, `response`) і далі дійте за кроками з [«Додавання фічі»](/backend/adding-a-feature).
+3. Перезбирати пакет вручну не треба: dev-сервери й тести читають `src/`, а `pnpm typecheck` і `pnpm lint` самі збирають `dist`. `pnpm build:shared` потрібен лише перед `vite build` чи `start` поза `make`.
+4. Опишіть маршрут контрактом у `src/contracts/`, назвіть його схеми поруч з маршрутом у `routes.ts` фічі бекенду (`schemas: { body?, query?, response }`) і далі дійте за кроками з [«Додавання фічі»](/backend/adding-a-feature).

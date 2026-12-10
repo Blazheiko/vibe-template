@@ -9,8 +9,8 @@ const warn = vi.fn()
 const logger = { error, warn, info: vi.fn(), debug: vi.fn() }
 vi.mock('#logger', () => ({ default: logger }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
-vi.mock('#app/services/observability/sentry-service.js', () => ({
-    sentryService: { captureMessage: vi.fn() },
+vi.mock('#app/services/observability/error-reporter.js', () => ({
+    errorReporter: { captureMessage: vi.fn() },
 }))
 
 const broadcastToChannel = vi.fn((..._args: unknown[]) => true)

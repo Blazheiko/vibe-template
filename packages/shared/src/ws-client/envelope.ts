@@ -1,5 +1,5 @@
 // The WebSocket message envelope (ADR 0006): what the client sends and what the server answers,
-// described once for the server and both clients (feat-184). The payload of a request and the
+// described once for the server and both clients. The payload of a request and the
 // data of a reply are typed by the WS contract of the event (`shared/contracts`); here they are
 // generic. The heartbeat is not an envelope: it is the plain text `ping` → `pong`.
 

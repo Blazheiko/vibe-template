@@ -50,7 +50,7 @@ describe('throttlePolicies registry', () => {
             confirm_phone_ip: [20, HOUR, 'ip'],
             reset_phone_ip: [10, HOUR, 'ip'],
             confirm_reset_phone_ip: [20, HOUR, 'ip'],
-            // feat-204: the codes tried against one number in a phone reset, in a day.
+            // The codes tried against one number in a phone reset, in a day.
             reset_phone_code_attempts_phone: [10, 24 * HOUR, 'phone'],
             link_phone_ip: [10, HOUR, 'ip'],
             link_phone_user: [3, HOUR, 'user'],
@@ -68,16 +68,16 @@ describe('throttlePolicies registry', () => {
             reset_password_ip: [20, HOUR, 'ip'],
             verify_email_ip: [20, HOUR, 'ip'],
             verify_email_password_user: [5, HOUR, 'user'],
-            // feat-245: codes of the second sign-in step and of a step-up.
+            // Codes of the second sign-in step and of a step-up.
             mfa_verify_user: [10, 900_000, 'user'],
             support_chat_user: [20, 60_000, 'user'],
             support_open_chat_user: [5, 60_000, 'user'],
             login_unverified_resend: [1, 300_000, 'user'],
-            // feat-203: every verification mail sent again to one account in a day.
+            // Every verification mail sent again to one account in a day.
             verification_mail_user_daily: [5, 24 * HOUR, 'user'],
-            // feat-232: profile changes of one user, across all their sessions.
+            // Profile changes of one user, across all their sessions.
             account_profile_user: [30, 600_000, 'user'],
-            // feat-233: mails about a new sign-in to one user.
+            // Mails about a new sign-in to one user.
             new_sign_in_mail_user: [5, HOUR, 'user'],
         })
     })

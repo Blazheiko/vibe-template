@@ -11,7 +11,7 @@ const PHONE_SHAPE = /^\+?[\d\s()-]+$/
 const MIN_PHONE_DIGITS = 6
 
 /**
- * feat-352 (Р2): what a typed identifier is. An email is checked first (`a+123456@x.io` is an
+ * What a typed identifier is. An email is checked first (`a+123456@x.io` is an
  * email); the backend still decides whether a number is valid.
  */
 export function classifyIdentifier(value: string): IdentifierKind {
@@ -23,7 +23,7 @@ export function classifyIdentifier(value: string): IdentifierKind {
 }
 
 /**
- * feat-352: the forms take a number only in the international format, with "+" and the country
+ * The forms take a number only in the international format, with "+" and the country
  * code, so registration, sign-in and reset all see it the same way (sign-in and reset send no
  * default country).
  */

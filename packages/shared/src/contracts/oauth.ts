@@ -17,14 +17,14 @@ export const oauthContracts = {
         'get',
         '/auth/oauth/providers',
     ),
-    // feat-097: the mailed link that confirms an OAuth link.
+    // The mailed link that confirms an OAuth link.
     confirmLink: contract<
         typeof OAuthLinkConfirmInputSchema.inferIn,
         undefined,
         OAuthLinkConfirmResponse
     >()('post', '/auth/oauth/link/confirm'),
-    // feat-097: the link that confirms the address of an account without one, sent again. The
-    // body is an empty form: anything else is a 422 (feat-170 found it unchecked).
+    // The link that confirms the address of an account without one, sent again. The
+    // body is an empty form: anything else is a 422.
     resendEmailLink: contract<
         typeof EmptyFormInputSchema.inferIn,
         undefined,

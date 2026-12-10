@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Role } from 'shared/access'
 
 import { asEntityId, asIsoDateTime, testUser } from '@/__tests__/brands'
+import { moduleInstalled } from '@/__tests__/modules'
 import en from '@/locales/en'
 import pl from '@/locales/pl'
 import uk from '@/locales/uk'
@@ -14,9 +15,9 @@ import { useUserStore, type User } from '@/stores/user'
 import { adminPagesFor } from '@/views/admin/admin-pages'
 import DashboardView from '../DashboardView.vue'
 
-// feat-296 (Р13): the first version of the dashboard — only what the client already knows.
+// The first version of the dashboard — only what the client already knows.
 
-// feat-347: with a signed-in user the notifications store reads the count 300 ms later
+// With a signed-in user the notifications store reads the count 300 ms later
 // (refreshSoon). Through the real API that fetch fails in jsdom ("Network error" on
 // console.error), and a slow run caught it in a later test; the count here is set by hand, so the
 // read never answers.
@@ -38,7 +39,7 @@ const mountDashboard = (
     return mount(DashboardView, {
         global: {
             plugins: [createI18n({ legacy: false, locale, messages: { en, uk, pl } })],
-            // feat-303: the security card reads the API; DashboardSecurityCard.spec.ts tests it.
+            // The security card reads the API; DashboardSecurityCard.spec.ts tests it.
             stubs: { RouterLink, DashboardSecurityCard: SecurityCard },
         },
     })
@@ -68,11 +69,14 @@ describe('DashboardView', () => {
         expect(mountDashboard({}, { locale }).get('h1').text()).toBe(title)
     })
 
-    it('leads to the account, the notifications and support', () => {
+    it('leads to the account, the notifications and, with the support module, support', () => {
         const wrapper = mountDashboard()
         expect(card(wrapper, 'account').get('a').attributes('href')).toBe('/account')
         expect(card(wrapper, 'notifications').get('a').attributes('href')).toBe('/notifications')
-        expect(card(wrapper, 'support').get('a').attributes('href')).toBe('/support')
+        // The card of the support module, while it is installed.
+        const support = card(wrapper, 'support')
+        const supportHref = support.exists() ? support.get('a').attributes('href') : null
+        expect(supportHref).toBe(moduleInstalled('support') ? '/support' : null)
     })
 
     it('shows the unread count on the notifications card, and none without unread', () => {
@@ -91,16 +95,18 @@ describe('DashboardView', () => {
         expect(card(mountDashboard({ role: 'user' }), 'admin').exists()).toBe(false)
     })
 
-    it.each(['kb_editor', 'support_operator', 'admin'] as const)(
-        'staff (%s) gets an admin card with exactly the pages of the role',
-        (role: Role) => {
-            const links = card(mountDashboard({ role }), 'admin')
-                .findAll('a')
-                .map((link) => link.attributes('href'))
-            expect(links).toEqual(adminPagesFor(role).map((page) => page.path))
-            expect(links.length).toBeGreaterThan(0)
-        },
-    )
+    // kb_editor has pages only with the support module (its knowledge base).
+    it.each(
+        (['kb_editor', 'support_operator', 'admin'] as const).filter(
+            (role) => adminPagesFor(role).length > 0,
+        ),
+    )('staff (%s) gets an admin card with exactly the pages of the role', (role: Role) => {
+        const links = card(mountDashboard({ role }), 'admin')
+            .findAll('a')
+            .map((link) => link.attributes('href'))
+        expect(links).toEqual(adminPagesFor(role).map((page) => page.path))
+        expect(links.length).toBeGreaterThan(0)
+    })
 
     it('reminds to verify an unverified email, and leads to the account for it', () => {
         const reminder = mountDashboard({ emailVerified: false }).get(

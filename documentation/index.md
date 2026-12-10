@@ -109,7 +109,7 @@ features:
 2. **Що віддає бекенд.** Маршрут з `ResponseSchema` перевіряє кожну свою відповідь (як саме — [аргумент 5](#чому-шаблон-підходить-для-агентної-розробки) нижче).
 3. **Схему бази даних.** Drizzle-схема та міграції задають структуру даних, від якої залежить усе інше.
 
-Три контракти не описують **доступ до маршрутів**: які middleware, guards і ліміти стоять на групі чи маршруті, видно в `http-routes.ts` і `ws-routes.ts`, а частину правил перевіряє `route-access.spec.ts`. Ці файли теж потребують уваги на рев'ю.
+Три контракти не описують **доступ до маршрутів**: які middleware, guards і ліміти стоять на групі чи маршруті, видно в `routes.ts` і `ws-routes.ts` фіч (і в групах `http-routes.ts`), а частину правил перевіряє `route-access.spec.ts`. Ці файли теж потребують уваги на рев'ю.
 
 Правильність бізнес-логіки перевіряють **тести**: якщо поведінка описана тестом і тест зелений, рев'ю може зосередитися на тестах і контрактах, а не на кожному рядку реалізації. Рев'ю людиною лишається обов'язковим ([`AGENTS.md`](https://github.com/Blazheiko/vibe-template/blob/main/AGENTS.md), Definition of Done), і зміна тестів потребує рев'ю так само, як зміна коду: послаблений тест пропускає те, що мав ловити.
 
@@ -166,7 +166,7 @@ export type AdminUserListItem = typeof AdminUserListItemSchema.infer
 Після перейменування `name` → `fullName` TypeScript показує обидві сторони:
 
 ```text
-packages/backend typecheck: src/app/controllers/http/admin/admin-user-controller.ts(29,37):
+packages/backend typecheck: src/app/features/admin/admin-user-controller.ts(60,13):
   error TS2322: Type 'AdminUserListItem[]' is not assignable to type
   '{ id: string; fullName: string; email: string; registeredAt: string; }[]'.
 src/views/admin/AdminUsersView.vue(165,37): error TS2339: Property 'name' does not exist on type
@@ -183,7 +183,7 @@ src/views/admin/AdminUsersView.vue(165,37): error TS2339: Property 'name' does n
 
 ### Один сервіс для HTTP і WebSocket
 
-Чат підтримки працює через два транспорти: повідомлення йдуть по WebSocket ([ws/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/ws/support-controller.ts)), а історія чату завантажується по HTTP ([http/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/support/support-controller.ts)). Обидва контролери тонкі й викликають той самий `supportService`:
+Чат підтримки працює через два транспорти: повідомлення йдуть по WebSocket ([support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)), а історія чату завантажується по HTTP ([features/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). Обидва контролери тонкі й викликають той самий `supportService`:
 
 ```ts
 // WebSocket: нове повідомлення в чат
@@ -207,7 +207,7 @@ const result = await supportService.getChatHistory(userId, { before, limit })
 
 ### Тест бізнес-логіки без бази даних
 
-Сервіс отримує дані тільки через репозиторій, тому в тесті репозиторій легко підмінити. Фрагмент з [avatar-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/user/avatar-service.spec.ts):
+Сервіс отримує дані тільки через репозиторій, тому в тесті репозиторій легко підмінити. Фрагмент з [avatar-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/avatar-service.spec.ts):
 
 ```ts
 const userRepositoryMock = { findById: vi.fn(), update: vi.fn() }

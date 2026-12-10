@@ -1,11 +1,11 @@
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 
-// feat-287: the support page against faked answers, written before its logic moved into
+// The support page against faked answers, written before its logic moved into
 // useSupportChat so that the move is checked against it. The chat itself runs over the
 // WebSocket (SupportView.spec.ts covers sending and the streamed answer); here: the history,
 // its earlier pages, clearing it, and a failed load.
 
-const USER = { id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' }
+const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 
 const message = (id: string, role: 'user' | 'assistant', content: string) => ({
     id,
@@ -21,6 +21,15 @@ test.describe('support page', () => {
     test.beforeEach(({ api }) => {
         api.ignoreOtherRequests()
         api.setSession(USER)
+    })
+
+    // The card the module adds to the dashboard (dashboard-cards slot).
+    test('the dashboard card leads to the support page', async ({ page, api }) => {
+        await api.answer('support/chat/history**', 200, { status: 'ok', data: [], hasMore: false })
+        await page.goto('/dashboard')
+        await page.getByTestId('dashboard-card-support').click()
+        await page.waitForURL((url) => url.pathname === '/support')
+        await expect(page.getByRole('heading', { name: 'How can we help?' })).toBeVisible()
     })
 
     test('an empty history invites to start a conversation', async ({ page, api }) => {

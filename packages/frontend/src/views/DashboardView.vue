@@ -1,14 +1,15 @@
 <script setup lang="ts">
-// feat-296 (Р13): the Dashboard — where a sign-in ends and the logo and the menu lead. The first
+// The Dashboard — where a sign-in ends and the logo and the menu lead. The first
 // version shows only what the client already has (no requests of its own): the greeting, the
-// cards that lead to the sections, the unread count, the admin pages of a staff role and the
-// reminder to confirm the email. feat-303 adds the security card (sessions, MFA, passkeys): it
-// reads the account API itself and is not shown in a recovery session.
+// cards that lead to the sections (a module adds its own: dashboard-cards.ts), the unread count, the admin pages of a staff role and the
+// reminder to confirm the email. The security card (sessions, MFA, passkeys) is the exception:
+// it reads the account API itself and is not shown in a recovery session.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { isStaffRole } from 'shared/access'
 import DashboardSecurityCard from '@/components/dashboard/DashboardSecurityCard.vue'
+import { MODULE_DASHBOARD_CARDS } from '@/components/dashboard/dashboard-cards'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
@@ -95,17 +96,22 @@ const emailToConfirm = computed(() =>
                 {{ t('dashboard.notifications.text') }}
             </UiCard>
 
-            <UiCard interactive data-testid="dashboard-card-support">
-                <template #icon><UiIcon name="help-circle" :size="22" /></template>
+            <UiCard
+                v-for="card in MODULE_DASHBOARD_CARDS"
+                :key="card.id"
+                interactive
+                :data-testid="`dashboard-card-${card.id}`"
+            >
+                <template #icon><UiIcon :name="card.icon" :size="22" /></template>
                 <template #title>
-                    <RouterLink to="/support" class="ui-card__link">
-                        {{ t('dashboard.support.title') }}
+                    <RouterLink :to="card.to" class="ui-card__link">
+                        {{ t(card.title) }}
                     </RouterLink>
                 </template>
                 <template #aside>
                     <UiIcon name="chevron-right" :size="18" class="dashboard__chevron" />
                 </template>
-                {{ t('dashboard.support.text') }}
+                {{ t(card.text) }}
             </UiCard>
 
             <UiCard

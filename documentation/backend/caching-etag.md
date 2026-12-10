@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 230
+---
+
 # Кешування та ETag
 
 Бекенд має два шари кешування: in-memory кеш статики з ETag/`Cache-Control` для браузера та кілька процесних кешів у пам'яті. JSON API за замовчуванням не кешується: відповіді мають `Cache-Control: no-store`. Як увімкнути роздачу статики (`SERVE_STATIC`, `CDN_URL`), описано в [Розгортанні](/backend/deployment). Як запит проходить через сервер, описано в [Життєвому циклі запиту](/backend/request-lifecycle).
@@ -60,7 +66,7 @@ CORS: якщо `ENABLED_CORS=true`, `setCorsHeader` пише `Vary: Origin` і `
 
 ## Інші кеші в пам'яті
 
-- **AI-промпти:** [`prompt-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/prompt-service.ts) тримає `Map<PromptType, PromptRow>`. Його заповнює `promptService.load()` на старті ([`index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts)), а `update()` перечитує змінений рядок із БД і одразу кладе в кеш. TTL — `PROMPT_CACHE_TTL_MS` (60 с): прострочений кеш відповідає поточним значенням і перечитує всі промпти у фоні (одне перечитування одночасно; при помилці лишаються старі значення). Кеш живе в кожному процесі окремо, тож зміна на одному інстансі потрапляє на інші із затримкою до TTL; pub/sub-інвалідації немає.
+- **AI-промпти:** [`prompt-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/prompts/prompt-service.ts) тримає `Map<PromptType, PromptRow>`. Його заповнює `promptService.load()` на старті ([`modules/ai/startup.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/ai/startup.ts), слот `startup` у [`index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts)), а `update()` перечитує змінений рядок із БД і одразу кладе в кеш. TTL — `PROMPT_CACHE_TTL_MS` (60 с): прострочений кеш відповідає поточним значенням і перечитує всі промпти у фоні (одне перечитування одночасно; при помилці лишаються старі значення). Кеш живе в кожному процесі окремо, тож зміна на одному інстансі потрапляє на інші із затримкою до TTL; pub/sub-інвалідації немає.
 - Сесії, throttle і токени в Redis — це стан, а не кеш. Див. [Автентифікацію](/backend/auth).
 
 ## Фронтенд: Service Worker

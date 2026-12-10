@@ -39,7 +39,7 @@ describe('resolveDatabaseConfig', () => {
     })
 })
 
-// F3 (feat-067): the connection to PostgreSQL had `ssl: false` written into the code, with no
+// F3: the connection to PostgreSQL had `ssl: false` written into the code, with no
 // way to turn encryption on for a managed database.
 describe('PGSQL_SSL', () => {
     it('is off by default', () => {

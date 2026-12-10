@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: reference
+    order: 70
+---
+
 # Про автора
 
 **vibe-template** розробив **Олександр Блажейко** — full-stack розробник на TypeScript, Node.js і Vue.

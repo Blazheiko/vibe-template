@@ -1,11 +1,9 @@
 <script setup lang="ts">
-// Главный компонент приложения
 import { onMounted, ref, computed, onBeforeUnmount, watch, defineAsyncComponent } from 'vue'
 import { takePostSignInTarget } from '@/utils/post-sign-in-target'
 import { isPublicAddress, normalizeRoutePath } from '@/utils/route-path'
 import { isSignInPage, resolveSignedInTarget, signedInHome } from '@/utils/navigation-target'
 import { useI18n } from 'vue-i18n'
-import { usePushStore } from '@/stores/push'
 import { useStateStore } from '@/stores/state'
 import { useUserStore } from '@/stores/user'
 import { useRouter, useRoute } from 'vue-router'
@@ -24,14 +22,13 @@ import { applyLocalePreference } from '@/composables/useLocale'
 import { hasResponseError, isUnauthorizedError } from '@/utils/response-normalizer'
 import { headerModel } from '@/utils/header-model'
 
-// feat-295 (Р4): the header is its own chunk; /login has none, so its cold start does not load it.
+// The header is its own chunk; /login has none, so its cold start does not load it.
 const AppHeader = defineAsyncComponent(() => import('@/components/AppHeader.vue'))
 
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
-const pushStore = usePushStore()
 // CSRF recovery checks a refreshed session against the user the UI shows.
 setCurrentUserIdProvider(() => userStore.user?.id ?? null)
 const isLoading = ref(true)
@@ -39,12 +36,12 @@ const isLoading = ref(true)
 const stateStore = useStateStore()
 const eventBus = useEventBus()
 const { websocketOpen } = useWebSocketConnection()
-const { redirectToLogin } = useSessionLifecycle()
+const { redirectToLogin, startSessionScopedState } = useSessionLifecycle()
 
-// feat-232: the preferences of whoever is signed in (the device's own otherwise), and the
-// interface language they choose: profile, then browser, then English (Р7).
+// The preferences of whoever is signed in (the device's own otherwise), and the
+// interface language they choose: profile, then browser, then English.
 useProfileSync()
-// feat-240 (Р8): the role in this tab follows the server; a page it may no longer see is left.
+// The role in this tab follows the server; a page it may no longer see is left.
 useAccessSync(router)
 watch(
     () => stateStore.locale,
@@ -68,18 +65,17 @@ const dismissUpdate = () => {
     hasUpdate.value = false
 }
 
-// feat-245 (Р15): an action needs a new sign-in; come back to `returnTo` afterwards.
+// An action needs a new sign-in; come back to `returnTo` afterwards.
 const onSignInAgain = (returnTo: string): void => {
     void redirectToLogin(returnTo)
 }
 
-// Объявляем функции заранее
 const onReauthorize = async () => {
     console.error('onReauthorize')
     await redirectToLogin()
 }
 
-// feat-295 (Р4): one header for every page but the sign-in page; its variant follows the route
+// One header for every page but the sign-in page; its variant follows the route
 // and the session.
 const header = computed(() =>
     headerModel({
@@ -92,7 +88,7 @@ const header = computed(() =>
     }),
 )
 
-// feat-350 (Р1, Р3): every page scrolls in the window under the sticky header, except a page with
+// Every page scrolls in the window under the sticky header, except a page with
 // its own scroll areas (route meta `ownScroll`), which gets the height under the header.
 const hasOwnScroll = computed(() => route.meta.ownScroll === true)
 
@@ -112,10 +108,9 @@ const onUnauthorizedEvent = () => {
     void onReauthorize()
 }
 
-// Определяем тему при загрузке приложения
 onMounted(async () => {
-    // Р13 (feat-232): the store follows the system theme only while no theme is chosen.
-    // feat-291: a named listener, given back on unmount.
+    // The store follows the system theme only while no theme is chosen.
+    // A named listener, given back on unmount.
     systemDark?.addEventListener('change', onSystemDarkChange)
 
     // Block the router guard until initializeApp completes
@@ -129,7 +124,6 @@ onMounted(async () => {
     eventBus.on('update_available', handleUpdateAvailable)
 })
 
-// Удаляем слушатель при размонтировании компонента
 onBeforeUnmount(() => {
     systemDark?.removeEventListener('change', onSystemDarkChange)
     eventBus.off('init_app', onInitAppEvent)
@@ -138,32 +132,32 @@ onBeforeUnmount(() => {
     eventBus.off('update_available', handleUpdateAvailable)
 })
 
-// Обработка broadcast событий теперь происходит в useBroadcastHandler composable
+// Broadcast events are handled by the useBroadcastHandler composable
 
 const initializeApp = async () => {
     try {
         const { data, error } = await mainApi.init()
         const url = window.location.href
         const routePath = new URL(url).pathname
-        // feat-284: the route the address resolves to says whether it is public (meta.public),
-        // an unknown address included (the catch-all page). feat-211: through the normalized
+        // The route the address resolves to says whether it is public (meta.public),
+        // an unknown address included (the catch-all page). Through the normalized
         // path, so `/Reset-Password/` resolves to the public reset page.
         const isPublicPath = isPublicAddress(router, routePath)
 
         if (error) {
             console.error('Error in initialization:', error)
             if (isUnauthorizedError(data, error.transportCode)) {
-                // The session is known to be anonymous: the device's own look (feat-232).
+                // The session is known to be anonymous: the device's own look.
                 userStore.markAnonymous()
                 if (!isPublicPath) await redirectToLogin()
             }
             return
         } else if (data && !hasResponseError(data) && data.status === 'ok' && data.user) {
             userStore.setInitUser(data.user)
-            // feat-245 (Р8): a recovery session has no WebSocket and only the recovery wizard.
+            // A recovery session has no WebSocket and only the recovery wizard.
             userStore.setRecovery(data.recovery ?? null)
             if (data.recovery !== undefined) {
-                // Р13: whatever the address says, the recovery wizard of the account page.
+                // Whatever the address says, the recovery wizard of the account page.
                 const target = signedInHome(true)
                 if (normalizeRoutePath(routePath) !== target) void router.push(target)
                 return
@@ -180,9 +174,9 @@ const initializeApp = async () => {
             // console.log(`Data in initialization: route - ${String(routeName)}, path - ${routePath}`)
 
             if (isSignInPage(routePath)) {
-                // Р13: a start with a valid session on a sign-in page, the return of an OAuth
+                // A start with a valid session on a sign-in page, the return of an OAuth
                 // sign-in (`/?oauth=success`) included: a safe `?redirect=`, then the target kept
-                // in the tab across the OAuth round trip (feat-154), then the dashboard. This is
+                // in the tab across the OAuth round trip, then the dashboard. This is
                 // the one navigation of an OAuth return; Login.vue only clears its query.
                 void router.push(
                     resolveSignedInTarget({
@@ -195,9 +189,9 @@ const initializeApp = async () => {
             }
 
             websocketOpen(data.wsUrl, data.wsToken)
-            // A subscription another account left in this browser is removed here, not only
-            // when the account page is opened (feat-148).
-            void pushStore.ensurePushSubscriptionsLoaded()
+            // What each module does when a session starts (push: a subscription another account
+            // left in this browser is removed here, not only when the account page is opened).
+            startSessionScopedState()
         }
     } catch (error) {
         console.error('Error in initialization:', error)
@@ -221,7 +215,7 @@ const initializeApp = async () => {
             >
                 <router-view />
             </div>
-            <!-- feat-245 (Р15): the one step-up dialog of every sensitive action. -->
+            <!-- The one step-up dialog of every sensitive action. -->
             <ReauthDialog />
         </template>
 
@@ -234,7 +228,7 @@ const initializeApp = async () => {
 </template>
 
 <style>
-/* feat-297: the page and element defaults live in styles.css; here only the app shell. */
+/* The page and element defaults live in styles.css; here only the app shell. */
 #app {
     min-height: 100dvh;
     width: 100%;
@@ -243,7 +237,7 @@ const initializeApp = async () => {
     flex-direction: column;
 }
 
-/* feat-350 (Р1, Р2): no overflow here; a scroll container on an ancestor would break the sticky
+/* No overflow here; a scroll container on an ancestor would break the sticky
    header. --app-header-offset is the room under the header for the height of an ownScroll page
    and the top of pinned elements; anchors land below the header through the scroll-padding-top
    of html (below). */
@@ -258,12 +252,12 @@ const initializeApp = async () => {
     --app-header-offset: 0px;
 }
 
-/* feat-350 (Р1): a plain wrapper of the page; the window scrolls. */
+/* A plain wrapper of the page; the window scrolls. */
 .app-main {
     flex: 1;
 }
 
-/* Р3: a page with its own scroll (meta.ownScroll) takes the height under the header and scrolls
+/* A page with its own scroll (meta.ownScroll) takes the height under the header and scrolls
    its own areas; the window does not scroll. `flex: none`: with `flex: 1` of `.app-main` the
    container would take its content's height (#app has only a min-height) instead of this one. */
 .app-main--own-scroll {
@@ -274,7 +268,7 @@ const initializeApp = async () => {
     height: calc(100dvh - var(--app-header-offset));
 }
 
-/* Р5: the sticky header is the scroll padding of the window, so an anchor (`/account#sessions`)
+/* The sticky header is the scroll padding of the window, so an anchor (`/account#sessions`)
    lands below it, not under it, and a page's own scrollIntoView does too. Scroll anchoring also
    counts the window from below the padding: with the offset on the anchor alone (scroll-margin), it
    picked its anchor in the tail of the section above, hidden under the header, and a section above

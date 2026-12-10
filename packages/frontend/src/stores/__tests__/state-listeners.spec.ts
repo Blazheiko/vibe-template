@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-// feat-291: the state store gives its window listeners back when it is disposed.
+// The state store gives its window listeners back when it is disposed.
 
 describe('the state store window listeners', () => {
     afterEach(() => {

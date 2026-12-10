@@ -1,11 +1,11 @@
-// The cold-start budget of the app (feat-278, T2): the gzip size of the JS and CSS the browser
+// The cold-start budget of the app: the gzip size of the JS and CSS the browser
 // loads before the first render of /login, for the heaviest interface locale. A change that
 // moves code into another statically imported file does not improve this number; only code
 // that leaves the cold start does.
 //
 // The script builds the app itself, in memory (`write: false`), so it never measures a stale
-// dist/. Every measurement of the frontend plan (docs/plan/frontend-tasks.md: T2, T7, T17,
-// T21, T26) is taken with this script, so before and after are counted the same way.
+// dist/. Measure every change to the cold start with this script, so before and after are
+// counted the same way.
 //
 // Usage: node scripts/check-cold-start-budget.mjs   (from packages/frontend; shared must be built)
 import process from 'node:process'
@@ -17,24 +17,11 @@ import { SHIPPED_LOCALE_CODES } from 'shared/enums'
 
 import { classicScripts, coldStartFiles, forbiddenModules, heaviest } from './cold-start-budget.mjs'
 
-// The budget, gzip bytes. Set from the measurement of the build it guards plus about 2 %
-// headroom; lower it whenever a change shrinks the cold start (see the history in
-// docs/plan/frontend-tasks.md and feature-state/<feat-id>/progress.md).
-// 2026-11-28, main cf70b43d, before feat-278: en 331 054, uk 340 156, pl 339 199 (max uk).
-// feat-278, lazy routes and avatar editor: en 277 636, uk 286 846, pl 285 872 (max uk).
-// feat-280, lazy Sentry SDK: en 175 782, uk 184 992, pl 184 018 (max uk).
-// feat-282, CSS cleanup (CSS 11.3 -> 8.6 KB): en 173 265, uk 182 798, pl 181 798 (max uk).
-// feat-292, no @khmyznikov/pwa-install and Lit, own Safari dialog (2 993 B of it): en 131 591,
-// uk 141 564, pl 140 507 (max uk).
-// feat-304, /theme-boot.js counted (588 B): before en 132 553, uk 142 607, pl 141 536; after
-// en 133 141, uk 143 195, pl 142 124 (max uk).
-// feat-307, shared-components.css removed: before (main 8306f1e2) en 124 044, uk 134 679,
-// pl 133 503; after en 123 541, uk 134 176, pl 133 000 (max uk).
-// feat-351, GET /auth/methods on the sign-in page (useAuthMethods, needed before the modal opens,
-// so not lazy, and the register modal's loading state): before (dev 704901c7) en 125 880,
-// uk 136 543, pl 135 359; after en 127 038, uk 137 737, pl 136 555 (max uk), budget raised with
-// about the same 2 % headroom.
-const BUDGET_BYTES = 140_000
+// The budget, gzip bytes. Set from the measurement of the build it guards plus about 2–3 %
+// headroom; lower it whenever a change shrinks the cold start. Last measured (2026-12-10, after the
+// ai/support module slots): uk 140 070 on GitHub runners (ci.yml quality, profiles full), 136.7 KB
+// on macOS; the heaviest locale is uk. GitHub runners measure a few hundred bytes more than macOS.
+const BUDGET_BYTES = 144_000
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -81,7 +68,7 @@ if (chunkList.length === 0) {
     process.exit(1)
 }
 
-// feat-304 (Р14): /theme-boot.js runs before everything else on every page. A script the HTML
+// /theme-boot.js runs before everything else on every page. A script the HTML
 // names but the build lacks would count as 0 B and hide a 404: that fails the check.
 const scripts = classicScripts(indexHtml)
 const missingScripts = scripts.filter((name) => !gzipBytes.has(name))

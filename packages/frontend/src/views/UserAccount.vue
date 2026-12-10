@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The account page. feat-286: a container of its sections (components/account/Account*.vue);
-// each section owns its state, its requests and its messages. feat-298: the profile head, then
+// The account page. A container of its sections (components/account/Account*.vue);
+// each section owns its state, its requests and its messages. The profile head, then
 // the sections next to a section navigation (from 1024px; one column below).
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -8,14 +8,17 @@ import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/stores/user'
 import { isStaffMfaReason } from '@/utils/staff-mfa'
 import { scrollToHash } from '@/utils/scroll-to-hash'
-import { ACCOUNT_SECTIONS, type AccountSectionId } from '@/components/account/account-sections'
+import {
+    ACCOUNT_SECTIONS,
+    SETTINGS_MODULE_SECTIONS,
+    SIGN_IN_MODULE_SECTIONS,
+    type AccountSectionId,
+} from '@/components/account/account-sections'
 import AccountAvatarSection from '@/components/account/AccountAvatarSection.vue'
 import AccountProfileForm from '@/components/account/AccountProfileForm.vue'
 import AccountPasswordSection from '@/components/account/AccountPasswordSection.vue'
-import AccountSignInMethods from '@/components/account/AccountSignInMethods.vue'
 import AccountContactLinking from '@/components/account/AccountContactLinking.vue'
 import AccountAppearanceSettings from '@/components/account/AccountAppearanceSettings.vue'
-import AccountPushSettings from '@/components/account/AccountPushSettings.vue'
 import ActiveSessions from '@/components/account/ActiveSessions.vue'
 import SignInSecurity from '@/components/account/SignInSecurity.vue'
 import NotificationPreferences from '@/components/account/NotificationPreferences.vue'
@@ -29,15 +32,15 @@ const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
 
-// feat-247 (Р10): the admin area sends a staff session it refused for the staff MFA rule to
-// `/account?reason=…#security`; the security section explains the reason. feat-350 (Р5): the
+// The admin area sends a staff session it refused for the staff MFA rule to
+// `/account?reason=…#security`; the security section explains the reason. The
 // router scrolls to the fragment, like any section link.
 const staffMfaReason = computed(() => {
     const reason = route.query.reason
     return isStaffMfaReason(reason) ? reason : null
 })
 
-// feat-298: a section link goes through the router, which scrolls the window to the fragment
+// A section link goes through the router, which scrolls the window to the fragment
 // (router/scroll-restore.ts, scroll-to-hash.ts) and keeps the address shareable
 // (`/account#sessions`).
 // The fragment already in the address: a push of it is a duplicated navigation that scrolls
@@ -47,7 +50,7 @@ function goToSection(id: AccountSectionId): void {
     else void router.push({ hash: `#${id}` })
 }
 
-// feat-245 (Р8): a recovery session may use only the recovery routes.
+// A recovery session may use only the recovery routes.
 // A store without the field (an older test double) counts as no recovery.
 // The store learns it from main/init, which may answer after this page mounted; the sections
 // that load the push subscriptions and the sign-in methods mount only outside a recovery.
@@ -80,10 +83,18 @@ const inRecovery = computed(() => (userStore.recovery ?? null) !== null)
                 <AccountPasswordSection />
                 <SignInSecurity :staff="userStore.isStaff()" :staff-reason="staffMfaReason" />
                 <ActiveSessions />
-                <AccountSignInMethods />
+                <component
+                    :is="section.component"
+                    v-for="section in SIGN_IN_MODULE_SECTIONS"
+                    :key="section.id"
+                />
                 <AccountContactLinking />
                 <AccountAppearanceSettings />
-                <AccountPushSettings />
+                <component
+                    :is="section.component"
+                    v-for="section in SETTINGS_MODULE_SECTIONS"
+                    :key="section.id"
+                />
                 <NotificationPreferences />
             </div>
         </div>
@@ -125,7 +136,7 @@ const inRecovery = computed(() => (userStore.recovery ?? null) !== null)
     .account-nav {
         display: block;
         position: sticky;
-        /* feat-350 (Р5): pinned under the sticky header, where a section's anchor lands. */
+        /* Pinned under the sticky header, where a section's anchor lands. */
         top: calc(var(--app-header-offset) + var(--space-4));
     }
 }

@@ -1,5 +1,5 @@
 /**
- * feat-206: at most one log line per key and window. `shouldLog` answers `null` while the
+ * At most one log line per key and window. `shouldLog` answers `null` while the
  * line of this key is still fresh, otherwise the number of lines left out since the last
  * one. The table is bounded: when it is full of fresh keys, new keys are not logged at all,
  * which is the point when someone sends a flood from many addresses.

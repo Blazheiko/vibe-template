@@ -9,7 +9,7 @@ import {
 } from '../../test-support/raw-http.js'
 
 /**
- * feat-277: what uWebSockets.js (v20.72.0, core v20.81.0) refuses by itself, and what the
+ * What uWebSockets.js (v20.72.0, core v20.81.0) refuses by itself, and what the
  * new string writer sends, on a real server with our routes. Raw sockets, so the exact
  * bytes go out. Two classes of refusal (documentation/backend/request-lifecycle.md; the
  * bare-uWS side is pinned in uws-native.transport.spec.ts):

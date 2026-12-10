@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
+import { initAnswer, sessionUser } from './mock/fixtures.js'
 
 const IPHONE_VIEWPORT = { width: 390, height: 844 }
 
@@ -27,7 +28,7 @@ test.describe('mobile layout regression', () => {
         hasTouch: true,
     })
 
-    // feat-336: no request reaches the dev-server proxy. Whatever a test does not answer itself
+    // No request reaches the dev-server proxy. Whatever a test does not answer itself
     // fails as if no backend listened; a local backend on port 3000 would answer 401 (no session)
     // and sign the mocked user out. Routes registered later in a test take precedence.
     test.beforeEach(async ({ page }) => {
@@ -41,7 +42,7 @@ test.describe('mobile layout regression', () => {
         // The open modal; the page header has its own "Create Account" button.
         const modal = page.getByRole('dialog')
         const submitButton = modal.getByRole('button', { name: 'Create Account', exact: true })
-        // feat-352: one form, whatever GET /auth/methods answers (it is refused here).
+        // One form, whatever GET /auth/methods answers (it is refused here).
         await expect(submitButton).toBeVisible()
         await expectBottomInsideViewport(page, 'register submit button', submitButton)
     })
@@ -51,15 +52,18 @@ test.describe('mobile layout regression', () => {
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
-                body: JSON.stringify({
-                    status: 'ok',
-                    user: { id: '1', name: 'E2E User', email: 'e2e@example.com', role: 'user' },
-                    // App.vue signs the user in only with a non-empty wsUrl and wsToken;
-                    // the socket itself fails to connect, which this test does not need.
-                    wsUrl: 'ws://127.0.0.1:65535',
-                    wsToken: 'e2eWsToken000001',
-                    storage: {},
-                }),
+                // App.vue signs the user in only with a non-empty wsUrl and wsToken;
+                // the socket itself fails to connect, which this test does not need.
+                body: JSON.stringify(
+                    initAnswer(
+                        sessionUser({
+                            id: '1',
+                            name: 'E2E User',
+                            email: 'e2e@example.com',
+                            role: 'user',
+                        }),
+                    ),
+                ),
             })
         })
 

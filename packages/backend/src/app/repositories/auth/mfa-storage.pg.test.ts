@@ -1,24 +1,25 @@
 import { eq, sql } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import type { RecoveryCodeHash } from '#app/domain/secrets.js'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { UserId } from '#app/domain/ids.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р7–Р9, tasks M3): the TOTP factors and the recovery
+// The TOTP factors and the recovery
 // codes as the migrations created them, and the conditional updates that make a code one-time.
-describe.skipIf(!hasPg)('MFA storage on PostgreSQL', async () => {
+describeIf(hasPg)('MFA storage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, totpFactors, mfaRecoveryCodes, notifications } =
         await import('#database/schema.js')
     const { totpFactorRepository, recoveryCodeRepository } =
         await import('#app/repositories/index.js')
-    const { withTransaction } = await import('#app/repositories/transaction.js')
+    const { withTransaction } = await import('#database/transaction.js')
 
     const created: UserId[] = []
     afterAll(async () => {

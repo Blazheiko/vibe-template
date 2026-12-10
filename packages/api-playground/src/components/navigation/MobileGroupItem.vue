@@ -31,7 +31,6 @@ const toggleGroup = () => {
 }
 
 const scrollToRoute = (route: ApiRoute) => {
-    // Находим маршрут с правильным ID по fullUrl и method
     const routeWithId = apiStore.findRouteById(route.id)
     if (routeWithId?.id) {
         emit('scroll-to-route', routeWithId.id)
@@ -45,7 +44,6 @@ const scrollToRoute = (route: ApiRoute) => {
     }
 }
 
-// Вспомогательные функции
 const isRouteActive = (route: ApiRoute) => {
     const routeWithId = apiStore.findRouteByFullUrl(route.fullUrl || route.url, route.method)
     return routeWithId ? apiStore.isRouteSelected(routeWithId.id) : false
@@ -67,25 +65,21 @@ const getMethodColor = (method: string) => {
     return colors[method as keyof typeof colors] || 'text-slate-600 dark:text-slate-400'
 }
 
-// Computed для фильтрации маршрутов в группе
 const getGroupRoutes = (group: { group: (ApiRoute | ApiGroup)[] }) => {
     return group.group.filter((item): item is ApiRoute => 'url' in item)
 }
 
-// Computed для фильтрации вложенных групп
 const getNestedGroups = (group: { group: (ApiRoute | ApiGroup)[] }) => {
     return group.group.filter((item): item is ApiGroup => 'group' in item)
 }
 
-// Подсчитываем общее количество маршрутов в группе и всех вложенных группах
+// Routes in the group and all its nested groups
 const totalRoutesCount = computed(() => {
     let count = 0
 
     function countRoutes(group: ApiGroup) {
-        // Считаем маршруты в текущей группе
         count += group.group.filter((item) => !('group' in item)).length
 
-        // Рекурсивно считаем маршруты во вложенных группах
         group.group.forEach((item) => {
             if ('group' in item) {
                 countRoutes(item)
@@ -184,7 +178,3 @@ const getUrl = (urlInitial: string) => {
         </div>
     </div>
 </template>
-
-<style scoped>
-/* Дополнительные стили при необходимости */
-</style>

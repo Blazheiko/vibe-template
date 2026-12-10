@@ -6,6 +6,17 @@ import UserAccount from '../UserAccount.vue'
 import en from '../../locales/en'
 import { at } from '../../__tests__/at'
 import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
+import { ACCOUNT_SECTIONS } from '@/components/account/account-sections'
+
+const BASE_SECTIONS = [
+    '#profile',
+    '#password',
+    '#security',
+    '#sessions',
+    '#contacts',
+    '#appearance',
+    '#notifications',
+]
 
 const {
     currentUser,
@@ -26,7 +37,7 @@ const {
     }
 })
 
-// feat-232: the profile and its save queue. The queue itself is tested in useProfileSave.spec.ts;
+// The profile and its save queue. The queue itself is tested in useProfileSave.spec.ts;
 // here it only records what the page asks it to send.
 const JANE = {
     name: 'Jane',
@@ -47,6 +58,12 @@ const profileState = await vi.hoisted(async () => {
         change: vi.fn(),
     }
 })
+// Every palette of the catalog drawn, whatever modules the tree has: these cases are about the
+// saved choice, not about the `themes` module (state-palettes.spec.ts covers an undrawn one).
+vi.mock('@/utils/palettes', async () => {
+    const { COLOR_THEMES } = await import('shared/enums')
+    return { PALETTES: COLOR_THEMES, drawnPalette: <T>(value: T): T => value }
+})
 vi.mock('@/composables/useProfileSave', async () => {
     const { computed, ref } = await import('vue')
     return {
@@ -60,8 +77,8 @@ vi.mock('@/composables/useProfileSave', async () => {
     }
 })
 
-// feat-233: the session list has its own spec (ActiveSessions.spec.ts).
-// feat-256: the sign-in security section ends a recovery session through the session lifecycle
+// The session list has its own spec (ActiveSessions.spec.ts).
+// The sign-in security section ends a recovery session through the session lifecycle
 // (tested in SignInSecurity.spec.ts and useSessionLifecycle.spec.ts).
 vi.mock('@/composables/useSessionLifecycle', () => ({
     useSessionLifecycle: () => ({ finishRecovery: vi.fn() }),
@@ -73,7 +90,7 @@ vi.mock('@/components/account/ActiveSessions.vue', () => ({
 
 vi.mock('@/utils/api', () => ({
     avatarApi: { upload: vi.fn(), delete: vi.fn() },
-    // feat-245: the sign-in security section reads its state; tested in SignInSecurity.spec.ts.
+    // The sign-in security section reads its state; tested in SignInSecurity.spec.ts.
     mfaApi: { status: vi.fn(() => Promise.resolve({ data: null, error: null })) },
     authApi: {
         changePassword: vi.fn(),
@@ -86,7 +103,7 @@ vi.mock('@/utils/api', () => ({
         unlinkSignInMethod: unlinkSignInMethodMock,
     },
     pushSubscriptionApi: { testPush: vi.fn() },
-    // feat-236: the notification preferences on the page (own spec).
+    // The notification preferences on the page (own spec).
     notificationsApi: {
         getPreferences: vi.fn(() =>
             Promise.resolve({ data: { status: 'success', preferences: [] }, error: null }),
@@ -103,11 +120,11 @@ vi.mock('@/stores/user', () => ({
             return profileState.profile.value
         },
         setUser: vi.fn(),
-        // feat-247: the staff MFA notice of the security section.
+        // The staff MFA notice of the security section.
         isStaff: () => false,
     }),
 }))
-// feat-247: `?reason=…#security` of the admin area; none here.
+// `?reason=…#security` of the admin area; none here.
 const routerPush = vi.hoisted(() => vi.fn())
 vi.mock('vue-router', () => ({
     useRoute: () => ({ path: '/account', fullPath: '/account', query: {}, hash: '' }),
@@ -153,7 +170,7 @@ const methodsAnswer = (methods: Record<string, unknown>[], hasPassword = true) =
 })
 
 beforeEach(() => {
-    // feat-351: the backend signs in by number and sends SMS.
+    // The backend signs in by number and sends SMS.
     setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: true })
     profileState.profile.value = structuredClone(JANE)
     signInMethodsMock.mockReset()
@@ -170,13 +187,13 @@ const mountAccount = () =>
         },
     })
 
-// F4 (feat-068): a password manager and the browser decide what to fill, and whether to offer
+// F4: a password manager and the browser decide what to fill, and whether to offer
 // to save, from `autocomplete` and `name`. Without them the current password can be offered as
 // the new one, or the new one overwrite the saved one.
 describe('UserAccount password fields', () => {
     const passwordInputs = () => mountAccount().findAll('input[type="password"]')
 
-    // feat-245 (Р3): no current-password field in the forms any more: a step-up (ReauthDialog)
+    // No current-password field in the forms any more: a step-up (ReauthDialog)
     // confirms the change. The change-password form keeps the new password and its repeat.
     it('has only the new password and its repeat', () => {
         expect(passwordInputs()).toHaveLength(2)
@@ -205,7 +222,7 @@ describe('UserAccount password fields', () => {
         expect(wrapper.find('input[autocomplete="tel"]').exists()).toBe(true)
     })
 
-    // feat-351 (Р1): linking a phone sends a code; without an SMS provider it is not offered.
+    // Linking a phone sends a code; without an SMS provider it is not offered.
     it('offers no phone linking without SMS, the email linking stays', () => {
         setAuthMethodsForTest({ phonePasswordLogin: true, phoneSms: false })
         const wrapper = mountAccount()
@@ -216,7 +233,7 @@ describe('UserAccount password fields', () => {
     })
 })
 
-// feat-097: an account created through GitHub, GitLab or Facebook has no email until its owner
+// An account created through GitHub, GitLab or Facebook has no email until its owner
 // confirms the provider's address.
 describe('UserAccount email awaiting confirmation', () => {
     beforeEach(() => {
@@ -271,116 +288,6 @@ describe('UserAccount email awaiting confirmation', () => {
     })
 })
 
-// feat-199 (security review 2026-11-12, M-2): the OAuth identities linked to the account can be
-// seen and removed.
-describe('UserAccount sign-in methods', () => {
-    const GITHUB = { id: '31', provider: 'github', name: 'Jane', linkedAt: '2026-11-01T10:00:00Z' }
-    const GOOGLE = { id: '32', provider: 'google', name: null, linkedAt: '2026-11-05T10:00:00Z' }
-
-    const panel = async (methods: Record<string, unknown>[], hasPassword = true) => {
-        signInMethodsMock.mockResolvedValue(methodsAnswer(methods, hasPassword))
-        const wrapper = mountAccount()
-        await flushPromises()
-        return wrapper.get('[data-testid="sign-in-methods"]')
-    }
-
-    it('says so when no other service is linked, and asks for no password', async () => {
-        const section = await panel([])
-
-        expect(section.text()).toContain('No other service is linked.')
-        expect(section.findAll('li')).toHaveLength(0)
-        expect(section.find('input[type="password"]').exists()).toBe(false)
-    })
-
-    it('lists the linked services by name, with the profile name when there is one', async () => {
-        const section = await panel([GITHUB, GOOGLE])
-
-        const items = section.findAll('li')
-        expect(items).toHaveLength(2)
-        expect(items[0]?.text()).toContain('GitHub')
-        expect(items[0]?.text()).toContain('Jane')
-        expect(items[1]?.text()).toContain('Google')
-        expect(items[1]?.attributes('data-provider')).toBe('google')
-    })
-
-    // feat-245 (Р3): no password field; a refusal `reauth_required` opens ReauthDialog
-    // (useReauth), and the same request goes again once after the step-up.
-    it('removes a method and reads the list again', async () => {
-        const section = await panel([GITHUB, GOOGLE])
-        unlinkSignInMethodMock.mockResolvedValue({ data: { status: 'success' }, error: null })
-        signInMethodsMock.mockResolvedValue(methodsAnswer([GOOGLE]))
-
-        expect(section.find('input[type="password"]').exists()).toBe(false)
-        await section.findAll('li button')[0]?.trigger('click')
-        await flushPromises()
-
-        expect(unlinkSignInMethodMock).toHaveBeenCalledWith({ id: '31' })
-        expect(section.findAll('li')).toHaveLength(1)
-        expect(section.text()).toContain('GitHub was removed')
-    })
-
-    it('a refusal reauth_required asks for the step-up and repeats once after it', async () => {
-        const { reauthState } = await import('@/composables/useReauth')
-        const section = await panel([GITHUB, GOOGLE])
-        unlinkSignInMethodMock
-            .mockResolvedValueOnce({
-                data: {
-                    status: 'error',
-                    code: 'forbidden',
-                    message: 'Confirm it is you',
-                    reason: 'reauth_required',
-                    details: { kind: 'reauth_required', proofs: ['password'] },
-                },
-                error: { message: 'Confirm it is you', transportCode: 403 },
-            })
-            .mockResolvedValueOnce({ data: { status: 'success' }, error: null })
-        signInMethodsMock.mockResolvedValue(methodsAnswer([GOOGLE]))
-
-        await section.findAll('li button')[0]?.trigger('click')
-        await flushPromises()
-        expect(reauthState.open).toBe(true)
-        expect(reauthState.proofs).toEqual(['password'])
-        reauthState.resolve?.(true)
-        await flushPromises()
-
-        expect(unlinkSignInMethodMock).toHaveBeenCalledTimes(2)
-        expect(section.text()).toContain('GitHub was removed')
-    })
-
-    it('explains a refusal with reason last_sign_in_method and keeps the list', async () => {
-        const section = await panel([GITHUB], false)
-        unlinkSignInMethodMock.mockResolvedValue({
-            data: {
-                status: 'error',
-                code: 'conflict',
-                message: 'server words',
-                reason: 'last_sign_in_method',
-            },
-            error: { message: 'server words' },
-        })
-
-        await section.get('li button').trigger('click')
-        await flushPromises()
-
-        expect(section.text()).toContain('Set a password before removing your last sign-in method')
-        expect(section.findAll('li')).toHaveLength(1)
-        expect(signInMethodsMock).toHaveBeenCalledTimes(1)
-    })
-
-    it('shows that the list could not be loaded', async () => {
-        signInMethodsMock.mockResolvedValue({ data: null, error: { message: 'Network error' } })
-        const wrapper = mountAccount()
-        await flushPromises()
-
-        const section = wrapper.get('[data-testid="sign-in-methods"]')
-        expect(section.text()).toContain('Network error')
-        expect(section.text()).not.toContain('No other service is linked.')
-    })
-})
-
-// feat-221: the server closes the old session's sockets (4001) before the answer of the password
-// change brings the renewed session. A token refresh started by that close would carry the old
-// cookie, get 401 and sign the user out; the view holds it back for the whole request.
 describe('UserAccount password change and the WebSocket', () => {
     const NEW_PASSWORD = 'new-secret-456'
 
@@ -389,7 +296,7 @@ describe('UserAccount password change and the WebSocket', () => {
         const inputs = wrapper.findAll('input[type="password"]')
         await inputs[0]?.setValue(NEW_PASSWORD)
         await inputs[1]?.setValue(NEW_PASSWORD)
-        // feat-286: by its text, not by a class (the section's buttons are UiButton now).
+        // By its text, not by a class (the section's buttons are UiButton now).
         const button = wrapper
             .findAll('button')
             .find((candidate) => candidate.text() === en.account.security.updatePassword)
@@ -606,7 +513,7 @@ describe('UserAccount profile form and settings', () => {
         expect(panel.findAll('legend').map((legend) => legend.text())).toEqual(['Mode', 'Palette'])
         const mint = panel.find('[data-color-theme="mint"]')
         expect(mint.text()).toBe('Mint')
-        // data-theme only on the inner swatch, so the button keeps the surface of the page (Р3).
+        // data-theme only on the inner swatch, so the button keeps the surface of the page.
         expect(mint.attributes('data-theme')).toBeUndefined()
         expect(mint.attributes('style')).toBeUndefined()
         expect(mint.find('.theme-swatch').attributes('data-theme')).toBe('mint')
@@ -727,17 +634,10 @@ describe('UserAccount layout', () => {
         const wrapper = mountAccount()
         const nav = wrapper.get('nav[aria-label="Account sections"]')
         const links = nav.findAll('a')
-        expect(links.map((link) => link.attributes('href'))).toEqual([
-            '#profile',
-            '#password',
-            '#security',
-            '#sessions',
-            '#sign-in-methods',
-            '#contacts',
-            '#appearance',
-            '#push',
-            '#notifications',
-        ])
+        const hrefs = links.map((link) => link.attributes('href'))
+        // The sections of the modules stand at their slots (account-sections.ts).
+        expect(hrefs).toEqual(ACCOUNT_SECTIONS.map((section) => `#${section.id}`))
+        expect(hrefs.filter((href) => BASE_SECTIONS.includes(href ?? ''))).toEqual(BASE_SECTIONS)
         for (const link of links) {
             expect(wrapper.find(link.attributes('href')!).exists()).toBe(true)
         }

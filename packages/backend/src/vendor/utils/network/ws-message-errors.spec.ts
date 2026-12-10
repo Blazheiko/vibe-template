@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Error replies of onMessage (feat-087): one classification for every failure, the
+// Error replies of onMessage: one classification for every failure, the
 // request's event kept, a malformed message treated as a client error.
 const logger = vi.hoisted(() => ({ debug: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
@@ -13,7 +13,7 @@ vi.mock('../session/session-handler.js', () => ({ wsSessionHandler }))
 const validate = vi.fn()
 const handlers = await import('./ws-handlers.js')
 
-// feat-197: an event no route answers is refused before the session is read, so the events of
+// An event no route answers is refused before the session is read, so the events of
 // these tests need a route. The dispatcher is mocked: only the names matter.
 const ROUTES = {
     main: {},

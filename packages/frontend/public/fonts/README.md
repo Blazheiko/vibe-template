@@ -1,4 +1,4 @@
-# Self-hosted Inter (feat-302, Р12)
+# Self-hosted Inter
 
 The app font is served from its own origin: no Google Fonts request, nothing outside
 `font-src 'self'`, and the service worker stores the files on install (`PRECACHE_FILES` in

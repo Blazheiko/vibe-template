@@ -1,5 +1,5 @@
 #!/bin/bash
-# Smoke run of docker-compose-prod.yml on this machine (feat-218), in production mode: the images
+# Smoke run of docker-compose-prod.yml on this machine, in production mode: the images
 # are built as Dokploy builds them, the app starts with APP_IS_PRODUCTION=true and Secure __Host-
 # cookies behind Caddy with an internal TLS certificate (docker-compose-prod.smoke.yml stands in
 # for Traefik, the Database services, S3 and SMTP). Then, over https:
@@ -34,9 +34,17 @@ COMPOSE=(docker compose -p "$PROJECT" -f docker-compose-prod.yml -f docker-compo
 
 random() { openssl rand -base64 "$1" | tr -d '\n'; }
 
+# The PostgreSQL image of the Database service stand-in: the one the app's modules need.
+POSTGRES_IMAGE="$(sed -n 's/^POSTGRES_IMAGE=//p' packages/backend/.env.example)"
+if [ -z "$POSTGRES_IMAGE" ]; then
+    echo "prod-smoke: no POSTGRES_IMAGE in packages/backend/.env.example" >&2
+    exit 1
+fi
+
 # What the Environment tab of Dokploy would hold, for the stand-ins of the smoke file.
 cat > "$ENV_FILE" <<EOF
 SMOKE_HTTPS_PORT=${PORT}
+POSTGRES_IMAGE=${POSTGRES_IMAGE}
 APP_DOMAIN=app.localhost:${PORT}
 LANDING_DOMAIN=landing.localhost:${PORT}
 API_PATH_PREFIX=${PREFIX}

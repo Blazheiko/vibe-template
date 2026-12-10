@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import UiButton from '../UiButton.vue'
 
-// feat-286: the button of the forms.
+// The button of the forms.
 
 describe('UiButton', () => {
     it('is type="button" by default, so it never submits a form by accident', () => {
@@ -33,13 +33,13 @@ describe('UiButton', () => {
         expect(clicks).toBe(1)
     })
 
-    // feat-291: the destructive look, used by UiConfirmDialog.
+    // The destructive look, used by UiConfirmDialog.
     it('has a danger look', () => {
         const wrapper = mount(UiButton, { props: { variant: 'danger' } })
         expect(wrapper.classes()).toContain('ui-button--danger')
     })
 
-    // feat-297 (Р9): sizes sm/md/lg (md unless asked) and a ghost look.
+    // Sizes sm/md/lg (md unless asked) and a ghost look.
     it.each(['sm', 'lg'] as const)('takes the %s size', (size) => {
         const wrapper = mount(UiButton, { props: { size } })
         expect(wrapper.classes()).toContain(`ui-button--${size}`)

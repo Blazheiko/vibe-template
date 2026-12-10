@@ -1,73 +1,90 @@
 name: PG tests
 
-# Integration tests against a real PostgreSQL with pgvector
-# (packages/backend/src/**/*.pg.test.ts). The global setup creates a throwaway
+# Integration tests against a real PostgreSQL (packages/backend/src/**/*.pg.test.ts): the image
+# is POSTGRES_IMAGE of packages/backend/.env.example (postgres-image.yml), as docker-compose.yml
+# runs it. A second server, stock postgres:16 without pgvector (PG_NO_VECTOR_TEST_URL), is where the
+# support module's migration must stop with "no pgvector extension"
+# (app/modules/support/pgvector-migration.pg.test.ts). The global setup creates a throwaway
 # database and applies the migrations; without PG_TEST_URL the suites skip, so
 # this job is what actually exercises SQL against the real schema.
 # A Redis service runs beside it for the tests that need both (session revocation,
 # ADR 0002: sessions in Redis, users.sessionToken in PostgreSQL); they skip without
 # REDIS_TEST_URL, and the other suites do not use it.
 on:
-  # PRs to dev run no CI (AGENTS.md, "Branches and CI").
-  pull_request:
-    branches: [main]
-    paths: &pg_paths
-      - "packages/backend/src/**"
-      - "packages/backend/package.json"
-      - "packages/backend/vitest*.config.ts"
-      - "packages/shared/src/**"
-      - "pnpm-lock.yaml"
-      - ".nvmrc"
-      - ".github/workflows/pg-tests.yml"
-  push:
-    branches: [main]
-    paths: *pg_paths
-  workflow_dispatch:
+    # PRs to dev run no CI (AGENTS.md, "Branches and CI").
+    pull_request:
+        branches: [main]
+        paths: &pg_paths
+            - 'packages/backend/src/**'
+            - 'packages/backend/package.json'
+            - 'packages/backend/vitest*.config.ts'
+            - 'packages/backend/.env.example'
+            - '.github/workflows/postgres-image.yml'
+            - 'packages/shared/src/**'
+            - 'pnpm-lock.yaml'
+            - '.nvmrc'
+            - '.github/workflows/pg-tests.yml'
+            - '.github/actions/**'
+    push:
+        branches: [main]
+        paths: *pg_paths
+    workflow_dispatch:
 
 permissions:
-  contents: read
+    contents: read
 
 concurrency:
-  group: pg-tests-${{ github.ref }}
-  cancel-in-progress: true
+    group: pg-tests-${{ github.ref }}
+    cancel-in-progress: true
 
 jobs:
-  test-pg:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16
+    postgres-image:
+        uses: ./.github/workflows/postgres-image.yml
+
+    test-pg:
+        needs: postgres-image
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: ${{ needs.postgres-image.outputs.image }}
+                env:
+                    POSTGRES_PASSWORD: postgres
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 3s
+                    --health-retries 10
+            # Case 1 of the support module's pgvector check: a server without the extension.
+            postgres-plain:
+                image: postgres:16
+                env:
+                    POSTGRES_PASSWORD: postgres
+                ports:
+                    - 5433:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 3s
+                    --health-retries 10
+            redis:
+                image: redis:7-alpine
+                ports:
+                    - 6379:6379
+                options: >-
+                    --health-cmd "redis-cli ping"
+                    --health-interval 5s
+                    --health-timeout 3s
+                    --health-retries 10
         env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-    env:
-      PG_TEST_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
-      REDIS_TEST_URL: redis://127.0.0.1:6379/15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
+            PG_TEST_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+            PG_NO_VECTOR_TEST_URL: postgres://postgres:postgres@127.0.0.1:5433/postgres
+            REDIS_TEST_URL: redis://127.0.0.1:6379/15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: ./.github/actions/setup
 
-      - run: pnpm install --frozen-lockfile
+            - run: pnpm --filter shared build
 
-      - run: pnpm --filter shared build
-
-      - run: pnpm --filter backend test:pg
+            - run: pnpm --filter backend test:pg

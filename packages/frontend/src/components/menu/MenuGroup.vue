@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useId } from 'vue'
 
-// feat-311: one section of the app menu's accordion: its header and the collapsible items. The
+// One section of the app menu's accordion: its header and the collapsible items. The
 // menu decides which section is open (one at a time), so the section only reports a click.
 defineProps<{
     open: boolean
@@ -12,7 +12,7 @@ defineProps<{
 
 const emit = defineEmits<{ toggle: [] }>()
 
-// feat-279: the header controls the items by id; a closed section is inert, so Tab skips its items.
+// The header controls the items by id; a closed section is inert, so Tab skips its items.
 const id = useId()
 </script>
 

@@ -7,7 +7,7 @@ const pageLimit = type('string.integer.parse').pipe(
     type('number > 0').atMost(NOTIFICATIONS_PAGE_MAX),
 )
 
-// feat-236 (Р6): GET /notifications. Keyset by id, newest first: `before` is the `next` of the
+// GET /notifications. Keyset by id, newest first: `before` is the `next` of the
 // previous page. `unread=1` lists only the unread ones.
 export const ListNotificationsQuerySchema = type({
     'unread?': "'1'",

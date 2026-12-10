@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { Role } from 'shared/access'
 
 import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../../test-support/describe-if.js'
 import { testAdminActor } from '../../../../test-support/audit-actor.js'
 import { waitForLockWaiters } from '../../../../test-support/race-barrier.js'
 import {
@@ -16,7 +17,7 @@ import {
 } from '../../../../test-support/redis-test-client.js'
 import type { UserId } from '#app/domain/ids.js'
 
-// docs/plan/passkeys-mfa-plan.md (Р13), on a real PostgreSQL and a real Redis: ending one session
+// docs/plan/passkeys-mfa-plan.md, on a real PostgreSQL and a real Redis: ending one session
 // of an administrator from the session list deletes its record without rotating
 // users.session_token. A role change or an MFA reset of another account requested from that
 // session reads the record under the administrator's row lock, and the revocation deletes it
@@ -59,7 +60,7 @@ vi.mock('#database/redis.js', async () => {
     })
     return { default: client, redisHealth, withRedis: createWithRedis(client, redisHealth) }
 })
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
 vi.mock('#app/services/notifications/email-service.js', () => ({
@@ -72,7 +73,7 @@ vi.mock('#app/services/communication/role-change-announcer.js', () => ({
     announceRoleChanged: vi.fn(),
 }))
 
-describe.skipIf(!hasPg || !hasRedis)('a privileged write against a revoked session', async () => {
+describeIf(hasPg && hasRedis)('a privileged write against a revoked session', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, auditEvents } = await import('#database/schema.js')
     const { default: client, redisHealth } = (await import('#database/redis.js')) as unknown as {
@@ -81,14 +82,14 @@ describe.skipIf(!hasPg || !hasRedis)('a privileged write against a revoked sessi
     }
     const storage = await import('#vendor/utils/session/redis-session-storage.js')
     const { sessionPublicId } = await import('#vendor/utils/session/session-public-id.js')
-    const { userRepository, totpFactorRepository, withTransaction } =
-        await import('#app/repositories/index.js')
+    const { userRepository, totpFactorRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { roleAssignmentService } = await import('#app/services/user/role-assignment-service.js')
-    const { sessionListService } = await import('#app/services/user/session-list-service.js')
-    const { mfaResetService } = await import('./mfa-reset-service.js')
+    const { sessionListService } = await import('#app/features/account/session-list-service.js')
+    const { mfaResetService } = await import('#app/features/mfa/mfa-reset-service.js')
     const { loadMfaFactors } = await import('./mfa-account.js')
     const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
-    const { sessionDeletionLock } = await import('#app/services/user/session-list-service.js')
+    const { sessionDeletionLock } = await import('#app/features/account/session-list-service.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { registerSessionDeletionLock, SessionDeletionDeferredError } =
         await import('#vendor/utils/session/session-deletion-lock.js')
@@ -153,7 +154,7 @@ describe.skipIf(!hasPg || !hasRedis)('a privileged write against a revoked sessi
             ),
         )
 
-    /** A signed-in session of `user` stored in Redis, with its index member (feat-233). */
+    /** A signed-in session of `user` stored in Redis, with its index member. */
     const signIn = async (user: { id: UserId; sessionToken: string }) => {
         const id = crypto.randomUUID().replaceAll('-', '')
         const publicId = sessionPublicId(id)
@@ -214,7 +215,7 @@ describe.skipIf(!hasPg || !hasRedis)('a privileged write against a revoked sessi
         sessionToken: string
     }
     /**
-     * Р13: sign-ins in a request that presents `cookie`: each replaces that session. The password
+     * sign-ins in a request that presents `cookie`: each replaces that session. The password
      * sign-in (`auth.login`) and the activation of a second-step sign-in (`auth.activateLogin`,
      * after its Lua transition) both delete the previous record. Answer: whether it signed in.
      */

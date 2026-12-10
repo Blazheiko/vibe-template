@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 140
+---
+
 # Web routes and public API
 
 The backend serves HTTP routes of two kinds, and each needs its own set of middleware:
@@ -7,7 +13,7 @@ The backend serves HTTP routes of two kinds, and each needs its own set of middl
 | **Web route**        | the SPA from `packages/frontend` in the user's browser          | the session cookie the browser sends itself | `session_web`, `csrf_guard`                          |
 | **Public API route** | another server, a mobile app, a script, someone else's frontend | a request header the client adds explicitly | none (`session_web` and `csrf_guard` are not needed) |
 
-Both kinds are declared the same way, via `defineRoute({ contract, ... })` in [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) with a contract in `shared/contracts` and schemas in the `app/routes/contract-schemas/` registry ([Routing](/en/backend/routing#http-routes-defineroute)), and have the same validation, limits and security headers. They differ only in the group the route lives in. This page explains why, how to choose the right group and what breaks if you get it wrong.
+Both kinds are declared the same way, via `defineRoute({ contract, schemas, handler, ... })` in the `routes.ts` of a feature (`app/features/<name>/`), with a contract in `shared/contracts` (a new feature: `shared/features/<name>/contract`) and the schemas next to the route ([Routing](/en/backend/routing#http-routes-defineroute)); [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) collects them into the route table. They have the same validation, limits and security headers. They differ only in the group the route lives in. This page explains why, how to choose the right group and what breaks if you get it wrong.
 
 ::: tip The rule in one sentence
 Put a route that our frontend calls into a group with `middlewares: ['session_web', 'csrf_guard', ...]`. Put a route for external clients into a separate group without these two middleware, and do not read the cookie in it.
@@ -47,29 +53,32 @@ What these middleware cost per request:
 
 ### How to declare
 
-A route goes into a group where `session_web` comes first and `csrf_guard` second. Sign-in and permission checks (`auth_guard`, `can:<permission>`) are added after them, on the group or on an individual route:
+A route goes into a group where `session_web` comes first and `csrf_guard` second. Sign-in and permission checks are added after them: a group for the signed-in user only is an `authenticatedGroup`, which adds `auth_guard` itself (and `can:<permission>` from its `permissions`), and an individual route adds its own `middlewares`:
 
 ```ts
-{
+// app/features/notes/routes.ts
+export const noteRoutes = authenticatedGroup({
     group: [
-        defineRoute({
+        defineAuthenticatedRoute({
             contract: noteContracts.list, // GET /notes
-            handler: NotesController.list.bind(NotesController),
+            schemas: { response: GetNotesResponseSchema },
+            handler: fromResult(NoteController.getNotes),
             description: 'List notes of the current user',
         }),
-        defineRoute({
+        defineAuthenticatedRoute({
             contract: noteContracts.create, // POST /notes
-            handler: NotesController.create.bind(NotesController),
+            schemas: { body: CreateNoteInputSchema, response: CreateNoteResponseSchema },
+            handler: fromResult(NoteController.createNote),
             description: 'Create a note',
         }),
     ],
     prefix: 'notes',
     description: 'Notes of the signed-in user (web)',
-    middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-},
+    middlewares: ['session_web', 'csrf_guard'], // auth_guard comes next, from authenticatedGroup
+})
 ```
 
-`noteContracts` here is an example (this is how the [tutorial](/en/backend/adding-a-feature#step-8-contract-and-route-registration) declares them): the contracts live in `shared/contracts` and the body and response schemas in the registry entry, so the route does not name them. All groups in `http-routes.ts` are built this way: `auth`, `auth/oauth`, `main`, `push-subscriptions`, `avatar`, `support`, `prompts` and `admin`. The order matters: `csrf_guard` and `auth_guard` read the session that `session_web` sets up.
+`noteContracts` here is an example (this is how the [tutorial](/en/backend/adding-a-feature#step-8-contract-and-routes) declares them): the contracts live in `shared/features/notes/contract.ts`, and the body and response schemas are named next to each route ([Schemas next to the route](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group)). Every feature group (`account`, `admin`, `auth` with `auth/methods`, `avatar`, `health`, `llm-usage`, `main`, `mfa` with `auth/passkey`, `account/mfa` and `account/passkeys`, `notifications`, `oauth`, `prompts`, `push-subscriptions`, `support`) lives in `app/features/<name>/routes.ts`; `http-routes.ts` only includes them; the `auth` group it assembles from the routes of `auth` and the second-step and step-up routes of `mfa`. The order matters: `csrf_guard` and `auth_guard` read the session that `session_web` sets up.
 
 ### What the client must provide
 
@@ -92,12 +101,14 @@ API routes go into a **separate group without `session_web` and `csrf_guard`**, 
     group: [
         defineRoute({
             contract: publicOrderContracts.show, // GET /v1/orders/:id
-            handler: PublicOrdersController.show.bind(PublicOrdersController),
+            schemas: { response: PublicOrderResponseSchema },
+            handler: PublicOrdersController.show,
             description: 'Public API: order status',
         }),
         defineRoute({
             contract: publicOrderContracts.create, // POST /v1/orders
-            handler: PublicOrdersController.create.bind(PublicOrdersController),
+            schemas: { body: CreatePublicOrderInputSchema, response: PublicOrderResponseSchema },
+            handler: PublicOrdersController.create,
             description: 'Public API: create an order',
             rateLimit: { windowMs: 60_000, maxRequests: 10 },
         }),
@@ -108,7 +119,7 @@ API routes go into a **separate group without `session_web` and `csrf_guard`**, 
 },
 ```
 
-`publicOrderContracts` is an example too: such a contract group has to be declared in `shared/contracts` with paths starting at `/v1`, because a contract's path must start with its group's prefix, and its schemas written into the registry. The routes get the addresses `/api/v1/orders/:id` and `/api/v1/orders` (the global prefix `API_PATH_PREFIX` is added to all routes, see [Routing → Groups and prefixes](/en/backend/routing#groups-and-prefixes)). The repository already has two routes without middleware: `GET /api/ping` and `GET /api/ready`.
+`publicOrderContracts` is an example too: such a contract group has to be declared in `shared/contracts` with paths starting at `/v1`, because a contract's path must start with its group's prefix; the schemas are named next to each route. The routes get the addresses `/api/v1/orders/:id` and `/api/v1/orders` (the global prefix `API_PATH_PREFIX` is added to all routes, see [Routing → Groups and prefixes](/en/backend/routing#groups-and-prefixes)). The repository already has three routes without `session_web`: `GET /api/ping` and `GET /api/ready` ([`features/health`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts)) and `GET /api/auth/methods`. [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/web-and-api-routes.spec.ts) lists them: a new public API route is added to that list, so a web route that lost its group middlewares does not pass unnoticed.
 
 ### What the handler receives
 

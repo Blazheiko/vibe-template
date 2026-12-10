@@ -1,4 +1,4 @@
-// feat-222: a CLI talks to Redis right after the process starts. The main client has no offline
+// A CLI talks to Redis right after the process starts. The main client has no offline
 // queue (fail-fast for requests), so a command sent while it is still connecting fails with
 // "Redis unavailable". A script waits for the connection first, up to a bound.
 

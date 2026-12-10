@@ -1,21 +1,23 @@
 import { eq, sql } from 'drizzle-orm'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-235 (Р9) on a real PostgreSQL, by the requirements of "Adding a job"
+// feat-235 on a real PostgreSQL, by the requirements of "Adding a job"
 // (documentation/backend/scheduler.md). The rows are stamped in 2001, so the events other test
 // files write (stamped now) never qualify.
 
-describe.skipIf(!hasPg)('audit-events-retention on PostgreSQL', async () => {
+describeIf(hasPg)('audit-events-retention on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents } = await import('#database/schema.js')
-    const { auditEventsRepository, withTransaction } = await import('#app/repositories/index.js')
+    const { auditEventsRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { auditEventsPurgeBatch } =
         await import('#app/repositories/audit/audit-events-repository.js')
     const { auditEventsRetentionService } =

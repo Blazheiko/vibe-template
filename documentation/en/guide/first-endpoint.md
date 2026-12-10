@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: first-day
+    order: 60
+    label: '6. Your first route'
+---
+
 # First route
 
 In 15 minutes you will add a `GET /api/hello` route to the backend that greets the user by name. There is no database, [migrations](/en/reference/glossary#migration) or [authorization](/en/reference/glossary#authentication-and-authorization) here: only the four layers that any request passes through. After this exercise, the full tutorial [How to add a feature](/en/backend/adding-a-feature) will be much easier to read.
@@ -19,27 +26,30 @@ curl 'http://127.0.0.1:3000/api/hello?name=Olena'
 { "status": "ok", "message": "Hello, Olena!" }
 ```
 
-| Layer      | File                                                                  | What it does                                                                        |
-| ---------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Contract   | `packages/shared/src/schemas/hello/hello-query.ts`                    | Which [query parameters](/en/reference/glossary#query-parameters) the route accepts |
-| Contract   | `packages/shared/src/responses/hello-controller.ts`                   | What the response looks like                                                        |
-| Service    | `packages/backend/src/app/services/hello/hello-service.ts`            | Business rule: how to greet                                                         |
-| Controller | `packages/backend/src/app/controllers/http/hello/hello-controller.ts` | Takes the query, calls the service, builds the response                             |
-| Contract   | `packages/shared/src/contracts/hello.ts`                              | The route's method, path and types for the backend and the frontend                 |
-| Route      | `packages/backend/src/app/routes/contract-schemas/hello.ts`           | The query and response schemas for the contract                                     |
-| Route      | `packages/backend/src/app/routes/http-routes.ts`                      | Ties the contract to the controller                                                 |
+| Layer       | File                                                          | What it does                                                                                                         |
+| ----------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Schemas     | `packages/shared/src/features/hello/schemas.ts`               | Which [query parameters](/en/reference/glossary#query-parameters) the route accepts and what the response looks like |
+| Service     | `packages/backend/src/app/features/hello/hello-service.ts`    | Business rule: how to greet                                                                                          |
+| Controller  | `packages/backend/src/app/features/hello/hello-controller.ts` | Takes the query, calls the service, builds the response                                                              |
+| Contract    | `packages/shared/src/features/hello/contract.ts`              | The route's method, path and types for the backend and the frontend                                                  |
+| Route       | `packages/backend/src/app/features/hello/routes.ts`           | Ties the contract to its schemas and the controller                                                                  |
+| Route table | `packages/backend/src/app/routes/http-routes.ts`              | Adds the routes of the feature to the server                                                                         |
+
+The backend part lives in one folder, `app/features/hello/`: a feature keeps its service, controller and routes side by side. Its schemas and contract live in `shared/src/features/hello/`, imported by that path: no index file is edited.
 
 All the code below was actually added to a clean copy of the template and checked with `pnpm typecheck`, a test and `curl` requests.
 
 ## Step 1. The contract in `shared`
 
-First we describe what the route accepts and what it returns. These descriptions live in the `shared` package so that both the backend and the frontend can import them.
+First we describe what the route accepts and what it returns. These descriptions live in the `shared` package so that both the backend and the frontend can import them: one file of schemas per feature, `packages/shared/src/features/<name>/schemas.ts`.
 
 **Input.** The `name` parameter is optional (`?` in the key), from 1 to 50 characters. The schema language is [arktype](https://arktype.io/): the string `'1 <= string <= 50'` reads as "a string of length 1 to 50".
 
 ```ts
-// packages/shared/src/schemas/hello/hello-query.ts
+// packages/shared/src/features/hello/schemas.ts
 import { type } from '@arktype/type'
+
+import { CanonicalErrorResponseSchema } from '../../responses/error-response.js'
 
 export const HelloQuerySchema = type({
     'name?': '1 <= string <= 50',
@@ -50,19 +60,9 @@ export type HelloQuery = typeof HelloQuerySchema.infer
 
 `HelloQuery` is a plain TypeScript type `{ name?: string }`, inferred from the schema. The schema checks data at runtime, the type at compile time. You write one and get both.
 
-Add a line at the end of `packages/shared/src/schemas/index.ts`:
+**Response.** Either success with a message, or the template's standard error (`CanonicalErrorResponseSchema`). Add to the same file:
 
 ```ts
-export { HelloQuerySchema, type HelloQuery } from './hello/hello-query.js'
-```
-
-**Response.** Either success with a message, or the template's standard error (`CanonicalErrorResponseSchema`):
-
-```ts
-// packages/shared/src/responses/hello-controller.ts
-import { type } from '@arktype/type'
-import { CanonicalErrorResponseSchema } from './error-response.js'
-
 export const HelloResponseSchema = type.or(
     { status: "'ok'", message: 'string' },
     CanonicalErrorResponseSchema,
@@ -70,27 +70,17 @@ export const HelloResponseSchema = type.or(
 export type HelloResponse = typeof HelloResponseSchema.infer
 ```
 
-And a line at the end of `packages/shared/src/responses/index.ts`:
-
-```ts
-export * from './hello-controller.js'
-```
-
-The backend dev server (`pnpm dev`) sees changes in `packages/shared/src` at once, but `typecheck`, tests and `start` read the built `dist/`, so rebuild the package before them:
-
-```bash
-pnpm --filter shared build
-```
+The backend imports the file as `shared/features/hello/schemas` (the `./features/*/schemas` export of [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)): there is no index to add a line to. No rebuild of the package is needed: the backend dev server (`pnpm dev`) and the tests read `packages/shared/src` directly, and `pnpm typecheck` builds `shared` itself.
 
 ## Step 2. Service
 
 The service is the place for business rules. Our rule: without a name we greet the world, we trim whitespace from the name, and a name made only of spaces is an error.
 
 ```ts
-// packages/backend/src/app/services/hello/hello-service.ts
+// packages/backend/src/app/features/hello/hello-service.ts
 import { Result } from 'better-result'
-import type { AppResult } from '#app/services/shared/errors.js'
-import { badRequest } from '#app/services/shared/errors.js'
+
+import { badRequest, type AppResult } from '#app/services/shared/errors.js'
 
 export const helloService = {
     greet(name?: string): AppResult<{ message: string }> {
@@ -120,16 +110,16 @@ Why won't an empty string get here, while a string of spaces will? The schema fr
 The controller translates HTTP into a service call and back. What is in `context` and how to work with it — see [HttpContext in detail](/en/backend/controllers#httpcontext-in-detail).
 
 ```ts
-// packages/backend/src/app/controllers/http/hello/hello-controller.ts
-import type { HttpContext } from '#vendor/types/types.js'
+// packages/backend/src/app/features/hello/hello-controller.ts
 import { Result } from 'better-result'
+import type { HelloQuery, HelloResponse } from 'shared/features/hello/schemas'
+
+import type { HttpContext } from '#vendor/types/types.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
-import { helloService } from '#app/services/hello/hello-service.js'
-import type { HelloResponse } from 'shared/responses'
-import type { HelloQuery } from 'shared/schemas'
+import { helloService } from './hello-service.js'
 
 export default {
-    hello(context: HttpContext<unknown, HelloQuery>): HelloResponse {
+    hello: (context: HttpContext<unknown, HelloQuery>): HelloResponse => {
         const result = helloService.greet(context.httpData.query.name)
         if (Result.isError(result)) {
             return mapControllerError(context, result.error)
@@ -143,19 +133,19 @@ export default {
 - `HttpContext<unknown, HelloQuery>`: the first parameter is the request body type (a GET has none), the second is the query type. Thanks to it, `context.httpData.query.name` has the type `string | undefined`.
 - `mapControllerError` sets the HTTP status by the error type (`badRequest` → `400`) and builds a standard response with `code` and `message`.
 - The return type `HelloResponse` comes from `shared`: if you return anything else, `pnpm typecheck` will show it.
+- The service is imported by a relative path: it is a file of the same feature. The handler is an arrow property, so the route passes it without `.bind`.
 
 ## Step 4. Route
 
-All that is left is to tell the server that `GET /api/hello` is handled by our controller. Every HTTP route of the template is declared through a **contract** ([Routing](/en/backend/routing#http-routes-defineroute)), so there are three small changes here.
+All that is left is to tell the server that `GET /api/hello` is handled by our controller. Every HTTP route of the template is declared through a **contract**, with its schemas next to it ([Routing](/en/backend/routing#http-routes-defineroute)), so there are three small changes here.
 
 **The contract.** The method, the full path under the `api` prefix and the types of the query and the response. The schemas are imported only as types, so the frontend can import the contract without them. As in the existing contracts, the query type comes from [`QueryInputOf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/types.ts): what a client may pass in the query string:
 
 ```ts
-// packages/shared/src/contracts/hello.ts
-import type { HelloQuerySchema } from '../schemas/hello/hello-query.js'
-import type { QueryInputOf } from '../schemas/query/types.js'
-import type { HelloResponse } from '../responses/hello-controller.js'
-import { contract } from './core.js'
+// packages/shared/src/features/hello/contract.ts
+import { contract } from '../../contracts/core.js'
+import type { QueryInputOf } from '../../schemas/query/types.js'
+import type { HelloQuerySchema, HelloResponse } from './schemas.js'
 
 export const helloContracts = {
     hello: contract<undefined, QueryInputOf<typeof HelloQuerySchema>, HelloResponse>()(
@@ -165,71 +155,49 @@ export const helloContracts = {
 } as const
 ```
 
-Add a line at the end of `packages/shared/src/contracts/index.ts` and run `pnpm --filter shared build` again:
+It is imported as `shared/features/hello/contract`, again with no index to edit.
+
+**The route.** One `defineRoute` call ties the contract to the runtime schemas of the query and the response and to the controller. It checks them against the contract's types: if the keys of `HelloQuerySchema` drift from the contract's query, `pnpm typecheck` shows it on the `schemas:` line.
 
 ```ts
-export { helloContracts } from './hello.js'
-```
+// packages/backend/src/app/features/hello/routes.ts
+import { helloContracts } from 'shared/features/hello/contract'
+import { HelloQuerySchema, HelloResponseSchema } from 'shared/features/hello/schemas'
 
-**The route's schemas.** The backend keeps the schemas of every contract in the `app/routes/contract-schemas/` registry. `contractSchemas` checks the entry against the contract's types: if the keys of `HelloQuerySchema` drift from the contract's query, `pnpm typecheck` shows it.
+import type { HttpRouteList } from '#app/routing/contract-types.js'
+import { defineRoute } from '#app/routing/contract-route.js'
+import HelloController from './hello-controller.js'
 
-```ts
-// packages/backend/src/app/routes/contract-schemas/hello.ts
-import { HelloQuerySchema } from 'shared/schemas'
-import * as ResponseSchemas from 'shared/responses'
-import { helloContracts } from 'shared/contracts'
-import { contractSchemas } from '#app/routing/contract-registry.js'
-
-export const helloSchemas = contractSchemas(helloContracts, {
-    hello: { query: HelloQuerySchema, response: ResponseSchemas.HelloResponseSchema },
-})
-```
-
-Add it as an argument of `mergeContractSchemas` in [`contract-schemas/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/contract-schemas/index.ts): two contracts with the same method and path stop the server from starting:
-
-```ts
-import { helloSchemas } from './hello.js'
-// ...
-export const contractSchemaRegistry = mergeContractSchemas(
-    adminSchemas,
-    // ...
-    supportWsSchemas,
-    helloSchemas,
-)
-```
-
-**The route.** Open [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts). `defineRoute` is already imported there from `#app/routes/contract-schemas/index.js`; add the controller import and `helloContracts` to the existing import from `shared/contracts`:
-
-```ts
-import HelloController from '#app/controllers/http/hello/hello-controller.js'
-// ...
-import {
-    // ...
-    supportContracts,
-    helloContracts,
-} from 'shared/contracts'
-```
-
-Then add the group as the last element of the array, before `] satisfies HttpRouteList`:
-
-```ts
+export const helloRoutes: HttpRouteList = [
     {
         group: [
             defineRoute({
                 contract: helloContracts.hello,
-                handler: HelloController.hello.bind(HelloController),
+                schemas: { query: HelloQuerySchema, response: HelloResponseSchema },
+                handler: HelloController.hello,
                 description: 'Say hello',
             }),
         ],
         description: 'Hello routes',
+        middlewares: ['session_web', 'csrf_guard'],
         prefix: 'hello',
     },
+]
+```
+
+**The route table.** Open [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts): it collects the routes of every feature. Import the new routes after the other `#app/features/…/routes.js` imports and add them as the last element of the array, before `] satisfies HttpRouteList`:
+
+```ts
+import { helloRoutes } from '#app/features/hello/routes.js'
+// ...
+    ...helloRoutes,
+] satisfies HttpRouteList
 ```
 
 - The contract path `/hello` + the global `api` prefix = `/api/hello`. The group's `prefix: 'hello'` must be the start of the contract path, otherwise the server does not start.
-- The `query` schema of the registry entry — the core will check the query against it **before** calling the controller. Unknown parameters are rejected (a strict policy by default).
-- There are no `middlewares`, so the route is public: no session or sign-in is needed. How to close a route to signed-out users is shown in [How to add a feature](/en/backend/adding-a-feature#step-8-contract-and-route-registration).
-- The `response` schema describes the response for the API documentation and [API Playground](/en/playground/). During development the server also validates every controller response against it: if it does not match the schema, the client gets `500`, and the log contains the path to the field that did not match. See [Response validation](/en/backend/response-validation). Even before launch, TypeScript checks the type the controller returns against the schema, so we keep the `HelloResponse` annotation in the controller ([Handler response type](/en/backend/routing#handler-response-type)).
+- The `query` schema of the route — the core will check the query against it **before** calling the controller. Unknown parameters are rejected (a strict policy by default).
+- The route is open to everyone: no sign-in is needed. `session_web` and `csrf_guard` make it a **web route**, one our frontend may call: a request without a cookie gets an anonymous session, and a `GET` needs no CSRF token. Every route outside the web groups is a public API route and is listed in [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/web-and-api-routes.spec.ts) ([Web routes and public API](/en/backend/web-and-api-routes)). How to close a route to signed-out users is shown in [How to add a feature](/en/backend/adding-a-feature#step-8-contract-and-routes).
+- The `response` schema describes the response for the API documentation and [API Playground](/en/playground/). During development the server also validates every controller response against it: if it does not match the schema, the client gets `500`, and the log contains the path to the field that did not match. See [Response validation](/en/backend/response-validation). Even before launch, TypeScript checks what the controller returns against the schema, so we keep the `HelloResponse` annotation in the controller ([Handler response type](/en/backend/routing#handler-response-type)).
 
 `pnpm dev` will restart the backend by itself when you save the file.
 
@@ -277,56 +245,49 @@ The `422` comes before your controller: the core checks the query earlier (see [
 The service is a plain function with no HTTP and no database, so the test is simple:
 
 ```ts
-// packages/backend/src/app/services/hello/hello-service.spec.ts
+// packages/backend/src/app/features/hello/hello-service.spec.ts
 import { Result } from 'better-result'
 import { describe, expect, it } from 'vitest'
 import { helloService } from './hello-service.js'
 
+// `Result.isOk(result) ? result.value : result`: the value of an ok result, the result itself
+// otherwise, so a wrong branch fails the assertion with what came back.
 describe('helloService.greet', () => {
     it('greets the world when no name is given', () => {
         const result = helloService.greet()
 
-        expect(Result.isOk(result)).toBe(true)
-        if (Result.isOk(result)) {
-            expect(result.value.message).toBe('Hello, world!')
-        }
+        expect(Result.isOk(result) ? result.value.message : result).toBe('Hello, world!')
     })
 
     it('greets by trimmed name', () => {
         const result = helloService.greet('  Olena ')
 
-        expect(Result.isOk(result)).toBe(true)
-        if (Result.isOk(result)) {
-            expect(result.value.message).toBe('Hello, Olena!')
-        }
+        expect(Result.isOk(result) ? result.value.message : result).toBe('Hello, Olena!')
     })
 
     it('rejects a blank name with a BadRequest error', () => {
         const result = helloService.greet('   ')
 
-        expect(Result.isError(result)).toBe(true)
-        if (Result.isError(result)) {
-            expect(result.error._tag).toBe('BadRequest')
-        }
+        expect(Result.isError(result) ? result.error._tag : result).toBe('BadRequest')
     })
 })
 ```
 
 ```bash
-cd packages/backend && npx vitest run src/app/services/hello
+cd packages/backend && npx vitest run src/app/features/hello
 ```
 
 Along with this test, run `src/app/layering.spec.ts`: it checks that the layers do not break the import rules (for example, a controller does not call a repository directly).
 
 ## What you just used
 
-| Concept                     | Where in this exercise                      | More                                                                     |
-| --------------------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
-| Contract in `shared`        | `HelloQuerySchema`, `HelloResponseSchema`   | [The shared package](/en/shared/), [Validation](/en/backend/validation)  |
-| Runtime validation          | the `query` schema in the registry → `422`  | [Validation](/en/backend/validation)                                     |
-| `Result` instead of `throw` | `Result.ok` / `Result.err(badRequest(...))` | [Services](/en/backend/services)                                         |
-| Error mapping               | `mapControllerError` → `400`                | [Controllers](/en/backend/controllers)                                   |
-| Route declaration           | `defineRoute({ contract })` in a group      | [Routing](/en/backend/routing) and [Middleware](/en/backend/middlewares) |
+| Concept                     | Where in this exercise                                       | More                                                                     |
+| --------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Contract in `shared`        | `HelloQuerySchema`, `HelloResponseSchema`                    | [The shared package](/en/shared/), [Validation](/en/backend/validation)  |
+| Runtime validation          | the route's `query` schema → `422`                           | [Validation](/en/backend/validation)                                     |
+| `Result` instead of `throw` | `Result.ok` / `Result.err(badRequest(...))`                  | [Services](/en/backend/services)                                         |
+| Error mapping               | `mapControllerError` → `400`                                 | [Controllers](/en/backend/controllers)                                   |
+| Route declaration           | `defineRoute({ contract, schemas, handler })` in `routes.ts` | [Routing](/en/backend/routing) and [Middleware](/en/backend/middlewares) |
 
 What is still missing here: a database, a session and route protection. The next step adds all of that.
 

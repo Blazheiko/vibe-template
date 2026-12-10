@@ -1,0 +1,267 @@
+{
+    "name": "support",
+    "description": "The support chat (HTTP and WebSocket), the knowledge base with embeddings (pgvector), the support prompts and their seed.",
+    "requires": ["ai"],
+    "files": [
+        "packages/backend/src/app/modules/support/",
+        "packages/backend/src/database/modules/support.ts",
+        "packages/backend/src/app/features/support/",
+        "packages/backend/src/config/support.ts",
+        "packages/backend/src/config/support.spec.ts",
+        "packages/frontend/src/modules/support/",
+        "packages/frontend/src/views/SupportView.vue",
+        "packages/frontend/src/views/admin/AdminKnowledgeBaseView.vue",
+        "packages/frontend/src/components/admin/KnowledgeBaseArticleForm.vue",
+        "packages/frontend/src/composables/useSupportChat.ts",
+        "packages/frontend/src/composables/useKnowledgeBaseInit.ts",
+        "packages/frontend/src/stores/support.ts",
+        "packages/frontend/src/utils/support-send.ts",
+        "packages/frontend/src/views/__tests__/SupportView.spec.ts",
+        "packages/frontend/src/views/admin/__tests__/AdminKnowledgeBaseView.spec.ts",
+        "packages/frontend/src/composables/__tests__/useSupportChat.spec.ts",
+        "packages/frontend/src/stores/__tests__/support.spec.ts",
+        "packages/frontend/src/utils/__tests__/support-send.spec.ts",
+        "packages/frontend/src/utils/__tests__/api-core-support.spec.ts",
+        "packages/frontend/e2e/mock/support.spec.ts",
+        "packages/frontend/e2e/mock/admin-knowledge-base.spec.ts"
+    ],
+    "slots": [
+        {
+            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "slot": "imports",
+            "lines": ["import { supportModuleRoutes } from '#app/modules/support/routes.js'"]
+        },
+        {
+            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "slot": "routes",
+            "lines": ["    ...supportModuleRoutes,"]
+        },
+        {
+            "file": "packages/backend/src/app/routes/ws-routes.ts",
+            "slot": "imports",
+            "lines": ["import { supportModuleWsRoutes } from '#app/modules/support/ws-routes.js'"]
+        },
+        {
+            "file": "packages/backend/src/app/routes/ws-routes.ts",
+            "slot": "ws-routes",
+            "lines": ["    ...supportModuleWsRoutes,"]
+        },
+        {
+            "file": "packages/backend/src/app/start/validate-runtime-config.ts",
+            "slot": "imports",
+            "lines": ["import { supportModuleConfigCheck } from '#app/modules/support/config.js'"],
+            "after": ["ai"]
+        },
+        {
+            "file": "packages/backend/src/app/start/validate-runtime-config.ts",
+            "slot": "config",
+            "lines": ["    supportModuleConfigCheck()"],
+            "after": ["ai"]
+        },
+        {
+            "file": "packages/backend/src/db/seed/module-seeds.ts",
+            "slot": "imports",
+            "lines": ["import { supportModuleSeed } from '../../app/modules/support/seed.js'"]
+        },
+        {
+            "file": "packages/backend/src/db/seed/module-seeds.ts",
+            "slot": "seed",
+            "lines": ["    supportModuleSeed,"]
+        },
+        {
+            "file": "packages/frontend/src/router/index.ts",
+            "slot": "imports",
+            "lines": [
+                "import { supportModuleAdminRoutes, supportModuleRoutes } from '@/modules/support'"
+            ]
+        },
+        {
+            "file": "packages/frontend/src/router/index.ts",
+            "slot": "router",
+            "lines": ["    ...supportModuleRoutes,"]
+        },
+        {
+            "file": "packages/frontend/src/router/index.ts",
+            "slot": "admin-routes",
+            "lines": ["            ...supportModuleAdminRoutes,"]
+        },
+        {
+            "file": "packages/frontend/src/components/menu/menu-items.ts",
+            "slot": "imports",
+            "lines": [
+                "import { supportModuleLegalItems, supportModuleNavigationItems } from '@/modules/support'"
+            ]
+        },
+        {
+            "file": "packages/frontend/src/components/menu/menu-items.ts",
+            "slot": "menu-navigation",
+            "lines": ["    ...supportModuleNavigationItems,"]
+        },
+        {
+            "file": "packages/frontend/src/components/menu/menu-items.ts",
+            "slot": "menu-legal",
+            "lines": ["    ...supportModuleLegalItems,"]
+        },
+        {
+            "file": "packages/frontend/src/views/admin/admin-pages.ts",
+            "slot": "imports",
+            "lines": ["import { supportModuleAdminPages } from '@/modules/support'"]
+        },
+        {
+            "file": "packages/frontend/src/views/admin/admin-pages.ts",
+            "slot": "admin-pages",
+            "lines": ["    ...supportModuleAdminPages,"]
+        },
+        {
+            "file": "packages/frontend/src/components/dashboard/dashboard-cards.ts",
+            "slot": "imports",
+            "lines": ["import { supportModuleDashboardCards } from '@/modules/support'"]
+        },
+        {
+            "file": "packages/frontend/src/components/dashboard/dashboard-cards.ts",
+            "slot": "dashboard-cards",
+            "lines": ["    ...supportModuleDashboardCards,"]
+        },
+        {
+            "file": "packages/frontend/src/composables/useSessionLifecycle.ts",
+            "slot": "imports",
+            "lines": ["import { useSupportModuleSessionReset } from '@/modules/support'"]
+        },
+        {
+            "file": "packages/frontend/src/composables/useSessionLifecycle.ts",
+            "slot": "session-reset",
+            "lines": ["        useSupportModuleSessionReset(),"]
+        }
+    ],
+    "edits": [
+        {
+            "file": "packages/landing/src/content/en.ts",
+            "with": "Drizzle ORM with migrations and pgvector.",
+            "without": "Drizzle ORM with migrations."
+        },
+        {
+            "file": "packages/landing/src/content/uk.ts",
+            "with": "Drizzle ORM з міграціями і pgvector.",
+            "without": "Drizzle ORM з міграціями."
+        },
+        {
+            "file": "packages/landing/src/content/pl.ts",
+            "with": "Drizzle ORM z migracjami i pgvector.",
+            "without": "Drizzle ORM z migracjami."
+        },
+        {
+            "file": "README.md",
+            "with": "| **PostgreSQL** + **pgvector**             |",
+            "without": "| **PostgreSQL**                            |"
+        },
+        {
+            "file": "README.md",
+            "with": "enable them.\n\n> **pgvector is required** while the support module is installed (it is in the\n> template), even if you never enable AI. The support knowledge base stores OpenAI\n> embeddings in a `vector(1536)` column and finds relevant articles by cosine\n> distance (`<=>`) in SQL, so the module's migration runs `CREATE EXTENSION IF NOT\nEXISTS vector` and stops with a hint when the server has no pgvector. The stock\n> `postgres` Docker image does not include it; `POSTGRES_IMAGE` in\n> `packages/backend/.env` is `pgvector/pgvector:1.0.0-pg16-trixie` (or install pgvector for\n> your PostgreSQL). Details:\n> [Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector).\n",
+            "without": "enable them.\n"
+        },
+        {
+            "file": "README.md",
+            "with": "PostgreSQL with pgvector, Redis,",
+            "without": "PostgreSQL, Redis,"
+        },
+        {
+            "file": "README.md",
+            "with": "PostgreSQL with pgvector already installed locally?",
+            "without": "PostgreSQL already installed locally?"
+        },
+        {
+            "file": ".env.prod.example",
+            "with": "# AI of the support chat.\nOPENAI_API_KEY=\n# No demo accounts",
+            "without": "# No demo accounts"
+        }
+    ],
+    "env": {
+        "file": "packages/backend/.env.optional.example",
+        "variables": [
+            "SUPPORT_DEFAULT_LANGUAGE",
+            "SUPPORT_EMBEDDING_BATCH_SIZE",
+            "SUPPORT_SEARCH_MAX_DISTANCE",
+            "SUPPORT_CHAT_USER_RATE_LIMIT_MAX",
+            "SUPPORT_CHAT_USER_RATE_LIMIT_WINDOW_MS",
+            "SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_MAX",
+            "SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_WINDOW_MS"
+        ]
+    },
+    "packages": {},
+    "migrations": ["packages/backend/src/drizzle/migrations/20261209155933_support_module/"],
+    "sql": ["packages/backend/src/app/modules/support/pgvector.sql"],
+    "infrastructure": {
+        "postgres": "pgvector"
+    },
+    "docs": [],
+    "inBase": [
+        {
+            "path": "packages/backend/src/database/embedding-dimensions.ts",
+            "what": "the embedding width"
+        },
+        {
+            "path": "packages/backend/src/database/ids.ts",
+            "what": "SupportArticleId, SupportMessageId"
+        },
+        {
+            "path": "packages/backend/src/app/services/shared/upload-limits.ts",
+            "what": "KB_ARTICLE_MAX_BODY_BYTES, KB_SCREENSHOT_MAX_FILE_BYTES"
+        },
+        {
+            "path": "packages/backend/src/config/throttle-policies.ts",
+            "what": "the support chat policies"
+        },
+        {
+            "path": "packages/shared/src/contracts/support.ts",
+            "what": "the support contracts"
+        },
+        {
+            "path": "packages/shared/src/contracts/knowledge-base.ts",
+            "what": "the knowledge base contracts"
+        },
+        {
+            "path": "packages/shared/src/contracts/ws.ts",
+            "what": "supportWsContracts"
+        },
+        {
+            "path": "packages/shared/src/responses/support-controller.ts",
+            "what": "support responses"
+        },
+        {
+            "path": "packages/shared/src/schemas/support",
+            "what": "support schemas"
+        },
+        {
+            "path": "packages/shared/src/schemas/query/support.ts",
+            "what": "support query schema"
+        },
+        {
+            "path": "packages/shared/src/access",
+            "what": "permissions kb.*, role kb_editor"
+        },
+        {
+            "path": "packages/shared/src/audit/audit-actions.ts",
+            "what": "kb.* actions, target kb_article"
+        },
+        {
+            "path": "packages/frontend/src/utils/api.ts",
+            "what": "supportApi, adminKnowledgeBaseApi"
+        },
+        {
+            "path": "packages/frontend/src/locales",
+            "what": "menu.support, the chat and knowledge base texts"
+        },
+        {
+            "path": "packages/frontend/src/components/AiDisclosureBanner.vue",
+            "what": "the AI disclosure banner (App.vue): AI legal text; stays in base on purpose, a potential capability (guide/new-project)"
+        },
+        {
+            "path": "packages/frontend/src/views/AiPolicy.vue",
+            "what": "the /ai-policy page and the menu.aiPolicy item: AI legal text; stays in base on purpose, a potential capability (guide/new-project)"
+        },
+        {
+            "path": "documentation/backend/websocket.md",
+            "what": "the support WS routes (and the en twin)"
+        }
+    ]
+}

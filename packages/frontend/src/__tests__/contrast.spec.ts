@@ -3,23 +3,28 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { COLOR_THEMES } from 'shared/enums'
 
 import {
     contrastRatio,
     hexToRgb,
+    paletteOf,
     readPalettes,
     resolveToken,
     type Tokens,
 } from '../../vite.palette'
 
 /**
- * feat-305 (Р15): WCAG 2 contrast of every palette in both modes, from the tokens of styles.css.
+ * WCAG 2 contrast of every drawn palette in both modes, from the tokens of styles.css (and of
+ * the `themes` module).
  * Text pairs need 4.5:1, borders and the focus ring 3:1. A palette that fails is corrected in
  * styles.css; for the default one also run palette-consistency.spec.ts and `make pwa-images`.
  */
 
 const palettes = readPalettes()
+/** The palettes the stylesheets draw: the default one, and those of the `themes` module. */
+const COLOR_THEMES = palettes.drawn
+const tokensOf = (mode: 'light' | 'dark', theme: (typeof COLOR_THEMES)[number]): Tokens =>
+    paletteOf(palettes[mode], theme)
 
 interface Pair {
     readonly fg: string
@@ -43,14 +48,14 @@ const PAIRS: readonly Pair[] = [
         // The outline-button border and the focused-field border.
         { fg: '--accent-color', bg, min: 3, role: 'outline border / focused field' },
     ]),
-    // feat-295 (Р9): the keyboard focus on every surface, and the text of a hovered control on
+    // The keyboard focus on every surface, and the text of a hovered control on
     // the neutral fill (--surface-2, the header's Back button).
     ...SURFACES.map((bg): Pair => ({ fg: '--focus-ring', bg, min: 3, role: 'focus ring' })),
     { fg: '--text-primary', bg: '--surface-2', min: 4.5, role: 'hovered control' },
     { fg: '--text-secondary', bg: '--surface-2', min: 4.5, role: 'hovered control, secondary' },
-    // Review fix (feat-299): error text (field errors, form errors) on every surface.
+    // Review fix: error text (field errors, form errors) on every surface.
     ...SURFACES.map((bg): Pair => ({ fg: '--danger-text', bg, min: 4.5, role: 'error text' })),
-    // feat-306: a warning as text (.status-warning) on every surface.
+    // A warning as text (.status-warning) on every surface.
     ...SURFACES.map((bg): Pair => ({ fg: '--warning-text', bg, min: 4.5, role: 'warning text' })),
 ]
 
@@ -89,9 +94,9 @@ const cases = (['light', 'dark'] as const).flatMap((mode) =>
     COLOR_THEMES.flatMap((theme) => PAIRS.map((pair) => ({ mode, theme, ...pair }))),
 )
 
-describe('contrast of 6 palettes x 2 modes (Р15)', () => {
+describe('contrast of every drawn palette x 2 modes (Р15)', () => {
     it.each(cases)('$mode $theme: $fg on $bg ($role) >= $min', ({ mode, theme, fg, bg, min }) => {
-        const tokens: Tokens = palettes[mode][theme]
+        const tokens: Tokens = tokensOf(mode, theme)
         const ratio = contrastRatio(resolveToken(tokens, fg), resolveToken(tokens, bg))
         expect(
             ratio,
@@ -106,7 +111,7 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
     )(
         '$mode $theme: $fg on $fill over $under ($role) >= 4.5',
         ({ mode, theme, fg, fill, under }) => {
-            const tokens: Tokens = palettes[mode][theme]
+            const tokens: Tokens = tokensOf(mode, theme)
             const seen = composite(resolveToken(tokens, fill), resolveToken(tokens, under))
             const ratio = contrastRatio(resolveToken(tokens, fg), seen)
             expect(ratio, `${fg} ${resolveToken(tokens, fg)} on ${seen}`).toBeGreaterThanOrEqual(
@@ -117,15 +122,15 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
 
     it('--on-accent is white in light mode and dark (#0d1620) in dark mode', () => {
         for (const theme of COLOR_THEMES) {
-            expect(resolveToken(palettes.light[theme], '--on-accent')).toBe('#ffffff')
-            expect(resolveToken(palettes.dark[theme], '--on-accent')).toBe('#0d1620')
+            expect(resolveToken(tokensOf('light', theme), '--on-accent')).toBe('#ffffff')
+            expect(resolveToken(tokensOf('dark', theme), '--on-accent')).toBe('#0d1620')
         }
     })
 
     it('feat-295 (Р9): the old background names are aliases of the surfaces', () => {
         for (const mode of ['light', 'dark'] as const) {
             for (const theme of COLOR_THEMES) {
-                const tokens = palettes[mode][theme]
+                const tokens = tokensOf(mode, theme)
                 const surface = (name: string) => resolveToken(tokens, name)
                 expect(surface('--bg-primary')).toBe(surface('--surface-0'))
                 expect(surface('--bg-secondary')).toBe(surface('--surface-1'))
@@ -134,14 +139,14 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
         }
     })
 
-    // feat-306: in dark mode --accent-color on the dark --accent-light fill was 3.8–4.4:1. In
+    // In dark mode --accent-color on the dark --accent-light fill was 3.8–4.4:1. In
     // light mode a palette may set a darker --accent-text of its own (ocean, whose --accent-hover
     // feeds the icons and the landing).
     it('--accent-text is --accent-hover or darker in light mode and --accent-hover in dark', () => {
         const luminance = (hex: string) => contrastRatio(hex, '#000000')
         for (const theme of COLOR_THEMES) {
-            const light = palettes.light[theme]
-            const dark = palettes.dark[theme]
+            const light = tokensOf('light', theme)
+            const dark = tokensOf('dark', theme)
             expect(luminance(resolveToken(light, '--accent-text'))).toBeLessThanOrEqual(
                 luminance(resolveToken(light, '--accent-hover')),
             )
@@ -237,7 +242,7 @@ describe('accent text keeps the contrast (Р15)', () => {
 })
 
 describe('error text uses --danger-text (Р15)', () => {
-    // Review fix (feat-299): dark mode had literal reds instead of a dark --danger-text.
+    // Review fix: dark mode had literal reds instead of a dark --danger-text.
     it('no dark-mode rule sets an error colour of its own', () => {
         const offenders = styleFiles(SRC).flatMap((path) =>
             rules(cssOf(path))

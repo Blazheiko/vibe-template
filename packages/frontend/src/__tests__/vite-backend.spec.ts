@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { pinApiPrefix, readDevBackend } from '../../vite.backend'
 
-// feat-192: the dev proxy and the compiled prefix come from packages/backend/.env.
+// The dev proxy and the compiled prefix come from packages/backend/.env.
 let dir: string
 
 beforeEach(() => {

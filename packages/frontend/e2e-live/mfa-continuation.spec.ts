@@ -14,7 +14,7 @@ import {
 } from './support'
 import type { MailSink } from './mail-sink'
 
-// feat-257 (docs/plan/mfa-review-fixes-7-plan.md, item 2) against the real backend: the second
+// feat-257 against the real backend: the second
 // sign-in step is finished after its answer was lost, though the activation deleted the browser's
 // previous session. The ticket is bound to a cookie of its own (mfa_bind), which outlives that
 // session; csrf_guard and the `account_changed` reload stay. playwright.live-prefix.config.ts runs
@@ -161,7 +161,7 @@ test('a signed-in session of another account: the reloaded OAuth return page fin
     }
 })
 
-// feat-258 (docs/plan/mfa-review-fixes-7-plan.md, 8.3): the automatic `account_changed` reload. The
+// The automatic `account_changed` reload. The
 // MFA form shows only on /login, which the app leaves for a signed-in user, so its tab always holds
 // an anonymous session's CSRF token; when another tab signs another account in meanwhile, the
 // verify is refused by csrf_guard before its proof is looked at: nothing is spent, the ticket stays

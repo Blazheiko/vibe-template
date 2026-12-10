@@ -1,11 +1,17 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Profile } from 'shared'
+// Every palette of the catalog drawn, whatever modules the tree has: these cases are about the
+// saved choice, not about the `themes` module (state-palettes.spec.ts covers an undrawn one).
+vi.mock('@/utils/palettes', async () => {
+    const { COLOR_THEMES } = await import('shared/enums')
+    return { PALETTES: COLOR_THEMES, drawnPalette: <T>(value: T): T => value }
+})
 
 import { useStateStore } from '@/stores/state'
 import { applyFirstFrame } from '@/theme-boot'
 
-// feat-304 (Р14): /theme-boot.js gives <html> the saved mode, palette and font size before the
+// /theme-boot.js gives <html> the saved mode, palette and font size before the
 // app's module runs. The store writes the preferences here, the script reads them: if the two
 // disagreed on a key, the script would show the defaults and these tests would fail.
 

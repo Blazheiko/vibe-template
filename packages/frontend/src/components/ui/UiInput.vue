@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-298 (Р9, story 58): a text field. It is the <input> itself, so `name`, `autocomplete`,
+// A text field. It is the <input> itself, so `name`, `autocomplete`,
 // `placeholder`, `aria-*`, `data-testid` and listeners pass straight to it; `v-model` is a string.
 // Inside UiField give it the slot's `describedBy` and `invalid`.
 withDefaults(

@@ -22,8 +22,8 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const hasOnlyKeys = (value: Record<string, unknown>, keys: ReadonlySet<string>): boolean =>
     Object.keys(value).every((key) => keys.has(key))
 
-// The id check the schemas use (feat-262): digits, no leading zero, up to the bigint bound. A
-// value that passes is an EntityId, as the schema would brand it (feat-268).
+// The id check the schemas use: digits, no leading zero, up to the bigint bound. A
+// value that passes is an EntityId, as the schema would brand it.
 const isEntityId = (value: unknown): value is EntityId =>
     typeof value === 'string' && isValidEntityId(value)
 
@@ -106,7 +106,7 @@ const isPreferences = (value: unknown): boolean =>
             (value.fontSize as number) >= FONT_SIZE_MIN &&
             (value.fontSize as number) <= FONT_SIZE_MAX))
 
-/** feat-232 (Р9 B): the profile after a change, by another tab or device of the user. */
+/** The profile after a change, by another tab or device of the user. */
 export const isUserProfileUpdatedPayload = (
     value: unknown,
 ): value is BroadcastPayload<'user_profile_updated'> =>
@@ -117,28 +117,28 @@ export const isUserProfileUpdatedPayload = (
     typeof value.revision === 'string' &&
     REVISION_PATTERN.test(value.revision)
 
-/** feat-233 (Р12): the session list changed; no data, the client reads the first page again. */
+/** The session list changed; no data, the client reads the first page again. */
 export const isUserSessionsChangedPayload = (
     value: unknown,
 ): value is BroadcastPayload<'user_sessions_changed'> =>
     isObject(value) && Object.keys(value).length === 0
 
-/** feat-236 (Р8): the notifications changed; no data, the client reads the count again. */
+/** The notifications changed; no data, the client reads the count again. */
 export const isNotificationsChangedPayload = (
     value: unknown,
 ): value is BroadcastPayload<'notifications_changed'> =>
     isObject(value) && Object.keys(value).length === 0
 
-/** feat-236 (Р8): the notification preferences changed; an open matrix reads them again. */
+/** The notification preferences changed; an open matrix reads them again. */
 export const isNotificationPreferencesChangedPayload = (
     value: unknown,
 ): value is BroadcastPayload<'notification_preferences_changed'> =>
     isObject(value) && Object.keys(value).length === 0
 
-// feat-247: `reason` tells a staff session that lost the admin channel to its MFA freshness.
+// `reason` tells a staff session that lost the admin channel to its MFA freshness.
 const ACCESS_CHANGED_KEYS = new Set(['role', 'reason'])
 
-/** feat-240 (Р8): the role of this connection, already applied to it on the server. */
+/** The role of this connection, already applied to it on the server. */
 export const isAccessChangedPayload = (
     value: unknown,
 ): value is BroadcastPayload<'access_changed'> =>
@@ -147,13 +147,13 @@ export const isAccessChangedPayload = (
     isRole(value.role) &&
     (value.reason === undefined || value.reason === 'mfa_session_required')
 
-/** feat-240 (Р8): the paused admin channel may be joined again. */
+/** The paused admin channel may be joined again. */
 export const isAdminChannelReadyPayload = (
     value: unknown,
 ): value is BroadcastPayload<'admin_channel_ready'> =>
     isObject(value) && Object.keys(value).length === 0
 
-/** A guard of each broadcast event, by event (ADR 0006, decision 3, feat-182). */
+/** A guard of each broadcast event, by event (ADR 0006, decision 3). */
 export type BroadcastGuards = {
     readonly [E in BroadcastEventName]: (value: unknown) => value is BroadcastContracts[E]
 }

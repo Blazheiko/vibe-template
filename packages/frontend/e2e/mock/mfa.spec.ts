@@ -1,8 +1,8 @@
 import type { Route } from '@playwright/test'
 
-import { CSRF_TOKEN, expect, NO_PREFERENCES, openLogin, SIGNED_IN, test } from './support.js'
+import { expect, initRecoveryAnswer, openLogin, RECOVERY, SIGNED_IN, test } from './support.js'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р4, Р15; tasks M12) against faked answers: the
+// feat-245 against faked answers: the
 // second sign-in step and the step-up dialog. A real backend gives a fresh proof at every
 // sign-in, so the stale-proof path (403 reauth_required → dialog → the same request again) is
 // only reachable here; e2e-live/mfa.spec.ts runs the real flows.
@@ -74,7 +74,7 @@ test.describe('second sign-in step', () => {
         expect(attempts).toBe(2)
     })
 
-    // feat-257 (docs/plan/mfa-review-fixes-7-plan.md, item 7): a WebSocket token Redis could not
+    // A WebSocket token Redis could not
     // issue after the activation leaves it empty; main/init brings it, and a main/init that
     // fails too keeps the signed-in session.
     test('a sign-in answered without a WebSocket token, then a failing main/init: still signed in', async ({
@@ -222,11 +222,8 @@ test.describe('second sign-in step', () => {
         let recovering = false
         await page.route('**/api/auth/mfa/verify', async (route) => {
             recovering = true
-            // Р8: the answer carries the recovery state; the client stores it before navigating.
-            await json(route, 200, {
-                ...SIGNED_IN,
-                recovery: { expiresAt: '2026-11-22T12:15:00.000Z', replaced: false },
-            })
+            // The answer carries the recovery state; the client stores it before navigating.
+            await json(route, 200, { ...SIGNED_IN, recovery: RECOVERY })
         })
         // main/init of a recovery session: no WebSocket, `recovery` set.
         await page.route('**/api/main/init', async (route) => {
@@ -234,12 +231,7 @@ test.describe('second sign-in step', () => {
                 await route.fallback()
                 return
             }
-            await json(route, 200, {
-                status: 'ok',
-                user: { ...USER, preferences: NO_PREFERENCES, revision: '0' },
-                csrfToken: CSRF_TOKEN,
-                recovery: { expiresAt: '2026-11-22T12:15:00.000Z', replaced: false },
-            })
+            await json(route, 200, initRecoveryAnswer(USER))
         })
         const refused = {
             status: 'error',

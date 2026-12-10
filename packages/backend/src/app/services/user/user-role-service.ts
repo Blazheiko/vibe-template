@@ -18,7 +18,7 @@ export const userRoleService = {
     /**
      * The role together with the current users.session_token, from one read; `undefined` when
      * the user no longer exists. For a WebSocket connection being opened: its session may have
-     * been revoked since the upgrade was let in (feat-209).
+     * been revoked since the upgrade was let in.
      */
     async findAccess(
         userId: UserId,

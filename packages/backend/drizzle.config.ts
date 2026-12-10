@@ -6,7 +6,8 @@ import { resolveDatabaseConfig, toPgSsl } from './src/config/database.ts'
 const dbConfig = resolveDatabaseConfig()
 
 export default defineConfig({
-    schema: './src/database/schema.ts',
+    // The base tables, and the tables of each installed module (database/modules/<name>.ts).
+    schema: ['./src/database/schema.ts', './src/database/modules/*.ts'],
     out: './src/drizzle/migrations',
     dialect: 'postgresql',
     dbCredentials: {

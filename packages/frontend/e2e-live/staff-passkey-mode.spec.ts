@@ -11,7 +11,7 @@ import {
     withAuthenticator,
 } from './support'
 
-// feat-248 (docs/plan/passkeys-mfa-plan.md, Р10, Д11; tasks X2) against the real backend started
+// feat-248 against the real backend started
 // with MFA_STAFF_FACTOR=passkey (playwright.live-passkey.config.ts, a database of its own), with
 // a Chrome virtual authenticator (CDP): the seeded admin signed in with the authenticator app adds
 // a passkey, and that TOTP session is still refused by the admin area (mfa_session_required, the

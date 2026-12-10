@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-124: the admin online list. The upsert is built from a database snapshot; a user who went
+// The admin online list. The upsert is built from a database snapshot; a user who went
 // offline while it was read has had the remove sent already, so the upsert must not follow.
 const snapshot = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/admin/admin-online-users-service.js', () => ({
+vi.mock('#app/features/admin/index.js', () => ({
     adminOnlineUsersService: { getOnlineUserSnapshot: snapshot },
 }))
 vi.mock('#app/services/admin/admin-ws-channel-service.js', () => ({

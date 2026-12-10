@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р11): the admin channel is published to only through
+// The admin channel is published to only through
 // broadcastService.broadcastMessageToChannel, which drops the subscribers past their staff
 // deadline right before the publish. Nothing else may reach the uWS topic.
 

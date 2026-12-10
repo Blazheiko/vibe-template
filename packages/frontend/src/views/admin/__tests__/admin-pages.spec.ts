@@ -1,22 +1,23 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { moduleInstalled } from '@/__tests__/modules'
 
 import { adminPagesFor, adminRedirect } from '../admin-pages'
 
-// feat-240 (Р10): the menu and the router read one list of admin pages.
+/** The knowledge-base page of the support module, while it is installed. */
+const KB = moduleInstalled('support') ? ['/admin/knowledge-base'] : []
+
+// The menu and the router read one list of admin pages.
 describe('admin pages by role', () => {
     it.each([
         ['user', []],
-        [
-            'support_operator',
-            ['/admin/knowledge-base', '/admin/users', '/admin/user-online', '/admin/audit-log'],
-        ],
-        ['kb_editor', ['/admin/knowledge-base']],
+        ['support_operator', [...KB, '/admin/users', '/admin/user-online', '/admin/audit-log']],
+        ['kb_editor', KB],
         ['user_admin', ['/admin/users', '/admin/user-online', '/admin/audit-log']],
         [
             'admin',
             [
-                '/admin/knowledge-base',
+                ...KB,
                 '/admin/users',
                 '/admin/user-online',
                 '/admin/history-online',
@@ -33,22 +34,23 @@ describe('admin pages by role', () => {
     })
 
     it('sends /admin to the first page the role may see', () => {
-        expect(adminRedirect('/admin', undefined, 'kb_editor')).toBe('/admin/knowledge-base')
+        expect(adminRedirect('/admin', undefined, 'kb_editor')).toBe(KB[0] ?? '/dashboard')
         expect(adminRedirect('/admin/', undefined, 'user_admin')).toBe('/admin/users')
     })
 
     it('sends a page the role may not see to its first page, and lets the others stay', () => {
         expect(
             adminRedirect('/admin/history-online', 'users.sensitive.read', 'support_operator'),
-        ).toBe('/admin/knowledge-base')
-        expect(adminRedirect('/admin/users', 'users.read', 'kb_editor')).toBe(
-            '/admin/knowledge-base',
-        )
-        expect(adminRedirect('/admin/knowledge-base', 'kb.read', 'kb_editor')).toBeNull()
+        ).toBe(KB[0] ?? '/admin/users')
+        expect(adminRedirect('/admin/users', 'users.read', 'kb_editor')).toBe(KB[0] ?? '/dashboard')
         expect(adminRedirect('/admin/history-online', 'users.sensitive.read', 'admin')).toBeNull()
     })
 
-    // feat-247 (Р10): a session the admin area refused for the staff MFA rule.
+    it.runIf(KB.length > 0)('lets kb_editor stay on the knowledge base', () => {
+        expect(adminRedirect('/admin/knowledge-base', 'kb.read', 'kb_editor')).toBeNull()
+    })
+
+    // A session the admin area refused for the staff MFA rule.
     it('sends a staff session refused for the MFA rule to the security section', () => {
         expect(adminRedirect('/admin/users', 'users.read', 'admin', 'mfa_required')).toBe(
             '/account?reason=mfa_required#security',

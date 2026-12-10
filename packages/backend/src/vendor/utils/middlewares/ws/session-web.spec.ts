@@ -116,7 +116,7 @@ describe('sessionWeb request logger (code-issues item 33)', () => {
     })
 })
 
-// feat-093: no legacy-name fallback; only the active cookie name is read.
+// No legacy-name fallback; only the active cookie name is read.
 describe('sessionWeb cookie', () => {
     beforeEach(() => {
         sessionHandlerMock.mockReset()

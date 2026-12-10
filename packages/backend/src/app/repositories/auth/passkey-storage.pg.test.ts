@@ -1,8 +1,9 @@
 import { eq } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 import type { NewWebAuthnCredential } from './webauthn-credential-repository.js'
 
@@ -10,13 +11,13 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р9, tasks P1): the passkeys as the migration
+// The passkeys as the migration
 // created them, the counter that only grows and the WebAuthn user handle.
-describe.skipIf(!hasPg)('passkey storage on PostgreSQL', async () => {
+describeIf(hasPg)('passkey storage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, webauthnCredentials, notifications } = await import('#database/schema.js')
     const { webauthnCredentialRepository: repo } = await import('#app/repositories/index.js')
-    const { withTransaction } = await import('#app/repositories/transaction.js')
+    const { withTransaction } = await import('#database/transaction.js')
 
     const created: UserId[] = []
     afterAll(async () => {

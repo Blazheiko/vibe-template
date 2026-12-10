@@ -1,8 +1,14 @@
+---
+sidebar:
+    group: backend
+    order: 270
+---
+
 # Центр сповіщень
 
 Кожне сповіщення користувача спершу зберігається в застосунку, і лише потім, за налаштуваннями користувача, надсилається push. Історію видно на будь-якому пристрої, навіть якщо push закрито або ніколи не дозволено. Непрочитані позначені й пораховані в шапці. Клік по сповіщенню, у списку чи в push, відкриває об'єкт і позначає сповіщення прочитаним на всіх пристроях. На сторінці акаунта є налаштування push для кожної категорії; обов'язкові канали показано, але вимкнути їх не можна (feat-236).
 
-Джерела: каталог [`shared/src/notifications/catalog.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/notifications/catalog.ts), схеми параметрів [`schemas/notifications/params.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/notifications/params.ts), доставка [`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-service.ts), API [`notification-center-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-center-service.ts), store [`stores/notifications.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/stores/notifications.ts).
+Джерела: каталог [`shared/src/notifications/catalog.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/notifications/catalog.ts), схеми параметрів [`schemas/notifications/params.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/notifications/params.ts), доставка [`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-service.ts), API [`notification-center-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-center-service.ts), store [`stores/notifications.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/stores/notifications.ts).
 
 ## Гарантія: best effort
 
@@ -14,7 +20,7 @@
 
 ## Таблиці
 
-`notifications` (міграція [`20261120170831_notification_center`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261120170831_notification_center/migration.sql)):
+`notifications` (міграція [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql)):
 
 | Колонка      | Тип                               | Значення                                       |
 | ------------ | --------------------------------- | ---------------------------------------------- |
@@ -33,26 +39,26 @@
 
 ## Каталог видів
 
-Текст не зберігається: клієнт будує його з `kind` і `params` мовою інтерфейсу (`notifications.kinds.<вид, де . замінено на _>` у локалях). Push і листи лишаються англійською на сервері ([`notification-push-texts.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-push-texts.ts)).
+Текст не зберігається: клієнт будує його з `kind` і `params` мовою інтерфейсу (`notifications.kinds.<вид, де . замінено на _>` у локалях). Push і листи лишаються англійською на сервері ([`notification-push-texts.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-push-texts.ts)).
 
-| Вид                                   | Категорія  | `params`       | `link`              | Лист (у місці виклику, без змін)                                                                                                                  |
-| ------------------------------------- | ---------- | -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `security.new_sign_in`                | `security` | `{ device }`   | `/account#sessions` | підтверджена адреса, не знайомий пристрій, ліміт на годину                                                                                        |
-| `security.method_added`               | `security` | `{ provider }` | `/account`          | адреса акаунта                                                                                                                                    |
-| `security.method_removed`             | `security` | `{ provider }` | `/account`          | немає                                                                                                                                             |
-| `security.password_changed`           | `security` | `{}`           | `/account`          | немає                                                                                                                                             |
-| `security.password_reset`             | `security` | `{}`           | `/account`          | лист про скидання                                                                                                                                 |
-| `security.logout_all`                 | `security` | `{}`           | `/account`          | немає                                                                                                                                             |
-| `security.session_revoked`            | `security` | `{ device? }`  | `/account#sessions` | немає                                                                                                                                             |
-| `security.account_claimed`            | `security` | `{}`           | `/account`          | лист про скидання, якщо claim стався через скидання поштою                                                                                        |
-| `security.mfa_enabled`                | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.mfa_disabled`               | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.recovery_codes_regenerated` | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.recovery_code_used`         | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.passkey_added`              | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.passkey_removed`            | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.mfa_reset`                  | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `support.reply`                       | `support`  | `{}`           | `/support`          | немає                                                                                                                                             |
+| Вид                                   | Категорія  | `params`       | `link`              | Лист (у місці виклику, без змін)                                                                                                                             |
+| ------------------------------------- | ---------- | -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `security.new_sign_in`                | `security` | `{ device }`   | `/account#sessions` | підтверджена адреса, не знайомий пристрій, ліміт на годину                                                                                                   |
+| `security.method_added`               | `security` | `{ provider }` | `/account`          | адреса акаунта                                                                                                                                               |
+| `security.method_removed`             | `security` | `{ provider }` | `/account`          | немає                                                                                                                                                        |
+| `security.password_changed`           | `security` | `{}`           | `/account`          | немає                                                                                                                                                        |
+| `security.password_reset`             | `security` | `{}`           | `/account`          | лист про скидання                                                                                                                                            |
+| `security.logout_all`                 | `security` | `{}`           | `/account`          | немає                                                                                                                                                        |
+| `security.session_revoked`            | `security` | `{ device? }`  | `/account#sessions` | немає                                                                                                                                                        |
+| `security.account_claimed`            | `security` | `{}`           | `/account`          | лист про скидання, якщо claim стався через скидання поштою                                                                                                   |
+| `security.mfa_enabled`                | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.mfa_disabled`               | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.recovery_codes_regenerated` | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.recovery_code_used`         | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.passkey_added`              | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.passkey_removed`            | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.mfa_reset`                  | `security` | `{}`           | `/account`          | адреса акаунта ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `support.reply`                       | `support`  | `{}`           | `/support`          | немає                                                                                                                                                        |
 
 `device` — підпис на кшталт «Chrome on macOS», `provider` — id OAuth-провайдера. IP, email, телефон, User-Agent і id сесій не зберігаються: подробиці входу лишаються в списку сесій і в листі.
 
@@ -64,6 +70,8 @@
 | `support`  | завжди       | налаштовується, увімкнено | немає                              |
 
 Push категорії, яку користувач вимкнув, не надходить на жоден пристрій. Якщо налаштування не вдалося прочитати, push пропускається, а не йде за значенням за замовчуванням: воно могло б перекрити збережене `false`. Перемикач push на сторінці акаунта стосується підписки цього пристрою, а налаштування — категорій. Тестовий push їх не враховує.
+
+Push — [модуль](/backend/modules) `push`: центр сповіщень доставляє через канали [`app/ports`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/ports/index.ts) (`notificationChannel`), і модуль push — єдиний канал там. Без нього сповіщення зберігається й сигналізується через WebSocket, а push не надсилається; налаштування для нього не читаються, а сторінка акаунта не показує канал push (сервер зберігає налаштування кожного каналу каталогу).
 
 ## API
 

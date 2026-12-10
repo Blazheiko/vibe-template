@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-286: the profile form of the account page (name, language, time zone; feat-232).
+// The profile form of the account page (name, language, time zone).
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AccountSection from './AccountSection.vue'
@@ -17,7 +17,7 @@ const { t } = useI18n()
 const userStore = useUserStore()
 const profileSave = useProfileSave()
 
-// feat-232: the profile form. Each field is tracked on its own (review 2026-11-19, items 2-3):
+// The profile form. Each field is tracked on its own:
 // a field the user has not touched follows the profile (another tab may change it), and only the
 // fields the user edited are sent. After an answer, a field goes back to following the profile
 // only if it still holds what was sent; text typed while the request was under way stays.
@@ -175,7 +175,7 @@ async function saveProfile(): Promise<void> {
                     </option>
                 </UiSelect>
             </UiField>
-            <!-- feat-290: the label names the select; the search has a name of its own. -->
+            <!-- The label names the select; the search has a name of its own. -->
             <UiField
                 class="field"
                 :label="t('account.profile.timeZone')"

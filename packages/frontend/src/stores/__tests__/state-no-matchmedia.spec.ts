@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-// feat-284: the store and isPwaMode work where there is no window.matchMedia (a test DOM).
+// The store and isPwaMode work where there is no window.matchMedia (a test DOM).
 
 describe('the state store without matchMedia', () => {
     afterEach(() => {

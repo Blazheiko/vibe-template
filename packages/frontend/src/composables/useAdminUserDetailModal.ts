@@ -7,7 +7,7 @@ import type { AdminOnlineUserDetail } from 'shared/responses'
  * The state of the "user details" modal the admin lists open: opening it loads the user, and
  * closing it forgets everything, so the next opening never shows the previous user.
  *
- * Review 2026-11-21 (feat-242): the details (phone, IP of the connections) need
+ * Review 2026-11-21: the details (phone, IP of the connections) need
  * users.sensitive.read. Losing it closes the modal, and the answer of a request started before —
  * or before another opening or a close — is dropped, so nothing read under the old rights shows.
  */

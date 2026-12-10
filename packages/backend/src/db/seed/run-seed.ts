@@ -2,8 +2,7 @@ import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
 import type { RecordedAuditEvent } from '#app/services/audit/audit-service.js'
 import { base32Decode } from '#app/services/auth/mfa/totp.js'
 import type { Role } from 'shared/access'
-import { SEED_PROMPTS } from './prompts.js'
-import type { PromptType, SeedPrompt } from './prompts.js'
+import type { ModuleSeedLine } from './module-seed.js'
 
 export type SeedRole = 'user' | 'admin'
 
@@ -12,7 +11,7 @@ export interface SeedUser {
     email: string
     passwordHash: string
     role: SeedRole
-    /** feat-247: a confirmed TOTP factor of this secret, sealed and stored with the user. */
+    /** A confirmed TOTP factor of this secret, sealed and stored with the user. */
     totpSecret?: Buffer
 }
 
@@ -23,11 +22,10 @@ export interface ExistingUser {
 
 // Writes run inside one transaction; the Drizzle implementation lives in drizzle-seed-store.ts.
 export interface SeedStore {
-    insertPromptIfMissing(prompt: SeedPrompt): Promise<boolean>
     findUserByEmail(normalizedEmail: string): Promise<ExistingUser | undefined>
     /**
      * Inserts the user; for an admin also its `user.admin.created` event, in the same transaction
-     * (feat-235), and its TOTP factor when `totpSecret` is given (feat-247). Answers the events
+     * , and its TOTP factor when `totpSecret` is given. Answers the events
      * written, to be logged once the transaction committed.
      */
     insertUser(user: SeedUser): Promise<RecordedAuditEvent[]>
@@ -39,7 +37,7 @@ export type SkipReason =
 export type SeedOutcome = { status: 'inserted' } | { status: 'skipped'; reason: SkipReason }
 
 /**
- * feat-247 (Р10): the TOTP factor of the demo admin, so it meets MFA_REQUIRED_FOR_STAFF from the
+ * The TOTP factor of the demo admin, so it meets MFA_REQUIRED_FOR_STAFF from the
  * first sign-in. `env`: SEED_ADMIN_TOTP_SECRET; `generated`: a new secret, development only.
  */
 export type AdminTotpOutcome =
@@ -64,20 +62,26 @@ export interface AdminTotpOptions {
 }
 
 export interface SeedReport {
-    prompts: Record<PromptType, SeedOutcome>
+    /** The lines of the module seeds, in the order they ran. */
+    modules: ModuleSeedLine[]
     admin: SeedOutcome
-    /** feat-247: the TOTP factor of the admin created by this run. */
+    /** The TOTP factor of the admin created by this run. */
     adminTotp: AdminTotpOutcome
     user: SeedOutcome
-    /** Written in the seed's transaction; logged after its commit (feat-235, Р12). */
+    /** Written in the seed's transaction; logged after its commit. */
     auditEvents: RecordedAuditEvent[]
 }
 
 export interface SeedOptions {
     demo: boolean
+    /**
+     * The module seeds (module-seeds.ts) bound to the seed's transaction, run first in this order;
+     * left out, none runs.
+     */
+    modules?: readonly (() => Promise<ModuleSeedLine[]>)[]
     env: Record<string, string | undefined>
     hashPassword: (password: string) => Promise<string>
-    /** feat-247: how the demo admin gets its TOTP factor; left out, it gets none. */
+    /** How the demo admin gets its TOTP factor; left out, it gets none. */
     adminTotp?: AdminTotpOptions
 }
 
@@ -182,11 +186,9 @@ async function seedAccount(
 }
 
 export async function runSeed(store: SeedStore, options: SeedOptions): Promise<SeedReport> {
-    const prompts = {} as Record<PromptType, SeedOutcome>
-    for (const prompt of SEED_PROMPTS) {
-        prompts[prompt.type] = (await store.insertPromptIfMissing(prompt))
-            ? inserted
-            : skipped('already_exists')
+    const modules: ModuleSeedLine[] = []
+    for (const seedModule of options.modules ?? []) {
+        modules.push(...(await seedModule()))
     }
 
     const [adminAccount, userAccount] = DEMO_ACCOUNTS as [DemoAccount, DemoAccount]
@@ -208,5 +210,5 @@ export async function runSeed(store: SeedStore, options: SeedOptions): Promise<S
             : { status: 'skipped', reason: 'admin_not_created' }
     const user = await seedAccount(store, userAccount, options, auditEvents)
 
-    return { prompts, admin, adminTotp, user, auditEvents }
+    return { modules, admin, adminTotp, user, auditEvents }
 }

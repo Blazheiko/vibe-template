@@ -7,9 +7,9 @@ import MobileGroupItem from './MobileGroupItem.vue'
 const apiStore = useApiStore()
 
 const isOpen = ref(false)
-const expandedGroups = ref<Set<string>>(new Set()) // Изменили на строки для поддержки вложенности
+const expandedGroups = ref<Set<string>>(new Set()) // group paths, so nested groups work
 
-const currentGroups = computed(() => apiStore.filteredTreeGroups) // Используем древовидную структуру
+const currentGroups = computed(() => apiStore.filteredTreeGroups)
 
 const toggleMenu = () => {
     isOpen.value = !isOpen.value
@@ -36,17 +36,15 @@ const scrollToRoute = async (routeId: number) => {
     closeMenu()
 }
 
-// Вспомогательные функции для древовидной структуры
 const getGroupPath = (group: ApiGroup) => {
     return group.fullPrefix || group.prefix
 }
 
-// Автоматически разворачиваем группу с выбранным маршрутом
+// Expand the group of the selected route
 watch(
     () => apiStore.selectedRoute,
     (newRoute) => {
         if (newRoute) {
-            // Находим группу, содержащую выбранный маршрут
             const groupPath = newRoute.fullUrl?.split('/').slice(0, -1).join('/') || ''
             if (groupPath) {
                 expandedGroups.value.add(groupPath)
@@ -172,7 +170,3 @@ watch(
         </div>
     </div>
 </template>
-
-<style scoped>
-/* Дополнительные стили при необходимости */
-</style>

@@ -2,7 +2,7 @@ import { env } from 'node:process'
 
 import { parseInteger } from '#vendor/utils/env/read-int.js'
 
-// feat-062, feat-240 (Р8): how often a server instance re-reads, from the database, the role of
+// How often a server instance re-reads, from the database, the role of
 // every open WebSocket connection it holds. A role change is applied at once through the server
 // event user_role_changed of the user event bus; this pass is what applies it when that signal
 // was lost (Redis down, an instance not yet subscribed): the expected delay while the database
@@ -22,7 +22,7 @@ export const readWsRoleRecheckIntervalMs = (source: NodeJS.ProcessEnv = env): nu
     return value
 }
 
-// feat-195: how often a server instance compares the users.session_token every WebSocket
+// How often a server instance compares the users.session_token every WebSocket
 // connection was opened with against the current one, and closes those that differ. The flow
 // that revokes a session closes the connections of its own instance at once; this re-check is
 // what closes the ones held by another instance, and it bounds how long a revoked session
@@ -40,7 +40,7 @@ export const readWsSessionRecheckIntervalMs = (source: NodeJS.ProcessEnv = env):
     return value
 }
 
-// feat-149: the budget of one connection, checked before a message costs a Redis command or a
+// The budget of one connection, checked before a message costs a Redis command or a
 // PostgreSQL query (vendor/utils/rate-limit/ws-message-budget.ts). The defaults leave room for
 // the support chat and the admin channel; a heartbeat is counted apart.
 const MESSAGES_PER_MINUTE_DEFAULT = 120
@@ -68,7 +68,7 @@ export const readWsMaxConcurrentHandlers = (source: NodeJS.ProcessEnv = env): nu
     return value
 }
 
-// feat-197: how many connections one user and one IP address may hold on an instance at the
+// How many connections one user and one IP address may hold on an instance at the
 // same time. 0 switches a limit off. The address limit counts everyone behind one NAT: raise
 // it for an office or a campus.
 const MAX_CONNECTIONS_PER_USER_DEFAULT = 10

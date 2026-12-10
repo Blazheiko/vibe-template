@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 200
+---
+
 # Безпека
 
 Ця сторінка описує, як бекенд захищає HTTP- та WebSocket-трафік: обмеження частоти запитів, CSRF, CORS, заголовки безпеки та CSP, визначення IP за проксі. Як користувач входить і як влаштовані сесії, описано на сторінці [Автентифікація](/backend/auth). Усе нижче описано за поточним кодом у `packages/backend/src`. Загальний порядок обробки запиту — [Життєвий цикл запиту](/backend/request-lifecycle).
@@ -21,7 +27,7 @@ WebSocket: upgrade рівень 1 (memory) → рівень 2 (Redis) → auth (
 | L1 — усі API-запити    | [`config/rate-limit.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/rate-limit.ts)              | IP           | fixed-window | 60 с / 600                                                             | `HTTP_GLOBAL_RATE_LIMIT_*` |
 | Маршрут або група HTTP | `rateLimit` у [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) | IP + маршрут | sliding-log  | за маршрутом, напр. група `auth` 60 с / 10, `forgot-password` 60 с / 3 | — (у коді)                 |
 | WS upgrade, рівень 1   | [`config/rate-limit.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/rate-limit.ts)              | IP           | sliding-log  | 60 с / 120                                                             | `WS_UPGRADE_RATE_LIMIT_*`  |
-| WS-повідомлення        | `rateLimit` у [`ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)     | IP + маршрут | sliding-log  | 60 с / 60–120                                                          | — (у коді)                 |
+| WS-повідомлення        | `rateLimit` у `ws-routes.ts` фіч                                                                                                      | IP + маршрут | sliding-log  | 60 с / 60–120                                                          | — (у коді)                 |
 
 - **L1** ([`http-rate-limit.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/rate-limit/http-rate-limit.ts)) рахує кожен API-запит рівно один раз: маршрути, API-404, preflight `OPTIONS` і звичайні HTTP-запити на `/<API_PATH_PREFIX>/websocket`. Статика не рахується. На успішній відповіді L1 заголовків не пише; на 429 віддає `X-RateLimit-*` і `Retry-After`, і ліміт маршруту тоді не перевіряється.
 - **Ліміт маршруту** має пріоритет над лімітом групи. Відповідь містить `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`; перевищення — `429 rate_limited` з `Retry-After`; помилка лічильника — `503 rate_limit_unavailable` (fail-closed).
@@ -110,12 +116,13 @@ WebSocket: upgrade рівень 1 (memory) → рівень 2 (Redis) → auth (
 
 ### Як додати ліміт
 
-Захист процесу — `rateLimit` на маршруті (приклад з [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts); контракт маршруту про ліміти нічого не каже):
+Захист процесу — `rateLimit` на маршруті (приклад з [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts); контракт маршруту про ліміти нічого не каже):
 
 ```ts
 defineRoute({
     contract: authContracts.forgotPassword,
-    handler: AuthController.forgotPassword.bind(AuthController),
+    schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+    handler: CredentialsController.forgotPassword,
     description: 'Request password reset email',
     rateLimit: { windowMs: 60_000, maxRequests: 3 },
 }),
@@ -234,7 +241,7 @@ report-uri <CSP_REPORT_URI>        # якщо задано
 
 ## Захоплення акаунта до реєстрації (pre-hijacking)
 
-Атакуючий може заздалегідь створити акаунт з адресою жертви (паролем, через провайдера, що не підтверджує адресу, з власним телефоном) і чекати, поки жертва прийде через OAuth чи підтвердить лист, який не запитувала. Захист спирається на одне правило: адреса вважається доведеною лише доказом володіння скринькою, і перший такий доказ на непідтвердженому акаунті забирає в попереднього власника все, що він налаштував ([план](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/archive/oauth-pre-hijack-plan.md)).
+Атакуючий може заздалегідь створити акаунт з адресою жертви (паролем, через провайдера, що не підтверджує адресу, з власним телефоном) і чекати, поки жертва прийде через OAuth чи підтвердить лист, який не запитувала. Захист спирається на одне правило: адреса вважається доведеною лише доказом володіння скринькою, і перший такий доказ на непідтвердженому акаунті забирає в попереднього власника все, що він налаштував ([план](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/oauth-pre-hijack-plan.md)).
 
 | Доказ                                    | Хто має клікати                                    | Гарантія                                                                      |
 | ---------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -283,7 +290,7 @@ IP правильний лише з коректним `TRUST_PROXY` ([Trust pro
 
 ## Аудит безпеки
 
-Початковий аудит бекенду (15 findings) закрито: стан кожного finding — виправлення, коміт або PR, тест — у [docs/security/security-analysis-status.md](https://github.com/Blazheiko/vibe-template/blob/main/docs/security/security-analysis-status.md). Кожне виправлення перевіряє регресійний тест (feat-040).
+Початковий аудит бекенду (15 findings) закрито: стан кожного finding — виправлення, коміт або PR, тест — у [docs/security/security-analysis-status.md](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/security/security-analysis-status.md). Кожне виправлення перевіряє регресійний тест (feat-040).
 
 ## Чекліст для production
 

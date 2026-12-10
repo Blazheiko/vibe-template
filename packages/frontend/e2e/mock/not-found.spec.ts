@@ -1,6 +1,6 @@
 import { expect, SIGNED_IN, test } from './support.js'
 
-// feat-284: the catch-all route and meta.public. App.vue sends an anonymous visitor to /login
+// The catch-all route and meta.public. App.vue sends an anonymous visitor to /login
 // only from a page the route table marks private; an unknown address is the public 404 page.
 
 test.describe('an unknown address', () => {

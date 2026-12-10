@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { moduleInstalled } from '@/__tests__/modules'
 import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createPinia } from 'pinia'
@@ -9,6 +10,10 @@ import uk from '@/locales/uk'
 import { useStateStore } from '@/stores/state'
 import MenuButton from '../MenuButton.vue'
 import { at } from '../../__tests__/at'
+import type * as MenuItems from '@/components/menu/menu-items'
+
+/** The menu item of the support module, while it is installed. */
+const SUPPORT = moduleInstalled('support') ? ['Support'] : []
 
 const router = { push: vi.fn() }
 const route = reactive<{ path: string; name?: string }>({ path: '/support', name: 'Support' })
@@ -19,15 +24,36 @@ vi.mock('@/composables/useSessionLifecycle', () => ({
 vi.mock('@/composables/usePreferences', () => ({
     usePreferences: () => ({ toggleDarkMode: vi.fn() }),
 }))
-vi.mock('@/composables/usePwaInstallButton', async () => {
-    const { ref } = await import('vue')
+// The menu action of a module (menu-items.ts, `menu-actions`): off unless a test turns it on.
+const action = vi.hoisted(() => ({
+    available: false,
+    overlay: false,
+    run: vi.fn(),
+    host: null as null | { close: () => void; focusMenuButton: () => void },
+}))
+// The actions of the menu (menu-items.ts, `menu-actions`): one fake action, whatever modules the
+// tree has, so these cases run in a project without `pwa` too.
+vi.mock('@/components/menu/menu-items', async (importOriginal) => {
+    const { h, ref } = await import('vue')
+    const original = await importOriginal<typeof MenuItems>()
     return {
-        usePwaInstallButton: () => ({
-            isInstallAvailable: ref(false),
-            applePlatform: ref(null),
-            appleDialogOpen: ref(false),
-            installApp: vi.fn(),
-        }),
+        ...original,
+        MENU_ACTIONS: [
+            (host: { close: () => void; focusMenuButton: () => void }) => {
+                action.host = host
+                return {
+                    id: 'fake-action',
+                    available: ref(action.available),
+                    item: {
+                        render: () => h('button', { type: 'button', class: 'menu-item' }, 'Act'),
+                    },
+                    run: action.run,
+                    overlay: ref(
+                        action.overlay ? h('div', { 'data-testid': 'action-overlay' }) : null,
+                    ),
+                }
+            },
+        ],
     }
 })
 
@@ -65,7 +91,7 @@ describe('MenuButton mode toggle', () => {
     })
 })
 
-// feat-296 (Р13): the Dashboard item and the navigation group.
+// The Dashboard item and the navigation group.
 describe('MenuButton navigation', () => {
     beforeEach(() => {
         router.push.mockClear()
@@ -93,7 +119,7 @@ describe('MenuButton navigation', () => {
         const wrapper = await open(true)
         expect(navigationItems(wrapper).map((item) => item.text())).toEqual([
             'Dashboard',
-            'Support',
+            ...SUPPORT,
             'About',
         ])
     })
@@ -108,7 +134,7 @@ describe('MenuButton navigation', () => {
 
     it('has no Dashboard item when the header says so (a recovery session)', async () => {
         const wrapper = await open(false)
-        expect(navigationItems(wrapper).map((item) => item.text())).toEqual(['Support', 'About'])
+        expect(navigationItems(wrapper).map((item) => item.text())).toEqual([...SUPPORT, 'About'])
     })
 
     it('the account is in the menu once, as My Account', async () => {
@@ -128,10 +154,59 @@ describe('MenuButton navigation', () => {
         const elsewhere = await open(true)
         expect(navigationItems(elsewhere)[0]?.attributes('aria-current')).toBeUndefined()
 
-        // feat-306: by the route, not the spelling of the address (/Dashboard/ is the same page).
+        // By the route, not the spelling of the address (/Dashboard/ is the same page).
         route.path = '/Dashboard/'
         route.name = 'Dashboard'
         const onDashboard = await open(true)
         expect(navigationItems(onDashboard)[0]?.attributes('aria-current')).toBe('page')
+    })
+})
+
+// The actions of the modules at the top of the menu (the install item of `pwa`).
+describe('MenuButton module actions', () => {
+    beforeEach(() => {
+        action.available = false
+        action.overlay = false
+        action.run.mockReset()
+    })
+
+    const mountMenu = () =>
+        mount(MenuButton, {
+            global: {
+                plugins: [
+                    createPinia(),
+                    createI18n({ legacy: false, locale: 'en', messages: { en } }),
+                ],
+            },
+        })
+
+    it('an available action is the first item, followed by a divider, and runs on click', async () => {
+        action.available = true
+        const wrapper = mountMenu()
+        const dropdown = wrapper.get('.dropdown-menu')
+        const [first, second] = dropdown.element.children
+        expect(first?.textContent).toBe('Act')
+        expect(second?.classList.contains('menu-divider')).toBe(true)
+        await wrapper.get('.dropdown-menu .menu-item').trigger('click')
+        expect(action.run).toHaveBeenCalledOnce()
+    })
+
+    it('no available action: no item and no divider above the groups', () => {
+        const wrapper = mountMenu()
+        expect(wrapper.get('.dropdown-menu').element.firstElementChild?.classList).not.toContain(
+            'menu-divider',
+        )
+        expect(wrapper.text()).not.toContain('Act')
+    })
+
+    it('draws what an action shows over the page, and gives it the menu to close and refocus', async () => {
+        action.overlay = true
+        const wrapper = mountMenu()
+        expect(wrapper.find('[data-testid="action-overlay"]').exists()).toBe(true)
+        await wrapper.get('button.menu-button').trigger('click')
+        expect(wrapper.get('.dropdown-menu').classes()).toContain('show')
+        action.host?.close()
+        await wrapper.vm.$nextTick()
+        expect(wrapper.get('.dropdown-menu').classes()).not.toContain('show')
     })
 })

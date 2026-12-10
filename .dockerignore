@@ -1,4 +1,4 @@
-# Build context for Dockerfile (code-issues item 28): no secrets, no local
+# Build context for Dockerfile: no secrets, no local
 # dependencies or build output — the image installs and builds everything itself.
 .git
 .claude
@@ -8,12 +8,10 @@
 # docs/ is internal; only the support knowledge base is copied into the image (Dockerfile).
 # documentation/ stays: it is a pnpm workspace member, and --frozen-lockfile needs its package.json.
 docs/adr
+docs/history
 docs/plan
-docs/presentations
 docs/reference
 docs/requirements
-docs/screenshots
-docs/security
 **/node_modules
 **/dist
 **/coverage
@@ -24,6 +22,7 @@ docs/security
 **/.env
 **/.env.*
 !**/.env.example
+!**/.env.optional.example
 documentation/.vitepress/cache
 documentation/.vitepress/dist
 graphify-out

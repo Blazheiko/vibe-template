@@ -8,7 +8,7 @@ import { jobs } from '../app/scheduler/jobs/index.js'
 import { exitCodeOf, parseRunJobArgs } from './run-job-args.js'
 import { waitForRedisReady } from './redis-ready.js'
 
-// Runs one scheduled job now (feat-222, scheduler plan Р9):
+// Runs one scheduled job now:
 //
 //   pnpm --filter backend job:run <name> [--dry-run]
 //

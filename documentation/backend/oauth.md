@@ -1,6 +1,16 @@
+---
+sidebar:
+    group: backend
+    order: 190
+---
+
 # Вхід через соцмережі
 
-Користувач може увійти через акаунт у соцмережі замість пароля. Бекенд підтримує чотири провайдери: **Google**, **Facebook**, **GitHub** і **GitLab**. Протокол OAuth 2.0 реалізує бібліотека [`arctic`](https://arcticjs.dev/). Код: [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts), [`oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/http/auth/oauth-controller.ts).
+Користувач може увійти через акаунт у соцмережі замість пароля. Бекенд підтримує чотири провайдери: **Google**, **Facebook**, **GitHub** і **GitLab**. Протокол OAuth 2.0 реалізує бібліотека [`arctic`](https://arcticjs.dev/). Код: [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts), [`oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-controller.ts).
+
+::: info Модуль
+OAuth — [модуль](/backend/modules) `oauth` ([`modules/oauth/module.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/oauth/module.json)): проєкт із `PROFILE=full` його має, із `PROFILE=base` — ні, а [`pnpm template:add oauth`](/guide/template-add) додає його пізніше. Його таблиці (`oauth_accounts`, `oauth_link_verifications`) — у [`database/modules/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/modules/oauth.ts), їх створює міграція модуля. Те, що він додає до бази, іде через [порти](/backend/architecture#модулі-app-modules) (`app/modules/oauth/ports.ts`): його прив'язки — способи входу в акаунт (їх рахує видалення фактора чи прив'язки, їх перелічує лист про скидання пароля), claim непідтвердженого акаунта видаляє їх разом із pending-прив'язками, а другий крок MFA записує прив'язку, яку вирішив вхід. Без модуля: немає кнопок провайдерів, маршрутів `/auth/oauth/*` і `/auth/sign-in-methods`, розділу «Способи входу» на сторінці акаунта.
+:::
 
 ::: info Кнопки у фронтенді
 Фронтенд показує кнопки **лише налаштованих** провайдерів: компонент [`SocialAuthButtons.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/SocialAuthButtons.vue) один раз завантажує список з `GET /api/auth/oauth/providers`. Якщо жоден провайдер не налаштовано, блоку «або увійдіть через» немає зовсім.
@@ -8,7 +18,7 @@
 
 ## Як це працює
 
-Маршрути лежать у групі `auth/oauth` з middleware `session_web` і `csrf_guard` (на `GET` CSRF не перевіряється, тож редиректи від провайдера проходять).
+Маршрути оголошено в [`features/oauth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/routes.ts), у двох групах з префіксом `auth/oauth`: публічній і `authenticatedGroup` для `POST /api/auth/oauth/email/resend`. Обидві мають middleware `session_web` і `csrf_guard` (на `GET` CSRF не перевіряється, тож редиректи від провайдера проходять) і rate limit 20 запитів на хвилину з IP на кожен маршрут.
 
 | Маршрут                                  | Що робить                                                                                                                                                                                                                                |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,7 +52,7 @@ sequenceDiagram
 
 Якщо Redis не відповів, це теж редірект на помилку без входу. Вужче вікно лишається: logout, що прийшов уже після споживання `state`, але до входу, не скасовує вхід, який користувач щойно завершив у провайдера.
 
-Що відбувається в callback ([`oauthService.handleCallback`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts)):
+Що відбувається в callback ([`oauthService.handleCallback`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts)):
 
 1. **Перевірка `state`.** Значення з query порівнюється з тим, що збережено в сесії на кроці redirect, за сталий час ([`safeEqual`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/helpers/safe-equal.ts)). Розбіжність — `OAuth state mismatch`: так відсікається підроблений callback (CSRF на вході). `oauthState` і `oauthCodeVerifier` на цей момент уже спожито (див. вище).
 2. **Обмін `code` на токени** через `arctic` і запит профілю до API провайдера. Обмін `code` і запит профілю обмежено 10 с (`OAUTH_PROVIDER_TIMEOUT_MS`, feat-125, feat-130; `arctic` надсилає обмін власним `fetch` без signal, тож дедлайн накладається ззовні: callback перестає чекати, а сам запит завершується таймаутом undici): провайдер, що завис, завершує вхід помилкою, а не тримає callback (і браузер) до таймауту HTTP-клієнта, близько 300 с. Токен доступу використовується **один раз**, для цього запиту, і далі не зберігається (див. [нижче](#що-зберігається)). Facebook отримує токен у заголовку `Authorization: Bearer`, а не в query-рядку: у URL він потрапляє в логи проксі й CDN та в `Referer`. Відповідь API профілю з кодом поза `2xx` (прострочений токен, rate limit, збій) — це помилка, а не профіль: `fetchJson` кидає виняток, і вхід завершується `Failed to exchange authorization code` (feat-108). Список адрес GitHub, що не є масивом, читається як «немає підтвердженої адреси».
@@ -59,7 +69,7 @@ sequenceDiagram
 
 ## Що зберігається
 
-Таблиця `oauth_accounts` тримає `provider`, `provider_user_id`, `provider_email`, `provider_name`, `provider_avatar` і час створення/зміни. Пара `provider` + `provider_user_id` унікальна. Імʼя нового акаунта (`users.name`, 100 символів) — це імʼя з профілю провайдера, обрізане до довжини колонки; у `oauth_accounts.provider_name` воно обрізається до 255 символів (feat-200). Картинка профілю зберігається лише як `https://`-URL не довший за 500 символів; усе інше (задовга адреса, `http://`, відносний шлях) стає `null`: раніше задовге значення зривало INSERT, а з ним кожен вхід цієї людини. Якщо `users.avatar` містить URL картинки провайдера, а не ключ сховища, заміна чи видалення аватара не робить запиту до сховища для цього значення. **Токени провайдера (`access_token`, `refresh_token`) не зберігаються**: жоден код їх не читав, а токен у відкритому вигляді в БД — це ризик без користі (витік бекапу чи дампу віддає доступ до акаунтів у провайдерів). Колонки видалено міграцією `drop_oauth_tokens`; вони були nullable, тож відкат — `ADD COLUMN access_token text, ADD COLUMN refresh_token text` (дані, що там були, не відновлюються).
+Таблиця `oauth_accounts` тримає `provider`, `provider_user_id`, `provider_email`, `provider_name`, `provider_avatar` і час створення/зміни. Пара `provider` + `provider_user_id` унікальна. Імʼя нового акаунта (`users.name`, 100 символів) — це імʼя з профілю провайдера, обрізане до довжини колонки; у `oauth_accounts.provider_name` воно обрізається до 255 символів (feat-200). Картинка профілю зберігається лише як `https://`-URL не довший за 500 символів; усе інше (задовга адреса, `http://`, відносний шлях) стає `null`: раніше задовге значення зривало INSERT, а з ним кожен вхід цієї людини. Якщо `users.avatar` містить URL картинки провайдера, а не ключ сховища, заміна чи видалення аватара не робить запиту до сховища для цього значення. **Токени провайдера (`access_token`, `refresh_token`) не зберігаються**: жоден код їх не читав, а токен у відкритому вигляді в БД — це ризик без користі (витік бекапу чи дампу віддає доступ до акаунтів у провайдерів). Колонок немає: міграція модуля їх не створює (історичну міграцію `drop_oauth_tokens`, яка їх видаляла, прибрано з ланцюжка у feat-406, доповнення ADR 0008).
 
 Якщо вам потрібен доступ до API провайдера від імені користувача (офлайн), токени треба зберігати **зашифрованими** ключем, окремим від `APP_KEY`, і лише тоді, коли для цього є код, що їх читає.
 
@@ -69,7 +79,7 @@ Email і ім'я з профілю — персональні дані. Журн
 
 ## Прив'язка за email
 
-Захист від pre-hijacking акаунта ([план](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/archive/oauth-pre-hijack-plan.md)): атакуючий заздалегідь створює акаунт з адресою жертви (паролем, через Facebook, з прив'язаним телефоном) і чекає, поки жертва увійде через OAuth. Тому прив'язка за email і саме значення `users.email` спираються лише на **доказ володіння скринькою**.
+Захист від pre-hijacking акаунта ([план](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/oauth-pre-hijack-plan.md)): атакуючий заздалегідь створює акаунт з адресою жертви (паролем, через Facebook, з прив'язаним телефоном) і чекає, поки жертва увійде через OAuth. Тому прив'язка за email і саме значення `users.email` спираються лише на **доказ володіння скринькою**.
 
 ### Довіра до адреси
 
@@ -109,14 +119,14 @@ WHERE o.provider <> 'google' AND (u.email_verified_at IS NULL OR o.created_at < 
 
 ## Керування способами входу
 
-Прив'язана ідентичність входить в акаунт незалежно від пароля: ні зміна, ні скидання пароля, ні «вийти всюди» її не прибирають. Тому власник бачить прив'язки й може прибрати зайву (feat-199, [`sign-in-methods-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/sign-in-methods-service.ts)); на фронтенді це блок «Способи входу» на сторінці акаунта.
+Прив'язана ідентичність входить в акаунт незалежно від пароля: ні зміна, ні скидання пароля, ні «вийти всюди» її не прибирають. Тому власник бачить прив'язки й може прибрати зайву (feat-199, [`sign-in-methods-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/sign-in-methods-service.ts)); на фронтенді це блок «Способи входу» на сторінці акаунта.
 
 | Маршрут                                 | Що робить                                                                                                                 |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/auth/sign-in-methods`         | прив'язки акаунта: `id`, `provider`, `name` (ім'я профілю, лише якщо його безпечно показати), `linkedAt`; і `hasPassword` |
 | `POST /api/auth/sign-in-methods/unlink` | прибирає прив'язку `{ id }`                                                                                               |
 
-Обидва маршрути — у веб-групі `auth` (`session_web`, `csrf_guard`, `auth_guard`). Відв'язування перевіряє:
+Обидва маршрути — в окремій групі [`features/oauth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/routes.ts) з middleware і лімітом веб-групи `auth` (`session_web`, `csrf_guard`, `auth_guard`; 10 запитів на хвилину на маршрут). Відв'язування перевіряє:
 
 - **Хто просить** (feat-245). Матриця повторного підтвердження ([двоетапний вхід](./mfa#повторне-підтвердження-step-up)): акаунт без MFA — свіжий пароль (`POST /api/auth/reauth`), акаунт без пароля — вхід через соцмережу не старший за 10 хвилин, акаунт з MFA — свіжий код TOTP. Інакше `403` з `reason: reauth_required` і доказами в `details.proofs` (або `sign_in_again_required`).
 - **Чия прив'язка.** Прив'язку шукають серед прив'язок цього користувача; чужий `id` дає `404`, як і неіснуючий.
@@ -125,7 +135,7 @@ WHERE o.provider <> 'google' AND (u.email_verified_at IS NULL OR o.created_at < 
 
 Після відв'язування власник отримує push `sign_in_method_removed`.
 
-**Скидання пароля** прив'язок не прибирає. Відповідь `reset-password` і `reset-phone/complete` містить `signInMethods` — провайдерів, що лишилися прив'язаними; сторінка після скидання їх показує. На адресу акаунта йде лист «пароль скинуто» з тим самим списком і посиланням на сторінку акаунта ([`password-reset-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/password-reset-notice.ts)). Лист надсилається без очікування; його збій скидання не скасовує.
+**Скидання пароля** прив'язок не прибирає. Відповідь `reset-password` і `reset-phone/complete` містить `signInMethods` — провайдерів, що лишилися прив'язаними; сторінка після скидання їх показує. На адресу акаунта йде лист «пароль скинуто» з тим самим списком і посиланням на сторінку акаунта ([`password-reset-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/password-reset-notice-service.ts)). Лист надсилається без очікування; його збій скидання не скасовує.
 
 ## Що потрібно, щоб це запрацювало
 
@@ -212,11 +222,11 @@ discord: {
 },
 ```
 
-Додайте ці три змінні в `packages/backend/.env.example` і в таблицю на сторінці [Конфігурація](/backend/configuration#oauth).
+Додайте ці три змінні в `packages/backend/.env.optional.example` і в таблицю на сторінці [Конфігурація](/backend/configuration#oauth).
 
 ### 2. Сервіс
 
-У [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/oauth-service.ts):
+У [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts):
 
 ```ts
 import { Discord /* , Google, ... */ } from 'arctic'

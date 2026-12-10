@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-287: the form of a knowledge base article, new or edited, with its optional screenshot.
+// The form of a knowledge base article, new or edited, with its optional screenshot.
 // Mounted while shown; it saves through the admin API and tells the page how it went.
 import { ref } from 'vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -123,7 +123,7 @@ async function saveForm(): Promise<void> {
             <p v-if="formError" class="kb-form-error">{{ formError }}</p>
         </div>
         <template #footer>
-            <!-- feat-290: no Cancel while saving (as Escape and the backdrop): the form would go and
+            <!-- No Cancel while saving (as Escape and the backdrop): the form would go and
                  the page would miss the article saved after all. -->
             <UiButton :disabled="isSaving" @click="emit('cancel')">Cancel</UiButton>
             <UiButton variant="primary" :loading="isSaving" @click="saveForm">

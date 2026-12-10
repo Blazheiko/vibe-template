@@ -7,12 +7,12 @@ import { pinApiPrefix, readDevBackend } from './vite.backend'
 import { BROWSER_TARGETS } from './vite.targets'
 
 // The worker bypasses the API by its prefix (utils/api-path.ts): the same API_PATH_PREFIX as the
-// app bundle, from packages/backend/.env or the shell (feat-192).
+// app bundle, from packages/backend/.env or the shell.
 pinApiPrefix(readDevBackend().prefix)
 
 const OUT_DIR = fileURLToPath(new URL('./dist', import.meta.url))
 
-// Конфигурация для сборки Service Worker
+// Build config of the service worker
 export default defineConfig({
     // The release mark of the app build in dist/build-meta.json (vite.build-timestamp.ts).
     plugins: [workerBuildTimestamp({ outDir: OUT_DIR })],
@@ -26,7 +26,7 @@ export default defineConfig({
             formats: ['iife'],
         },
         outDir: OUT_DIR,
-        emptyOutDir: false, // Не очищаем папку dist
+        emptyOutDir: false, // keep the rest of dist
         rollupOptions: {
             output: {
                 entryFileNames: 'service-worker.js',

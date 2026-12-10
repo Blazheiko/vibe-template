@@ -1,6 +1,6 @@
 import { ROLES, isRole, type Role } from 'shared/access'
 
-// What `user:set-role` is asked to do (feat-240, roles plan Р7).
+// What `user:set-role` is asked to do.
 
 export interface UserSetRoleArgs {
     email: string

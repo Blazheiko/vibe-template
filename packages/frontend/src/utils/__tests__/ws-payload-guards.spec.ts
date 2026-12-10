@@ -12,7 +12,7 @@ import { broadcastGuards } from '../ws-payload-guards'
 // is imported here only, the bundle stays without it. A guard rejects undeclared keys,
 // so it is compared with the schema under onDeepUndeclaredKey('reject').
 
-// The registry the app uses (feat-182): complete by its type.
+// The registry the app uses: complete by its type.
 const guards: Record<BroadcastEventName, (value: unknown) => boolean> = broadcastGuards
 
 const upsert = {
@@ -162,7 +162,7 @@ describe('broadcast payload guards', () => {
     })
 })
 
-// feat-247: a staff session that lost the admin channel to its MFA freshness is told why.
+// A staff session that lost the admin channel to its MFA freshness is told why.
 describe('access_changed with the MFA reason (feat-247)', () => {
     it('is accepted', () => {
         expect(
@@ -171,7 +171,7 @@ describe('access_changed with the MFA reason (feat-247)', () => {
     })
 })
 
-// feat-262: the id bound checked by the guard itself, not only through parity with the schema.
+// The id bound checked by the guard itself, not only through parity with the schema.
 describe('admin_user_online_remove id bound (feat-262)', () => {
     it.each([
         ['9223372036854775807', true],

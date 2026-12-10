@@ -1,10 +1,10 @@
-# Local services for development: PostgreSQL with pgvector, Redis, SeaweedFS (S3) and Mailpit (SMTP),
+# Local services for development: PostgreSQL (POSTGRES_IMAGE), Redis, SeaweedFS (S3) and Mailpit (SMTP),
 # and, under the `app` profile, the application itself.
 #
 # Services only; the backend and frontend run on the host (`pnpm dev`):
 #   pnpm services:up      # docker compose --env-file packages/backend/.env up -d --wait
 #   pnpm services:down    # stop everything, keep the data
-#   docker compose down -v  # stop and delete the volumes
+#   docker compose --env-file packages/backend/.env down -v  # stop and delete the volumes
 #
 # The whole application in containers, as built for production (backend serves the SPA):
 #   pnpm app:build        # scripts/docker-build.sh: vibe-template:local and vibe-template-landing:local
@@ -41,7 +41,7 @@ x-app-environment: &app-environment
     SERVE_STATIC: 'true'
     # The prefix the SPA in the image was built for. scripts/docker-build.sh takes it from the
     # shell, else from packages/backend/.env, and so does this line (compose reads that file
-    # through --env-file in `pnpm app:up`), so the build and the server cannot differ (feat-185).
+    # through --env-file in `pnpm app:up`), so the build and the server cannot differ.
     # Without --env-file only the shell counts; start the stack with `pnpm app:up`.
     API_PATH_PREFIX: ${API_PATH_PREFIX:-api}
     DOC_PAGE: 'false'
@@ -77,9 +77,11 @@ x-app-environment: &app-environment
 
 services:
     postgres:
-        # The stock postgres image has no pgvector, and the schema needs the `vector` type.
-        # The database itself and the extension are made by `pnpm --filter backend db:create`.
-        image: pgvector/pgvector:pg16
+        # POSTGRES_IMAGE from packages/backend/.env (.env.example): an image with pgvector while the
+        # support module is installed (its migration runs CREATE EXTENSION vector), stock postgres
+        # otherwise. The database is made by `pnpm --filter backend db:create`, the extension by
+        # `db:migrate`. A new image reuses the postgres-data volume (same major version).
+        image: ${POSTGRES_IMAGE:?set POSTGRES_IMAGE in packages/backend/.env (see .env.example)}
         restart: unless-stopped
         environment:
             POSTGRES_USER: ${PGSQL_USER:-postgres}
@@ -189,7 +191,7 @@ services:
             mailpit:
                 condition: service_started
         # What `up --wait` waits for: the image HEALTHCHECK (PostgreSQL and Redis answer), under the
-        # same prefix as the server; the image's own check knows only `api` (feat-185).
+        # same prefix as the server; the image's own check knows only `api`.
         healthcheck:
             test:
                 - CMD-SHELL

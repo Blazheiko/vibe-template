@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: backend
+    order: 70
+---
+
 # Services
 
 A service is the **heart of the application**: this is where business rules, permission and resource-ownership checks, and orchestration of several repositories and external integrations (email, push, LLM, Sentry, Redis) live. A service does not know where the call came from — an HTTP controller, a WS handler, or a background script — and returns the result as an `AppResult<T>` value, not as an HTTP response.
@@ -29,11 +35,10 @@ Services live in [`src/app/services`](https://github.com/Blazheiko/vibe-template
 | Domain           | Responsibility                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | `actions/`       | Only the `ToolDefinition` / `ToolCallHandler` types for tool calls                         |
-| `admin/`         | Online users, online history, admin subscription to the WS channel                         |
+| `admin/`         | The admin WS channel: its subscribers, publishing online events                            |
 | `ai/`            | LLM provider adapters (OpenAI, Mistral, xAI), prompts, usage tracking (`usage/`)           |
 | `auth/`          | Registration/login, OAuth, password reset, email/SMS verification, throttle, WS token      |
 | `communication/` | Broadcast, presence in WS, online status, the WebSocket URL                                |
-| `core/`          | `mainService`: init, session, WS token refresh                                             |
 | `notifications/` | Email, push subscriptions and push sending                                                 |
 | `observability/` | Sentry integration                                                                         |
 | `shared/`        | `AppError`/`AppResult`, 5xx logging (`reportAppError`), error-to-HTTP/WS mapping, language |
@@ -41,9 +46,11 @@ Services live in [`src/app/services`](https://github.com/Blazheiko/vibe-template
 | `support/`       | Support chat, knowledge base, embeddings, LLM, request translation                         |
 | `user/`          | Avatar                                                                                     |
 
+The readiness check of `GET /api/ready` is a feature service: [`features/health/readiness-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/readiness-service.ts); `GET /api/ping` has no service.
+
 ## How services are declared
 
-There is no DI container. A service is a module singleton object (`export const authService = { ... }`, [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-service.ts)) or a standalone function (`export async function consumeAuthThrottle`, [auth-throttle-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-throttle-service.ts)). Dependencies are plain ES imports of repositories and transformers from `#app/repositories/index.js` and `#app/transformers/index.js` (see [Repositories](/en/backend/repositories)). A factory is used only for the AI adapter: `export const textAdapter = createTextAdapter()` in [ai-provider.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/ai-provider.ts).
+There is no DI container. A service is a module singleton object (`export const authService = { ... }`, [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/auth-service.ts)) or a standalone function (`export async function consumeAuthThrottle`, [auth-throttle-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/auth-throttle-service.ts)). Dependencies are plain ES imports of repositories and transformers from `#app/repositories/index.js` and `#app/transformers/index.js` (see [Repositories](/en/backend/repositories)). A factory is used only for the AI adapter: `export const textAdapter = createTextAdapter()` in [ai-provider.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/ai-provider.ts).
 
 ## Results and errors
 
@@ -53,12 +60,12 @@ Business rules (resource owner checks, throttle, token generation, messages) liv
 
 ## Testing services
 
-`*.spec.ts` tests live next to the service. The pattern: mock `#app/repositories/index.js` and `#app/transformers/index.js` with `vi.mock`, import the service dynamically after the mocks, check `Result.isOk` / `Result.isError` for expected outcomes and `rejects` for a repository failure. A snippet from [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/push-subscription-service.spec.ts):
+`*.spec.ts` tests live next to the service. The pattern: mock `#app/repositories/index.js` and `#app/transformers/index.js` with `vi.mock` (a feature service in `app/features/<name>/` mocks its own repository and transformer modules), import the service dynamically after the mocks, check `Result.isOk` / `Result.isError` for expected outcomes and `rejects` for a repository failure. A snippet from [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
 
 ```ts
 import { uid } from '../../../test-support/ids.js' // a UserId for a test (ADR 0007)
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('./push-subscription-repository.js', () => ({
     pushSubscriptionRepository: pushSubscriptionRepositoryMock,
 }))
 

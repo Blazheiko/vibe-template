@@ -17,22 +17,23 @@ pnpm dev
 ## Local Development Setup
 
 The backend requires a configured `.env` file and a reachable **PostgreSQL**
-database with the **pgvector** extension before it can start successfully: the
-support knowledge base keeps embeddings in a `vector(1536)` column (locally use
-the `pgvector/pgvector:pg16` image; see
-[Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector)).
+database before it can start successfully. The support module keeps embeddings in
+a `vector(1536)` column, so its migration installs **pgvector** (`CREATE EXTENSION
+vector`): the server needs the extension, which the image in `POSTGRES_IMAGE`
+(`pgvector/pgvector:1.0.0-pg16-trixie`) has; see
+[Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector).
 **Redis** is required for session
 storage, WebSocket coordination, and presence-related flows. S3-compatible
 storage, SMTP, Sentry, push notifications, and AI providers are optional
 integrations unless the feature you are testing depends on them.
 
-**1. Copy the backend environment file:**
+**1. Create the backend environment file** (from the repository root; an existing `.env` is kept):
 
 ```bash
-cp packages/backend/.env.example packages/backend/.env
+make env   # or: node scripts/env-init.mjs — copies .env.example, fills APP_KEY, MFA keys, demo accounts
 ```
 
-**2. Set the minimum local values in `packages/backend/.env`:**
+**2. The values a local run uses** (`make env` has already written them to `packages/backend/.env`):
 
 ```dotenv
 APP_KEY=replace-with-a-local-secret-at-least-32-characters
@@ -72,7 +73,8 @@ pnpm dev:backend
 
 ## Environment Variables
 
-`.env.example` is the operational reference. The table below groups variables by
+`.env.example` (local run) and `.env.optional.example` (everything else) are the
+operational reference. The table below groups variables by
 when they are usually needed. Variable names match what the runtime config reads
 in `src/config/*`.
 
@@ -88,8 +90,8 @@ in `src/config/*`.
 | Mail (SMTP)   | Feature-dependent       | `SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`                                                      |
 | Observability | Optional                | `SENTRY_DSN`, `SENTRY_ENABLED`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`                                                                                           |
 
-`.env.example` lists every variable the backend reads (except `NODE_ENV`, a
-fallback for `APP_ENV`). Empty `PGSQL_*` values fall back to the defaults in
+Together the two templates list every variable the backend reads (except `NODE_ENV`, a
+fallback for `APP_ENV`), each in one of them. Empty `PGSQL_*` values fall back to the defaults in
 `src/config/database.ts`, shared by the runtime, `db:create` and drizzle-kit.
 
 ## Verification
@@ -123,19 +125,21 @@ A compact end-to-end checklist (see the detailed sections below for each layer):
 1. Define or reuse request/response **schemas** in the `shared` package, and
    declare the route's **contract** (method, path, body/query/response types)
    in `packages/shared/src/contracts` (ADR 0005).
-2. Add the contract's **schema entry** (`body` / `query` / `response`) to its
-   group file in `src/app/routes/contract-schemas/` — a contract without an
-   entry does not compile.
-3. Register the **route** in `src/app/routes/http-routes.ts` with
-   `defineRoute({ contract, handler, … })` from
-   `#app/routes/contract-schemas/index.js`, inside the group whose prefix
-   starts the contract's path.
-4. Keep the **controller** transport-focused: read context, call services, map
-   errors to HTTP status codes.
-5. Put business logic in `src/app/services`.
-6. Put database access in `src/app/repositories`.
-7. Serialize database rows through `src/app/transformers`.
-8. Add or update **tests** for the route, service, or repository behavior.
+2. Create the feature folder `src/app/features/<name>/` and declare the
+   **route** in its `routes.ts` with
+   `defineRoute({ contract, schemas: { body?, query?, response }, handler, … })`
+   from `#app/routing/contract-route.js` (or `defineAuthenticatedRoute` inside
+   an `authenticatedGroup` for signed-in users), inside the group whose prefix
+   starts the contract's path. The compiler checks `schemas` against the
+   contract; there is no schema registry (HTTP or WS).
+3. Add the feature's routes to the route table, `src/app/routes/http-routes.ts`.
+4. Keep the **controller** (`<name>-controller.ts`) transport-focused: read
+   context, call services, map errors to HTTP status codes.
+5. Put business logic in the feature's `<name>-service.ts`.
+6. Put database access in the feature's `<name>-repository.ts`.
+7. Serialize database rows through the feature's `<name>-transformer.ts`.
+8. Add or update **tests** next to them for the route, service, or repository
+   behavior. Step by step: `documentation/en/backend/adding-a-feature.md`.
 
 ## Toolchain Notes
 
@@ -358,7 +362,7 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  HttpContext built  —  src/vendor/types/types.ts                 │
+│  HttpContext built  —  src/vendor/types/types.d.ts               │
 │  { requestId, logger, httpData, responseData, session, auth }    │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
@@ -370,22 +374,22 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Controller  —  src/app/controllers/http/                        │
+│  Controller  —  src/app/features/<name>/                         │
 │  transport only: read payload/params/files, map errors to status │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Service  —  src/app/services/                                   │
+│  Service  —  src/app/features/<name>/ (shared: app/services/)    │
 │  business logic; returns AppResult<T> (better-result + AppError) │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Repository  —  src/app/repositories/                            │
+│  Repository  —  features/<name>/ (shared: app/repositories/)     │
 │  Drizzle queries against PostgreSQL (pg.Pool)                    │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Transformer  —  src/app/transformers/                           │
+│  Transformer  —  features/<name>/ (shared: app/transformers/)    │
 │  DB row → API payload  (bigint→string, ISO dates, hide secrets)  │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
@@ -407,7 +411,7 @@ Side-channels:
 
 - **Session / auth** — `context.session` (Redis via `#database/redis.js`) and `context.auth` are populated by the `session_web` middleware before `auth_guard` runs.
 - **Logging** — every step logs through `context.logger` (Pino, scoped by `requestId`).
-- **WebSocket** — same shape, but the chain replaces "readAndParseBody" with `src/vendor/utils/routing/ws-api-dispatcher.ts` and "Controller" with handlers in `src/app/controllers/ws/`. Connection-level state lives in `src/app/websocket/{ws-session-auth, ws-connection-registry, ws-coordinator}.ts`.
+- **WebSocket** — same shape, but the chain replaces "readAndParseBody" with `src/vendor/utils/routing/ws-api-dispatcher.ts` and "Controller" with the WS handlers of a feature (`src/app/features/<name>/<name>-ws-controller.ts`). Connection-level state lives in `src/app/websocket/{ws-session-auth, ws-connection-registry, ws-coordinator}.ts`.
 
 ### Layer Responsibilities
 
@@ -424,22 +428,24 @@ Side-channels:
 src/
 ├── index.ts
 ├── app/
+│   ├── features/            # one folder per feature: routes, controllers, services, tests
 │   ├── controllers/
-│   │   ├── http/            # HTTP request handlers
+│   │   ├── shared/          # respond, mapControllerError, requireUserId
 │   │   └── ws/              # WebSocket event handlers
-│   ├── services/            # business logic, grouped by domain
+│   ├── services/            # business logic shared by features, grouped by domain
 │   │   ├── shared/          # AppError/AppResult and shared helpers
 │   │   ├── actions/         # cross-service orchestration actions
-│   │   ├── auth/ user/ admin/ support/ communication/ notifications/
-│   │   ├── ai/              # AI provider adapters
-│   │   ├── core/ observability/ statistics/
+│   │   ├── auth/ user/ admin/ audit/ communication/ notifications/
+│   │   ├── ai/              # AI provider adapters, usage recording, budget
+│   │   ├── observability/
 │   ├── repositories/        # Drizzle data access objects
 │   ├── transformers/        # DB row → API payload
 │   ├── routes/
 │   │   ├── http-routes.ts
-│   │   ├── ws-routes.ts
-│   │   └── contract-schemas/ # schema registry: one entry per shared contract
-│   ├── routing/             # defineRaw/WsRoute internals (outside tests, use contract-schemas)
+│   │   └── ws-routes.ts     # registers the ws-routes.ts of the features
+│   ├── routing/             # contract-route.ts (defineRoute, defineWsRoute, authenticatedGroup),
+│   │                        #   contract-types.ts (EntryCheck, ParamsOf, route list types);
+│   │                        #   defineRaw/RawWsRoute for tests only
 │   ├── middlewares/
 │   │   └── kernel.ts        # middleware name → function mapping
 │   ├── validate/
@@ -455,6 +461,9 @@ src/
 ├── config/                  # app.ts, auth.ts, database.ts, redis.ts, disk.ts, mail.ts, oauth.ts, csp.ts, ...
 ├── database/
 │   ├── db.ts                # pg Pool + Drizzle instance
+│   ├── transaction.ts       # withTransaction, DbExecutor/DbTransaction (#database/transaction.js)
+│   ├── db-errors.ts         # isUniqueViolation, isServerRejection
+│   ├── db-clock.ts          # readClockTimestamp (the database clock of audit events)
 │   ├── relations.ts         # Drizzle relations (defineRelations)
 │   ├── redis.ts             # ioredis client(s)
 │   └── schema.ts            # all table definitions
@@ -482,14 +491,14 @@ src/
 ```ts
 import { db } from '#database/db.js'
 import logger from '#logger'
-import { defineRoute } from '#app/routes/contract-schemas/index.js'
+import { defineRoute } from '#app/routing/contract-route.js'
 ```
 
 ---
 
 ## HTTP Routes
 
-Routes are defined in `src/app/routes/http-routes.ts` as an array of groups.
+Routes are defined in the `routes.ts` of each feature (`src/app/features/<name>/`) and collected by `src/app/routes/http-routes.ts` into one array of groups.
 
 Each group has:
 
@@ -499,7 +508,7 @@ Each group has:
 - `description` — shown in API docs
 - `group` — array of `defineRoute(...)` calls
 
-Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` from `#app/routes/contract-schemas/index.js` takes the method and the full path from the contract, and the body, query and response schemas from the schema registry (`src/app/routes/contract-schemas/*.ts`, keyed `<method> <path>`). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#app/routing/define-raw-route.js` or `#app/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
+Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` takes the method and the full path from the contract, and the body, query and response schemas from the route's `schemas` (`#app/routing/contract-route.js`). There is no schema registry, for HTTP or WS: a WS route names its schemas the same way (`defineWsRoute`, below). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#app/routing/define-raw-route.js` or `#app/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
 
 Individual routes can also declare their own `middlewares`, `rateLimit`, `maxBodySize` and `allowedContentTypes` that stack on top of the group's.
 
@@ -508,7 +517,8 @@ Individual routes can also declare their own `middlewares`, `rateLimit`, `maxBod
 | Field                 | Type         | Default     | Description                                                                                                                                             |
 | --------------------- | ------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `contract`            | contract     | —           | Contract from `shared/contracts`: method, full path (`:param` for path params) and the body/query/response types                                        |
-| `handler`             | `Function`   | —           | Controller method; its context and return type are checked against the contract's registry entry                                                        |
+| `schemas`             | object       | —           | `{ body?, query?, response }`: the runtime schemas of the contract, checked against its types                                                           |
+| `handler`             | `Function`   | —           | Controller method; its context and return type are checked against the route's schemas                                                                  |
 | `queryAllowExtra`     | `boolean`    | `false`     | Allows undeclared query keys and strips them from the validated object instead of rejecting the request                                                 |
 | `queryArrays`         | `string[]`   | `[]`        | Declares query keys that may appear multiple times and should be collected as arrays                                                                    |
 | `allowedContentTypes` | `BodyKind[]` | `['json']`  | Allowed request body content-type kinds for POST/PUT. Non-matching requests are rejected with **415**. A multipart contract sets `['multipart']` itself |
@@ -517,69 +527,81 @@ Individual routes can also declare their own `middlewares`, `rateLimit`, `maxBod
 | `rateLimit`           | `RateLimit`  | `undefined` | Per-route rate limit                                                                                                                                    |
 | `description`         | `string`     | `undefined` | Shown in API docs                                                                                                                                       |
 
-The body schema (`validator`), query schema (`queryValidator`) and `ResponseSchema` of the route are not route fields: `defineRoute` fills them from the registry entry of the contract (`body`, `query`, `response`); the response schema drives the docs and the runtime allow-list check (`RESPONSE_VALIDATION_CONTRACT`).
+The body schema (`validator`), query schema (`queryValidator`) and `ResponseSchema` of the route are not route fields: `defineRoute` fills them from the route's schemas (`body`, `query`, `response`); the response schema drives the docs and the runtime allow-list check (`RESPONSE_VALIDATION_CONTRACT`).
 
 `BodyKind` values: `'json'` · `'multipart'` · `'urlencoded'` · `'text'` · `'octet'`
 
 ```ts
 // packages/shared/src/contracts/auth.ts — the contract: types first, then method and path
 export const authContracts = {
-    login: contract<typeof LoginInputSchema.inferIn, undefined, LoginResponse>()(
-        'post',
-        '/auth/login',
-    ),
-    logout: contract<EmptyBody, undefined, LogoutResponse>()('post', '/auth/logout'),
+    forgotPassword: contract<
+        typeof ForgotPasswordInputSchema.inferIn,
+        undefined,
+        ForgotPasswordResponse
+    >()('post', '/auth/forgot-password'),
+    changePassword: contract<
+        typeof ChangePasswordInputSchema.inferIn,
+        undefined,
+        ChangePasswordResponse
+    >()('post', '/auth/change-password'),
     // …
 }
 
-// src/app/routes/contract-schemas/auth.ts — the schemas of every contract of the group
-export const authSchemas = contractSchemas(authContracts, {
-    login: { body: LoginInputSchema, response: ResponseSchemas.LoginResponseSchema },
-    logout: { body: EmptyFormInputSchema, response: ResponseSchemas.LogoutResponseSchema },
+// src/app/features/auth/routes.ts — the feature form: schemas next to the route
+export const credentialRoutes: readonly RouteItem[] = [
+    // auth_guard becomes the route's first middleware; the handler gets (context, userId)
+    signedInRoute(
+        defineAuthenticatedRoute({
+            contract: authContracts.changePassword,
+            schemas: { body: ChangePasswordInputSchema, response: ChangePasswordResponseSchema },
+            handler: CredentialsController.changePassword,
+            description: 'Change or set user password',
+        }),
+    ),
+    defineRoute({
+        contract: authContracts.forgotPassword, // post /auth/forgot-password
+        schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema },
+        handler: CredentialsController.forgotPassword,
+        description: 'Request password reset email',
+        rateLimit: { windowMs: 60_000, maxRequests: 3 }, // route-level limit
+    }),
     // …
-})
+]
 
-// src/app/routes/http-routes.ts
-import AuthController from '#app/controllers/http/auth/auth-controller.js'
-import AvatarController from '#app/controllers/http/user/avatar-controller.js'
-import { defineRoute } from '#app/routes/contract-schemas/index.js'
-import { authContracts, avatarContracts } from 'shared/contracts'
-import { AVATAR_MAX_FILE_BYTES, multipartBodyLimit } from '#app/services/shared/upload-limits.js'
+// src/app/routes/http-routes.ts — the route table: it only collects the routes of the features
+import { credentialRoutes, signInRoutes /* … */ } from '#app/features/auth/routes.js'
+import { avatarRoutes } from '#app/features/avatar/routes.js'
+import { healthRoutes } from '#app/features/health/routes.js'
 
 export default [
+    ...healthRoutes, // ping and ready: no group, no session
     {
-        group: [
-            defineRoute({
-                contract: authContracts.login, // post /auth/login
-                handler: AuthController.login.bind(AuthController),
-                description: 'Login a user by email or phone identifier',
-            }),
-            defineRoute({
-                contract: authContracts.logout,
-                handler: AuthController.logout.bind(AuthController),
-                description: 'Logout a user',
-                middlewares: ['auth_guard'], // route-level middleware
-            }),
-        ],
+        group: [...signInRoutes, /* … */ ...credentialRoutes],
         description: 'Auth routes',
         middlewares: ['session_web', 'csrf_guard'], // applied to every route in the group
         prefix: 'auth', // every contract path in the group starts with /auth
         rateLimit: { windowMs: 60_000, maxRequests: 10 },
     },
-    {
-        group: [
-            defineRoute({
-                contract: avatarContracts.upload, // multipartContract: allowedContentTypes = ['multipart']
-                handler: AvatarController.uploadAvatar.bind(AvatarController),
-                maxBodySize: multipartBodyLimit(AVATAR_MAX_FILE_BYTES),
-                description: 'Upload user avatar',
-            }),
-        ],
-        description: 'Avatar routes',
-        middlewares: ['session_web', 'csrf_guard', 'auth_guard'],
-        prefix: 'avatar',
-    },
+    avatarRoutes, // a feature group, declared in its own folder
 ]
+
+// src/app/features/avatar/routes.ts — the feature form: schemas next to the route
+export const avatarRoutes = authenticatedGroup({
+    group: [
+        defineAuthenticatedRoute({
+            contract: avatarContracts.upload, // multipartContract: allowedContentTypes = ['multipart']
+            schemas: { body: EmptyFormInputSchema, response: UploadAvatarResponseSchema },
+            handler: AvatarController.uploadAvatar, // (context, userId)
+            maxBodySize: multipartBodyLimit(AVATAR_MAX_FILE_BYTES),
+            signedInBeforeBody: true,
+            description: 'Upload user avatar',
+        }),
+    ],
+    description: 'Avatar routes',
+    middlewares: ['session_web', 'csrf_guard'], // auth_guard is added by authenticatedGroup
+    prefix: 'avatar',
+    rateLimit: { windowMs: 60_000, maxRequests: 10 },
+})
 ```
 
 ### Body Size Limits
@@ -629,13 +651,13 @@ Groups can be nested to compose middleware/prefix chains. The prefixes add up, a
 
 ```ts
 {
-  prefix: 'main',
+  prefix: 'auth',
   middlewares: ['session_web'],
   group: [
-    defineRoute({ contract: mainContracts.init, handler: MainController.init.bind(MainController) }),
+    defineRoute({ contract: authContracts.forgotPassword, schemas: { body: ForgotPasswordInputSchema, response: ForgotPasswordResponseSchema }, handler: CredentialsController.forgotPassword }),
 
-    // nested group — prefix becomes "main/admin", both session_web and auth_guard apply;
-    // its contracts have paths under /main/admin
+    // nested group — prefix becomes "auth/admin", both session_web and auth_guard apply;
+    // its contracts have paths under /auth/admin
     {
       prefix: 'admin',
       middlewares: ['auth_guard'],
@@ -651,21 +673,23 @@ Groups can be nested to compose middleware/prefix chains. The prefixes add up, a
 
 ## WebSocket Routes
 
-Defined in `src/app/routes/ws-routes.ts`. Same structure as HTTP routes, but each route is declared with `defineWsRoute` from `#app/routes/contract-schemas/index.js` and a WS contract (`wsContract`) from `shared/contracts/ws.ts` (ADR 0006). The contract path is the event under the API prefix (`/support/support_open_chat` → event `api/support/support_open_chat`); the payload and reply schemas come from `src/app/routes/contract-schemas/ws.ts`.
+Each feature declares its WS routes in its own `ws-routes.ts` (`src/app/features/admin/ws-routes.ts`, `src/app/features/support/ws-routes.ts`); `src/app/routes/ws-routes.ts` only registers them. Same structure as HTTP routes: each route is declared with `defineWsRoute({ contract, schemas, handler })` from `#app/routing/contract-route.js`, a WS contract (`wsContract`) from `shared/contracts/ws.ts` (ADR 0006) and its schemas next to it, checked against the contract by the compiler (`EntryCheck`, as for HTTP). The contract path is the event under the API prefix (`/support/support_open_chat` → event `api/support/support_open_chat`).
 
 ```ts
-// src/app/routes/ws-routes.ts
-import AdminWsController from '#app/controllers/ws/admin-ws-controller.js'
-import SupportWsController from '#app/controllers/ws/support-controller.js'
-import { defineWsRoute } from '#app/routes/contract-schemas/index.js'
-import { adminWsContracts, supportWsContracts } from 'shared/contracts'
+// src/app/features/admin/ws-routes.ts
+import { AdminOnlineUsersWsResponseSchema } from 'shared/responses'
+import { adminWsContracts } from 'shared/contracts'
+import type { WsRouteList } from '#app/routing/contract-types.js'
+import { defineWsRoute } from '#app/routing/contract-route.js'
+import AdminWsController from './admin-ws-controller.js'
 
-export default [
+export const adminWsRoutes: WsRouteList = [
     {
         group: [
             defineWsRoute({
                 contract: adminWsContracts.subscribeOnlineUsers, // no payload
-                handler: AdminWsController.subscribeOnlineUsers.bind(AdminWsController),
+                schemas: { response: AdminOnlineUsersWsResponseSchema },
+                handler: AdminWsController.subscribeOnlineUsers,
                 description: 'Subscribe current admin websocket to admin online updates',
             }),
         ],
@@ -674,37 +698,19 @@ export default [
         middlewares: ['ws_can:users.read'],
         rateLimit: { windowMs: 60_000, maxRequests: 120 },
     },
-    {
-        // Leaving the admin channel opens nothing: no permission needed.
-        group: [
-            defineWsRoute({
-                contract: adminWsContracts.unsubscribeOnlineUsers,
-                handler: AdminWsController.unsubscribeOnlineUsers.bind(AdminWsController),
-                description: 'Unsubscribe current websocket from admin online updates',
-            }),
-        ],
-        prefix: 'admin',
-        description: 'Leave the admin channel (no permission needed)',
-        rateLimit: { windowMs: 60_000, maxRequests: 120 },
-    },
-    {
-        group: [
-            defineWsRoute({
-                contract: supportWsContracts.openChat, // payload: SupportOpenChatInputSchema
-                handler: SupportWsController.openChat.bind(SupportWsController),
-                description: 'Open support chat and trigger first greeting',
-            }),
-            defineWsRoute({
-                contract: supportWsContracts.chat,
-                handler: SupportWsController.chat.bind(SupportWsController),
-                description: 'Send a message to the support agent',
-            }),
-        ],
-        prefix: 'support',
-        description: 'Support agent routes',
-        rateLimit: { windowMs: 60_000, maxRequests: 60 },
-    },
+    // … leaving the admin channel: a group without a permission
 ]
+
+// src/app/features/support/ws-routes.ts (excerpt)
+defineWsRoute({
+    contract: supportWsContracts.chat,
+    schemas: { body: SupportChatInputSchema, response: SupportChatResponseSchema },
+    handler: SupportWsController.chat,
+    description: 'Send a message to the support agent',
+})
+
+// src/app/routes/ws-routes.ts
+export default [...adminWsRoutes, ...supportWsRoutes] satisfies WsRouteList
 ```
 
 ---
@@ -821,27 +827,23 @@ export type CreateNoteInput = typeof CreateNoteInputSchema.infer
 
 ### Using in a route
 
-A route does not name its schema: the schema goes into the registry entry of the route's contract, and `defineRoute` picks it up.
+A route names its schemas next to its contract, and `defineRoute` checks them against it.
 
 ```ts
-// src/app/routes/contract-schemas/notes.ts
-export const noteSchemas = contractSchemas(noteContracts, {
-    create: { body: CreateNoteInputSchema, response: ResponseSchemas.CreateNoteResponseSchema },
-})
-
-// src/app/routes/http-routes.ts
-defineRoute({
+// src/app/features/notes/routes.ts
+defineAuthenticatedRoute({
     contract: noteContracts.create, // post /notes
-    handler: NotesController.createNote.bind(NotesController),
+    schemas: { body: CreateNoteInputSchema, response: CreateNoteResponseSchema },
+    handler: fromResult(NoteController.createNote),
 })
 ```
 
-Do not wrap schemas manually with `arkValidator(...)`. `defineRoute` / `defineWsRoute` normalize the registry schema through the active validation wrapper internally (`defaultValidator` in `src/app/validate/index.ts`).
+Do not wrap schemas manually with `arkValidator(...)`. `defineRoute` / `defineWsRoute` normalize the schema through the active validation wrapper internally (`defaultValidator` in `src/app/validate/index.ts`).
 
 ### Validation rules
 
 - This backend uses one schema engine across the project: ArkType.
-- Schema files pass the raw schema object (`body: SomeSchema`, `query: SomeSchema`) in `contractSchemas(...)`; `defineRoute` / `defineWsRoute` apply the active wrapper internally. The compiler checks each entry against its contract's types.
+- A route passes the raw schema object (`schemas: { body: SomeSchema, query: SomeSchema, … }`, for WS `schemas: { body, response }` of `defineWsRoute`); `defineRoute` / `defineWsRoute` apply the active wrapper internally. The compiler checks the schemas against the contract's types.
 - Do not introduce a second schema engine per-route (`Zod`, `Valibot`, `Yup`, etc.). If the project ever migrates, that is a global refactor, not a local experiment.
 - If a rare transport edge case needs a custom validator, treat it as an exception and keep it behind the same validator contract instead of mixing route-level schema engines.
 
@@ -864,18 +866,19 @@ async createNote(context: HttpContext<CreateNoteInput>) {
 
 Only `post`, `put` and `patch` read a body. A body schema on `get` / `delete` is a startup error in `routesHandler`: pass data there via `:params` or a query schema.
 
-If the contract's registry entry has **no** `body` schema, the framework discards any incoming body and the controller receives `httpData.payload = null` — even on POST/PUT/PATCH with a JSON body. The raw body is **not** forwarded to the handler.
+If the route has **no** `body` schema, the framework discards any incoming body and the controller receives `httpData.payload = null` — even on POST/PUT/PATCH with a JSON body. The raw body is **not** forwarded to the handler.
 
 ```ts
-// registry entry without `body`: { response: ResponseSchemas.PingResponseSchema }
+// a route without `body` (src/app/features/health/routes.ts)
 defineRoute({
-  contract: pingContracts.ping,
-  handler: PingController.ping.bind(PingController),
+    contract: mainContracts.ping,
+    schemas: { response: PingResponseSchema },
+    handler: HealthController.ping,
 })
 
-// in the controller:
-async ping(context: HttpContext) {
-  context.httpData.payload // → null, regardless of what the client sent
+// in a handler of such a route:
+;async (context: HttpContext) => {
+    context.httpData.payload // → null, regardless of what the client sent
 }
 ```
 
@@ -890,7 +893,7 @@ Implications:
 
 ## Controller
 
-Controllers live in `src/app/controllers/http/` (HTTP) and `src/app/controllers/ws/` (WS).
+HTTP controllers live in their feature folder (`src/app/features/<name>/<name>-controller.ts`), WS controllers too (`src/app/features/<name>/<name>-ws-controller.ts`).
 
 - Plain objects (not classes) with async handler methods
 - Transport-only: parse payload, read auth/params/files, map service errors to HTTP status codes
@@ -902,11 +905,12 @@ error to `mapControllerError(context, result.error)` (which sets the HTTP status
 and returns the error response body), and otherwise returns `result.value`.
 
 ```ts
-// src/app/controllers/http/auth/auth-controller.ts
+// A simplified auth controller; the real handlers are in src/app/features/auth/sign-in-controller.ts
+// and src/app/features/auth/credentials-controller.ts
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
-import { authService } from '#app/services/auth/auth-service.js'
+import { authService } from '#app/features/auth/index.js'
 import { Result } from 'better-result'
 import { unauthorized } from '#app/services/shared/errors.js'
 import type {
@@ -1033,11 +1037,11 @@ Notes drawn from the real controller:
 
 ### Query validation
 
-Query validation is set up by `defineRoute(...)` from the `query` schema of the contract's registry entry and executed in `server.ts`
+Query validation is set up by `defineRoute(...)` from the route's `query` schema and executed in `server.ts`
 before the controller runs. The request never exposes raw `URLSearchParams` to
 handlers:
 
-- if the entry has no `query` schema, `httpData.query` is `null`
+- if the route has no `query` schema, `httpData.query` is `null`
 - if it has one, `httpData.query` contains the validated
   and typed object produced by ArkType
 - invalid query values fail the request with **422 Unprocessable Entity**
@@ -1050,37 +1054,35 @@ const ListQuerySchema = type({
     'userId?': 'string',
 })
 
-// registry entry: list: { query: ListQuerySchema, response: ResponseSchemas.ItemListResponseSchema }
 defineRoute({
     contract: itemContracts.list, // get /items
-    handler: ItemsController.list.bind(ItemsController),
+    schemas: { query: ListQuerySchema, response: ItemListResponseSchema },
+    handler: ItemsController.list,
 })
 ```
 
-Short admin example from the current codebase:
+Short admin example from the current codebase, a route that names its schemas next to it:
 
 ```ts
-// src/app/routes/contract-schemas/admin.ts
-users: {
-    query: AdminUserListQuerySchema,
-    response: ResponseSchemas.AdminUserListResponseSchema,
-},
-
-// src/app/routes/http-routes.ts, group prefix 'admin'
-defineRoute({
+// src/app/features/admin/routes.ts, an authenticatedGroup with prefix 'admin'
+defineAuthenticatedRoute({
     contract: adminContracts.users, // get /admin/users
-    handler: AdminUserController.list.bind(AdminUserController),
+    schemas: {
+        query: AdminUserListQuerySchema,
+        response: AdminUserListResponseSchema,
+    },
+    handler: AdminUserController.list,
     description: 'List users with filters (admin)',
 })
 ```
 
-That route reads filters such as `userId`, `dateFrom`, `dateTo`, `promoCode`,
+That route reads filters such as `userId`, `role`, `dateFrom`, `dateTo`, `cursor`
 and `limit` from `context.httpData.query`, so the controller never parses the
 raw query string itself.
 
 How it works in practice:
 
-1. `defineRoute` turns the `query` schema into the route's `queryValidator` (strict unless `queryAllowExtra`) and the router registers it with the related flags.
+1. `defineRoute` (and `defineAuthenticatedRoute`) turns the `query` schema into the route's `queryValidator` (strict unless `queryAllowExtra`) and the router registers it with the related flags.
 2. `server.ts` reads the URL query string, flattens repeated keys only for the
    names listed in `queryArrays`, and then runs ArkType validation.
 3. By default the schema is strict: undeclared keys are rejected with **422**.
@@ -1100,11 +1102,11 @@ const SearchQuerySchema = type({
     'tags?': 'string[]',
 })
 
-// registry entry: search: { query: SearchQuerySchema, response: … }
 defineRoute({
     contract: searchContracts.search, // get /search
+    schemas: { query: SearchQuerySchema, response: SearchResponseSchema },
     queryArrays: ['tags'],
-    handler: SearchController.search.bind(SearchController),
+    handler: SearchController.search,
 })
 ```
 
@@ -1147,7 +1149,7 @@ export function upstreamTimeout(...): AppError
 
 ### Service example
 
-A simplified shape of `src/app/services/auth/auth-service.ts` (the real `login` also
+A simplified shape of `src/app/features/auth/auth-service.ts` (the real `login` also
 spends throttle budgets and compares the password against a dummy hash for unknown
 accounts):
 
@@ -1193,12 +1195,13 @@ export const authService = {
 
 ## Repository
 
-Repositories live in `src/app/repositories/`. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are re-exported from `src/app/repositories/index.ts`.
+Repositories live in `src/app/repositories/`. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are re-exported from `src/app/repositories/index.ts`. The transaction helpers (`withTransaction`, `DbExecutor`) and the PostgreSQL error readers (`isUniqueViolation`) are not repositories: they are imported from `#database/transaction.js` and `#database/db-errors.js`.
 
 ```ts
 // src/app/repositories/user/user-repository.ts (excerpt)
 import { db } from '#database/db.js'
 import { users } from '#database/schema.js'
+import type { DbExecutor } from '#database/transaction.js'
 import { eq, sql } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 
@@ -1267,38 +1270,29 @@ Transformers live in `src/app/transformers/`. They convert DB rows to API-safe p
 
 ```ts
 // src/app/transformers/user-transformer.ts
+import type { AuthUser } from 'shared'
+import { toIsoDateTime, toIsoDateTimeOrNull } from 'shared/brand'
 import type { UserRow } from '#app/repositories/index.js'
+import { toEntityId } from '#app/domain/ids.js'
 
-export type SerializedUser = Omit<
-    UserRow,
-    'id' | 'password' | 'sessionToken' | 'createdAt' | 'updatedAt' | 'emailVerifiedAt'
-> & {
-    id: string
-    created_at: string | null
-    updated_at: string | null
-    emailVerified: boolean
-    emailVerifiedAt: string | null
-}
+// The type comes from the response schema; Required<> makes every declared field mandatory.
+export type SerializedUser = Required<AuthUser>
 
 export const userTransformer = {
+    // An allow-list: a new column reaches the client only when it is listed here and in the
+    // schema. password, sessionToken and webauthnUserHandle are never listed.
     serialize(user: UserRow): SerializedUser {
-        // sessionToken is the user's Redis session namespace: the client never needs it
-        const {
-            id,
-            password: _password,
-            sessionToken: _sessionToken,
-            createdAt,
-            updatedAt,
-            emailVerifiedAt,
-            ...rest
-        } = user
         return {
-            ...rest,
-            id: String(id), // bigint → string for safe JSON
-            created_at: createdAt.toISOString(),
-            updated_at: updatedAt.toISOString(),
-            emailVerified: emailVerifiedAt !== null,
-            emailVerifiedAt: emailVerifiedAt === null ? null : emailVerifiedAt.toISOString(),
+            id: toEntityId(user.id), // bigint → string for safe JSON
+            name: user.name,
+            email: user.email,
+            phone: user.phone,
+            emailVerified: user.emailVerifiedAt !== null,
+            emailVerifiedAt: toIsoDateTimeOrNull(user.emailVerifiedAt),
+            avatar: user.avatar,
+            role: user.role,
+            createdAt: toIsoDateTime(user.createdAt),
+            updatedAt: toIsoDateTime(user.updatedAt),
         }
     },
 
@@ -1311,7 +1305,7 @@ export const userTransformer = {
 Notes:
 
 - `id` is converted from `bigint` → `string` so it survives JSON serialization.
-- Internal fields like `password` are stripped here, not at the controller.
+- Internal fields like `password` never reach the client: the transformer lists what it answers, not what it drops.
 - Dates are emitted in ISO 8601 (`toISOString()`).
 
 ---
@@ -1398,11 +1392,11 @@ error the controller raises itself, and `mapWsControllerError(context, error)`
 `Result`.
 
 ```ts
-// src/app/controllers/ws/support-controller.ts
+// src/app/features/support/support-ws-controller.ts
 import { Result } from 'better-result'
 import type { WsContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { supportService } from '#app/services/support/support-service.js'
+import { supportService } from './support-service.js'
 import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
 import { unauthorized } from '#app/services/shared/errors.js'
 import { mapWsControllerError } from '#app/controllers/shared/controller-error.js'
@@ -1410,7 +1404,9 @@ import type { SupportOpenChatInput } from 'shared/schemas'
 import type { SupportOpenChatResponse } from 'shared/responses'
 
 export default {
-    async openChat(context: WsContext<SupportOpenChatInput>): Promise<SupportOpenChatResponse> {
+    openChat: async (
+        context: WsContext<SupportOpenChatInput>,
+    ): Promise<SupportOpenChatResponse> => {
         const { userData } = context
         if (userData?.userId === undefined) {
             return appErrorToPayload(unauthorized())

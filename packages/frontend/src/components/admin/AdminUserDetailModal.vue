@@ -16,7 +16,7 @@ function closeModal() {
     emit('close')
 }
 
-// feat-232 (Р8): in the time zone of the profile, or of the browser.
+// In the time zone of the profile, or of the browser.
 const { formatDateTime: formatDate } = useDateFormat()
 
 function formatAppType(appType: 'web' | 'pwa' | null): string {
@@ -26,7 +26,7 @@ function formatAppType(appType: 'web' | 'pwa' | null): string {
 </script>
 
 <template>
-    <!-- feat-285: the frame and keyboard are UiModal's; the title stays in the content. -->
+    <!-- The frame and keyboard are UiModal's; the title stays in the content. -->
     <UiModal v-if="open" title="User Details" size="lg" @close="closeModal">
         <template #header />
         <template #default="{ titleId }">

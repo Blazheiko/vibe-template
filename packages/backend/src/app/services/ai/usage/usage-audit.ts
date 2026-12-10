@@ -11,7 +11,7 @@ import type {
 import { estimatedUsage, hasReportedUsage } from '#app/services/ai/usage/token-estimate.js'
 import logger from '#logger'
 
-// feat-118 (R12b): every provider call that started is in the usage log, however it ended.
+// Every provider call that started is in the usage log, however it ended.
 //
 // - Started: the first step of the stream, i.e. the request is on its way. In the support pipeline
 //   that step comes right after `admission.budget.begin(call)` (ADR 0003), so the audit and the
@@ -25,7 +25,7 @@ import logger from '#logger'
 /**
  * `aborted` when the caller cancelled; a timeout or any other error is `failed`.
  *
- * feat-121 (M2): the caller's signal decides, not the error's name. A lost support lock cancels
+ * The caller's signal decides, not the error's name. A lost support lock cancels
  * with its own reason (SupportLockLostError), and fetch rejects with that reason as it is, so the
  * name says nothing; the timeout lives on the adapter's own signal (aiRequestSignal), not on the
  * caller's, and stays `failed`.
@@ -37,7 +37,7 @@ export const statusOfError = (error: unknown, callerSignal?: AbortSignal): TextC
 
 export interface CallAudit {
     /**
-     * Usage the provider reported so far; the last report wins. `partial` usage (feat-136, L7) is
+     * Usage the provider reported so far; the last report wins. `partial` usage is
      * real but covers only part of the call: the call is then recorded as estimated.
      */
     keep(usage: TokenUsage, details?: UsageReportDetails): void
@@ -45,7 +45,7 @@ export interface CallAudit {
     settle(status: TextCallStatus, outputChars: number | null): void
 }
 
-/** feat-136: the larger of each count, so an estimate never falls below what was reported. */
+/** The larger of each count, so an estimate never falls below what was reported. */
 function atLeast(reported: TokenUsage, estimate: TokenUsage): TokenUsage {
     const max = (a: number | null, b: number | null): number | null =>
         a === null ? b : b === null ? a : Math.max(a, b)
@@ -104,7 +104,7 @@ async function* auditedStream(
             onUsageReported: (usage, details) => {
                 audit.keep(usage, details)
                 // The budget settles on real usage of the whole call only; a part keeps the
-                // reservation (feat-136).
+                // reservation.
                 if (details?.partial !== true) opts.onUsageReported?.(usage, details)
             },
         },

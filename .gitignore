@@ -12,6 +12,7 @@ coverage-redis/
 .env
 .env.*
 !.env.example
+!.env.optional.example
 # The template of the production Environment (feat-218): placeholders only.
 !.env.prod.example
 .omx/
@@ -25,9 +26,6 @@ coverage-redis/
 .claude/*
 !.claude/skills/
 .ssh/
-docs/tech_spec/LANGUAGE_SETTINGS_SIMPLIFICATION_PLAN.md
-packages/backend/.windsurf/
-packages/backend/openspec/
 
 # VitePress
 documentation/.vitepress/cache/

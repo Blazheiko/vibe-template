@@ -40,14 +40,14 @@ const eventBus = useEventBus()
 
 const getApiSettings = () => useApiSettingsStore().settings
 
-// Функция для проверки доступности сервера
+// Whether the server is reachable
 const checkServerHealth = async (baseUrl: string): Promise<boolean> => {
     try {
-        // The backend liveness route; there is no /health (feat-009 follow-up).
+        // The backend liveness route; there is no /health.
         const response = await fetch(apiUrl(baseUrl, 'ping'), {
             method: 'GET',
             headers: { 'Content-Type': 'application/json' },
-            signal: AbortSignal.timeout(5000), // 5 секунд таймаут
+            signal: AbortSignal.timeout(5000),
         })
         return response.ok
     } catch {
@@ -123,7 +123,7 @@ const api: ApiMethods = {
                 headers: Object.fromEntries(response.headers.entries()),
             }
             // The body, whatever the status: an error says why in it (`code`, `message`,
-            // `reason` of a CSRF refusal). No body, or one that is not JSON, is null (feat-158).
+            // `reason` of a CSRF refusal). No body, or one that is not JSON, is null.
             const data = await readJsonBody(response)
 
             if (response.ok) {
@@ -179,7 +179,7 @@ const api: ApiMethods = {
         const { websocketApi } = useWebSocketConnection()
 
         // A refused request or a timeout rejects (WsRequestError): turning it into a result
-        // made the form show a failed request as a success (feat-158).
+        // made the form show a failed request as a success.
         const result = await websocketApi(normalizePath(route), body)
         return result as T
     },

@@ -83,7 +83,7 @@ const uk: typeof en = {
         socialLoginTooManyAttempts: 'Надіслано забагато листів для входу. Спробуйте пізніше.',
     },
 
-    // feat-245 (Р4): the second sign-in step.
+    // The second sign-in step.
     loginMfa: {
         passkeyHelp: 'Підтвердіть passkey на цьому пристрої або телефоні.',
         usePasskeyButton: 'Використати passkey',
@@ -221,7 +221,7 @@ const uk: typeof en = {
         installApp: 'Встановити застосунок',
     },
 
-    // feat-296 (Р13): Огляд, стартова сторінка після входу.
+    // Огляд, стартова сторінка після входу.
     dashboard: {
         title: 'Огляд',
         greeting: 'Вітаємо, {name}',
@@ -285,12 +285,12 @@ const uk: typeof en = {
     header: {
         back: 'Назад',
         support: 'Підтримка',
-        // feat-295 (Р4, Р6): the logo, and the Back button of an anonymous visitor with no
+        // The logo, and the Back button of an anonymous visitor with no
         // page to go back to; the admin variant.
         home: 'На головну',
         adminTitle: 'Адмін-панель',
         exitAdmin: 'До застосунку',
-        // Р10: the connection status shows only a problem.
+        // The connection status shows only a problem.
         connection: {
             status: "З'єднання: {status}",
             reconnecting: 'Перепідключення…',
@@ -437,7 +437,7 @@ const uk: typeof en = {
             errorTooMany: 'Забагато спроб. Спробуйте пізніше.',
             errorGeneric: 'Не вдалося підтвердити. Спробуйте ще раз.',
         },
-        // feat-298: the section navigation and the intro of each section.
+        // The section navigation and the intro of each section.
         nav: { label: 'Розділи акаунта' },
         sections: {
             profile: "Ваше ім'я, мова застосунку й часовий пояс.",
@@ -576,7 +576,7 @@ const uk: typeof en = {
             errorSave: 'Не вдалося зберегти налаштування',
             darkMode: 'Темний режим',
             palette: 'Палітра',
-            // feat-294: palette names are proper names, the same in every language.
+            // Palette names are proper names, the same in every language.
             paletteNames: {
                 ocean: 'Ocean',
                 mint: 'Mint',
@@ -597,7 +597,7 @@ const uk: typeof en = {
         },
     },
 
-    // feat-235: the admin audit log.
+    // The admin audit log.
     auditLog: {
         title: 'Журнал дій',
         subtitle: 'Хто, коли і що змінив',

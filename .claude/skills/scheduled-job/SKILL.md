@@ -12,13 +12,16 @@ description: >
 The source of truth is "Adding a job" in `documentation/en/backend/scheduler.md` (UA twin:
 `documentation/backend/scheduler.md`), with the guarantees and their limits on the same page.
 **Read that page first.** If it and this checklist disagree, the page and the code win: tell the
-user the skill is stale. The living model is `auth-token-cleanup` (feat-223): every file named
-below has its counterpart there.
+user the skill is stale. The living model is `auth-token-cleanup` (feat-223), a job of the `auth`
+feature: its service is `app/features/auth/auth-token-cleanup-service.ts` and its job
+`app/features/auth/jobs.ts`, the feature form of steps 1 and 4; every other file named below has
+its counterpart there.
 
 ## Step 0: Process (AGENTS.md)
 
-The job needs its own `feat-XXX` row in `feature_list.json` (PR to `dev`), branch and
-`feature-state/<feat-id>/progress.md`. A new env variable or migration is public backend
+The job is a `feat-XXX` feature of its own: a branch from `origin/dev` whose first commit sets its
+row in `feature_list.json` and adds `feature-state/<feat-id>/progress.md`
+(`docs/agents/workflow.md`). A new env variable or migration is public backend
 behaviour: the pages in `documentation/backend/` and `documentation/en/backend/` change in the
 same PR.
 
@@ -26,7 +29,8 @@ same PR.
 
 Each step is done when its check holds.
 
-1. **Service method.** In `app/services/<domain>/<job>-service.ts`, it takes the cut-off or plan,
+1. **Service method.** In `app/services/<domain>/<job>-service.ts` (a feature's job:
+   `app/features/<name>/<job>-service.ts`), it takes the cut-off or plan,
    `dryRun` and `checkpoint`, and returns `PurgeCounts`; it calls `checkpoint()` immediately before every query
    and loops until a batch comes back short. Done: the service imports no `app/scheduler`, and
    no query runs without a `checkpoint()` right before it.
@@ -35,11 +39,15 @@ Each step is done when its check holds.
    condition's column has an index (a migration if it is missing). Model: `expired-rows.ts`.
    Done: `ORDER BY` names the indexed column, and the index exists in `database/schema.ts`.
 3. **Config.** Job variables live in `config/<job>.ts` with a `configError`, registered in
-   `app/start/validate-runtime-config.ts`, and in `packages/backend/.env.example`. Done: no
+   `app/start/validate-runtime-config.ts`, and in `packages/backend/.env.optional.example`. Done: no
    widely imported config module (`config/auth.ts` and the like) gained an import, and the job's
    `run` throws on `configError` before any work.
 4. **Job.** `app/scheduler/jobs/<name>.ts` through `defineJob` (kebab-case name, schedule,
-   timeout), wired into `jobs/index.ts`. Done: the job is in the registry and its `run` passes
+   timeout), wired into `jobs/index.ts`. A job of a feature in `app/features/<name>/` goes in that
+   feature's `jobs.ts` instead (only `jobs/index.ts` imports it; `layering.spec.ts`). A job of a module
+   (`ai`, `support`: `app/modules/`) goes in `app/modules/<name>/jobs.ts`, whose import sits in the
+   block under `// @module-imports` of `jobs/index.ts` and whose array is spread in the
+   `// @module-slot jobs` slot; `jobs/index.ts` never imports the module's job file itself. Done: the job is in the registry and its `run` passes
    `ctx.checkpoint` and `ctx.dryRun` to the service.
 5. **Tests**, every one listed under "Tests" in "Adding a job": the job's unit test, and the PG
    test of the service (cut-off on either side to the minute, batch loop, throwing `checkpoint`,

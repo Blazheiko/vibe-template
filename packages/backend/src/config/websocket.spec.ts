@@ -31,7 +31,7 @@ describe('readWsRoleRecheckIntervalMs (WS_ROLE_RECHECK_INTERVAL_MS)', () => {
     })
 })
 
-// feat-195: the session re-check of every connection.
+// The session re-check of every connection.
 describe('readWsSessionRecheckIntervalMs (WS_SESSION_RECHECK_INTERVAL_MS)', () => {
     it('defaults to 30000 ms when unset or empty', () => {
         expect(readWsSessionRecheckIntervalMs({})).toBe(30_000)
@@ -52,7 +52,7 @@ describe('readWsSessionRecheckIntervalMs (WS_SESSION_RECHECK_INTERVAL_MS)', () =
     })
 })
 
-// feat-149: the budget of one connection.
+// The budget of one connection.
 describe('readWsMessagesPerMinute (WS_MESSAGES_PER_MINUTE)', () => {
     it('defaults to 120 when unset or empty', () => {
         expect(readWsMessagesPerMinute({})).toBe(120)
@@ -89,7 +89,7 @@ describe('readWsMaxConcurrentHandlers (WS_MAX_CONCURRENT_HANDLERS)', () => {
     })
 })
 
-// feat-197: the limits of simultaneous connections.
+// The limits of simultaneous connections.
 describe('readWsMaxConnectionsPerUser / readWsMaxConnectionsPerIp', () => {
     it('default to 10 per user and 50 per address', () => {
         expect(readWsMaxConnectionsPerUser({})).toBe(10)

@@ -2,17 +2,15 @@ import type { App } from 'vue'
 import { unref } from 'vue'
 import type { Router } from 'vue-router'
 import { i18n } from '@/plugins/i18n'
+import type { ErrorReportContext, ErrorReporter, ErrorReportLevel } from '@/utils/error-reporter'
+import { installE2eMountError } from '@/utils/e2e-mount-error'
 import { sentryConfig } from './sentry-config'
 import type * as SentrySdkModule from './sentry-sdk'
 import type * as SentryReplayModule from './sentry-replay'
 
-export interface SentryContext {
-    route?: string
-    tags?: Record<string, string>
-    extra?: Record<string, unknown>
-}
+export type SentryContext = ErrorReportContext
 
-export type SentryLevel = 'fatal' | 'error' | 'warning' | 'log' | 'info' | 'debug'
+export type SentryLevel = ErrorReportLevel
 
 interface SentryScopeLike {
     setTag(key: string, value: string): void
@@ -44,7 +42,7 @@ interface SentryBreadcrumbLike extends Record<string, unknown> {
 const URL_KEY_RE = /^(url|uri|href|from|to|path|fullPath)$/i
 const SENSITIVE_KEY_RE = /password|token|secret|cookie|auth|api[_-]?key|bearer/i
 
-// feat-280: the SDK is a dynamic import, so a build or a page without Sentry never loads it.
+// The SDK is a dynamic import, so a build or a page without Sentry never loads it.
 // While it loads, the calls of the app wait in a bounded buffer and are replayed after
 // `Sentry.init`; with Sentry off nothing is kept.
 type SentrySdk = typeof SentrySdkModule
@@ -257,7 +255,7 @@ const buildInitOptions = (sdk: SentrySdk, replayModule: SentryReplay | null) => 
         const replay = replayModule.replayIntegration({
             maskAllText: true,
             maskAllInputs: true,
-            // feat-205: the hooks that mask events, breadcrumbs and spans do not run for a
+            // The hooks that mask events, breadcrumbs and spans do not run for a
             // replay; its own events (navigation and network breadcrumbs, spans) pass here.
             beforeAddRecordingEvent: maskReplayRecordingEvent,
         })
@@ -268,7 +266,7 @@ const buildInitOptions = (sdk: SentrySdk, replayModule: SentryReplay | null) => 
 }
 
 /**
- * feat-205 (security review 2026-11-12, L-17): a custom recording event of Session Replay
+ * A custom recording event of Session Replay
  * (a breadcrumb or a span the integration adds) with every URL in it masked. The events of
  * the DOM recorder itself, the page address among them, never pass through this hook: the
  * address is clean because the one-time token is taken out of it before Sentry starts
@@ -432,7 +430,7 @@ async function startSentry(app: App, router: Router): Promise<void> {
     window.addEventListener('error', onEarlyError)
     window.addEventListener('unhandledrejection', onEarlyRejection)
     try {
-        // feat-291: the Replay chunk comes only with Replay on, loaded next to the SDK; the
+        // The Replay chunk comes only with Replay on, loaded next to the SDK; the
         // integration still goes to init, so a replay starts with the page as before.
         const [sdk, replayModule] = await Promise.all([
             import('./sentry-sdk'),
@@ -465,7 +463,7 @@ async function startSentry(app: App, router: Router): Promise<void> {
             beforeBreadcrumb: beforeBreadcrumb as never,
             beforeSendSpan: beforeSendSpan as never,
         })
-        // feat-205: the only hook a replay event passes through.
+        // The only hook a replay event passes through.
         sdk.addEventProcessor(maskReplayEvent as never)
 
         Sentry = sdk
@@ -500,7 +498,7 @@ export const sentryService = {
      * never blocks the app.
      */
     init(app: App, router: Router): Promise<void> {
-        // feat-291: single-flight. A second call while the first loads the SDK gets the same
+        // single-flight. A second call while the first loads the SDK gets the same
         // promise instead of starting another load and another Sentry.init.
         initInFlight ??= startSentry(app, router).finally(() => {
             initInFlight = null
@@ -573,5 +571,25 @@ export const sentryService = {
         }
 
         return Sentry.flush(timeoutMs)
+    },
+}
+
+/**
+ * The `error-reporters` slot of utils/error-reporter.ts. Its start also arms the error of the
+ * first mount of the e2e Sentry build (compiled out of every other build: a static env check).
+ */
+export const sentryErrorReporter: ErrorReporter = {
+    init(app, router) {
+        if (import.meta.env.VITE_E2E_SENTRY_MOUNT_ERROR === 'true') installE2eMountError(app)
+        return sentryService.init(app, router)
+    },
+    captureException: (err, ctx) => {
+        sentryService.captureException(err, ctx)
+    },
+    captureMessage: (message, level, ctx) => {
+        sentryService.captureMessage(message, level, ctx)
+    },
+    setUser: (user) => {
+        sentryService.setUser(user)
     },
 }

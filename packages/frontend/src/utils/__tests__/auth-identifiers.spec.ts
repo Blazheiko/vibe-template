@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { classifyIdentifier, isInternationalPhone } from '../auth-identifiers'
 
-// feat-352 (Р2): one field decides between an email and a phone.
+// One field decides between an email and a phone.
 describe('classifyIdentifier', () => {
     it.each([
         ['jane@example.com', 'email'],

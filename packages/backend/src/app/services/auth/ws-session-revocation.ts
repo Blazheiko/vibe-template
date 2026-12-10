@@ -1,6 +1,6 @@
 import { userRepository } from '#app/repositories/index.js'
 import type { SessionId, SessionToken } from '#app/domain/secrets.js'
-import { asUserId, type UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 import {
     wsConnectionRegistry,
     type ListedConnection,
@@ -10,7 +10,7 @@ import logger from '#vendor/utils/logger.js'
 import { endSessionExpired, isClosedSocketError } from '#vendor/utils/network/ws-session-expired.js'
 import { sessionExists, sessionsExist } from '#vendor/utils/session/redis-session-storage.js'
 
-// feat-195: a WebSocket message is checked against the session, but a heartbeat is not, and a
+// A WebSocket message is checked against the session, but a heartbeat is not, and a
 // connection that only pings stays open for days. So a session that was revoked (logout,
 // logout everywhere, a password change or reset, a claim) kept its sockets, and with them the
 // broadcasts: the admin channel, the support replies. Two things close them:
@@ -19,7 +19,7 @@ import { sessionExists, sessionsExist } from '#vendor/utils/session/redis-sessio
 //   opened with against the current one, and closes those that differ. That covers the
 //   connections held by another instance; the delay is bounded by the interval.
 //
-// feat-210: a logout of one session does not rotate users.session_token, it only deletes the
+// A logout of one session does not rotate users.session_token, it only deletes the
 // stored session. So the same pass also asks Redis whether the session of each connection is
 // still stored, and closes the connections of those that are not: a logout handled by another
 // instance, or a session that expired while its socket only pinged. And a connection that is
@@ -79,11 +79,11 @@ export const wsSessionRevocation = {
     /**
      * Closes, with 4001, the connections this instance holds for the user: all of them, only
      * those opened from `sessionId` (a logout of one session), or all but those opened from
-     * `exceptSessionId` (a password change, feat-221: the session that asked is renewed, and
+     * `exceptSessionId` (a password change: the session that asked is renewed, and
      * its client replaces its socket with the WS token of the renewed session; a 4001 sent
      * before the HTTP answer made the client refresh the WS token with the old cookie, get 401
      * and sign out). `userToken` narrows any of these to the connections whose session carries
-     * that users.session_token (a recovery sign-in, Р8: the rotated token's sockets, never those
+     * that users.session_token (a recovery sign-in: the rotated token's sockets, never those
      * of a session signed in with the new token meanwhile). Never throws: the session is revoked
      * already, and a connection that could not be closed is left to the re-check.
      */
@@ -95,11 +95,11 @@ export const wsSessionRevocation = {
             userToken?: SessionToken
         } = {},
     ): number {
-        // feat-273: the registry keys connections by the id's text.
+        // The registry keys connections by the id's text.
         const userId = String(owner)
         try {
             const { sessionId, exceptSessionId, userToken } = options
-            // feat-210: before the close, so a connection that registers in between is either
+            // Before the close, so a connection that registers in between is either
             // marked here or found below.
             wsConnectionRegistry.revokeConnecting(userId, sessionId, exceptSessionId, userToken)
             const connections = wsConnectionRegistry
@@ -132,7 +132,7 @@ export const wsSessionRevocation = {
         for (let from = 0; from < userIds.length; from += RECHECK_BATCH_SIZE) {
             const batch = userIds.slice(from, from + RECHECK_BATCH_SIZE)
             const tokens = await userRepository.findSessionTokensByIds(
-                batch.map((id) => asUserId(id)),
+                batch.map((id) => UserId.of(id)),
             )
             for (const [id, token] of tokens) current.set(id, token)
         }
@@ -141,7 +141,7 @@ export const wsSessionRevocation = {
             connection.userToken === undefined ||
             current.get(connection.userId) !== connection.userToken
 
-        // feat-210: the stored session of every connection whose token is still current.
+        // The stored session of every connection whose token is still current.
         const sessions = new Map<string, { sessionId: string; userToken: SessionToken }>()
         for (const connection of connections) {
             if (rotated(connection) || connection.userToken === undefined) continue
@@ -176,7 +176,7 @@ export const wsSessionRevocation = {
         return { checked: connections.length, closed, failed }
     },
 
-    /** feat-210: whether the session a connection is being opened from is still stored. */
+    /** Whether the session a connection is being opened from is still stored. */
     isSessionStored(sessionId: SessionId, userToken: SessionToken): Promise<boolean> {
         return sessionExists(sessionId, userToken)
     },

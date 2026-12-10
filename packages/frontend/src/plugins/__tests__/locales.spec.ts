@@ -59,7 +59,7 @@ describe('the locale files', () => {
             ([path, text]) => translations[code][path] === text,
         )
         // The example phone number, email and the code mask are the same in every language, and
-        // so are the palette names, proper names (feat-294).
+        // so are the palette names, proper names.
         expect(same.map(([path]) => path).sort()).toEqual(
             [
                 'auth.phonePlaceholder',

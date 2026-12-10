@@ -8,10 +8,10 @@ import {
 } from '../../../test-support/redis-test-client.js'
 
 // destroyAllSessions and POST /api/auth/logout-all (session_web → csrf_guard →
-// auth_guard → AuthController.logoutAll) on the production main-client contract against a
+// auth_guard → SignInController.logoutAll) on the production main-client contract against a
 // real Redis. ADR 0002: logout-all first rotates users.sessionToken, so the sessions are
 // revoked before the cleanup starts; a cleanup stopped by Redis is memory left behind and
-// does not fail the request (feat-101). The users table is a Map here; the real database
+// does not fail the request. The users table is a Map here; the real database
 // is in session-revocation*.pg.test.ts.
 
 const { PREFIX } = vi.hoisted(() => {
@@ -34,7 +34,7 @@ vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 
 const security = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/notifications/user-notification-service.js', () => ({
+vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
 
@@ -44,12 +44,8 @@ vi.mock('#app/repositories/index.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return {
         ...actual,
-        // feat-109: logout-all rotates the token and retires the reset links in one
-        // transaction; there is no database in this suite.
-        withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
         passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
-        // feat-235: the audit event of the rotation; written nowhere in this suite.
-        readClockTimestamp: () => Promise.resolve('2026-11-20 00:00:00'),
+        // The audit event of the rotation; written nowhere in this suite.
         auditEventsRepository: { insert: () => Promise.resolve() },
         userRepository: {
             findSessionToken: (id: bigint) => Promise.resolve(fakeUsers.tokens.get(String(id))),
@@ -59,7 +55,7 @@ vi.mock('#app/repositories/index.js', async (importActual) => {
                 }
                 return Promise.resolve({ id })
             },
-            // feat-096: logout-all rotates only while the presented token is current.
+            // logout-all rotates only while the presented token is current.
             updateIfSessionToken: (
                 id: bigint,
                 expected: string,
@@ -75,6 +71,15 @@ vi.mock('#app/repositories/index.js', async (importActual) => {
         },
     }
 })
+// logout-all rotates the token and retires the reset links in one transaction; there is no
+// database in this suite.
+vi.mock('#database/transaction.js', () => ({
+    withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
+}))
+// The clock read of that audit event.
+vi.mock('#database/db-clock.js', () => ({
+    readClockTimestamp: () => Promise.resolve('2026-11-20 00:00:00'),
+}))
 vi.mock('#config/redis.js', async (importActual) => {
     const actual = await importActual<{ default: object }>()
     return { default: { ...actual.default, keyPrefix: PREFIX } }
@@ -113,7 +118,7 @@ const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
 const { default: createContext } = await import('#vendor/utils/context/http-context.js')
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
-const { default: AuthController } = await import('#app/controllers/http/auth/auth-controller.js')
+const { default: SignInController } = await import('#app/features/auth/sign-in-controller.js')
 const { registerSessionTokenChecker } = await import('./session-token-check.js')
 const { checkSessionTokenText } = await import('#app/services/auth/session-token-check.js')
 
@@ -208,7 +213,7 @@ describe.skipIf(!hasRedis)('destroyAllSessions on a real Redis', () => {
         expect(await admin.keys(`${PREFIX}logout_all:*`)).toEqual([])
     })
 
-    // Р8: a recovery sign-in deletes the browser's own session separately, under the lock.
+    // A recovery sign-in deletes the browser's own session separately, under the lock.
     it('keepSessionId spares that one record and the index its deletion updates', async () => {
         for (let i = 0; i < 150; i++) await save(`s${String(i)}`)
         await admin.zadd(`session_index:${USER_TOKEN}`, '1', 'p')
@@ -304,7 +309,7 @@ describe.skipIf(!hasRedis)('POST /api/auth/logout-all when the cleanup stops', (
         await pause()
         let payload: unknown
         try {
-            payload = await AuthController.logoutAll(context as never)
+            payload = await SignInController.logoutAll(context as never)
         } finally {
             await unpause()
         }

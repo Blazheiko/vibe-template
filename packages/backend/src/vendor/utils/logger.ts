@@ -1,7 +1,7 @@
 import { pino, destination, multistream, stdSerializers, type Logger } from 'pino'
 import { parseJson } from 'shared/utils'
 
-import { sentryService } from '#app/services/observability/sentry-service.js'
+import { errorReporter } from '#app/services/observability/error-reporter.js'
 import appConfig from '#config/app.js'
 import loggingConfig from '#config/logging.js'
 import { toSafeError, toSafeValue } from '#vendor/utils/errors/scrub-error.js'
@@ -10,7 +10,7 @@ import { toSafeError, toSafeValue } from '#vendor/utils/errors/scrub-error.js'
 // widened the custom levels to `string`, so a child did not fit HttpContext['logger'].
 type BackendLogger = Logger
 
-// feat-325: a line of pino's output, parsed into `unknown`: every field is checked where it is
+// A line of pino's output, parsed into `unknown`: every field is checked where it is
 // read. Pino serializes bigint before this transport sees the entry, so userId arrives as
 // string|number.
 type LogEntry = Readonly<
@@ -31,7 +31,7 @@ type LogEntry = Readonly<
     >
 >
 
-interface SentryLogContext {
+interface ReportLogContext {
     requestId?: string
     userId?: string
     route?: string
@@ -41,10 +41,10 @@ interface SentryLogContext {
 const ERROR_LEVEL = 50
 
 // Errors are logged through a scrubbed copy: a failed query must not put its params (password
-// hashes, session tokens, emails) into stdout or, through sentryStream, into Sentry.
+// hashes, session tokens, emails) into stdout or, through reportStream, into an error reporter.
 const serializeError = (value: unknown): unknown =>
     value instanceof Error ? stdSerializers.err(toSafeError(value)) : value
-// feat-127: one copy-on-write pass replaces every error in the record by its serialized safe copy
+// One copy-on-write pass replaces every error in the record by its serialized safe copy
 // (pino would print an Error inside an object as `{}`). A record without an error is not copied.
 const scrubRecord = (record: Record<string, unknown>): Record<string, unknown> =>
     toSafeValue(record, (safe) => stdSerializers.err(safe))
@@ -54,7 +54,7 @@ const scrubRecord = (record: Record<string, unknown>): Record<string, unknown> =
 // safe copy first, so a query error's params never reach the message.
 function scrubLogArgs(args: unknown[]): unknown[] {
     const [first, ...rest] = args
-    // feat-137 (L11): the format arguments after the message (`'%s', err`, `'%o', { err }`) are
+    // The format arguments after the message (`'%s', err`, `'%o', { err }`) are
     // interpolated into `msg` raw; every error in them is replaced by its safe copy too.
     const safeRest = rest.map((arg) => toSafeValue(arg))
     if (first instanceof Error) return [toSafeError(first), ...safeRest]
@@ -72,8 +72,8 @@ function scrubLogArgs(args: unknown[]): unknown[] {
 const isProduction = appConfig.env === 'prod' || appConfig.env === 'production'
 const buildPretty = isProduction ? null : (await import('pino-pretty')).build
 
-function buildSentryContext(entry: LogEntry): SentryLogContext {
-    const context: SentryLogContext = {}
+function buildReportContext(entry: LogEntry): ReportLogContext {
+    const context: ReportLogContext = {}
 
     if (typeof entry.requestId === 'string' && entry.requestId !== '') {
         context.requestId = entry.requestId
@@ -94,7 +94,7 @@ function buildSentryContext(entry: LogEntry): SentryLogContext {
     return context
 }
 
-// One Sentry event per Redis incident comes from database/redis-health.ts; the
+// One reported event per Redis incident comes from database/redis-health.ts; the
 // per-request logs of the same incident (pino writes the class name to err.type)
 // stay in stdout only.
 function isRedisUnavailableEntry(entry: LogEntry): boolean {
@@ -106,7 +106,10 @@ function isRedisUnavailableEntry(entry: LogEntry): boolean {
     )
 }
 
-const sentryStream = {
+// The error records of the log, handed to the error reporter (app/services/observability/
+// error-reporter.ts): an error as an exception, a `sentryCapture` record as a message; a
+// `sentrySkip` record is not reported (its caller reports it with its own context).
+const reportStream = {
     level: 'error',
     write(chunk: string): boolean {
         const line = chunk.trim()
@@ -116,7 +119,7 @@ const sentryStream = {
 
         try {
             const parsed = parseJson(line)
-            // A line that is not a JSON object (feat-325) carries nothing to report.
+            // A line that is not a JSON object carries nothing to report.
             if (typeof parsed !== 'object' || parsed === null) {
                 return true
             }
@@ -129,14 +132,14 @@ const sentryStream = {
                 return true
             }
 
-            const context = buildSentryContext(entry)
+            const context = buildReportContext(entry)
             if (entry.err !== undefined) {
-                sentryService.captureException(entry.err, context)
+                errorReporter.captureException(entry.err, context)
                 return true
             }
 
             if (entry.error !== undefined) {
-                sentryService.captureException(entry.error, context)
+                errorReporter.captureException(entry.error, context)
                 return true
             }
 
@@ -145,7 +148,7 @@ const sentryStream = {
             }
 
             const message = typeof entry.msg === 'string' ? entry.msg : ''
-            sentryService.captureMessage(message, 'error', context)
+            errorReporter.captureMessage(message, 'error', context)
         } catch {
             return true
         }
@@ -155,7 +158,7 @@ const sentryStream = {
 }
 
 export const __loggerTestHooks = {
-    sentryStream,
+    reportStream,
     scrubLogArgs,
 } as const
 
@@ -168,7 +171,7 @@ function createLogger(): BackendLogger {
                 err: serializeError,
                 error: serializeError,
             },
-            // feat-126: the serializers above cover `err` and `error` only; an error anywhere else
+            // The serializers above cover `err` and `error` only; an error anywhere else
             // in the record (`{ context: { cause } }`, an array of failures) is scrubbed and
             // serialized here, without touching the caller's objects.
             formatters: { log: scrubRecord },
@@ -190,10 +193,10 @@ function createLogger(): BackendLogger {
             baseConfig,
             multistream([
                 { level: 'trace', stream: mainStream },
-                { level: 'error', stream: sentryStream },
+                { level: 'error', stream: reportStream },
             ]),
         )
-        // feat-137 (L11): the bindings of a child logger (`logger.child({ lastError })`) are
+        // The bindings of a child logger (`logger.child({ lastError })`) are
         // written into every record of that child, past formatters.log, and pino resets
         // formatters.bindings for children. They are scrubbed here instead; every child inherits
         // this `child` from the root through its prototype, grandchildren included.

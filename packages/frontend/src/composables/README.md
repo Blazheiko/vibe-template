@@ -1,99 +1,99 @@
 # WebSocket Connection Composable
 
-## Описание
+## Overview
 
-`useWebSocketConnection` (`useWebSocketConnection.ts`) — singleton composable для единственного WebSocket-соединения приложения. Аргументов не принимает: состояние и обработчики создаются один раз при загрузке модуля.
+`useWebSocketConnection` (`useWebSocketConnection.ts`) is a singleton composable for the app's single WebSocket connection. It takes no arguments: the state and the handlers are created once, when the module loads.
 
-## Singleton через модульную систему JS
+## A singleton through the JS module system
 
-Код модуля выполняется один раз — при первом импорте. Всё, что объявлено на уровне модуля (`wsUrl`, `status`, `apiResolve`, экземпляр `useWebSocket` из VueUse), существует в одном экземпляре, а `useWebSocketConnection()` лишь возвращает ссылки на него. Поэтому любой компонент, вызвавший composable, видит то же соединение и те же реактивные значения, и ручной `if (!instance)` не нужен.
+A module's code runs once, on its first import. Everything declared at module level (`wsUrl`, `status`, `apiResolve`, the VueUse `useWebSocket` instance) exists once, and `useWebSocketConnection()` only returns references to it. So every component that calls the composable sees the same connection and the same reactive values, and no manual `if (!instance)` is needed.
 
 ```
-useWebSocketConnection.ts  (загружается один раз)
+useWebSocketConnection.ts  (loaded once)
   const status = …, const wsUrl = …, useWebSocket(…)
   export const useWebSocketConnection = () => ({ statusWebSocket: status, … })
         ▲                                   ▲
-   App.vue: websocketOpen(url, token)   любой компонент: isConnected, sendMessage
+   App.vue: websocketOpen(url, token)   any component: isConnected, sendMessage
 ```
 
-Следствие: при HMR в dev-режиме модуль может перезагрузиться, и состояние сбросится.
+A consequence: with HMR in dev mode the module can reload, and the state resets.
 
-## Использование
+## Usage
 
-### Открытие соединения (App.vue)
+### Opening the connection (App.vue)
 
-Соединение открывает только `App.vue` после `main/init`, передавая URL и WS-токен с бэкенда:
+Only `App.vue` opens the connection, after `main/init`, passing the URL and the WS token from the backend:
 
 ```typescript
 const { websocketClose, websocketOpen } = useWebSocketConnection()
 
-// data — ответ main/init
+// data is the main/init response
 websocketOpen(data.wsUrl as string, data.wsToken as string)
 ```
 
-Токен уходит первым значением `Sec-WebSocket-Protocol`, вторым — тип приложения (`app-web` / `app-pwa`). Повторный вызов с тем же URL (например, после обновления токена) переоткрывает соединение.
+The token goes as the first value of `Sec-WebSocket-Protocol`, the app type (`app-web` / `app-pwa`) as the second. Another call with the same URL (for example, after a token refresh) reopens the connection.
 
-### В любом компоненте
+### In any component
 
-Компоненты отправляют WS-запросы через контракт: `callWs(contract, payload)` из `@/utils/ws-client`, контракты — из `shared/contracts` (ADR 0006). Прямой вызов `websocketApi` вне `ws-client.ts`, `useWebSocketConnection.ts` и тестов запрещён ESLint (`eslint.config.ts`).
+Components send WS requests through a contract: `callWs(contract, payload)` from `@/utils/ws-client`, with contracts from `shared/contracts` (ADR 0006). ESLint (`eslint.config.ts`) forbids calling `websocketApi` directly outside `ws-client.ts`, `useWebSocketConnection.ts` and tests.
 
 ```typescript
 import { supportWsContracts, adminWsContracts } from 'shared/contracts'
 import { callWs } from '@/utils/ws-client'
 
-// Событие `api/support/support_open_chat`, ответ ждётся 10 с — как в SupportView.vue
+// The `api/support/support_open_chat` event, the reply is awaited for 10 s, as in SupportView.vue
 const reply = await callWs(supportWsContracts.openChat, { language: supportLanguage() })
 
-// Контракт без payload — как в AdminLayout.vue
+// A contract with no payload, as in AdminLayout.vue
 await callWs(adminWsContracts.subscribeOnlineUsers)
 ```
 
-`callWs` резолвится с ответом, включая бизнес-ошибку (`reply.data.status === 'error'`), и отклоняется только при ошибке транспорта (соединение не открыто или сброшено) или по таймауту.
+`callWs` resolves with the reply, a business error included (`reply.data.status === 'error'`), and rejects only on a transport error (the connection is not open or was reset) or a timeout.
 
 ## API
 
-Возвращаемые значения:
+Returned values:
 
-| Имя                                               | Что это                                                                                                                                                                                                             |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `statusWebSocket`                                 | статус VueUse: `'CONNECTING' \| 'OPEN' \| 'CLOSED'`                                                                                                                                                                 |
-| `isConnected` / `isConnecting` / `isDisconnected` | computed по `statusWebSocket`                                                                                                                                                                                       |
-| `isInitialized`                                   | `true` после открытия соединения / события `connection_established`                                                                                                                                                 |
-| `hasOpenedInSession`                              | `true` после первого открытия сокета в этой сессии, `false` после `websocketClose()` (выход) и при следующем `websocketOpen()` после остановки сокета; по нему шапка показывает «Offline» / «Reconnecting…»         |
-| `websocketOpen(url, token)`                       | открыть или переоткрыть соединение                                                                                                                                                                                  |
-| `websocketClose()`                                | закрыть соединение и отменить ожидающие API-запросы                                                                                                                                                                 |
-| `sendMessage(data: SendPayload)`                  | отправить объект как есть (`event` — полный путь, например `api/support/support_open_chat`; у запросов `websocketApi` — `{ event, id, timestamp, payload }`); если соединение не открыто, сообщение не отправляется |
-| `websocketApi(route, payload?)`                   | внутренний транспорт `callWs`: запрос с `id`, ответ ищется по нему; отклоняется по таймауту (10 с) или при закрытии соединения. Компоненты используют `callWs`                                                      |
+| Name                                              | What it is                                                                                                                                                                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `statusWebSocket`                                 | the VueUse status: `'CONNECTING' \| 'OPEN' \| 'CLOSED'`                                                                                                                                                         |
+| `isConnected` / `isConnecting` / `isDisconnected` | computed from `statusWebSocket`                                                                                                                                                                                 |
+| `isInitialized`                                   | `true` after the connection opens / the `connection_established` event                                                                                                                                          |
+| `hasOpenedInSession`                              | `true` after the socket first opens in this session, `false` after `websocketClose()` (sign-out) and on the next `websocketOpen()` after the socket stopped; the header shows "Offline" / "Reconnecting…" by it |
+| `websocketOpen(url, token)`                       | open or reopen the connection                                                                                                                                                                                   |
+| `websocketClose()`                                | close the connection and cancel pending API requests                                                                                                                                                            |
+| `sendMessage(data: SendPayload)`                  | send the object as is (`event` is the full path, for example `api/support/support_open_chat`; `websocketApi` requests are `{ event, id, timestamp, payload }`); if the connection is not open, nothing is sent  |
+| `websocketApi(route, payload?)`                   | the internal transport of `callWs`: a request with an `id`, the reply is matched by it; rejects on a timeout (10 s) or when the connection closes. Components use `callWs`                                      |
 
-## Поведение соединения
+## Connection behaviour
 
-- **Heartbeat:** `ping` каждые 10 с, ожидание `pong` — 5 с (`utils/websocket-heartbeat.ts`).
-- **Закрытие с кодом 4001** (истёк токен): запрашивается новый токен (`mainApi.updateWsToken`) и соединение переоткрывается; если бэкенд отвечает «не авторизован» — событие `unauthorized` в `eventBus` и закрытие; при другой ошибке — повтор через 5 с.
-- **Коды 4000–4099** (кроме 4001): переподключение запрещено, соединение закрывается.
-- **Другие коды:** переподключение через 5 с. Встроенный `autoReconnect` VueUse не используется.
-- При любом закрытии ожидающие `websocketApi`-запросы отклоняются.
+- **Heartbeat:** `ping` every 10 s, `pong` awaited for 5 s (`utils/websocket-heartbeat.ts`).
+- **Close with code 4001** (the token expired): a new token is requested (`mainApi.updateWsToken`) and the connection reopens; if the backend answers "unauthorized", the `unauthorized` event goes to `eventBus` and the connection closes; on another error it retries in 5 s.
+- **Codes 4000–4099** (except 4001): no reconnect, the connection closes.
+- **Other codes:** reconnect in 5 s. The built-in VueUse `autoReconnect` is not used.
+- On any close, pending `websocketApi` requests are rejected.
 
-## Broadcast-события
+## Broadcast events
 
-Входящие broadcast-сообщения разбирает `useBroadcastHandler.ts`, проверяет форму payload и пересылает в `eventBus`:
+`useBroadcastHandler.ts` parses incoming broadcast messages, checks the payload shape and forwards them to `eventBus`:
 
-- `support_chat_token`, `support_chat_complete`, `support_chat_error` — потоковый ответ Support AI;
-- `admin_user_online_upsert`, `admin_user_online_remove` — онлайн-статус пользователей в админке.
+- `support_chat_token`, `support_chat_complete`, `support_chat_error`: the streamed Support AI reply;
+- `admin_user_online_upsert`, `admin_user_online_remove`: the online status of users in the admin panel.
 
-Служебные события (`connection_established`, `connection_ready`, `connection_closed`, `pong`) обрабатываются внутри composable. `connection_ready` (feat-232) сервер шлёт после регистрации сокета; по нему composable испускает `ws_ready` в event bus, и профиль перечитывается.
+Service events (`connection_established`, `connection_ready`, `connection_closed`, `pong`) are handled inside the composable. The server sends `connection_ready` after it registers the socket; on it the composable emits `ws_ready` on the event bus, and the profile is reloaded.
 
-## Остальные composables
+## Other composables
 
-| Файл                         | Назначение                                                                                                     |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `useBroadcastHandler.ts`     | разбор broadcast-событий WebSocket (см. выше)                                                                  |
-| `useLocale.ts`               | язык браузера: начальная локаль и язык ответов Support                                                         |
-| `useAdminUserDetailModal.ts` | модалка «детали пользователя» в админке: загрузка по `openUserModal(userId)`, сброс при `closeModal()`         |
-| `useAuthRequest.ts`          | обёртка запроса auth-формы: флаг загрузки, «ошибка сервера» при исключении, `failureMessage` для ответа-ошибки |
-| `useCompleteSignIn.ts`       | после входа/регистрации: сохранить пользователя, перейти на `?redirect=` (или в аккаунт), затем `init_app`     |
-| `useModalDialog.ts`          | клавиатура модального окна: фокус внутрь, Tab в пределах панели, Escape закрывает, возврат фокуса              |
-| `useOAuthProviders.ts`       | список OAuth-провайдеров с бэкенда, загружается один раз на страницу                                           |
-| `useAuthMethods.ts`          | возможности телефона с бэкенда (`GET /auth/methods`), закрыто до ответа, таймаут и повторы (feat-351)          |
-| `useRegisterPhone.ts`        | регистрация по телефону: код, затем создание аккаунта; частичный успех и поздние ответы (feat-352)             |
-| `usePwaInstallButton.ts`     | пункт меню «Install App»: системный prompt браузера или инструкция для Safari (`AppleInstallDialog`, feat-292) |
-| `useSessionLifecycle.ts`     | реакция на окончание сессии (`redirectToLogin`)                                                                |
+| File                         | Purpose                                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `useBroadcastHandler.ts`     | parsing WebSocket broadcast events (see above)                                                                  |
+| `useLocale.ts`               | the browser language: the initial locale and the Support reply language                                         |
+| `useAdminUserDetailModal.ts` | the "user details" modal in the admin panel: loads on `openUserModal(userId)`, resets on `closeModal()`         |
+| `useAuthRequest.ts`          | wraps an auth form request: a loading flag, "server error" on an exception, `failureMessage` for an error reply |
+| `useCompleteSignIn.ts`       | after sign-in/sign-up: store the user, go to `?redirect=` (or the account), then `init_app`                     |
+| `useModalDialog.ts`          | modal keyboard handling: focus moves inside, Tab stays within the panel, Escape closes, focus returns           |
+| `useOAuthProviders.ts`       | the OAuth provider list from the backend, loaded once per page                                                  |
+| `useAuthMethods.ts`          | the phone capabilities from the backend (`GET /auth/methods`), closed until the reply, timeout and retries      |
+| `useRegisterPhone.ts`        | phone sign-up: a code, then account creation; partial success and late replies                                  |
+| `usePwaInstallButton.ts`     | the "Install App" menu item: the browser's install prompt or Safari instructions (`AppleInstallDialog`)         |
+| `useSessionLifecycle.ts`     | reacting to the end of a session (`redirectToLogin`)                                                            |

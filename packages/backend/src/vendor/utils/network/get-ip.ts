@@ -5,7 +5,7 @@ import { ab2str } from '#vendor/utils/helpers/ab2str.js'
 import { isIpInCidr, normalizeIp } from './ip-address.js'
 
 // TRUSTED_PROXY_CIDRS: the hops of the chain that are our proxies. On TCP they count only with
-// TRUST_PROXY=true; on the unix socket (feat-122, L8) TRUST_UNIX_SOCKET_PROXY is the switch, and
+// TRUST_PROXY=true; on the unix socket TRUST_UNIX_SOCKET_PROXY is the switch, and
 // the CIDRs name the proxies in front of the socket's proxy (a CDN, a load balancer).
 function inTrustedCidrs(ip: string): boolean {
     return networkConfig.trustedProxyCidrs.some((cidr) => isIpInCidr(ip, cidr))
@@ -34,7 +34,7 @@ function parseForwardedChain(xForwardedFor: string): (string | null)[] {
 }
 
 /**
- * The client: the rightmost hop that is not a trusted proxy. feat-122 (L7): the walk stops at an
+ * The client: the rightmost hop that is not a trusted proxy. The walk stops at an
  * entry it cannot read. Everything left of it was written by whoever sent that entry, so it proves
  * nothing; skipping it would let a forged leftmost entry win. null then, and the caller falls back.
  */
@@ -53,7 +53,7 @@ function resolveClientIpFromChain(
     return null
 }
 
-// feat-130: uWS `getHeader` returns only the first line of a repeated header. A proxy that adds
+// uWS `getHeader` returns only the first line of a repeated header. A proxy that adds
 // its own X-Forwarded-For line instead of appending to the client's (HAProxy `option forwardfor`)
 // would leave the client's line, which it can forge, as the whole chain. Lines are joined in
 // order, as RFC 9110 §5.3 combines them.
@@ -65,7 +65,7 @@ function forwardedFor(req: HttpRequest): string {
     return lines.join(', ')
 }
 
-// feat-110: behind a reverse proxy on a unix socket the peer has no address. Only when the server
+// Behind a reverse proxy on a unix socket the peer has no address. Only when the server
 // really listens on APP_UNIX_PATH and TRUST_UNIX_SOCKET_PROXY says the socket is the proxy's, the
 // client comes from the proxy's headers; an empty address by itself proves nothing.
 function fromUnixSocketProxy(req: HttpRequest): string {

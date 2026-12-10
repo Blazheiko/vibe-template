@@ -101,13 +101,14 @@ as you exercise full auth/realtime behavior (sessions, WebSocket, presence). The
 remaining services are optional and unlock the corresponding feature areas as you
 enable them.
 
-> **pgvector is required**, even if you never enable AI. The support knowledge
-> base stores OpenAI embeddings in a `vector(1536)` column and finds relevant
-> articles by cosine distance (`<=>`) in SQL, so the schema itself depends on the
-> extension: `db:create` runs `CREATE EXTENSION IF NOT EXISTS vector`, and the
-> initial migration fails with `type "vector" does not exist` without it. The
-> stock `postgres` Docker image does not include it; use `pgvector/pgvector:pg16`
-> (or install pgvector for your PostgreSQL). Details:
+> **pgvector is required** while the support module is installed (it is in the
+> template), even if you never enable AI. The support knowledge base stores OpenAI
+> embeddings in a `vector(1536)` column and finds relevant articles by cosine
+> distance (`<=>`) in SQL, so the module's migration runs `CREATE EXTENSION IF NOT
+EXISTS vector` and stops with a hint when the server has no pgvector. The stock
+> `postgres` Docker image does not include it; `POSTGRES_IMAGE` in
+> `packages/backend/.env` is `pgvector/pgvector:1.0.0-pg16-trixie` (or install pgvector for
+> your PostgreSQL). Details:
 > [Database → pgvector](https://blazheiko.github.io/vibe-template/backend/database#pgvector).
 
 All of these except Sentry and the AI providers run locally from
@@ -195,13 +196,9 @@ flowchart LR
 ## Getting started
 
 ```bash
-# 1. Check Node/pnpm/Docker, install dependencies, create packages/backend/.env
-#    from .env.example (if missing) and build shared
-make setup
-# then edit packages/backend/.env (PGSQL_*, APP_KEY, S3_*, etc.)
-
-# 2. Services, database, then backend + frontend dev servers in parallel
-make services-up db-create db-migrate
+# Everything at once: tools check, install, packages/backend/.env with new secrets and
+# demo accounts, shared build, services, database create/migrate/seed
+make first-run
 make dev
 ```
 
@@ -211,11 +208,12 @@ and run with pnpm alone:
 
 ```bash
 pnpm install
-cp packages/backend/.env.example packages/backend/.env   # then edit it
+node scripts/env-init.mjs   # packages/backend/.env with new secrets and demo accounts
 pnpm build:shared
 pnpm services:up
 pnpm --filter backend db:create
 pnpm --filter backend db:migrate
+pnpm --filter backend db:seed --demo
 pnpm dev
 ```
 
@@ -228,32 +226,13 @@ The pnpm script behind each target is in [Common commands](#common-commands);
 (`winget install GnuWin32.Make`). Details:
 [Make commands → Windows](https://blazheiko.github.io/vibe-template/reference/make#windows).
 
-### Minimal `.env` for local development
+### `.env` for local development
 
-`packages/backend/.env.example` lists every available setting. To get the app
-running locally you really only need a few of them:
-
-```dotenv
-APP_KEY=at-least-32-characters-local-secret
-FRONTEND_URL=http://localhost:5173
-
-# PostgreSQL
-DB_CONNECTION=pg
-PGSQL_HOST=127.0.0.1
-PGSQL_PORT=5432
-PGSQL_USER=postgres
-PGSQL_PASSWORD=password
-PGSQL_DB_NAME=vibe_template
-
-# Redis
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6379
-REDIS_PASSWORD=
-REDIS_PREFIX=uwebsocket:
-```
-
-Everything else (S3/MinIO, SMTP, Sentry, AI, CSRF/CORS hardening) is
-opt-in — enable it when you start using the corresponding feature.
+`packages/backend/.env.example` holds only what a local run needs (addresses, PostgreSQL,
+Redis, S3 key layout, secrets, demo accounts); `make env` copies it and fills in `APP_KEY`,
+`MFA_ENCRYPTION_KEYS` and the demo passwords. Everything else (S3/MinIO, SMTP, Sentry, AI,
+OAuth, push, CSRF/CORS hardening, limits) has a default in the code and is listed in
+`packages/backend/.env.optional.example`: copy the lines of a feature when you start using it.
 
 ### Development workflow
 
@@ -264,6 +243,7 @@ make install
 make build-shared   # shared contracts must be built before backend/frontend
 make dev            # run backend, frontend and landing together
 
+make check-fast     # format, lint, typecheck and tests of what changed since origin/dev
 make check          # format, typecheck, lint, tests: the same as the CI quality job
 make test PKG=backend
 ```
@@ -300,30 +280,32 @@ Run from the repository root. [`Makefile`](Makefile) is the single entry point;
 `make` (or `make help`) prints every target with a description. Each target only
 calls the pnpm script in the last column, which you can also run directly.
 
-| Command                                   | Description                                                                        | pnpm script                        |
-| ----------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------- |
-| `make setup`                              | Check tools (`make doctor`), install deps, create `.env` if missing, build shared  | —                                  |
-| `make doctor`                             | Check Node, pnpm, Docker, `packages/backend/.env` and busy ports                   | `scripts/doctor.sh`                |
-| `make dev`                                | Build `shared` + `backend`, then run backend, frontend and landing dev servers     | `dev`                              |
-| `make dev-backend` / `make dev-frontend`  | Run a single package in dev mode                                                   | `dev:backend` / `dev:frontend`     |
-| `make check`                              | Build shared, verify the Makefile, format check, typecheck, lint, tests (CI)       | —                                  |
-| `make typecheck`                          | TypeScript checks across all packages                                              | `typecheck`                        |
-| `make lint` / `make lint-fix`             | Lint (and auto-fix) the whole repo with ESLint                                     | `lint` / `lint:fix`                |
-| `make format` / `make format-check`       | Write / check Prettier formatting                                                  | `format` / `format:check`          |
-| `make test [PKG=backend]`                 | Run all package test suites, or one package                                        | `test`                             |
-| `make test-e2e`                           | Frontend Playwright e2e                                                            | `frontend test:e2e`                |
-| `make test-e2e-landing`                   | Build the landing and run its Playwright smoke tests                               | `landing test:e2e`                 |
-| `make services-up` / `services-down`      | Start / stop the Docker Compose services (`ARGS="redis s3 mailpit"`: a subset)     | `services:up` / `services:down`    |
-| `make app-up` / `make app-down`           | Run the production image with the services / stop only the app                     | `app:up` / `app:down`              |
-| `make db-create` / `make db-migrate`      | Create the database / apply migrations                                             | `backend db:create` / `db:migrate` |
-| `make db-seed [ARGS=--demo]`              | Seed reference data (and demo accounts)                                            | `backend db:seed`                  |
-| `make build` / `make build-shared`        | Build every package / only `shared`                                                | `build` / `build:shared`           |
-| `make start`                              | Start the built backend (`node dist/index.js`)                                     | `start`                            |
-| `make clean`                              | Clean build artifacts and `node_modules`                                           | `clean`                            |
-| `make docs-dev` / `make docs-preview`     | Run the VitePress documentation site in dev mode / preview the built site          | `docs:dev` / `docs:preview`        |
-| `make docs-build` / `make docs-verify`    | Build the documentation site / check the build (links, anchors, key pages)         | `docs:build` / `docs:verify`       |
-| `make prod-local`                         | Production-like local run: the backend serves the built SPA, plus the landing      | `prod:local`                       |
-| `make dev-landing` / `make build-landing` | Landing dev server (http://localhost:5175) / build it into `packages/landing/dist` | `dev:landing` / `build:landing`    |
+| Command                                   | Description                                                                          | pnpm script                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------- |
+| `make setup`                              | Check tools (`make doctor`), install deps, create `.env` if missing, build shared    | —                                  |
+| `make first-run`                          | Everything from a clean clone: `setup`, services, database create/migrate, demo seed | —                                  |
+| `make doctor`                             | Check Node, pnpm, Docker, `packages/backend/.env` and busy ports                     | `scripts/doctor.sh`                |
+| `make dev`                                | Build `shared` + `backend`, then run backend, frontend and landing dev servers       | `dev`                              |
+| `make dev-backend` / `make dev-frontend`  | Run a single package in dev mode                                                     | `dev:backend` / `dev:frontend`     |
+| `make check-fast`                         | Format, lint, typecheck and tests of what changed since `origin/dev` (no builds)     | `scripts/check-fast.mjs`           |
+| `make check`                              | Build shared, verify the Makefile, format check, typecheck, lint, tests (CI)         | —                                  |
+| `make typecheck`                          | TypeScript checks across all packages                                                | `typecheck`                        |
+| `make lint` / `make lint-fix`             | Lint (and auto-fix) the whole repo with ESLint                                       | `lint` / `lint:fix`                |
+| `make format` / `make format-check`       | Write / check Prettier formatting                                                    | `format` / `format:check`          |
+| `make test [PKG=backend]`                 | Run all package test suites, or one package                                          | `test`                             |
+| `make test-e2e`                           | Frontend Playwright e2e                                                              | `frontend test:e2e`                |
+| `make test-e2e-landing`                   | Build the landing and run its Playwright smoke tests                                 | `landing test:e2e`                 |
+| `make services-up` / `services-down`      | Start / stop the Docker Compose services (`ARGS="redis s3 mailpit"`: a subset)       | `services:up` / `services:down`    |
+| `make app-up` / `make app-down`           | Run the production image with the services / stop only the app                       | `app:up` / `app:down`              |
+| `make db-create` / `make db-migrate`      | Create the database / apply migrations                                               | `backend db:create` / `db:migrate` |
+| `make db-seed [ARGS=--demo]`              | Seed reference data (and demo accounts)                                              | `backend db:seed`                  |
+| `make build` / `make build-shared`        | Build every package / only `shared`                                                  | `build` / `build:shared`           |
+| `make start`                              | Start the built backend (`node dist/index.js`)                                       | `start`                            |
+| `make clean`                              | Clean build artifacts and `node_modules`                                             | `clean`                            |
+| `make docs-dev` / `make docs-preview`     | Run the VitePress documentation site in dev mode / preview the built site            | `docs:dev` / `docs:preview`        |
+| `make docs-build` / `make docs-verify`    | Build the documentation site / check the build (links, anchors, key pages)           | `docs:build` / `docs:verify`       |
+| `make prod-local`                         | Production-like local run: the backend serves the built SPA, plus the landing        | `prod:local`                       |
+| `make dev-landing` / `make build-landing` | Landing dev server (http://localhost:5175) / build it into `packages/landing/dist`   | `dev:landing` / `build:landing`    |
 
 The full list, including `test-pg`, `test-redis`, `coverage`, `db-generate`,
 `db-studio` and the `app-*` targets, is in `make help` and in
@@ -380,10 +362,10 @@ pnpm db:studio     # open Drizzle Studio
 
 ## Configuration
 
-All backend configuration is environment-driven. Use
-`packages/backend/.env.example` as the reference — it documents settings for the
-app, CSP, CORS/CSRF, proxy trust, phone/email auth, database, S3 storage, mail,
-Sentry, Redis, and AI providers. The frontend reads `VITE_*` variables
+All backend configuration is environment-driven. `packages/backend/.env.example`
+(local run) and `packages/backend/.env.optional.example` (everything else) together
+document the settings for the app, CSP, CORS/CSRF, proxy trust, phone/email auth,
+database, S3 storage, mail, Sentry, Redis, and AI providers. The frontend reads `VITE_*` variables
 (see `packages/frontend/.env.example`).
 
 > **Do not commit secrets.** Treat auth, storage, mail, AI, and database
@@ -412,7 +394,15 @@ it. Details:
 
 ## Starting a new product from this template
 
-When you fork this template into a real product, work through:
+Make the project first, with the modules you want (`base`: none; `full`: all) — either from a
+checkout of this repository, or from a repository GitHub made with **Use this template**:
+
+```bash
+make new-project NAME=acme PROFILE=base               # into ../acme, this checkout only read
+make new-project NAME=acme PROFILE=base ARGS=--in-place   # in a fresh "Use this template" copy
+```
+
+Details: `documentation/en/guide/new-project.md`. Then work through:
 
 - [ ] Rename package/app branding (names, titles, manifest, metadata)
 - [ ] Replace the default legal/policy pages (privacy, terms, cookies, AI policy)
@@ -460,11 +450,11 @@ Before deploying, make sure you have:
 
 ## Workflow & conventions
 
-This template is set up for coordinated multi-developer (and AI agent) work.
-`feature_list.json` on `main` is the single source of truth for who owns which
-feature; per-feature state (`feature-state/<feat-id>/progress.md` and
-`session-handoff.md`) lives on feature branches. Read **`AGENTS.md`** for the full startup workflow, Definition of
-Done, coding style, and testing guidelines before contributing.
+Work by humans and AI agents is tracked in `feature_list.json` (finished features are indexed
+in `docs/history/features-archive.json`). By default one PR carries a whole feature: its registry
+row, code and evidence (solo mode, `docs/agents/workflow.md`); `docs/agents/team-mode.md` covers
+several owners in parallel. Read **`AGENTS.md`** for the rules, Definition of Done, coding style
+and testing guidelines before contributing.
 
 ## Troubleshooting
 

@@ -6,7 +6,7 @@ import NotificationItem from '@/components/notifications/NotificationItem.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import { useNotificationsStore } from '@/stores/notifications'
 
-// feat-236 (Р11): the bell of the header with the unread count, and a panel with the latest
+// The bell of the header with the unread count, and a panel with the latest
 // notifications. An open panel counts in `listOpen`; every way it closes calls closeList once.
 const { t } = useI18n()
 const route = useRoute()
@@ -124,14 +124,14 @@ defineExpose({ show, close })
     cursor: pointer;
     transition: background-color 0.15s ease;
 }
-/* feat-306 (Р6): a 44px touch target on a phone, as the menu button. */
+/* A 44px touch target on a phone, as the menu button. */
 @media (max-width: 767.98px) {
     .bell-button {
         width: 44px;
         height: 44px;
     }
 }
-/* feat-295 (Р8): the neutral header's hover and focus. */
+/* The neutral header's hover and focus. */
 .bell-button:hover,
 .bell-button[aria-expanded='true'] {
     background: var(--surface-2);

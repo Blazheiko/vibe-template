@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { normalizeRoutePath } from '@/utils/route-path'
 
-// feat-211: one form for every spelling of a path the router treats as the same page.
+// One form for every spelling of a path the router treats as the same page.
 describe('normalizeRoutePath', () => {
     it.each([
         ['/reset-password', '/reset-password'],

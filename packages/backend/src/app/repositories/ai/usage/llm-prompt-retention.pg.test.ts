@@ -5,6 +5,7 @@ import { eq, inArray, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../../test-support/race-barrier.js'
 
 vi.mock('#logger', () => ({
@@ -14,9 +15,9 @@ vi.mock('#logger', () => ({
 // feat-065 on a real PostgreSQL: the usage log keeps a hash and a length of a prompt; the text
 // is purged by age, or all at once, and the purge keeps the hash and the length of what it
 // removes.
-describe.skipIf(!hasPg)('llm_text_usage prompt retention on PostgreSQL', async () => {
+describeIf(hasPg)('llm_text_usage prompt retention on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { llmTextUsage } = await import('#database/schema.js')
+    const { llmTextUsage } = await import('#database/modules/ai.js')
     const { llmUsageRepository } = await import('#app/repositories/index.js')
     const { promptPurgeBatch } = await import('#app/repositories/ai/usage/llm-usage-repository.js')
 
@@ -207,7 +208,7 @@ describe.skipIf(!hasPg)('llm_text_usage prompt retention on PostgreSQL', async (
             expect(again.matched).toBe(0)
         })
 
-        // feat-224: the batch walks the partial index of the rows that still hold text, in
+        // The batch walks the partial index of the rows that still hold text, in
         // (created_at, id) order from a keyset cursor, so a statement reads at most n entries
         // (feat-130 paged the whole table by id for the same bound). The tables are small and not
         // analysed here, so a sequential scan and a (incremental) sort are switched off: the

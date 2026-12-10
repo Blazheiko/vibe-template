@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// feat-351 (Р1): two phone capabilities. Sign-in by number and password needs only
+// Two phone capabilities. Sign-in by number and password needs only
 // AUTH_PHONE_ENABLED; everything that sends a code also needs an implemented SMS provider.
 const loadAuthConfig = async (phone: string | undefined, provider: string | undefined) => {
     vi.resetModules()

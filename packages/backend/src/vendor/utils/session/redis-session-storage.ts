@@ -44,7 +44,7 @@ export const sanitizeRedisKey = (key: string | undefined | null): string => {
         key.length > MAX_KEY_LENGTH ||
         !/^[a-zA-Z0-9:_*-]+$/.test(key)
     ) {
-        // feat-111: a session key holds the user token; only its shape is logged.
+        // A session key holds the user token; only its shape is logged.
         logger.error(
             { keyLength: typeof key === 'string' ? key.length : 0 },
             `Invalid Redis key format`,
@@ -73,7 +73,7 @@ export const claimCookieRefresh = async (
 }
 
 /**
- * feat-233 (Р4): gives the refresh marker back, so the next request claims it again. Used when
+ * Gives the refresh marker back, so the next request claims it again. Used when
  * the lastSeenAt write that goes with the refresh failed: that request tries the write again.
  */
 export const releaseCookieRefresh = async (sessionId: string): Promise<void> => {
@@ -88,7 +88,7 @@ export const markCookieIssued = async (sessionId: string, ttlSeconds: Seconds): 
 }
 
 // A cookie-held anonymous session has no record a late response could check, so login
-// leaves this marker for its id (feat-057): a slower response of the same anonymous
+// leaves this marker for its id: a slower response of the same anonymous
 // session must not re-issue that cookie over the login's one.
 export const markAnonSessionSuperseded = async (
     sessionId: string,
@@ -118,7 +118,7 @@ export const sessionExists = async (sessionId: string, userToken: string): Promi
 }
 
 /**
- * feat-210: which of these stored sessions still exist, in the order given. One round trip
+ * Which of these stored sessions still exist, in the order given. One round trip
  * per call; a failed command throws, so the caller decides nothing on half an answer.
  */
 export const sessionsExist = async (
@@ -140,7 +140,7 @@ export const sessionsExist = async (
 }
 
 /**
- * feat-247 (Р11): the stored record of a signed-in session, read without extending its TTL (a
+ * The stored record of a signed-in session, read without extending its TTL (a
  * read for another instance's connections is not activity of the session). Null when it is gone
  * or unreadable.
  */
@@ -155,7 +155,7 @@ export const readStoredSession = async (
 }
 
 /**
- * feat-320: deletes a record a reader refused only while it still holds that value (one Lua
+ * Deletes a record a reader refused only while it still holds that value (one Lua
  * compare-and-delete), so a record written meanwhile stays; with its index member when the
  * public id is known. Answers whether it deleted.
  */
@@ -195,10 +195,10 @@ export const getSession = async (
 
     const session = decodeSessionRecordAt(sessionJson, { sessionId, userToken })
     if (session === null) {
-        // feat-318: an unreadable record is gone for every reader and deleted, as a record past
-        // its age is below (an unparseable createdAt was deleted by that check before feat-315).
+        // An unreadable record is gone for every reader and deleted, as a record past
+        // its age is below.
         // Its device is unknown, so the index member is left to the list's dead-member cleanup.
-        // feat-320: only while the key still holds it, so a record written meanwhile stays.
+        // Only while the key still holds it, so a record written meanwhile stays.
         try {
             await destroySessionIfUnchanged(sessionId, userToken, sessionJson)
         } catch (err: unknown) {
@@ -206,7 +206,7 @@ export const getSession = async (
         }
         return null
     }
-    // feat-119 (F1): past SESSION_MAX_AGE_DAYS a record is gone for every reader (HTTP and each
+    // Past SESSION_MAX_AGE_DAYS a record is gone for every reader (HTTP and each
     // WebSocket message), and deleted, so the sliding TTL cannot keep it.
     if (isPastMaxAge(session.createdAt)) {
         // Memory cleanup: the record is refused either way, so a failed delete is only logged.
@@ -225,7 +225,7 @@ export const getSession = async (
     return session
 }
 
-// feat-111: an update writes back only over the very record it read, in one Lua script. A key
+// An update writes back only over the very record it read, in one Lua script. A key
 // that is gone stays gone (an update cannot bring back a session a logout deleted), and a record
 // another request changed meanwhile is read again and the change applied to it (no lost update).
 const COMPARE_AND_SET_LUA = `
@@ -254,7 +254,7 @@ const serializeSession = (sessionInfo: SessionInfo): string =>
 /**
  * What a compare-and-set is about to write, read back as the stored record (undefined fields
  * dropped). A record of another shape, or not of its key, is a bug of the caller that built it,
- * not a gone session; feat-320: it is refused before the write, since the next read would refuse
+ * not a gone session; It is refused before the write, since the next read would refuse
  * and delete it (a silent sign-out).
  */
 const recordToWrite = (json: string, key: SessionRecordKey): SessionInfo => {
@@ -315,7 +315,7 @@ export type ConsumeSessionDataResult =
 
 /**
  * Removes `keys` from the session data only while every `expected` value is still the stored one,
- * in one compare-and-set (feat-119, OAuth state). Unlike an update, a retry after a conflict
+ * in one compare-and-set (the OAuth state). Unlike an update, a retry after a conflict
  * checks the values again: of two requests consuming the same value one wins, and a value replaced
  * meanwhile (a new OAuth start) is neither removed nor consumed.
  */
@@ -369,7 +369,7 @@ export const consumeSessionData = async (
 }
 
 /**
- * feat-245 (Р2): `auth` is written at sign-in and by updateSessionAuth only. A data update keeps
+ * `auth` is written at sign-in and by updateSessionAuth only. A data update keeps
  * the stored state whatever `newData` holds, so a request that read the session before a step-up
  * cannot write the older state back.
  */
@@ -397,7 +397,7 @@ export const changeSessionData = async (
     await writeSessionUpdate(sessionId, userToken, (session) => keepStoredAuth(session, newData))
 
 /**
- * feat-245 (Р2): changes the auth state of a stored session. `apply` sees the state stored now (it
+ * Changes the auth state of a stored session. `apply` sees the state stored now (it
  * runs again after a conflict); the result is merged with it by mergeSessionAuth, so concurrent
  * step-ups keep both marks and nothing lowers the level or brings recovery back.
  */
@@ -417,7 +417,7 @@ export const updateSessionAuth = async (
 
 /**
  * Deletes a session record. A signed-in one goes with its index member and meta field, in one
- * script (feat-233, Р2); `publicId` may be left out while the record still holds it. Answers
+ * script; `publicId` may be left out while the record still holds it. Answers
  * whether a record was deleted.
  */
 export const destroySession = async (
@@ -438,7 +438,7 @@ export const destroySession = async (
 }
 
 /**
- * feat-233: stores a new signed-in session with its index member and meta field (Р2). Fails
+ * Stores a new signed-in session with its index member and meta field. Fails
  * before writing anything when one of the keys holds another type.
  */
 export const createSignedInSession = async (
@@ -450,21 +450,21 @@ export const createSignedInSession = async (
     await createIndexedSession(session, userToken, publicId, createdAtMs, sanitizeRedisKey)
 }
 
-/** feat-233 (Р4): writes lastSeenAt of a live signed-in session; false when it is gone. */
+/** Writes lastSeenAt of a live signed-in session; false when it is gone. */
 export const touchSession = async (
     sessionId: string,
     userToken: string,
     nowMs = Date.now(),
 ): Promise<boolean> => await touchIndexedSession(userToken, sessionId, nowMs, sanitizeRedisKey)
 
-/** feat-233: the session id and lastSeenAt behind a public id of this user token. */
+/** The session id and lastSeenAt behind a public id of this user token. */
 export const findSessionByPublicId = async (
     userToken: string,
     publicId: string,
 ): Promise<{ sid: string; seen: number | null } | null> =>
     await findIndexedSession(userToken, publicId, sanitizeRedisKey)
 
-/** feat-233 (Р7): one page of the live sessions of a user token, newest first. */
+/** One page of the live sessions of a user token, newest first. */
 export const listSessions = async (
     userToken: string,
     options: { after: IndexPosition | null; excludePublicId?: string | undefined },
@@ -498,7 +498,7 @@ const withTimer = async <T>(promise: Promise<T>, ms: number): Promise<T> => {
  * a warning is logged. Any other error (a bug) is rethrown.
  *
  * `keepSessionId` spares one record (and, when it is found, the token's index and meta, which its
- * own deletion updates): a recovery sign-in (Р8) cleans the rotated token before it deletes, under
+ * own deletion updates): a recovery sign-in cleans the rotated token before it deletes, under
  * the lock, the browser's session it replaces, which may carry that token.
  */
 export const destroyAllSessions = async (
@@ -546,7 +546,7 @@ export const destroyAllSessions = async (
             }
             cursor = nextCursor
         } while (cursor !== '0')
-        // feat-233: the list of a rotated token goes with its records.
+        // The list of a rotated token goes with its records.
         if (!kept.found) {
             await step(() =>
                 redis.del(

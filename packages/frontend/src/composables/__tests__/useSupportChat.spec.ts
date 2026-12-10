@@ -9,7 +9,7 @@ import { useSupportStore } from '@/stores/support'
 import { useEventBus } from '@/utils/event-bus'
 import { useSupportChat } from '../useSupportChat'
 
-// feat-287: the conversation logic on its own, without SupportView's markup (the view's own
+// The conversation logic on its own, without SupportView's markup (the view's own
 // spec, SupportView.spec.ts, keeps the user-facing flows).
 
 const connection = vi.hoisted(() => ({

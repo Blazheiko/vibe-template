@@ -2,7 +2,7 @@
 
 - **Статус:** прийнято 2026-11-01 (власник продукту); реалізовано — feat-063, частина D2 (#210).
 - **Дата запису:** 2026-11-01.
-- **Джерело:** [`docs/security/code-review-main-2026-10-31.md`](../security/code-review-main-2026-10-31.md); план — [`docs/plan/code-review-fixes-tasks.md`](../plan/code-review-fixes-tasks.md), фаза D2.
+- **Джерело:** [`docs/security/code-review-main-2026-10-31.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/security/code-review-main-2026-10-31.md); план — [`docs/plan/code-review-fixes-tasks.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/code-review-fixes-tasks.md), фаза D2.
 
 ## Контекст
 

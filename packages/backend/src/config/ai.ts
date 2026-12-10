@@ -10,7 +10,7 @@ export type AiTextDriver = (typeof AI_TEXT_DRIVERS)[number]
 const errors: string[] = []
 const reader = createEnvReader()
 
-// An unknown driver used to fall back to Mistral silently (code-issues item 50).
+// An unknown driver is an error, not a silent fallback to another provider.
 const readTextDriver = (): AiTextDriver => {
     const raw = (env['AI_TEXT_DRIVER'] ?? '').trim()
     if (raw === '') return 'openai'
@@ -19,7 +19,7 @@ const readTextDriver = (): AiTextDriver => {
     return 'openai'
 }
 
-// The embedding column has a fixed size (code-issues item 54).
+// The embedding column has a fixed size.
 const readEmbeddingDimensions = (): number => {
     const raw = env['OPENAI_EMBEDDING_DIMENSIONS']
     if (raw === undefined || raw.trim() === '') return EMBEDDING_COLUMN_DIMENSIONS
@@ -44,9 +44,9 @@ const aiConfig = Object.freeze({
     drivers: {
         text: readTextDriver(),
     },
-    // Upper bound for one provider call (code-issues item 51).
+    // Upper bound for one provider call.
     requestTimeoutMs: reader.int('AI_REQUEST_TIMEOUT_MS', 60_000, { min: 1000 }),
-    // What llm_text_usage keeps of a prompt (feat-065). The usage log is an audit of tokens
+    // What llm_text_usage keeps of a prompt. The usage log is an audit of tokens
     // and cost; a prompt holds what the user wrote (for the support chat, also their history),
     // so by default only its SHA-256 and its length are kept. The text is opt-in, and then
     // `llm:purge-prompts` removes what is older than the retention.
@@ -54,8 +54,7 @@ const aiConfig = Object.freeze({
         storePrompts: reader.bool('AI_USAGE_STORE_PROMPTS', false),
         promptRetentionDays: reader.int('AI_USAGE_PROMPT_RETENTION_DAYS', 30, { min: 1 }),
     },
-    // Prompts are cached per process; other instances see an update within this time
-    // (code-issues item 43).
+    // Prompts are cached per process; other instances see an update within this time.
     promptCacheTtlMs: reader.int('PROMPT_CACHE_TTL_MS', 60_000, { min: 1000 }),
     // Tokens a user's support chat may spend per UTC day (ADR 0003). 0 switches the budget
     // off, which production-like environments refuse at startup.

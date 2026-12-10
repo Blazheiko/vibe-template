@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// feat-286: the head of the account page — the avatar (choose, crop, delete), who the account
-// is, and the email that still waits for a confirmation. feat-298 (story 59): a 72px avatar, the
-// name as the page's h1 and the email's state as a badge next to its action.
+// The head of the account page — the avatar (choose, crop, delete), who the account is, and the
+// email that still waits for a confirmation: a 72px avatar, the name as the page's h1 and the email's state as a badge next to its action.
 import { computed, defineAsyncComponent, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -12,7 +11,7 @@ import { avatarApi, authApi } from '@/utils/api'
 import { buildAvatarUrl } from '@/utils/avatar-url'
 import { getErrorReason, getResponseMessage } from '@/utils/response-normalizer'
 
-// feat-278: the cropper (vue-advanced-cropper) loads when the editor first opens.
+// The cropper (vue-advanced-cropper) loads when the editor first opens.
 const AvatarEditorModal = defineAsyncComponent(() => import('@/components/AvatarEditorModal.vue'))
 
 const { t } = useI18n()
@@ -24,11 +23,11 @@ const showAvatarEditor = ref(false)
 const selectedFile = ref<Blob | null>(null)
 const avatarUrl = computed(() => buildAvatarUrl(user.value?.avatar))
 
-// feat-283: a rejected file is explained next to the avatar, not in a blocking alert.
+// A rejected file is explained next to the avatar, not in a blocking alert.
 const avatarError = ref('')
 const avatarErrorId = useId()
 
-// feat-097: an account created through GitHub, GitLab or Facebook gets no email until its owner
+// An account created through GitHub, GitLab or Facebook gets no email until its owner
 // opens the link mailed to the provider's address. Such an account has neither an email nor a
 // phone (a phone-only account has a phone, and linking a phone needs a password it lacks).
 const awaitsEmailConfirmation = computed(
@@ -36,7 +35,7 @@ const awaitsEmailConfirmation = computed(
 )
 const pendingEmailMessage = ref('')
 const isResendingPendingEmail = ref(false)
-// feat-286: the answer to "resend the verification email" is shown here, next to its button
+// The answer to "resend the verification email" is shown here, next to its button
 // (it used to appear under the password form).
 const verificationMessage = ref('')
 

@@ -1,14 +1,14 @@
-import { expect, test } from './support.js'
+import { expect, sessionUser, test } from './support.js'
 import type { Page } from '@playwright/test'
 
 import { serveAccount } from './account-fakes.js'
 import { anchorTop, topOf } from './scroll-helpers.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р10; tasks S5) against faked answers: the admin area
+// feat-247 against faked answers: the admin area
 // refuses a staff session for the staff MFA rule; the page leaves for the account's security
 // section, which says what to do.
 
-const ADMIN = { id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' }
+const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 const REFUSED = (reason: string) => ({
     status: 'error',
     code: 'forbidden',
@@ -27,7 +27,7 @@ const MFA_STATUS = (totp: boolean, staffFactor: 'any' | 'passkey' = 'any') => ({
 })
 
 /**
- * feat-350 (Р5): the security section is reached by its fragment, so the router puts its top
+ * The security section is reached by its fragment, so the router puts its top
  * right under the header (`--app-header-offset + --space-4`), whatever loads above it.
  */
 const expectSecurityUnderHeader = async (page: Page): Promise<void> => {
@@ -102,7 +102,7 @@ test.describe('the staff MFA rule in the admin area', () => {
         await expectSecurityUnderHeader(page)
     })
 
-    // feat-248 (Р10, Д11): MFA_STAFF_FACTOR=passkey, a staff account with TOTP and no passkey.
+    // MFA_STAFF_FACTOR=passkey, a staff account with TOTP and no passkey.
     test('the passkey mode: a TOTP-only staff account is asked for a passkey', async ({
         page,
         api,

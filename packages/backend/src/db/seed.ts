@@ -11,20 +11,23 @@ import { mfaSecretBox } from '../app/services/auth/mfa/mfa-secret-box.js'
 import { base32Encode, generateTotpSecret, otpauthUri } from '../app/services/auth/mfa/totp.js'
 import { reportSeedFailure } from './seed/describe-error.js'
 import { createDrizzleSeedStore } from './seed/drizzle-seed-store.js'
+import { moduleSeeds } from './seed/module-seeds.js'
 import { runSeed } from './seed/run-seed.js'
 import { seedCommitted } from './seed/seed-transaction.js'
 import logger from '#logger'
+import type { ModuleSeedLine } from './seed/module-seed.js'
 import type { AdminTotpOutcome, SeedOutcome, SeedReport } from './seed/run-seed.js'
 
-// Reference data (LLM prompts) is always seeded; demo accounts only with --demo.
-// The backend caches prompts at startup: run this before starting it, or restart it after.
+// The reference data of the modules (module-seeds.ts; the `ai` module's LLM prompts) is always
+// seeded; demo accounts only with --demo. The backend caches prompts at startup: run this before
+// starting it, or restart it after.
 
 const describe = (outcome: SeedOutcome): string =>
     outcome.status === 'inserted' ? 'inserted' : `skipped (${outcome.reason})`
 
 function printReport(report: SeedReport): void {
-    for (const [type, outcome] of Object.entries(report.prompts)) {
-        console.log(`prompt ${type}: ${describe(outcome)}`)
+    for (const line of report.modules) {
+        console.log(`${line.label}: ${describe(line.outcome)}`)
     }
     console.log(`admin: ${describe(report.admin)}`)
     printAdminTotp(report.adminTotp, env['SEED_ADMIN_EMAIL']?.trim() ?? 'admin')
@@ -39,7 +42,7 @@ function printReport(report: SeedReport): void {
 }
 
 /**
- * feat-247 (Р10): the demo admin meets MFA_REQUIRED_FOR_STAFF from its first sign-in with a TOTP
+ * The demo admin meets MFA_REQUIRED_FOR_STAFF from its first sign-in with a TOTP
  * factor. Outside a production-like environment its secret is printed, to be added to an
  * authenticator app; in one the operator's own SEED_ADMIN_TOTP_SECRET is never echoed.
  */
@@ -91,6 +94,9 @@ async function main(): Promise<void> {
             (tx) =>
                 runSeed(createDrizzleSeedStore(tx), {
                     demo,
+                    modules: moduleSeeds.map(
+                        (seed) => (): Promise<ModuleSeedLine[]> => seed.run(tx),
+                    ),
                     env,
                     hashPassword,
                     adminTotp: {

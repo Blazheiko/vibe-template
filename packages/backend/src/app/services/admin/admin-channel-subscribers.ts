@@ -6,7 +6,7 @@ import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { isClosedSocketError } from '#vendor/utils/network/ws-session-expired.js'
 
-// feat-247 (docs/plan/passkeys-mfa-plan.md, Р11): the subscribers of the admin channel on this
+// The subscribers of the admin channel on this
 // instance, ordered by `staffAccessDeadline`. A uWS publish cannot be filtered by recipient and a
 // Node.js timer is not run on time, so the one place that publishes to the channel
 // (broadcastService.broadcastMessageToChannel) first calls `dropExpired(now)`: every subscriber

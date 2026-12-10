@@ -6,8 +6,7 @@ import { createEnvReader } from '#vendor/utils/env/env-reader.js'
 const errors: string[] = []
 const reader = createEnvReader()
 
-// Language of the Support AI answers when the client does not send one
-// (code-issues item 52).
+// Language of the Support AI answers when the client does not send one.
 const readDefaultLanguage = (): string => {
     const raw = (env['SUPPORT_DEFAULT_LANGUAGE'] ?? '').trim().toLowerCase()
     if (raw === '') return 'en'
@@ -17,7 +16,7 @@ const readDefaultLanguage = (): string => {
 }
 
 // Cosine distance (pgvector <=>, 0..2): articles farther than this are not used
-// as context (code-issues item 54). Not calibrated on real embeddings.
+// as context. Not calibrated on real embeddings.
 const readMaxDistance = (): number => {
     const raw = env['SUPPORT_SEARCH_MAX_DISTANCE']
     if (raw === undefined || raw.trim() === '') return 0.8

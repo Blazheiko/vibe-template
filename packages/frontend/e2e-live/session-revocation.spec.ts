@@ -94,7 +94,7 @@ test('changing the password on the account page keeps this browser in and signs 
     await a.page.locator('input[name="new-password"]').fill(NEW_PASSWORD)
     await a.page.locator('input[name="confirm-password"]').fill(NEW_PASSWORD)
     await a.page.getByRole('button', { name: 'Update password' }).click()
-    // feat-245: the sign-in a moment ago is the fresh password proof; no step-up dialog.
+    // The sign-in a moment ago is the fresh password proof; no step-up dialog.
     await expect(a.page.getByText('Password updated')).toBeVisible()
 
     // This browser got a fresh session (a new cookie) and goes on; the other one is out.
@@ -107,7 +107,7 @@ test('changing the password on the account page keeps this browser in and signs 
     expect(await canLogIn(browser, account.email, NEW_PASSWORD)).toBe(true)
 })
 
-// feat-308: a request this browser sent with its old cookie while the change was in flight
+// A request this browser sent with its old cookie while the change was in flight
 // (the notification counter, a card of the page) is answered after the change. Its 401 used to
 // set an anonymous cookie over the renewed one, and the browser was signed out. Here that request
 // is held until the change has answered, so the race happens every run.
@@ -271,7 +271,7 @@ test('"log out everywhere" closes the open WebSocket of the other browser', asyn
     await loginInUi(b.page, account)
     // The socket of the signed-in session is open (the server greeted it) and stays open on
     // its own. A socket that is still being opened when the session is revoked is closed too
-    // (feat-209); this test is about one that is already open.
+    // ; this test is about one that is already open.
     await expect.poll(() => sockets.some(isOpen)).toBe(true)
     const open = sockets.filter(isOpen)
 

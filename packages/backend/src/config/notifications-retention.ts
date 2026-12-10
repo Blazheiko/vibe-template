@@ -1,6 +1,6 @@
 import { env } from 'node:process'
 
-// feat-236 (Р10): the notifications-retention job (app/scheduler/jobs/notifications-retention.ts).
+// The notifications-retention job (app/scheduler/jobs/notifications-retention.ts).
 // A module of its own, so only the job and the startup check read it.
 
 export const NOTIFICATIONS_RETENTION_DAYS_DEFAULT = 90

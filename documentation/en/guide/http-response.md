@@ -1,3 +1,10 @@
+---
+sidebar:
+    group: first-day
+    order: 50
+    label: '5. From controller to response'
+---
+
 # From controller to HTTP response
 
 ::: info Before you read
@@ -103,7 +110,7 @@ flowchart TD
 
 ### 1. The service returns a result, it does not throw an exception
 
-The service knows nothing about HTTP. It returns a `Result`: either `ok` with data, or `err` with a description of the error ([Errors without exceptions](/en/guide/how-backend-works#errors-without-exceptions)). Before returning, the database row goes through a **transformer** that prepares it for JSON ([push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/push-subscription-transformer.ts)):
+The service knows nothing about HTTP. It returns a `Result`: either `ok` with data, or `err` with a description of the error ([Errors without exceptions](/en/guide/how-backend-works#errors-without-exceptions)). Before returning, the database row goes through a **transformer** that prepares it for JSON ([push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-transformer.ts)):
 
 ```ts
 serialize(subscription: PushSubscriptionRow): SerializedPushSubscription {

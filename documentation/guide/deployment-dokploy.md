@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: guide
+    order: 40
+---
+
 # Деплой на Hetzner через Dokploy
 
 Ця сторінка покроково описує, як розгорнути застосунок (бекенд із SPA) і лендінг на сервері Hetzner Cloud за допомогою [Dokploy](https://docs.dokploy.com/). Застосунок описано файлом [`docker-compose-prod.yml`](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose-prod.yml) у корені репозиторію, а зразок змінних — файлом [`.env.prod.example`](https://github.com/Blazheiko/vibe-template/blob/main/.env.prod.example).
@@ -21,7 +27,7 @@ flowchart LR
 ```
 
 - **У compose-файлі три сервіси:**
-    - `migrate` — разовий запуск: `db:create:prod` (база і розширення `vector`) і `db:migrate`;
+    - `migrate` — разовий запуск: `db:create:prod` (база) і `db:migrate` (міграції; модуль `support` встановлює розширення `vector`);
     - `app` — кореневий `Dockerfile`, бекенд віддає зібраний SPA;
     - `landing` — образ [лендінгу](/landing/) на nginx.
 - **PostgreSQL і Redis до файлу не входять.** Це сервіси Database, які ви створюєте вручну в панелі Dokploy: без External Port, з бекапами на вкладці Backups. `app` і `migrate` бачать їх через зовнішню мережу `dokploy-network`.
@@ -60,7 +66,7 @@ flowchart LR
 Створіть їх до застосунку: compose-сервіс посилається на їхні адреси, а `depends_on` на сервіси поза файлом неможливий.
 
 1. **PostgreSQL:** Project → Create Service → Database → PostgreSQL.
-    - Docker Image: `pgvector/pgvector:pg16`. У стандартного образу немає `vector`, і міграції на ньому впадуть.
+    - Docker Image: `POSTGRES_IMAGE` з `packages/backend/.env.example` (у шаблоні `pgvector/pgvector:1.0.0-pg16-trixie`). У стандартного образу немає `vector`, і міграція модуля `support` на ньому зупиниться.
     - Задайте Database Name (`vibe_template`), User і Password, а External Port залиште порожнім.
     - Натисніть Deploy.
 2. **Redis:** Create Service → Database → Redis, з паролем і без External Port. Натисніть Deploy.
@@ -91,7 +97,7 @@ flowchart LR
 ## Перший деплой
 
 1. **Збірка.** Dokploy клонує репозиторій і збирає образи на сервері (`docker compose up --build`). Перша збірка триває кілька хвилин.
-2. **Міграції.** `migrate` створює базу й розширення `vector` і застосовує міграції. Якщо база ще не готова, `migrate` падає, а `app` не стартує; задеплойте ще раз.
+2. **Міграції.** `migrate` створює базу й застосовує міграції (розширення `vector` ставить міграція модуля `support`). Якщо база ще не готова, `migrate` падає, а `app` не стартує; задеплойте ще раз.
 3. **Старт `app`.** `app` стартує після успішного `migrate`. Healthcheck чекає `/<prefix>/ready`, тобто поки відповідатимуть PostgreSQL і Redis. Невдала перевірка конфігурації зупиняє контейнер з поясненням у лозі (`Invalid … configuration`).
 4. **Логи** — на вкладці Logs сервісу (виберіть `migrate`, `app` чи `landing`).
 5. **Seed** вручну, один раз: у терміналі контейнера `app` (вкладка Terminal) виконайте `pnpm db:seed:prod`. Він додає довідкові дані (LLM-промпти). Demo-акаунти в production не створюються. Як отримати першого адміністратора, описано в розділі [«Перший адмін у production»](/backend/database#першии-адмін-у-production).
@@ -141,17 +147,17 @@ curl -fsS https://app.example.com/api/ready
 
 ## Чекліст і усунення проблем
 
-| Симптом                                               | Причина і що робити                                                                                                            |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `migrate` не підключається до бази                    | бази не створено, не той Internal Host, сервіс не в `dokploy-network` (вимкніть Isolated Deployments)                          |
-| `CREATE EXTENSION vector` падає                       | у PostgreSQL стандартний образ: потрібен `pgvector/pgvector:pg16`                                                              |
-| деплой зупиняється з `required variable … is missing` | змінну не задано в Environment                                                                                                 |
-| 502 від Traefik                                       | не той порт у Domains: `app` — `3000`, `landing` — `8080`                                                                      |
-| cookie не встановлюється, вхід не тримається          | `APP_DOMAIN` не той, з якого відкрито сайт, або HTTPS не ввімкнено                                                             |
-| `403 csrf_invalid` з `origin_mismatch`                | сайт відкрито з іншого домену, ніж `APP_DOMAIN`                                                                                |
-| SPA ходить не за тією адресою API                     | `API_PATH_PREFIX` змінено без нової збірки: зробіть redeploy                                                                   |
-| усі запити рахуються з одного IP                      | `TRUSTED_PROXY_CIDRS` не відповідає підмережі `dokploy-network`                                                                |
-| збірка падає з OOM                                    | мало пам'яті: 4 GB або swap                                                                                                    |
-| лендінг не збирається                                 | строгий режим: `APP_DOMAIN` і `LANDING_DOMAIN` мають бути публічними, різними й без плейсхолдерів (`example.com` не підходить) |
+| Симптом                                                                      | Причина і що робити                                                                                                            |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `migrate` не підключається до бази                                           | бази не створено, не той Internal Host, сервіс не в `dokploy-network` (вимкніть Isolated Deployments)                          |
+| `migrate`: `support module: the PostgreSQL server has no pgvector extension` | у PostgreSQL стандартний образ: потрібен `pgvector/pgvector:1.0.0-pg16-trixie` (`POSTGRES_IMAGE`)                              |
+| деплой зупиняється з `required variable … is missing`                        | змінну не задано в Environment                                                                                                 |
+| 502 від Traefik                                                              | не той порт у Domains: `app` — `3000`, `landing` — `8080`                                                                      |
+| cookie не встановлюється, вхід не тримається                                 | `APP_DOMAIN` не той, з якого відкрито сайт, або HTTPS не ввімкнено                                                             |
+| `403 csrf_invalid` з `origin_mismatch`                                       | сайт відкрито з іншого домену, ніж `APP_DOMAIN`                                                                                |
+| SPA ходить не за тією адресою API                                            | `API_PATH_PREFIX` змінено без нової збірки: зробіть redeploy                                                                   |
+| усі запити рахуються з одного IP                                             | `TRUSTED_PROXY_CIDRS` не відповідає підмережі `dokploy-network`                                                                |
+| збірка падає з OOM                                                           | мало пам'яті: 4 GB або swap                                                                                                    |
+| лендінг не збирається                                                        | строгий режим: `APP_DOMAIN` і `LANDING_DOMAIN` мають бути публічними, різними й без плейсхолдерів (`example.com` не підходить) |
 
 Загальні вимоги до production (змінні, Redis, S3, чекліст) описано на сторінці [Деплой](/backend/deployment).

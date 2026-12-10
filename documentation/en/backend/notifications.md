@@ -1,8 +1,14 @@
+---
+sidebar:
+    group: backend
+    order: 270
+---
+
 # Notification center
 
 Every notification of a user is stored in the application first, and only then pushed under the user's preferences. The history is on every device, also when push is closed or never allowed; unread notifications are marked and counted in the header; a click, in the list or in a push, opens the object and marks the notification read on every device. The account page has the push setting of each category; mandatory channels are shown but cannot be turned off (feat-236).
 
-Sources: the catalog [`shared/src/notifications/catalog.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/notifications/catalog.ts), the params schemas [`schemas/notifications/params.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/notifications/params.ts), the delivery [`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-service.ts), the API [`notification-center-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-center-service.ts), the store [`stores/notifications.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/stores/notifications.ts).
+Sources: the catalog [`shared/src/notifications/catalog.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/notifications/catalog.ts), the params schemas [`schemas/notifications/params.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/notifications/params.ts), the delivery [`notification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-service.ts), the API [`notification-center-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-center-service.ts), the store [`stores/notifications.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/stores/notifications.ts).
 
 ## Guarantee: best effort
 
@@ -14,7 +20,7 @@ The migration of this feature drops a column the previous version of the server 
 
 ## Tables
 
-`notifications` (migration [`20261120170831_notification_center`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261120170831_notification_center/migration.sql)):
+`notifications` (migration [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql)):
 
 | Column       | Type                            | Meaning                                       |
 | ------------ | ------------------------------- | --------------------------------------------- |
@@ -33,26 +39,26 @@ Indexes: `(user_id, id DESC)` for pages, a partial one with `WHERE read_at IS NU
 
 ## Catalog of kinds
 
-The text is not stored: the client builds it from `kind` and `params` in the language of the interface (`notifications.kinds.<kind with _ for .>` in the locales). The push and the mails stay in English on the server ([`notification-push-texts.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/notification-push-texts.ts)).
+The text is not stored: the client builds it from `kind` and `params` in the language of the interface (`notifications.kinds.<kind with _ for .>` in the locales). The push and the mails stay in English on the server ([`notification-push-texts.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/notifications/notification-push-texts.ts)).
 
-| Kind                                  | Category   | `params`       | `link`              | Mail (at the call site, unchanged)                                                                                                                       |
-| ------------------------------------- | ---------- | -------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `security.new_sign_in`                | `security` | `{ device }`   | `/account#sessions` | confirmed address, not a familiar device, hourly budget                                                                                                  |
-| `security.method_added`               | `security` | `{ provider }` | `/account`          | the account's address                                                                                                                                    |
-| `security.method_removed`             | `security` | `{ provider }` | `/account`          | none                                                                                                                                                     |
-| `security.password_changed`           | `security` | `{}`           | `/account`          | none                                                                                                                                                     |
-| `security.password_reset`             | `security` | `{}`           | `/account`          | the reset notice                                                                                                                                         |
-| `security.logout_all`                 | `security` | `{}`           | `/account`          | none                                                                                                                                                     |
-| `security.session_revoked`            | `security` | `{ device? }`  | `/account#sessions` | none                                                                                                                                                     |
-| `security.account_claimed`            | `security` | `{}`           | `/account`          | the reset notice when the claim came through an email reset                                                                                              |
-| `security.mfa_enabled`                | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.mfa_disabled`               | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.recovery_codes_regenerated` | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.recovery_code_used`         | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.passkey_added`              | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.passkey_removed`            | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `security.mfa_reset`                  | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/mfa/mfa-notice.ts)) |
-| `support.reply`                       | `support`  | `{}`           | `/support`          | none                                                                                                                                                     |
+| Kind                                  | Category   | `params`       | `link`              | Mail (at the call site, unchanged)                                                                                                                                  |
+| ------------------------------------- | ---------- | -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `security.new_sign_in`                | `security` | `{ device }`   | `/account#sessions` | confirmed address, not a familiar device, hourly budget                                                                                                             |
+| `security.method_added`               | `security` | `{ provider }` | `/account`          | the account's address                                                                                                                                               |
+| `security.method_removed`             | `security` | `{ provider }` | `/account`          | none                                                                                                                                                                |
+| `security.password_changed`           | `security` | `{}`           | `/account`          | none                                                                                                                                                                |
+| `security.password_reset`             | `security` | `{}`           | `/account`          | the reset notice                                                                                                                                                    |
+| `security.logout_all`                 | `security` | `{}`           | `/account`          | none                                                                                                                                                                |
+| `security.session_revoked`            | `security` | `{ device? }`  | `/account#sessions` | none                                                                                                                                                                |
+| `security.account_claimed`            | `security` | `{}`           | `/account`          | the reset notice when the claim came through an email reset                                                                                                         |
+| `security.mfa_enabled`                | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.mfa_disabled`               | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.recovery_codes_regenerated` | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.recovery_code_used`         | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.passkey_added`              | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.passkey_removed`            | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `security.mfa_reset`                  | `security` | `{}`           | `/account`          | the account's address ([`mfa-notice-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/mfa/mfa-notice-service.ts)) |
+| `support.reply`                       | `support`  | `{}`           | `/support`          | none                                                                                                                                                                |
 
 `device` is a label such as "Chrome on macOS", `provider` an OAuth provider id. No IP, email, phone, User-Agent or session id is stored: the details of a sign-in stay in the session list and in the mail.
 
@@ -64,6 +70,8 @@ The text is not stored: the client builds it from `kind` and `params` in the lan
 | `support`  | always     | configurable, on | none                             |
 
 A push of a category the user turned off reaches no device. If the preferences cannot be read the push is skipped, not sent under the default: the default could override a stored `false`. The push toggle of the account page is about the subscription of this device; the preferences are about categories. The test push ignores them.
+
+Push is the `push` [module](/en/backend/modules): the notification center delivers through the channels of [`app/ports`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/ports/index.ts) (`notificationChannel`), and the push module is the one channel there. Without it a notification is stored and signalled over WebSocket and no push goes; the preferences are not read for it, and the account page shows no push channel (the server keeps the preference of every channel of the catalog).
 
 ## API
 

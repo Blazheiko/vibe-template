@@ -5,8 +5,8 @@ import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-r
 import { RoleSchema } from '../access/role-schema.js'
 
 /**
- * A preference is the user's explicit choice or `null` (no choice: the client shows its default,
- * Р2). A user without a `user_preferences` row has every preference `null`.
+ * A preference is the user's explicit choice or `null` (no choice: the client shows its
+ * default). A user without a `user_preferences` row has every preference `null`.
  */
 export const ProfilePreferencesSchema = type({
     locale: type.enumerated(...SHIPPED_LOCALE_CODES).or('null'),
@@ -18,7 +18,7 @@ export const ProfilePreferencesSchema = type({
 export type ProfilePreferences = typeof ProfilePreferencesSchema.infer
 
 /**
- * The profile revision (Р12): a decimal string like the ids, `"0"` while the user has no
+ * The profile revision: a decimal string like the ids, `"0"` while the user has no
  * `user_preferences` row. Clients compare it as a number (`BigInt`), never as a string.
  */
 export const ProfileRevisionSchema = type(/^(?:0|[1-9]\d*)$/)
@@ -37,7 +37,7 @@ export const GetProfileResponseSchema = type.or(
 export type GetProfileResponse = WithCanonicalError<typeof GetProfileResponseSchema.infer>
 
 /**
- * feat-240 (Р8): the role of the signed-in user, read again by a tab on reconnect and when it is
+ * The role of the signed-in user, read again by a tab on reconnect and when it is
  * shown again (a role change signal may have been lost meanwhile).
  */
 export const GetAccessResponseSchema = type.or(

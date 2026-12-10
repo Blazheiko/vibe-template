@@ -1,6 +1,6 @@
 // One AbortSignal per WebSocket connection, aborted when it closes. Work started
 // for a connection (Support AI streaming) passes it on, so a closed connection
-// stops the provider call instead of streaming into the void (code-issues item 51).
+// stops the provider call instead of streaming into the void.
 const controllers = new WeakMap<object, AbortController>()
 
 export function connectionSignal(ws: object): AbortSignal {

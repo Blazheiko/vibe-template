@@ -1,14 +1,15 @@
 import { Result } from 'better-result'
 import type { SessionToken } from '#app/domain/secrets.js'
-import { userRepository, withTransaction } from '#app/repositories/index.js'
-import type { DbTransaction, UserRow } from '#app/repositories/index.js'
+import { userRepository } from '#app/repositories/index.js'
+import { withTransaction, type DbTransaction } from '#database/transaction.js'
+import type { UserRow } from '#app/repositories/index.js'
 import { sessionRevoked, type AppResult } from '#app/services/shared/errors.js'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
 import type { UserId } from '#app/domain/ids.js'
 
 /**
  * Runs `work` in one transaction under the user's row lock, and only while the session
- * token the request presented is still the account's (feat-098). A claim takes the same
+ * token the request presented is still the account's. A claim takes the same
  * lock and rotates the token (ADR 0002): a request admitted before the claim either
  * commits first (and the claim then removes what it wrote) or sees the new token here and
  * answers 401 `session_revoked`. Use it for writes a claim must be able to undo that are

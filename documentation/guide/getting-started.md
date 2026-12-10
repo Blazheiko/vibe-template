@@ -1,21 +1,28 @@
+---
+sidebar:
+    group: first-day
+    order: 20
+    label: '2. Швидкий старт'
+---
+
 # Швидкий старт
 
 Ця сторінка проводить від чистого клону до запущених backend і frontend на локальній машині. Кожен крок перевірено на чистому клоні репозиторію.
 
 ## Передумови
 
-| Інструмент | Версія                               | Джерело                                                                                                                                                               |
-| ---------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js    | `24.22.2` (вимога `^24.22.2`)        | [.nvmrc](https://github.com/Blazheiko/vibe-template/blob/main/.nvmrc), [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)              |
-| pnpm       | `>=9.0.0`, зафіксовано `pnpm@9.15.0` | [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json) (`engines`, `packageManager`)                                                       |
-| PostgreSQL | з розширенням **pgvector**           | [create-database.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/create-database.ts) виконує `CREATE EXTENSION IF NOT EXISTS vector` |
-| Redis      | будь-яка сучасна версія              | [config/redis.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/redis.ts)                                                          |
+| Інструмент | Версія                               | Джерело                                                                                                                                                                                                |
+| ---------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Node.js    | `24.22.2` (вимога `^24.22.2`)        | [.nvmrc](https://github.com/Blazheiko/vibe-template/blob/main/.nvmrc), [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)                                               |
+| pnpm       | `>=9.0.0`, зафіксовано `pnpm@9.15.0` | [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json) (`engines`, `packageManager`)                                                                                        |
+| PostgreSQL | з розширенням **pgvector**           | міграція модуля `support` виконує `CREATE EXTENSION IF NOT EXISTS vector` ([pgvector.sql](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/support/pgvector.sql)) |
+| Redis      | будь-яка сучасна версія              | [config/redis.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/redis.ts)                                                                                           |
 
 Структуру репозиторію описано в розділі [Структура проєкту](/guide/project-structure).
 
 PostgreSQL і Redis не обов'язково встановлювати: з Docker їх (а також S3 і пошту) запускає одна команда, див. [Сервіси через Docker Compose](#сервіси-через-docker-compose) у кроці 2.
 
-pgvector потрібен для пошуку в базі знань Support AI, і тип `vector` є в самій схемі, тому розширення обов'язкове навіть без AI. Звичайний образ `postgres` його не містить, і `db:create` на ньому впаде. Якщо ставите PostgreSQL самі, візьміть образ `pgvector/pgvector` або встановіть розширення: [База даних → pgvector](/backend/database#pgvector).
+pgvector потрібен модулю `support` (пошук у базі знань Support AI): його міграція встановлює розширення, тож, поки модуль є в проєкті (у шаблоні — так), воно обов'язкове навіть без AI. Звичайний образ `postgres` його не містить, і `db:migrate` на ньому зупиниться з підказкою. Образ Docker Compose задає `POSTGRES_IMAGE` у `packages/backend/.env`. Якщо ставите PostgreSQL самі, візьміть образ `pgvector/pgvector` або встановіть розширення: [База даних → pgvector](/backend/database#pgvector).
 
 ## 1. Клонування та встановлення залежностей
 
@@ -23,10 +30,10 @@ pgvector потрібен для пошуку в базі знань Support AI,
 git clone https://github.com/Blazheiko/vibe-template.git
 cd vibe-template
 nvm use          # бере версію з .nvmrc
-make setup       # перевірка Node/pnpm/Docker, pnpm install, .env з .env.example, збірка shared
+make setup       # перевірка Node/pnpm/Docker, pnpm install, .env з новими секретами, збірка shared
 ```
 
-`make setup` — перший крок через [Makefile](/reference/make), єдину точку входу для команд розробника; `make` без аргументів показує всі цілі.
+`make first-run` робить кроки 1–3 одразу: `make setup`, `make services-up`, `db-create`, `db-migrate` і `db-seed --demo`; після нього лишається тільки `make dev`. `make setup` — перший крок через [Makefile](/reference/make), єдину точку входу для команд розробника; `make` без аргументів показує всі цілі.
 
 ::: tip Альтернатива: pnpm без make
 `make` не обов'язковий. Кожна ціль лише викликає pnpm-скрипт, тому весь цей гайд можна пройти через `pnpm`: `pnpm install` замість `make setup`, `pnpm services:up` замість `make services-up`, `pnpm --filter backend db:migrate` замість `make db-migrate`, `pnpm dev` замість `make dev`, `pnpm app:up` / `pnpm app:down` для застосунку в Docker. Відповідність усіх цілей і скриптів — у [Команди make](/reference/make); `make -n <ціль>` друкує команду без запуску.
@@ -34,13 +41,13 @@ make setup       # перевірка Node/pnpm/Docker, pnpm install, .env з .e
 
 ## 2. Файл `.env` для backend
 
-`make setup` уже створив файл з `.env.example` (окремо: `make env`; наявний `.env` не перезаписується). Без `make`:
+`make setup` уже створив файл (окремо: `make env`, [`scripts/env-init.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs); наявний `.env` не перезаписується). Він копіює [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example), де лише те, що потрібно для локального запуску (близько 30 змінних), і заповнює новий `APP_KEY`, `MFA_ENCRYPTION_KEYS` (один ключ `k1`) та демо-акаунти: `admin@example.com` і `user@example.com` з випадковими паролями, які друкуються один раз і лишаються в `.env`. Усі інші налаштування (пошта, S3, AI, OAuth, push, Sentry, ліміти) мають значення за замовчуванням у коді й перелічені з коментарями в [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example): скопіюйте потрібні рядки в `.env`. Без `make`:
 
 ```bash
-cp packages/backend/.env.example packages/backend/.env
+node scripts/env-init.mjs
 ```
 
-Для локальної розробки змініть у `packages/backend/.env` такі змінні:
+Значення, важливі для локальної розробки (як у `.env.example`, із заповненими секретами):
 
 ```dotenv
 APP_KEY=<random-string-at-least-32-chars>
@@ -64,15 +71,13 @@ SEED_ADMIN_PASSWORD=<admin-password-8-32-chars>
 SEED_USER_EMAIL=user@example.com
 SEED_USER_PASSWORD=<user-password-8-32-chars>
 
-# у репозиторії немає каталогу packages/backend/public
-SERVE_STATIC=false
 ```
 
 Пояснення:
 
 - **База даних** читається лише зі змінних `PGSQL_*` ([config/database.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/database.ts)); ті самі значення бере drizzle-kit ([`drizzle.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/drizzle.config.ts)). Незадані змінні отримують defaults `127.0.0.1:5432`, `postgres`, база `vibe_template`.
 - **Redis**: `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_PREFIX` ([config/redis.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/redis.ts)). Якщо Redis запущено без пароля, залиште `REDIS_PASSWORD` порожнім.
-- **`SERVE_STATIC`**: у `.env.example` стоїть `false`, бо в dev фронтенд віддає Vite. `true` потрібне лише тоді, коли в `packages/backend/public` лежить зібраний фронтенд; без цього каталогу сервер пише попередження і стартує без статики.
+- **`SERVE_STATIC`** (за замовчуванням `false`): у dev фронтенд віддає Vite. `true` потрібне лише тоді, коли в `packages/backend/public` лежить зібраний фронтенд; без цього каталогу сервер пише попередження і стартує без статики.
 - **`DOMAIN`** разом з портом: фронтенд підключається до WebSocket за адресою `ws://<DOMAIN>/api/websocket`. Без порту браузер піде на порт 80, вхід працюватиме, але в шапці буде статус **Disconnected** і real-time функції не працюватимуть.
 - **`SEED_*`** — логіни й паролі demo-акаунтів, які створить `db:seed --demo`. Пароль має бути від 8 до 32 символів (як у формі входу). Це локальні тестові значення, не використовуйте їх деінде.
 - **`APP_KEY`** потрібен для хешування OTP, коли ввімкнено phone-auth (мінімум 32 символи, див. [validate-runtime-config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/validate-runtime-config.ts)). Із `AUTH_PHONE_ENABLED=false` сервер стартує і без нього, але краще задати його одразу.
@@ -83,17 +88,17 @@ SERVE_STATIC=false
 
 [docker-compose.yml](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose.yml) у корені запускає все, з чим говорить backend локально. Сам backend і frontend при цьому працюють на хості через `pnpm dev`. Як запустити в контейнерах і застосунок, описано нижче: [Увесь застосунок у Docker Compose](#увесь-застосунок-у-docker-compose).
 
-| Сервіс   | Образ                    | Порт на `127.0.0.1`                          | Для чого                                                    |
-| -------- | ------------------------ | -------------------------------------------- | ----------------------------------------------------------- |
-| postgres | `pgvector/pgvector:pg16` | `PGSQL_PORT` (5432)                          | база даних з pgvector                                       |
-| redis    | `redis:7-alpine`         | `REDIS_PORT` (6379)                          | сесії, WebSocket, throttling                                |
-| s3       | `chrislusf/seaweedfs`    | `S3_HOST_PORT` (8333)                        | S3-сумісне сховище: аватари, скриншоти бази знань           |
-| mailpit  | `axllent/mailpit`        | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | перехоплює всі листи, веб-інтерфейс `http://localhost:8025` |
+| Сервіс   | Образ                                                    | Порт на `127.0.0.1`                          | Для чого                                                    |
+| -------- | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:1.0.0-pg16-trixie`) | `PGSQL_PORT` (5432)                          | база даних з pgvector                                       |
+| redis    | `redis:7-alpine`                                         | `REDIS_PORT` (6379)                          | сесії, WebSocket, throttling                                |
+| s3       | `chrislusf/seaweedfs`                                    | `S3_HOST_PORT` (8333)                        | S3-сумісне сховище: аватари, скриншоти бази знань           |
+| mailpit  | `axllent/mailpit`                                        | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | перехоплює всі листи, веб-інтерфейс `http://localhost:8025` |
 
 ```bash
 make services-up     # pnpm services:up: docker compose --env-file packages/backend/.env up -d --wait
 make services-down   # зупинити (і застосунок, якщо він запущений), дані лишаються у volumes
-docker compose down -v   # зупинити й видалити дані
+docker compose --env-file packages/backend/.env down -v   # зупинити й видалити дані
 ```
 
 Compose читає облікові дані й порти з `packages/backend/.env`, тобто з тих самих `PGSQL_*`, `REDIS_*` і `S3_*`, що й backend, тому обидві сторони завжди збігаються. Незадані значення беруть defaults з `.env.example`: `postgres`/`postgres`, Redis без пароля. Якщо задано `REDIS_PASSWORD`, Redis стартує з `requirepass`. `services:up` чекає, доки всі контейнери стануть `healthy`. Порти відкрито лише на `127.0.0.1`: це облікові дані для розробки, а не для спільної мережі.
@@ -183,11 +188,11 @@ make services-down   # зупинити все
 
 ### Що потрібно зараз, а що можна налаштувати пізніше
 
-Для першого запуску потрібні лише PostgreSQL (з pgvector) і Redis. Усі інтеграції в `.env.example` вимкнені або порожні, і сервер з ними стартує. Поведінку без кожного сервісу перевірено на чистому `.env` з `.env.example`.
+Для першого запуску потрібні лише PostgreSQL (з pgvector) і Redis. Інтеграції вимкнені, доки ви не скопіюєте їхні рядки з `.env.optional.example`, і сервер стартує без них. Поведінку без кожного сервісу перевірено на чистому `.env`, створеному `make env`.
 
 | Сервіс                                   | Для запуску     | Змінні                                             | Що відбувається без нього                                                                                                                                                                                                                                                                                                                                         | Детальніше                                                  |
 | ---------------------------------------- | --------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| PostgreSQL + pgvector                    | **обов'язково** | `PGSQL_*`                                          | Сервер не працює. Без pgvector падає вже `db:create`: тип `vector` є в схемі, навіть якщо AI вам не потрібен                                                                                                                                                                                                                                                      | [База даних](/backend/database#pgvector)                    |
+| PostgreSQL + pgvector                    | **обов'язково** | `PGSQL_*`                                          | Сервер не працює. Без pgvector `db:migrate` зупиняється на міграції модуля `support`, навіть якщо AI вам не потрібен                                                                                                                                                                                                                                              | [База даних](/backend/database#pgvector)                    |
 | Redis                                    | **обов'язково** | `REDIS_*`                                          | Немає сесій: вхід неможливий                                                                                                                                                                                                                                                                                                                                      | [Автентифікація](/backend/auth)                             |
 | SMTP                                     | ні              | `SMTP_ENABLED`, `SMTP_*`                           | Листи не надсилаються. `forgot-password` відповідає `200`, але лист не йде, у лозі `Email service is not configured`. Demo-акаунти вже мають підтверджений email                                                                                                                                                                                                  | [Пошта](/backend/mail)                                      |
 | S3 / MinIO                               | ні              | `S3_*`, `CDN_URL`                                  | Завантаження аватара повертає `500 Failed to upload avatar`; скриншоти статей бази знань не зберігаються                                                                                                                                                                                                                                                          | [Сховище файлів](/backend/storage)                          |
@@ -204,8 +209,8 @@ make services-down   # зупинити все
 Команди запускаються з кореня; кожна викликає скрипт workspace backend (`pnpm --filter backend db:*`):
 
 ```bash
-make db-create    # створює БД і розширення vector
-make db-migrate   # drizzle-kit migrate
+make db-create    # створює БД
+make db-migrate   # drizzle-kit migrate; міграція модуля support встановлює vector
 make db-seed      # початкові промпти; з ARGS=--demo ще й demo-акаунти
 ```
 
@@ -213,7 +218,6 @@ make db-seed      # початкові промпти; з ARGS=--demo ще й de
 
 ```text
 Database "vibe_template" created successfully.
-Extension "vector" ensured in database "vibe_template".
 ...
 [✓] migrations applied successfully!
 ```
@@ -304,7 +308,15 @@ content-type: application/json
         "avatar": null,
         "role": "admin",
         "createdAt": "2026-10-25T17:05:42.143Z",
-        "updatedAt": "2026-10-25T17:05:42.143Z"
+        "updatedAt": "2026-10-25T17:05:42.143Z",
+        "preferences": {
+            "locale": null,
+            "timeZone": null,
+            "theme": null,
+            "colorTheme": null,
+            "fontSize": null
+        },
+        "revision": "0"
     },
     "wsUrl": "ws://127.0.0.1:3000/api/websocket",
     "wsToken": "<…>",
@@ -316,6 +328,8 @@ content-type: application/json
     }
 }
 ```
+
+`user` у відповіді `POST /api/auth/login` має ту саму форму, без `preferences` і `revision`, а `email` у ньому `null` для акаунта лише з телефоном (тут — `""`).
 
 Що тут відбувається, пояснено на сторінці [Як влаштований бекенд](/guide/how-backend-works#як-працюють-сесіі).
 
@@ -375,17 +389,17 @@ curl -s -o /dev/null -w '%{http_code}\n' -b cookies.txt $B/main/init
 
 ## Усунення проблем
 
-| Симптом                                                                                                     | Причина та рішення                                                                                                                                                                                                                                                                                     |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| У лозі `SERVE_STATIC=true, but the static directory is missing`, сторінки на `:3000` не віддаються          | Увімкнено `SERVE_STATIC=true`, а каталогу `packages/backend/public` немає ([static-server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/static-server.ts)). API працює. Встановіть `SERVE_STATIC=false` або зберіть фронтенд у `packages/backend/public`. |
-| `db:create` падає на `CREATE EXTENSION ... vector`                                                          | У PostgreSQL немає pgvector. Візьміть образ `pgvector/pgvector` або встановіть розширення.                                                                                                                                                                                                             |
-| `ECONNREFUSED` / помилка автентифікації під час `db:*`                                                      | Перевірте `PGSQL_HOST`, `PGSQL_PORT`, `PGSQL_USER`, `PGSQL_PASSWORD`.                                                                                                                                                                                                                                  |
-| Помилки Redis (`NOAUTH`, `ECONNREFUSED`)                                                                    | `REDIS_PASSWORD` і `REDIS_PORT` мають збігатися з налаштуваннями сервера Redis.                                                                                                                                                                                                                        |
-| `bind: address already in use` для 5432/6379/3000/5173                                                      | Порт уже зайнятий. Звільніть його або змініть порт (`-p <host-port>:5432` у Docker плюс відповідна змінна в `.env`, `PORT` для backend).                                                                                                                                                               |
-| Сервер пише `start success`, але `curl /api/ping` дає `connection refused`, у лозі `Listening unix socket:` | `APP_UNIX_PATH=` порожнє, а версія коду ще не містить виправлення. Видаліть рядок `APP_UNIX_PATH` з `.env`.                                                                                                                                                                                            |
-| Після входу в шапці **Disconnected**, у консолі `WebSocket error`, `1006`                                   | `DOMAIN` без порту. Встановіть `DOMAIN=127.0.0.1:3000` і перезапустіть backend.                                                                                                                                                                                                                        |
-| `pnpm install` скаржиться на engines                                                                        | Перемкніться на Node із `.nvmrc` (`nvm use`) і pnpm `>=9`.                                                                                                                                                                                                                                             |
-| Phone-auth не стартує через OTP-секрет                                                                      | Задайте `APP_KEY` або `AUTH_OTP_HMAC_KEY` довжиною від 32 символів.                                                                                                                                                                                                                                    |
+| Симптом                                                                                                                                   | Причина та рішення                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| У лозі `SERVE_STATIC=true, but the static directory is missing`, сторінки на `:3000` не віддаються                                        | Увімкнено `SERVE_STATIC=true`, а каталогу `packages/backend/public` немає ([static-server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/static-server.ts)). API працює. Встановіть `SERVE_STATIC=false` або зберіть фронтенд у `packages/backend/public`. |
+| `db:migrate` зупиняється з `support module: the PostgreSQL server has no pgvector extension` або `… may not install the vector extension` | У PostgreSQL немає pgvector (візьміть образ `pgvector/pgvector`, `POSTGRES_IMAGE`) або роль не може встановити розширення (адміністратор БД виконує `CREATE EXTENSION vector`). Див. [База даних → pgvector](/backend/database#pgvector)                                                               |
+| `ECONNREFUSED` / помилка автентифікації під час `db:*`                                                                                    | Перевірте `PGSQL_HOST`, `PGSQL_PORT`, `PGSQL_USER`, `PGSQL_PASSWORD`.                                                                                                                                                                                                                                  |
+| Помилки Redis (`NOAUTH`, `ECONNREFUSED`)                                                                                                  | `REDIS_PASSWORD` і `REDIS_PORT` мають збігатися з налаштуваннями сервера Redis.                                                                                                                                                                                                                        |
+| `bind: address already in use` для 5432/6379/3000/5173                                                                                    | Порт уже зайнятий. Звільніть його або змініть порт (`-p <host-port>:5432` у Docker плюс відповідна змінна в `.env`, `PORT` для backend).                                                                                                                                                               |
+| Сервер пише `start success`, але `curl /api/ping` дає `connection refused`, у лозі `Listening unix socket:`                               | `APP_UNIX_PATH=` порожнє, а версія коду ще не містить виправлення. Видаліть рядок `APP_UNIX_PATH` з `.env`.                                                                                                                                                                                            |
+| Після входу в шапці **Disconnected**, у консолі `WebSocket error`, `1006`                                                                 | `DOMAIN` без порту. Встановіть `DOMAIN=127.0.0.1:3000` і перезапустіть backend.                                                                                                                                                                                                                        |
+| `pnpm install` скаржиться на engines                                                                                                      | Перемкніться на Node із `.nvmrc` (`nvm use`) і pnpm `>=9`.                                                                                                                                                                                                                                             |
+| Phone-auth не стартує через OTP-секрет                                                                                                    | Задайте `APP_KEY` або `AUTH_OTP_HMAC_KEY` довжиною від 32 символів.                                                                                                                                                                                                                                    |
 
 ::: tip Наступний крок
 [Як влаштований бекенд](/guide/how-backend-works): що відбулося з кожним запитом, який ви щойно бачили в DevTools.

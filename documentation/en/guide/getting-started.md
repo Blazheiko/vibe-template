@@ -1,21 +1,28 @@
+---
+sidebar:
+    group: first-day
+    order: 20
+    label: '2. Quick start'
+---
+
 # Quick start
 
 This page takes you from a clean clone to a running backend and frontend on your local machine. Every step has been verified on a clean clone of the repository.
 
 ## Prerequisites
 
-| Tool       | Version                            | Source                                                                                                                                                             |
-| ---------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Node.js    | `24.22.2` (requirement `^24.22.2`) | [.nvmrc](https://github.com/Blazheiko/vibe-template/blob/main/.nvmrc), [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)           |
-| pnpm       | `>=9.0.0`, pinned to `pnpm@9.15.0` | [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json) (`engines`, `packageManager`)                                                    |
-| PostgreSQL | with the **pgvector** extension    | [create-database.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db/create-database.ts) runs `CREATE EXTENSION IF NOT EXISTS vector` |
-| Redis      | any modern version                 | [config/redis.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/redis.ts)                                                       |
+| Tool       | Version                            | Source                                                                                                                                                                                                     |
+| ---------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js    | `24.22.2` (requirement `^24.22.2`) | [.nvmrc](https://github.com/Blazheiko/vibe-template/blob/main/.nvmrc), [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)                                                   |
+| pnpm       | `>=9.0.0`, pinned to `pnpm@9.15.0` | [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json) (`engines`, `packageManager`)                                                                                            |
+| PostgreSQL | with the **pgvector** extension    | the `support` module's migration runs `CREATE EXTENSION IF NOT EXISTS vector` ([pgvector.sql](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/support/pgvector.sql)) |
+| Redis      | any modern version                 | [config/redis.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/redis.ts)                                                                                               |
 
 The repository structure is described in [Project structure](/en/guide/project-structure).
 
 You do not have to install PostgreSQL and Redis: with Docker, one command starts them (along with S3 and mail), see [Services via Docker Compose](#services-via-docker-compose) in step 2.
 
-pgvector is needed for the Support AI knowledge base search, and the `vector` type is in the schema itself, so the extension is required even without AI. The plain `postgres` image does not include it, and `db:create` will fail on it. If you install PostgreSQL yourself, use the `pgvector/pgvector` image or install the extension: [Database → pgvector](/en/backend/database#pgvector).
+pgvector is needed by the `support` module (the Support AI knowledge base search): its migration installs the extension, so while the module is in the project (in the template it is) the extension is required even without AI. The plain `postgres` image does not include it, and `db:migrate` stops on it with a hint. The Docker Compose image is set by `POSTGRES_IMAGE` in `packages/backend/.env`. If you install PostgreSQL yourself, use the `pgvector/pgvector` image or install the extension: [Database → pgvector](/en/backend/database#pgvector).
 
 ## 1. Clone and install dependencies
 
@@ -23,10 +30,10 @@ pgvector is needed for the Support AI knowledge base search, and the `vector` ty
 git clone https://github.com/Blazheiko/vibe-template.git
 cd vibe-template
 nvm use          # takes the version from .nvmrc
-make setup       # checks Node/pnpm/Docker, pnpm install, .env from .env.example, builds shared
+make setup       # checks Node/pnpm/Docker, pnpm install, .env with new secrets, builds shared
 ```
 
-`make setup` is the first step through the [Makefile](/en/reference/make), the single entry point for developer commands; `make` without arguments lists all targets.
+`make first-run` does all of steps 1–3 at once: `make setup`, `make services-up`, `db-create`, `db-migrate` and `db-seed --demo`; then only `make dev` is left. `make setup` is the first step through the [Makefile](/en/reference/make), the single entry point for developer commands; `make` without arguments lists all targets.
 
 ::: tip Alternative: pnpm without make
 `make` is optional. Every target only calls a pnpm script, so this entire guide can be followed with `pnpm`: `pnpm install` instead of `make setup`, `pnpm services:up` instead of `make services-up`, `pnpm --filter backend db:migrate` instead of `make db-migrate`, `pnpm dev` instead of `make dev`, `pnpm app:up` / `pnpm app:down` for the app in Docker. The mapping of all targets and scripts is in [make commands](/en/reference/make); `make -n <target>` prints the command without running it.
@@ -34,13 +41,13 @@ make setup       # checks Node/pnpm/Docker, pnpm install, .env from .env.example
 
 ## 2. The `.env` file for the backend
 
-`make setup` has already created the file from `.env.example` (separately: `make env`; an existing `.env` is not overwritten). Without `make`:
+`make setup` has already created the file (separately: `make env`, [`scripts/env-init.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs); an existing `.env` is not overwritten). It copies [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example), which holds only what a local run needs (about 30 variables), and fills in a new `APP_KEY`, `MFA_ENCRYPTION_KEYS` (one key `k1`) and the demo accounts: `admin@example.com` and `user@example.com` with random passwords, printed once and kept in `.env`. Every other setting (mail, S3, AI, OAuth, push, Sentry, limits) has a default in the code and is listed with comments in [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example): copy the lines you need into `.env`. Without `make`:
 
 ```bash
-cp packages/backend/.env.example packages/backend/.env
+node scripts/env-init.mjs
 ```
 
-For local development, change these variables in `packages/backend/.env`:
+The values that matter for local development (as in `.env.example`, with the secrets filled in):
 
 ```dotenv
 APP_KEY=<random-string-at-least-32-chars>
@@ -64,15 +71,13 @@ SEED_ADMIN_PASSWORD=<admin-password-8-32-chars>
 SEED_USER_EMAIL=user@example.com
 SEED_USER_PASSWORD=<user-password-8-32-chars>
 
-# the repository has no packages/backend/public directory
-SERVE_STATIC=false
 ```
 
 Notes:
 
 - **The database** is read only from the `PGSQL_*` variables ([config/database.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/database.ts)); drizzle-kit takes the same values ([`drizzle.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/drizzle.config.ts)). Unset variables get the defaults `127.0.0.1:5432`, `postgres`, database `vibe_template`.
 - **Redis**: `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_PREFIX` ([config/redis.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/redis.ts)). If Redis runs without a password, leave `REDIS_PASSWORD` empty.
-- **`SERVE_STATIC`**: `.env.example` sets it to `false`, because in dev Vite serves the frontend. `true` is needed only when `packages/backend/public` contains a built frontend; without that directory the server prints a warning and starts without static files.
+- **`SERVE_STATIC`** (default `false`): in dev Vite serves the frontend. `true` is needed only when `packages/backend/public` contains a built frontend; without that directory the server prints a warning and starts without static files.
 - **`DOMAIN`** together with the port: the frontend connects to the WebSocket at `ws://<DOMAIN>/api/websocket`. Without a port the browser goes to port 80, login will work, but the header will show the **Disconnected** status and real-time features will not work.
 - **`SEED_*`** are the logins and passwords of the demo accounts that `db:seed --demo` creates. The password must be 8 to 32 characters (as in the login form). These are local test values, do not use them anywhere else.
 - **`APP_KEY`** is needed for OTP hashing when phone-auth is enabled (at least 32 characters, see [validate-runtime-config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/validate-runtime-config.ts)). With `AUTH_PHONE_ENABLED=false` the server starts without it, but it is better to set it right away.
@@ -83,17 +88,17 @@ The full list of variables with defaults is on the [Configuration](/en/backend/c
 
 [docker-compose.yml](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose.yml) in the root starts everything the backend talks to locally. The backend and frontend themselves run on the host via `pnpm dev`. How to run the app in containers too is described below: [The whole app in Docker Compose](#the-whole-app-in-docker-compose).
 
-| Service  | Image                    | Port on `127.0.0.1`                          | Purpose                                                    |
-| -------- | ------------------------ | -------------------------------------------- | ---------------------------------------------------------- |
-| postgres | `pgvector/pgvector:pg16` | `PGSQL_PORT` (5432)                          | database with pgvector                                     |
-| redis    | `redis:7-alpine`         | `REDIS_PORT` (6379)                          | sessions, WebSocket, throttling                            |
-| s3       | `chrislusf/seaweedfs`    | `S3_HOST_PORT` (8333)                        | S3-compatible storage: avatars, knowledge base screenshots |
-| mailpit  | `axllent/mailpit`        | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | catches all emails, web interface `http://localhost:8025`  |
+| Service  | Image                                                    | Port on `127.0.0.1`                          | Purpose                                                    |
+| -------- | -------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------- |
+| postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:1.0.0-pg16-trixie`) | `PGSQL_PORT` (5432)                          | database with pgvector                                     |
+| redis    | `redis:7-alpine`                                         | `REDIS_PORT` (6379)                          | sessions, WebSocket, throttling                            |
+| s3       | `chrislusf/seaweedfs`                                    | `S3_HOST_PORT` (8333)                        | S3-compatible storage: avatars, knowledge base screenshots |
+| mailpit  | `axllent/mailpit`                                        | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | catches all emails, web interface `http://localhost:8025`  |
 
 ```bash
 make services-up     # pnpm services:up: docker compose --env-file packages/backend/.env up -d --wait
 make services-down   # stop (and the app, if it is running), data stays in volumes
-docker compose down -v   # stop and delete the data
+docker compose --env-file packages/backend/.env down -v   # stop and delete the data
 ```
 
 Compose reads credentials and ports from `packages/backend/.env`, that is, from the same `PGSQL_*`, `REDIS_*` and `S3_*` that the backend uses, so both sides always match. Unset values take the defaults from `.env.example`: `postgres`/`postgres`, Redis without a password. If `REDIS_PASSWORD` is set, Redis starts with `requirepass`. `services:up` waits until all containers are `healthy`. Ports are opened only on `127.0.0.1`: these are development credentials, not meant for a shared network.
@@ -183,11 +188,11 @@ Verified (2026-11-06, Docker Desktop on macOS):
 
 ### What you need now and what you can configure later
 
-For the first run you only need PostgreSQL (with pgvector) and Redis. All integrations in `.env.example` are disabled or empty, and the server starts with them. Behavior without each service was verified on a clean `.env` from `.env.example`.
+For the first run you only need PostgreSQL (with pgvector) and Redis. The integrations are off until you copy their lines from `.env.optional.example`, and the server starts without them. Behavior without each service was verified on a clean `.env` made by `make env`.
 
 | Service                                  | For startup  | Variables                                          | What happens without it                                                                                                                                                                                                                                                                                                                                        | Details                                                       |
 | ---------------------------------------- | ------------ | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| PostgreSQL + pgvector                    | **required** | `PGSQL_*`                                          | The server does not work. Without pgvector, `db:create` already fails: the `vector` type is in the schema even if you do not need AI                                                                                                                                                                                                                           | [Database](/en/backend/database#pgvector)                     |
+| PostgreSQL + pgvector                    | **required** | `PGSQL_*`                                          | The server does not work. Without pgvector, `db:migrate` stops at the `support` module's migration even if you do not need AI                                                                                                                                                                                                                                  | [Database](/en/backend/database#pgvector)                     |
 | Redis                                    | **required** | `REDIS_*`                                          | No sessions: login is impossible                                                                                                                                                                                                                                                                                                                               | [Authentication](/en/backend/auth)                            |
 | SMTP                                     | no           | `SMTP_ENABLED`, `SMTP_*`                           | Emails are not sent. `forgot-password` responds `200`, but no email goes out, and the log says `Email service is not configured`. Demo accounts already have a verified email                                                                                                                                                                                  | [Mail](/en/backend/mail)                                      |
 | S3 / MinIO                               | no           | `S3_*`, `CDN_URL`                                  | Avatar upload returns `500 Failed to upload avatar`; knowledge base article screenshots are not saved                                                                                                                                                                                                                                                          | [File storage](/en/backend/storage)                           |
@@ -204,8 +209,8 @@ Connect integrations when your scenario gets to them: the variables are describe
 Commands are run from the root; each one calls a script of the backend workspace (`pnpm --filter backend db:*`):
 
 ```bash
-make db-create    # creates the DB and the vector extension
-make db-migrate   # drizzle-kit migrate
+make db-create    # creates the DB
+make db-migrate   # drizzle-kit migrate; the support module's migration installs vector
 make db-seed      # initial prompts; with ARGS=--demo also demo accounts
 ```
 
@@ -213,7 +218,6 @@ Expected output:
 
 ```text
 Database "vibe_template" created successfully.
-Extension "vector" ensured in database "vibe_template".
 ...
 [✓] migrations applied successfully!
 ```
@@ -304,7 +308,15 @@ The `GET /api/main/init` response for a logged-in user (tokens shortened):
         "avatar": null,
         "role": "admin",
         "createdAt": "2026-10-25T17:05:42.143Z",
-        "updatedAt": "2026-10-25T17:05:42.143Z"
+        "updatedAt": "2026-10-25T17:05:42.143Z",
+        "preferences": {
+            "locale": null,
+            "timeZone": null,
+            "theme": null,
+            "colorTheme": null,
+            "fontSize": null
+        },
+        "revision": "0"
     },
     "wsUrl": "ws://127.0.0.1:3000/api/websocket",
     "wsToken": "<…>",
@@ -316,6 +328,8 @@ The `GET /api/main/init` response for a logged-in user (tokens shortened):
     }
 }
 ```
+
+The `user` of the `POST /api/auth/login` answer has the same shape, without `preferences` and `revision`, and its `email` is `null` for a phone-only account (here: `""`).
 
 What happens here is explained on the [How the backend works](/en/guide/how-backend-works#how-sessions-work) page.
 
@@ -375,17 +389,17 @@ The login body is described by the schema [`login.ts`](https://github.com/Blazhe
 
 ## Troubleshooting
 
-| Symptom                                                                                                                   | Cause and solution                                                                                                                                                                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The log says `SERVE_STATIC=true, but the static directory is missing`, pages on `:3000` are not served                    | `SERVE_STATIC=true` is enabled, but the `packages/backend/public` directory does not exist ([static-server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/static-server.ts)). The API works. Set `SERVE_STATIC=false` or build the frontend into `packages/backend/public`. |
-| `db:create` fails on `CREATE EXTENSION ... vector`                                                                        | PostgreSQL has no pgvector. Use the `pgvector/pgvector` image or install the extension.                                                                                                                                                                                                                                 |
-| `ECONNREFUSED` / authentication error during `db:*`                                                                       | Check `PGSQL_HOST`, `PGSQL_PORT`, `PGSQL_USER`, `PGSQL_PASSWORD`.                                                                                                                                                                                                                                                       |
-| Redis errors (`NOAUTH`, `ECONNREFUSED`)                                                                                   | `REDIS_PASSWORD` and `REDIS_PORT` must match the Redis server settings.                                                                                                                                                                                                                                                 |
-| `bind: address already in use` for 5432/6379/3000/5173                                                                    | The port is already taken. Free it or change the port (`-p <host-port>:5432` in Docker plus the matching variable in `.env`, `PORT` for the backend).                                                                                                                                                                   |
-| The server prints `start success`, but `curl /api/ping` gives `connection refused`, the log says `Listening unix socket:` | `APP_UNIX_PATH=` is empty, and your code version does not include the fix yet. Remove the `APP_UNIX_PATH` line from `.env`.                                                                                                                                                                                             |
-| After login the header shows **Disconnected**, the console shows `WebSocket error`, `1006`                                | `DOMAIN` without a port. Set `DOMAIN=127.0.0.1:3000` and restart the backend.                                                                                                                                                                                                                                           |
-| `pnpm install` complains about engines                                                                                    | Switch to the Node from `.nvmrc` (`nvm use`) and pnpm `>=9`.                                                                                                                                                                                                                                                            |
-| Phone-auth does not start because of the OTP secret                                                                       | Set `APP_KEY` or `AUTH_OTP_HMAC_KEY` with a length of at least 32 characters.                                                                                                                                                                                                                                           |
+| Symptom                                                                                                                               | Cause and solution                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The log says `SERVE_STATIC=true, but the static directory is missing`, pages on `:3000` are not served                                | `SERVE_STATIC=true` is enabled, but the `packages/backend/public` directory does not exist ([static-server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/static-server.ts)). The API works. Set `SERVE_STATIC=false` or build the frontend into `packages/backend/public`. |
+| `db:migrate` stops with `support module: the PostgreSQL server has no pgvector extension` or `… may not install the vector extension` | PostgreSQL has no pgvector (use the `pgvector/pgvector` image, `POSTGRES_IMAGE`) or the role may not install the extension (the DB administrator runs `CREATE EXTENSION vector`). See [Database → pgvector](/en/backend/database#pgvector)                                                                              |
+| `ECONNREFUSED` / authentication error during `db:*`                                                                                   | Check `PGSQL_HOST`, `PGSQL_PORT`, `PGSQL_USER`, `PGSQL_PASSWORD`.                                                                                                                                                                                                                                                       |
+| Redis errors (`NOAUTH`, `ECONNREFUSED`)                                                                                               | `REDIS_PASSWORD` and `REDIS_PORT` must match the Redis server settings.                                                                                                                                                                                                                                                 |
+| `bind: address already in use` for 5432/6379/3000/5173                                                                                | The port is already taken. Free it or change the port (`-p <host-port>:5432` in Docker plus the matching variable in `.env`, `PORT` for the backend).                                                                                                                                                                   |
+| The server prints `start success`, but `curl /api/ping` gives `connection refused`, the log says `Listening unix socket:`             | `APP_UNIX_PATH=` is empty, and your code version does not include the fix yet. Remove the `APP_UNIX_PATH` line from `.env`.                                                                                                                                                                                             |
+| After login the header shows **Disconnected**, the console shows `WebSocket error`, `1006`                                            | `DOMAIN` without a port. Set `DOMAIN=127.0.0.1:3000` and restart the backend.                                                                                                                                                                                                                                           |
+| `pnpm install` complains about engines                                                                                                | Switch to the Node from `.nvmrc` (`nvm use`) and pnpm `>=9`.                                                                                                                                                                                                                                                            |
+| Phone-auth does not start because of the OTP secret                                                                                   | Set `APP_KEY` or `AUTH_OTP_HMAC_KEY` with a length of at least 32 characters.                                                                                                                                                                                                                                           |
 
 ::: tip Next step
 [How the backend works](/en/guide/how-backend-works): what happened with each request you just saw in DevTools.

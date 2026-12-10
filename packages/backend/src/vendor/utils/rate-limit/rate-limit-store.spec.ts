@@ -149,7 +149,7 @@ describe('retryAfterSeconds', () => {
         expect(retryAfterSeconds(ms(1_001))).toBe(2)
     })
 
-    // feat-270 (plan Р7): it divides by 1000, so a value already in seconds must not reach it.
+    // It divides by 1000, so a value already in seconds must not reach it.
     it('takes milliseconds only', () => {
         const typeCases = (): unknown[] => [
             // @ts-expect-error seconds would be divided by 1000 a second time

@@ -1,19 +1,22 @@
+import type { NormalizedEmail } from '#app/domain/email.js'
 import { eq, sql } from 'drizzle-orm'
 import type { AuditEventId } from '#app/domain/ids.js'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// feat-235 (Р3, Р7): the keyset pages of the audit log on a real PostgreSQL, the microsecond
+// The keyset pages of the audit log on a real PostgreSQL, the microsecond
 // bounds of `from` and `to`, and the stamp taken after a row lock.
-describe.skipIf(!hasPg)('audit events repository on PostgreSQL', async () => {
+describeIf(hasPg)('audit events repository on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { auditEvents, supportKnowledgeBase } = await import('#database/schema.js')
-    const { auditEventsRepository, withTransaction } = await import('#app/repositories/index.js')
+    const { auditEvents, users } = await import('#database/schema.js')
+    const { auditEventsRepository } = await import('#app/repositories/index.js')
+    const { withTransaction } = await import('#database/transaction.js')
     const { auditService } = await import('#app/services/audit/audit-service.js')
 
     const targetId = `repo-test-${String(Date.now())}`
@@ -104,17 +107,17 @@ describe.skipIf(!hasPg)('audit events repository on PostgreSQL', async () => {
     })
 
     it('a stamp taken after the lock orders the changes as they were applied', async () => {
-        const [article] = await db
-            .insert(supportKnowledgeBase)
-            .values({ title: 'stamp order', content: 'x' })
-            .returning({ id: supportKnowledgeBase.id })
-        if (article === undefined) throw new Error('no article')
+        // Any row the two transactions lock in turn: a user of its own.
+        const [row] = await db
+            .insert(users)
+            .values({
+                name: 'stamp order',
+                email: `stamp-order-${String(Date.now())}@example.test` as NormalizedEmail,
+            })
+            .returning({ id: users.id })
+        if (row === undefined) throw new Error('no user')
         const lock = (tx: Parameters<Parameters<typeof withTransaction>[0]>[0]) =>
-            tx
-                .select({ id: supportKnowledgeBase.id })
-                .from(supportKnowledgeBase)
-                .where(eq(supportKnowledgeBase.id, article.id))
-                .for('update')
+            tx.select({ id: users.id }).from(users).where(eq(users.id, row.id)).for('update')
         const nowOf = async (tx: Parameters<Parameters<typeof withTransaction>[0]>[0]) => {
             const result = await tx.execute<{ t: string }>(sql`SELECT now()::timestamp::text AS t`)
             return result.rows[0]?.t ?? ''
@@ -156,7 +159,7 @@ describe.skipIf(!hasPg)('audit events repository on PostgreSQL', async () => {
         })
 
         const [a, b] = await Promise.all([first, second])
-        await db.delete(supportKnowledgeBase).where(eq(supportKnowledgeBase.id, article.id))
+        await db.delete(users).where(eq(users.id, row.id))
         // now() would put them the other way round.
         expect(a.startedAt < b.startedAt).toBe(true)
         expect(a.stamp > b.stamp).toBe(true)

@@ -9,7 +9,7 @@ export const AdminUserListItemSchema = type({
     name: 'string',
     email: 'string',
     registeredAt: IsoDateTimeSchema,
-    // feat-241: the role, and whether the email is verified (a staff role needs it).
+    // The role, and whether the email is verified (a staff role needs it).
     role: RoleSchema,
     emailVerified: 'boolean',
 })
@@ -28,7 +28,7 @@ export const AdminUserListResponseSchema = type.or(
 )
 export type AdminUserListResponse = WithCanonicalError<typeof AdminUserListResponseSchema.infer>
 
-/** PATCH /admin/users/:id/role (feat-241): the role the user has now; `changed` false for a no-op. */
+/** PATCH /admin/users/:id/role: the role the user has now; `changed` false for a no-op. */
 export const SetUserRoleResponseSchema = type.or(
     {
         status: "'success'",
@@ -39,7 +39,7 @@ export const SetUserRoleResponseSchema = type.or(
 )
 export type SetUserRoleResponse = WithCanonicalError<typeof SetUserRoleResponseSchema.infer>
 
-/** feat-247 (Р13): the factors an administrator's reset removed. */
+/** The factors an administrator's reset removed. */
 export const ResetUserMfaResponseSchema = type.or(
     {
         status: "'success'",

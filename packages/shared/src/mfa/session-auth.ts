@@ -1,4 +1,4 @@
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р1, Р2): how a signed-in session was authenticated.
+// How a signed-in session was authenticated.
 // Three separate things: the level the session was created with (never raised afterwards), the
 // freshness of each method proven in it (sign-in or step-up) and the recovery state. Plain data,
 // no schema library: the frontend reads `recovery` from main/init.
@@ -9,10 +9,10 @@ import { diffMs, toMs, unixMs, type Seconds, type UnixMs } from '../brand/index.
 export const AUTH_METHOD_REFS = ['pwd', 'oauth', 'otp', 'webauthn', 'recovery'] as const
 export type AuthMethodRef = (typeof AUTH_METHOD_REFS)[number]
 
-/** A method whose freshness is tracked (a recovery code is never a step-up, Р3). */
+/** A method whose freshness is tracked (a recovery code is never a step-up). */
 export type VerifiedMethodRef = Exclude<AuthMethodRef, 'recovery'>
 
-/** What a client may present as a step-up proof (Р3). */
+/** What a client may present as a step-up proof. */
 export const PROOF_METHODS = ['password', 'totp', 'webauthn'] as const
 export type ProofMethod = (typeof PROOF_METHODS)[number]
 
@@ -22,7 +22,7 @@ export const PROOF_METHOD_REF: Readonly<Record<ProofMethod, VerifiedMethodRef>> 
     webauthn: 'webauthn',
 }
 
-/** A second factor a recovery session may install to replace a lost one (Р8). */
+/** A second factor a recovery session may install to replace a lost one. */
 export type FactorKind = 'totp' | 'webauthn'
 
 export interface RecoveryState {
@@ -45,7 +45,7 @@ export interface SessionAuthState {
     recovery?: RecoveryState
 }
 
-/** A session stored before feat-245 has no `auth`: level 1, nothing fresh (Р2). */
+/** A session stored before MFA existed has no `auth`: level 1, nothing fresh. */
 export const LEGACY_SESSION_AUTH: Readonly<SessionAuthState> = Object.freeze({
     v: 1,
     amr: [],
@@ -82,7 +82,7 @@ const isRecoveryState = (value: unknown): value is RecoveryState => {
 }
 
 /**
- * feat-315: the shape of a stored auth state (a session record, the plan of an MFA ticket),
+ * The shape of a stored auth state (a session record, the plan of an MFA ticket),
  * checked when it is read back from Redis: a reader treats a record of another shape as gone.
  * The times stay strings here; their readers parse them (`isFresh`, `isActiveRecovery`).
  */
@@ -172,7 +172,7 @@ export const withReplacementFactor = (
         : { ...auth, recovery: { ...auth.recovery, replacementFactor } }
 
 /**
- * Merges two states of the same session (Р2, updateSessionAuth): each freshness mark is the
+ * Merges two states of the same session (updateSessionAuth): each freshness mark is the
  * later of both, and a recovery state removed in `current` is not brought back by `next`.
  */
 export function mergeSessionAuth(

@@ -4,14 +4,15 @@ import type { SessionToken } from '#app/domain/secrets.js'
 import { roleHasPermission, type Permission } from 'shared/access'
 import type { AcceptedProof, SessionAuthState } from 'shared/mfa'
 
-import type { DbExecutor, UserRow } from '#app/repositories/index.js'
+import type { UserRow } from '#app/repositories/index.js'
+import type { DbExecutor } from '#database/transaction.js'
 import { forbidden, sessionRevoked, type AppResult } from '#app/services/shared/errors.js'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
 import { loadMfaAccount } from './mfa-account.js'
 import { requireProof } from './require-proof.js'
 import { staffPolicy } from './staff-policy.js'
 
-// docs/plan/passkeys-mfa-plan.md (rows 9–10 of Р3, Р13): a role change or an MFA reset of another
+// A role change or an MFA reset of another
 // account is decided at the write, not when the request came in. The guard and the early proof
 // check read the actor before the transaction; meanwhile its session may have been revoked
 // (logout everywhere, a password change, a reset of its own factors) or its role lowered. Under

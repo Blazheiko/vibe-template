@@ -2,7 +2,7 @@ import { env } from 'node:process'
 
 import { parseInteger } from '#vendor/utils/env/read-int.js'
 
-// Per-dependency timeout of GET /ready (code-issues item 35).
+// Per-dependency timeout of GET /ready.
 const readTimeout = (): { readinessTimeoutMs: number; configError: string | null } => {
     const { value, error } = parseInteger(
         'READINESS_CHECK_TIMEOUT_MS',

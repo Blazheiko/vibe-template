@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-// feat-126: auditCall reports a call once, whatever ends it first. The recorder has its own flag;
+// auditCall reports a call once, whatever ends it first. The recorder has its own flag;
 // this checks the audit's, which the review found no test would miss.
 vi.mock('#logger', () => ({ default: { warn: vi.fn(), debug: vi.fn() } }))
 

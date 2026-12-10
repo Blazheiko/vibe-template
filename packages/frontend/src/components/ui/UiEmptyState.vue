@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// feat-300 (story 61): what a list or a page shows when there is nothing in it yet — an icon, a
+// What a list or a page shows when there is nothing in it yet — an icon, a
 // heading under the page's `h1`, a line of explanation and the action that fills it.
 withDefaults(
     defineProps<{

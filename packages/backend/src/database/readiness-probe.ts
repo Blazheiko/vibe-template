@@ -3,7 +3,7 @@ import healthConfig from '#config/health.js'
 import logger from '#logger'
 import { connectionOptions } from './pool-options.js'
 
-// feat-113 (R10): GET /ready pings PostgreSQL over its own single connection, not the main pool
+// GET /ready pings PostgreSQL over its own single connection, not the main pool
 // (a saturated pool would make it wait for a connection) and not the session-check pool (the
 // health check must not compete with authentication).
 //
@@ -13,7 +13,7 @@ import { connectionOptions } from './pool-options.js'
 // - One probe at a time: a ping that arrives while one is in flight gets the result of that one
 //   instead of starting another, so frequent health checks against a stuck database hold one
 //   connection. It used to be refused at once ("not ready"), which also answered 503 from a
-//   healthy instance whenever two checkers asked at the same moment (feat-159).
+//   healthy instance whenever two checkers asked at the same moment.
 
 export const READINESS_PROBE_APPLICATION_NAME = 'readiness-probe'
 
@@ -38,7 +38,7 @@ export interface ReadinessProbe {
 }
 
 /**
- * feat-138 (sixth review L14): the probe's whole budget, split between waiting for the connection
+ * The probe's whole budget, split between waiting for the connection
  * and the query, so one probe ends within `timeoutMs`. Each part used to get all of it, and the
  * worst probe took about twice as long, and so did every /ready request that shared it. Each part gets at least 1 ms.
  */

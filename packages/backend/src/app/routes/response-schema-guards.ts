@@ -2,7 +2,7 @@ import type { BaseType } from '@arktype/type'
 
 // Walks the JSON form of an ArkType schema and returns the paths whose content the
 // schema does not describe (`unknown` → `{}`, `unknown[]` → `"Array"`): an allow-list
-// cannot filter them (docs/plan/archive/strip-response-fields-plan.md §4.5).
+// cannot filter them.
 type Node = unknown
 
 const isRecord = (value: Node): value is Record<string, Node> =>
@@ -45,7 +45,7 @@ export const unknownPaths = (schema: BaseType): string[] => {
     return [...out].sort()
 }
 
-// Paths whose type JSON does not keep (feat-047): `Date` becomes an ISO string and `bigint`
+// Paths whose type JSON does not keep: `Date` becomes an ISO string and `bigint`
 // a string in makeJson, so a schema with them does not describe what the client gets.
 const walkNonWire = (node: Node, path: string, out: Set<string>): void => {
     if (Array.isArray(node)) {

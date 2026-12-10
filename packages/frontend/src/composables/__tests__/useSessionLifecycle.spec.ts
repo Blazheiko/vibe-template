@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// feat-148, feat-254: a sign-out names this browser's push endpoint in its request (the server
-// deletes the record with the session) and unsubscribes the browser only once the sign-out went
-// through; a session the server kept (Р13 `logout_retry`) keeps both, and no push-subscription
-// API is called. A push failure never holds the sign-out.
+// A sign-out asks each module for the fields of its request, runs each module's step only once
+// the sign-out went through, and a session the server kept (Р13 `logout_retry`) keeps both. A
+// module standing for push (the real one: src/modules/push, its spec there) shows it: the request
+// names this browser's push endpoint, the browser unsubscribes after it. A module's failure never
+// holds the sign-out; no push-subscription API is called.
 
 const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/this-browser'
 
@@ -28,10 +29,15 @@ const pushStore = vi.hoisted(() => ({
     unsubscribeBrowser: vi.fn(),
     resetPushSubscriptionState: vi.fn(),
 }))
-vi.mock('@/stores/push', () => ({ usePushStore: () => pushStore }))
-
-const supportStore = vi.hoisted(() => ({ reset: vi.fn() }))
-vi.mock('@/stores/support', () => ({ useSupportStore: () => supportStore }))
+const modules = {
+    resets: [() => pushStore.resetPushSubscriptionState()],
+    hooks: [
+        {
+            logoutFields: async () => ({ pushEndpoint: await pushStore.currentPushEndpoint() }),
+            afterSignOut: () => pushStore.unsubscribeBrowser(),
+        },
+    ],
+}
 
 const userStore = vi.hoisted(() => ({
     clearUser: vi.fn(),
@@ -71,7 +77,7 @@ describe('useSessionLifecycle: logout', () => {
     it('sends the push endpoint with the logout request, unsubscribes the browser after it, then resets and leaves', async () => {
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
 
-        expect(await useSessionLifecycle().logout()).toBe(true)
+        expect(await useSessionLifecycle(modules).logout()).toBe(true)
 
         expect(order).toEqual([
             'read push endpoint',
@@ -90,7 +96,7 @@ describe('useSessionLifecycle: logout', () => {
         pushStore.currentPushEndpoint.mockResolvedValue(null)
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
 
-        expect(await useSessionLifecycle().logout()).toBe(true)
+        expect(await useSessionLifecycle(modules).logout()).toBe(true)
 
         expect(authApi.logout).toHaveBeenCalledExactlyOnceWith(null)
         expect(push).toHaveBeenCalledWith('/login')
@@ -101,7 +107,7 @@ describe('useSessionLifecycle: logout', () => {
         pushStore.unsubscribeBrowser.mockRejectedValue(new Error('push service down'))
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
 
-        await useSessionLifecycle().logout()
+        await useSessionLifecycle(modules).logout()
 
         expect(authApi.logout).toHaveBeenCalledExactlyOnceWith(null)
         expect(userStore.clearUser).toHaveBeenCalledTimes(1)
@@ -111,7 +117,7 @@ describe('useSessionLifecycle: logout', () => {
     it('a lost session (redirectToLogin) does not touch the subscription: the server would refuse', async () => {
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
 
-        await useSessionLifecycle().redirectToLogin()
+        await useSessionLifecycle(modules).redirectToLogin()
 
         expect(pushStore.currentPushEndpoint).not.toHaveBeenCalled()
         expect(pushStore.unsubscribeBrowser).not.toHaveBeenCalled()
@@ -120,7 +126,7 @@ describe('useSessionLifecycle: logout', () => {
     })
 })
 
-// docs/plan/passkeys-mfa-plan.md (Р13): a 503 `logout_retry` means the server kept the session.
+// docs/plan/passkeys-mfa-plan.md: a 503 `logout_retry` means the server kept the session.
 describe('useSessionLifecycle: a logout the server asks to repeat', () => {
     const retryAnswer = () =>
         Promise.resolve({
@@ -144,7 +150,7 @@ describe('useSessionLifecycle: a logout the server asks to repeat', () => {
         authApi.logout.mockImplementationOnce(retryAnswer)
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
 
-        const done = useSessionLifecycle().logout()
+        const done = useSessionLifecycle(modules).logout()
         await vi.runAllTimersAsync()
 
         expect(await done).toBe(true)
@@ -161,7 +167,7 @@ describe('useSessionLifecycle: a logout the server asks to repeat', () => {
         authApi.logout.mockImplementation(retryAnswer)
         const { useSessionLifecycle, LOGOUT_RETRIES } = await import('../useSessionLifecycle')
 
-        const done = useSessionLifecycle().logout()
+        const done = useSessionLifecycle(modules).logout()
         await vi.runAllTimersAsync()
 
         expect(await done).toBe(false)
@@ -184,7 +190,7 @@ describe('useSessionLifecycle: a logout the server asks to repeat', () => {
         })
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
 
-        expect(await useSessionLifecycle().logout()).toBe(true)
+        expect(await useSessionLifecycle(modules).logout()).toBe(true)
         expect(authApi.logout).toHaveBeenCalledTimes(1)
         expect(push).toHaveBeenCalledWith('/login')
     })
@@ -209,7 +215,7 @@ describe('useSessionLifecycle: a logout sent from a session a renewal replaced',
         authApi.logout.mockImplementationOnce(renewedAnswer)
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
 
-        expect(await useSessionLifecycle().logout()).toBe(true)
+        expect(await useSessionLifecycle(modules).logout()).toBe(true)
 
         expect(authApi.logout).toHaveBeenCalledTimes(2)
         expect(push).toHaveBeenCalledWith('/login')
@@ -221,7 +227,7 @@ describe('useSessionLifecycle: a logout sent from a session a renewal replaced',
             authApi.logout.mockImplementation(renewedAnswer)
             const { useSessionLifecycle } = await import('../useSessionLifecycle')
 
-            const done = useSessionLifecycle().logout()
+            const done = useSessionLifecycle(modules).logout()
             await vi.runAllTimersAsync()
 
             expect(await done).toBe(false)
@@ -237,12 +243,12 @@ describe('useSessionLifecycle: a logout sent from a session a renewal replaced',
         authApi.recoveryFinish.mockResolvedValueOnce({ data: {}, error: null })
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
 
-        expect(await useSessionLifecycle().finishRecovery()).toBe('left')
+        expect(await useSessionLifecycle(modules).finishRecovery()).toBe('left')
         expect(authApi.recoveryFinish).toHaveBeenCalledTimes(2)
     })
 })
 
-// feat-256 (docs/plan/mfa-review-fixes-7-plan.md, item 5): a recovery session ends only once the
+// A recovery session ends only once the
 // end is confirmed: by the answer, or by main/init after an outcome the browser cannot tell.
 describe('useSessionLifecycle: finishing a recovery session', () => {
     const retryAnswer = () =>
@@ -279,7 +285,7 @@ describe('useSessionLifecycle: finishing a recovery session', () => {
     it('an answered end leaves for /login without asking main/init', async () => {
         authApi.recoveryFinish.mockResolvedValue({ data: { status: 'success' }, error: null })
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
-        expect(await useSessionLifecycle().finishRecovery()).toBe('left')
+        expect(await useSessionLifecycle(modules).finishRecovery()).toBe('left')
         expect(mainApi.init).not.toHaveBeenCalled()
         expect(userStore.clearUser).toHaveBeenCalledTimes(1)
         expect(push).toHaveBeenCalledWith('/login')
@@ -288,7 +294,7 @@ describe('useSessionLifecycle: finishing a recovery session', () => {
     it('a kept session (logout_retry through every repeat) stays: kept', async () => {
         authApi.recoveryFinish.mockImplementation(retryAnswer)
         const { useSessionLifecycle, LOGOUT_RETRIES } = await import('../useSessionLifecycle')
-        const done = useSessionLifecycle().finishRecovery()
+        const done = useSessionLifecycle(modules).finishRecovery()
         await vi.runAllTimersAsync()
         expect(await done).toBe('kept')
         expect(authApi.recoveryFinish).toHaveBeenCalledTimes(LOGOUT_RETRIES + 1)
@@ -300,7 +306,7 @@ describe('useSessionLifecycle: finishing a recovery session', () => {
         authApi.recoveryFinish.mockImplementation(lostAnswer)
         mainApi.init.mockResolvedValue(stillSignedIn)
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
-        expect(await useSessionLifecycle().finishRecovery()).toBe('unknown')
+        expect(await useSessionLifecycle(modules).finishRecovery()).toBe('unknown')
         expect(mainApi.init).toHaveBeenCalledTimes(1)
         expect(userStore.clearUser).not.toHaveBeenCalled()
         expect(push).not.toHaveBeenCalled()
@@ -310,7 +316,7 @@ describe('useSessionLifecycle: finishing a recovery session', () => {
         authApi.recoveryFinish.mockImplementation(lostAnswer)
         mainApi.init.mockResolvedValue(anonymous)
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
-        expect(await useSessionLifecycle().finishRecovery()).toBe('left')
+        expect(await useSessionLifecycle(modules).finishRecovery()).toBe('left')
         expect(push).toHaveBeenCalledWith('/login')
     })
 
@@ -321,7 +327,7 @@ describe('useSessionLifecycle: finishing a recovery session', () => {
         })
         mainApi.init.mockRejectedValue(new Error('offline'))
         const { useSessionLifecycle } = await import('../useSessionLifecycle')
-        expect(await useSessionLifecycle().finishRecovery()).toBe('unknown')
+        expect(await useSessionLifecycle(modules).finishRecovery()).toBe('unknown')
         expect(push).not.toHaveBeenCalled()
     })
 })

@@ -66,7 +66,7 @@ describe('IPv4-mapped addresses in every form (feat-121)', () => {
 })
 
 // feat-130 (fifth review): a CIDR written in IPv4-mapped form is the IPv4 network with the
-// prefix less 96; it used to match nothing once mapped addresses became IPv4 (feat-121).
+// prefix less 96; it used to match nothing once mapped addresses became IPv4.
 describe('isIpInCidr with an IPv4-mapped CIDR (feat-130)', () => {
     it.each([
         ['10.0.0.1', '::ffff:a00:0/104', true],
@@ -186,7 +186,7 @@ describe('isIpInCidr with a bare address', () => {
         ['2001:db8::2', '2001:db8::1', false],
         ['10.0.0.1', '10.0.0.1', true],
         ['10.0.0.2', '10.0.0.1', false],
-        // An IPv4-mapped peer is the IPv4 address (feat-121).
+        // An IPv4-mapped peer is the IPv4 address.
         ['::ffff:10.0.0.1', '10.0.0.1', true],
         ['10.0.0.1', '::1', false],
         ['not an address', '::1', false],

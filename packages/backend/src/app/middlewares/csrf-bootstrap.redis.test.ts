@@ -12,7 +12,7 @@ import {
 // session cookie and a CSRF token, and only then can POST /api/auth/login
 // (session_web → csrf_guard) get past the guard. A missing cookie does not mean a
 // missing session: session_web creates an anonymous one with its own token, held
-// in a signed cookie and written to Redis only when it stores data (feat-057).
+// in a signed cookie and written to Redis only when it stores data.
 
 const { PREFIX, ORIGIN } = vi.hoisted(() => {
     process.env['APP_KEY'] ??= 'k'.repeat(16) + '3f9a1c7e5b2d4f60'
@@ -491,7 +491,7 @@ describe.skipIf(!hasRedis)('anonymous session in a signed cookie (feat-057)', ()
 
         await out.context.auth.logout()
 
-        // Only the user session went away: its record, and (feat-233) the index and meta keys of
+        // Only the user session went away: its record, and the index and meta keys of
         // its user token, which held only this session.
         expect((await ownKeys()).length).toBe(before.length - 3)
         const anonToken = String(out.context.session.sessionInfo?.data.csrfToken)

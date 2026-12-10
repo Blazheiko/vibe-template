@@ -1,9 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
 import type { NormalizedEmail } from '#app/domain/email.js'
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { describeIf } from '../../../test-support/describe-if.js'
 
 // feat-102 on a real PostgreSQL, through the real logger.
 // - The app's db (drizzle 1.0.0-rc.5 without `paramsInErrors`) keeps params out of
@@ -15,23 +16,20 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 // the original error.
 
 const { captureExceptionMock } = vi.hoisted(() => ({ captureExceptionMock: vi.fn() }))
-vi.mock('#app/services/observability/sentry-service.js', () => ({
-    sentryService: {
-        init: vi.fn(),
-        isEnabled: vi.fn(() => true),
+vi.mock('#app/services/observability/error-reporter.js', () => ({
+    errorReporter: {
         captureException: captureExceptionMock,
         captureMessage: vi.fn(),
-        withScope: vi.fn((_ctx: unknown, fn: () => unknown) => fn()),
         flush: vi.fn().mockResolvedValue(true),
     },
 }))
 
-describe.skipIf(!hasPg)('error scrubbing on PostgreSQL', async () => {
+describeIf(hasPg)('error scrubbing on PostgreSQL', async () => {
     process.env['APP_ENV'] = 'prod'
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
-    const { isUniqueViolation } = await import('#app/repositories/db-errors.js')
+    const { isUniqueViolation } = await import('#database/db-errors.js')
     const { default: logger, __loggerTestHooks } = await import('#vendor/utils/logger.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`
@@ -46,7 +44,7 @@ describe.skipIf(!hasPg)('error scrubbing on PostgreSQL', async () => {
 
     async function captureLine(log: (target: typeof logger) => void): Promise<string> {
         const lines: string[] = []
-        const stream = __loggerTestHooks.sentryStream
+        const stream = __loggerTestHooks.reportStream
         const write = stream.write.bind(stream)
         const spy = vi.spyOn(stream, 'write').mockImplementation((chunk: string) => {
             lines.push(chunk)

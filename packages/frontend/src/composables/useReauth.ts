@@ -2,7 +2,7 @@ import { reactive } from 'vue'
 import type { ApiResponse } from '@/utils/api-error'
 import { getErrorReason } from '@/utils/response-normalizer'
 
-// feat-245 (docs/plan/passkeys-mfa-plan.md, Р3, Р15): a sensitive action answers 403
+// A sensitive action answers 403
 // `reauth_required` with the proofs this account can give. withReauth opens the one ReauthDialog
 // (mounted in App.vue) with exactly those proofs and, once the step-up succeeded, sends the same
 // request again, once. `sign_in_again_required` and `mfa_session_required` have no dialog: the

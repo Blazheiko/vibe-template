@@ -3,7 +3,7 @@ import type { InferSelectModel } from 'drizzle-orm'
 
 import { db } from '#database/db.js'
 import { users, webauthnCredentials } from '#database/schema.js'
-import type { DbExecutor } from '../transaction.js'
+import type { DbExecutor } from '#database/transaction.js'
 import type { PasskeyId, UserId } from '#app/domain/ids.js'
 import type { PasskeyDeviceType } from 'shared/responses'
 
@@ -22,11 +22,11 @@ export interface NewWebAuthnCredential {
     enrollmentId: string
 }
 
-/** The answer of a counter update (Р6). */
+/** The answer of a counter update. */
 export type CounterOutcome = 'advanced' | 'regressed' | 'gone'
 
-// feat-246 (docs/plan/passkeys-mfa-plan.md, Р6, Р9). The writes that change what an account can
-// sign in with (insert, delete) run in the caller's transaction under the user's row lock.
+// The writes that change what an account can sign in with (insert, delete) run in the caller's
+// transaction under the user's row lock.
 export interface IWebAuthnCredentialRepository {
     listByUserId(userId: UserId, executor?: DbExecutor): Promise<WebAuthnCredentialRow[]>
     countByUserId(userId: UserId, executor?: DbExecutor): Promise<number>
@@ -48,7 +48,7 @@ export interface IWebAuthnCredentialRepository {
     /** Removes every key of the user and the user handle (claimLocked); the number removed. */
     deleteAllOfUser(userId: UserId, tx: DbExecutor): Promise<number>
     /**
-     * Records a verified signature (Р6). A counter of 0 on both sides is fine (an authenticator
+     * Records a verified signature. A counter of 0 on both sides is fine (an authenticator
      * without a counter, a synced passkey); otherwise the stored counter only grows:
      * `sign_count < new`. 'regressed' when the key exists and the counter did not grow.
      */

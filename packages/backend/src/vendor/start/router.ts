@@ -43,7 +43,7 @@ const createRoute = (
         allowedContentTypes: route.allowedContentTypes,
         maxBodySize: route.maxBodySize,
         signedInBeforeBody: route.signedInBeforeBody,
-        // feat-245 (Р8): read by the server into httpData for the recovery gate of session_web.
+        // Read by the server into httpData for the recovery gate of session_web.
         allowInRecovery: route.allowInRecovery,
         sessionBootstrap: route.sessionBootstrap,
         ...(responseSchema !== undefined ? { ResponseSchema: responseSchema } : {}),
@@ -162,7 +162,7 @@ const parseGroups = (
 // WS dispatch is exact-match only; `:param` route matching is not supported.
 const createWsRoutesByUrl = (routes: NormalizedRouteItem[]): WsRoutes => {
     // No prototype: the dispatcher looks a route up by a name the client sends, and
-    // `constructor` or `toString` must not be found (feat-149).
+    // `constructor` or `toString` must not be found.
     const routesByUrl = Object.create(null) as WsRoutes
     routes.forEach((route) => {
         if (routesByUrl[route.url] !== undefined) {

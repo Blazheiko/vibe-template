@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { cleanupTestRedis, createTestRedis, hasRedis } from '../test-support/redis-test-client.js'
 
-// feat-224: `llm:purge-prompts` takes the lease of the llm-prompt-retention job on a real Redis.
+// `llm:purge-prompts` takes the lease of the llm-prompt-retention job on a real Redis.
 // The purge itself is a fake here; the SQL is in llm-prompt-retention.pg.test.ts.
 
 const { PREFIX } = vi.hoisted(() => ({ PREFIX: `test:${crypto.randomUUID()}:` }))

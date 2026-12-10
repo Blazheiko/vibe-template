@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// feat-284: the page of an address no route has (the catch-all route). The server answers the
+// The page of an address no route has (the catch-all route). The server answers the
 // SPA shell with 200 for any path; a real 404 status is a change of the server fallback.
-// feat-301: a service page in the reading column.
+// A service page in the reading column.
 // The home link: the signed-in home for a session, the start page otherwise.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'

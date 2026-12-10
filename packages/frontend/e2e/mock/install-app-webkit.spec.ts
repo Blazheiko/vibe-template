@@ -3,7 +3,7 @@ import { devices } from '@playwright/test'
 import { installDialog, installItem, menuButton, signedInOnNotifications } from './install-app.js'
 import { expect, test } from './support.js'
 
-// feat-292: Safari has no install prompt; the "Install App" item opens our own dialog with the
+// Safari has no install prompt; the "Install App" item opens our own dialog with the
 // steps for the platform. It opens only from the item, never by itself.
 
 test.use({ ...devices['Desktop Safari'], browserName: 'webkit', locale: 'en-GB' })

@@ -1,6 +1,6 @@
 import { nowUnixMs } from 'shared/brand'
 import { roleHasPermission, type Role } from 'shared/access'
-import { asUserId } from '#app/domain/ids.js'
+import { UserId } from '#app/domain/ids.js'
 
 import { userRoleService } from '#app/services/user/user-role-service.js'
 import { adminWsChannelService } from '#app/services/admin/admin-ws-channel-service.js'
@@ -12,25 +12,24 @@ import logger from '#vendor/utils/logger.js'
 import { isClosedSocketError } from '#vendor/utils/network/ws-session-expired.js'
 import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'
 
-// feat-240 (docs/plan/roles-permissions-plan.md Р8): the role of an open WebSocket connection is
+// The role of an open WebSocket connection is
 // read when it is opened; afterwards this module keeps it in step with users.role. One mechanism
 // for both paths: the server bus event user_role_changed (a role was changed somewhere) and a
 // periodic pass over every connection of this instance (a signal may be lost).
 //
 // - Every read gets a number when it starts; per user the number of the last settled read (applied
 //   or failed) is kept, and the outcome of an older read that settled later is dropped: an old
-//   result neither overwrites a newer one nor lifts the pause of a newer failure (review
-//   2026-11-21).
+//   result neither overwrites a newer one nor lifts the pause of a newer failure.
 // - A read applies only to the connections that were registered when it started. A connection
 //   registered meanwhile read its role at connect, possibly after this read did: the older
-//   result must not overwrite it (review 2026-11-21).
+//   result must not overwrite it.
 // - A changed role is applied to the connection first, then the connection is told
 //   (`access_changed`), so a request the client sends after it is checked against the new role.
 // - A failed read pauses the admin channel of the connections of those users that may use it:
 //   they leave it and `ws_can:` refuses them until a read succeeds. The server never joins the
 //   channel again itself: it sends `admin_channel_ready` and the client, which knows whether the
 //   admin area is still open, subscribes.
-// - feat-247 (docs/plan/passkeys-mfa-plan.md, Р11): the channel also needs a session that meets
+// - The channel also needs a session that meets
 //   the staff MFA rule now. A connection whose proof went stale leaves it and is told
 //   (`access_changed` with `reason`); its deadline timer normally does that first, this pass is
 //   the safety net.
@@ -150,7 +149,7 @@ let running = false
 export const wsRoleSync = {
     /**
      * The server bus event user_role_changed: the connections of the user being opened read their
-     * role again before registering (feat-243), the registered ones are refreshed here.
+     * role again before registering, the registered ones are refreshed here.
      */
     onRoleChanged(userId: string): Promise<RoleSyncReport> {
         wsConnectionRegistry.markConnectingRoleStale(userId)
@@ -171,7 +170,7 @@ export const wsRoleSync = {
 
         let roles: Map<string, Role>
         try {
-            roles = await userRoleService.findRoles(ids.map((id) => asUserId(id)))
+            roles = await userRoleService.findRoles(ids.map((id) => UserId.of(id)))
         } catch (err) {
             logger.error({ err, users: ids.length }, 'WS role read failed: admin channel paused')
             for (const userId of ids) {

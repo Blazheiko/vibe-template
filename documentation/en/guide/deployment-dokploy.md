@@ -1,3 +1,9 @@
+---
+sidebar:
+    group: guide
+    order: 40
+---
+
 # Deploying to Hetzner with Dokploy
 
 This page walks through deploying the application (the backend serving the SPA) and the landing to a Hetzner Cloud server with [Dokploy](https://docs.dokploy.com/). The application is described by [`docker-compose-prod.yml`](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose-prod.yml) at the repository root, and the variables by the template [`.env.prod.example`](https://github.com/Blazheiko/vibe-template/blob/main/.env.prod.example).
@@ -21,7 +27,7 @@ flowchart LR
 ```
 
 - **The compose file has three services:**
-    - `migrate` is a one-shot run: `db:create:prod` (the database and the `vector` extension) and `db:migrate`;
+    - `migrate` is a one-shot run: `db:create:prod` (the database) and `db:migrate` (the migrations; the `support` module installs the `vector` extension);
     - `app` is the root `Dockerfile`, the backend serving the built SPA;
     - `landing` is the nginx image of the [landing](/en/landing/).
 - **PostgreSQL and Redis are not in the file.** They are Database services you create by hand in the Dokploy panel: no External Port, backups on the Backups tab. `app` and `migrate` reach them on the external network `dokploy-network`.
@@ -60,7 +66,7 @@ The compose file derives `APP_URL`, `FRONTEND_URL`, `DOMAIN`, `LANDING_URL`, `CS
 Create them before the application: the compose service refers to their addresses, and `depends_on` cannot point at services outside the file.
 
 1. **PostgreSQL:** Project → Create Service → Database → PostgreSQL.
-    - Docker Image: `pgvector/pgvector:pg16`. The stock image has no `vector`, and the migrations fail on it.
+    - Docker Image: `POSTGRES_IMAGE` of `packages/backend/.env.example` (`pgvector/pgvector:1.0.0-pg16-trixie` in the template). The stock image has no `vector`, and the `support` module's migration stops on it.
     - Set the Database Name (`vibe_template`), User and Password, and leave External Port empty.
     - Click Deploy.
 2. **Redis:** Create Service → Database → Redis, with a password and no External Port. Click Deploy.
@@ -91,7 +97,7 @@ Leave Isolated Deployments off: `app` and `migrate` have to stay on `dokploy-net
 ## The first deploy
 
 1. **Build.** Dokploy clones the repository and builds the images on the server (`docker compose up --build`). The first build takes a few minutes.
-2. **Migrations.** `migrate` creates the database and the `vector` extension and applies the migrations. If the database is not ready yet, `migrate` fails and `app` does not start; deploy again.
+2. **Migrations.** `migrate` creates the database and applies the migrations (the `support` module's migration installs the `vector` extension). If the database is not ready yet, `migrate` fails and `app` does not start; deploy again.
 3. **`app` starts.** `app` starts after a successful `migrate`. Its healthcheck waits for `/<prefix>/ready`, that is, until PostgreSQL and Redis answer. A failed configuration check stops the container with the reason in the log (`Invalid … configuration`).
 4. **Logs** are on the Logs tab of the service (pick `migrate`, `app` or `landing`).
 5. **Seed** by hand, once: in the terminal of the `app` container (Terminal tab), run `pnpm db:seed:prod`. It adds the reference data (LLM prompts). No demo accounts are created in production. How to get the first administrator is described in [The first admin in production](/en/backend/database#the-first-admin-in-production).
@@ -141,17 +147,17 @@ curl -fsS https://app.example.com/api/ready
 
 ## Checklist and troubleshooting
 
-| Symptom                                                | Cause and fix                                                                                                                 |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `migrate` cannot connect to the database               | the databases are not created, a wrong Internal Host, the service is not on `dokploy-network` (turn off Isolated Deployments) |
-| `CREATE EXTENSION vector` fails                        | PostgreSQL runs the stock image: use `pgvector/pgvector:pg16`                                                                 |
-| the deploy stops with `required variable … is missing` | the variable is not set in Environment                                                                                        |
-| 502 from Traefik                                       | a wrong port in Domains: `app` is `3000`, `landing` is `8080`                                                                 |
-| no cookie is set, the sign-in does not hold            | `APP_DOMAIN` is not the domain the site is opened from, or HTTPS is off                                                       |
-| `403 csrf_invalid` with `origin_mismatch`              | the site is opened from a domain other than `APP_DOMAIN`                                                                      |
-| the SPA calls the wrong API address                    | `API_PATH_PREFIX` changed without a new build: redeploy                                                                       |
-| every request counts as one IP                         | `TRUSTED_PROXY_CIDRS` does not match the subnet of `dokploy-network`                                                          |
-| the build fails with OOM                               | not enough memory: 4 GB or swap                                                                                               |
-| the landing does not build                             | strict mode: `APP_DOMAIN` and `LANDING_DOMAIN` must be public, different and not placeholders (`example.com` does not pass)   |
+| Symptom                                                                      | Cause and fix                                                                                                                 |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `migrate` cannot connect to the database                                     | the databases are not created, a wrong Internal Host, the service is not on `dokploy-network` (turn off Isolated Deployments) |
+| `migrate`: `support module: the PostgreSQL server has no pgvector extension` | PostgreSQL runs the stock image: use `pgvector/pgvector:1.0.0-pg16-trixie` (`POSTGRES_IMAGE`)                                 |
+| the deploy stops with `required variable … is missing`                       | the variable is not set in Environment                                                                                        |
+| 502 from Traefik                                                             | a wrong port in Domains: `app` is `3000`, `landing` is `8080`                                                                 |
+| no cookie is set, the sign-in does not hold                                  | `APP_DOMAIN` is not the domain the site is opened from, or HTTPS is off                                                       |
+| `403 csrf_invalid` with `origin_mismatch`                                    | the site is opened from a domain other than `APP_DOMAIN`                                                                      |
+| the SPA calls the wrong API address                                          | `API_PATH_PREFIX` changed without a new build: redeploy                                                                       |
+| every request counts as one IP                                               | `TRUSTED_PROXY_CIDRS` does not match the subnet of `dokploy-network`                                                          |
+| the build fails with OOM                                                     | not enough memory: 4 GB or swap                                                                                               |
+| the landing does not build                                                   | strict mode: `APP_DOMAIN` and `LANDING_DOMAIN` must be public, different and not placeholders (`example.com` does not pass)   |
 
 The general production requirements (variables, Redis, S3, checklist) are on the [Deployment](/en/backend/deployment) page.

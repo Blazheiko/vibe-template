@@ -6,6 +6,7 @@ import {
     deriveMarkers,
     extractIncludes,
     markdownToDist,
+    missingTwins,
     resolveInternalUrl,
     srcsetUrls,
     stripInlineMarkdown,
@@ -156,5 +157,19 @@ describe('workflowPaths', () => {
             { pr: ['a/**'], push: ['a/**'] },
         )
         assert.deepEqual(workflowPaths({ on: { workflow_dispatch: null } }), { pr: [], push: [] })
+    })
+})
+
+describe('missingTwins', () => {
+    it('reports pages of either locale without a twin', () => {
+        const files = ['a.md', 'en/a.md', 'b.md', 'en/c.md']
+        assert.deepEqual(missingTwins(files), [
+            { page: 'b.md', message: 'no en twin at en/b.md' },
+            { page: 'en/c.md', message: 'no twin in the root locale' },
+        ])
+    })
+
+    it('takes a two-letter folder that is not a locale for a root page', () => {
+        assert.deepEqual(missingTwins(['ui/x.md', 'en/ui/x.md'], 'en', ['en']), [])
     })
 })

@@ -228,7 +228,7 @@ describe('SupportView: the page', () => {
     })
 })
 
-// feat-306: a history read replaces what is shown. A message sent while it is in flight must not
+// A history read replaces what is shown. A message sent while it is in flight must not
 // be dropped by it, and the input stays usable (disabling it took the focus away mid-typing when
 // a reconnect read the conversation again).
 describe('SupportView: while the history loads', () => {

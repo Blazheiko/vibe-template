@@ -4,7 +4,7 @@ import { expect, test } from './support.js'
 
 import { anchorTop, scrollTo, scrollY, settle, topOf, userScrollTo } from './scroll-helpers.js'
 
-// feat-350 (Р4, Р5): a change of the query alone keeps the window where it is; Back and Forward
+// A change of the query alone keeps the window where it is; Back and Forward
 // bring each entry's position back; a fragment lands below the sticky header. The page is the e2e
 // fixture `/__e2e/scroll` (views/e2e/ScrollFixtureView.vue), built only into the mock build
 // (VITE_E2E_SCROLL_FIXTURE). Its buttons sit in a fixed bar, so a click never scrolls the window.
@@ -89,7 +89,7 @@ test.describe('a fragment in the address', () => {
             .poll(async () => Math.abs((await topOf(page, '#results')) - top))
             .toBeLessThanOrEqual(2)
 
-        // The user's scroll: it ends the hold of the fragment landing (Р5).
+        // The user's scroll: it ends the hold of the fragment landing.
         await userScrollTo(page, (await scrollY(page)) + 600)
         const scrolled = await scrollY(page)
 
@@ -99,7 +99,7 @@ test.describe('a fragment in the address', () => {
         expect(Math.abs((await scrollY(page)) - scrolled)).toBeLessThanOrEqual(2)
     })
 
-    // Р5: `1abc` is an id, not a selector (`#1abc` is not a valid one).
+    // `1abc` is an id, not a selector (`#1abc` is not a valid one).
     test('opening #1abc directly lands the section below the header', async ({ page }) => {
         await open(page, `${FIXTURE}#1abc`)
         await expect(page.getByTestId('section-1abc')).toBeInViewport()

@@ -160,7 +160,7 @@ function setup(jobs: Job[], extra: Partial<SchedulerDeps> = {}) {
     const leases = fakeLeases()
     const store = fakeState(clock.now)
     const logger = silentLogger()
-    const sentry = { captureException: vi.fn() }
+    const reporter = { captureException: vi.fn() }
     const scheduler = createScheduler({
         jobs,
         clock,
@@ -168,7 +168,7 @@ function setup(jobs: Job[], extra: Partial<SchedulerDeps> = {}) {
         withLease: leases.withLease as unknown as WithJobLease,
         state: store.state,
         logger,
-        sentry,
+        reporter,
         tickMs: 30_000,
         stopDrainMs: 50,
         ...extra,
@@ -182,7 +182,7 @@ function setup(jobs: Job[], extra: Partial<SchedulerDeps> = {}) {
         leases,
         store,
         logger,
-        sentry,
+        reporter,
         outcomes,
         advance: (ms: number): void => {
             now += ms
@@ -588,7 +588,7 @@ describe('the loop', () => {
     })
 })
 
-describe('Sentry', () => {
+describe('error reporter', () => {
     it.each<[string, Run, Outcome, boolean]>([
         ['ok', () => counts(), 'ok', false],
         ['failed', () => Promise.reject(new Error('boom')), 'failed', true],
@@ -598,7 +598,7 @@ describe('Sentry', () => {
         await t.scheduler.tick()
 
         expect(t.outcomes()).toEqual([outcome])
-        expect(t.sentry.captureException).toHaveBeenCalledTimes(reported ? 1 : 0)
+        expect(t.reporter.captureException).toHaveBeenCalledTimes(reported ? 1 : 0)
     })
 
     it('a timeout is reported with the job tag; a lost lease is not', async () => {
@@ -616,8 +616,8 @@ describe('Sentry', () => {
         await t.scheduler.tick()
 
         expect(t.outcomes()).toEqual(['timeout', 'lease-lost'])
-        expect(t.sentry.captureException).toHaveBeenCalledTimes(1)
-        expect(t.sentry.captureException.mock.calls[0]?.[1]).toMatchObject({
+        expect(t.reporter.captureException).toHaveBeenCalledTimes(1)
+        expect(t.reporter.captureException.mock.calls[0]?.[1]).toMatchObject({
             tags: { job: 'times-out', outcome: 'timeout' },
         })
     })
@@ -791,7 +791,7 @@ describe('review fixes', () => {
     })
 })
 
-// feat-230: a run that rejects with undefined is a failure. The failure used to be told by
+// A run that rejects with undefined is a failure. The failure used to be told by
 // `err !== undefined`, so `Promise.reject()` and `throw undefined` were recorded as successes.
 describe('a run that rejects without a reason', () => {
     const rejections: [string, Run][] = [
@@ -810,7 +810,7 @@ describe('a run that rejects without a reason', () => {
         ],
     ]
 
-    it.each(rejections)('%s is failed: backoff, Sentry, no success slot', async (_name, run) => {
+    it.each(rejections)('%s is failed: backoff, reported, no success slot', async (_name, run) => {
         const t = setup([job('a', run)])
 
         await t.scheduler.tick()
@@ -820,8 +820,8 @@ describe('a run that rejects without a reason', () => {
         expect(t.store.hashes.get('a')?.lastSuccessSlot).toBeUndefined()
         expect(t.store.hashes.get('a')?.consecutiveFailures).toBe(1)
         expect(t.store.hashes.get('a')?.nextRetryAt).toBe(T0 + MINUTE)
-        expect(t.sentry.captureException).toHaveBeenCalledTimes(1)
-        expect(t.sentry.captureException.mock.calls[0]?.[0]).toBeInstanceOf(Error)
+        expect(t.reporter.captureException).toHaveBeenCalledTimes(1)
+        expect(t.reporter.captureException.mock.calls[0]?.[0]).toBeInstanceOf(Error)
     })
 
     it.each(rejections)('%s is failed in runOnce (job:run exits 1)', async (_name, run) => {
