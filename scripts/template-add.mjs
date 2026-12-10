@@ -3,8 +3,8 @@
 //
 //   pnpm template:add <module…> [--from <template checkout>] [--root <project>]
 //
-// The project's .template.json is the one source: the template version (repository and commit)
-// the modules come from, the modules already installed, and where the database lives (`postgres`:
+// The project's .template.json is the one source: the template version (repository and commit,
+// whose tree must be the recorded `tree`) the modules come from, the modules already installed, and where the database lives (`postgres`:
 // compose | external). The profiles file of the template is not read.
 //
 // Before anything is written, every check runs: the module names, `requires`, the slots and their
@@ -82,6 +82,12 @@ export function readRecord(root) {
     if (typeof record?.template?.repository !== 'string' || record.template.repository === '')
         problems.push('template.repository: the address of the template')
     if (!SHA.test(record?.template?.commit ?? '')) problems.push('template.commit: a commit SHA')
+    if (!SHA.test(record?.template?.tree ?? '')) {
+        problems.push(
+            'template.tree: the tree SHA of the template commit (new-project records it; for an ' +
+                'older record: git rev-parse <template.commit>^{tree} in a template checkout)',
+        )
+    }
     if (
         !Array.isArray(record?.modules) ||
         !record.modules.every((name) => typeof name === 'string')
@@ -120,9 +126,27 @@ function extract(gitDir, rev, into) {
 }
 
 /**
+ * Throws unless the commit `rev` of the repository `gitDir` has the tree `record` holds: the
+ * modules come only from the template commit the project was made from.
+ */
+function checkTree(gitDir, rev, record) {
+    const { commit, tree } = record.template
+    const actual = git(['-C', gitDir, 'rev-parse', `${rev}^{tree}`]).stdout.trim()
+    if (actual !== tree) {
+        throw new Error(
+            `the template commit ${commit} has the tree ${actual || '(unknown)'}, but ` +
+                `${TEMPLATE_FILE} records the tree ${tree}, the one the project was made from: ` +
+                'template.commit names another revision. Set it to the template commit of that ' +
+                'tree; nothing was changed.',
+        )
+    }
+}
+
+/**
  * The template at the commit of `record`, renamed to the project (the rule new-project applied),
  * in a temporary folder: { dir, cleanup }. `from` is a local checkout of the template that holds
- * the commit; without it the commit is fetched from `template.repository`.
+ * the commit; without it the commit is fetched from `template.repository`. The commit must have
+ * the tree `template.tree` of the record (checkTree).
  */
 export function templateSource(record, { from, log = () => undefined } = {}) {
     const { commit, repository } = record.template
@@ -139,6 +163,7 @@ export function templateSource(record, { from, log = () => undefined } = {}) {
                         'or leave --from out to fetch it from the template repository',
                 )
             }
+            checkTree(checkout, commit, record)
             log(`Taking the modules from ${commit.slice(0, 12)} of ${checkout}`)
             extract(checkout, commit, dir)
         } else {
@@ -154,6 +179,7 @@ export function templateSource(record, { from, log = () => undefined } = {}) {
                         'or pass --from <a local checkout of the template>',
                 )
             }
+            checkTree(repo, 'FETCH_HEAD', record)
             extract(repo, 'FETCH_HEAD', dir)
         }
         applyRename(

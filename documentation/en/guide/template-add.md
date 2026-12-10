@@ -25,7 +25,7 @@ make template-add ARGS="ai support"                     # the same through make
 
 Only from `.template.json` of the project ([its format](/en/guide/new-project#template-json)):
 
-- **the template version**: `template.repository` and `template.commit`. The module is taken from that commit, not from the current `dev` of the template, so it fits the code the project was made from. The template is extracted into a temporary folder and renamed to the project by the rule of `new-project` (`project.name`, `project.repository`);
+- **the template version**: `template.repository`, `template.commit` and `template.tree`. The module is taken from that commit, and only when its tree is `template.tree`, the tree of the copy the project was made from: a commit of another revision is refused before any change. A record without `template.tree` is refused too: add it (`git rev-parse <template.commit>^{tree}` in a template checkout). That commit, not the current `dev` of the template, is what fits the code the project was made from. The template is extracted into a temporary folder and renamed to the project by the rule of `new-project` (`project.name`, `project.repository`);
 - **the modules already installed**: `modules`. The profiles file of the template is not read;
 - **where the database lives**: `postgres`, `compose` or `external` (below).
 
@@ -49,7 +49,7 @@ Whether the role may install it is tried, not guessed: `CREATE EXTENSION vector`
 
 ## What is written: one plan
 
-Everything goes into one plan, applied all or none ([`scripts/change-plan.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/change-plan.mjs)): on a failure half-way every step is undone; if undoing fails too, the error says to restore by hand (`git status`, `git checkout`, `git clean`).
+Everything goes into one plan, applied all or none ([`scripts/change-plan.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/change-plan.mjs)): on a failure half-way every step is undone; a path the process cannot write (permissions) is refused before the first change; if putting a step back fails anyway, the other steps are still put back and the error lists each failed one, to restore by hand (`git status`, `git checkout`, `git clean`).
 
 - the module files, its lines in the slots and its edits of base text ([Module manifests](/en/backend/modules)), and its manifest `modules/<name>/module.json`, whose `migrations` names the new migration;
 - **a new migration per module**, at the end of the chain, with the current timestamp: drizzle-kit generates it from the module's schema (`database/modules/<name>.ts`) in a temporary copy of the project, and the module's own SQL (the manifest's `sql`: for `support` the pgvector check and `CREATE EXTENSION IF NOT EXISTS vector`) comes first in it. The migrations of the template are not copied (their timestamps are older than the project's last migration), and the existing migrations are not changed;
