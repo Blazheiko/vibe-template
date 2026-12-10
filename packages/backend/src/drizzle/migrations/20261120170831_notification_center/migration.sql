@@ -23,7 +23,6 @@ CREATE TABLE "notifications" (
 	CONSTRAINT "notifications_link_check" CHECK ("link" IS NULL OR "link" LIKE '/%')
 );
 --> statement-breakpoint
-ALTER TABLE "push_subscriptions" DROP COLUMN "notification_types";--> statement-breakpoint
 CREATE INDEX "notifications_user_id_id_idx" ON "notifications" ("user_id","id" DESC NULLS LAST);--> statement-breakpoint
 CREATE INDEX "notifications_user_unread_idx" ON "notifications" ("user_id","id" DESC NULLS LAST) WHERE "read_at" IS NULL;--> statement-breakpoint
 CREATE INDEX "notifications_created_at_idx" ON "notifications" ("created_at");--> statement-breakpoint

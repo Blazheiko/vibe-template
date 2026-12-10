@@ -7,13 +7,10 @@ import {
     OAuthAccountId,
     parseSmsChallengeId,
     toEntityId,
-    type NotificationId,
     type PasskeyId,
-    type PushSubscriptionId,
     type SmsChallengeId,
 } from '#app/domain/ids.js'
 import { webauthnCredentialRepository } from '#app/repositories/index.js'
-import { pushSubscriptionRepository } from '#app/features/push-subscriptions/push-subscription-repository.js'
 import { uid } from '../test-support/ids.js'
 
 // EntityId is branded (code-issues item 58): typecheck rejects a plain string,
@@ -55,17 +52,10 @@ describe('row id brands', () => {
     it('refuses swapped ids of different tables', () => {
         const userId = uid(5)
         const passkeyId = 9n as PasskeyId
-        const subscriptionId = 4n as PushSubscriptionId
-        const notificationId = 4n as NotificationId
         const unlink = () => [
             webauthnCredentialRepository.rename(userId, passkeyId, 'Key'),
             // @ts-expect-error a passkey id is not a user id
             webauthnCredentialRepository.rename(passkeyId, userId, 'Key'),
-            pushSubscriptionRepository.delete(userId, subscriptionId),
-            // @ts-expect-error a subscription id is not a user id
-            pushSubscriptionRepository.delete(subscriptionId, userId),
-            // @ts-expect-error a notification id is not a subscription id
-            pushSubscriptionRepository.findById(notificationId),
         ]
         expect(typeof unlink).toBe('function')
     })

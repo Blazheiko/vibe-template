@@ -1,4 +1,3 @@
-CREATE TYPE "push_notification_status" AS ENUM('SENT', 'FAILED', 'PENDING');--> statement-breakpoint
 CREATE TYPE "sms_auth_challenge_flow" AS ENUM('register_phone', 'reset_phone', 'link_phone');--> statement-breakpoint
 CREATE TYPE "user_app_type" AS ENUM('web', 'pwa');--> statement-breakpoint
 CREATE TYPE "user_role" AS ENUM('user', 'admin');--> statement-breakpoint
@@ -28,40 +27,6 @@ CREATE TABLE "password_reset_tokens" (
 	"expires_at" timestamp NOT NULL,
 	"used_at" timestamp,
 	"created_at" timestamp DEFAULT now() NOT NULL
-);
---> statement-breakpoint
-CREATE TABLE "push_notifications_log" (
-	"id" bigserial PRIMARY KEY,
-	"user_id" bigint,
-	"subscription_id" bigint,
-	"message_title" varchar(255),
-	"message_body" text,
-	"message_data" jsonb,
-	"sent_at" timestamp DEFAULT now() NOT NULL,
-	"status" "push_notification_status",
-	"error_message" text,
-	"response_data" jsonb
-);
---> statement-breakpoint
-CREATE TABLE "push_subscriptions" (
-	"id" bigserial PRIMARY KEY,
-	"user_id" bigint NOT NULL,
-	"endpoint" varchar(500) NOT NULL UNIQUE,
-	"p256dh_key" text NOT NULL,
-	"auth_key" text NOT NULL,
-	"user_agent" text,
-	"ip_address" varchar(45),
-	"is_active" boolean DEFAULT true NOT NULL,
-	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL,
-	"last_used_at" timestamp,
-	"device_type" varchar(50),
-	"browser_name" varchar(100),
-	"browser_version" varchar(50),
-	"os_name" varchar(100),
-	"os_version" varchar(50),
-	"notification_types" jsonb,
-	"timezone" varchar(50)
 );
 --> statement-breakpoint
 CREATE TABLE "sms_auth_challenges" (
@@ -118,9 +83,6 @@ CREATE TABLE "users" (
 CREATE INDEX "email_link_verifications_user_id_idx" ON "email_link_verifications" ("user_id");--> statement-breakpoint
 CREATE INDEX "email_verifications_user_id_idx" ON "email_verifications" ("user_id");--> statement-breakpoint
 CREATE INDEX "password_reset_tokens_user_id_idx" ON "password_reset_tokens" ("user_id");--> statement-breakpoint
-CREATE INDEX "push_notifications_log_user_id_fkey" ON "push_notifications_log" ("user_id");--> statement-breakpoint
-CREATE INDEX "push_notifications_log_subscription_id_fkey" ON "push_notifications_log" ("subscription_id");--> statement-breakpoint
-CREATE INDEX "push_subscriptions_user_id_fkey" ON "push_subscriptions" ("user_id");--> statement-breakpoint
 CREATE INDEX "sms_auth_challenges_phone_flow_idx" ON "sms_auth_challenges" ("phone","flow");--> statement-breakpoint
 CREATE INDEX "sms_auth_challenges_expires_at_idx" ON "sms_auth_challenges" ("expires_at");--> statement-breakpoint
 CREATE INDEX "user_online_user_id_idx" ON "user_online" ("user_id");--> statement-breakpoint
@@ -131,7 +93,4 @@ CREATE UNIQUE INDEX "users_email_unique_non_null_idx" ON "users" (LOWER("email")
 ALTER TABLE "email_link_verifications" ADD CONSTRAINT "email_link_verifications_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "email_verifications" ADD CONSTRAINT "email_verifications_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "password_reset_tokens" ADD CONSTRAINT "password_reset_tokens_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "push_notifications_log" ADD CONSTRAINT "push_notifications_log_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE SET NULL;--> statement-breakpoint
-ALTER TABLE "push_notifications_log" ADD CONSTRAINT "push_notifications_log_ckge9K4GVKeW_fkey" FOREIGN KEY ("subscription_id") REFERENCES "push_subscriptions"("id") ON DELETE SET NULL;--> statement-breakpoint
-ALTER TABLE "push_subscriptions" ADD CONSTRAINT "push_subscriptions_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "user_online" ADD CONSTRAINT "user_online_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;

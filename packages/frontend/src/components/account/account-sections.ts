@@ -1,7 +1,7 @@
 import type { Component } from 'vue'
 // @module-imports
 import { oauthModuleAccountSections } from '@/modules/oauth'
-import AccountPushSettings from './AccountPushSettings.vue'
+import { pushModuleAccountSections } from '@/modules/push'
 
 // The sections of the account page, in the order of the page. The id is the
 // section's anchor (`/account#sessions`); `security` is also where the staff MFA refusal leads
@@ -25,7 +25,7 @@ export const SIGN_IN_MODULE_SECTIONS: readonly ModuleAccountSection[] = [
 /** After the appearance settings: a module's own settings (push). */
 export const SETTINGS_MODULE_SECTIONS: readonly ModuleAccountSection[] = [
     // @module-slot account-settings
-    { id: 'push', title: 'account.settings.pushNotifications', component: AccountPushSettings },
+    ...pushModuleAccountSections,
 ]
 
 export const ACCOUNT_SECTIONS: readonly { readonly id: string; readonly title: string }[] = [

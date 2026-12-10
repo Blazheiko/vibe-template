@@ -1,4 +1,6 @@
 import type { NotificationChannel } from 'shared/notifications'
+// @module-imports
+import { pushModuleNotificationChannels } from '@/modules/push'
 
 /**
  * The channels the notification preferences show. Mail is the base's; a module adds the channel it
@@ -7,6 +9,6 @@ import type { NotificationChannel } from 'shared/notifications'
  */
 export const PREFERENCE_CHANNELS: readonly NotificationChannel[] = [
     // @module-slot notification-channels
-    'push',
+    ...pushModuleNotificationChannels,
     'email',
 ]

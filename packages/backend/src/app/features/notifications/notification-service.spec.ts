@@ -17,9 +17,12 @@ vi.mock('./notification-preference-repository.js', () => ({
 vi.mock('#app/services/communication/user-event-bus.js', () => ({
     userEventBus: { publishToUser },
 }))
-vi.mock('#app/features/push-subscriptions/push-notification-sender-service.js', () => ({
-    pushNotificationSenderService: { sendToUser },
-}))
+// A module in the `ports` slot standing for push: its delivery channel (app/ports).
+vi.mock('#app/ports/index.js', async () =>
+    (await import('../../../test-support/fake-module-ports.js')).fakeModulePorts({
+        sendPush: sendToUser,
+    }),
+)
 vi.mock('#vendor/utils/logger.js', () => ({ default: log }))
 
 const { notificationService, notificationOpenPath } = await import('./notification-service.js')

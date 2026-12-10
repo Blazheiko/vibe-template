@@ -26,7 +26,8 @@ import {
 // (or the status the controller answers); a schema row is checked against the schema itself,
 // the way the router validates it before the controller runs (a rejection is 422). The controllers
 // of a module have their rows next to them: app/features/support/support-id-inputs.spec.ts,
-// app/features/llm-usage/llm-usage-id-inputs.spec.ts, app/features/oauth/oauth-id-inputs.spec.ts.
+// app/features/llm-usage/llm-usage-id-inputs.spec.ts, app/features/oauth/oauth-id-inputs.spec.ts,
+// app/features/push-subscriptions/push-id-inputs.spec.ts.
 
 const mocks = vi.hoisted(() => ({
     listUsers: vi.fn(),
@@ -35,7 +36,6 @@ const mocks = vi.hoisted(() => ({
     listHistory: vi.fn(),
     getOnlineUserDetail: vi.fn(),
     listAuditEvents: vi.fn(),
-    getSubscription: vi.fn(),
     renamePasskey: vi.fn(),
     markRead: vi.fn(),
     listNotifications: vi.fn(),
@@ -63,12 +63,6 @@ vi.mock('#app/features/admin/admin-online-users-service.js', () => ({
 vi.mock('#app/features/admin/audit-events-query-service.js', () => ({
     auditEventsQueryService: { list: mocks.listAuditEvents },
 }))
-vi.mock('#app/features/push-subscriptions/push-subscription-service.js', () => ({
-    pushSubscriptionService: { getSubscription: mocks.getSubscription },
-}))
-vi.mock('#app/features/push-subscriptions/push-notification-sender-service.js', () => ({
-    pushNotificationSenderService: {},
-}))
 vi.mock('#app/features/mfa/passkey-service.js', () => ({
     passkeyService: { rename: mocks.renamePasskey },
 }))
@@ -87,8 +81,6 @@ const { default: AdminOnlineUserController } =
     await import('#app/features/admin/admin-online-user-controller.js')
 const { default: AdminAuditEventsController } =
     await import('#app/features/admin/admin-audit-events-controller.js')
-const { default: PushSubscriptionController } =
-    await import('#app/features/push-subscriptions/push-subscription-controller.js')
 const { default: PasskeyController } = await import('#app/features/mfa/passkey-controller.js')
 const { default: NotificationController } =
     await import('#app/features/notifications/notification-controller.js')
@@ -118,7 +110,6 @@ function arrangeServices() {
     mocks.reset.mockResolvedValue(notFoundResult())
     mocks.getOnlineUserDetail.mockResolvedValue(undefined)
     mocks.listAuditEvents.mockResolvedValue(Result.ok({ items: [], nextCursor: null }))
-    mocks.getSubscription.mockResolvedValue(notFoundResult())
     mocks.renamePasskey.mockResolvedValue(notFoundResult())
     mocks.markRead.mockResolvedValue(notFoundResult())
     mocks.listNotifications.mockResolvedValue(Result.ok({ items: [], nextCursor: null }))
@@ -191,15 +182,6 @@ describe('feat-262 contract table: controller inputs', () => {
             run: (raw: string) =>
                 call((c) => AdminOnlineUserController.getById(c, USER_7), { params: { id: raw } }),
             got: () => firstArg(mocks.getOnlineUserDetail, (a) => a[0]),
-        },
-        {
-            name: 'push :subscriptionId',
-            status: 404,
-            run: (raw: string) =>
-                call((c) => PushSubscriptionController.getSubscription(c, USER_7), {
-                    params: { subscriptionId: raw },
-                }),
-            got: () => firstArg(mocks.getSubscription, (a) => a[1]),
         },
     ])('$name: id constructor', ({ status, run, got }) => {
         it.each(['0', '007', TOO_BIG, ' 1'])(

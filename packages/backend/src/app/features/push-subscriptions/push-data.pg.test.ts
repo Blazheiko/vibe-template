@@ -16,7 +16,8 @@ vi.mock('#logger', () => ({
 // copied here verbatim as the reference.
 describeIf(hasPg)('push data access on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { pushNotificationLogs, pushSubscriptions, users } = await import('#database/schema.js')
+    const { users } = await import('#database/schema.js')
+    const { pushNotificationLogs, pushSubscriptions } = await import('#database/modules/push.js')
     const { pushNotificationLogRepository } = await import('./push-notification-log-repository.js')
     const { pushSubscriptionRepository } = await import('./push-subscription-repository.js')
     const { getPushSubscriptionStatistics } =

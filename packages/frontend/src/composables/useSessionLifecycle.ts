@@ -7,7 +7,7 @@ import { useUserStore } from '@/stores/user'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
 // @module-imports
 import { useSupportModuleSessionReset } from '@/modules/support'
-import { usePushSessionHooks, usePushSessionReset } from '@/composables/usePushSession'
+import { usePushModuleSessionHooks, usePushModuleSessionReset } from '@/modules/push'
 
 /**
  * A 503 `logout_retry` means the server kept the session (a
@@ -42,18 +42,24 @@ const quietly = async (step: () => Promise<void>): Promise<void> => {
     }
 }
 
-export const useSessionLifecycle = () => {
+/** The modules of a session: what the slots below hold, or what a test passes instead. */
+export interface SessionModules {
+    readonly resets: readonly (() => void)[]
+    readonly hooks: readonly ModuleSessionHooks[]
+}
+
+export const useSessionLifecycle = (modules?: SessionModules) => {
     const router = useRouter()
     // What a sign-out clears of each module.
-    const moduleResets: (() => void)[] = [
+    const moduleResets: readonly (() => void)[] = modules?.resets ?? [
         // @module-slot session-reset
         useSupportModuleSessionReset(),
-        usePushSessionReset(),
+        usePushModuleSessionReset(),
     ]
     // What each module does at the start of a session and around a sign-out.
-    const moduleHooks: ModuleSessionHooks[] = [
+    const moduleHooks: readonly ModuleSessionHooks[] = modules?.hooks ?? [
         // @module-slot session-hooks
-        usePushSessionHooks(),
+        usePushModuleSessionHooks(),
     ]
     const userStore = useUserStore()
     const { websocketClose } = useWebSocketConnection()

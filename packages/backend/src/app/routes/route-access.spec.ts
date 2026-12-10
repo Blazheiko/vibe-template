@@ -66,29 +66,36 @@ describe('runtime response validation wiring (feat-044 T5)', () => {
 })
 
 describe('route access matrix (code-issues items 48, 67)', () => {
-    it('test-push accepts only POST', () => {
+    // The routes of the `push` module, when it is installed.
+    itWithModule('push')('test-push accepts only POST', () => {
         const testPush = pushRoutes.filter((route) => route.url.endsWith('/test-push'))
         expect(testPush.map((route) => route.method)).toEqual(['post'])
     })
 
-    it('every push-subscriptions route except vapid-public-key declares auth_guard', () => {
-        expect(pushRoutes.length).toBeGreaterThan(1)
-        for (const route of pushRoutes) {
-            expect(route.middlewares?.includes('auth_guard'), route.url).toBe(!isPublic(route))
-        }
-    })
+    itWithModule('push')(
+        'every push-subscriptions route except vapid-public-key declares auth_guard',
+        () => {
+            expect(pushRoutes.length).toBeGreaterThan(1)
+            for (const route of pushRoutes) {
+                expect(route.middlewares?.includes('auth_guard'), route.url).toBe(!isPublic(route))
+            }
+        },
+    )
 
-    it('auth_guard answers 401 for an anonymous request before the handler', async () => {
-        for (const route of pushRoutes.filter((item) => !isPublic(item))) {
-            const middlewares = (route.middlewares ?? []).slice(
-                (route.middlewares ?? []).indexOf('auth_guard'),
-            )
-            const context = anonymousContext()
-            const passed = await executeMiddlewares(middlewares, context)
-            expect(passed, route.url).toBe(false)
-            expect(context.responseData.status, route.url).toBe(401)
-        }
-    })
+    itWithModule('push')(
+        'auth_guard answers 401 for an anonymous push request before the handler',
+        async () => {
+            for (const route of pushRoutes.filter((item) => !isPublic(item))) {
+                const middlewares = (route.middlewares ?? []).slice(
+                    (route.middlewares ?? []).indexOf('auth_guard'),
+                )
+                const context = anonymousContext()
+                const passed = await executeMiddlewares(middlewares, context)
+                expect(passed, route.url).toBe(false)
+                expect(context.responseData.status, route.url).toBe(401)
+            }
+        },
+    )
 
     // The sign-in page reads the phone capabilities before any session exists.
     // Without session_web no session cookie is created; without csrf_guard no token is asked.
