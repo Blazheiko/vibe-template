@@ -264,6 +264,12 @@ RowIdOf<typeof NoteId>` у `database/ids.ts` дають і бренд, і `NoteI
 
 ### Ф4. Модулі, профілі `base` / `full`, `new-project`
 
+**Перший зріз завершено** (2026-12-10, feat-398…403): модулі `ai` + `support`, профілі `base` / `full`,
+`new-project`, `template:add`; nightly-перевірка профілів — `.github/workflows/profiles.yml`. Ручний прогін на
+гілці feat-403, усі три jobs зелені (`base`, `full`, `base + template:add`: відмова `requires`, випадки pgvector
+1–3 для `external`, схема `base + add ai support` = `full`): [run 48496915822](https://github.com/Blazheiko/vibe-template/actions/runs/48496915822). Далі — розділ
+«Після першого зрізу» в [task list](./template-simplification-f4-tasks.md).
+
 **Уточнено 2026-12-09** (п'ять редакцій). Дві перевірені конфігурації замість матриці «кожен модуль
 окремо + усі разом»; MFA лишається в базі; модуль описаний даними, тож його можна і прибрати, і
 повернути однією командою; pgvector — вимога модуля `support`, а не бази.

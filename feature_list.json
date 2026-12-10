@@ -22,8 +22,8 @@
             "owner": "Blazheiko",
             "branch": "ci/feat-403-profiles-nightly",
             "dependencies": ["feat-402"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "profiles.yml run by hand green: https://github.com/Blazheiko/vibe-template/actions/runs/48496915822 (base, full, base + template:add); make check exit 0; docs:build+verify passed; details in feature-state/feat-403/progress.md"
         }
     ]
 }
