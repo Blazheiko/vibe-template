@@ -65,6 +65,8 @@ const MODULE_PROBES = {
     sentry: [{ build: 'packages/frontend/dist/assets', text: /sentry\.javascript\./ }],
     // No routes: the service worker of the frontend build (`build-sw`).
     pwa: [{ build: 'packages/frontend/dist/service-worker.js' }],
+    // No routes: the rules of the extra palettes in the CSS of the frontend build.
+    themes: [{ build: 'packages/frontend/dist/assets', text: /\[data-theme=mint\]/ }],
     // The push subscriptions of the demo admin (none: an empty list).
     push: [
         {

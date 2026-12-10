@@ -58,6 +58,12 @@ const profileState = await vi.hoisted(async () => {
         change: vi.fn(),
     }
 })
+// Every palette of the catalog drawn, whatever modules the tree has: these cases are about the
+// saved choice, not about the `themes` module (state-palettes.spec.ts covers an undrawn one).
+vi.mock('@/utils/palettes', async () => {
+    const { COLOR_THEMES } = await import('shared/enums')
+    return { PALETTES: COLOR_THEMES, drawnPalette: <T>(value: T): T => value }
+})
 vi.mock('@/composables/useProfileSave', async () => {
     const { computed, ref } = await import('vue')
     return {

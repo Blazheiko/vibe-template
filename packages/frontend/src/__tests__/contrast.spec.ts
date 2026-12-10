@@ -3,23 +3,28 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { COLOR_THEMES } from 'shared/enums'
 
 import {
     contrastRatio,
     hexToRgb,
+    paletteOf,
     readPalettes,
     resolveToken,
     type Tokens,
 } from '../../vite.palette'
 
 /**
- * WCAG 2 contrast of every palette in both modes, from the tokens of styles.css.
+ * WCAG 2 contrast of every drawn palette in both modes, from the tokens of styles.css (and of
+ * the `themes` module).
  * Text pairs need 4.5:1, borders and the focus ring 3:1. A palette that fails is corrected in
  * styles.css; for the default one also run palette-consistency.spec.ts and `make pwa-images`.
  */
 
 const palettes = readPalettes()
+/** The palettes the stylesheets draw: the default one, and those of the `themes` module. */
+const COLOR_THEMES = palettes.drawn
+const tokensOf = (mode: 'light' | 'dark', theme: (typeof COLOR_THEMES)[number]): Tokens =>
+    paletteOf(palettes[mode], theme)
 
 interface Pair {
     readonly fg: string
@@ -89,9 +94,9 @@ const cases = (['light', 'dark'] as const).flatMap((mode) =>
     COLOR_THEMES.flatMap((theme) => PAIRS.map((pair) => ({ mode, theme, ...pair }))),
 )
 
-describe('contrast of 6 palettes x 2 modes (Р15)', () => {
+describe('contrast of every drawn palette x 2 modes (Р15)', () => {
     it.each(cases)('$mode $theme: $fg on $bg ($role) >= $min', ({ mode, theme, fg, bg, min }) => {
-        const tokens: Tokens = palettes[mode][theme]
+        const tokens: Tokens = tokensOf(mode, theme)
         const ratio = contrastRatio(resolveToken(tokens, fg), resolveToken(tokens, bg))
         expect(
             ratio,
@@ -106,7 +111,7 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
     )(
         '$mode $theme: $fg on $fill over $under ($role) >= 4.5',
         ({ mode, theme, fg, fill, under }) => {
-            const tokens: Tokens = palettes[mode][theme]
+            const tokens: Tokens = tokensOf(mode, theme)
             const seen = composite(resolveToken(tokens, fill), resolveToken(tokens, under))
             const ratio = contrastRatio(resolveToken(tokens, fg), seen)
             expect(ratio, `${fg} ${resolveToken(tokens, fg)} on ${seen}`).toBeGreaterThanOrEqual(
@@ -117,15 +122,15 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
 
     it('--on-accent is white in light mode and dark (#0d1620) in dark mode', () => {
         for (const theme of COLOR_THEMES) {
-            expect(resolveToken(palettes.light[theme], '--on-accent')).toBe('#ffffff')
-            expect(resolveToken(palettes.dark[theme], '--on-accent')).toBe('#0d1620')
+            expect(resolveToken(tokensOf('light', theme), '--on-accent')).toBe('#ffffff')
+            expect(resolveToken(tokensOf('dark', theme), '--on-accent')).toBe('#0d1620')
         }
     })
 
     it('feat-295 (Р9): the old background names are aliases of the surfaces', () => {
         for (const mode of ['light', 'dark'] as const) {
             for (const theme of COLOR_THEMES) {
-                const tokens = palettes[mode][theme]
+                const tokens = tokensOf(mode, theme)
                 const surface = (name: string) => resolveToken(tokens, name)
                 expect(surface('--bg-primary')).toBe(surface('--surface-0'))
                 expect(surface('--bg-secondary')).toBe(surface('--surface-1'))
@@ -140,8 +145,8 @@ describe('contrast of 6 palettes x 2 modes (Р15)', () => {
     it('--accent-text is --accent-hover or darker in light mode and --accent-hover in dark', () => {
         const luminance = (hex: string) => contrastRatio(hex, '#000000')
         for (const theme of COLOR_THEMES) {
-            const light = palettes.light[theme]
-            const dark = palettes.dark[theme]
+            const light = tokensOf('light', theme)
+            const dark = tokensOf('dark', theme)
             expect(luminance(resolveToken(light, '--accent-text'))).toBeLessThanOrEqual(
                 luminance(resolveToken(light, '--accent-hover')),
             )

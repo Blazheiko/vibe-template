@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_COLOR_THEME } from 'shared/enums'
 
 import { PWA_IMAGES } from '../../scripts/generate-pwa-images.mjs'
-import { hexToRgb, readPalettes } from '../../vite.palette'
+import { hexToRgb, paletteOf, readPalettes } from '../../vite.palette'
 import { readPng, type Png } from './png'
 
 /**
@@ -15,9 +15,9 @@ import { readPng, type Png } from './png'
  */
 
 const { light, dark } = readPalettes()
-const START = hexToRgb(dark[DEFAULT_COLOR_THEME]['--accent-color']!)
-const END = hexToRgb(light[DEFAULT_COLOR_THEME]['--accent-hover']!)
-const ACCENT = hexToRgb(light[DEFAULT_COLOR_THEME]['--accent-color']!)
+const START = hexToRgb(paletteOf(dark, DEFAULT_COLOR_THEME)['--accent-color']!)
+const END = hexToRgb(paletteOf(light, DEFAULT_COLOR_THEME)['--accent-hover']!)
+const ACCENT = hexToRgb(paletteOf(light, DEFAULT_COLOR_THEME)['--accent-color']!)
 const WHITE: Rgb = [255, 255, 255]
 
 const png = (file: string): Png => readPng(new URL(`../../public/${file}`, import.meta.url))

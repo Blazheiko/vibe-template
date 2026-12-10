@@ -1,5 +1,6 @@
 import { DEFAULT_COLOR_THEME, type ColorTheme } from 'shared/enums'
 // @module-imports
+import { themesModulePalettes } from '@/modules/themes'
 
 /**
  * The palettes this app draws: the default one, and those a module adds at the slot (`themes`).
@@ -10,11 +11,7 @@ import { DEFAULT_COLOR_THEME, type ColorTheme } from 'shared/enums'
 export const PALETTES: readonly ColorTheme[] = [
     DEFAULT_COLOR_THEME,
     // @module-slot palettes
-    'mint',
-    'lavender',
-    'rose',
-    'sunset',
-    'monochrome',
+    ...themesModulePalettes,
 ]
 
 /** `value` when this app draws it, else null (shown as the default). */

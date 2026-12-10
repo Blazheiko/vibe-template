@@ -1,0 +1,43 @@
+{
+    "name": "themes",
+    "description": "The extra colour palettes (mint, lavender, rose, sunset, monochrome), light and dark, offered on the account page. The default palette (DEFAULT_COLOR_THEME) is the base's; without the module the account page has no palette choice and a saved extra palette is shown as the default.",
+    "requires": [],
+    "files": ["packages/frontend/src/modules/themes/"],
+    "slots": [
+        {
+            "file": "packages/frontend/src/utils/palettes.ts",
+            "slot": "imports",
+            "lines": ["import { themesModulePalettes } from '@/modules/themes'"]
+        },
+        {
+            "file": "packages/frontend/src/utils/palettes.ts",
+            "slot": "palettes",
+            "lines": ["    ...themesModulePalettes,"]
+        }
+    ],
+    "edits": [],
+    "env": {},
+    "packages": {},
+    "migrations": [],
+    "sql": [],
+    "infrastructure": {},
+    "docs": [],
+    "inBase": [
+        {
+            "path": "packages/shared/src/enums/preferences.ts",
+            "what": "COLOR_THEMES: the catalog of palettes a profile may keep (and the CHECK of user_preferences.color_theme in the base migration)"
+        },
+        {
+            "path": "packages/frontend/src/locales",
+            "what": "the names of the palettes (account.settings.paletteNames)"
+        },
+        {
+            "path": "packages/frontend/vite.palette.ts",
+            "what": "reads src/modules/themes/palettes.css next to styles.css when it is there"
+        },
+        {
+            "path": "packages/frontend/vite.theme-boot.ts",
+            "what": "keeps a stylesheet a module imports out of /theme-boot.js"
+        }
+    ]
+}
