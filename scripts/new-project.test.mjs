@@ -407,6 +407,7 @@ test('the small parts', () => {
     assert.deepEqual(parseArgs(['check-names', '--root', '/x']), {
         command: 'check-names',
         git: false,
+        inPlace: false,
         lockfile: true,
         root: '/x',
     })
