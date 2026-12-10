@@ -2517,6 +2517,13 @@
             "status": "done",
             "prs": [1227],
             "evidence": "PR #1227. 13 base migrations squashed into 20261017193054_init (drizzle-kit from the base schema + audit trigger; snapshot id kept, module migrations unchanged), ADR 0008 addendum, docs. Fresh-DB schema old = new for full (catalog 422) and base (254), drift clean. make check exit 0 (backend 4288, frontend 2060, scripts 231); test-pg 740, test-redis 257, 0 skipped; docs passed; profiles run 48586302862 green (attempt 7, flaky Redis timing tests on 1-6)."
+        },
+        {
+            "id": "feat-413",
+            "name": "GitHub template repository",
+            "status": "done",
+            "prs": [1228],
+            "evidence": "PR #1228. new-project --in-place turns a Use this template copy into the project (template commit found by its tree, ignored files kept), docs and README; marking the repository as a template is left to the owner. make check exit 0 (backend 4288, frontend 2060, scripts 233); docs passed; trial copy converted and make check green; profiles run 48587315834 green (attempt 3)."
         }
     ]
 }
