@@ -96,10 +96,11 @@ make new-project NAME=acme PROFILE=full DIR=../acme-full ARGS="--repo acme-inc/a
 git clone https://github.com/<you>/<repo>.git && cd <repo>
 pnpm install
 make new-project NAME=<name> PROFILE=base ARGS=--in-place
+pnpm install
 git add --all && git commit -m "Make <name> from the template"
 ```
 
-`--in-place` бере лише свіжу копію: Git checkout з одним комітом і без змін (checkout самого шаблону з його історією команда відмовляє). Коміт шаблону, з якого зроблено копію, вона знаходить за деревом у репозиторії шаблону (`--template-repo <url|шлях>`, за замовчуванням `https://github.com/Blazheiko/vibe-template`; бере останні 500 комітів його гілки за замовчуванням, без ref) і записує в `.template.json`, тож [`pnpm template:add`](/guide/template-add) згодом отримає модулі. Без мережі або для копії старішого коміту — `--template-commit <sha>`. Репозиторій проєкту (`project.repository`, правило перейменування) — `origin` checkout, якщо `--repo` не називає інший. Далі все як вище, у тимчасовій теці, і результат замінює всі файли checkout, крім `.git`; нічого не комітиться. Тест — [`scripts/new-project.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.test.mjs).
+`--in-place` бере лише свіжу копію: Git checkout з одним комітом і без змін (checkout самого шаблону з його історією команда відмовляє). Коміт шаблону, з якого зроблено копію, вона знаходить за деревом у репозиторії шаблону (`--template-repo <url|шлях>`, за замовчуванням `https://github.com/Blazheiko/vibe-template`; бере останні 500 комітів його гілки за замовчуванням, без ref) і записує в `.template.json`, тож [`pnpm template:add`](/guide/template-add) згодом отримає модулі. Без мережі або для копії старішого коміту — `--template-commit <sha>`. Репозиторій проєкту (`project.repository`, правило перейменування) — `origin` checkout, якщо `--repo` не називає інший. Далі все як вище, у тимчасовій теці, і результат замінює відстежувані файли checkout (ігноровані, як-от `node_modules`, і `.git` лишаються); нічого не комітиться. Перед комітом — `pnpm install`: lockfile іде за профілем. Тест — [`scripts/new-project.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.test.mjs).
 
 ## Після створення
 

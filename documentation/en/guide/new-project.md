@@ -96,10 +96,11 @@ The template repository can be a GitHub template repository: **Use this template
 git clone https://github.com/<you>/<repo>.git && cd <repo>
 pnpm install
 make new-project NAME=<name> PROFILE=base ARGS=--in-place
+pnpm install
 git add --all && git commit -m "Make <name> from the template"
 ```
 
-`--in-place` takes only a fresh copy: a Git checkout with one commit and nothing changed (the template checkout itself, with its history, is refused). It finds the template commit the copy was made from by its tree in the template repository (`--template-repo <url|path>`, by default `https://github.com/Blazheiko/vibe-template`; it fetches the last 500 commits of its default branch, without a ref) and writes it into `.template.json`, so [`pnpm template:add`](/en/guide/template-add) can fetch the modules later. Without the network, or for a copy of an older commit, pass `--template-commit <sha>`. The project's repository (`project.repository`, the rename rule) is the checkout's `origin` unless `--repo` names another. Then everything goes as above, in a temporary directory, and the result replaces every file of the checkout but `.git`; nothing is committed. Tested in [`scripts/new-project.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.test.mjs).
+`--in-place` takes only a fresh copy: a Git checkout with one commit and nothing changed (the template checkout itself, with its history, is refused). It finds the template commit the copy was made from by its tree in the template repository (`--template-repo <url|path>`, by default `https://github.com/Blazheiko/vibe-template`; it fetches the last 500 commits of its default branch, without a ref) and writes it into `.template.json`, so [`pnpm template:add`](/en/guide/template-add) can fetch the modules later. Without the network, or for a copy of an older commit, pass `--template-commit <sha>`. The project's repository (`project.repository`, the rename rule) is the checkout's `origin` unless `--repo` names another. Then everything goes as above, in a temporary directory, and the result replaces the tracked files of the checkout (ignored ones such as `node_modules`, and `.git`, stay); nothing is committed. Run `pnpm install` before the commit: the lockfile follows the profile. Tested in [`scripts/new-project.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.test.mjs).
 
 ## After creating
 
