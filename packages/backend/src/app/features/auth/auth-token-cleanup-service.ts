@@ -1,10 +1,10 @@
 import {
     emailLinkVerificationRepository,
     emailVerificationRepository,
-    oauthLinkVerificationRepository,
     passwordResetRepository,
     smsAuthChallengeRepository,
 } from '#app/repositories/index.js'
+import { moduleTokenRepositories } from '#app/ports/index.js'
 import type { ExpiredRowsRepository } from '#app/repositories/auth/expired-rows.js'
 import { noCheckpoint, type Checkpoint } from '#app/services/shared/checkpoint.js'
 import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
@@ -15,12 +15,13 @@ import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
 
 export const AUTH_TOKEN_CLEANUP_BATCH_SIZE = 1000
 
-const TABLES: readonly ExpiredRowsRepository[] = [
+/** The tables of the base, then the one-time token tables of the modules (app/ports). */
+const tables = (): readonly ExpiredRowsRepository[] => [
     emailVerificationRepository,
     emailLinkVerificationRepository,
     passwordResetRepository,
-    oauthLinkVerificationRepository,
     smsAuthChallengeRepository,
+    ...moduleTokenRepositories(),
 ]
 
 export interface PurgeExpiredOptions {
@@ -45,7 +46,7 @@ export const authTokenCleanupService = {
         let matched = 0
         let changed = 0
 
-        for (const table of TABLES) {
+        for (const table of tables()) {
             if (options.dryRun) {
                 checkpoint()
                 matched += await table.countExpired(options.before)

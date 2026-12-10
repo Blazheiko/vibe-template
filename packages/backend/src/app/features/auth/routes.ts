@@ -14,14 +14,12 @@ import {
     ResetPasswordInputSchema,
     ResetPhoneCompleteInputSchema,
     ResetPhoneStartInputSchema,
-    UnlinkSignInMethodInputSchema,
     VerifyEmailInputSchema,
 } from 'shared/schemas'
 import {
     AuthMethodsResponseSchema,
     ChangePasswordResponseSchema,
     ForgotPasswordResponseSchema,
-    GetSignInMethodsResponseSchema,
     LinkEmailStartResponseSchema,
     LinkPhoneConfirmResponseSchema,
     LinkPhoneStartResponseSchema,
@@ -36,7 +34,6 @@ import {
     ResetPasswordResponseSchema,
     ResetPhoneCompleteResponseSchema,
     ResetPhoneStartResponseSchema,
-    UnlinkSignInMethodResponseSchema,
     VerifyEmailResponseSchema,
 } from 'shared/responses'
 import { authContracts } from 'shared/contracts'
@@ -50,7 +47,6 @@ import {
 } from '#app/routing/contract-route.js'
 import CredentialsController from './credentials-controller.js'
 import SignInController from './sign-in-controller.js'
-import SignInMethodsController from './sign-in-methods-controller.js'
 
 // The routes of the auth feature: each names its contract and its schemas here
 // (docs/adr/0005-route-contracts.md, "Схеми біля маршруту").
@@ -240,25 +236,6 @@ export const credentialRoutes: readonly RouteItem[] = [
             handler: CredentialsController.startEmailLink,
             description:
                 'Send an email verification link for adding an email to the current account',
-        }),
-    ),
-    signedInRoute(
-        defineAuthenticatedRoute({
-            contract: authContracts.signInMethods,
-            schemas: { response: GetSignInMethodsResponseSchema },
-            handler: SignInMethodsController.list,
-            description: 'List the sign-in methods linked to the current account',
-        }),
-    ),
-    signedInRoute(
-        defineAuthenticatedRoute({
-            contract: authContracts.unlinkSignInMethod,
-            schemas: {
-                body: UnlinkSignInMethodInputSchema,
-                response: UnlinkSignInMethodResponseSchema,
-            },
-            handler: SignInMethodsController.unlink,
-            description: 'Remove a linked sign-in method from the current account',
         }),
     ),
 ]

@@ -115,7 +115,7 @@ For a confirmed candidate: delete the suspicious link, reset `email_verified_at`
 
 ## Managing sign-in methods
 
-A linked identity signs in to the account whatever happens to the password: neither a password change, nor a reset, nor "log out everywhere" removes it. So the owner sees the links and can remove one (feat-199, [`sign-in-methods-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/auth/sign-in-methods-service.ts)); on the frontend this is the "Sign-in methods" block on the account page.
+A linked identity signs in to the account whatever happens to the password: neither a password change, nor a reset, nor "log out everywhere" removes it. So the owner sees the links and can remove one (feat-199, [`sign-in-methods-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/sign-in-methods-service.ts)); on the frontend this is the "Sign-in methods" block on the account page.
 
 | Route                                   | What it does                                                                                                                  |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |

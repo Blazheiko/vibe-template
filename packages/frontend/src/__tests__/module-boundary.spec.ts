@@ -52,7 +52,10 @@ const ASSEMBLY_POINTS: Readonly<Record<string, readonly string[]>> = {
     'router/index.ts': ['router', 'admin-routes'],
     'components/menu/menu-items.ts': ['menu-navigation', 'menu-legal'],
     'views/admin/admin-pages.ts': ['admin-pages'],
-    'composables/useSessionLifecycle.ts': ['session-reset'],
+    'composables/useSessionLifecycle.ts': ['session-reset', 'session-hooks'],
+    'components/account/account-sections.ts': ['account-sign-in', 'account-settings'],
+    'components/auth/sign-in-options.ts': ['sign-in-options'],
+    'components/account/notification-channels.ts': ['notification-channels'],
 }
 
 const ownedBy = (path: string, entry: string): boolean =>

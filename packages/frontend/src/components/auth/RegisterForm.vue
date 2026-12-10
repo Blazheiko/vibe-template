@@ -8,7 +8,7 @@ import { useAuthRequest } from '@/composables/useAuthRequest'
 import { useCompleteSignIn } from '@/composables/useCompleteSignIn'
 import { useRegisterPhone } from '@/composables/useRegisterPhone'
 import UiInput from '@/components/ui/UiInput.vue'
-import SocialAuthButtons from '../SocialAuthButtons.vue'
+import { SIGN_IN_OPTIONS } from './sign-in-options'
 import RegisterPhoneCode from './RegisterPhoneCode.vue'
 
 // The one registration form. What is typed in the identifier field decides the
@@ -279,7 +279,13 @@ function handleSocialAuth(url: string): void {
         <button class="auth-button" :disabled="loading" @click="handleSubmit">
             {{ sendsCode ? t('auth.sendVerificationCode') : t('auth.createAccount') }}
         </button>
-        <SocialAuthButtons intercept-click @select="handleSocialAuth" />
+        <component
+            :is="option"
+            v-for="(option, index) in SIGN_IN_OPTIONS"
+            :key="index"
+            intercept-click
+            @select="handleSocialAuth"
+        />
         <p class="auth-switch">
             {{ t('auth.alreadyHaveAccount') }}
             <a href="#" @click.prevent="emit('login')">{{ t('auth.signIn') }}</a>

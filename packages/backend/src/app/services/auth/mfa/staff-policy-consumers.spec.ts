@@ -18,7 +18,7 @@ const CONSUMERS = [
     'app/services/user/role-assignment-service.ts',
     'app/features/mfa/mfa-reset-service.ts',
     // meetsStaffMfa and the factor removals.
-    'app/services/auth/sign-in-methods-service.ts',
+    'app/services/auth/sign-in-capability.ts',
     'app/features/mfa/totp-service.ts',
     'app/features/mfa/passkey-service.ts',
 ]

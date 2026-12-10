@@ -240,7 +240,7 @@ PostgreSQL), сторінка [`guide/template-add.md`](../../documentation/guid
 Залежності: feat-404. Поведінка застосунку не змінюється, файли не переносяться: порти
 наповнюються з наявних фіч `oauth` і `push-subscriptions`.
 
-- [ ] Бекенд: точка складання портів з якорями `// @module-imports` / `// @module-slot ports`
+- [x] Бекенд: точка складання портів з якорями `// @module-imports` / `// @module-slot ports`
       (явний список у `layering.spec.ts`); тип запису модуля — необов'язкові поля:
     - **очищення при claim** (`account-claim-service`): видалити дані модуля користувача в
       транзакції claim і повернути свою частину `ClaimEffects`; база заповнює решту значеннями
@@ -255,21 +255,28 @@ PostgreSQL), сторінка [`guide/template-add.md`](../../documentation/guid
       push-запису за `pushEndpoint`);
     - **канали доставки сповіщень** (`notification-service`): крок 4 викликає зареєстровані
       канали; без каналів налаштування push не читаються.
-- [ ] `TokenTable` у `token-repository.ts` не перелічує таблиць модулів (структурний тип таблиці
+- [x] `TokenTable` у `token-repository.ts` не перелічує таблиць модулів (структурний тип таблиці
       токенів).
-- [ ] Маршрути `GET /auth/sign-in-methods` і `DELETE …` (лише OAuth-прив'язки) — у фічі `oauth`,
+- [x] Маршрути `GET /auth/sign-in-methods` і `DELETE …` (лише OAuth-прив'язки) — у фічі `oauth`,
       окремою групою з тими самими middleware (`session_web`, `csrf_guard`) і лімітом 10/хв на
       маршрут; `signInMethodsService.unlink` — там само.
-- [ ] Перевірка конфігурації push (`validate-runtime-config.ts`) — функцією фічі, готовою до слоту
-      `config`.
-- [ ] Фронтенд: точки складання й слоти — розділи сторінки акаунта (`account-sections`:
+- [ ] Перевірка конфігурації push (`validate-runtime-config.ts`) — перенесено у feat-407: слот
+      `config` бере лише вхід модуля (`app/modules/<m>/config.ts`), а модуля `push` ще немає.
+- [x] Фронтенд: точки складання й слоти — розділи сторінки акаунта (`account-sections`:
       `sign-in-methods`, `push`), кнопки входу через провайдера у формах входу й реєстрації
-      (`sign-in-options`), старт сесії в `App.vue` (`session-start`: завантаження push-підписок),
-      вихід (`sign-out`: endpoint для тіла logout і відписка браузера після виходу); канал `push`
+      (`sign-in-options`), хуки сесії (`session-hooks`: старт сесії в `App.vue` — завантаження
+      push-підписок; endpoint для тіла logout і відписка браузера після виходу); канал `push`
       у налаштуваннях сповіщень показується, лише коли його дає модуль. Явний список у
       `module-boundary.spec.ts`.
-- [ ] Тести портів: без зареєстрованих записів — поведінка бази (claim без OAuth / push, logout
+- [x] Тести портів: без зареєстрованих записів — поведінка бази (claim без OAuth / push, logout
       без push, сповіщення без push, `signInCapability` лише з паролем і passkey).
+
+Реалізація: [`app/ports/`](../../packages/backend/src/app/ports/index.ts) (точка складання, слот `ports`;
+`types.ts` — порти), `signInCapability` — у [`sign-in-capability.ts`](../../packages/backend/src/app/services/auth/sign-in-capability.ts)
+(`removeLinks` замість `removeOAuthLinkId`); порти наповнюють `oauth-ports-service.ts` і `push-ports-service.ts` через
+`index.ts` фіч. Фронтенд: слоти `session-hooks` (`useSessionLifecycle.ts`), `account-sign-in` / `account-settings`
+(`account-sections.ts`), `sign-in-options`, `notification-channels`; тимчасові записи OAuth і push стоять під
+якорями після блоків модулів (до feat-406 / feat-407). Тест бази без модулів — `app/ports/without-modules.spec.ts`.
 
 **Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено) — наявні тести
 claim, logout, MFA-входу з прив'язкою, сповіщень, способів входу зелені без змін очікувань;

@@ -56,7 +56,7 @@ const TX = { transaction: true } as never
 const PHONE = '+380501234567'
 
 const {
-    ALL_TOKEN_REPOSITORIES,
+    allTokenRepositories,
     addressMatches,
     claimEvent,
     claimLocked,
@@ -272,7 +272,7 @@ describe('claimLocked', () => {
 
 describe('the token repositories a claim retires', () => {
     it('are all four one-time token tables', () => {
-        expect(ALL_TOKEN_REPOSITORIES).toEqual(TOKEN_REPOSITORIES)
+        expect(allTokenRepositories()).toEqual(TOKEN_REPOSITORIES)
     })
 })
 

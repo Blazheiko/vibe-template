@@ -29,7 +29,7 @@ import { passwordLengthProblem } from '@/utils/validate-password'
 import { useAuthRequest } from '@/composables/useAuthRequest'
 import { useCompleteSignIn } from '@/composables/useCompleteSignIn'
 import { passkeyAutofillSupported, passkeysSupported, usePasskey } from '@/composables/usePasskeys'
-import SocialAuthButtons from '../SocialAuthButtons.vue'
+import { SIGN_IN_OPTIONS } from './sign-in-options'
 import MfaChallengeForm from './MfaChallengeForm.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import { useRoute } from 'vue-router'
@@ -336,7 +336,7 @@ async function handleLogin(): Promise<void> {
             {{ t('auth.signInWithPasskey') }}
         </button>
 
-        <SocialAuthButtons />
+        <component :is="option" v-for="(option, index) in SIGN_IN_OPTIONS" :key="index" />
 
         <p class="auth-switch">
             {{ t('auth.noAccount') }}

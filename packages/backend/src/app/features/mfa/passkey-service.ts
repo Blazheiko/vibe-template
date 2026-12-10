@@ -29,7 +29,7 @@ import {
 import { withTransaction } from '#database/transaction.js'
 import { auditService } from '#app/services/audit/audit-service.js'
 import { withProof, withRole, type UserAuditActor } from '#app/services/audit/audit-actor.js'
-import { signInCapability } from '#app/services/auth/sign-in-methods-service.js'
+import { signInCapability } from '#app/services/auth/sign-in-capability.js'
 import {
     badRequest,
     conflict,
