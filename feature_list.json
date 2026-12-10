@@ -42,7 +42,7 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-410-pwa-module",
             "dependencies": ["feat-409"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
