@@ -7,7 +7,8 @@ import { readPalettes } from '../../vite.palette'
 import { buildThemeBoot, buildThemeBootModule } from '../../vite.theme-boot'
 
 /** A drawn palette, the last one: `rose` with the `themes` module, the default one without. */
-const SAVED = readPalettes().drawn.at(-1) ?? 'ocean'
+const { drawn } = readPalettes()
+const SAVED = drawn[drawn.length - 1] ?? 'ocean'
 
 // /theme-boot.js is a classic script (no module syntax), so it runs in <head>
 // before the stylesheet; built from src/theme-boot.ts, it stays a few hundred bytes.
