@@ -234,13 +234,14 @@ done
 
 ## CI/CD
 
-У `.github/workflows` шість workflow:
+У `.github/workflows` сім workflow:
 
 - [`ci.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/ci.yml) — на кожен PR і push у `main`: job `quality` (`make check-static` і юніт-тести, backend, frontend і shared з coverage), `e2e` (Playwright) і `e2e-live` (SPA проти справжнього бекенду, PostgreSQL і Redis).
 - [`e2e-extra.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/e2e-extra.yml) — Playwright-набори на production-збірці, яку віддає бекенд: `test:e2e:security` (CSRF і service worker), `test:e2e:csp` (CSP у режимах enforce і report-only) і `test:e2e:stale-build` (деплой під відкритою вкладкою); на PR зі змінами фронтенду, `shared`, бекенду чи `scripts/`, щоночі і вручну. Не required check.
 - [`pg-tests.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/pg-tests.yml) — інтеграційні тести `*.pg.test.ts` проти PostgreSQL з образом `POSTGRES_IMAGE` і проти звичайного `postgres:16` для перевірки pgvector модуля `support` (`pnpm --filter backend test:pg`), коли змінюється бекенд або `shared`.
 - [`redis-tests.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/redis-tests.yml) — інтеграційні тести `*.redis.test.ts` проти Redis (`pnpm --filter backend test:redis`), за тими самими шляхами.
 - [`docs.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/docs.yml) — збирає і деплоїть цей сайт документації.
+- [`profiles.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/profiles.yml) — щоночі й вручну, лише в шаблоні (`new-project` не переносить його в проєкт): проєкти з `make new-project PROFILE=base` і `PROFILE=full` наскрізно (`make check`, PostgreSQL з `POSTGRES_IMAGE` проєкту, міграції, демо-сід, старт і вхід демо-адміна з MFA, `test-pg` / `test-redis`, лендинг, назви) і `template:add` у проєкті `base` (`requires`, матриця pgvector для зовнішньої БД, схема як у проєкті `full`). Кроки — [`.github/scripts/profiles.sh`](https://github.com/Blazheiko/vibe-template/blob/main/.github/scripts/profiles.sh); переліку модулів у workflow немає.
 - [`audit.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/audit.yml) — раз на тиждень і вручну: `pnpm audit --prod` друкує повний звіт і падає на advisory рівня high або critical. Читає лише `pnpm-lock.yaml`, залежності не встановлює.
 
 **Залежності.** [`dependabot.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/dependabot.yml) оновлює GitHub Actions (закріплені за SHA), digest базового образу в `Dockerfile` (`docker`) і відкриває PR лише для вразливих npm-пакетів (`npm` з `open-pull-requests-limit: 0`; потрібне ввімкнене «Dependabot security updates» у налаштуваннях репозиторію). `pnpm.onlyBuiltDependencies` у кореневому [`package.json`](https://github.com/Blazheiko/vibe-template/blob/main/package.json) дозволяє lifecycle-скрипти лише `esbuild`: `postinstall` будь-якої іншої залежності pnpm не виконує. Якщо нова залежність потребує збірки під час встановлення, додайте її до цього списку свідомо.

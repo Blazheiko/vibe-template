@@ -33,7 +33,7 @@ pnpm equivalent: `pnpm new-project --name acme --profile base` (the same options
 4. **Sets `POSTGRES_IMAGE`** in `packages/backend/.env.example` by the modules left: `pgvector/pgvector:pg16` when one needs pgvector (`support`), `postgres:16` otherwise. In `base` the database has no `vector` extension at all.
 5. **The landing** names pgvector only with `support` (the edit of the `support` manifest in `packages/landing/src/content/{en,uk,pl}.ts`).
 6. **Renames the template** to the project (the rule below) and formats the renamed files with the template's Prettier.
-7. **Empties the registry** (`feature_list.json`, `docs/history/features-archive.json`) and takes out the tools of the template itself: `scripts/new-project.mjs` and its test, `scripts/modules.test.mjs`, `scripts/template-add.test.mjs`, `modules/profiles.json`, the `new-project` target and script.
+7. **Empties the registry** (`feature_list.json`, `docs/history/features-archive.json`) and takes out the tools of the template itself: `scripts/new-project.mjs` and its test, `scripts/modules.test.mjs`, `scripts/template-add.test.mjs`, `modules/profiles.json`, the `new-project` target and script, the nightly run of the profiles (`.github/workflows/profiles.yml` and its scripts in `.github/scripts/`).
 8. **Writes `.template.json`** and `packages/backend/.env` (the same as `make env`: a new `APP_KEY`, `MFA_ENCRYPTION_KEYS`, demo accounts printed once; plus `APP_NAME=<NAME>` and `REDIS_PREFIX=<NAME>:`).
 9. **Updates `pnpm-lock.yaml`** to the packages of the profile (`pnpm install --lockfile-only --prefer-offline`).
 10. With `--git`, commits the whole tree (`.env` stays out: it is in `.gitignore`).

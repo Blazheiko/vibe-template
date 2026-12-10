@@ -33,7 +33,7 @@ make new-project NAME=acme PROFILE=full DIR=../acme-full ARGS="--repo acme-inc/a
 4. **Ставить `POSTGRES_IMAGE`** у `packages/backend/.env.example` за модулями, що лишилися: `pgvector/pgvector:pg16`, коли якомусь потрібен pgvector (`support`), інакше `postgres:16`. У `base` розширення `vector` у БД немає взагалі.
 5. **Лендинг** згадує pgvector лише з `support` (правка маніфесту `support` у `packages/landing/src/content/{en,uk,pl}.ts`).
 6. **Перейменовує шаблон** на проєкт (правило нижче) і форматує змінені файли Prettier шаблону.
-7. **Очищає реєстр** (`feature_list.json`, `docs/history/features-archive.json`) і прибирає інструменти самого шаблону: `scripts/new-project.mjs` з тестом, `scripts/modules.test.mjs`, `scripts/template-add.test.mjs`, `modules/profiles.json`, target і скрипт `new-project`.
+7. **Очищає реєстр** (`feature_list.json`, `docs/history/features-archive.json`) і прибирає інструменти самого шаблону: `scripts/new-project.mjs` з тестом, `scripts/modules.test.mjs`, `scripts/template-add.test.mjs`, `modules/profiles.json`, target і скрипт `new-project`, nightly-перевірку профілів (`.github/workflows/profiles.yml` і її скрипти в `.github/scripts/`).
 8. **Записує `.template.json`** і `packages/backend/.env` (як `make env`: новий `APP_KEY`, `MFA_ENCRYPTION_KEYS`, демо-акаунти, надруковані один раз; плюс `APP_NAME=<NAME>` і `REDIS_PREFIX=<NAME>:`).
 9. **Оновлює `pnpm-lock.yaml`** під пакети профілю (`pnpm install --lockfile-only --prefer-offline`).
 10. З `--git` комітить усе дерево (`.env` лишається поза ним: він у `.gitignore`).

@@ -1,0 +1,119 @@
+// The demo admin of a generated project signs in through the API as a browser does, then opens a
+// protected admin route (workflow profiles.yml, .github/scripts/profiles.sh):
+//
+//   node .github/scripts/profile-sign-in.mjs <project dir>
+//
+// Reads PORT, API_PATH_PREFIX, FRONTEND_URL and SEED_ADMIN_* from <project>/packages/backend/.env;
+// the backend listens on 127.0.0.1:PORT. Steps: GET main/init (session cookie, CSRF token) →
+// POST auth/login → `mfa_required` → POST auth/mfa/verify with the TOTP code of
+// SEED_ADMIN_TOTP_SECRET → GET admin/users answers 200. Exit 1 with the failing answer otherwise.
+
+import { createHmac } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+
+/** The variables of a dotenv file (KEY=VALUE lines, optional quotes). */
+export function readEnv(path) {
+    const env = {}
+    for (const line of readFileSync(path, 'utf8').split('\n')) {
+        const match = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim())
+        if (match === null) continue
+        env[match[1]] = match[2].replace(/^(["'])(.*)\1$/, '$2')
+    }
+    return env
+}
+
+function base32Decode(text) {
+    let bits = 0
+    let value = 0
+    const out = []
+    for (const char of text.replace(/=+$/, '').toUpperCase()) {
+        const index = BASE32.indexOf(char)
+        if (index === -1) throw new Error('SEED_ADMIN_TOTP_SECRET is not base32')
+        value = (value << 5) | index
+        bits += 5
+        if (bits >= 8) {
+            out.push((value >>> (bits - 8)) & 255)
+            bits -= 8
+        }
+    }
+    return Buffer.from(out)
+}
+
+/** The TOTP code (RFC 6238: SHA-1, 30 s, 6 digits) of `secret` at `nowMs`. */
+export function totp(secret, nowMs = Date.now()) {
+    const message = Buffer.alloc(8)
+    message.writeBigUInt64BE(BigInt(Math.floor(nowMs / 1000 / 30)))
+    const digest = createHmac('sha1', base32Decode(secret)).update(message).digest()
+    const offset = digest[digest.length - 1] & 0x0f
+    const binary = (digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000
+    return String(binary).padStart(6, '0')
+}
+
+async function main() {
+    const root = process.argv[2]
+    if (root === undefined) throw new Error('usage: profile-sign-in.mjs <project dir>')
+    const env = readEnv(join(root, 'packages/backend/.env'))
+    for (const name of ['SEED_ADMIN_EMAIL', 'SEED_ADMIN_PASSWORD', 'SEED_ADMIN_TOTP_SECRET']) {
+        if (!env[name]) throw new Error(`${name} is empty in packages/backend/.env`)
+    }
+    const api = `http://127.0.0.1:${env.PORT ?? '3000'}/${env.API_PATH_PREFIX ?? 'api'}`
+    const origin = env.FRONTEND_URL ?? 'http://localhost:5173'
+    const cookies = new Map()
+
+    const call = async (method, path, body) => {
+        const headers = { Origin: origin }
+        if (cookies.size > 0) {
+            headers.Cookie = [...cookies].map(([name, value]) => `${name}=${value}`).join('; ')
+        }
+        if (body !== undefined) {
+            headers['Content-Type'] = 'application/json'
+            headers['X-CSRF-Token'] = await csrfToken()
+        }
+        const response = await fetch(`${api}${path}`, {
+            method,
+            headers,
+            body: body === undefined ? undefined : JSON.stringify(body),
+        })
+        for (const line of response.headers.getSetCookie()) {
+            const [pair] = line.split(';')
+            const at = pair.indexOf('=')
+            cookies.set(pair.slice(0, at).trim(), pair.slice(at + 1).trim())
+        }
+        const text = await response.text()
+        return { status: response.status, text, json: text.startsWith('{') ? JSON.parse(text) : {} }
+    }
+    const csrfToken = async () => {
+        const init = await call('GET', '/main/init')
+        if (typeof init.json.csrfToken !== 'string') fail('GET main/init: no csrfToken', init)
+        return init.json.csrfToken
+    }
+    const fail = (what, answer) => {
+        throw new Error(`${what}: HTTP ${String(answer.status)} ${answer.text.slice(0, 400)}`)
+    }
+
+    const login = await call('POST', '/auth/login', {
+        identifier: env.SEED_ADMIN_EMAIL,
+        password: env.SEED_ADMIN_PASSWORD,
+    })
+    if (login.json.status !== 'mfa_required') fail('POST auth/login: no mfa_required', login)
+    console.log('  login: mfa_required')
+
+    const verify = await call('POST', '/auth/mfa/verify', {
+        method: 'totp',
+        code: totp(env.SEED_ADMIN_TOTP_SECRET),
+    })
+    if (verify.json.status !== 'success') fail('POST auth/mfa/verify', verify)
+    console.log('  mfa/verify (TOTP): success')
+
+    const users = await call('GET', '/admin/users')
+    if (users.status !== 200) fail('GET admin/users', users)
+    console.log('  admin/users: 200')
+}
+
+main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error)
+    process.exit(1)
+})
