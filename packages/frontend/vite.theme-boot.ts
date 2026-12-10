@@ -17,6 +17,8 @@ import { BROWSER_TARGETS } from './vite.targets'
 export const THEME_BOOT_FILE = 'theme-boot.js'
 
 const ENTRY = '\0theme-boot-entry'
+/** What a stylesheet import becomes in this script: nothing (see the `theme-boot-no-css` plugin). */
+const NO_CSS = '\0theme-boot-no-css'
 
 export interface ThemeBootBuild {
     code: string
@@ -46,6 +48,15 @@ export async function buildThemeBootModule({ sharedSource = false } = {}): Promi
                 : [...defaultClientConditions],
         },
         plugins: [
+            // The first frame sets attributes only. A stylesheet a module brings along (the palettes
+            // of `themes`, imported by its entry, which utils/palettes.ts names) is the app's: here
+            // it would be injected as a <style> by the script.
+            {
+                name: 'theme-boot-no-css',
+                enforce: 'pre',
+                resolveId: (id) => (/\.css(\?.*)?$/.test(id) ? NO_CSS : null),
+                load: (id) => (id === NO_CSS ? 'export {}\n' : null),
+            },
             {
                 name: 'theme-boot-entry',
                 resolveId: (id) => (id === ENTRY ? ENTRY : null),

@@ -7,7 +7,7 @@ import type { Plugin } from 'vite'
 // without rebuilding `shared`. ESLint forbids `shared/*` in Vite configs.
 import { PRODUCT, type ProductInfo } from '../shared/src/product/index'
 import { DEFAULT_COLOR_THEME } from '../shared/src/enums/preferences'
-import { readPalettes, STYLES_CSS_URL } from './vite.palette'
+import { paletteOf, readPalettes, STYLES_CSS_URL } from './vite.palette'
 import { THEME_BOOT_FILE } from './vite.theme-boot'
 
 /**
@@ -43,7 +43,7 @@ export function defaultTheme(): DefaultTheme {
     if (cachedTheme !== null && !cachedThemeStale) return cachedTheme
     let palette: Record<string, string>
     try {
-        palette = readPalettes().light[DEFAULT_COLOR_THEME]
+        palette = paletteOf(readPalettes().light, DEFAULT_COLOR_THEME)
     } catch (error) {
         // An editor that saves by replacing styles.css leaves a moment without it
         // (unlink, then add). A page loaded then keeps the last colours; the next one reads again.

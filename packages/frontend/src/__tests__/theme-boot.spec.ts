@@ -1,6 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Profile } from 'shared'
+// Every palette of the catalog drawn, whatever modules the tree has: these cases are about the
+// saved choice, not about the `themes` module (state-palettes.spec.ts covers an undrawn one).
+vi.mock('@/utils/palettes', async () => {
+    const { COLOR_THEMES } = await import('shared/enums')
+    return { PALETTES: COLOR_THEMES, drawnPalette: <T>(value: T): T => value }
+})
 
 import { useStateStore } from '@/stores/state'
 import { applyFirstFrame } from '@/theme-boot'
