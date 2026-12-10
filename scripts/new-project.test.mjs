@@ -397,6 +397,7 @@ test('the small parts', () => {
         {
             command: 'create',
             git: true,
+            inPlace: false,
             lockfile: true,
             name: 'acme',
             profile: 'full',
@@ -411,6 +412,29 @@ test('the small parts', () => {
     })
     assert.throws(() => parseArgs(['--name']), /--name needs a value/)
     assert.throws(() => parseArgs(['--bogus']), /unknown argument/)
+    assert.deepEqual(
+        parseArgs([
+            '--in-place',
+            '--name',
+            'acme',
+            '--profile',
+            'base',
+            '--template-repo',
+            '/t',
+            '--template-commit',
+            'abc',
+        ]),
+        {
+            command: 'create',
+            git: false,
+            inPlace: true,
+            lockfile: true,
+            name: 'acme',
+            profile: 'base',
+            templateRepository: '/t',
+            templateCommit: 'abc',
+        },
+    )
 })
 
 // GitHub's "Use this template": a repository with one commit of the template's tree. The template
