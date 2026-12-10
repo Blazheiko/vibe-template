@@ -465,7 +465,7 @@ test('--in-place: a copy of "Use this template" becomes the project, the templat
         // The checkout stays: its history, its remote; the template's own tools are gone.
         assert.equal(git('rev-list', '--count', 'HEAD').trim(), '1')
         assert.equal(existsSync(join(dir, 'scripts/new-project.mjs')), false)
-        assert.equal(existsSync(join(dir, 'modules')), false)
+        assert.deepEqual(readdirSync(join(dir, 'modules')), [], 'no module manifest in base')
         assert.equal(templateMentions(dir).length, 0, 'no mention of the template left')
     })
 })
