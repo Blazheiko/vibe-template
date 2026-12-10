@@ -485,15 +485,22 @@ add support` байт у байт з новим слотом.
 
 Залежності: feat-410.
 
-- [ ] Код модуля: `src/modules/themes/` (вхід слоту `palettes`), CSS додаткових палітр (світлий і
+- [x] Код модуля: `src/modules/themes/` (вхід слоту `palettes`), CSS додаткових палітр (світлий і
       темний режими) окремим файлом модуля; `vite.palette.ts` читає палітри з обох файлів.
-- [ ] Маніфест `modules/themes/module.json`, `inBase` (`COLOR_THEMES`, `CHECK` колонки
+- [x] Маніфест `modules/themes/module.json`, `inBase` (`COLOR_THEMES`, `CHECK` колонки
       `color_theme`, назви палітр у локалях, згадки палітр на лендингу — правками); `full` +=
       `themes`.
-- [ ] Проба: правило `[data-theme=mint]` у CSS збірки є в `full`, немає в `base`.
-- [ ] Тести палітр (`palette-consistency`, контраст e2e) — по палітрах, які є в дереві.
-- [ ] Документація (uk + en): `frontend/index.md` (палітри), `backend/modules.md`,
+- [x] Проба: правило `[data-theme=mint]` у CSS збірки є в `full`, немає в `base`.
+- [x] Тести палітр (`palette-consistency`, контраст e2e) — по палітрах, які є в дереві.
+- [x] Документація (uk + en): `frontend/index.md` (палітри), `backend/modules.md`,
       `guide/new-project.md`, `guide/template-add.md`.
+
+Реалізація: [`modules/themes/module.json`](../../modules/themes/module.json); вхід `src/modules/themes/index.ts`
+(`themesModulePalettes` у слоті `palettes`, імпорт `palettes.css`). Правила палітр — `src/modules/themes/palettes.css`:
+файл іде після `styles.css`, тож кожне темне правило знову задає темний `--surface-0` (тест у
+`palette-consistency.spec.ts`). `vite.palette.ts` читає обидва файли (`readPaletteSources`, `drawn`, `paletteOf`);
+`/theme-boot.js` не несе CSS модуля (плагін `theme-boot-no-css`). Тести, що перевіряють збережену палітру як дані,
+мокають `utils/palettes`; поведінку без модуля — `state-palettes.spec.ts`. Проба — `[data-theme=mint]` у CSS збірки.
 
 **Готово:** як у feat-409, для `themes`; додатково в `base` вибору палітри немає, профіль зі
 збереженою додатковою палітрою показується в палітрі за замовчуванням.
