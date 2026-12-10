@@ -18,64 +18,43 @@
             "id": "feat-005",
             "name": "Security Hardening",
             "status": "done",
-            "prs": [
-                22,
-                23,
-                26,
-                29
-            ]
+            "prs": [22, 23, 26, 29]
         },
         {
             "id": "feat-006",
             "name": "Env Example Sync",
             "status": "done",
-            "prs": [
-                24,
-                27
-            ]
+            "prs": [24, 27]
         },
         {
             "id": "feat-007",
             "name": "Database DX",
             "status": "done",
-            "prs": [
-                43
-            ]
+            "prs": [43]
         },
         {
             "id": "feat-008",
             "name": "HTTP Body Fixes",
             "status": "done",
-            "prs": [
-                46
-            ]
+            "prs": [46]
         },
         {
             "id": "feat-009",
             "name": "Internal Docs Cleanup",
             "status": "done",
-            "prs": [
-                49
-            ]
+            "prs": [49]
         },
         {
             "id": "feat-010",
             "name": "Format Baseline",
             "status": "done",
-            "prs": [
-                53
-            ]
+            "prs": [53]
         },
         {
             "id": "feat-011",
             "name": "Documentation v2",
             "status": "done",
-            "prs": [
-                10,
-                13,
-                14,
-                15
-            ]
+            "prs": [10, 13, 14, 15]
         },
         {
             "id": "feat-012",
@@ -87,9 +66,7 @@
             "id": "feat-013",
             "name": "Shared Rate-Limit Counter",
             "status": "done",
-            "prs": [
-                32
-            ]
+            "prs": [32]
         },
         {
             "id": "feat-014",
@@ -107,239 +84,175 @@
             "id": "feat-016",
             "name": "Redis Main Client Fast Failure",
             "status": "done",
-            "prs": [
-                37
-            ]
+            "prs": [37]
         },
         {
             "id": "feat-017",
             "name": "Fix Mobile Layout E2E",
             "status": "done",
-            "prs": [
-                40
-            ]
+            "prs": [40]
         },
         {
             "id": "feat-018",
             "name": "App CI",
             "status": "done",
-            "prs": [
-                55
-            ]
+            "prs": [55]
         },
         {
             "id": "feat-019",
             "name": "Docker Hardening",
             "status": "done",
-            "prs": [
-                67
-            ]
+            "prs": [67]
         },
         {
             "id": "feat-020",
             "name": "HTTP/WS Response Safety",
             "status": "done",
-            "prs": [
-                69
-            ]
+            "prs": [69]
         },
         {
             "id": "feat-021",
             "name": "Push Access & Methods",
             "status": "done",
-            "prs": [
-                59
-            ]
+            "prs": [59]
         },
         {
             "id": "feat-022",
             "name": "Push Data Access",
             "status": "done",
-            "prs": [
-                61
-            ]
+            "prs": [61]
         },
         {
             "id": "feat-023",
             "name": "Storage Hardening",
             "status": "done",
-            "prs": [
-                71
-            ]
+            "prs": [71]
         },
         {
             "id": "feat-024",
             "name": "WebSocket Cleanup",
             "status": "done",
-            "prs": [
-                73
-            ]
+            "prs": [73]
         },
         {
             "id": "feat-025",
             "name": "Layering Cleanup",
             "status": "done",
-            "prs": [
-                63
-            ]
+            "prs": [63]
         },
         {
             "id": "feat-026",
             "name": "Validation Cleanup",
             "status": "done",
-            "prs": [
-                65,
-                66
-            ]
+            "prs": [65, 66]
         },
         {
             "id": "feat-027",
             "name": "AI Reliability",
             "status": "done",
-            "prs": [
-                75
-            ]
+            "prs": [75]
         },
         {
             "id": "feat-028",
             "name": "AI Usage Accounting",
             "status": "done",
-            "prs": [
-                77
-            ]
+            "prs": [77]
         },
         {
             "id": "feat-029",
             "name": "AI Quality",
             "status": "done",
-            "prs": [
-                79
-            ]
+            "prs": [79]
         },
         {
             "id": "feat-030",
             "name": "Observability",
             "status": "done",
-            "prs": [
-                81
-            ]
+            "prs": [81]
         },
         {
             "id": "feat-031",
             "name": "Static Caching",
             "status": "done",
-            "prs": [
-                83
-            ]
+            "prs": [83]
         },
         {
             "id": "feat-032",
             "name": "Shared Cleanup",
             "status": "done",
-            "prs": [
-                85
-            ]
+            "prs": [85]
         },
         {
             "id": "feat-033",
             "name": "Frontend & Playground",
             "status": "done",
-            "prs": [
-                87
-            ]
+            "prs": [87]
         },
         {
             "id": "feat-034",
             "name": "Drop users.is_admin",
             "status": "done",
-            "prs": [
-                89
-            ]
+            "prs": [89]
         },
         {
             "id": "feat-035",
             "name": "ESLint Strict",
             "status": "done",
-            "prs": [
-                91,
-                92,
-                93
-            ]
+            "prs": [91, 92, 93]
         },
         {
             "id": "feat-036",
             "name": "PG Test Harness",
             "status": "done",
-            "prs": [
-                57
-            ]
+            "prs": [57]
         },
         {
             "id": "feat-037",
             "name": "Review Fixes",
             "status": "done",
-            "prs": [
-                96
-            ]
+            "prs": [96]
         },
         {
             "id": "feat-038",
             "name": "Format, Push Events, HTTP Prefix",
             "status": "done",
-            "prs": [
-                99,
-                100,
-                101
-            ]
+            "prs": [99, 100, 101]
         },
         {
             "id": "feat-039",
             "name": "Hide users.session_token",
             "status": "done",
-            "prs": [
-                106
-            ]
+            "prs": [106]
         },
         {
             "id": "feat-040",
             "name": "Security Regression Tests",
             "status": "done",
-            "prs": [
-                109
-            ]
+            "prs": [109]
         },
         {
             "id": "feat-041",
             "name": "Engine-Neutral Route Doc Schemas",
             "status": "done",
-            "prs": [
-                113
-            ]
+            "prs": [113]
         },
         {
             "id": "feat-042",
             "name": "CSRF Hardening",
             "status": "done",
-            "prs": [
-                132
-            ]
+            "prs": [132]
         },
         {
             "id": "feat-043",
             "name": "OAuth Email Verification and Configured Providers",
             "status": "done",
-            "prs": [
-                138,
-                137
-            ]
+            "prs": [138, 137]
         },
         {
             "id": "feat-044",
             "name": "Runtime Response Validation",
             "status": "done",
-            "prs": [
-                142
-            ]
+            "prs": [142]
         },
         {
             "id": "feat-045",
@@ -351,123 +264,91 @@
             "id": "feat-046",
             "name": "Strip Undeclared Response Fields",
             "status": "done",
-            "prs": [
-                153
-            ]
+            "prs": [153]
         },
         {
             "id": "feat-047",
             "name": "Wire-Format Response Schemas",
             "status": "done",
-            "prs": [
-                156
-            ]
+            "prs": [156]
         },
         {
             "id": "feat-048",
             "name": "Uniform WS Error Envelope",
             "status": "done",
-            "prs": [
-                163
-            ]
+            "prs": [163]
         },
         {
             "id": "feat-049",
             "name": "Validate Async WS Messages",
             "status": "done",
-            "prs": [
-                167,
-                166
-            ]
+            "prs": [167, 166]
         },
         {
             "id": "feat-050",
             "name": "Typed Route Responses",
             "status": "done",
-            "prs": [
-                150
-            ]
+            "prs": [150]
         },
         {
             "id": "feat-051",
             "name": "Drop Legacy RESPONSE_VALIDATION",
             "status": "done",
-            "prs": [
-                159
-            ]
+            "prs": [159]
         },
         {
             "id": "feat-052",
             "name": "Node 24.22.2 + uWebSockets.js v20.71.0",
             "status": "done",
-            "prs": [
-                170,
-                1356
-            ]
+            "prs": [170, 1356]
         },
         {
             "id": "feat-053",
             "name": "Patch/minor dependency upgrades",
             "status": "done",
-            "prs": [
-                173
-            ]
+            "prs": [173]
         },
         {
             "id": "feat-054",
             "name": "Drizzle 1.0.0-rc.5",
             "status": "done",
-            "prs": [
-                176
-            ]
+            "prs": [176]
         },
         {
             "id": "feat-055",
             "name": "Mermaid 12",
             "status": "done",
-            "prs": [
-                178
-            ]
+            "prs": [178]
         },
         {
             "id": "feat-056",
             "name": "Mistral SDK 3",
             "status": "done",
-            "prs": [
-                181
-            ]
+            "prs": [181]
         },
         {
             "id": "feat-057",
             "name": "Anonymous Session Flood",
             "status": "done",
-            "prs": [
-                184
-            ]
+            "prs": [184]
         },
         {
             "id": "feat-058",
             "name": "Push Subscription IDOR",
             "status": "done",
-            "prs": [
-                188
-            ]
+            "prs": [188]
         },
         {
             "id": "feat-059",
             "name": "Session Revocation",
             "status": "done",
-            "prs": [
-                192
-            ]
+            "prs": [192]
         },
         {
             "id": "feat-060",
             "name": "One-Time Token Race",
             "status": "done",
-            "prs": [
-                198
-            ]
+            "prs": [198]
         },
         {
             "id": "feat-061",
@@ -479,1939 +360,1315 @@
             "id": "feat-062",
             "name": "WS Admin Revocation",
             "status": "done",
-            "prs": [
-                201
-            ]
+            "prs": [201]
         },
         {
             "id": "feat-063",
             "name": "Resource Limits",
             "status": "done",
-            "prs": [
-                206,
-                207,
-                208,
-                209
-            ]
+            "prs": [206, 207, 208, 209]
         },
         {
             "id": "feat-064",
             "name": "OAuth Token Storage",
             "status": "done",
-            "prs": [
-                214
-            ]
+            "prs": [214]
         },
         {
             "id": "feat-065",
             "name": "LLM Prompt Retention",
             "status": "done",
-            "prs": [
-                228
-            ]
+            "prs": [228]
         },
         {
             "id": "feat-066",
             "name": "Auth Response Contract",
             "status": "done",
-            "prs": [
-                218
-            ]
+            "prs": [218]
         },
         {
             "id": "feat-067",
             "name": "DB SSL And Query Log",
             "status": "done",
-            "prs": [
-                222
-            ]
+            "prs": [222]
         },
         {
             "id": "feat-068",
             "name": "Frontend Hardening",
             "status": "done",
-            "prs": [
-                225
-            ]
+            "prs": [225]
         },
         {
             "id": "feat-069",
             "name": "Auth Regression Coverage",
             "status": "done",
-            "prs": [
-                231,
-                232,
-                233
-            ]
+            "prs": [231, 232, 233]
         },
         {
             "id": "feat-070",
             "name": "Auth Throttle Helper",
             "status": "done",
-            "prs": [
-                240
-            ]
+            "prs": [240]
         },
         {
             "id": "feat-071",
             "name": "Auth Normalizers",
             "status": "done",
-            "prs": [
-                243
-            ]
+            "prs": [243]
         },
         {
             "id": "feat-072",
             "name": "Email Templates",
             "status": "done",
-            "prs": [
-                245
-            ]
+            "prs": [245]
         },
         {
             "id": "feat-073",
             "name": "One-Time Token Module",
             "status": "done",
-            "prs": [
-                247
-            ]
+            "prs": [247]
         },
         {
             "id": "feat-074",
             "name": "SMS Challenge Module",
             "status": "done",
-            "prs": [
-                249
-            ]
+            "prs": [249]
         },
         {
             "id": "feat-075",
             "name": "Frontend And Shared Dedup",
             "status": "done",
-            "prs": [
-                255,
-                258
-            ]
+            "prs": [255, 258]
         },
         {
             "id": "feat-076",
             "name": "Frontend Component Split",
             "status": "done",
-            "prs": [
-                260,
-                261,
-                262,
-                263
-            ]
+            "prs": [260, 261, 262, 263]
         },
         {
             "id": "feat-077",
             "name": "Dead Code Backend",
             "status": "done",
-            "prs": [
-                236
-            ]
+            "prs": [236]
         },
         {
             "id": "feat-078",
             "name": "Dead Code Shared",
             "status": "done",
-            "prs": [
-                251
-            ]
+            "prs": [251]
         },
         {
             "id": "feat-079",
             "name": "Dead Code Frontend",
             "status": "done",
-            "prs": [
-                253
-            ]
+            "prs": [253]
         },
         {
             "id": "feat-080",
             "name": "Repo Hygiene",
             "status": "done",
-            "prs": [
-                267
-            ]
+            "prs": [267]
         },
         {
             "id": "feat-081",
             "name": "Schema Cleanup",
             "status": "done",
-            "prs": [
-                278
-            ]
+            "prs": [278]
         },
         {
             "id": "feat-082",
             "name": "Env Parsing Contract",
             "status": "done",
-            "prs": [
-                275
-            ]
+            "prs": [275]
         },
         {
             "id": "feat-083",
             "name": "Locale Stubs",
             "status": "done",
-            "prs": [
-                280
-            ]
+            "prs": [280]
         },
         {
             "id": "feat-084",
             "name": "Small Dedup",
             "status": "done",
-            "prs": [
-                283
-            ]
+            "prs": [283]
         },
         {
             "id": "feat-085",
             "name": "Docs Audit Fixes",
             "status": "done",
-            "prs": [
-                288,
-                287
-            ]
+            "prs": [288, 287]
         },
         {
             "id": "feat-086",
             "name": "Log 5xx AppErrors",
             "status": "done",
-            "prs": [
-                291,
-                290
-            ]
+            "prs": [291, 290]
         },
         {
             "id": "feat-087",
             "name": "Shared Error Classification",
             "status": "done",
-            "prs": [
-                294,
-                293
-            ]
+            "prs": [294, 293]
         },
         {
             "id": "feat-088",
             "name": "Backend Error Path Cleanup",
             "status": "done",
-            "prs": [
-                297,
-                296
-            ]
+            "prs": [297, 296]
         },
         {
             "id": "feat-089",
             "name": "Result For Expected Outcomes (1/3)",
             "status": "done",
-            "prs": [
-                299,
-                298
-            ]
+            "prs": [299, 298]
         },
         {
             "id": "feat-090",
             "name": "Result For Expected Outcomes (2/3)",
             "status": "done",
-            "prs": [
-                301,
-                300
-            ]
+            "prs": [301, 300]
         },
         {
             "id": "feat-091",
             "name": "Result For Expected Outcomes (3/3)",
             "status": "done",
-            "prs": [
-                303,
-                302
-            ]
+            "prs": [303, 302]
         },
         {
             "id": "feat-092",
             "name": "Controller Respond Helper",
             "status": "done",
-            "prs": [
-                306,
-                305
-            ]
+            "prs": [306, 305]
         },
         {
             "id": "feat-093",
             "name": "Remove Compatibility Code",
             "status": "done",
-            "prs": [
-                312,
-                311
-            ]
+            "prs": [312, 311]
         },
         {
             "id": "feat-094",
             "name": "RequestSession Class",
             "status": "done",
-            "prs": [
-                315,
-                314
-            ]
+            "prs": [315, 314]
         },
         {
             "id": "feat-095",
             "name": "Error Path Review Fixes",
             "status": "done",
-            "prs": [
-                318,
-                317
-            ]
+            "prs": [318, 317]
         },
         {
             "id": "feat-096",
             "name": "Credential Transaction Foundation",
             "status": "done",
-            "prs": [
-                322,
-                321
-            ]
+            "prs": [322, 321]
         },
         {
             "id": "feat-097",
             "name": "OAuth Pre-Hijack Protection",
             "status": "done",
-            "prs": [
-                325,
-                324
-            ]
+            "prs": [325, 324]
         },
         {
             "id": "feat-098",
             "name": "OAuth Pre-Hijack Review Follow-ups",
             "status": "done",
-            "prs": [
-                328,
-                327
-            ]
+            "prs": [328, 327]
         },
         {
             "id": "feat-099",
             "name": "Login Timing Equalization",
             "status": "done",
-            "prs": [
-                331,
-                330
-            ]
+            "prs": [331, 330]
         },
         {
             "id": "feat-100",
             "name": "Registration Race Unique Violation",
             "status": "done",
-            "prs": [
-                334,
-                333
-            ]
+            "prs": [334, 333]
         },
         {
             "id": "feat-101",
             "name": "Session Layer Cleanup",
             "status": "done",
-            "prs": [
-                338,
-                337
-            ]
+            "prs": [338, 337]
         },
         {
             "id": "feat-102",
             "name": "Error Log Scrubbing",
             "status": "done",
-            "prs": [
-                345,
-                344
-            ]
+            "prs": [345, 344]
         },
         {
             "id": "feat-103",
             "name": "SMS Attempt Atomicity",
             "status": "done",
-            "prs": [
-                347,
-                346
-            ]
+            "prs": [347, 346]
         },
         {
             "id": "feat-104",
             "name": "Push Endpoint SSRF",
             "status": "done",
-            "prs": [
-                349,
-                348
-            ]
+            "prs": [349, 348]
         },
         {
             "id": "feat-105",
             "name": "Prompt Context Replace",
             "status": "done",
-            "prs": [
-                351,
-                350
-            ]
+            "prs": [351, 350]
         },
         {
             "id": "feat-106",
             "name": "Phone Reset Transaction",
             "status": "done",
-            "prs": [
-                353,
-                352
-            ]
+            "prs": [353, 352]
         },
         {
             "id": "feat-107",
             "name": "WS Registry Lifecycle",
             "status": "done",
-            "prs": [
-                356,
-                355
-            ]
+            "prs": [356, 355]
         },
         {
             "id": "feat-108",
             "name": "Mail Escaping and OAuth Fetch",
             "status": "done",
-            "prs": [
-                359,
-                358
-            ]
+            "prs": [359, 358]
         },
         {
             "id": "feat-109",
             "name": "Reauth Throttle and Pending Tokens",
             "status": "done",
-            "prs": [
-                362,
-                361
-            ]
+            "prs": [362, 361]
         },
         {
             "id": "feat-110",
             "name": "Client IP Keys",
             "status": "done",
-            "prs": [
-                364,
-                363
-            ]
+            "prs": [364, 363]
         },
         {
             "id": "feat-111",
             "name": "Session Store Hardening",
             "status": "done",
-            "prs": [
-                367,
-                366
-            ]
+            "prs": [367, 366]
         },
         {
             "id": "feat-112",
             "name": "Server Lifecycle",
             "status": "done",
-            "prs": [
-                370,
-                369
-            ]
+            "prs": [370, 369]
         },
         {
             "id": "feat-113",
             "name": "Infra Config Guards",
             "status": "done",
-            "prs": [
-                373,
-                372
-            ]
+            "prs": [373, 372]
         },
         {
             "id": "feat-114",
             "name": "KB Embedding Consistency",
             "status": "done",
-            "prs": [
-                376,
-                375
-            ]
+            "prs": [376, 375]
         },
         {
             "id": "feat-115",
             "name": "KB Init Single Run",
             "status": "done",
-            "prs": [
-                379,
-                378
-            ]
+            "prs": [379, 378]
         },
         {
             "id": "feat-116",
             "name": "Storage Object Replacement",
             "status": "done",
-            "prs": [
-                382,
-                381
-            ]
+            "prs": [382, 381]
         },
         {
             "id": "feat-117",
             "name": "Link-flow Enumeration Decision",
             "status": "done",
-            "prs": [
-                385,
-                384
-            ]
+            "prs": [385, 384]
         },
         {
             "id": "feat-118",
             "name": "LLM Usage Audit for Aborted Calls",
             "status": "done",
-            "prs": [
-                388,
-                387
-            ]
+            "prs": [388, 387]
         },
         {
             "id": "feat-119",
             "name": "Code Review Follow-up",
             "status": "done",
-            "prs": [
-                391,
-                390
-            ]
+            "prs": [391, 390]
         },
         {
             "id": "feat-120",
             "name": "OAuth State Single Consumption",
             "status": "done",
-            "prs": [
-                394,
-                393
-            ]
+            "prs": [394, 393]
         },
         {
             "id": "feat-121",
             "name": "Fourth Review Mediums",
             "status": "done",
-            "prs": [
-                397,
-                396
-            ]
+            "prs": [397, 396]
         },
         {
             "id": "feat-122",
             "name": "Lease and Proxy Chain",
             "status": "done",
-            "prs": [
-                400,
-                399
-            ]
+            "prs": [400, 399]
         },
         {
             "id": "feat-123",
             "name": "Session and Auth Gaps",
             "status": "done",
-            "prs": [
-                403,
-                402
-            ]
+            "prs": [403, 402]
         },
         {
             "id": "feat-124",
             "name": "WebSocket Send and Presence",
             "status": "done",
-            "prs": [
-                406,
-                405
-            ]
+            "prs": [406, 405]
         },
         {
             "id": "feat-125",
             "name": "Operations Gaps",
             "status": "done",
-            "prs": [
-                409,
-                408
-            ]
+            "prs": [409, 408]
         },
         {
             "id": "feat-126",
             "name": "Log Scrubbing and Test Gaps",
             "status": "done",
-            "prs": [
-                412,
-                411
-            ]
+            "prs": [412, 411]
         },
         {
             "id": "feat-127",
             "name": "Log and Sentry Scrubbing Regressions",
             "status": "done",
-            "prs": [
-                415,
-                414
-            ]
+            "prs": [415, 414]
         },
         {
             "id": "feat-128",
             "name": "Support Stream and WebSocket Lows",
             "status": "done",
-            "prs": [
-                418,
-                417
-            ]
+            "prs": [418, 417]
         },
         {
             "id": "feat-129",
             "name": "Session Guard and Race Test",
             "status": "done",
-            "prs": [
-                421,
-                420
-            ]
+            "prs": [421, 420]
         },
         {
             "id": "feat-130",
             "name": "Operations Lows",
             "status": "done",
-            "prs": [
-                424,
-                423
-            ]
+            "prs": [424, 423]
         },
         {
             "id": "feat-131",
             "name": "IPv6 Zone Id Crash",
             "status": "done",
-            "prs": [
-                427,
-                426
-            ]
+            "prs": [427, 426]
         },
         {
             "id": "feat-132",
             "name": "Strict Trusted Proxy CIDRs",
             "status": "done",
-            "prs": [
-                430,
-                429
-            ]
+            "prs": [430, 429]
         },
         {
             "id": "feat-133",
             "name": "Failed onConnected Closes the Socket",
             "status": "done",
-            "prs": [
-                433,
-                432
-            ]
+            "prs": [433, 432]
         },
         {
             "id": "feat-134",
             "name": "Sixth Review Auth Lows",
             "status": "done",
-            "prs": [
-                436,
-                435
-            ]
+            "prs": [436, 435]
         },
         {
             "id": "feat-135",
             "name": "Sixth Review Lease, S3 and KB Lows",
             "status": "done",
-            "prs": [
-                439,
-                438
-            ]
+            "prs": [439, 438]
         },
         {
             "id": "feat-136",
             "name": "Sixth Review AI Usage and Purge Lows",
             "status": "done",
-            "prs": [
-                442,
-                441
-            ]
+            "prs": [442, 441]
         },
         {
             "id": "feat-137",
             "name": "Sixth Review Observability Lows",
             "status": "done",
-            "prs": [
-                445,
-                444
-            ]
+            "prs": [445, 444]
         },
         {
             "id": "feat-138",
             "name": "Sixth Review Lifecycle and Timeout Lows",
             "status": "done",
-            "prs": [
-                447,
-                446
-            ]
+            "prs": [447, 446]
         },
         {
             "id": "feat-139",
             "name": "Seventh Review Lows",
             "status": "done",
-            "prs": [
-                450,
-                449
-            ]
+            "prs": [450, 449]
         },
         {
             "id": "feat-140",
             "name": "Docker Compose For Local Services",
             "status": "done",
-            "prs": [
-                454,
-                453
-            ]
+            "prs": [454, 453]
         },
         {
             "id": "feat-141",
             "name": "Web Routes vs Public API Docs",
             "status": "done",
-            "prs": [
-                457,
-                456
-            ]
+            "prs": [457, 456]
         },
         {
             "id": "feat-142",
             "name": "App in Docker Compose",
             "status": "done",
-            "prs": [
-                460,
-                459
-            ]
+            "prs": [460, 459]
         },
         {
             "id": "feat-143",
             "name": "Visible CSRF Opt-Out",
             "status": "done",
-            "prs": [
-                462,
-                461
-            ]
+            "prs": [462, 461]
         },
         {
             "id": "feat-144",
             "name": "Makefile Developer Entry Point",
             "status": "done",
-            "prs": [
-                466,
-                465
-            ]
+            "prs": [466, 465]
         },
         {
             "id": "feat-145",
             "name": "Makefile Service Control",
             "status": "done",
-            "prs": [
-                469,
-                468
-            ]
+            "prs": [469, 468]
         },
         {
             "id": "feat-146",
             "name": "English Documentation",
             "status": "done",
-            "prs": [
-                471
-            ]
+            "prs": [471]
         },
         {
             "id": "feat-147",
             "name": "Push Log Isolation",
             "status": "done",
-            "prs": [
-                477
-            ]
+            "prs": [477]
         },
         {
             "id": "feat-148",
             "name": "Push Subscription Account Sync",
             "status": "done",
-            "prs": [
-                479
-            ]
+            "prs": [479]
         },
         {
             "id": "feat-149",
             "name": "WS Message Budget",
             "status": "done",
-            "prs": [
-                481
-            ]
+            "prs": [481]
         },
         {
             "id": "feat-150",
             "name": "Log Privacy: Support, Push, Mail",
             "status": "done",
-            "prs": [
-                483
-            ]
+            "prs": [483]
         },
         {
             "id": "feat-151",
             "name": "WS Client Close Handling",
             "status": "done",
-            "prs": [
-                485
-            ]
+            "prs": [485]
         },
         {
             "id": "feat-152",
             "name": "Support Chat Stream Recovery",
             "status": "done",
-            "prs": [
-                487
-            ]
+            "prs": [487]
         },
         {
             "id": "feat-153",
             "name": "Docker API Prefix Build Arg",
             "status": "done",
-            "prs": [
-                489
-            ]
+            "prs": [489]
         },
         {
             "id": "feat-154",
             "name": "Sign-in Redirect",
             "status": "done",
-            "prs": [
-                491
-            ]
+            "prs": [491]
         },
         {
             "id": "feat-155",
             "name": "Online History Pagination",
             "status": "done",
-            "prs": [
-                493
-            ]
+            "prs": [493]
         },
         {
             "id": "feat-156",
             "name": "Push Subscription Input Bounds",
             "status": "done",
-            "prs": [
-                495
-            ]
+            "prs": [495]
         },
         {
             "id": "feat-157",
             "name": "Strict Registration Session Oracle",
             "status": "done",
-            "prs": [
-                497
-            ]
+            "prs": [497]
         },
         {
             "id": "feat-158",
             "name": "Playground Error Reporting",
             "status": "done",
-            "prs": [
-                499
-            ]
+            "prs": [499]
         },
         {
             "id": "feat-159",
             "name": "Backend Core Lows",
             "status": "done",
-            "prs": [
-                505
-            ]
+            "prs": [505]
         },
         {
             "id": "feat-160",
             "name": "Support and Auth Lows",
             "status": "done",
-            "prs": [
-                507
-            ]
+            "prs": [507]
         },
         {
             "id": "feat-161",
             "name": "Schema Bounds Lows",
             "status": "done",
-            "prs": [
-                509
-            ]
+            "prs": [509]
         },
         {
             "id": "feat-162",
             "name": "Frontend Lows",
             "status": "done",
-            "prs": [
-                511
-            ]
+            "prs": [511]
         },
         {
             "id": "feat-163",
             "name": "Dead Code Cleanup",
             "status": "done",
-            "prs": [
-                519
-            ]
+            "prs": [519]
         },
         {
             "id": "feat-164",
             "name": "Modal Accessibility",
             "status": "done",
-            "prs": [
-                513
-            ]
+            "prs": [513]
         },
         {
             "id": "feat-165",
             "name": "Playground Lows",
             "status": "done",
-            "prs": [
-                515
-            ]
+            "prs": [515]
         },
         {
             "id": "feat-166",
             "name": "Docs Home Page Accuracy",
             "status": "done",
-            "prs": [
-                517,
-                473
-            ]
+            "prs": [517, 473]
         },
         {
             "id": "feat-167",
             "name": "Route Contracts Design",
             "status": "done",
-            "prs": [
-                501
-            ]
+            "prs": [501]
         },
         {
             "id": "feat-168",
             "name": "Route Contracts Pilot",
             "status": "done",
-            "prs": [
-                503
-            ]
+            "prs": [503]
         },
         {
             "id": "feat-169",
             "name": "Admin Monitoring Routes Contracts",
             "status": "done",
-            "prs": [
-                524
-            ]
+            "prs": [524]
         },
         {
             "id": "feat-170",
             "name": "Route Contracts Lock",
             "status": "done",
-            "prs": [
-                536
-            ]
+            "prs": [536]
         },
         {
             "id": "feat-171",
             "name": "WebSocket Contracts",
             "status": "done",
-            "prs": [
-                545
-            ]
+            "prs": [545]
         },
         {
             "id": "feat-172",
             "name": "Route Contract Schema Registry",
             "status": "done",
-            "prs": [
-                522
-            ]
+            "prs": [522]
         },
         {
             "id": "feat-173",
             "name": "Knowledge Base Routes Contracts",
             "status": "done",
-            "prs": [
-                526
-            ]
+            "prs": [526]
         },
         {
             "id": "feat-174",
             "name": "Core, Prompts, Support Contracts",
             "status": "done",
-            "prs": [
-                528
-            ]
+            "prs": [528]
         },
         {
             "id": "feat-175",
             "name": "Auth Session Routes Contracts",
             "status": "done",
-            "prs": [
-                530
-            ]
+            "prs": [530]
         },
         {
             "id": "feat-176",
             "name": "Auth Recovery and OAuth Contracts",
             "status": "done",
-            "prs": [
-                532
-            ]
+            "prs": [532]
         },
         {
             "id": "feat-177",
             "name": "Non-JSON Route Contracts",
             "status": "done",
-            "prs": [
-                534
-            ]
+            "prs": [534]
         },
         {
             "id": "feat-178",
             "name": "Rate Limit Redis Timeout Default",
             "status": "done",
-            "prs": [
-                539
-            ]
+            "prs": [539]
         },
         {
             "id": "feat-179",
             "name": "CI Browser Deps Retry",
             "status": "done",
-            "prs": [
-                541
-            ]
+            "prs": [541]
         },
         {
             "id": "feat-180",
             "name": "WS Request Correlation",
             "status": "done",
-            "prs": [
-                548
-            ]
+            "prs": [548]
         },
         {
             "id": "feat-181",
             "name": "WS Request Contracts",
             "status": "done",
-            "prs": [
-                550
-            ]
+            "prs": [550]
         },
         {
             "id": "feat-182",
             "name": "Broadcast Contracts",
             "status": "done",
-            "prs": [
-                552
-            ]
+            "prs": [552]
         },
         {
             "id": "feat-183",
             "name": "Query Input Types From Schemas",
             "status": "done",
-            "prs": [
-                555
-            ]
+            "prs": [555]
         },
         {
             "id": "feat-184",
             "name": "Shared WS Envelope Type",
             "status": "done",
-            "prs": [
-                557,
-                558
-            ]
+            "prs": [557, 558]
         },
         {
             "id": "feat-185",
             "name": "Review 2026-11-12 Fixes",
             "status": "done",
-            "prs": [
-                561
-            ]
+            "prs": [561]
         },
         {
             "id": "feat-186",
             "name": "Contract Drift Guards",
             "status": "done",
-            "prs": [
-                564
-            ]
+            "prs": [564]
         },
         {
             "id": "feat-187",
             "name": "Transport Import With Extension",
             "status": "done",
-            "prs": [
-                567
-            ]
+            "prs": [567]
         },
         {
             "id": "feat-188",
             "name": "Shared Source In Dev",
             "status": "done",
-            "prs": [
-                570
-            ]
+            "prs": [570]
         },
         {
             "id": "feat-189",
             "name": "Password Bounds From One Schema",
             "status": "done",
-            "prs": [
-                573
-            ]
+            "prs": [573]
         },
         {
             "id": "feat-190",
             "name": "Docs Match The Code",
             "status": "done",
-            "prs": [
-                576
-            ]
+            "prs": [576]
         },
         {
             "id": "feat-191",
             "name": "Product Name From One Place",
             "status": "done",
-            "prs": [
-                579
-            ]
+            "prs": [579]
         },
         {
             "id": "feat-192",
             "name": "Local Backend Address From One Place",
             "status": "done",
-            "prs": [
-                582
-            ]
+            "prs": [582]
         },
         {
             "id": "feat-193",
             "name": "Config-Time Shared Source and One API Prefix Rule",
             "status": "done",
-            "prs": [
-                585
-            ]
+            "prs": [585]
         },
         {
             "id": "feat-194",
             "name": "Sentry Spans and Extra Without URL Tokens",
             "status": "done",
-            "prs": [
-                588
-            ]
+            "prs": [588]
         },
         {
             "id": "feat-195",
             "name": "WS Closes On Session Revocation",
             "status": "done",
-            "prs": [
-                592
-            ]
+            "prs": [592]
         },
         {
             "id": "feat-196",
             "name": "One-Time WS Token",
             "status": "done",
-            "prs": [
-                598
-            ]
+            "prs": [598]
         },
         {
             "id": "feat-197",
             "name": "WS Connection Limits",
             "status": "done",
-            "prs": [
-                601
-            ]
+            "prs": [601]
         },
         {
             "id": "feat-198",
             "name": "Sign-in Method Added Notification",
             "status": "done",
-            "prs": [
-                604
-            ]
+            "prs": [604]
         },
         {
             "id": "feat-199",
             "name": "Linked Sign-in Methods Management",
             "status": "done",
-            "prs": [
-                607
-            ]
+            "prs": [607]
         },
         {
             "id": "feat-200",
             "name": "OAuth Flow Hardening",
             "status": "done",
-            "prs": [
-                610
-            ]
+            "prs": [610]
         },
         {
             "id": "feat-201",
             "name": "In-Flight Body Budget",
             "status": "done",
-            "prs": [
-                613
-            ]
+            "prs": [613]
         },
         {
             "id": "feat-202",
             "name": "Pre-Auth Body Limits",
             "status": "done",
-            "prs": [
-                616
-            ]
+            "prs": [616]
         },
         {
             "id": "feat-203",
             "name": "Verification Mail Abuse",
             "status": "done",
-            "prs": [
-                619
-            ]
+            "prs": [619]
         },
         {
             "id": "feat-204",
             "name": "Phone Reset Hardening",
             "status": "done",
-            "prs": [
-                622
-            ]
+            "prs": [622]
         },
         {
             "id": "feat-205",
             "name": "Sentry Replay Without URL Tokens",
             "status": "done",
-            "prs": [
-                625
-            ]
+            "prs": [625]
         },
         {
             "id": "feat-206",
             "name": "HTTP Core and Cookie Lows",
             "status": "done",
-            "prs": [
-                628
-            ]
+            "prs": [628]
         },
         {
             "id": "feat-207",
             "name": "Supply Chain Pinning",
             "status": "done",
-            "prs": [
-                631
-            ]
+            "prs": [631]
         },
         {
             "id": "feat-208",
             "name": "Push and Cleanup Lows",
             "status": "done",
-            "prs": [
-                635
-            ]
+            "prs": [635]
         },
         {
             "id": "feat-209",
             "name": "WS Revocation Race At Connect",
             "status": "done",
-            "prs": [
-                595,
-                593
-            ]
+            "prs": [595, 593]
         },
         {
             "id": "feat-210",
             "name": "WS Closes On Single-Session Logout",
             "status": "done",
-            "prs": [
-                639
-            ]
+            "prs": [639]
         },
         {
             "id": "feat-211",
             "name": "URL Token Path Variants And Verify-Email Password Limit",
             "status": "done",
-            "prs": [
-                641
-            ]
+            "prs": [641]
         },
         {
             "id": "feat-212",
             "name": "SMS Budget Of A Refused Parallel Reset Start",
             "status": "done",
-            "prs": [
-                643
-            ]
+            "prs": [643]
         },
         {
             "id": "feat-213",
             "name": "Dependabot Digest Only And Hono Overrides",
             "status": "done",
-            "prs": [
-                648,
-                633
-            ]
+            "prs": [648, 633]
         },
         {
             "id": "feat-214",
             "name": "SMS Budget Of Refused Register And Link Starts",
             "status": "done",
-            "prs": [
-                646
-            ]
+            "prs": [646]
         },
         {
             "id": "feat-215",
             "name": "Header Value Check On The Live Server",
             "status": "done",
-            "prs": [
-                650
-            ]
+            "prs": [650]
         },
         {
             "id": "feat-216",
             "name": "Backend Feature Skill In The Repository",
             "status": "done",
-            "prs": [
-                653
-            ]
+            "prs": [653]
         },
         {
             "id": "feat-217",
             "name": "Landing Package",
             "status": "done",
-            "prs": [
-                657
-            ]
+            "prs": [657]
         },
         {
             "id": "feat-218",
             "name": "Production Compose And Dokploy Deployment",
             "status": "done",
-            "prs": [
-                867
-            ]
+            "prs": [867]
         },
         {
             "id": "feat-219",
             "name": "Landing Review Fixes",
             "status": "done",
-            "prs": [
-                660,
-                657
-            ]
+            "prs": [660, 657]
         },
         {
             "id": "feat-220",
             "name": "One Address Rule For Both Landing Validators",
             "status": "done",
-            "prs": [
-                663,
-                660
-            ]
+            "prs": [663, 660]
         },
         {
             "id": "feat-221",
             "name": "Password Change Keeps The Session Signed In",
             "status": "done",
-            "prs": [
-                673
-            ]
+            "prs": [673]
         },
         {
             "id": "feat-222",
             "name": "Background Job Scheduler Core",
             "status": "done",
-            "prs": [
-                680,
-                682
-            ]
+            "prs": [680, 682]
         },
         {
             "id": "feat-223",
             "name": "Expired Auth Token Cleanup Job",
             "status": "done",
-            "prs": [
-                685,
-                686
-            ]
+            "prs": [685, 686]
         },
         {
             "id": "feat-224",
             "name": "LLM Prompt Retention Job",
             "status": "done",
-            "prs": [
-                705,
-                704,
-                706
-            ]
+            "prs": [705, 704, 706]
         },
         {
             "id": "feat-225",
             "name": "CI Browser Deps Lock Wait",
             "status": "done",
-            "prs": [
-                688,
-                687,
-                685
-            ]
+            "prs": [688, 687, 685]
         },
         {
             "id": "feat-226",
             "name": "Scheduler Docs Gaps",
             "status": "done",
-            "prs": [
-                691,
-                690
-            ]
+            "prs": [691, 690]
         },
         {
             "id": "feat-227",
             "name": "Scheduled Job Skill",
             "status": "done",
-            "prs": [
-                694,
-                693
-            ]
+            "prs": [694, 693]
         },
         {
             "id": "feat-228",
             "name": "Scheduler Shutdown Test Race",
             "status": "done",
-            "prs": [
-                697,
-                696
-            ]
+            "prs": [697, 696]
         },
         {
             "id": "feat-229",
             "name": "CI Hung Apt",
             "status": "done",
-            "prs": [
-                698,
-                696,
-                695,
-                697
-            ]
+            "prs": [698, 696, 695, 697]
         },
         {
             "id": "feat-230",
             "name": "Scheduler Reject Undefined",
             "status": "done",
-            "prs": [
-                700,
-                699
-            ]
+            "prs": [700, 699]
         },
         {
             "id": "feat-231",
             "name": "CI Apt Archives Cache",
             "status": "done",
-            "prs": [
-                702,
-                701,
-                697
-            ]
+            "prs": [702, 701, 697]
         },
         {
             "id": "feat-232",
             "name": "Profile Editing",
             "status": "done",
-            "prs": [
-                711,
-                710,
-                712
-            ]
+            "prs": [711, 710, 712]
         },
         {
             "id": "feat-233",
             "name": "Active Sessions",
             "status": "done",
-            "prs": [
-                715,
-                714,
-                716
-            ]
+            "prs": [715, 714, 716]
         },
         {
             "id": "feat-234",
             "name": "Active Sessions Review Fixes",
             "status": "done",
-            "prs": [
-                719,
-                718
-            ]
+            "prs": [719, 718]
         },
         {
             "id": "feat-235",
             "name": "Audit Log",
             "status": "done",
-            "prs": [
-                727,
-                726,
-                728
-            ]
+            "prs": [727, 726, 728]
         },
         {
             "id": "feat-236",
             "name": "Notification Center",
             "status": "done",
-            "prs": [
-                732,
-                730,
-                731,
-                733
-            ]
+            "prs": [732, 730, 731, 733]
         },
         {
             "id": "feat-237",
             "name": "Notification Center Review Fixes",
             "status": "done",
-            "prs": [
-                736,
-                735
-            ]
+            "prs": [736, 735]
         },
         {
             "id": "feat-238",
             "name": "Notification Center Review Fixes 2",
             "status": "done",
-            "prs": [
-                739,
-                738
-            ]
+            "prs": [739, 738]
         },
         {
             "id": "feat-239",
             "name": "Notification Center Review Fixes 3",
             "status": "done",
-            "prs": [
-                742,
-                741
-            ]
+            "prs": [742, 741]
         },
         {
             "id": "feat-240",
             "name": "Roles And Permissions Core",
             "status": "done",
-            "prs": [
-                746,
-                744,
-                745,
-                747
-            ]
+            "prs": [746, 744, 745, 747]
         },
         {
             "id": "feat-241",
             "name": "Role Assignment",
             "status": "done",
-            "prs": [
-                750,
-                749,
-                751,
-                746
-            ]
+            "prs": [750, 749, 751, 746]
         },
         {
             "id": "feat-242",
             "name": "Roles Review Fixes",
             "status": "done",
-            "prs": [
-                754,
-                753,
-                755
-            ]
+            "prs": [754, 753, 755]
         },
         {
             "id": "feat-243",
             "name": "Roles Review Fixes 2",
             "status": "done",
-            "prs": [
-                758,
-                757,
-                759
-            ]
+            "prs": [758, 757, 759]
         },
         {
             "id": "feat-244",
             "name": "Admin Channel Leave Coalescing",
             "status": "done",
-            "prs": [
-                762,
-                761,
-                763
-            ]
+            "prs": [762, 761, 763]
         },
         {
             "id": "feat-245",
             "name": "MFA Core",
             "status": "done",
-            "prs": [
-                767,
-                765,
-                766,
-                768
-            ]
+            "prs": [767, 765, 766, 768]
         },
         {
             "id": "feat-246",
             "name": "Passkeys",
             "status": "done",
-            "prs": [
-                772,
-                771,
-                773
-            ]
+            "prs": [772, 771, 773]
         },
         {
             "id": "feat-247",
             "name": "Staff MFA",
             "status": "done",
-            "prs": [
-                776,
-                775,
-                777
-            ]
+            "prs": [776, 775, 777]
         },
         {
             "id": "feat-248",
             "name": "Staff Passkey Mode",
             "status": "done",
-            "prs": [
-                780,
-                779,
-                781
-            ]
+            "prs": [780, 779, 781]
         },
         {
             "id": "feat-249",
             "name": "MFA Review Fixes",
             "status": "done",
-            "prs": [
-                784,
-                783,
-                785
-            ]
+            "prs": [784, 783, 785]
         },
         {
             "id": "feat-250",
             "name": "MFA Review Fixes 2",
             "status": "done",
-            "prs": [
-                788,
-                787,
-                789
-            ]
+            "prs": [788, 787, 789]
         },
         {
             "id": "feat-251",
             "name": "MFA Review Fixes 3",
             "status": "done",
-            "prs": [
-                792,
-                791,
-                793
-            ]
+            "prs": [792, 791, 793]
         },
         {
             "id": "feat-252",
             "name": "MFA Review Fixes 4",
             "status": "done",
-            "prs": [
-                796,
-                795,
-                797
-            ]
+            "prs": [796, 795, 797]
         },
         {
             "id": "feat-253",
             "name": "MFA Review Fixes 5",
             "status": "done",
-            "prs": [
-                801,
-                799,
-                802
-            ]
+            "prs": [801, 799, 802]
         },
         {
             "id": "feat-254",
             "name": "MFA Review Fixes 6",
             "status": "done",
-            "prs": [
-                805,
-                804,
-                806
-            ]
+            "prs": [805, 804, 806]
         },
         {
             "id": "feat-255",
             "name": "MFA Error Handling per ADR 0004",
             "status": "done",
-            "prs": [
-                809,
-                808,
-                810
-            ]
+            "prs": [809, 808, 810]
         },
         {
             "id": "feat-256",
             "name": "MFA Review Fixes 7",
             "status": "done",
-            "prs": [
-                813,
-                812,
-                814
-            ]
+            "prs": [813, 812, 814]
         },
         {
             "id": "feat-257",
             "name": "MFA Continuation Binding",
             "status": "done",
-            "prs": [
-                817,
-                816,
-                818
-            ]
+            "prs": [817, 816, 818]
         },
         {
             "id": "feat-258",
             "name": "MFA Review Fixes 8",
             "status": "done",
-            "prs": [
-                821,
-                820,
-                822
-            ]
+            "prs": [821, 820, 822]
         },
         {
             "id": "feat-259",
             "name": "MFA Review Fixes 9",
             "status": "done",
-            "prs": [
-                825,
-                824,
-                826
-            ]
+            "prs": [825, 824, 826]
         },
         {
             "id": "feat-260",
             "name": "MFA Encryption Keys Script",
             "status": "done",
-            "prs": [
-                829,
-                828,
-                830
-            ]
+            "prs": [829, 828, 830]
         },
         {
             "id": "feat-261",
             "name": "Implemented Features Page",
             "status": "done",
-            "prs": [
-                834,
-                833
-            ]
+            "prs": [834, 833]
         },
         {
             "id": "feat-262",
             "name": "Shared Entity Id Validator",
             "status": "done",
-            "prs": [
-                838,
-                841,
-                837,
-                839
-            ]
+            "prs": [838, 841, 837, 839]
         },
         {
             "id": "feat-263",
             "name": "Branded Ids Foundation And Auth",
             "status": "done",
-            "prs": [
-                843,
-                842,
-                844
-            ]
+            "prs": [843, 842, 844]
         },
         {
             "id": "feat-264",
             "name": "Branded Ids Remaining Domains",
             "status": "done",
-            "prs": [
-                847,
-                846,
-                848
-            ]
+            "prs": [847, 846, 848]
         },
         {
             "id": "feat-265",
             "name": "Branded Secret States",
             "status": "done",
-            "prs": [
-                851,
-                850,
-                852
-            ]
+            "prs": [851, 850, 852]
         },
         {
             "id": "feat-266",
             "name": "Normalized Email Brand",
             "status": "done",
-            "prs": [
-                855,
-                854,
-                856
-            ]
+            "prs": [855, 854, 856]
         },
         {
             "id": "feat-267",
             "name": "Branded Time Units",
             "status": "done",
-            "prs": [
-                859
-            ]
+            "prs": [859]
         },
         {
             "id": "feat-268",
             "name": "Shared And Frontend Brands",
             "status": "done",
-            "prs": [
-                863
-            ]
+            "prs": [863]
         },
         {
             "id": "feat-269",
             "name": "Branded Types Docs And Skill Fixes",
             "status": "done",
-            "prs": [
-                872,
-                871,
-                873
-            ]
+            "prs": [872, 871, 873]
         },
         {
             "id": "feat-270",
             "name": "Branded Types Safety Gaps",
             "status": "done",
-            "prs": [
-                876,
-                874,
-                877
-            ]
+            "prs": [876, 874, 877]
         },
         {
             "id": "feat-271",
             "name": "Branded Types Coverage Cleanup",
             "status": "done",
-            "prs": [
-                880,
-                879,
-                881
-            ]
+            "prs": [880, 879, 881]
         },
         {
             "id": "feat-272",
             "name": "Branded Types Session And Deadline Gaps",
             "status": "done",
-            "prs": [
-                885,
-                884,
-                886
-            ]
+            "prs": [885, 884, 886]
         },
         {
             "id": "feat-273",
             "name": "Branded Types Final Gaps",
             "status": "done",
-            "prs": [
-                889,
-                888,
-                890
-            ]
+            "prs": [889, 888, 890]
         },
         {
             "id": "feat-274",
             "name": "WS Context Without Session",
             "status": "done",
-            "prs": [
-                893,
-                892,
-                894
-            ]
+            "prs": [893, 892, 894]
         },
         {
             "id": "feat-275",
             "name": "Vendor Cleanup",
             "status": "done",
-            "prs": [
-                897,
-                896,
-                898
-            ]
+            "prs": [897, 896, 898]
         },
         {
             "id": "feat-276",
             "name": "Vendor Cleanup Review Fixes",
             "status": "done",
-            "prs": [
-                901,
-                900,
-                902
-            ]
+            "prs": [901, 900, 902]
         },
         {
             "id": "feat-277",
             "name": "uWebSockets.js v20.72.0",
             "status": "done",
-            "prs": [
-                905,
-                904,
-                906
-            ]
+            "prs": [905, 904, 906]
         },
         {
             "id": "feat-278",
             "name": "Frontend: lazy routes, stale-chunk recovery, cold-start budget",
             "status": "done",
-            "prs": [
-                910,
-                908,
-                909,
-                911
-            ]
+            "prs": [910, 908, 909, 911]
         },
         {
             "id": "feat-279",
             "name": "Frontend: header keyboard navigation and i18n",
             "status": "done",
-            "prs": [
-                914,
-                913,
-                915
-            ]
+            "prs": [914, 913, 915]
         },
         {
             "id": "feat-280",
             "name": "Frontend: lazy Sentry SDK",
             "status": "done",
-            "prs": [
-                922,
-                921,
-                923
-            ]
+            "prs": [922, 921, 923]
         },
         {
             "id": "feat-281",
@@ -2423,1178 +1680,814 @@
             "id": "feat-282",
             "name": "Frontend: CSS cleanup in small portions",
             "status": "done",
-            "prs": [
-                933,
-                932,
-                934
-            ]
+            "prs": [933, 932, 934]
         },
         {
             "id": "feat-283",
             "name": "Frontend: native dialogs to contextual UX",
             "status": "done",
-            "prs": [
-                930,
-                929,
-                931
-            ]
+            "prs": [930, 929, 931]
         },
         {
             "id": "feat-284",
             "name": "Frontend: router meta.public, catch-all 404, hygiene",
             "status": "done",
-            "prs": [
-                926,
-                925,
-                927
-            ]
+            "prs": [926, 925, 927]
         },
         {
             "id": "feat-285",
             "name": "Frontend: shared UiModal",
             "status": "done",
-            "prs": [
-                936,
-                935,
-                937
-            ]
+            "prs": [936, 935, 937]
         },
         {
             "id": "feat-286",
             "name": "Frontend: UserAccount decomposition",
             "status": "done",
-            "prs": [
-                939,
-                938,
-                940
-            ]
+            "prs": [939, 938, 940]
         },
         {
             "id": "feat-287",
             "name": "Frontend: SupportView and large admin pages split",
             "status": "done",
-            "prs": [
-                942,
-                941,
-                943
-            ]
+            "prs": [942, 941, 943]
         },
         {
             "id": "feat-288",
             "name": "e2e-live: passkey button step without a presence race",
             "status": "done",
-            "prs": [
-                917,
-                916,
-                918,
-                913
-            ]
+            "prs": [917, 916, 918, 913]
         },
         {
             "id": "feat-289",
             "name": "Typecheck without a parallel rebuild race on shared/dist",
             "status": "done",
-            "prs": [
-                945,
-                944,
-                946
-            ]
+            "prs": [945, 944, 946]
         },
         {
             "id": "feat-290",
             "name": "Frontend plan: review fixes",
             "status": "done",
-            "prs": [
-                949,
-                948,
-                950
-            ]
+            "prs": [949, 948, 950]
         },
         {
             "id": "feat-291",
             "name": "Frontend: feat-290 follow-ups",
             "status": "done",
-            "prs": [
-                953,
-                952,
-                954
-            ]
+            "prs": [953, 952, 954]
         },
         {
             "id": "feat-292",
             "name": "Frontend: own Safari install dialog, without @khmyznikov/pwa-install",
             "status": "done",
-            "prs": [
-                957,
-                956
-            ]
+            "prs": [957, 956]
         },
         {
             "id": "feat-293",
             "name": "Frontend: page scrolling and auth-modal buttons",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-294",
             "name": "Frontend: default palette ocean, derived files and Mode/Palette labels",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-304",
             "name": "Frontend: first frame without mode or palette flash",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-305",
             "name": "Frontend: contrast tokens and WCAG test for 6 palettes x 2 modes",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-295",
             "name": "Frontend: one app header, minimal tokens and Back button",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-296",
             "name": "Frontend: Dashboard v1, post-sign-in target and menu",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-297",
             "name": "Frontend: remaining design tokens, global style dedup, UiButton sizes",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-298",
             "name": "Frontend: /account redesign",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-299",
             "name": "Frontend: sign-in page and auth modals redesign",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-300",
             "name": "Frontend: /support and /notifications redesign",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-301",
             "name": "Frontend: admin, service and legal pages redesign",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-302",
             "name": "Frontend: self-hosted Inter, CSP and offline fonts",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-303",
             "name": "Frontend: Dashboard security card",
             "status": "done",
-            "prs": [
-                961,
-                960
-            ]
+            "prs": [961, 960]
         },
         {
             "id": "feat-306",
             "name": "Frontend: UI polish review fixes",
             "status": "done",
-            "prs": [
-                965,
-                964
-            ]
+            "prs": [965, 964]
         },
         {
             "id": "feat-308",
             "name": "Backend/frontend: a stale request's 401 must not overwrite the fresh session cookie after a password change",
             "status": "done",
-            "prs": [
-                968,
-                969,
-                970,
-                971
-            ]
+            "prs": [968, 969, 970, 971]
         },
         {
             "id": "feat-307",
             "name": "Frontend: build, lint and CI hygiene",
             "status": "done",
-            "prs": [
-                977,
-                978,
-                976,
-                967
-            ]
+            "prs": [977, 978, 976, 967]
         },
         {
             "id": "feat-309",
             "name": "Frontend: UI polish review fixes, second round",
             "status": "done",
-            "prs": [
-                981,
-                980
-            ]
+            "prs": [981, 980]
         },
         {
             "id": "feat-310",
             "name": "Frontend: UI polish review fixes, third round",
             "status": "done",
-            "prs": [
-                984,
-                983,
-                981
-            ]
+            "prs": [984, 983, 981]
         },
         {
             "id": "feat-311",
             "name": "Frontend: decompose MenuButton",
             "status": "done",
-            "prs": [
-                987,
-                986
-            ]
+            "prs": [987, 986]
         },
         {
             "id": "feat-312",
             "name": "Frontend: MenuButton decomposition review fixes",
             "status": "done",
-            "prs": [
-                990,
-                989
-            ]
+            "prs": [990, 989]
         },
         {
             "id": "feat-313",
             "name": "TS: baseline compiler and linter flags",
             "status": "done",
-            "prs": [
-                994,
-                993
-            ]
+            "prs": [994, 993]
         },
         {
             "id": "feat-314",
             "name": "TS: harden the HTTP/WS contract registry",
             "status": "done",
-            "prs": [
-                996,
-                995
-            ]
+            "prs": [996, 995]
         },
         {
             "id": "feat-315",
             "name": "Backend: decode Redis session and MFA ticket records",
             "status": "done",
-            "prs": [
-                998,
-                997
-            ]
+            "prs": [998, 997]
         },
         {
             "id": "feat-316",
             "name": "Vue: strict indexed access and returns, service worker config",
             "status": "done",
-            "prs": [
-                1000,
-                999
-            ]
+            "prs": [1000, 999]
         },
         {
             "id": "feat-317",
             "name": "Vue: check unknown components, directives and events in templates",
             "status": "done",
-            "prs": [
-                1002,
-                1001
-            ]
+            "prs": [1002, 1001]
         },
         {
             "id": "feat-318",
             "name": "TS hardening: review fixes",
             "status": "done",
-            "prs": [
-                1004,
-                1003,
-                1001
-            ]
+            "prs": [1004, 1003, 1001]
         },
         {
             "id": "feat-319",
             "name": "Frontend: noUncheckedIndexedAccess in unit tests",
             "status": "done",
-            "prs": [
-                1008,
-                1007,
-                1009
-            ]
+            "prs": [1008, 1007, 1009]
         },
         {
             "id": "feat-320",
             "name": "TS hardening: second review fixes",
             "status": "done",
-            "prs": [
-                1013,
-                1012,
-                1014,
-                1011
-            ]
+            "prs": [1013, 1012, 1014, 1011]
         },
         {
             "id": "feat-321",
             "name": "Notifications: MFA/passkey kinds in the response schema + catalog completeness checks",
             "status": "done",
-            "prs": [
-                1019,
-                1018,
-                1020,
-                1016
-            ]
+            "prs": [1019, 1018, 1020, 1016]
         },
         {
             "id": "feat-322",
             "name": "Build and config hygiene: backend build tsconfig without tests, ESLint config, Vue package rules",
             "status": "done",
-            "prs": [
-                1034,
-                1022,
-                1035
-            ]
+            "prs": [1034, 1022, 1035]
         },
         {
             "id": "feat-323",
             "name": "Drizzle: domain $type for CHECK-constrained and audit JSON columns",
             "status": "done",
-            "prs": [
-                1038,
-                1037,
-                1039
-            ]
+            "prs": [1038, 1037, 1039]
         },
         {
             "id": "feat-324",
             "name": "Route registry: contravariant handler, typed middleware names and queryArrays",
             "status": "done",
-            "prs": [
-                1025,
-                1022,
-                1026
-            ]
+            "prs": [1025, 1022, 1026]
         },
         {
             "id": "feat-325",
             "name": "JSON boundary: parseJson(): unknown, no JSON.parse(...) as T",
             "status": "done",
-            "prs": [
-                1031,
-                1022,
-                1032
-            ]
+            "prs": [1031, 1022, 1032]
         },
         {
             "id": "feat-326",
             "name": "ESLint: local/no-floating-result (ADR 0004)",
             "status": "done",
-            "prs": [
-                1027,
-                1022,
-                1028
-            ]
+            "prs": [1027, 1022, 1028]
         },
         {
             "id": "feat-327",
             "name": "no-brand-cast stage 2: brand predicates, explained double casts, all packages",
             "status": "done",
-            "prs": [
-                1040,
-                1037,
-                1041
-            ]
+            "prs": [1040, 1037, 1041]
         },
         {
             "id": "feat-328",
             "name": "Backend: no process.env and Date.now() in app/**",
             "status": "done",
-            "prs": [
-                1029,
-                1022,
-                1030
-            ]
+            "prs": [1029, 1022, 1030]
         },
         {
             "id": "feat-329",
             "name": "layering.spec.ts on the TypeScript Compiler API + no runtime cycles",
             "status": "done",
-            "prs": [
-                1023,
-                1022,
-                1024
-            ]
+            "prs": [1023, 1022, 1024]
         },
         {
             "id": "feat-330",
             "name": "Small typing debt: NotificationItem.vue, useAuditLogQuery, env.d.ts, vendor types",
             "status": "done",
-            "prs": [
-                1044,
-                1043
-            ]
+            "prs": [1044, 1043]
         },
         {
             "id": "feat-331",
             "name": "Stage 2 review fixes: brand-swap predicates, JSON arrays in api-playground, lint and layering gaps",
             "status": "done",
-            "prs": [
-                1049,
-                1048,
-                1047
-            ]
+            "prs": [1049, 1048, 1047]
         },
         {
             "id": "feat-332",
             "name": "Production image: only the runtime part of shared/dist (and backend dist); build info out of dist",
             "status": "done",
-            "prs": [
-                1054,
-                1053,
-                1055,
-                1052
-            ]
+            "prs": [1054, 1053, 1055, 1052]
         },
         {
             "id": "feat-333",
             "name": "CI: ESLint rule tests turn off typescript-eslint single-run inference",
             "status": "done",
-            "prs": [
-                1059,
-                1058,
-                1060,
-                1057
-            ]
+            "prs": [1059, 1058, 1060, 1057]
         },
         {
             "id": "feat-334",
             "name": "UI: account section description above its card on desktop",
             "status": "done",
-            "prs": [
-                1064,
-                1063,
-                1062
-            ]
+            "prs": [1064, 1063, 1062]
         },
         {
             "id": "feat-335",
             "name": "UI: active session card overflows its section card below ~820px",
             "status": "done",
-            "prs": [
-                1067,
-                1066
-            ]
+            "prs": [1067, 1066]
         },
         {
             "id": "feat-336",
             "name": "e2e: mobile-layout support test does not depend on a backend on port 3000",
             "status": "done",
-            "prs": [
-                1070,
-                1069
-            ]
+            "prs": [1070, 1069]
         },
         {
             "id": "feat-337",
             "name": "Dependencies: patch transitive vulnerabilities (cross-spawn, minimatch, ws, glob)",
             "status": "done",
-            "prs": [
-                1074,
-                1073
-            ]
+            "prs": [1074, 1073]
         },
         {
             "id": "feat-338",
             "name": "Tests: api-doc store test passes while fetchRoutes fails",
             "status": "done",
-            "prs": [
-                1087
-            ]
+            "prs": [1087]
         },
         {
             "id": "feat-339",
             "name": "CI: the three live e2e suites run and report independently",
             "status": "done",
-            "prs": [
-                1090
-            ]
+            "prs": [1090]
         },
         {
             "id": "feat-340",
             "name": "Backend: check the Drizzle schema against the migration snapshots",
             "status": "done",
-            "prs": [
-                1083
-            ]
+            "prs": [1083]
         },
         {
             "id": "feat-341",
             "name": "Tests: forbid .only, lint test files, console.error guard pilot",
             "status": "done",
-            "prs": [
-                1092
-            ]
+            "prs": [1092]
         },
         {
             "id": "feat-342",
             "name": "Tests: remeasure coverage over all src and decide where thresholds apply",
             "status": "done",
-            "prs": [
-                1084
-            ]
+            "prs": [1084]
         },
         {
             "id": "feat-343",
             "name": "Tests: run DOM-free frontend unit specs in the node environment",
             "status": "done",
-            "prs": [
-                1094
-            ]
+            "prs": [1094]
         },
         {
             "id": "feat-344",
             "name": "Tests: review fixes of the testing improvements (feat-339, 341, 342, 343)",
             "status": "done",
-            "prs": [
-                1097,
-                1096
-            ]
+            "prs": [1097, 1096]
         },
         {
             "id": "feat-345",
             "name": "Tests: close the tails of the testing improvements",
             "status": "done",
-            "prs": [
-                1104
-            ]
+            "prs": [1104]
         },
         {
             "id": "feat-346",
             "name": "Tests: api-bypass-lint spec without the type-aware program",
             "status": "done",
-            "prs": [
-                1102
-            ]
+            "prs": [1102]
         },
         {
             "id": "feat-347",
             "name": "Tests: console.error guard in the frontend unit tests",
             "status": "done",
-            "prs": [
-                1100
-            ]
+            "prs": [1100]
         },
         {
             "id": "feat-348",
             "name": "Dependencies: patch dompurify in the documentation site (mermaid)",
             "status": "done",
-            "prs": [
-                1109,
-                1108
-            ]
+            "prs": [1109, 1108]
         },
         {
             "id": "feat-349",
             "name": "Checks: drop the duplicate ESLint pass and the duplicate unit-test run in CI",
             "status": "done",
-            "prs": [
-                1113,
-                1112,
-                1114
-            ]
+            "prs": [1113, 1112, 1114]
         },
         {
             "id": "feat-350",
             "name": "Frontend: the page scrolls in the window, a sticky header",
             "status": "done",
-            "prs": [
-                1126,
-                1125
-            ]
+            "prs": [1126, 1125]
         },
         {
             "id": "feat-351",
             "name": "Auth: phone only with a working SMS provider, GET /auth/methods",
             "status": "done",
-            "prs": [
-                1129,
-                1128,
-                1130
-            ]
+            "prs": [1129, 1128, 1130]
         },
         {
             "id": "feat-352",
             "name": "Frontend: one registration form, the branch follows the identifier; a static logo",
             "status": "done",
-            "prs": [
-                1133,
-                1132,
-                1134
-            ]
+            "prs": [1133, 1132, 1134]
         },
         {
             "id": "feat-353",
             "name": "Frontend: no logo text on the sign-in card",
             "status": "done",
-            "prs": [
-                1138,
-                1137
-            ]
+            "prs": [1138, 1137]
         },
         {
             "id": "feat-354",
             "name": "Frontend: sign-in feature icons that match their cards",
             "status": "done",
-            "prs": [
-                1141,
-                1140
-            ]
+            "prs": [1141, 1140]
         },
         {
             "id": "feat-355",
             "name": "e2e: follow feat-350 on Linux and the #security redirect",
             "status": "done",
-            "prs": [
-                1145,
-                1144
-            ]
+            "prs": [1145, 1144]
         },
         {
             "id": "feat-356",
             "name": "e2e: block the service worker in the mock-webkit project",
             "status": "done",
-            "prs": [
-                1148,
-                1147
-            ]
+            "prs": [1148, 1147]
         },
         {
             "id": "feat-357",
             "name": "Template history out of the tree",
             "status": "done",
-            "prs": [
-                1151,
-                1150,
-                1152
-            ],
+            "prs": [1151, 1150, 1152],
             "evidence": "PR #1151 (merge f7e62da9 into dev), registry #1150, #1152; tag history-2026-12 (on 3da3819e) keeps the full registry and the removed docs. feature_list.json 604 KB -> 4 KB, docs/ 5.5 MB -> 0.3 MB. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); pnpm docs:build && docs:verify passed."
         },
         {
             "id": "feat-358",
             "name": "Drop feature and plan markers from source comments",
             "status": "done",
-            "prs": [
-                1155,
-                1154,
-                1156
-            ],
+            "prs": [1155, 1154, 1156],
             "evidence": "PR #1155 (merge 91a693c9 into dev), registry #1154, #1156. Non-test source: 5 feat-NNN left (2 applied migrations, 2 strings used by e2e/benchmark, 1 lint message), from ~1700; 732 left in tests/e2e/configs, from 3491. Guard (comments stripped vs HEAD): only route descriptions, 3 lint messages and 4 READMEs changed outside comments. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); docs:build && docs:verify passed."
         },
         {
             "id": "feat-359",
             "name": "Short AGENTS.md and solo mode",
             "status": "done",
-            "prs": [
-                1160,
-                1159
-            ],
+            "prs": [1160, 1159],
             "evidence": "PR #1160 (solo mode: this PR carries the done row), registry #1159. AGENTS.md 130 -> 54 lines; workflow in docs/agents/workflow.md, team mode in docs/agents/team-mode.md. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 140); docs:build && docs:verify passed."
         },
         {
             "id": "feat-360",
             "name": "Fast check, first run and a minimal .env",
             "status": "done",
-            "prs": [
-                1161
-            ],
+            "prs": [1161],
             "evidence": "PR #1161. .env.example 201 -> 28 variables (rest unchanged in .env.optional.example, config compared field by field). make first-run on a clean worktree: exit 0, /api/ready ok. check-fast 62 s vs make check 204 s for a backend change. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 26, scripts 151); docs:build && docs:verify passed."
         },
         {
             "id": "feat-361",
             "name": "Docs sidebar and key pages from the file tree",
             "status": "done",
-            "prs": [
-                1162
-            ],
+            "prs": [1162],
             "evidence": "PR #1162. Sidebars built from page frontmatter (byte-identical to the old ones); KEY_PAGES/EN_KEY_PAGES derived from the files; TWINS setting (error). make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 29, scripts 151); docs:build && docs:verify passed; negative runs fail as expected."
         },
         {
             "id": "feat-362",
             "name": "CI setup action and script hygiene",
             "status": "done",
-            "prs": [
-                1163
-            ],
+            "prs": [1163],
             "evidence": "PR #1163. .github/actions/setup in 8 jobs of 6 workflows; apt scripts in .github/scripts; //pnpm.overrides notes. All six workflows run by hand on the branch: success (CI 47828382005, Docs 47828388210, PG 47828393807, Redis 47828398946, E2E extra 47828404779, Audit 47828410448). make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 29, scripts 151)."
         },
         {
             "id": "feat-363",
             "name": "Review fixes of Ф1",
             "status": "done",
-            "prs": [
-                1166
-            ],
+            "prs": [1166],
             "evidence": "PR #1166. Review fixes of Ф1: check-fast paths (-z, deleted, workspace inputs, base fallback), archive on close, exclusive .env create, one docs page parser. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 34, scripts 158); docs:build && docs:verify passed."
         },
         {
             "id": "feat-364",
             "name": "Second review fixes of Ф1",
             "status": "done",
-            "prs": [
-                1167
-            ],
+            "prs": [1167],
             "evidence": "PR #1167. check-fast unions base→HEAD, index and working tree; only status done satisfies a dependency. make check exit 0 (backend 4171, frontend 2017, api-playground 129, landing 103, shared 168, docs 34, scripts 159); docs:build && docs:verify passed."
         },
         {
             "id": "feat-365",
             "name": "Ф2 pilot: route schemas next to the feature, authenticated group",
             "status": "done",
-            "prs": [
-                1168
-            ],
+            "prs": [1168],
             "evidence": "PR #1168. Ф2 pilot on notifications: defineRoute/defineAuthenticatedRoute with schemas next to the route, authenticatedGroup (permissions after auth_guard), fromResult; route-contracts.spec by schema source; layering rules. make check exit 0 (backend 4194, frontend 2017, api-playground 129, landing 103); test-pg 731 passed 0 skipped; docs:build && docs:verify passed."
         },
         {
             "id": "feat-366",
             "name": "Ф3: shared without a manual rebuild for typecheck and tests",
             "status": "done",
-            "prs": [
-                1169
-            ],
+            "prs": [1169],
             "evidence": "PR #1169. Vitest reads shared/src (shared-source); backend typecheck and root lint build shared dist incrementally. make check exit 0 (backend 4195, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         },
         {
             "id": "feat-367",
             "name": "Ф3: a row id declared in one place (defineRowId)",
             "status": "done",
-            "prs": [
-                1170
-            ],
+            "prs": [1170],
             "evidence": "PR #1170. Row ids declared once with defineRowId (X.parse / X.of), RowId = any bigint brand; 56 callers migrated. make check exit 0 (backend 4202, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         },
         {
             "id": "feat-368",
             "name": "Ф3: app/features/ with layering rules; notifications moved",
             "status": "done",
-            "prs": [
-                1171
-            ],
+            "prs": [1171],
             "evidence": "PR #1171. app/features/notifications with index/routes/jobs entries; layering rules by file role and feature boundary; push sender reads no preferences. make check exit 0 (backend 4205, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         },
         {
             "id": "feat-369",
             "name": "Ф3: avatar moved to app/features/ in the new route syntax",
             "status": "done",
-            "prs": [
-                1172
-            ],
+            "prs": [1172],
             "evidence": "PR #1172. avatar in app/features/avatar with defineAuthenticatedRoute (multipart), registry entry removed; avatar-service.spec left the no-conditional-expect exceptions. make check exit 0 (backend 4205, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         },
         {
             "id": "feat-370",
             "name": "Ф3: layer order inside a feature; a file without a role is a pure helper",
             "status": "done",
-            "prs": [
-                1173
-            ],
+            "prs": [1173],
             "evidence": "PR #1173. layering.spec: layer order inside a feature, role-less file is a pure helper, negative controls. make check exit 0 after merging dev with #1172 (backend 4209, frontend 2020, api-playground 129, landing 103); docs:build && docs:verify passed."
         },
         {
             "id": "feat-371",
             "name": "Ф3: prompts moved to app/features/ in the new route syntax",
             "status": "done",
-            "prs": [
-                1174
-            ],
+            "prs": [1174],
             "evidence": "PR #1174. prompts in app/features/prompts (permissions after auth_guard, schemas next to routes); serialization moved into promptService (found by the layer-order rule). make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         },
         {
             "id": "feat-372",
             "name": "Ф3: push-subscriptions moved to app/features/ in the new route syntax",
             "status": "done",
-            "prs": [
-                1175
-            ],
+            "prs": [1175],
             "evidence": "PR #1175. push-subscriptions in app/features/push-subscriptions (public VAPID group + authenticated group, schemas next to routes); account claim goes through pushSubscriptionService. make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         },
         {
             "id": "feat-373",
             "name": "Ф3: account moved to app/features/ in the new route syntax",
             "status": "done",
-            "prs": [
-                1176
-            ],
+            "prs": [1176],
             "evidence": "PR #1176. account in app/features/account (one authenticatedGroup, schemas next to routes; profile and session transformers moved); index.ts exports accountService and sessionDeletionLock. make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         },
         {
             "id": "feat-375",
             "name": "Documentation links follow the feature-folder moves",
             "status": "done",
-            "prs": [
-                1177
-            ],
+            "prs": [1177],
             "evidence": "PR #1177. 16 documentation links (8 per locale) to push-subscription specs moved by feat-372 repointed to app/features/push-subscriptions; link checker 0 broken of 3121. make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); docs:build && docs:verify passed; documentation tests 34."
         },
         {
             "id": "feat-374",
             "name": "Ф3: support moved to app/features/ in the new route syntax",
             "status": "done",
-            "prs": [
-                1178
-            ],
+            "prs": [1178],
             "evidence": "PR #1178. support in app/features/support (support group + three admin knowledge-base groups as authenticatedGroups, schemas next to routes; support/KB services, repositories and HTTP controllers moved, WS controller via index.ts); route table dump identical. make check exit 0 (backend 4210, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 0 skipped; docs:build && docs:verify passed."
         },
         {
             "id": "feat-376",
             "name": "Ф3: oauth moved to app/features/ in the new route syntax (controller, service and their tests; repositories, account claim and provider titles stay shared with auth; no index.ts)",
             "status": "done",
-            "prs": [
-                1179
-            ],
+            "prs": [1179],
             "evidence": "PR #1179. oauth in app/features/oauth (public group + authenticatedGroup for the resent email, both auth/oauth at 20/min per route; schemas next to routes); route table identical to dev. make check exit 0 (backend 4209, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         },
         {
             "id": "feat-378",
             "name": "Ф3: main moved to app/features/ in the new route syntax (controller, service, routes; ping and ready stay as HealthController/healthService; no index.ts)",
             "status": "done",
-            "prs": [
-                1180
-            ],
+            "prs": [1180],
             "evidence": "PR #1180. main in app/features/main (one authenticatedGroup, schemas next to routes, handlers (context, userId)); core leftovers renamed HealthController/healthService; route table identical to dev (99 routes). make check exit 0 (backend 4219, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         },
         {
             "id": "feat-379",
             "name": "Ф3: mfa step 1, passkeys moved to app/features/mfa/ in the new route syntax",
             "status": "done",
-            "prs": [
-                1182
-            ],
+            "prs": [1182],
             "evidence": "PR #1182. mfa step 1: account/passkeys (authenticatedGroup) and public auth/passkey in app/features/mfa, schemas next to routes; passkey sign-in handlers out of AuthController; index.ts exports recordCounterRegression; route table identical (99 routes, only handler names differ). make check exit 0 (backend 4219, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; security review: nothing blocking."
         },
         {
             "id": "feat-380",
             "name": "Ф3: the rest of mfa moved to app/features/mfa/ (mfa step 2)",
             "status": "done",
-            "prs": [
-                1183
-            ],
+            "prs": [1183],
             "evidence": "PR #1183. The rest of mfa in app/features/mfa (account/mfa authenticatedGroup; second-step and step-up routes kept in the auth group via signedInRoute; index.ts exports the second-step gate, retireCompletedTicket, mfaResetService); route table identical except 11 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         },
         {
             "id": "feat-377",
             "name": "Upload-limits transport spec: diagnostics for the 20-parallel flake (root cause open)",
             "status": "done",
-            "prs": [
-                1181
-            ],
+            "prs": [1181],
             "evidence": "PR #1181. Not reproduced in 109 runs under load (uWS chunked parser, port takeover, backlog, timeouts, sleep, rate limits ruled out); the 20-parallel assertion now prints the first 512 bytes of each answer to tell a uWS parser 400 from ours. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103)."
         },
         {
             "id": "feat-381",
             "name": "Ф3: admin route groups moved to app/features/admin/",
             "status": "done",
-            "prs": [
-                1184
-            ],
+            "prs": [1184],
             "evidence": "PR #1184. Admin route groups except LLM usage in app/features/admin (five authenticatedGroups, one per permission; index.ts exports adminOnlineUsersService); route table identical except 7 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 731 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         },
         {
             "id": "feat-382",
             "name": "Ф3: the admin LLM usage group moved to app/features/llm-usage/",
             "status": "done",
-            "prs": [
-                1185
-            ],
+            "prs": [1185],
             "evidence": "PR #1185. LLM usage group in app/features/llm-usage (one authenticatedGroup, ai_usage.read; read half of llmUsageService as llm-usage-query-service with its own PG test); contract-schemas/admin.ts removed; route table identical except 2 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         },
         {
             "id": "feat-383",
             "name": "Ф3: auth step 1 of 2, registration and sign-in moved to app/features/auth/",
             "status": "done",
-            "prs": [
-                1186
-            ],
+            "prs": [1186],
             "evidence": "PR #1186. Auth step 1 of 2: registration, sign-in and sign-out in app/features/auth (auth/methods group, register/login, logout routes via signedInRoute; auth-service and dummy hash moved with their tests); step 2 is feat-384; route table identical except 9 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         },
         {
             "id": "feat-384",
             "name": "Ф3: auth step 2 of 2, credentials and identifiers moved to app/features/auth/",
             "status": "done",
-            "prs": [
-                1187
-            ],
+            "prs": [1187],
             "evidence": "PR #1187. auth credentials and identifiers in app/features/auth (credentialRoutes with schemas next to routes, credentials and sign-in-methods controllers, reset/verification/account-claim/SMS-challenge services, token clean-up job); controllers/http/auth and contract-schemas/auth.ts removed, registry keeps ping and ready; route table unchanged except 12 handler names. make check exit 0 (backend 4224, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         },
         {
             "id": "feat-385",
             "name": "Close Ф2 for HTTP: no global HTTP schema registry; the tutorial teaches the feature form",
             "status": "done",
-            "prs": [
-                1188
-            ],
+            "prs": [1188],
             "evidence": "PR #1188. ping and ready in app/features/health; HTTP schema registry removed (WS registry kept until Ф2 step 4); route-contracts.spec checks local schemas on every HTTP route and ws-only registry keys; tutorial and references in the feature form (notes: 17 files); route table unchanged except 2 handler names. make check exit 0 (backend 4228, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed."
         },
         {
             "id": "feat-386",
             "name": "Ф3: pnpm gen:resource generates an owner-scoped CRUD feature; --remove takes back an unmerged one",
             "status": "done",
-            "prs": [
-                1189
-            ],
+            "prs": [1189],
             "evidence": "PR #1189. scripts/gen-resource.mjs: table, row id, drizzle-kit migration, app/features/<name>/ with specs and a PG test, shared contract and schemas, http-routes registration, docs stub in both locales; --remove only for marked, unmerged files; backend-feature skill runs it. make check exit 0 (backend 4228, frontend 2020, api-playground 129, landing 103, scripts 171); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; acceptance gen:resource demo-items && make check green (backend 4237), --remove && make check green; live golden path checked."
         },
         {
             "id": "feat-387",
             "name": "Ф2 step 4: WS contracts in the feature model; remove the global schema registry",
             "status": "done",
-            "prs": [
-                1190
-            ],
+            "prs": [1190],
             "evidence": "PR #1190. defineWsRoute({ contract, schemas, handler }) in routing/contract-route.ts; admin and support WS routes and controllers moved into their features (ws-routes.ts), app/routes/ws-routes.ts registers only; routes/contract-schemas and the registry functions deleted, contract-registry.ts became the types-only contract-types.ts. make check exit 0 (backend 4233, frontend 2020, api-playground 129, landing 103, shared 168, scripts 171); test-pg 734 passed 0 skipped; test-redis 257 passed 0 skipped; docs:build && docs:verify passed; WS route-table dump differs only in handler names; live WS golden path checked."
         },
         {
             "id": "feat-388",
             "name": "Ф3: the tutorial's fast path with the generator; notes ≤ 12 files",
             "status": "done",
-            "prs": [
-                1191
-            ],
+            "prs": [1191],
             "evidence": "PR #1191. New features keep contract.ts + schemas.ts in shared/src/features/<name>/ (no index); gen:resource writes it; tutorial opens with the gen:resource fast path, notes 12 files (Ф3 target met). make check exit 0 (backend 4234, frontend 2020, api-playground 129, landing 103, scripts 173); test-pg 734 passed 0 skipped; test-redis 257; docs:build && docs:verify passed; gen:resource demo-items && make check green (backend 4243), --remove clean, make check green."
         },
         {
             "id": "feat-389",
             "name": "gen:resource safety: never lose hand edits, never break the migration chain",
             "status": "done",
-            "prs": [
-                1192
-            ],
+            "prs": [1192],
             "evidence": "PR #1192. gen:resource: content-hash markers (--force-edits), planned and validated all-or-nothing --remove with restore, refuses outside uses and a migration a later snapshot builds on (prevIds), drift check before generating and a table-only migration check, derived-name collisions. make check exit 0 (backend 4234, frontend 2020, api-playground 129, landing 103, scripts 183; after review fixes test:scripts 186); docs:build && docs:verify passed; acceptance: 6 reported scenarios refused with the tree byte-identical, two resources removed newest-first, fresh DB 24/22 migrations applied, gen + --remove demo-items clean, make check green."
         },
         {
             "id": "feat-390",
             "name": "Layer order applies to cross-feature imports",
             "status": "done",
-            "prs": [
-                1193
-            ],
+            "prs": [1193],
             "evidence": "PR #1193. layering.spec.ts follows each name taken from another feature's index.ts to its declaring file (role order + direct rules; index re-exports no store; literal import() only); support-budget.ts gets the prompt limits from support-service.ts. make check exit 0 (backend 4238, frontend 2020, api-playground 129, landing 103, shared 171); layering.spec 28 after review fixes; test-pg 734 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         },
         {
             "id": "feat-391",
             "name": "No work outlives its test: password-reset-service.spec.ts teardown flake",
             "status": "done",
-            "prs": [
-                1194
-            ],
+            "prs": [1194],
             "evidence": "PR #1194. Cause: unmocked notification center ran fire-and-forget Drizzle queries against localhost:5432 (password-reset-service.spec.ts, auth-service.regression.spec.ts); both mock it now, unit setup file refuses pg connects. Loop 50 runs under load: leaking 50/50 -> 0/50. make check exit 0 (backend 4242, frontend 2020, api-playground 129, landing 103); test-pg 734 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         },
         {
             "id": "feat-392",
             "name": "PG and Redis suites never touch a service when they are skipped",
             "status": "done",
-            "prs": [
-                1195
-            ],
+            "prs": [1195],
             "evidence": "PR #1195. Vitest calls skipped describe factories: retention pg test inserted a user / 11 pg suites connected to Redis via await import of #database/redis.js. Async factories gated by describeIf (factory not called when skipped), insert in beforeAll, AST guard skipped-suites.spec.ts. Skipped test:pg with no service: 1 failed file + 1 PG/11 Redis connects -> 0 failed, 0 connects. make check exit 0 (backend 4247, frontend 2020, api-playground 129, landing 103, shared 171); test-pg 734 passed 0 skipped; test-redis 257; docs:build && docs:verify passed."
         },
         {
             "id": "feat-393",
             "name": "gen:resource --remove never deletes a hand-edited migration without --force-edits",
             "status": "done",
-            "prs": [
-                1196
-            ],
+            "prs": [1196],
             "evidence": "PR #1196. Generated migration.sql line 1 is a SQL marker with the hashes of migration.sql and snapshot.json; --remove refuses an edited/deleted file or missing marker (naming it) unless --force-edits, an added file always. Real drizzle-kit: drift clean, db:migrate 23 applied with the marker, edited SQL/snapshot refused, --force-edits removes, tree clean. make check exit 0 (backend 4249, frontend 2020, api-playground 129, landing 103, shared 171, scripts 187); docs:build && docs:verify passed."
         },
         {
             "id": "feat-394",
             "name": "User serialization through transformers with an allow-list; one user wire shape (createdAt)",
             "status": "done",
-            "prs": [
-                1197
-            ],
+            "prs": [1197],
             "evidence": "PR #1197. initUserTransformer (features/main) and userTransformer list every field (Required<> of the shared types); auth user emits createdAt/updatedAt, shared UserBaseSchema for the fields common to the auth and init user. make check exit 0 (backend 4255, frontend 2020, api-playground 129, landing 103, shared 171); test-pg 734 passed 0 skipped; test-redis 257; e2e 370 passed (firefox projects did not launch on this machine); docs:build && docs:verify passed."
         },
         {
             "id": "feat-395",
             "name": "DB helpers leave app/repositories for src/database (no behaviour change)",
             "status": "done",
-            "prs": [
-                1198
-            ],
+            "prs": [1198],
             "evidence": "PR #1198. transaction.ts, db-errors.ts (+ spec) and audit-clock.ts (now db-clock.ts) moved to src/database, one #database/* import path each (barrel re-exports dropped); layering.spec keeps their repository rules, barrel exports nothing from database/, helpers re-export nothing; gen:resource template updated. make check exit 0 (backend 4259, frontend 2020, api-playground 129, landing 103, shared 171, scripts 187); test-pg 734 passed 0 skipped; test-redis 257; gen-resource tests 28; demo-items gen/remove round trip compiles and lints; docs:build && docs:verify passed."
         },
         {
             "id": "feat-397",
             "name": "Layering import collector sees a re-export through a local name",
             "status": "done",
-            "prs": [
-                1199
-            ],
+            "prs": [1199],
             "evidence": "PR #1199. layering.spec collector: an imported name exported again without from (export { a }, { a as b }, export default a, export const b = a, namespace import exported) is an export edge to its module; source-text tests for the helper rule and the edges. make check exit 0 (backend 4260, frontend 2020, api-playground 129, landing 103, shared 171, scripts 187); docs:build && docs:verify passed; no runtime change (test-pg/redis/e2e not run)."
         },
         {
             "id": "feat-396",
             "name": "Playwright mocks of the auth user follow the shared contract, checked by the schema",
             "status": "done",
-            "prs": [
-                1200
-            ],
+            "prs": [1200],
             "evidence": "PR #1200. e2e/mock/fixtures.ts (no Playwright runtime): SIGNED_IN satisfies LoginResponse with emailVerified/createdAt/updatedAt, init answers typed InitResponse, setSession takes a SessionUser built by sessionUser(); src/__tests__/e2e-fixtures.spec.ts validates the fixtures against the shared schemas with a negative control (found and fixed oauth/providers status 'success' vs 'ok'). make check exit 0 (backend 4260, frontend 2034, api-playground 129, landing 103, shared 171); e2e 370 passed (firefox projects did not launch on this machine)."
         },
         {
             "id": "feat-398",
             "name": "ai/support module boundary in code",
             "status": "done",
-            "prs": [
-                1210
-            ],
+            "prs": [1210],
             "evidence": "PR #1210. Named module slots (// @module-imports + // @module-slot: routes, ws-routes, jobs, startup, config, seed, repositories; frontend router, admin-routes, admin-pages, menu-navigation, menu-legal, session-reset); ai and support register through app/modules/<name>/ entries; module boundary rule in layering.spec.ts and frontend module-boundary.spec.ts with negative controls; inventory docs/plan/template-simplification-f4-inventory.md. make check exit 0 (backend 287/4269, frontend 144/2039, shared 171, api-playground 129, landing 103, documentation 34, scripts 187); test-pg 74 files/735 tests, 0 skipped; test-redis 22 files/257 tests, 0 skipped; e2e 367 passed, 1 failed (mock install-app-firefox; Firefox does not launch here, mock-firefox 78 and firefox 3 not run); docs:build && docs:verify passed."
         },
         {
             "id": "feat-399",
             "name": "pgvector out of the base, ai/support migrations split",
             "status": "done",
-            "prs": [
-                1212
-            ],
+            "prs": [1212],
             "evidence": "PR #1212. ADR 0008 (one-off rewrite of applied migrations); ai/support DDL in …_ai_module / …_support_module at the end of the chain, support SQL with the three-case pgvector matrix then CREATE EXTENSION; db:create and pg-global-setup create no extension; POSTGRES_IMAGE in .env.example, compose, prod smoke and CI (postgres-image.yml). make check exit 0 (backend 288/4272, frontend 144/2039, shared 171, api-playground 129, landing 103, documentation 34, scripts 187); test-pg 75 files/739 tests, 0 skipped; test-redis 22 files/257 tests, 0 skipped; docs:build && docs:verify passed; schema dump old vs new chain equal (column order aside); backend started on a fresh migrated DB (prompts loaded, ready 200, demo login); workflows run by hand on the branch."
         },
         {
             "id": "feat-400",
             "name": "Module manifests, profiles, strip/add mechanism",
             "status": "done",
-            "prs": [
-                1213
-            ],
+            "prs": [1213],
             "evidence": "PR #1213. scripts/change-plan.mjs (journal, applyPlan with undo, drift check) shared with gen-resource; manifests modules/ai, modules/support (support requires ai), modules/profiles.json (base, full); scripts/modules.mjs check/strip/add, verify-modules in make check; prompt seed moved to support. make check exit 0 (backend 288/4272, frontend 144/2039, shared 171, api-playground 129, landing 103, documentation 34, scripts 207); test-pg 75 files/739 tests, 0 skipped; test-redis 22 files/257 tests, 0 skipped; docs:build && docs:verify passed; strip X && add X byte for byte for ai, support, both; requires and fault-injection refusals leave the tree unchanged."
         },
         {
             "id": "feat-401",
             "name": "make new-project NAME=... PROFILE=base|full",
             "status": "done",
-            "prs": [
-                1214
-            ],
+            "prs": [1214],
             "evidence": "PR #1214. scripts/new-project.mjs (make new-project NAME= PROFILE=base|full, --git, check-names): git archive copy, profile strip with joined migration chain, POSTGRES_IMAGE by modules, rename rule, empty registry, .template.json, secrets; module tables in database/modules/*.ts, module-aware base tests, manifest edits (landing, README, .env.prod). make check exit 0 (backend 290/4275, frontend 144/2041, api-playground 12/129, landing 6/103, shared 171, scripts 220; 0 skipped); make test-pg 76 files/737 tests, make test-redis 22/257, 0 skipped; docs:build+verify passed; acceptance base on postgres:16 (make check, test-pg 61/603 0 skipped, MFA login, no vector/ai/support) and full on pgvector (test-pg 76/737)."
         },
         {
             "id": "feat-402",
             "name": "template:add in a generated project",
             "status": "done",
-            "prs": [
-                1215
-            ],
+            "prs": [1215],
             "evidence": "PR #1215. scripts/template-add.mjs (pnpm/make template:add <module...> [--from] [--root]): modules from the template commit in .template.json, checks before any write (requires, anchors, taken files, drift, pgvector matrix for external), one new module migration per module at the end of the chain, one undoable write plan incl. .env/.env.example/.template.json, next steps by database mode; scripts/template-project.mjs shared with new-project; guide/template-add (uk+en). make check exit 0 (backend 290/4275, frontend 144/2041, api-playground 12/129, landing 6/103, shared 171, documentation 34, scripts 230; 0 skipped); docs:build+verify passed; acceptance on a base project: add ai support, pgvector image swap with data kept, db-migrate 16, seed 3 prompts, MFA login + module routes 200, project make check exit 0, test-pg 76/736, test-redis 22/257, 0 skipped; schema identical to a full project (catalog 518 lines, pg_dump 1159); external cases 1/2 refused with a clean tree, case 3 written."
         },
         {
             "id": "feat-403",
             "name": "Nightly check of the base/full profiles",
             "status": "done",
-            "prs": [
-                1216
-            ],
+            "prs": [1216],
             "evidence": "PR #1216. .github/workflows/profiles.yml (nightly + manual, template-only) with .github/scripts/profiles.sh, profile-sign-in.mjs, schema-catalog.sql: base and full projects end to end (make check, POSTGRES_IMAGE, migrate, seed --demo, MFA sign-in, module routes 200 when installed / 404 when not, ai prompts loaded = llm_system_prompts rows, vector iff a module needs it, test-pg/test-redis 0 skipped, landing, names) and base + template:add (requires refused, external pgvector cases 1-3, image swap with volume kept, seed twice same counts, schema catalog identical to full). Runs 48496915822 and 48501102591 green: base test-redis 18/219, test-pg 61/603; full and add test-redis 22/257, test-pg 76/737; 0 skipped; catalog 422=422 lines. make check exit 0 (backend 290/4275, frontend 144/2041, api-playground 12/129, landing 6/103, shared 171, documentation 34, scripts 230; 0 skipped); docs:build+verify passed."
         },
         {
             "id": "feat-404",
             "name": "Ф4 follow-ups: cold-start budget, pinned pgvector image, AI pages note",
             "status": "done",
-            "prs": [
-                1217
-            ],
+            "prs": [1217],
             "evidence": "PR #1217. /login budget 144 000 B (profiles nightly blocks on it again); POSTGRES_IMAGE pinned to pgvector/pgvector:1.0.0-pg16-trixie with a consistency test; AI banner and /ai-policy documented as a potential capability in base. make check exit 0 (backend 4275, frontend 2041, scripts 231); test-pg 76/737, test-redis 22/257, 0 skipped; docs passed; profiles, ci, pg-tests runs green."
         },
         {
             "id": "feat-405",
             "name": "Base ports for the oauth and push modules",
             "status": "done",
-            "prs": [
-                1219
-            ],
+            "prs": [1219],
             "evidence": "PR #1219. Ports in app/ports (claim clean-up, token tables, sign-in method sources, after-logout, notification channels) filled by the oauth and push features; sign-in-method routes in the oauth feature; frontend slots session-hooks, account-sign-in/settings, sign-in-options, notification-channels. make check exit 0 (backend 4278, frontend 2041, scripts 231); test-pg 737, test-redis 257, 0 skipped; e2e chromium 370 passed (Firefox does not launch locally); docs passed."
         },
         {
             "id": "feat-406",
             "name": "oauth module",
             "status": "done",
-            "prs": [
-                1220
-            ],
+            "prs": [1220],
             "evidence": "PR #1220. oauth module: manifest, app/modules/oauth entries, tables in database/modules/oauth.ts, DDL into 20261210105340_oauth_module (ADR 0008 addendum, schema unchanged), frontend src/modules/oauth, full += oauth, nightly probe. make check exit 0 (backend 4279, frontend 2041, scripts 231); test-pg 739, test-redis 257, 0 skipped; e2e chromium 370; docs passed; profiles run 48535878714 green (attempt 3, flaky Redis timing tests on 1-2)."
         },
         {
             "id": "feat-407",
             "name": "push module",
             "status": "done",
-            "prs": [
-                1221
-            ],
+            "prs": [1221],
             "evidence": "PR #1221. push module: manifest, app/modules/push entries (routes, ports, config), tables in database/modules/push.ts, DDL into 20261210121522_push_module (ADR 0008 addendum, schema unchanged), frontend src/modules/push, full = ai support oauth push, nightly probe; preference channels filtered in update answers too. make check exit 0 (backend 4284, frontend 2045, scripts 231); test-pg 740, test-redis 257, 0 skipped; e2e chromium 370; docs passed; profiles run 48547780137 green (attempt 3, flaky Redis timing tests on 1-2)."
         },
         {
             "id": "feat-408",
             "name": "Base ports for the sentry, pwa and themes modules",
             "status": "done",
-            "prs": [
-                1223
-            ],
+            "prs": [1223],
             "evidence": "PR #1223. Error-reporter port (backend, frontend), bootstrap, app-start, menu-actions, palettes and dashboard-cards slots filled from the existing code (support card now a support entry), build probes. make check exit 0 (backend 4288, frontend 2055, scripts 231); test-pg 740, test-redis 257, 0 skipped; e2e chromium 371; docs passed; profiles run 48568502862 green (attempt 6, flaky Redis timing tests on 1-5, also on dev run 48579023041)."
         }
     ]
