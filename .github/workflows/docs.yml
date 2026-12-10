@@ -3,67 +3,67 @@ name: Docs
 # Keep `docs_paths` in sync with every `<!--@include-->` source: `pnpm docs:verify` fails
 # when an include points outside this list (task list T3.3).
 on:
-  # PRs to dev run no CI (AGENTS.md, "Branches and CI").
-  pull_request:
-    branches: [main]
-    paths: &docs_paths
-      - "documentation/**"
-      - "packages/backend/README.md"
-      - "packages/backend/src/scripts/README.md"
-      - "docs/reference/**"
-      - "docs/adr/**"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "package.json"
-      - ".nvmrc"
-      - ".github/workflows/docs.yml"
-      - ".github/actions/**"
-  push:
-    branches: [main]
-    paths: *docs_paths
-  workflow_dispatch:
+    # PRs to dev run no CI (AGENTS.md, "Branches and CI").
+    pull_request:
+        branches: [main]
+        paths: &docs_paths
+            - 'documentation/**'
+            - 'packages/backend/README.md'
+            - 'packages/backend/src/scripts/README.md'
+            - 'docs/reference/**'
+            - 'docs/adr/**'
+            - 'pnpm-lock.yaml'
+            - 'pnpm-workspace.yaml'
+            - 'package.json'
+            - '.nvmrc'
+            - '.github/workflows/docs.yml'
+            - '.github/actions/**'
+    push:
+        branches: [main]
+        paths: *docs_paths
+    workflow_dispatch:
 
 permissions:
-  contents: read
+    contents: read
 
 concurrency:
-  group: docs-${{ github.ref }}
-  cancel-in-progress: true
+    group: docs-${{ github.ref }}
+    cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0 # full history for lastUpdated
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0 # full history for lastUpdated
 
-      - uses: ./.github/actions/setup
+            - uses: ./.github/actions/setup
 
-      - run: pnpm --filter documentation typecheck
+            - run: pnpm --filter documentation typecheck
 
-      - run: pnpm --filter documentation test
+            - run: pnpm --filter documentation test
 
-      - run: pnpm --filter documentation docs:build
+            - run: pnpm --filter documentation docs:build
 
-      - run: pnpm --filter documentation docs:verify
+            - run: pnpm --filter documentation docs:verify
 
-      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: documentation/.vitepress/dist
+            - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+              uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+              with:
+                  path: documentation/.vitepress/dist
 
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+    deploy:
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        needs: build
+        runs-on: ubuntu-latest
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+            - id: deployment
+              uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -121,20 +121,20 @@ test('add support alone stops on requires, before any change', PROJECT_TEST, asy
 })
 
 test(
-    'add ai support oauth push sentry: the files of a full project, a migration per module with tables',
+    'add ai support oauth pwa push sentry: the files of a full project, a migration per module with tables',
     PROJECT_TEST,
     async () => {
         const root = baseCopy()
         const kit = fakeKit()
         const result = await templateAdd({
             root,
-            names: ['support', 'ai', 'oauth', 'push', 'sentry'],
+            names: ['support', 'ai', 'oauth', 'push', 'pwa', 'sentry'],
             kit,
             ...quiet,
         })
         assert.deepEqual(
             result.modules,
-            ['ai', 'support', 'oauth', 'push', 'sentry'],
+            ['ai', 'support', 'oauth', 'pwa', 'push', 'sentry'],
             'the order of requires',
         )
         assert.deepEqual(
@@ -144,7 +144,8 @@ test(
         )
 
         // Every file is the one of a full project, but the migrations (new ones, with today's
-        // stamps), the manifests that name them, the record and the lockfile (pnpm install).
+        // stamps), the manifests that name them (a module without tables keeps its own), the
+        // record and the lockfile (pnpm install).
         const { full } = projects()
         const got = treeOf(root)
         const want = treeOf(full)
@@ -159,13 +160,16 @@ test(
             'modules/ai/module.json',
             'modules/oauth/module.json',
             'modules/push/module.json',
-            'modules/sentry/module.json',
             'modules/support/module.json',
             'packages/backend/.env',
         ])
 
+        // Every module's manifest is there, a module without tables (no migration) included.
+        for (const name of result.modules) {
+            assert.equal(existsSync(join(root, 'modules', name, 'module.json')), true, name)
+        }
         const record = JSON.parse(read(root, '.template.json'))
-        assert.deepEqual(record.modules, ['ai', 'oauth', 'push', 'sentry', 'support'])
+        assert.deepEqual(record.modules, ['ai', 'oauth', 'push', 'pwa', 'sentry', 'support'])
         assert.equal(record.profile, 'base', 'the profile stays the starting set')
         assert.match(
             read(root, 'packages/backend/.env'),

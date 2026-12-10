@@ -3,18 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Vite from 'vite'
 
 import appConfig from '../../vite.config'
-import workerConfig from '../../vite.sw.config'
 import { BROWSER_TARGETS } from '../../vite.targets'
 
-// The app, the service worker and /theme-boot.js are three separate Vite builds; they
-// share one browser floor (the Vite 6 default, kept until a supported-browser list is agreed).
+// The app and /theme-boot.js (and the service worker of the `pwa` module:
+// modules/pwa/__tests__/sw-build.spec.ts) are separate Vite builds; they share one browser floor
+// (the Vite 6 default, kept until a supported-browser list is agreed).
 
 describe('BROWSER_TARGETS', () => {
-    it.each([
-        ['vite.config.ts', appConfig.build?.target],
-        ['vite.sw.config.ts', workerConfig.build?.target],
-    ])('%s builds for it', (_file, target) => {
-        expect(target).toBe(BROWSER_TARGETS)
+    it('vite.config.ts builds for it', () => {
+        expect(appConfig.build?.target).toBe(BROWSER_TARGETS)
     })
 
     describe('theme-boot.js', () => {

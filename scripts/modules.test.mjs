@@ -88,19 +88,21 @@ const withFixture = (body) => {
 
 test('the manifests and the profiles match this tree', () => {
     assert.deepEqual(checkModules(ROOT), [])
-    assert.deepEqual([...manifests.keys()], ['ai', 'oauth', 'push', 'sentry', 'support'])
+    assert.deepEqual([...manifests.keys()], ['ai', 'oauth', 'push', 'pwa', 'sentry', 'support'])
     assert.deepEqual(manifests.get('support').requires, ['ai'])
     assert.deepEqual(manifests.get('oauth').requires, [])
-    assert.deepEqual(manifests.get('push').requires, [])
+    assert.deepEqual(manifests.get('push').requires, ['pwa'])
+    assert.deepEqual(manifests.get('pwa').requires, [])
     assert.deepEqual(manifests.get('sentry').requires, [])
     assert.deepEqual(loadProfiles(ROOT), {
         base: [],
-        full: ['ai', 'support', 'oauth', 'push', 'sentry'],
+        full: ['ai', 'support', 'oauth', 'pwa', 'push', 'sentry'],
     })
     assert.deepEqual(installedModules(ROOT, manifests), [
         'ai',
         'oauth',
         'push',
+        'pwa',
         'sentry',
         'support',
     ])
@@ -115,7 +117,13 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         const full = snapshot(root)
 
         strip({ root, names: ['sentry'] })
-        assert.deepEqual(installedModules(root, manifests), ['ai', 'oauth', 'push', 'support'])
+        assert.deepEqual(installedModules(root, manifests), [
+            'ai',
+            'oauth',
+            'push',
+            'pwa',
+            'support',
+        ])
         const withoutSentry = snapshot(root)
         add({ root, names: ['sentry'], source: ROOT })
         assert.deepEqual(snapshot(root), full, 'strip sentry && add sentry')
@@ -123,7 +131,7 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         assert.deepEqual(snapshot(root), withoutSentry)
 
         strip({ root, names: ['support'] })
-        assert.deepEqual(installedModules(root, manifests), ['ai', 'oauth', 'push'])
+        assert.deepEqual(installedModules(root, manifests), ['ai', 'oauth', 'push', 'pwa'])
         assert.equal(existsSync(join(root, 'packages/frontend/src/modules/support')), false)
         // The landing names pgvector only with support, in every locale.
         for (const locale of ['en', 'uk', 'pl']) {
@@ -133,12 +141,18 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         const withoutSupport = snapshot(root)
 
         strip({ root, names: ['ai'] })
-        assert.deepEqual(installedModules(root, manifests), ['oauth', 'push'])
+        assert.deepEqual(installedModules(root, manifests), ['oauth', 'push', 'pwa'])
         const withoutAi = snapshot(root)
 
         strip({ root, names: ['push'] })
-        assert.deepEqual(installedModules(root, manifests), ['oauth'])
+        assert.deepEqual(installedModules(root, manifests), ['oauth', 'pwa'])
         const withoutPush = snapshot(root)
+
+        // push requires pwa: pwa goes after it.
+        strip({ root, names: ['pwa'] })
+        assert.deepEqual(installedModules(root, manifests), ['oauth'])
+        assert.equal(existsSync(join(root, 'packages/frontend/src/service-worker.ts')), false)
+        const withoutPwa = snapshot(root)
 
         strip({ root, names: ['oauth'] })
         assert.deepEqual(installedModules(root, manifests), [])
@@ -154,12 +168,15 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         // The base tree holds no module and still passes the slot checks it can: every anchor
         // is there.
         assert.deepEqual(
-            planAdd(root, ['ai', 'support', 'oauth', 'push', 'sentry'], ROOT).problems,
+            planAdd(root, ['ai', 'support', 'oauth', 'pwa', 'push', 'sentry'], ROOT).problems,
             [],
         )
 
         add({ root, names: ['oauth'], source: ROOT })
-        assert.deepEqual(snapshot(root), withoutPush, 'strip oauth && add oauth')
+        assert.deepEqual(snapshot(root), withoutPwa, 'strip oauth && add oauth')
+
+        add({ root, names: ['pwa'], source: ROOT })
+        assert.deepEqual(snapshot(root), withoutPush, 'strip pwa && add pwa')
 
         add({ root, names: ['push'], source: ROOT })
         assert.deepEqual(snapshot(root), withoutAi, 'strip push && add push')
@@ -172,8 +189,8 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         add({ root, names: ['sentry'], source: ROOT })
         assert.deepEqual(snapshot(root), full)
 
-        strip({ root, names: ['ai', 'support', 'oauth', 'push', 'sentry'] })
-        add({ root, names: ['sentry', 'push', 'oauth', 'support', 'ai'], source: ROOT })
+        strip({ root, names: ['ai', 'support', 'oauth', 'push', 'pwa', 'sentry'] })
+        add({ root, names: ['sentry', 'push', 'pwa', 'oauth', 'support', 'ai'], source: ROOT })
         assert.deepEqual(snapshot(root), full, 'strip all && add oauth support ai')
         assert.deepEqual(checkModules(root), [])
     })
@@ -182,8 +199,9 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
 test('the slot order does not depend on the order modules come back in', () => {
     withFixture((root) => {
         const full = snapshot(root)
-        strip({ root, names: ['support', 'ai', 'oauth', 'push', 'sentry'] })
+        strip({ root, names: ['support', 'ai', 'oauth', 'push', 'pwa', 'sentry'] })
         add({ root, names: ['sentry'], source: ROOT })
+        add({ root, names: ['pwa'], source: ROOT })
         add({ root, names: ['push'], source: ROOT })
         add({ root, names: ['oauth'], source: ROOT })
         add({ root, names: ['ai'], source: ROOT })
@@ -321,7 +339,7 @@ test('the check names what does not hold', () => {
             /ai: left-pad is not a dependency/,
             /modules\/stray\/index\.ts: no manifest modules\/stray/,
             /base has support without ai/,
-            /full lacks oauth, push, sentry, support/,
+            /full lacks oauth, push, pwa, sentry, support/,
         ]) {
             assert.match(problems, expected)
         }

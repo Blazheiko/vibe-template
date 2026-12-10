@@ -6,7 +6,6 @@ import type { ConfigEnv, Plugin, UserConfig } from 'vite'
 import { describe, expect, it, vi } from 'vitest'
 
 import appConfig from '../../vite.config'
-import workerConfig from '../../vite.sw.config'
 import { buildMeta } from '../../vite.build-meta'
 import { buildTimestamp, workerBuildTimestamp } from '../../vite.build-timestamp'
 
@@ -94,11 +93,8 @@ describe('BUILD_TIMESTAMP of the app', () => {
     })
 })
 
+// The worker build of the `pwa` module takes the plugin (modules/pwa/__tests__/sw-build.spec.ts).
 describe('BUILD_TIMESTAMP of the service worker', () => {
-    it('vite.sw.config.ts defines it through the worker plugin', () => {
-        expect(pluginNamed(workerConfig.plugins, 'worker-build-timestamp')).toBeDefined()
-    })
-
     it('a build takes the mark of the app build in build-meta.json', () => {
         const outDir = distWith({ apiPathPrefix: 'api', buildTimestamp: '1764585600000' })
         expect(defined(workerBuildTimestamp({ outDir }), BUILD)).toBe('1764585600000')

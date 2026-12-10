@@ -63,6 +63,8 @@ const MODULE_PROBES = {
     // No routes: the Sentry SDK chunk of the frontend build (a dynamic import, emitted only when
     // the module is there; @sentry/core names its SDK `sentry.javascript.<name>`).
     sentry: [{ build: 'packages/frontend/dist/assets', text: /sentry\.javascript\./ }],
+    // No routes: the service worker of the frontend build (`build-sw`).
+    pwa: [{ build: 'packages/frontend/dist/service-worker.js' }],
     // The push subscriptions of the demo admin (none: an empty list).
     push: [
         {
