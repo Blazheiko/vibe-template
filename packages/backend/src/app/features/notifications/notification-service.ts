@@ -13,7 +13,7 @@ import { NotificationParamsSchemas } from 'shared/schemas'
 
 import logger from '#vendor/utils/logger.js'
 import type * as UserEventBusModule from '#app/services/communication/user-event-bus.js'
-import { pushNotificationSenderService } from '#app/features/push-subscriptions/index.js'
+import { notificationChannels, type NotificationChannel } from '#app/ports/index.js'
 import { notificationPreferenceRepository } from './notification-preference-repository.js'
 import { notificationRepository } from './notification-repository.js'
 import { pushTextOf } from './notification-push-texts.js'
@@ -37,6 +37,7 @@ const loadBus = (): Promise<typeof UserEventBusModule> =>
 async function pushAllowed(
     userId: UserId,
     category: NotificationCategory,
+    channel: NotificationChannel['preference'],
     log: Record<string, unknown>,
 ): Promise<boolean> {
     let rows
@@ -50,7 +51,7 @@ async function pushAllowed(
         return false
     }
     const cell = resolveNotificationPreferences(rows).find(
-        (preference) => preference.category === category && preference.channel === 'push',
+        (preference) => preference.category === category && preference.channel === channel,
     )
     return cell?.enabled ?? false
 }
@@ -135,12 +136,14 @@ async function deliver<K extends NotificationKind>(
         }
     }
 
-    // 4. The push, under the user's preferences of the category: a category turned off reaches
-    //    no device.
+    // 4. The push, through the delivery channels of the modules (app/ports; none without the
+    //    push module), under the user's preferences of the category: a category turned off
+    //    reaches no device.
     try {
-        if (await pushAllowed(userId, category, log)) {
+        for (const channel of notificationChannels()) {
+            if (!(await pushAllowed(userId, category, channel.preference, log))) continue
             const text = pushTextOf(kind, params)
-            await pushNotificationSenderService.sendToUser(
+            await channel.send(
                 userId,
                 {
                     ...text,
@@ -152,7 +155,7 @@ async function deliver<K extends NotificationKind>(
                         ? { data: { notificationId: String(outcome.id) } }
                         : {}),
                 },
-                SKIP_PUSH_IF_ONLINE.has(kind) ? { skipIfOnline: true } : {},
+                { skipIfOnline: SKIP_PUSH_IF_ONLINE.has(kind) },
             )
         }
         outcome.pushed = true

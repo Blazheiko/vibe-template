@@ -1,6 +1,5 @@
 import { Result } from 'better-result'
 import { addMs, toMs, nowUnixMs, seconds, type UnixMs } from 'shared/brand'
-import { normalizeEmail } from '#app/domain/email.js'
 import {
     mfaBindValueOf,
     newSessionToken,
@@ -24,18 +23,14 @@ import type { AuthenticationResponse } from 'shared/schemas'
 
 import mfaConfig from '#config/mfa.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
-import {
-    oauthAccountRepository,
-    userRepository,
-    webauthnCredentialRepository,
-} from '#app/repositories/index.js'
+import { userRepository, webauthnCredentialRepository } from '#app/repositories/index.js'
+import { signInMethodSources } from '#app/ports/index.js'
 import {
     currentTransactionId,
     transactionStatus,
     withTransaction,
     type DbTransaction,
 } from '#database/transaction.js'
-import { isUniqueViolation } from '#database/db-errors.js'
 import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
 import { proofHolderOf, type AuditRequest } from '#app/services/audit/audit-actor.js'
 import { authSuccessPayload, type AuthSuccessPayload } from '#app/services/auth/auth-success.js'
@@ -679,8 +674,9 @@ async function attempt(
 }
 
 /**
- * The link a sign-in decided, written by the transaction of the second step. An
- * identity linked to another account meanwhile is left out (savepoint): the sign-in goes on.
+ * The link a sign-in decided, written by the transaction of the second step by the module that
+ * links sign-in methods (OAuth, app/ports). Only that module's sign-in puts a link in a ticket;
+ * without the module there is none to write, and the sign-in goes on.
  */
 async function createPendingLink(
     tx: DbTransaction,
@@ -688,36 +684,11 @@ async function createPendingLink(
     link: PendingOAuthLink,
     request: AuditRequest,
 ): Promise<RecordedAuditEvent[]> {
-    const { proof, ...identity } = link
-    try {
-        await tx.transaction(async (savepoint) => {
-            await oauthAccountRepository.create(
-                {
-                    userId,
-                    ...identity,
-                    // The ticket keeps the address as text (JSON in Redis).
-                    providerEmail:
-                        identity.providerEmail === null
-                            ? null
-                            : normalizeEmail(identity.providerEmail),
-                },
-                savepoint,
-            )
-        })
-    } catch (err) {
-        if (!isUniqueViolation(err)) throw err
-        logger.warn({ provider: identity.provider }, 'Pending OAuth link taken meanwhile; skipped')
-        return []
+    const events: RecordedAuditEvent[] = []
+    for (const source of signInMethodSources()) {
+        events.push(...(await source.completePendingLink(tx, userId, link, request)))
     }
-    const stamp = await auditService.stamp(tx)
-    return auditService.record(tx, stamp, proofHolderOf(proof, request), [
-        {
-            action: 'auth.oauth.linked',
-            targetId: String(userId),
-            targetUserId: userId,
-            input: { provider: identity.provider },
-        },
-    ])
+    return events
 }
 
 /**

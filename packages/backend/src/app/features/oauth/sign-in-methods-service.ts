@@ -3,21 +3,17 @@ import { toIsoDateTime, type EntityId, type IsoDateTime, type UnixMs } from 'sha
 import type { SessionToken } from '#app/domain/secrets.js'
 
 import { oauthAccountRepository, userRepository } from '#app/repositories/index.js'
-import { withTransaction, type DbExecutor } from '#database/transaction.js'
-import type { OAuthAccountRow, UserRow } from '#app/repositories/index.js'
+import { withTransaction } from '#database/transaction.js'
+import type { OAuthAccountRow } from '#app/repositories/index.js'
 import { withProof, withRole } from '#app/services/audit/audit-actor.js'
 import { mailSafeDisplayName } from '#app/services/notifications/email-templates.js'
 import { asNotificationProvider } from '#app/services/auth/notification-provider.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import { conflict, notFound, sessionRevoked, type AppResult } from '#app/services/shared/errors.js'
 import type { SessionAuthState } from 'shared/mfa'
-import {
-    hasRecoveryContactOf,
-    loadMfaAccount,
-    loadMfaFactors,
-} from '#app/services/auth/mfa/mfa-account.js'
+import { loadMfaAccount } from '#app/services/auth/mfa/mfa-account.js'
 import { requireProof } from '#app/services/auth/mfa/require-proof.js'
-import { staffPolicy } from '#app/services/auth/mfa/staff-policy.js'
+import { signInCapability } from '#app/services/auth/sign-in-capability.js'
 import logger from '#vendor/utils/logger.js'
 import type { UserAuditActor } from '#app/services/audit/audit-actor.js'
 import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
@@ -51,38 +47,6 @@ const serialize = (link: OAuthAccountRow): SignInMethod => ({
     name: link.providerName === null ? null : mailSafeDisplayName(link.providerName),
     linkedAt: toIsoDateTime(link.createdAt),
 })
-
-/**
- * What the account can still do after `change`, counted under the user's row
- * lock. A change that would leave no way to sign in is refused; `meetsStaffMfa` is the staff
- * policy of this deployment (`enrolled` of `any` or `passkey`), checked by the factor
- * removals (staffFactorLossError), `hasRecoveryContact` by the passkey rules.
- */
-export async function signInCapability(
-    user: UserRow,
-    tx: DbExecutor,
-    change: {
-        removeOAuthLinkId?: OAuthAccountId
-        removePasskey?: boolean
-        removePasskeys?: number
-        removeTotp?: boolean
-    } = {},
-): Promise<{ canSignIn: boolean; meetsStaffMfa: boolean; hasRecoveryContact: boolean }> {
-    const links = await oauthAccountRepository.findByUserId(user.id, tx)
-    const remainingLinks = links.filter((link) => link.id !== change.removeOAuthLinkId).length
-    const factors = await loadMfaFactors(user.id, tx)
-    // A passkey signs in on its own, so the last one may be the last way in.
-    const removed = (change.removePasskey === true ? 1 : 0) + (change.removePasskeys ?? 0)
-    const passkeys = Math.max(0, factors.passkeys - removed)
-    return {
-        canSignIn: hasPassword(user) || remainingLinks > 0 || passkeys > 0,
-        meetsStaffMfa: staffPolicy().enrolled({
-            totp: factors.totp !== undefined && change.removeTotp !== true,
-            passkeys,
-        }),
-        hasRecoveryContact: hasRecoveryContactOf(user),
-    }
-}
 
 export interface UnlinkRequest {
     linkId: OAuthAccountId
@@ -149,7 +113,7 @@ export const signInMethodsService = {
                 if (link === undefined) {
                     return Result.err(notFound('SignInMethod', 'Sign-in method not found'))
                 }
-                const after = await signInCapability(locked, tx, { removeOAuthLinkId: link.id })
+                const after = await signInCapability(locked, tx, { removeLinks: 1 })
                 if (!after.canSignIn) {
                     return Result.err(
                         conflict(

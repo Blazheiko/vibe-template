@@ -17,7 +17,7 @@ import {
     type SystemAuditActor,
     type UserAuditActor,
 } from '#app/services/audit/audit-actor.js'
-import { signInCapability } from '#app/services/auth/sign-in-methods-service.js'
+import { signInCapability } from '#app/services/auth/sign-in-capability.js'
 import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
 import { conflict, forbidden, notFound, type AppResult } from '#app/services/shared/errors.js'
 import logger from '#vendor/utils/logger.js'

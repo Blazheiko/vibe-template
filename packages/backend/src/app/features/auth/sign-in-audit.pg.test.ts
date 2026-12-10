@@ -111,7 +111,7 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
     const { oauthService } = await import('#app/features/oauth/oauth-service.js')
     const { emailVerificationService } =
         await import('#app/features/auth/email-verification-service.js')
-    const { signInMethodsService } = await import('#app/services/auth/sign-in-methods-service.js')
+    const { signInMethodsService } = await import('#app/features/oauth/sign-in-methods-service.js')
     const { hashOtpVerificationCode } = await import('#app/services/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const { hashPassword } = await import('metautil')

@@ -36,7 +36,7 @@ export default [
         // The `auth` group: session and CSRF on every route, 10/min per route. Its routes come
         // from the auth and mfa features, in this order: registration and sign-in, the second
         // sign-in step, logout, the step-up, the end of a session, then the password,
-        // verification, link and sign-in method routes. The group is declared here, the one
+        // verification and link routes. The group is declared here, the one
         // module that may import the routes.ts of both features (layering.spec.ts).
         group: [
             ...signInRoutes,

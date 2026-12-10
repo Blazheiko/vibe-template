@@ -3,15 +3,18 @@ import {
     OAuthCallbackQuerySchema,
     OAuthLinkConfirmInputSchema,
     OAuthRedirectQuerySchema,
+    UnlinkSignInMethodInputSchema,
 } from 'shared/schemas'
 import {
     EmailLinkResendResponseSchema,
+    GetSignInMethodsResponseSchema,
     OAuthCallbackResponseSchema,
     OAuthLinkConfirmResponseSchema,
     OAuthProvidersResponseSchema,
     OAuthRedirectResponseSchema,
+    UnlinkSignInMethodResponseSchema,
 } from 'shared/responses'
-import { oauthContracts as contracts } from 'shared/contracts'
+import { authContracts, oauthContracts as contracts } from 'shared/contracts'
 
 import type { RateLimit } from '#vendor/types/types.js'
 import type { HttpRouteList } from '#app/routing/contract-types.js'
@@ -21,6 +24,7 @@ import {
     defineRoute,
 } from '#app/routing/contract-route.js'
 import OAuthController from './oauth-controller.js'
+import SignInMethodsController from './sign-in-methods-controller.js'
 
 // The rate limit of every OAuth route. A limit is counted per client, method and URL of a route,
 // never per group (vendor/utils/rate-limit/http-rate-limit.ts), so the two groups below give
@@ -81,5 +85,30 @@ export const oauthRoutes: HttpRouteList = [
         middlewares: ['session_web', 'csrf_guard'],
         prefix: 'auth/oauth',
         rateLimit: OAUTH_RATE_LIMIT,
+    }),
+    // The OAuth links of the signed-in account (`/auth/sign-in-methods`): session, CSRF and the
+    // limit of the `auth` group they share the prefix with, 10/min per route.
+    authenticatedGroup({
+        group: [
+            defineAuthenticatedRoute({
+                contract: authContracts.signInMethods,
+                schemas: { response: GetSignInMethodsResponseSchema },
+                handler: SignInMethodsController.list,
+                description: 'List the sign-in methods linked to the current account',
+            }),
+            defineAuthenticatedRoute({
+                contract: authContracts.unlinkSignInMethod,
+                schemas: {
+                    body: UnlinkSignInMethodInputSchema,
+                    response: UnlinkSignInMethodResponseSchema,
+                },
+                handler: SignInMethodsController.unlink,
+                description: 'Remove a linked sign-in method from the current account',
+            }),
+        ],
+        description: 'Sign-in methods of the signed-in user',
+        middlewares: ['session_web', 'csrf_guard'],
+        prefix: 'auth',
+        rateLimit: { windowMs: 60_000, maxRequests: 10 },
     }),
 ]

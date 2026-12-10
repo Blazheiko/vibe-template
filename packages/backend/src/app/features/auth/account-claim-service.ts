@@ -3,8 +3,6 @@ import logger from '#logger'
 import {
     emailLinkVerificationRepository,
     emailVerificationRepository,
-    oauthAccountRepository,
-    oauthLinkVerificationRepository,
     passwordResetRepository,
     userRepository,
     type UserRow,
@@ -13,7 +11,12 @@ import {
     totpFactorRepository,
 } from '#app/repositories/index.js'
 import type { DbTransaction } from '#database/transaction.js'
-import { pushSubscriptionService } from '#app/features/push-subscriptions/index.js'
+import {
+    modulePorts,
+    moduleTokenRepositories,
+    type ModuleClaimEffects,
+    type ModuleTokenRepository,
+} from '#app/ports/index.js'
 import type { AuditEventInput } from '#app/services/audit/audit-service.js'
 import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
 import type { NormalizedEmail } from '#app/domain/email.js'
@@ -27,13 +30,18 @@ import type { UserId } from '#app/domain/ids.js'
 // Google sign-in, a confirmed OAuth link, a password reset by mail) hands the account to the
 // owner and takes away everything that existed before the address was proven.
 
-/** Every one-time token table: all of a claimed account's pending tokens are retired. */
-export const ALL_TOKEN_REPOSITORIES = [
+/** The one-time token tables of the base; the modules add theirs (app/ports). */
+export const BASE_TOKEN_REPOSITORIES = [
     emailVerificationRepository,
     emailLinkVerificationRepository,
     passwordResetRepository,
-    oauthLinkVerificationRepository,
 ] as const
+
+/** Every one-time token table: all of a claimed account's pending tokens are retired. */
+export const allTokenRepositories = (): readonly ModuleTokenRepository[] => [
+    ...BASE_TOKEN_REPOSITORIES,
+    ...moduleTokenRepositories(),
+]
 
 /** Whether the locked row still has the address the proof is about (claim step 2). */
 export function addressMatches(user: UserRow, provenEmail: NormalizedEmail): boolean {
@@ -73,13 +81,10 @@ export async function destroySessionsQuietly(
  * What a claim took away, read from the row before the change and from the rows the
  * claim itself deleted, so the audit event cannot disagree with what happened.
  */
-export interface ClaimEffects {
+export interface ClaimEffects extends ModuleClaimEffects {
     /** The account had a password before; it no longer works (dropped, or replaced by a reset). */
     passwordCleared: boolean
     phoneRemoved: boolean
-    /** The provider of every OAuth link removed. */
-    oauthRemoved: string[]
-    pushSubscriptionsRemoved: number
     /** A TOTP factor or recovery codes were removed. */
     mfaRemoved: boolean
 }
@@ -149,15 +154,21 @@ export async function claimLocked(
     )
     if (updated === undefined) throw new Error('User disappeared during the claim')
 
-    const oauthRemoved = await oauthAccountRepository.deleteByUserId(user.id, tx)
+    // The modules' data of the account (OAuth links, push subscriptions; app/ports): nothing
+    // removed when no module is there.
+    const moduleEffects: ModuleClaimEffects = { oauthRemoved: [], pushSubscriptionsRemoved: 0 }
+    for (const ports of modulePorts) {
+        if (ports.claimCleanup !== undefined) {
+            Object.assign(moduleEffects, await ports.claimCleanup(user.id, tx))
+        }
+    }
     // A second factor set up before the address was proven goes with the rest, or
     // whoever registered somebody else's address would keep a factor of the owner's account.
     const totpRemoved = await totpFactorRepository.deleteByUserId(user.id, tx)
     const recoveryCodesRemoved = await recoveryCodeRepository.deleteByUserId(user.id, tx)
     // The passkeys and the WebAuthn user handle go with the other factors.
     const passkeysRemoved = await webauthnCredentialRepository.deleteAllOfUser(user.id, tx)
-    const pushSubscriptionsRemoved = await pushSubscriptionService.removeAllOfUser(user.id, tx)
-    for (const repository of ALL_TOKEN_REPOSITORIES) {
+    for (const repository of allTokenRepositories()) {
         await repository.invalidatePendingByUserId(user.id, tx)
     }
     if (user.phone !== null && user.phone !== '') {
@@ -172,8 +183,7 @@ export async function claimLocked(
         effects: {
             passwordCleared: user.password !== null && user.password !== '',
             phoneRemoved: user.phone !== null && user.phone !== '',
-            oauthRemoved,
-            pushSubscriptionsRemoved,
+            ...moduleEffects,
             mfaRemoved: totpRemoved || recoveryCodesRemoved > 0 || passkeysRemoved > 0,
         },
     }

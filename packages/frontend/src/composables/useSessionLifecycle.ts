@@ -3,11 +3,11 @@ import { LOGOUT_RETRY_REASON } from 'shared/errors'
 import { authApi, mainApi } from '@/utils/api'
 import type { ApiResponse } from '@/utils/api-error'
 import { getErrorReason, isUnauthorizedError } from '@/utils/response-normalizer'
-import { usePushStore } from '@/stores/push'
 import { useUserStore } from '@/stores/user'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
 // @module-imports
 import { useSupportModuleSessionReset } from '@/modules/support'
+import { usePushSessionHooks, usePushSessionReset } from '@/composables/usePushSession'
 
 /**
  * A 503 `logout_retry` means the server kept the session (a
@@ -18,12 +18,27 @@ export const LOGOUT_RETRIES = 3
 export const LOGOUT_RETRY_DELAY_MS = 1000
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** A push step of the sign-out: its failure is logged and never holds the sign-out. */
+/** The fields a module adds to the logout request. */
+export interface LogoutFields {
+    pushEndpoint?: string | null
+}
+
+/** What a module does around a session; every step optional, each best effort. */
+export interface ModuleSessionHooks {
+    /** A signed-in session started in this tab (main/init answered). */
+    start?: () => void
+    /** Asked before the logout request: what it carries for the module. */
+    logoutFields?: () => Promise<LogoutFields>
+    /** After the server ended the session. */
+    afterSignOut?: () => Promise<void>
+}
+
+/** A module step of the sign-out: its failure is logged and never holds the sign-out. */
 const quietly = async (step: () => Promise<void>): Promise<void> => {
     try {
         await step()
     } catch (error) {
-        console.error('Push sign-out step error:', error)
+        console.error('Sign-out step error:', error)
     }
 }
 
@@ -33,14 +48,18 @@ export const useSessionLifecycle = () => {
     const moduleResets: (() => void)[] = [
         // @module-slot session-reset
         useSupportModuleSessionReset(),
+        usePushSessionReset(),
     ]
-    const pushStore = usePushStore()
+    // What each module does at the start of a session and around a sign-out.
+    const moduleHooks: ModuleSessionHooks[] = [
+        // @module-slot session-hooks
+        usePushSessionHooks(),
+    ]
     const userStore = useUserStore()
     const { websocketClose } = useWebSocketConnection()
 
     const resetSessionScopedState = () => {
         for (const reset of moduleResets) reset()
-        pushStore.resetPushSubscriptionState()
     }
 
     /** `returnTo`: the page to come back to after signing in again. */
@@ -89,8 +108,10 @@ export const useSessionLifecycle = () => {
      * Any other failure leaves as before (the plain logout keeps this too). `pushEndpoint`: the
      * server deletes this browser's push record with the session, only when it really ended.
      */
-    const sendLogout = async (pushEndpoint: string | null): Promise<'kept' | 'left'> =>
-        (await sendSignOut(() => authApi.logout(pushEndpoint))) === 'kept' ? 'kept' : 'left'
+    const sendLogout = async (fields: LogoutFields): Promise<'kept' | 'left'> =>
+        (await sendSignOut(() => authApi.logout(fields.pushEndpoint ?? null))) === 'kept'
+            ? 'kept'
+            : 'left'
 
     /** Whether main/init sees no signed-in session any more (a 401); false when it cannot tell. */
     const sessionEnded = async (): Promise<boolean> => {
@@ -112,14 +133,26 @@ export const useSessionLifecycle = () => {
      * push keeps working and nothing has to be put back.
      */
     const logout = async (): Promise<boolean> => {
-        let pushEndpoint: string | null = null
-        await quietly(async () => {
-            pushEndpoint = await pushStore.currentPushEndpoint()
-        })
-        if ((await sendLogout(pushEndpoint)) === 'kept') return false
-        await quietly(() => pushStore.unsubscribeBrowser())
+        const fields: LogoutFields = {}
+        for (const hooks of moduleHooks) {
+            const ask = hooks.logoutFields
+            if (ask !== undefined) {
+                await quietly(async () => {
+                    Object.assign(fields, await ask())
+                })
+            }
+        }
+        if ((await sendLogout(fields)) === 'kept') return false
+        for (const hooks of moduleHooks) {
+            if (hooks.afterSignOut !== undefined) await quietly(hooks.afterSignOut)
+        }
         await redirectToLogin()
         return true
+    }
+
+    /** A signed-in session started in this tab: each module's start. */
+    const startSessionScopedState = (): void => {
+        for (const hooks of moduleHooks) hooks.start?.()
     }
 
     /**
@@ -136,6 +169,7 @@ export const useSessionLifecycle = () => {
     }
 
     return {
+        startSessionScopedState,
         resetSessionScopedState,
         redirectToLogin,
         logout,

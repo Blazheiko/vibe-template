@@ -5,6 +5,7 @@ import AccountSection from './AccountSection.vue'
 import type { NotificationPreference } from 'shared/notifications'
 import { notificationsApi } from '@/utils/api'
 import { useEventBus } from '@/utils/event-bus'
+import { PREFERENCE_CHANNELS } from './notification-channels'
 
 // The channels of each notification category. A locked channel is shown on
 // and cannot be changed. Read again on every `ws_ready` and when another tab changes it.
@@ -28,7 +29,9 @@ const load = async (): Promise<void> => {
         if (!loaded.value) error.value = 'load'
         return
     }
-    preferences.value = data.preferences
+    preferences.value = data.preferences.filter((cell) =>
+        PREFERENCE_CHANNELS.includes(cell.channel),
+    )
     loaded.value = true
     if (error.value === 'load') error.value = null
 }

@@ -80,7 +80,7 @@ vi.mock('#app/features/notifications/notification-center-service.js', () => ({
         readAll: mocks.readAll,
     },
 }))
-vi.mock('#app/services/auth/sign-in-methods-service.js', () => ({
+vi.mock('#app/features/oauth/sign-in-methods-service.js', () => ({
     signInMethodsService: { unlink: mocks.unlink },
 }))
 const { default: AdminUserController } =
@@ -97,7 +97,7 @@ const { default: PasskeyController } = await import('#app/features/mfa/passkey-c
 const { default: NotificationController } =
     await import('#app/features/notifications/notification-controller.js')
 const { default: SignInMethodsController } =
-    await import('#app/features/auth/sign-in-methods-controller.js')
+    await import('#app/features/oauth/sign-in-methods-controller.js')
 // The service module is mocked above; the cursor codec is read from the real one.
 const { decodeAuditCursor } = await vi.importActual<typeof AuditEventsQuery>(
     '#app/features/admin/audit-events-query-service.js',

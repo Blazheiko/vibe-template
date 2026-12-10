@@ -3,26 +3,25 @@ import type { OneTimeTokenRowId } from '#app/domain/ids.js'
 import type { TokenHash } from '#app/domain/secrets.js'
 import type { DbExecutor } from '#database/transaction.js'
 import { expiredRowsRepository, type ExpiredRowsRepository } from './expired-rows.js'
-import type {
-    emailLinkVerifications,
-    emailVerifications,
-    oauthLinkVerifications,
-    passwordResetTokens,
-} from '#database/schema.js'
+import type { passwordResetTokens } from '#database/schema.js'
+import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core'
 import { and, eq, gt, isNull, sql, type InferInsertModel, type InferSelectModel } from 'drizzle-orm'
 import type { UserId } from '#app/domain/ids.js'
 
 /**
- * The three one-time-token tables (password reset, e-mail verification, e-mail linking) have the
- * same columns for what a token is: id, user, hash of the secret, expiry and the instant it was
- * used. They stay three tables (merging them would be a migration for no gain); what they have
- * in common is this repository.
+ * The one-time-token tables (password reset, e-mail verification, e-mail linking in the base; a
+ * module may have its own, such as the OAuth link verifications) have the same columns for what a
+ * token is: id, user, hash of the secret, expiry and the instant it was used. They stay separate
+ * tables (merging them would be a migration for no gain); what they have in common is this
+ * repository. A table is one by its columns, so the base names none of a module's tables.
  */
-export type TokenTable =
-    | typeof passwordResetTokens
-    | typeof emailVerifications
-    | typeof emailLinkVerifications
-    | typeof oauthLinkVerifications
+export type TokenTable = PgTable & {
+    id: AnyPgColumn
+    userId: AnyPgColumn
+    tokenHash: AnyPgColumn
+    expiresAt: AnyPgColumn
+    usedAt: AnyPgColumn
+}
 
 // The wall clock at the moment the statement runs. `now()` is fixed when the transaction
 // starts, so a token that expired while the transaction waited for the user lock would
@@ -56,8 +55,8 @@ export function createTokenRepository<T extends TokenTable>(
     table: T,
     createFailure: string,
 ): ITokenRepository<InferSelectModel<T>, InferInsertModel<T>> & ExpiredRowsRepository {
-    // The columns used below exist, with the same types, on all three tables; drizzle cannot
-    // resolve a union of tables, so the factory looks at them as one. The types of what comes
+    // The columns used below exist, with the same types, on every token table; drizzle cannot
+    // resolve a table it knows only by its columns, so the factory looks at it as one of them. The types of what comes
     // out are those of the table that went in.
     // eslint-disable-next-line local/no-brand-cast -- one drizzle type for a union of tables
     const t = table as unknown as typeof passwordResetTokens

@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-405",
-            "name": "Base ports for the oauth and push modules",
-            "description": "Ports in base that a module fills through a slot: claim cleanup, one-time token tables, sign-in method sources (capability count, linked providers, pending link on the MFA second step), logout action, notification delivery channels; TokenTable without module tables; sign-in-methods routes into the oauth feature (same middlewares and limit); frontend slots for account sections, sign-in options, session start, sign-out and the push preference channel. Filled from the existing oauth and push-subscriptions features: no behaviour change. Task list: docs/plan/template-simplification-f4-tasks.md (feat-405).",
-            "owner": "Blazheiko",
-            "branch": "refactor/feat-405-oauth-push-ports",
-            "dependencies": ["feat-404"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-406",
             "name": "oauth module",
             "description": "app/modules/oauth and src/modules/oauth entries in the slots; tables oauth_accounts, oauth_link_verifications in database/modules/oauth.ts; their DDL out of the base migrations into one oauth_module migration (ADR 0008 addendum); manifest, full += oauth, profiles probe, docs uk+en. Task list: docs/plan/template-simplification-f4-tasks.md (feat-406).",

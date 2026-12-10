@@ -76,7 +76,7 @@ import { SessionDeletionDeferredError } from '#vendor/utils/session/session-dele
 import { destroyAllSessions } from '#vendor/utils/session/redis-session-storage.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
-import { pushSubscriptionService } from '#app/features/push-subscriptions/index.js'
+import { modulePorts, type LogoutInput } from '#app/ports/index.js'
 import { authSuccessPayload, type AuthSuccessPayload } from '#app/services/auth/auth-success.js'
 import { startSecondStepIfRequired, type SecondStepRequired } from '#app/features/mfa/index.js'
 import { toEntityId, UserId, type SmsChallengeId } from '#app/domain/ids.js'
@@ -416,19 +416,20 @@ async function registerEmailFlow(
 }
 
 /**
- * The push record of the browser that signed out, removed once its session is gone, so
- * the account's notifications stop arriving there. After the deletion, not before it: a logout the
- * row lock defers (`logout_retry`) keeps the session, and a record removed ahead of it would
- * leave a signed-in browser without push and the client to put the record back, which raced with
- * the next sign-out. Not inside the lock either: the lock guards the session record only, and
- * push work there would hold the user's row lock longer and tie the logout to the push table.
- * Best effort: a failure is logged and the logout still answers success (the session is gone).
+ * What the modules do once a logout ended the session (app/ports: push removes the record of the
+ * browser that signed out). After the deletion, not before it: a logout the row lock defers
+ * (`logout_retry`) keeps the session. Not inside the lock either: the lock guards the session
+ * record only. Best effort: a failure is logged and the logout still answers success (the
+ * session is gone).
  */
-async function releasePushRecord(userId: UserId, pushEndpoint: string): Promise<void> {
-    try {
-        await pushSubscriptionService.deleteOwnSubscriptionByEndpoint(userId, pushEndpoint)
-    } catch (err) {
-        logger.warn({ err, userId: String(userId) }, 'Logout: removing the push record failed')
+async function afterLogout(userId: UserId, input: LogoutInput): Promise<void> {
+    for (const ports of modulePorts) {
+        if (ports.afterLogout === undefined) continue
+        try {
+            await ports.afterLogout(userId, input)
+        } catch (err) {
+            logger.warn({ err, userId: String(userId) }, 'Logout: a module step failed')
+        }
     }
 }
 
@@ -1065,7 +1066,7 @@ export const authService = {
 
     /**
      * `pushEndpoint`: this browser's push subscription; its record of the user goes
-     * with the session (releasePushRecord).
+     * with the session (afterLogout).
      */
     async logout(
         auth: Auth,
@@ -1098,9 +1099,9 @@ export const authService = {
         if (!result) {
             return Result.err(internalMessage('Failed to log out user'))
         }
-        if (signedInUserId !== null && options.pushEndpoint !== undefined) {
+        if (signedInUserId !== null) {
             const owner = UserId.parse(signedInUserId)
-            if (owner !== null) await releasePushRecord(owner, options.pushEndpoint)
+            if (owner !== null) await afterLogout(owner, options)
         }
 
         const csrfToken = getSessionCsrfToken(session.sessionInfo)

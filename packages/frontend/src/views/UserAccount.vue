@@ -8,14 +8,17 @@ import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/stores/user'
 import { isStaffMfaReason } from '@/utils/staff-mfa'
 import { scrollToHash } from '@/utils/scroll-to-hash'
-import { ACCOUNT_SECTIONS, type AccountSectionId } from '@/components/account/account-sections'
+import {
+    ACCOUNT_SECTIONS,
+    SETTINGS_MODULE_SECTIONS,
+    SIGN_IN_MODULE_SECTIONS,
+    type AccountSectionId,
+} from '@/components/account/account-sections'
 import AccountAvatarSection from '@/components/account/AccountAvatarSection.vue'
 import AccountProfileForm from '@/components/account/AccountProfileForm.vue'
 import AccountPasswordSection from '@/components/account/AccountPasswordSection.vue'
-import AccountSignInMethods from '@/components/account/AccountSignInMethods.vue'
 import AccountContactLinking from '@/components/account/AccountContactLinking.vue'
 import AccountAppearanceSettings from '@/components/account/AccountAppearanceSettings.vue'
-import AccountPushSettings from '@/components/account/AccountPushSettings.vue'
 import ActiveSessions from '@/components/account/ActiveSessions.vue'
 import SignInSecurity from '@/components/account/SignInSecurity.vue'
 import NotificationPreferences from '@/components/account/NotificationPreferences.vue'
@@ -80,10 +83,18 @@ const inRecovery = computed(() => (userStore.recovery ?? null) !== null)
                 <AccountPasswordSection />
                 <SignInSecurity :staff="userStore.isStaff()" :staff-reason="staffMfaReason" />
                 <ActiveSessions />
-                <AccountSignInMethods />
+                <component
+                    :is="section.component"
+                    v-for="section in SIGN_IN_MODULE_SECTIONS"
+                    :key="section.id"
+                />
                 <AccountContactLinking />
                 <AccountAppearanceSettings />
-                <AccountPushSettings />
+                <component
+                    :is="section.component"
+                    v-for="section in SETTINGS_MODULE_SECTIONS"
+                    :key="section.id"
+                />
                 <NotificationPreferences />
             </div>
         </div>

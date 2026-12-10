@@ -4,7 +4,6 @@ import { takePostSignInTarget } from '@/utils/post-sign-in-target'
 import { isPublicAddress, normalizeRoutePath } from '@/utils/route-path'
 import { isSignInPage, resolveSignedInTarget, signedInHome } from '@/utils/navigation-target'
 import { useI18n } from 'vue-i18n'
-import { usePushStore } from '@/stores/push'
 import { useStateStore } from '@/stores/state'
 import { useUserStore } from '@/stores/user'
 import { useRouter, useRoute } from 'vue-router'
@@ -30,7 +29,6 @@ const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
-const pushStore = usePushStore()
 // CSRF recovery checks a refreshed session against the user the UI shows.
 setCurrentUserIdProvider(() => userStore.user?.id ?? null)
 const isLoading = ref(true)
@@ -38,7 +36,7 @@ const isLoading = ref(true)
 const stateStore = useStateStore()
 const eventBus = useEventBus()
 const { websocketOpen } = useWebSocketConnection()
-const { redirectToLogin } = useSessionLifecycle()
+const { redirectToLogin, startSessionScopedState } = useSessionLifecycle()
 
 // The preferences of whoever is signed in (the device's own otherwise), and the
 // interface language they choose: profile, then browser, then English.
@@ -191,9 +189,9 @@ const initializeApp = async () => {
             }
 
             websocketOpen(data.wsUrl, data.wsToken)
-            // A subscription another account left in this browser is removed here, not only
-            // when the account page is opened.
-            void pushStore.ensurePushSubscriptionsLoaded()
+            // What each module does when a session starts (push: a subscription another account
+            // left in this browser is removed here, not only when the account page is opened).
+            startSessionScopedState()
         }
     } catch (error) {
         console.error('Error in initialization:', error)

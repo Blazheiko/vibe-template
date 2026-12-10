@@ -2,7 +2,7 @@ import { Result } from 'better-result'
 import { PRODUCT } from 'shared/product'
 
 import appConfig from '#config/app.js'
-import { oauthAccountRepository } from '#app/repositories/index.js'
+import { signInMethodSources } from '#app/ports/index.js'
 import { providerTitle } from '#app/services/auth/oauth-provider-titles.js'
 import { emailService } from '#app/services/notifications/email-service.js'
 import { renderBrandedEmail } from '#app/services/notifications/email-templates.js'
@@ -71,8 +71,11 @@ export async function announcePasswordReset(account: {
 }): Promise<string[]> {
     let providers: string[] = []
     try {
-        const links = await oauthAccountRepository.findByUserId(account.userId)
-        providers = [...new Set(links.map((link) => link.provider))].sort()
+        // The providers each module links (OAuth, app/ports); none without one.
+        const linked = await Promise.all(
+            signInMethodSources().map((source) => source.providers(account.userId)),
+        )
+        providers = [...new Set(linked.flat())].sort()
     } catch (err: unknown) {
         logger.warn(
             { err, userId: String(account.userId) },

@@ -508,6 +508,7 @@ const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
     'app/start/validate-runtime-config.ts': { slots: ['config'], entry: 'config.ts' },
     'db/seed/module-seeds.ts': { slots: ['seed'], entry: 'seed.ts' },
     'app/repositories/index.ts': { slots: ['repositories'], entry: isRepositoryModule },
+    'app/ports/index.ts': { slots: ['ports'], entry: 'ports.ts' },
 }
 /**
  * Known imports across modules outside the rule, each with the feature that removes it; the list
