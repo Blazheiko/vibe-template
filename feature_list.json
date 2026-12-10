@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-414",
-            "name": "new-project --in-place safety",
-            "description": "Review of Ф4 (findings 1–3): --in-place refuses a shallow clone; the replacement of the checkout's files is checked for conflicts with local untracked/ignored files before any write (an existing packages/backend/.env is kept) and applied all or none; --template-commit takes a full 40-hex SHA only. Task list: docs/plan/template-simplification-f4-tasks.md (Виправлення після рев'ю Ф4).",
-            "owner": "Blazheiko",
-            "branch": "fix/feat-414-in-place-shallow",
-            "dependencies": ["feat-413"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-415",
             "name": "Error reporters survive a sync throw; guide records the squash",
             "description": "Review of Ф4 (findings 4–5): a synchronous throw from one error reporter's init() or flush() no longer stops the others (backend and frontend); both locales of guide/new-project record the feat-412 result (base: one migration, full: five). Task list: docs/plan/template-simplification-f4-tasks.md (Виправлення після рев'ю Ф4).",
