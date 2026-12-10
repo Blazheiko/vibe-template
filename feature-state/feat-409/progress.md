@@ -25,4 +25,4 @@ Task list: docs/plan/template-simplification-f4-tasks.md (feat-409).
   chunk, no `vector`; full — every module route 200, Sentry chunk found, `vector`; base + `template:add ai oauth push
 sentry support` — `requires` refused, image swap with the volume kept, demo admin kept, seed idempotent, schema
   catalog identical (422 = 422).
-- profiles.yml: see the PR.
+- profiles.yml: run 48576193402 green on attempt 8 (attempts 1-7: Redis timing tests on GitHub runners, csrf-bootstrap / logout-all / scheduler-state; the same fail dev run 48579023041).
