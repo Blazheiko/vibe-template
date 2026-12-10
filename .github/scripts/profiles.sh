@@ -281,29 +281,40 @@ cmd_app() {
     if needs_pgvector "$dir"; then
         grep -qw vector <<<"$extensions" || die "a module needs pgvector, vector is not installed"
     else
-        grep -qw vector <<<"$extensions" && die "no module needs pgvector, vector is installed"
+        if grep -qw vector <<<"$extensions"; then die "no module needs pgvector, vector is installed"; fi
     fi
     echo "  ok: vector follows the modules"
 }
 
-# "Tests  603 passed (603)" or "Tests  3 failed | 600 passed | 2 skipped (605)" of a Vitest run.
-counts_of() { grep -E '^\s*(Test Files|Tests)\s' "$1" | sed 's/\x1b\[[0-9;]*m//g' | tr -s ' '; }
+# The summary of a Vitest run ("Test Files  61 passed (61)", "Tests  3 failed | 600 passed |
+# 2 skipped (605)"), colours removed. A run without one fails the step.
+counts_of() {
+    local counts
+    counts="$(sed 's/\x1b\[[0-9;]*m//g' "$1" | grep -E '^\s*(Test Files|Tests)\s' | tr -s ' ' || true)"
+    [ -n "$counts" ] || die "no Vitest summary in the output"
+    echo "$counts"
+}
+
+# Run a Vitest suite of the project through make; print its counts; fail when a test skipped.
+suite() {
+    local dir="$1" out counts
+    shift
+    out="$(mktemp)"
+    (cd "$dir" && "$@") 2>&1 | tee "$out"
+    counts="$(counts_of "$out")"
+    rm -f "$out"
+    echo "$counts"
+    if grep -q skipped <<<"$counts"; then die "$*: skipped tests"; fi
+}
 
 cmd_tests() {
-    local dir="$1" plain="$2" pg redis out
+    local dir="$1" plain="$2" pg redis
     pg="postgres://$(env_get "$dir" PGSQL_USER):$(env_get "$dir" PGSQL_PASSWORD)@127.0.0.1:$(env_get "$dir" PGSQL_PORT)/postgres"
     redis="redis://127.0.0.1:$(env_get "$dir" REDIS_PORT)/15"
-    out="$(mktemp)"
     say "make test-pg ($dir)"
-    (cd "$dir" && PG_TEST_URL="$pg" PG_NO_VECTOR_TEST_URL="$plain" REDIS_TEST_URL="$redis" \
-        make test-pg) 2>&1 | tee "$out"
-    counts_of "$out"
-    grep -q 'skipped' <(counts_of "$out") && die "test-pg skipped tests"
+    suite "$dir" env PG_TEST_URL="$pg" PG_NO_VECTOR_TEST_URL="$plain" REDIS_TEST_URL="$redis" make test-pg
     say "make test-redis ($dir)"
-    (cd "$dir" && REDIS_TEST_URL="$redis" make test-redis) 2>&1 | tee "$out"
-    counts_of "$out"
-    grep -q 'skipped' <(counts_of "$out") && die "test-redis skipped tests"
-    rm -f "$out"
+    suite "$dir" env REDIS_TEST_URL="$redis" make test-redis
 }
 
 cmd_landing() {
