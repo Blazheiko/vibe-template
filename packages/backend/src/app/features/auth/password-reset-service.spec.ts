@@ -85,6 +85,11 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 vi.mock('#app/features/auth/password-reset-notice-service.js', () => ({
     announcePasswordReset: announcePasswordResetMock,
 }))
+vi.mock('#app/ports/index.js', async () =>
+    (await import('../../../test-support/fake-module-ports.js')).fakeModulePorts(
+        claimRepositoryMocks,
+    ),
+)
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: userRepositoryMock,
     passwordResetRepository: passwordResetRepositoryMock,

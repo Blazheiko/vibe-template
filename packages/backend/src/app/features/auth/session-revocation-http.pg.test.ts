@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { importModuleFile, itWithModule } from '../../../test-support/modules.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -393,26 +394,35 @@ describeIf(hasPg && hasRedis)('session revocation over HTTP', async () => {
         // feat-308 review: a browser that lost the change's answer starts an OAuth sign-in
         // straight away. The redirect stores the OAuth state in an anonymous session: its cookie
         // must reach the browser, or the callback finds no state.
-        it('an OAuth start with the replaced cookie keeps the cookie of its stored state', async () => {
-            const { oauthService } = await import('#app/features/oauth/oauth-service.js')
-            const { Result: R } = await import('better-result')
-            vi.spyOn(oauthService, 'getAuthorizationUrl').mockReturnValue(
-                R.ok({ url: 'https://provider.test/authorize', state: 'st', codeVerifier: 'cv' }),
-            )
-            const user = await insertUser('http-change-lost-oauth')
-            const a = await signedIn(user.email ?? '')
-            const oldCookie = a.cookie
-            await a.reauth()
-            await a.request('POST', '/auth/change-password', {
-                body: { newPassword: 'new-secret-456' },
-            })
+        itWithModule('oauth')(
+            'an OAuth start with the replaced cookie keeps the cookie of its stored state',
+            async () => {
+                const { oauthService } = await importModuleFile<{
+                    oauthService: { getAuthorizationUrl: () => unknown }
+                }>('#app/features/oauth/oauth-service.js')
+                const { Result: R } = await import('better-result')
+                vi.spyOn(oauthService, 'getAuthorizationUrl').mockReturnValue(
+                    R.ok({
+                        url: 'https://provider.test/authorize',
+                        state: 'st',
+                        codeVerifier: 'cv',
+                    }),
+                )
+                const user = await insertUser('http-change-lost-oauth')
+                const a = await signedIn(user.email ?? '')
+                const oldCookie = a.cookie
+                await a.reauth()
+                await a.request('POST', '/auth/change-password', {
+                    body: { newPassword: 'new-secret-456' },
+                })
 
-            const lost = new Browser()
-            lost.cookie = oldCookie
-            const started = await lost.request('GET', '/auth/oauth/google/redirect')
-            expect(started.status).toBe(302)
-            expect(started.setCookie).toBeDefined()
-        })
+                const lost = new Browser()
+                lost.cookie = oldCookie
+                const started = await lost.request('GET', '/auth/oauth/google/redirect')
+                expect(started.status).toBe(302)
+                expect(started.setCookie).toBeDefined()
+            },
+        )
 
         // feat-308 review: a late answer that sets no cookie hands out no CSRF token either: the
         // client must not adopt the token of a session the browser never gets.
