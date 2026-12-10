@@ -168,7 +168,7 @@ function filesUnder(root, path) {
 }
 
 /** Every file a module's `files` name under `root`. */
-const moduleFiles = (root, manifest) =>
+export const moduleFiles = (root, manifest) =>
     manifest.files.flatMap((entry) =>
         entry.endsWith('/')
             ? filesUnder(root, entry)
@@ -609,15 +609,17 @@ export function planStrip(root, names, { manifests = loadManifests(root) } = {})
  * Reads only. The manifests come from `source`. A problem is an unknown module, one already in
  * the tree, a module it requires that is neither in the tree nor among `names`, a file of the
  * module already taken in the tree, or a slot that is missing or already holds its lines.
+ * `installed` names the modules of the tree (template:add: `modules` of .template.json); by
+ * default, the modules whose first file is there.
  */
-export function planAdd(root, names, source) {
+export function planAdd(root, names, source, { installed: given } = {}) {
     const manifests = loadManifests(source)
     const problems = []
     for (const name of names) {
         if (!manifests.has(name)) problems.push(`no module ${name} in ${source}`)
     }
     if (problems.length > 0) return { writes: [], deletes: [], problems }
-    const installed = installedModules(root, manifests)
+    const installed = given ?? installedModules(root, manifests)
     const already = names.filter((name) => installed.includes(name))
     if (already.length > 0) {
         return {

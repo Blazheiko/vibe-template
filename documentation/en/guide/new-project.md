@@ -33,7 +33,7 @@ pnpm equivalent: `pnpm new-project --name acme --profile base` (the same options
 4. **Sets `POSTGRES_IMAGE`** in `packages/backend/.env.example` by the modules left: `pgvector/pgvector:pg16` when one needs pgvector (`support`), `postgres:16` otherwise. In `base` the database has no `vector` extension at all.
 5. **The landing** names pgvector only with `support` (the edit of the `support` manifest in `packages/landing/src/content/{en,uk,pl}.ts`).
 6. **Renames the template** to the project (the rule below) and formats the renamed files with the template's Prettier.
-7. **Empties the registry** (`feature_list.json`, `docs/history/features-archive.json`) and takes out the tools of the template itself: `scripts/new-project.mjs` and its test, `scripts/modules.test.mjs`, `modules/profiles.json`, the `new-project` target and script.
+7. **Empties the registry** (`feature_list.json`, `docs/history/features-archive.json`) and takes out the tools of the template itself: `scripts/new-project.mjs` and its test, `scripts/modules.test.mjs`, `scripts/template-add.test.mjs`, `modules/profiles.json`, the `new-project` target and script.
 8. **Writes `.template.json`** and `packages/backend/.env` (the same as `make env`: a new `APP_KEY`, `MFA_ENCRYPTION_KEYS`, demo accounts printed once; plus `APP_NAME=<NAME>` and `REDIS_PREFIX=<NAME>:`).
 9. **Updates `pnpm-lock.yaml`** to the packages of the profile (`pnpm install --lockfile-only --prefer-offline`).
 10. With `--git`, commits the whole tree (`.env` stays out: it is in `.gitignore`).
@@ -47,13 +47,17 @@ pnpm equivalent: `pnpm new-project --name acme --profile base` (the same options
         "commit": "<sha of the template>",
         "tag": null
     },
+    "project": {
+        "name": "acme",
+        "repository": "your-org/acme"
+    },
     "profile": "base",
     "modules": [],
     "postgres": "compose"
 }
 ```
 
-After the project is made, this file is the one source of what the project holds: the profile file is not copied into it. `postgres` says where the database lives: `compose` (the default, PostgreSQL of `docker-compose.yml` with `POSTGRES_IMAGE`) or `external` (a managed database you set by hand).
+After the project is made, this file is the one source of what the project holds: the profile file is not copied into it. `postgres` says where the database lives: `compose` (the default, PostgreSQL of `docker-compose.yml` with `POSTGRES_IMAGE`) or `external` (a managed database you set by hand). `project` is the name and the repository the template was renamed to: [`pnpm template:add`](/en/guide/template-add) renames the module files it brings by the same rule.
 
 ## The rename rule
 
@@ -75,7 +79,8 @@ Exceptions, kept on purpose:
 - `LICENSE`: the copyright notice of the template (the MIT license asks to keep it);
 - `documentation/reference/author.md` and its English twin: who made the template (attribution);
 - `docs/`: the internal history of the template (plans, ADRs), with historical links;
-- `.template.json`: where the project came from.
+- `.template.json`: where the project came from;
+- `scripts/template-project.mjs`: the rule itself, which `template:add` applies in the project.
 
 The check: `node scripts/new-project.mjs check-names --root <dir>` (the template keeps it; run it from the template checkout) lists every line under the directory that still names the template or its addresses, built output included (`dist/` of the packages, `documentation/.vitepress/dist`), the exceptions and the built author pages left out. The local search index of the documentation is left out too: it repeats the text of every page, the author pages included.
 
@@ -94,11 +99,10 @@ make db-seed ARGS=--demo   # the demo admin signs in with a TOTP from the seed
 make dev
 ```
 
-Then [Your project on the template](/en/guide/your-project): the texts, the icons, your own domain.
+A module left out by the profile can be added later: [`pnpm template:add`](/en/guide/template-add). Then [Your project on the template](/en/guide/your-project): the texts, the icons, your own domain.
 
 ::: warning Plan
 
-- Adding a module to a project made with `base` (`pnpm template:add <module…>`) is the next step (feat-402); it will read `.template.json`.
 - Some of a stripped module stays in base files, by design of this first slice (the manifest names it under `inBase`): the shared contracts, permissions and audit actions, the locale texts, the module's documentation pages, and in the SPA the AI disclosure banner, the `/ai-policy` page and the support card of the dashboard. Their move into the module needs new slots.
 - Squashing the migrations of a new project into one is not done yet.
   :::

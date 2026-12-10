@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-402",
-            "name": "template:add in a generated project",
-            "description": "Adds modules from the template version in .template.json: checks before writing (anchors, files, requires, drift, pgvector matrix for external), a new module migration at the end of the chain, one undoable write plan incl. .env/.env.example/.template.json, message by database mode; acceptance incl. schema equivalence with full. Task list: docs/plan/template-simplification-f4-tasks.md (feat-402).",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-402-template-add",
-            "dependencies": ["feat-401"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-403",
             "name": "Nightly check of the base/full profiles",
             "description": "Nightly + manual workflow running new-project PROFILE=base|full end to end, the add scenario, schema comparison, the pgvector matrix and the landing check, without its own module list; run by hand with links. Task list: docs/plan/template-simplification-f4-tasks.md (feat-403).",

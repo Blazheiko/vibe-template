@@ -33,7 +33,7 @@ make new-project NAME=acme PROFILE=full DIR=../acme-full ARGS="--repo acme-inc/a
 4. **Ставить `POSTGRES_IMAGE`** у `packages/backend/.env.example` за модулями, що лишилися: `pgvector/pgvector:pg16`, коли якомусь потрібен pgvector (`support`), інакше `postgres:16`. У `base` розширення `vector` у БД немає взагалі.
 5. **Лендинг** згадує pgvector лише з `support` (правка маніфесту `support` у `packages/landing/src/content/{en,uk,pl}.ts`).
 6. **Перейменовує шаблон** на проєкт (правило нижче) і форматує змінені файли Prettier шаблону.
-7. **Очищає реєстр** (`feature_list.json`, `docs/history/features-archive.json`) і прибирає інструменти самого шаблону: `scripts/new-project.mjs` з тестом, `scripts/modules.test.mjs`, `modules/profiles.json`, target і скрипт `new-project`.
+7. **Очищає реєстр** (`feature_list.json`, `docs/history/features-archive.json`) і прибирає інструменти самого шаблону: `scripts/new-project.mjs` з тестом, `scripts/modules.test.mjs`, `scripts/template-add.test.mjs`, `modules/profiles.json`, target і скрипт `new-project`.
 8. **Записує `.template.json`** і `packages/backend/.env` (як `make env`: новий `APP_KEY`, `MFA_ENCRYPTION_KEYS`, демо-акаунти, надруковані один раз; плюс `APP_NAME=<NAME>` і `REDIS_PREFIX=<NAME>:`).
 9. **Оновлює `pnpm-lock.yaml`** під пакети профілю (`pnpm install --lockfile-only --prefer-offline`).
 10. З `--git` комітить усе дерево (`.env` лишається поза ним: він у `.gitignore`).
@@ -47,13 +47,17 @@ make new-project NAME=acme PROFILE=full DIR=../acme-full ARGS="--repo acme-inc/a
         "commit": "<sha шаблону>",
         "tag": null
     },
+    "project": {
+        "name": "acme",
+        "repository": "your-org/acme"
+    },
     "profile": "base",
     "modules": [],
     "postgres": "compose"
 }
 ```
 
-Після створення це єдине джерело складу проєкту: файл профілів у проєкт не копіюється. `postgres` — де живе БД: `compose` (за замовчуванням, PostgreSQL з `docker-compose.yml` на `POSTGRES_IMAGE`) або `external` (керована БД, яку ви задаєте вручну).
+Після створення це єдине джерело складу проєкту: файл профілів у проєкт не копіюється. `postgres` — де живе БД: `compose` (за замовчуванням, PostgreSQL з `docker-compose.yml` на `POSTGRES_IMAGE`) або `external` (керована БД, яку ви задаєте вручну). `project` — назва й репозиторій, на які перейменовано шаблон: [`pnpm template:add`](/guide/template-add) перейменовує файли модулів, які додає, за тим самим правилом.
 
 ## Правило перейменування
 
@@ -75,7 +79,8 @@ make new-project NAME=acme PROFILE=full DIR=../acme-full ARGS="--repo acme-inc/a
 - `LICENSE`: copyright шаблону (ліцензія MIT вимагає його зберігати);
 - `documentation/reference/author.md` і англійський двійник: хто зробив шаблон (атрибуція);
 - `docs/`: внутрішня історія шаблону (плани, ADR) з історичними посиланнями;
-- `.template.json`: звідки взявся проєкт.
+- `.template.json`: звідки взявся проєкт;
+- `scripts/template-project.mjs`: саме правило, яке `template:add` застосовує в проєкті.
 
 Перевірка: `node scripts/new-project.mjs check-names --root <dir>` (команда лишається в шаблоні; запускайте з checkout шаблону) виводить кожен рядок у каталозі, де ще названо шаблон або його адреси, зокрема в зібраному (`dist/` пакетів, `documentation/.vitepress/dist`), без винятків і зібраних сторінок автора. Локальний пошуковий індекс документації теж пропущено: він повторює текст усіх сторінок, зокрема сторінок автора.
 
@@ -94,11 +99,10 @@ make db-seed ARGS=--demo   # демо-адмін входить з TOTP із с�
 make dev
 ```
 
-Далі — [Свій проєкт на шаблоні](/guide/your-project): тексти, іконки, власний домен.
+Модуль, якого немає в профілі, можна додати пізніше: [`pnpm template:add`](/guide/template-add). Далі — [Свій проєкт на шаблоні](/guide/your-project): тексти, іконки, власний домен.
 
 ::: warning План
 
-- Додати модуль у проєкт, створений з `base` (`pnpm template:add <module…>`), — наступний крок (feat-402); команда читатиме `.template.json`.
 - Частина прибраного модуля в першому зрізі лишається в базових файлах (маніфест називає її в `inBase`): контракти `shared`, дозволи й дії аудиту, тексти локалей, сторінки документації модуля, а в SPA — банер про AI, сторінка `/ai-policy` і картка підтримки на дашборді. Їх перенесення в модуль потребує нових слотів.
 - Стискання міграцій нового проєкту в одну ще не зроблене.
   :::

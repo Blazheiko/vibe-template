@@ -65,6 +65,4 @@ The plan / undo mechanism and the migration drift check are shared with [`pnpm g
 
 `strip` / `add` touch only files, slot lines and edits. [`make new-project`](/en/guide/new-project) applies the rest when it strips a module from a new project: its migrations (the chain is joined over them), its manifest, `packages`, `env`, and `POSTGRES_IMAGE` by `infrastructure`. What `inBase` names stays in the base files, and the project still works without the module.
 
-::: warning Plan
-`pnpm template:add` in a generated project (feat-402): a new migration, `.env.example`, `.env`, `.template.json`, the drift check.
-:::
+In a generated project, [`pnpm template:add`](/en/guide/template-add) adds modules with the rest too: the module from the template version of `.template.json`, the drift check, a new migration per module at the end of the chain (its own SQL first), `packages`, `env`, `POSTGRES_IMAGE` and `.template.json`, in one plan, all or none.

@@ -2440,6 +2440,13 @@
             "status": "done",
             "prs": [1214],
             "evidence": "PR #1214. scripts/new-project.mjs (make new-project NAME= PROFILE=base|full, --git, check-names): git archive copy, profile strip with joined migration chain, POSTGRES_IMAGE by modules, rename rule, empty registry, .template.json, secrets; module tables in database/modules/*.ts, module-aware base tests, manifest edits (landing, README, .env.prod). make check exit 0 (backend 290/4275, frontend 144/2041, api-playground 12/129, landing 6/103, shared 171, scripts 220; 0 skipped); make test-pg 76 files/737 tests, make test-redis 22/257, 0 skipped; docs:build+verify passed; acceptance base on postgres:16 (make check, test-pg 61/603 0 skipped, MFA login, no vector/ai/support) and full on pgvector (test-pg 76/737)."
+        },
+        {
+            "id": "feat-402",
+            "name": "template:add in a generated project",
+            "status": "done",
+            "prs": [1215],
+            "evidence": "PR #1215. scripts/template-add.mjs (pnpm/make template:add <module...> [--from] [--root]): modules from the template commit in .template.json, checks before any write (requires, anchors, taken files, drift, pgvector matrix for external), one new module migration per module at the end of the chain, one undoable write plan incl. .env/.env.example/.template.json, next steps by database mode; scripts/template-project.mjs shared with new-project; guide/template-add (uk+en). make check exit 0 (backend 290/4275, frontend 144/2041, api-playground 12/129, landing 6/103, shared 171, documentation 34, scripts 230; 0 skipped); docs:build+verify passed; acceptance on a base project: add ai support, pgvector image swap with data kept, db-migrate 16, seed 3 prompts, MFA login + module routes 200, project make check exit 0, test-pg 76/736, test-redis 22/257, 0 skipped; schema identical to a full project (catalog 518 lines, pg_dump 1159); external cases 1/2 refused with a clean tree, case 3 written."
         }
     ]
 }

@@ -178,15 +178,16 @@ function minimalEnv() {
 const GENERATE_TIMEOUT_MS = 300_000
 
 /**
- * The real `drizzle-kit generate` of `root`: `run({ schema, out, name })` writes the migrations of
- * the schema into `out` through a config without database settings (as check-migration-drift.ts
- * does): no .env and no running PostgreSQL. Answers like spawnSync. Tests pass their own `run`.
+ * The real `drizzle-kit generate` of `root`: `run({ schema, out, name, custom })` writes the
+ * migrations of the schema into `out` through a config without database settings (as
+ * check-migration-drift.ts does): no .env and no running PostgreSQL. `custom` writes an empty
+ * migration (`--custom`). Answers like spawnSync. Tests pass their own `run`.
  */
 export function drizzleKitOf(root, log) {
     const backend = join(root, 'packages/backend')
     const bin = join(backend, 'node_modules/drizzle-kit/bin.cjs')
     let built = false
-    return ({ schema, out, name }) => {
+    return ({ schema, out, name, custom = false }) => {
         if (!built && !existsSync(join(root, 'packages/shared/dist/index.js'))) {
             log('Building shared: drizzle-kit loads the schema, which imports its dist/.')
             const build = spawnSync('pnpm', ['--filter', 'shared', 'build'], {
@@ -203,6 +204,7 @@ export function drizzleKitOf(root, log) {
             writeFileSync(config, `export default ${JSON.stringify(settings, null, 4)}\n`)
             const args = [bin, 'generate', '--config', config]
             if (name !== undefined) args.push('--name', name)
+            if (custom) args.push('--custom')
             // stdin closed: a question drizzle-kit would ask (a rename) fails instead of hanging.
             return spawnSync(process.execPath, args, {
                 cwd: backend,

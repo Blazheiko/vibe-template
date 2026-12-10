@@ -65,6 +65,4 @@ node scripts/modules.mjs add support --from <шаблон> --root <дерево>
 
 `strip` / `add` змінюють лише файли, рядки слотів і правки. Решту застосовує [`make new-project`](/guide/new-project), коли прибирає модуль з нового проєкту: міграції (ланцюжок з'єднано над ними), маніфест, `packages`, `env` і `POSTGRES_IMAGE` за `infrastructure`. Те, що називає `inBase`, лишається в базових файлах, і проєкт без модуля працює.
 
-::: warning План
-`pnpm template:add` у згенерованому проєкті (feat-402): нова міграція, `.env.example`, `.env`, `.template.json`, перевірка дрейфу.
-:::
+У згенерованому проєкті [`pnpm template:add`](/guide/template-add) додає модулі разом із рештою: модуль із версії шаблону з `.template.json`, перевірка дрейфу, нова міграція на кожен модуль у кінці ланцюжка (власний SQL першим), `packages`, `env`, `POSTGRES_IMAGE` і `.template.json` — одним планом, повністю або ніяк.
