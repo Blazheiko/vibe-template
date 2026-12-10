@@ -15,6 +15,10 @@ on:
         # Nightly, at an odd minute, after e2e-extra.
         - cron: '47 3 * * *'
     workflow_dispatch:
+    # TEMPORARY (feat-403): a workflow absent from the default branch cannot be dispatched; the
+    # branch runs it on push. Removed before the merge.
+    push:
+        branches: [ci/feat-403-profiles-nightly]
 
 permissions:
     contents: read
