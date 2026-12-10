@@ -20,3 +20,10 @@ PROFILE=base` of both trees) — catalog 254 = 254 identical, dump identical; tr
 - Migration drift: clean (`make check`).
 - `make check`: exit 0 — backend 4288, frontend 2060, shared 171, api-playground 129, landing 103,
   documentation 34, scripts 231.
+- `make test-pg`: 79 files, 740 passed, 0 skipped (the audit trigger tests on the squashed chain).
+  `make test-redis`: 23 files, 257 passed, 0 skipped.
+- A `base` project of this tree on `postgres:16`: `make test-pg` 53 files, 493 passed, 0 skipped;
+  `make test-redis` 18 files, 213 passed.
+- `pnpm docs:build && pnpm docs:verify`: passed.
+- Golden path (`profiles.sh` locally): base, full and base + `template:add` of every module green; schema
+  catalog of base + add = a fresh full project (422 = 422).
