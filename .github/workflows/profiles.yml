@@ -47,6 +47,18 @@ jobs:
         name: ${{ matrix.profile }}
         runs-on: ubuntu-latest
         timeout-minutes: 60
+        # The Redis of test-pg / test-redis, as redis-tests.yml runs it (the project's compose
+        # Redis, with appendonly, serves the app).
+        services:
+            redis-test:
+                image: redis:7-alpine
+                ports:
+                    - 6380:6379
+                options: >-
+                    --health-cmd "redis-cli ping"
+                    --health-interval 5s
+                    --health-timeout 3s
+                    --health-retries 10
         strategy:
             fail-fast: false
             matrix:
@@ -72,7 +84,7 @@ jobs:
             - name: Start and sign-in
               run: .github/scripts/profiles.sh app "$RUNNER_TEMP/project"
             - name: PG and Redis tests
-              run: .github/scripts/profiles.sh tests "$RUNNER_TEMP/project" postgres://postgres:postgres@127.0.0.1:5433/postgres
+              run: .github/scripts/profiles.sh tests "$RUNNER_TEMP/project" postgres://postgres:postgres@127.0.0.1:5433/postgres redis://127.0.0.1:6380/15
             - name: Landing
               run: .github/scripts/profiles.sh landing "$RUNNER_TEMP/project"
             - name: Names
@@ -87,6 +99,18 @@ jobs:
         name: base + template:add
         runs-on: ubuntu-latest
         timeout-minutes: 75
+        # The Redis of test-pg / test-redis, as redis-tests.yml runs it (the project's compose
+        # Redis, with appendonly, serves the app).
+        services:
+            redis-test:
+                image: redis:7-alpine
+                ports:
+                    - 6380:6379
+                options: >-
+                    --health-cmd "redis-cli ping"
+                    --health-interval 5s
+                    --health-timeout 3s
+                    --health-retries 10
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/setup
@@ -118,7 +142,7 @@ jobs:
               continue-on-error: true
               run: .github/scripts/profiles.sh cold-start "$RUNNER_TEMP/base"
             - name: PG and Redis tests
-              run: .github/scripts/profiles.sh tests "$RUNNER_TEMP/base" postgres://postgres:postgres@127.0.0.1:5433/postgres
+              run: .github/scripts/profiles.sh tests "$RUNNER_TEMP/base" postgres://postgres:postgres@127.0.0.1:5433/postgres redis://127.0.0.1:6380/15
             - name: Schema equals a full project
               run: .github/scripts/profiles.sh schema "$RUNNER_TEMP/base" "$RUNNER_TEMP/full"
             - name: Landing

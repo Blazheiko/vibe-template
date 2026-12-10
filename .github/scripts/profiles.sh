@@ -17,9 +17,14 @@
 #   profiles.sh app <dir>                     pnpm build, backend start, demo admin sign-in with
 #                                             MFA, admin route; `vector` installed exactly when
 #                                             an installed module needs pgvector
-#   profiles.sh tests <dir> <no-vector url>   make test-pg (with PG_NO_VECTOR_TEST_URL) and
-#                                             make test-redis; executed and skipped counts, a
-#                                             skipped test fails the step
+#   profiles.sh tests <dir> <no-vector url> <redis url>
+#                                             make test-pg (PG_TEST_URL: the project's server,
+#                                             PG_NO_VECTOR_TEST_URL, REDIS_TEST_URL) and make
+#                                             test-redis; executed and skipped counts, a skipped
+#                                             test fails the step. The Redis of the tests is a
+#                                             stock redis:7-alpine, as in redis-tests.yml: on
+#                                             GitHub runners the compose one (appendonly) failed
+#                                             the CLIENT PAUSE case of logout-all.redis.test.ts
 #   profiles.sh landing <dir>                 pgvector on the landing (src and built) exactly when
 #                                             an installed module needs it, in every locale
 #   profiles.sh names <dir>                   docs:build, then new-project check-names
@@ -308,9 +313,8 @@ suite() {
 }
 
 cmd_tests() {
-    local dir="$1" plain="$2" pg redis
+    local dir="$1" plain="$2" redis="$3" pg
     pg="postgres://$(env_get "$dir" PGSQL_USER):$(env_get "$dir" PGSQL_PASSWORD)@127.0.0.1:$(env_get "$dir" PGSQL_PORT)/postgres"
-    redis="redis://127.0.0.1:$(env_get "$dir" REDIS_PORT)/15"
     say "make test-pg ($dir)"
     suite "$dir" env PG_TEST_URL="$pg" PG_NO_VECTOR_TEST_URL="$plain" REDIS_TEST_URL="$redis" make test-pg
     say "make test-redis ($dir)"
