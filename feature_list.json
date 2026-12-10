@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "ci/feat-403-profiles-nightly",
             "dependencies": ["feat-402"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         }
     ]
