@@ -2524,6 +2524,13 @@
             "status": "done",
             "prs": [1228],
             "evidence": "PR #1228. new-project --in-place turns a Use this template copy into the project (template commit found by its tree, ignored files kept), docs and README; marking the repository as a template is left to the owner. make check exit 0 (backend 4288, frontend 2060, scripts 233); docs passed; trial copy converted and make check green; profiles run 48587315834 green (attempt 3)."
+        },
+        {
+            "id": "feat-414",
+            "name": "new-project --in-place safety",
+            "status": "done",
+            "prs": [1230],
+            "evidence": "PR #1230. --in-place refuses a shallow clone; conflicts with local untracked/ignored files refused before any change (existing .env kept); replacement all or none (applyPlan deletesFirst, modes kept); --template-commit full SHA only. Repro F1-F3 before/after on temp copies. make check exit 0 (backend 4288, frontend 2060, scripts 235); docs passed; profiles run 48622702389: base and base + template:add green, full green except the known flaky logout-all Redis timing test."
         }
     ]
 }
