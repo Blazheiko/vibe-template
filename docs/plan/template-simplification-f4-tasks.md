@@ -1,6 +1,6 @@
 # Ф4: модулі й профілі — task list
 
-**Статус:** перший зріз завершено (2026-12-10): feat-398…403; nightly-перевірка профілів —
+**Статус:** перший зріз завершено (2026-12-10): feat-398…403; другий зріз (`oauth`, `push`) — feat-405…407, зареєстровано 2026-12-10; nightly-перевірка профілів —
 `profiles.yml` (посилання на ручні прогони — у розділі «Ф4» плану). Зареєстровано 2026-12-09. План і обґрунтування — розділ «Ф4» у
 [`template-simplification-plan.md`](./template-simplification-plan.md); тут лише порядок робіт і
 критерії готовності. Рядки — у `feature_list.json`. Шляхи й кількості — на момент написання, шукати за
@@ -216,13 +216,123 @@ PostgreSQL), сторінка [`guide/template-add.md`](../../documentation/guid
 **Готово:** обидва профілі, сценарій `add`, порівняння схем і всі три випадки pgvector зелені в
 ручному прогоні workflow.
 
+## Другий зріз: `oauth` і `push`
+
+Зареєстровано 2026-12-10: feat-405…407. Модель та сама, що в першому зрізі: маніфест, слоти, таблиці
+модуля поза базовим ланцюжком міграцій, `full` = усі модулі, `base` = жодного.
+
+**Рішення про базу без модулів.** База викликає **порти**: списки в базових точках складання, у
+які модуль додає свій запис рядком у слоті (`// @module-slot <назва>`), як маршрути й задачі. Без
+зареєстрованого модуля поведінка — поведінка бази: немає OAuth-входу й прив'язок, сповіщення
+зберігаються, сигналізуються в WebSocket і не пушаться. Гарантії безпеки не змінюються: сесії, CSRF,
+ліміти (маршрути модуля зберігають групу, middleware і ліміт), політика MFA персоналу,
+«не видалити останній спосіб входу» (порт рахує способи входу модуля під тим самим блокуванням рядка).
+
+У базі лишаються (поле маніфесту `inBase`, як для `ai` / `support`): контракти, схеми й відповіді
+`shared`, дії аудиту (`auth.oauth.linked`, `auth.account.claimed` з полями `oauthRemoved` /
+`pushSubscriptionsRemoved`), значення `oauth` як першого фактора сесії (`shared/mfa`, список сесій,
+сповіщення про новий вхід), назви провайдерів (`oauth-provider-titles.ts`,
+`oauth-provider-label.ts`), тексти локалей, канал `push` у налаштуваннях сповіщень (`shared`),
+обробник `push` у service worker (майбутній модуль `pwa`), поле `pushEndpoint` тіла logout.
+
+## feat-405. Порти бази для `oauth` і `push`
+
+Залежності: feat-404. Поведінка застосунку не змінюється, файли не переносяться: порти
+наповнюються з наявних фіч `oauth` і `push-subscriptions`.
+
+- [ ] Бекенд: точка складання портів з якорями `// @module-imports` / `// @module-slot ports`
+      (явний список у `layering.spec.ts`); тип запису модуля — необов'язкові поля:
+    - **очищення при claim** (`account-claim-service`): видалити дані модуля користувача в
+      транзакції claim і повернути свою частину `ClaimEffects`; база заповнює решту значеннями
+      «нічого не видалено»;
+    - **таблиці одноразових токенів**: `ALL_TOKEN_REPOSITORIES` (claim) і `TABLES`
+      (`auth-token-cleanup-service`) — базові таблиці + таблиці модулів;
+    - **способи входу**: скільки інших способів входу має акаунт (`signInCapability`, під
+      блокуванням рядка, з урахуванням змін, які перевіряє модуль), які провайдери прив'язані
+      (`announcePasswordReset`), завершення відкладеної прив'язки на другому кроці MFA
+      (`createPendingLink` у `mfa-sign-in-service`);
+    - **вихід**: дія модуля з тілом logout після того, як сесію справді завершено (видалення
+      push-запису за `pushEndpoint`);
+    - **канали доставки сповіщень** (`notification-service`): крок 4 викликає зареєстровані
+      канали; без каналів налаштування push не читаються.
+- [ ] `TokenTable` у `token-repository.ts` не перелічує таблиць модулів (структурний тип таблиці
+      токенів).
+- [ ] Маршрути `GET /auth/sign-in-methods` і `DELETE …` (лише OAuth-прив'язки) — у фічі `oauth`,
+      окремою групою з тими самими middleware (`session_web`, `csrf_guard`) і лімітом 10/хв на
+      маршрут; `signInMethodsService.unlink` — там само.
+- [ ] Перевірка конфігурації push (`validate-runtime-config.ts`) — функцією фічі, готовою до слоту
+      `config`.
+- [ ] Фронтенд: точки складання й слоти — розділи сторінки акаунта (`account-sections`:
+      `sign-in-methods`, `push`), кнопки входу через провайдера у формах входу й реєстрації
+      (`sign-in-options`), старт сесії в `App.vue` (`session-start`: завантаження push-підписок),
+      вихід (`sign-out`: endpoint для тіла logout і відписка браузера після виходу); канал `push`
+      у налаштуваннях сповіщень показується, лише коли його дає модуль. Явний список у
+      `module-boundary.spec.ts`.
+- [ ] Тести портів: без зареєстрованих записів — поведінка бази (claim без OAuth / push, logout
+      без push, сповіщення без push, `signInCapability` лише з паролем і passkey).
+
+**Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено) — наявні тести
+claim, logout, MFA-входу з прив'язкою, сповіщень, способів входу зелені без змін очікувань;
+`pnpm --filter frontend test:e2e`.
+
+## feat-406. Модуль `oauth`
+
+Залежності: feat-405.
+
+- [ ] Код модуля: `app/modules/oauth/` (входи слотів `routes`, `ports`, `config`), фіча
+      `features/oauth`, репозиторії `oauth-account` / `oauth-link-verification`, `config/oauth.ts`,
+      таблиці `oauth_accounts`, `oauth_link_verifications` — у `database/modules/oauth.ts`;
+      relations прибрано, якщо їх не читає жоден запит.
+- [ ] Міграції: DDL модуля прибрано з базових (`…_init`, `…_auth_token_expires_at_idx` — частково;
+      `…_drop_oauth_tokens` — видалено; `…_oauth_link_verifications` — лише
+      `password_reset_tokens.target_email`), сутності — зі snapshots; одна міграція модуля в кінці
+      ланцюжка (`…_oauth_module`). Доповнення до ADR 0008: той самий одноразовий виняток, що робити
+      з локальними БД.
+- [ ] Фронтенд: `src/modules/oauth/` (кнопки провайдерів, `useOAuthProviders`, сторінка
+      `/oauth/link/confirm`, розділ «Способи входу»), записи в слотах.
+- [ ] Маніфест `modules/oauth/module.json` (файли, слоти, env `GOOGLE_*`, `FACEBOOK_*`,
+      `GITHUB_*`, `GITLAB_*`, `OAUTH_FRONTEND_*`, правки `.env.prod.example`, документація
+      `backend/oauth.md` обох локалей, `inBase`); `full` += `oauth`; `MODULE_CONTRACTS` тестів.
+- [ ] `profiles.sh` / `profile-sign-in.mjs`: проба модуля (`GET /auth/oauth/providers`: 200 у
+      `full`, 404 у `base`); `template:add oauth` у сценарії `add` (його бере різниця профілів).
+- [ ] Документація: `backend/modules.md`, `guide/new-project.md`, `guide/template-add.md`,
+      `backend/oauth.md`, `backend/auth.md` (обидві локалі).
+
+**Готово:** `make check`; `make test-pg` / `make test-redis` (виконано / пропущено); `pnpm
+--filter frontend test:e2e`; схема чистої БД після нового ланцюжка збігається зі схемою до змін
+(дамп схеми); `strip oauth && add oauth` у копії — байт у байт; `pnpm docs:build && pnpm
+docs:verify`; ручний прогін `profiles.yml` на гілці зелений (посилання); вручну: `new-project`
+`base` — входу через провайдера, розділу «Способи входу» й маршрутів `/auth/oauth/*` немає, вхід
+демо-адміна з MFA працює; `full` — є.
+
+## feat-407. Модуль `push`
+
+Залежності: feat-406.
+
+- [ ] Код модуля: `app/modules/push/` (входи `routes`, `ports`, `config`), фіча
+      `features/push-subscriptions`, `config/push.ts`, `scripts/generate-vapid-keys.ts` і його
+      script, залежність `web-push`; таблиці `push_subscriptions`, `push_notifications_log`, enum
+      `push_notification_status` — у `database/modules/push.ts`.
+- [ ] Міграції: DDL модуля прибрано з `…_init` і `…_notification_center` (частково), сутності — зі
+      snapshots; міграція `…_push_module` у кінці ланцюжка; доповнення до ADR 0008.
+- [ ] Фронтенд: `src/modules/push/` (`stores/push.ts`, `utils/push-device.ts`,
+      `AccountPushSettings.vue`), записи в слотах (`account-sections`, `session-start`, `sign-out`,
+      `session-reset`, канал налаштувань).
+- [ ] Маніфест `modules/push/module.json` (env `VAPID_*`, `PUSH_*`, документація
+      `backend/web-push-notification.md` обох локалей, `inBase`); `full` += `push`; проба
+      модуля в `profiles.sh` (`GET /push-subscriptions/vapid-public-key`).
+- [ ] Документація: `backend/modules.md`, `backend/notifications.md`, `guide/new-project.md`,
+      `guide/template-add.md` (обидві локалі).
+
+**Готово:** як у feat-406, для `push`; додатково в `base` сповіщення зберігаються й приходять у
+WebSocket без push, розділу push на сторінці акаунта немає; ручний прогін `profiles.yml` (`base`,
+`full`, `base + template:add` з `ai support oauth push`) зелений, посилання в PR.
+
 ## Після першого зрізу
 
 Не реєструвати, доки перший зріз не завершено; обсяг уточнити за його результатом.
 
-- **`oauth` і `push`:** спершу рішення про базовий auth без них — `account-claim` видаляє
-  OAuth-прив'язки й push-підписки, `sign-in-methods` читає OAuth-репозиторій. Ймовірний шлях —
-  порти «очищення при claim» і «джерело способів входу», які модуль реєструє в слоті.
+- **`oauth` і `push`:** зареєстровано — розділ «Другий зріз» вище (feat-405…407).
 - **`sentry`, `pwa`, `themes`** — за тією ж моделлю, по одному.
 - **Стискання міграцій у `new-project`:** приймання — порівняння схем двох чистих БД (повний
   ланцюжок проти базової міграції), включно з SQL поза snapshot, і PG-тест аудиту на стиснутій БД.
