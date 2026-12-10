@@ -26,4 +26,4 @@ Task list: docs/plan/template-simplification-f4-tasks.md (feat-410).
 - Golden path (`profiles.sh` locally): base — no `service-worker.js`, no Sentry chunk, module routes 404, MFA sign-in;
   full — `service-worker.js` found; base + `template:add ai oauth push pwa sentry support` — `requires` refused (now
   also `push` without `pwa`), schema catalog identical.
-- profiles.yml: see the PR.
+- profiles.yml: run 48578910872 green on attempt 3 (attempts 1-2: Redis timing tests on GitHub runners).
