@@ -22,7 +22,7 @@
             "owner": "Blazheiko",
             "branch": "feat/feat-406-oauth-module",
             "dependencies": ["feat-405"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
