@@ -564,7 +564,8 @@ export function findTemplateCommit(root, templateRepository, { depth = 500 } = {
 /**
  * Turns the fresh copy at `root` into the project, in place: the project is made from the copy's
  * HEAD in a temporary directory (newProject), with .template.json naming the template commit,
- * then it replaces every file of the checkout but `.git`. Nothing is committed.
+ * then it replaces the tracked files of the checkout (ignored ones, `node_modules` among them, and
+ * `.git` stay). Nothing is committed: run `pnpm install` (the lockfile follows the profile), commit.
  */
 export function newProjectInPlace({
     name,
@@ -609,9 +610,19 @@ export function newProjectInPlace({
             log,
         })
         log(`Replacing the files of ${root} with the project`)
-        for (const entry of readdirSync(root)) {
-            if (entry !== '.git') rmSync(join(root, entry), { recursive: true, force: true })
+        // The tracked files go (and the folders they leave empty); ignored ones such as
+        // node_modules stay, and `.git` is never touched.
+        const tracked = gitIn(root, ['ls-files', '-z']).stdout.split('\0').filter(Boolean)
+        for (const path of tracked) rmSync(join(root, path), { force: true })
+        const prune = (dir) => {
+            for (const entry of readdirSync(dir, { withFileTypes: true })) {
+                if (!entry.isDirectory() || (dir === root && entry.name === '.git')) continue
+                const child = join(dir, entry.name)
+                prune(child)
+                if (readdirSync(child).length === 0) rmSync(child, { recursive: true })
+            }
         }
+        prune(root)
         for (const entry of readdirSync(target)) {
             cpSync(join(target, entry), join(root, entry), { recursive: true })
         }

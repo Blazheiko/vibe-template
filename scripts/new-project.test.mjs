@@ -471,6 +471,9 @@ test('--in-place refuses the template checkout (its history) and a changed copy'
 test('--in-place: a copy of "Use this template" becomes the project, the template commit found by its tree', () => {
     withTemp((dir) => {
         const git = useThisTemplate(dir)
+        // What `pnpm install` leaves in a copy: ignored, it survives the conversion.
+        mkdirSync(join(dir, 'node_modules'))
+        writeFileSync(join(dir, 'node_modules/kept.txt'), 'ignored\n')
         const head = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], {
             encoding: 'utf8',
         }).trim()
@@ -491,6 +494,7 @@ test('--in-place: a copy of "Use this template" becomes the project, the templat
         assert.equal(git('rev-list', '--count', 'HEAD').trim(), '1')
         assert.equal(existsSync(join(dir, 'scripts/new-project.mjs')), false)
         assert.deepEqual(readdirSync(join(dir, 'modules')), [], 'no module manifest in base')
+        assert.equal(read(dir, 'node_modules/kept.txt'), 'ignored\n', 'ignored files stay')
         assert.equal(templateMentions(dir).length, 0, 'no mention of the template left')
     })
 })
