@@ -164,6 +164,10 @@ test(
             'packages/backend/.env',
         ])
 
+        // Every module's manifest is there, a module without tables (no migration) included.
+        for (const name of result.modules) {
+            assert.equal(existsSync(join(root, 'modules', name, 'module.json')), true, name)
+        }
         const record = JSON.parse(read(root, '.template.json'))
         assert.deepEqual(record.modules, ['ai', 'oauth', 'push', 'sentry', 'support'])
         assert.equal(record.profile, 'base', 'the profile stays the starting set')

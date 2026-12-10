@@ -402,7 +402,10 @@ export function moduleMigrations({ root, source, ordered, manifests, kit }) {
             const tables = moduleFiles(source, manifest).some((path) =>
                 path.startsWith(`${BACKEND}/src/database/modules/`),
             )
-            if (!tables && manifest.sql.length === 0) continue
+            if (!tables && manifest.sql.length === 0) {
+                result.push({ module: name, folder: null, files: [] })
+                continue
+            }
             for (const path of moduleFiles(source, manifest)) {
                 if (!path.startsWith(`${BACKEND}/src/`)) continue
                 const to = join(backend, path.slice(BACKEND.length + 1))
