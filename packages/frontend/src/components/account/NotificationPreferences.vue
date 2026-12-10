@@ -17,6 +17,10 @@ const loaded = ref(false)
 const error = ref<'load' | 'save' | null>(null)
 const saving = ref<string | null>(null)
 
+/** The cells of the channels this application delivers through (notification-channels.ts). */
+const shown = (cells: NotificationPreference[]): NotificationPreference[] =>
+    cells.filter((cell) => PREFERENCE_CHANNELS.includes(cell.channel))
+
 const cellKey = (cell: Pick<NotificationPreference, 'category' | 'channel'>): string =>
     `${cell.category}.${cell.channel}`
 
@@ -29,9 +33,7 @@ const load = async (): Promise<void> => {
         if (!loaded.value) error.value = 'load'
         return
     }
-    preferences.value = data.preferences.filter((cell) =>
-        PREFERENCE_CHANNELS.includes(cell.channel),
-    )
+    preferences.value = shown(data.preferences)
     loaded.value = true
     if (error.value === 'load') error.value = null
 }
@@ -62,7 +64,7 @@ const toggle = async (cell: NotificationPreference): Promise<void> => {
             error.value = 'save'
             return
         }
-        if (mine === generation) preferences.value = data.preferences
+        if (mine === generation) preferences.value = shown(data.preferences)
     } finally {
         saving.value = null
     }

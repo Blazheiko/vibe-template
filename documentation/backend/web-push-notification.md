@@ -8,6 +8,10 @@ sidebar:
 
 Web Push дозволяє серверу показати користувачу системне сповіщення, **навіть коли вкладку із застосунком закрито**: повідомлення доставляє push-сервіс браузера (Google FCM для Chrome, Mozilla autopush для Firefox, Apple для Safari), а показує його Service Worker. У шаблоні вже є все потрібне: підписка у фронтенді, збереження підписок у PostgreSQL, відправка через бібліотеку [`web-push`](https://github.com/web-push-libs/web-push), журнал відправок і статистика. Щоб це запрацювало, потрібні лише VAPID-ключі.
 
+::: info Модуль
+Web push — [модуль](/backend/modules) `push` ([`modules/push/module.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/push/module.json)): проєкт із `PROFILE=full` його має, із `PROFILE=base` — ні, а [`pnpm template:add push`](/guide/template-add) додає його пізніше. Його таблиці (`push_subscriptions`, `push_notifications_log`) — у [`database/modules/push.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/modules/push.ts), їх створює міграція модуля. Те, що він додає до бази, іде через [порти](/backend/architecture#модулі-app-modules) (`app/modules/push/ports.ts`): через нього доставляє [центр сповіщень](/backend/notifications), claim непідтвердженого акаунта видаляє підписки, logout — запис браузера, що вийшов. Без модуля: сповіщення зберігаються й сигналізуються через WebSocket, push не надсилається, на сторінці акаунта немає розділу push, а налаштування сповіщень не показують канал push; обробник push у service worker лишається (майбутній модуль `pwa`).
+:::
+
 ## Як це працює
 
 1. Користувач вмикає сповіщення в акаунті ([`UserAccount.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/UserAccount.vue)). Браузер питає дозвіл (`Notification.requestPermission()`).

@@ -111,6 +111,16 @@
             "file": "packages/backend/src/scripts/README.md",
             "with": "| `generate-vapid-keys.ts`   | `pnpm --filter backend push:vapid [--write] [--force]`                                      | Generates a VAPID key pair for Web Push. Prints it, or with `--write` saves it to `packages/backend/.env`; refuses to replace existing keys without `--force` (that breaks existing subscriptions).                                                                                                                                                                                                                                                                                                                                                                                                                                                               |\n| `mfa-keys.ts`",
             "without": "| `mfa-keys.ts`"
+        },
+        {
+            "file": "README.md",
+            "with": "- **Push notifications** — server-side delivery of web push notifications to\n  connected clients.\n- **Installable PWA**",
+            "without": "- **Installable PWA**"
+        },
+        {
+            "file": "README.md",
+            "with": "| Push notifications                  | `VAPID_*` keys                                |\n| Avatar uploads / KB screenshots     | S3 or MinIO (`S3_*`)                          |\n",
+            "without": "| Avatar uploads / KB screenshots     | S3 or MinIO (`S3_*`)                          |\n"
         }
     ],
     "env": {
