@@ -14,5 +14,16 @@
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
-    "features": []
+    "features": [
+        {
+            "id": "feat-422",
+            "name": "CI builds both production Docker images",
+            "description": "No workflow built the Docker images, so the landing image stayed broken from feat-327 to feat-421 unnoticed. .github/workflows/docker-images.yml builds the app image (Dockerfile) and the landing image (packages/landing/Dockerfile, strict mode) on the release PR to main, on push to main and on demand, by path; the landing job checks that index.html in the image links to the app address. Docs list the workflow.",
+            "owner": "claude",
+            "branch": "ci/feat-422-docker-images",
+            "dependencies": ["feat-421"],
+            "status": "in_progress",
+            "evidence": ""
+        }
+    ]
 }
