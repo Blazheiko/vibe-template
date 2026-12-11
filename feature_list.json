@@ -22,8 +22,8 @@
             "owner": "claude",
             "branch": "ci/feat-422-docker-images",
             "dependencies": ["feat-421"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "docker-images runs: green 48762376511; red landing probe 48762416358 (TS2307), red app probe 48762422074. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
         }
     ]
 }
