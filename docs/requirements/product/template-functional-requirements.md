@@ -67,7 +67,8 @@ The system shall organize code as a pnpm workspace with separate packages for:
 - `backend`: the HTTP and WebSocket server.
 - `shared`: reusable schemas, response types, enums, guards, branded types, and
   utilities.
-- `api-playground`: an interactive API documentation and testing application.
+- the API playground, an interactive API documentation and testing application, is a separate
+  repository (github.com/Blazheiko/api-playground) that reads the backend's `/doc/routes`.
 
 ### FR-WK-002 Shared Type Contracts
 
@@ -588,6 +589,9 @@ production packaging.
 
 ## 13. API Playground Capabilities
 
+The API playground lives in its own repository (github.com/Blazheiko/api-playground) since
+feat-425; the requirements below apply there. The core provides `GET /<prefix>/doc/routes`.
+
 ### FR-APG-001 Route Documentation Loading
 
 The API playground shall load backend route documentation from the serialized API
@@ -659,8 +663,8 @@ source files:
 - Backend services: `packages/backend/src/app/services`.
 - Database schema: `packages/backend/src/database/schema.ts`.
 - Shared contracts: `packages/shared/src`.
-- API playground: `packages/api-playground/src`,
-  `packages/api-playground/README.md`.
+- API playground: github.com/Blazheiko/api-playground (route map:
+  `packages/backend/src/vendor/utils/routing/serialize-routes.ts`).
 - Deployment and operations: `Dockerfile`,
   `packages/backend/.env.example`, package-level `package.json` files.
 

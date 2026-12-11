@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-A pnpm workspace template for business apps: `packages/backend` (uWebSockets.js, Drizzle, Redis), `packages/frontend` (Vue 3 SPA), `packages/shared` (schemas, contracts), `packages/landing` (static landing; must stay on a different origin from the app, see `documentation/landing/index.md`), `packages/api-playground`. `docs/` is internal (plans, ADRs, requirements); `documentation/` is the public VitePress site.
+A pnpm workspace template for business apps: `packages/backend` (uWebSockets.js, Drizzle, Redis), `packages/frontend` (Vue 3 SPA), `packages/shared` (schemas, contracts), `packages/landing` (static landing; must stay on a different origin from the app, see `documentation/landing/index.md`). The API playground is a separate repository (github.com/Blazheiko/api-playground) that reads the core's `/doc/routes`. `docs/` is internal (plans, ADRs, requirements); `documentation/` is the public VitePress site.
 
 ## Working on a feature
 

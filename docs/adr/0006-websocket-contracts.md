@@ -24,7 +24,9 @@ HTTP-маршрути після ADR 0005 оголошено лише через
 
 **Службові повідомлення.** Сервер надсилає дві службові події: `service:connection_established` і `service:error` ([`ws-handlers.ts`](../../packages/backend/src/vendor/utils/network/ws-handlers.ts)). Heartbeat — не подія, а сирий текст `ping` → `pong`. Клієнт розпізнає `service:*` через `classifyWsMessage` у `shared/ws-client`, але має ще обробники `pong` і `connection_closed`, яких сервер не надсилає (мертвий код).
 
-**Playground** ([`api-playground`](../../packages/api-playground/src/composables/useWebSocketConnection.ts)) має власний WS-клієнт з тим самим протоколом і тією самою кореляцією за подією.
+**Playground** (`api-playground`, `src/composables/useWebSocketConnection.ts`) має власний WS-клієнт з тим самим протоколом і тією самою кореляцією за подією.
+
+> Примітка (2026-12-11, feat-425): playground винесено в окремий репозиторій [Blazheiko/api-playground](https://github.com/Blazheiko/api-playground); він тримає копію `shared/ws-client`, а зміну протоколу туди переносять вручну. Рішення цього ADR не змінюються.
 
 ## Рішення
 

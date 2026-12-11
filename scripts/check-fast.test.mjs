@@ -19,7 +19,9 @@ const names = (paths, deleted = []) => planChecks(paths, deleted).map((step) => 
 
 test('maps paths to workspace packages', () => {
     assert.equal(packageOf('packages/backend/src/index.ts'), 'backend')
-    assert.equal(packageOf('packages/api-playground/src/main.ts'), 'api-playground')
+    assert.equal(packageOf('packages/landing/src/main.ts'), 'landing')
+    // A folder that is not a workspace package (the playground left the monorepo, feat-425).
+    assert.equal(packageOf('packages/api-playground/src/main.ts'), null)
     assert.equal(packageOf('documentation/en/index.md'), null)
     assert.equal(packageOf('scripts/check-fast.mjs'), null)
     assert.equal(packageOf('Makefile'), null)
@@ -50,12 +52,10 @@ test('a shared file builds shared first and checks every package that imports it
         'typecheck backend',
         'typecheck frontend',
         'typecheck landing',
-        'typecheck api-playground',
         'test shared',
         'test backend',
         'test frontend',
         'test landing',
-        'test api-playground',
     ])
 })
 
@@ -104,14 +104,7 @@ test('workspace-wide inputs check every package', () => {
     for (const path of ['tsconfig.base.json', 'pnpm-lock.yaml', 'package.json', '.nvmrc']) {
         const steps = names([path])
         assert.ok(steps.includes('build shared'), path)
-        for (const pkg of [
-            'shared',
-            'backend',
-            'frontend',
-            'landing',
-            'api-playground',
-            'documentation',
-        ]) {
+        for (const pkg of ['shared', 'backend', 'frontend', 'landing', 'documentation']) {
             assert.ok(
                 steps.includes(`typecheck ${pkg}`) && steps.includes(`test ${pkg}`),
                 `${path}: ${pkg}`,

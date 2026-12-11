@@ -8,9 +8,8 @@ import { format } from 'node:util'
 // endFile: the first test must not swallow a call of beforeAll, and a call of afterAll comes after
 // the last test has been checked.
 //
-// A copy of this file lives in packages/frontend and packages/api-playground
-// (src/__tests__/); packages/frontend/src/__tests__/console-error-guard-copies.spec.ts keeps them
-// identical: change both.
+// The external API playground (github.com/Blazheiko/api-playground) started from a copy of
+// this file and keeps its own.
 
 export interface ConsoleErrorGuardState {
     /** Records one console.error call. */

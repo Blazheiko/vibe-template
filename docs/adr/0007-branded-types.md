@@ -58,7 +58,8 @@ Id рядків БД — це `bigint` у бекенді й рядок на др
 - Приведення до бренду поза конструкторами ловить ESLint-правило `no-brand-cast` (feat-263).
 - feat-327: те саме правило ловить type predicate (`v is T`) на брендований тип поза модулями-конструкторами (їх список
   `CONSTRUCTOR_MODULES` — у самому правилі) і вимагає `eslint-disable-next-line … -- <причина>` для `as unknown as`;
-  діє також у `landing` і `api-playground`.
+  діє також у `landing` і діяло в `api-playground`, поки той був пакетом монорепо (з feat-425 — окремий репозиторій без
+  брендованих типів і без цього правила).
 - feat-331: бренди predicate порівнюються за id (`Id` з `Brand<T, Id>`): predicate дозволений поза модулями-конструкторами,
   лише коли параметр уже несе всі бренди цільового типу. Тож `(v: RawToken): v is TokenHash` чи запис, у якого
   `email: string` стає `NormalizedEmail`, — теж помилка, а звуження `(v: UserId | null): v is UserId` — ні.

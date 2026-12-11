@@ -44,7 +44,8 @@ features from the first commit.
 - Products with AI-assisted support or knowledge-base workflows
 - **Backend-only / API services** — you can drop the `frontend` package entirely,
   turn off static serving (`SERVE_STATIC=false`) and session/CSRF handling, and
-  run just the backend with `api-playground` for convenient manual API testing
+  run just the backend with the external [API playground](https://github.com/Blazheiko/api-playground)
+  for convenient manual API testing
 
 ### Probably overkill for
 
@@ -162,7 +163,6 @@ Which optional service / env each feature needs:
 │   ├── frontend/        # Vue 3 + Vite app (PWA, i18n, Pinia, Playwright e2e)
 │   ├── backend/         # uWebSockets.js HTTP/WebSocket server (Drizzle, Redis, S3, mail, AI)
 │   ├── shared/          # Shared schemas, enums, guards, responses, utils (workspace:*)
-│   ├── api-playground/  # Vue dev tool for exercising the backend API/WebSocket
 │   └── landing/         # Static landing page with Log in / Sign up buttons (prerendered Vue, nginx image)
 ├── documentation/       # VitePress docs site, published to GitHub Pages
 ├── Dockerfile           # Multi-stage build: shared → frontend → backend → production image
@@ -329,17 +329,17 @@ http://localhost:8080. The landing and the app need different origins. See
 
 ### Manual API testing
 
-The `api-playground` package is a Vue dev tool for exercising the backend's
-HTTP and WebSocket endpoints by hand. Run it alongside the backend with:
+The [API playground](https://github.com/Blazheiko/api-playground) is a Vue dev
+tool, in its own repository, for exercising the backend's HTTP and WebSocket
+endpoints by hand. It loads the route map from `GET /api/doc/routes`, which
+the backend serves only with `DOC_PAGE=true` and `APP_ENV` `local`,
+`development` or `dev`
+([Routing](https://blazheiko.github.io/vibe-template/en/backend/routing)).
+Start the backend with the route map on, then the playground from its README:
 
 ```bash
-make dev-playground   # builds shared, then runs backend (DOC_PAGE=true) + API playground
+make dev-doc-routes   # the backend with DOC_PAGE=true (APP_ENV from packages/backend/.env)
 ```
-
-The playground is then available at http://localhost:5174. It loads the route
-map from `GET /api/doc/routes`, which the backend serves only with
-`DOC_PAGE=true` and `APP_ENV` `local`, `development` or `dev`
-([Routing](https://blazheiko.github.io/vibe-template/en/backend/routing)).
 
 **Updating an existing checkout:** `.env.example` used to ship `DOC_PAGE=true`,
 and `make env` never rewrites an existing `packages/backend/.env`. Set
@@ -480,7 +480,6 @@ Each package keeps its own README with package-specific details:
 
 - [`packages/backend/README.md`](packages/backend/README.md)
 - [`packages/frontend/README.md`](packages/frontend/README.md)
-- [`packages/api-playground/README.md`](packages/api-playground/README.md)
 - [`AGENTS.md`](AGENTS.md) — contributor workflow & conventions
 
 ## License

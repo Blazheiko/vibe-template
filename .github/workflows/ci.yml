@@ -54,7 +54,7 @@ jobs:
               if: ${{ !cancelled() && steps.check.outcome == 'success' }}
               run: pnpm --filter shared test:coverage
 
-            # The suites with no coverage step: landing, api-playground, documentation and
+            # The suites with no coverage step: landing, documentation and
             # scripts/*.test.mjs (`pnpm test` minus backend, frontend and shared).
             - name: Tests (other packages)
               if: ${{ !cancelled() && steps.check.outcome == 'success' }}

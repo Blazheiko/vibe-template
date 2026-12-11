@@ -44,7 +44,7 @@ Before deleting or rewriting anything, look at what you get right away. All scre
 
 ![Support chat](/screenshots/support.jpg)
 
-To call any HTTP or WS route by hand there is a separate application, [API Playground](/en/playground/).
+To call any HTTP or WS route by hand there is a separate application in its own repository, [API Playground](/en/playground/).
 
 ## 1. Rename
 
