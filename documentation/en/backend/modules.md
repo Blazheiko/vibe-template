@@ -46,7 +46,7 @@ Part of `make check` (`check-static`), pnpm equivalent `pnpm modules:check`. It 
 - an env variable, a package dependency or a script is not where the manifest says;
 - `requires` names an unknown module or makes a cycle; a profile names an unknown module or lacks one its modules require; `full` lacks a module.
 
-The boundary rules ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts), [`module-boundary.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/__tests__/module-boundary.spec.ts)) read the files and `requires` of each module from the manifests. A module reaches a module it requires through its `index.ts`, or its tables (`database/modules/<name>.ts`): the `support` seed writes the prompts of `ai`. The base tests that list the whole application (routes, contracts, jobs, env checks, menu, admin pages) leave out what a module not in the tree would add.
+The boundary rules ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts), [`module-boundary.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/__tests__/module-boundary.spec.ts)) read the files and `requires` of each module from the manifests. A module reaches a module it requires through its `index.ts`, or its tables (`database/modules/<name>.ts`): the `support` seed writes the prompts of `ai`. The base tests that list the whole application (routes, contracts, jobs, env checks, menu, admin pages) leave out what a module not in the tree would add.
 
 ## Taking a module out and putting it back
 

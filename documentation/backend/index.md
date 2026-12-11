@@ -45,6 +45,7 @@ sidebar:
 | [db](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/db)                     | Скрипти `create-database.ts` і `seed.ts`                                                                                                                                                                                                                                                                                                   |
 | [drizzle](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle)           | Міграції (`migrations/`, по одній папці на міграцію)                                                                                                                                                                                                                                                                                       |
 | [test-support](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support) | Хелпери для тестів: тимчасова база PostgreSQL, тестовий Redis, фікстури зображень                                                                                                                                                                                                                                                          |
+| [architecture](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture) | Архітектурні тести всього `src/`: граф імпортів (`import-graph.ts`), правила шарів, фіч і модулів, цикли (`layering.spec.ts`)                                                                                                                                                                                                              |
 | [scripts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts)           | Службові скрипти, зокрема `send-test-email.ts`                                                                                                                                                                                                                                                                                             |
 
 ### Дерево каталогів
@@ -104,6 +105,7 @@ packages/backend/src/
 │   └── migrations/           # згенеровані drizzle-kit, папка на міграцію
 ├── db/                       # create-database.ts, seed.ts, seed/
 ├── scripts/                  # службові скрипти (send-test-email.ts)
+├── architecture/             # архітектурні тести: граф імпортів, правила шарів і модулів
 └── test-support/             # тимчасова БД, тестовий Redis, фікстури
 ```
 

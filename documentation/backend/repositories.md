@@ -34,7 +34,7 @@ flowchart LR
 
 Репозиторії лежать у [`app/repositories/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/index.ts), згруповані за доменами: `ai/`, `audit/`, `auth/`, `communication/`, `user/`. Репозиторій фічі лежить у її папці `app/features/<назва>/` (наприклад, [`support-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-repository.ts)), і його імпортують лише сервіси цієї фічі. Кожен модуль експортує **об'єкт-літерал** (не клас) з async-методами, часто типізований інтерфейсом, наприклад `export const userRepository: IUserRepository = { ... }` у [user-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts).
 
-Barrel [repositories/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/index.ts) реекспортує всі репозиторії і їх типи (`UserRow`, `AuditEventRow`, …). Поза `app/repositories` і папками фіч імпорт іде лише через нього; це й повноту barrel перевіряє [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts).
+Barrel [repositories/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/index.ts) реекспортує всі репозиторії і їх типи (`UserRow`, `AuditEventRow`, …). Поза `app/repositories` і папками фіч імпорт іде лише через нього; це й повноту barrel перевіряє [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts).
 
 ## Доступ до БД
 
