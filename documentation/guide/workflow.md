@@ -92,7 +92,7 @@ stateDiagram-v2
 
 - `dev` — інтеграційна гілка. Гілки фіч створюються від `origin/dev`, їхні PR (а в team mode і PR реєстру) спрямовані в `dev` (`gh pr create --base dev`) і зливаються merge-комітом.
 - GitHub Actions на PR у `dev` не запускаються: тригери `pull_request` воркфлоу обмежено гілкою `main`. PR у `dev` зливається лише за локальними доказами.
-- `main` отримує лише релізи: PR `dev` → `main` проганяє повний CI (`quality` і `e2e` обов'язкові, `pg-tests`, `redis-tests`, `e2e-extra`, `docs` — за шляхами) і зливається merge-комітом, коли всі перевірки зелені. Збій виправляється гілкою в `dev`, а не комітом у `main`. Після релізу `dev` вирівнюється з `main` (`git merge --ff-only origin/main`).
+- `main` отримує лише релізи: PR `dev` → `main` проганяє повний CI (`quality` і `e2e` обов'язкові, `pg-tests`, `redis-tests`, `e2e-extra`, `docker-images`, `docs` — за шляхами) і зливається merge-комітом, коли всі перевірки зелені. Збій виправляється гілкою в `dev`, а не комітом у `main`. Після релізу `dev` вирівнюється з `main` (`git merge --ff-only origin/main`).
 - PR, злитий у `main` напряму (оновлення Dependabot), одразу зливається назад у `dev`.
 - Гілка фічі вказана в `branch`, зазвичай з id фічі: `chore/feat-360-dev-commands`, `feat/…`, `fix/…`.
 - Коміти пишуться коротко, із наміром на першому місці. Корисні трейлери: `Tested: pnpm test` або `Not-tested: requires production credentials`.

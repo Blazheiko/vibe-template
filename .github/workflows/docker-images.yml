@@ -1,0 +1,94 @@
+name: Docker images
+
+# Builds the two production images, nothing is pushed: the app (Dockerfile: the backend with
+# the built SPA) and the landing (packages/landing/Dockerfile, nginx). Before this workflow no
+# check built them, and the landing image failed from feat-327 to feat-421 (TS2307: its build
+# context lacked scripts/eslint-rules) without anyone noticing. Publishing and deploying stay
+# manual (documentation/backend/deployment.md).
+on:
+    # PRs to dev run no CI (AGENTS.md, "Branches and CI").
+    pull_request:
+        branches: [main]
+        # Every input of the two builds. The app Dockerfile copies the whole context minus
+        # .dockerignore, but only shared, frontend and backend are built, and the image takes
+        # docs/support-knowledge-base; the landing one copies shared, landing, tsconfig.base.json
+        # and scripts/eslint-rules (imported by the packages' eslint.config.ts, type-checked by
+        # the builds).
+        paths: &docker_paths
+            - 'Dockerfile'
+            - '.dockerignore'
+            - 'packages/**'
+            - 'scripts/eslint-rules/**'
+            - 'docs/support-knowledge-base/**'
+            - 'pnpm-lock.yaml'
+            - 'pnpm-workspace.yaml'
+            - 'package.json'
+            - 'tsconfig*.json'
+            - '.nvmrc'
+            - '.github/workflows/docker-images.yml'
+    push:
+        branches: [main]
+        paths: *docker_paths
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: docker-images-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    app-image:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            # The build args of scripts/docker-build.sh: the default `api` prefix, no Sentry.
+            - name: Build
+              run: |
+                  docker build \
+                      --tag app:ci \
+                      --build-arg API_PATH_PREFIX=api \
+                      --build-arg VITE_SENTRY_ENABLED=false \
+                      --build-arg VITE_SENTRY_DSN= \
+                      .
+
+            # The files the container starts from: the backend entry point and the SPA it serves.
+            - name: Check the image
+              run: docker run --rm app:ci test -f dist/index.js -a -f public/index.html
+
+    landing-image:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            # Strict mode (the Dockerfile default) refuses http, localhost and the RFC 2606
+            # placeholders, so the addresses are names under <owner>.github.io: the repository
+            # owner's GitHub Pages namespace, which no third party can hold. Nothing requests
+            # them: they are only compiled into the HTML of an image that is thrown away.
+            - name: Addresses
+              run: |
+                  owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+                  echo "LANDING_APP_URL=https://app.${owner}.github.io" >> "$GITHUB_ENV"
+                  echo "LANDING_SITE_URL=https://${owner}.github.io" >> "$GITHUB_ENV"
+
+            - name: Build
+              run: |
+                  docker build \
+                      --file packages/landing/Dockerfile \
+                      --tag landing:ci \
+                      --build-arg "LANDING_APP_URL=${LANDING_APP_URL}" \
+                      --build-arg "LANDING_SITE_URL=${LANDING_SITE_URL}" \
+                      .
+
+            # The page nginx serves at / exists and its buttons lead to the app address.
+            - name: Check the image
+              run: |
+                  docker run --rm --entrypoint cat landing:ci /usr/share/nginx/html/index.html > index.html
+                  grep -q "href=\"${LANDING_APP_URL}/" index.html || {
+                      echo "index.html has no link to ${LANDING_APP_URL}/" >&2
+                      exit 1
+                  }
