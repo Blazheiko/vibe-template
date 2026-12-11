@@ -485,7 +485,9 @@ error reporters, образ PostgreSQL у збереженому `.env`, дер�
 - **Фабрики тестових даних:** `test-support/factories` (`makeUser`, `makeSession`, …), перевести
   PG-тести; хук демо-даних у сіді для фіч.
 - **OpenAPI:** `pnpm openapi` з контрактів (на базі `serialize-routes.ts`) + Scalar/Swagger UI у
-  dev.
+  dev. Це окремий вихід ядра, а не заміна API playground: playground винесено в окремий репозиторій і читає
+  `/doc/routes`, який описує ще й WS ([план винесення](./api-playground-extraction.md)). Джерело для обох — той самий
+  серіалізатор маршрутів.
 - **Коди помилок:** каталог `reason` у `shared/src/errors` для i18n на фронтенді.
 
 **Приймання:** e2e лист скидання пароля проходить через чергу, і падіння SMTP не дає 500;
@@ -524,8 +526,8 @@ error reporters, образ PostgreSQL у збереженому `.env`, дер�
 - Теми: одна палітра + dark за замовчуванням; додаткові палітри й `vite.palette.ts` /
   `vite.product.ts` — у модуль `themes` (Ф4). `theme-boot` лишити.
 - PWA (service worker, install UX, stale-build) — модуль `pwa` (Ф4), вимкнений за замовчуванням.
-- `api-playground` перенести в `tools/` і прибрати з `make check`. HTTP-частину замінити OpenAPI UI
-  (Ф5), WS-консоль лишити.
+- `api-playground` виноситься в окремий репозиторій цілком; у ядрі лишається `/doc/routes` як публічний маршрут
+  лише для local / dev — [окремий план](./api-playground-extraction.md) (кроки A → B → C).
 - CI: `pg-tests` і `redis-tests` стають jobs у `ci.yml` з path-фільтрами;
   `docker-compose-prod.smoke.yml` стає override-профілем.
 - Задокументувати, як змінити поріг `check-cold-start` для нової апки.
