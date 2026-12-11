@@ -10,7 +10,7 @@ sidebar:
 
 # How to add a feature to the backend
 
-This tutorial adds a new **`notes`** resource (the current user's notes) with two endpoints, `GET /api/notes` and `POST /api/notes`, and walks through every layer of the project architecture: shared schemas → Drizzle table and migration → repository → transformer → service → controller → contract and routes → Vitest unit test. A feature lives in two folders: the backend part in `app/features/notes/` (repository, transformer, service, controller, routes and tests side by side; [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts) checks the order of the layers inside it), and its contract and schemas in `shared/src/features/notes/`.
+This tutorial adds a new **`notes`** resource (the current user's notes) with two endpoints, `GET /api/notes` and `POST /api/notes`, and walks through every layer of the project architecture: shared schemas → Drizzle table and migration → repository → transformer → service → controller → contract and routes → Vitest unit test. A feature lives in two folders: the backend part in `app/features/notes/` (repository, transformer, service, controller, routes and tests side by side; [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts) checks the order of the layers inside it), and its contract and schemas in `shared/src/features/notes/`.
 
 ::: tip Fast path: the generator
 
@@ -238,7 +238,7 @@ export const noteRepository: INoteRepository = {
 
 `executor = db` lets a service run the write inside a transaction (`withTransactionResult`). The generator also writes `findForUser`, `update` and `delete`, each scoped by `userId`, and `note-repository.pg.test.ts`, which runs them on PostgreSQL (`make test-pg`).
 
-The service and the transformer of the feature import it by a relative path (`./note-repository.js`). Nothing outside the feature does: another feature reaches `notes` only through its `index.ts`, and `index.ts` exports no repository ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts)).
+The service and the transformer of the feature import it by a relative path (`./note-repository.js`). Nothing outside the feature does: another feature reaches `notes` only through its `index.ts`, and `index.ts` exports no repository ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts)).
 
 **After `gen:resource`:** add the queries the resource needs (a filter, a count for a per-user cap); keep `userId` in every one.
 

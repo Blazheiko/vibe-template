@@ -46,7 +46,7 @@ sidebar:
 - env-змінної, залежності пакета чи скрипту немає там, де каже маніфест;
 - `requires` називає невідомий модуль або утворює цикл; профіль називає невідомий модуль або не містить модуля, якого потребують його модулі; у `full` бракує модуля.
 
-Правила межі ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts), [`module-boundary.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/__tests__/module-boundary.spec.ts)) беруть файли й `requires` кожного модуля з маніфестів. Модуль звертається до модуля, якого потребує, через його `index.ts` або його таблиці (`database/modules/<назва>.ts`): сід `support` пише промпти `ai`. Базові тести, що перелічують увесь застосунок (маршрути, контракти, задачі, перевірки env, меню, адмін-сторінки), не чекають того, що додав би модуль, якого в дереві немає.
+Правила межі ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts), [`module-boundary.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/__tests__/module-boundary.spec.ts)) беруть файли й `requires` кожного модуля з маніфестів. Модуль звертається до модуля, якого потребує, через його `index.ts` або його таблиці (`database/modules/<назва>.ts`): сід `support` пише промпти `ai`. Базові тести, що перелічують увесь застосунок (маршрути, контракти, задачі, перевірки env, меню, адмін-сторінки), не чекають того, що додав би модуль, якого в дереві немає.
 
 ## Прибрати модуль і повернути його
 

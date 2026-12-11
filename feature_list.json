@@ -22,7 +22,7 @@
             "owner": "claude",
             "branch": "refactor/feat-418-architecture-specs",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]

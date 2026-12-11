@@ -10,7 +10,7 @@ sidebar:
 
 # Як додати фічу в бекенд
 
-Цей туторіал додає новий ресурс **`notes`** (нотатки поточного користувача) з двома ендпоінтами, `GET /api/notes` і `POST /api/notes`, і проходить усі шари архітектури проєкту: shared-схеми → Drizzle-таблиця й міграція → repository → transformer → service → controller → контракт і маршрути → unit-тест на Vitest. Фіча живе у двох папках: бекенд-частина — в `app/features/notes/` (repository, transformer, service, controller, маршрути й тести поруч; [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts) перевіряє порядок шарів усередині неї), а її контракт і схеми — в `shared/src/features/notes/`.
+Цей туторіал додає новий ресурс **`notes`** (нотатки поточного користувача) з двома ендпоінтами, `GET /api/notes` і `POST /api/notes`, і проходить усі шари архітектури проєкту: shared-схеми → Drizzle-таблиця й міграція → repository → transformer → service → controller → контракт і маршрути → unit-тест на Vitest. Фіча живе у двох папках: бекенд-частина — в `app/features/notes/` (repository, transformer, service, controller, маршрути й тести поруч; [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts) перевіряє порядок шарів усередині неї), а її контракт і схеми — в `shared/src/features/notes/`.
 
 ::: tip Швидкий шлях: генератор
 
@@ -238,7 +238,7 @@ export const noteRepository: INoteRepository = {
 
 `executor = db` дає сервісу змогу виконати запис у транзакції (`withTransactionResult`). Генератор пише ще `findForUser`, `update` і `delete`, кожен з `userId`, і `note-repository.pg.test.ts`, який запускає їх на PostgreSQL (`make test-pg`).
 
-Service і transformer фічі імпортують його відносним шляхом (`./note-repository.js`). Поза фічею його не імпортує ніхто: інша фіча дістається до `notes` лише через її `index.ts`, а `index.ts` не експортує repository ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts)).
+Service і transformer фічі імпортують його відносним шляхом (`./note-repository.js`). Поза фічею його не імпортує ніхто: інша фіча дістається до `notes` лише через її `index.ts`, а `index.ts` не експортує repository ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts)).
 
 **Після `gen:resource`:** додайте запити, потрібні ресурсу (фільтр, підрахунок для ліміту на користувача); `userId` лишайте в кожному.
 

@@ -103,7 +103,7 @@ pnpm --filter frontend test:coverage
 pnpm --filter shared test:coverage
 ```
 
-**Методика.** Блок `test.coverage` у [backend/vitest.config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/vitest.config.ts) і [frontend/vitest.config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vitest.config.ts) задає `include` (`src/**/*.ts` для backend, `src/**/*.{ts,vue}` для frontend), тож у звіт потрапляє кожен вихідний файл, навіть якщо жоден тест його не завантажив (опції `coverage.all` у Vitest 4+ немає). `exclude`: самі тести (`*.spec.ts`, `*.test.ts`, `__tests__/`), `src/test-support/`, `*.d.ts`, міграції Drizzle і barrel-файли, що лише реекспортують (`repositories/index.ts`, `transformers/index.ts`, `vendor/constants/index.ts`). Репортери задає CLI-скрипт, тож артефакт `coverage` у CI не змінився.
+**Методика.** Блок `test.coverage` у [backend/vitest.config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/vitest.config.ts) і [frontend/vitest.config.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/vitest.config.ts) задає `include` (`src/**/*.ts` для backend, `src/**/*.{ts,vue}` для frontend), тож у звіт потрапляє кожен вихідний файл, навіть якщо жоден тест його не завантажив (опції `coverage.all` у Vitest 4+ немає). `exclude`: самі тести (`*.spec.ts`, `*.test.ts`, `__tests__/`), `src/test-support/`, `src/architecture/` (граф імпортів архітектурних тестів), `*.d.ts`, міграції Drizzle і barrel-файли, що лише реекспортують (`repositories/index.ts`, `transformers/index.ts`, `vendor/constants/index.ts`). Репортери задає CLI-скрипт, тож артефакт `coverage` у CI не змінився.
 
 Бази на 2026-12-03 (unit-прогін):
 

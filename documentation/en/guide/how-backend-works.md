@@ -84,7 +84,7 @@ What this gives in practice:
 - **A DB schema change touches only the repository**, not all the code.
 - **A password will not end up in a response by accident**, because data reaches the client only through a transformer.
 
-The rules between layers are checked by the test [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts): if a controller imports a repository directly, `pnpm test` fails. More in [Architecture](/en/backend/architecture).
+The rules between layers are checked by the test [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts): if a controller imports a repository directly, `pnpm test` fails. More in [Architecture](/en/backend/architecture).
 
 ## Errors without exceptions
 

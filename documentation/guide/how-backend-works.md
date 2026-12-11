@@ -84,7 +84,7 @@ flowchart TD
 - **Зміна схеми БД зачіпає лише репозиторій**, а не весь код.
 - **Пароль не потрапить у відповідь випадково**, бо дані йдуть клієнту лише через трансформер.
 
-Правила між шарами перевіряє тест [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts): якщо контролер імпортує репозиторій напряму, `pnpm test` впаде. Детальніше — [Архітектура](/backend/architecture).
+Правила між шарами перевіряє тест [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts): якщо контролер імпортує репозиторій напряму, `pnpm test` впаде. Детальніше — [Архітектура](/backend/architecture).
 
 ## Помилки без винятків
 

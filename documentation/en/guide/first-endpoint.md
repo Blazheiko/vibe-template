@@ -277,7 +277,7 @@ describe('helloService.greet', () => {
 cd packages/backend && npx vitest run src/app/features/hello
 ```
 
-Along with this test, run `src/app/layering.spec.ts`: it checks that the layers do not break the import rules (for example, a controller does not call a repository directly).
+Along with this test, run `src/architecture/layering.spec.ts`: it checks that the layers do not break the import rules (for example, a controller does not call a repository directly).
 
 ## What you just used
 
