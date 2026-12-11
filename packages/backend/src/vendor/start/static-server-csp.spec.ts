@@ -1,6 +1,5 @@
 import { statSync } from 'node:fs'
 import path from 'node:path'
-import process from 'node:process'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,7 +12,6 @@ import {
 
 vi.mock('#config/app.js', () => ({
     default: {
-        env: 'manual-test',
         serveStatic: true,
         staticMaxMemoryFileSize: 1_048_576,
         staticMaxMemoryTotal: 67_108_864,
@@ -21,7 +19,8 @@ vi.mock('#config/app.js', () => ({
 }))
 
 const DOCUMENT_POLICY = "default-src 'self'; script-src 'self'"
-const INDEX_PATH = path.join(process.cwd(), './public-test/index.html')
+const FIXTURE_ROOT = path.join(import.meta.dirname, '__fixtures__', 'static')
+const INDEX_PATH = path.join(FIXTURE_ROOT, 'index.html')
 
 type Mode = 'disabled' | 'enforcing' | 'report-only'
 
@@ -51,7 +50,7 @@ const loadStaticServer = async (mode: Mode) => {
         },
     }))
     const staticServer = await import('./static-server.js')
-    await staticServer.cacheFile(INDEX_PATH)
+    await staticServer.cacheFile(INDEX_PATH, FIXTURE_ROOT)
     return staticServer
 }
 

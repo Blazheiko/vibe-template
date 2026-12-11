@@ -24,6 +24,10 @@ import logger from '#logger'
 import type { StaffFactorMode } from 'shared/mfa'
 import { nonEmpty } from '#vendor/utils/env/non-empty.js'
 import { NO_SMS_PROVIDER, SMS_PROVIDER_NAMES } from '#app/services/auth/sms-providers.js'
+import {
+    docRoutesPolicy,
+    docRoutesRefusalMessage,
+} from '#vendor/utils/routing/doc-routes-policy.js'
 // @module-imports
 import { aiModuleConfigCheck } from '#app/modules/ai/config.js'
 import { supportModuleConfigCheck } from '#app/modules/support/config.js'
@@ -106,6 +110,19 @@ export function validateRuntimeConfig(): void {
     ]
     for (const [area, problem] of unreadable) {
         if (problem !== null) throw new Error(`Invalid ${area} configuration: ${problem}`)
+    }
+
+    // The route map: refused where it may not be served, and loud where it is.
+    const docRoutes = docRoutesPolicy(appConfig.env, appConfig)
+    if (docRoutes === 'refuse') {
+        throw new Error(
+            `Invalid app configuration: ${docRoutesRefusalMessage(appConfig.env, appConfig)}`,
+        )
+    }
+    if (docRoutes === 'enabled') {
+        logger.warn(
+            `/doc/routes is enabled (DOC_PAGE=true, APP_ENV=${appConfig.env ?? ''}): the route map is served at ${appConfig.unixPath ?? `${appConfig.host}:${String(appConfig.port)}`}/${appConfig.pathPrefix}/doc/routes; set DOC_PAGE=false unless the API playground needs it`,
+        )
     }
 
     if (cspConfig.configError !== null) {

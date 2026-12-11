@@ -1,7 +1,6 @@
 import { mkdtempSync, promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import process from 'node:process'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -10,22 +9,18 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('#config/app.js', () => ({
     default: {
-        env: 'manual-test',
         serveStatic: true,
         staticMaxMemoryFileSize: 1_048_576,
         staticMaxMemoryTotal: 67_108_864,
     },
 }))
 
-// The static root is resolved from cwd at import. Point it at a private temp dir, so
-// walking it does not race with other specs that write into the shared public-test.
+// A private static root, so walking it does not race with other specs.
 const ROOT = mkdtempSync(path.join(os.tmpdir(), 'h3-static-'))
-const cwdSpy = vi.spyOn(process, 'cwd').mockReturnValue(ROOT)
 const { cacheStaticSource, staticHandler } = await import('./static-server.js')
-cwdSpy.mockRestore()
 
 const FIXTURE_DIR = 'h3-static-fixture'
-const FIXTURE_PATH = path.join(ROOT, './public-test', FIXTURE_DIR)
+const FIXTURE_PATH = path.join(ROOT, FIXTURE_DIR)
 
 const ALLOWED = ['app.js', 'style.css', 'logo.svg']
 const REFUSED = ['secrets.env', 'server.ts', 'dump.sql', 'app.js.map', 'backup.tar.gz', 'noext']
@@ -59,7 +54,7 @@ describe('H-3: static extension allowlist', () => {
         for (const name of [...ALLOWED, ...REFUSED, '.hidden.js']) {
             await fs.writeFile(path.join(FIXTURE_PATH, name), 'x', 'utf8')
         }
-        const cache = await cacheStaticSource()
+        const cache = await cacheStaticSource(ROOT)
         cachedKeys = [...(cache?.keys() ?? [])]
     })
 

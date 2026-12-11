@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { itWithModule, moduleInstalled } from '../../test-support/modules.js'
+import { applyDocRoutesEnv, DOC_ROUTES_CASES } from '../../test-support/doc-routes-cases.js'
 
 const ORIGINAL_ENV = { ...process.env }
 
@@ -560,6 +561,46 @@ describe('getDatabaseSslWarning (feat-067)', () => {
         validateRuntimeConfig()
 
         expect(warn.mock.calls.flat().some((m) => String(m).includes('PGSQL_SSL=false'))).toBe(true)
+    })
+})
+
+// The /doc/routes rule at start (docRoutesPolicy): the same table as the route registration in
+// security-regressions.spec.ts. Other checks may stop a production-like case later; these
+// cases only look at the DOC_PAGE one.
+describe('the /doc/routes rule at start', () => {
+    it.each(DOC_ROUTES_CASES)('$name → $expected', async (testCase) => {
+        applyDocRoutesEnv(testCase)
+        const { default: logger } = await import('#logger')
+        const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+
+        let error: unknown = null
+        try {
+            validateRuntimeConfig()
+        } catch (err: unknown) {
+            error = err
+        }
+        const docPageError = /DOC_PAGE=true is not allowed in .*remove DOC_PAGE/.exec(String(error))
+        const enabledWarnings = warn.mock.calls
+            .flat()
+            .filter((message) => String(message).startsWith('/doc/routes is enabled'))
+
+        expect(docPageError !== null).toBe(testCase.expected === 'refuse')
+        expect(enabledWarnings).toHaveLength(testCase.expected === 'enabled' ? 1 : 0)
+    })
+
+    it('the warning names where the route map is served', async () => {
+        applyDocRoutesEnv(DOC_ROUTES_CASES[0]!)
+        process.env['HOST'] = '0.0.0.0'
+        process.env['PORT'] = '3100'
+        process.env['API_PATH_PREFIX'] = 'internal/v1'
+        const { default: logger } = await import('#logger')
+        const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined)
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+        validateRuntimeConfig()
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining('served at 0.0.0.0:3100/internal/v1/doc/routes'),
+        )
     })
 })
 

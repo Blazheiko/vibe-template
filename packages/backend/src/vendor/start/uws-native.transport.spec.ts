@@ -21,7 +21,7 @@ import { exchangeUntilClose, getFreePort, writeLater } from '../../test-support/
 
 vi.mock('#config/app.js', async (importOriginal) => {
     const actual = await importOriginal<{ default: Record<string, unknown> }>()
-    return { default: { ...actual.default, env: 'manual-test', serveStatic: true } }
+    return { default: { ...actual.default, serveStatic: true } }
 })
 
 const { staticCacheHandler } = await import('./static-server.js')

@@ -333,10 +333,19 @@ The `api-playground` package is a Vue dev tool for exercising the backend's
 HTTP and WebSocket endpoints by hand. Run it alongside the backend with:
 
 ```bash
-pnpm dev:manual_test   # builds shared, then runs backend + API playground in parallel
+make dev-playground   # builds shared, then runs backend (DOC_PAGE=true) + API playground
 ```
 
-The playground is then available at http://localhost:5174.
+The playground is then available at http://localhost:5174. It loads the route
+map from `GET /api/doc/routes`, which the backend serves only with
+`DOC_PAGE=true` and `APP_ENV` `local`, `development` or `dev`
+([Routing](https://blazheiko.github.io/vibe-template/en/backend/routing)).
+
+**Updating an existing checkout:** `.env.example` used to ship `DOC_PAGE=true`,
+and `make env` never rewrites an existing `packages/backend/.env`. Set
+`DOC_PAGE=false` there (or remove the line): otherwise `make dev` serves the
+route map on `HOST:PORT` too. The backend logs a warning at start while the
+route is on.
 
 ## Database (backend)
 

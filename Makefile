@@ -82,8 +82,8 @@ dev-frontend: ## Frontend dev server only
 dev-landing: ## Landing dev server only (http://localhost:5175)
 	$(PNPM) dev:landing
 
-dev-playground: ## Backend and API Playground
-	$(PNPM) dev:manual_test
+dev-playground: ## Backend with /doc/routes on (DOC_PAGE=true) and API Playground
+	$(PNPM) dev:playground
 
 prod-local: ## Production-like local run: backend serves the built SPA, plus the landing
 	$(PNPM) prod:local $(ARGS)

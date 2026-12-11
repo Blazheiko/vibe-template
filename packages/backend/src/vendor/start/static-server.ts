@@ -16,10 +16,8 @@ import {
 import { matchesIfNoneMatch } from '#vendor/utils/network/if-none-match.js'
 import { checkStaticBuildPrefix } from './static-build-meta.js'
 
-const STATIC_PATH =
-    appConfig.env === 'manual-test'
-        ? path.join(process.cwd(), './public-test')
-        : path.join(process.cwd(), './public')
+/** What SERVE_STATIC serves: the frontend build in ./public, relative to the working directory. */
+const STATIC_PATH = path.join(process.cwd(), './public')
 
 const ALLOWED_STATIC_EXTENSIONS = new Set([
     'html',
@@ -141,10 +139,11 @@ const memoryEntry = (data: string | Buffer, ext = ''): StaticEntry => ({
 const toCacheKey = (root: string, filePath: string, p: path.PlatformPath = path): string =>
     '/' + p.relative(root, filePath).split(p.sep).join('/')
 
-const cacheFile = async (filePath: string): Promise<void> => {
+// `root` is the static root the cache keys are relative to; tests pass their own fixture folder.
+const cacheFile = async (filePath: string, root: string = STATIC_PATH): Promise<void> => {
     const ext = path.extname(filePath).substring(1).toLowerCase()
     if (!ALLOWED_STATIC_EXTENSIONS.has(ext)) return
-    const key = toCacheKey(STATIC_PATH, filePath)
+    const key = toCacheKey(root, filePath)
     const stats = await fs.stat(filePath)
     // Re-caching a file (rebuild in place) frees the budget of its previous version.
     memoryUsed -= memoryCost(cache.get(key))
@@ -170,29 +169,34 @@ const cacheFile = async (filePath: string): Promise<void> => {
     cache.set(key, entry)
 }
 
-const cacheDirectory = async (directoryPath: string): Promise<void> => {
+const cacheDirectory = async (
+    directoryPath: string,
+    root: string = directoryPath,
+): Promise<void> => {
     const files = await fs.readdir(directoryPath, { withFileTypes: true })
     for (const file of files) {
         if (file.name.startsWith('.')) continue
         const filePath = path.join(directoryPath, file.name)
-        if (file.isDirectory()) await cacheDirectory(filePath)
-        else await cacheFile(filePath)
+        if (file.isDirectory()) await cacheDirectory(filePath, root)
+        else await cacheFile(filePath, root)
     }
 }
 
-const cacheStaticSource = async (): Promise<Map<string, StaticEntry> | null> => {
+const cacheStaticSource = async (
+    root: string = STATIC_PATH,
+): Promise<Map<string, StaticEntry> | null> => {
     if (appConfig.serveStatic) {
-        const stats = await fs.stat(STATIC_PATH).catch(() => null)
+        const stats = await fs.stat(root).catch(() => null)
         if (stats?.isDirectory() !== true) {
             logger.warn(
-                { staticPath: STATIC_PATH },
+                { staticPath: root },
                 'SERVE_STATIC=true, but the static directory is missing: static files are not served',
             )
             return null
         }
-        await cacheDirectory(STATIC_PATH)
+        await cacheDirectory(root)
         // The SPA's API prefix is compiled in; say so when it is not the server's.
-        const build = await checkStaticBuildPrefix(STATIC_PATH, appConfig.pathPrefix)
+        const build = await checkStaticBuildPrefix(root, appConfig.pathPrefix)
         if (build.kind === 'mismatch') {
             logger.error(
                 { builtFor: build.builtFor, served: build.served },

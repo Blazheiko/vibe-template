@@ -1,9 +1,10 @@
 import { type } from '@arktype/type'
 import type * as uWS from 'uWebSockets.js'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { defineRawRoute } from '#app/routing/define-raw-route.js'
 import type { HttpContext } from '#vendor/types/types.js'
+import { applyDocRoutesEnv, DOC_ROUTES_CASES } from '../../test-support/doc-routes-cases.js'
 
 // Regression tests for findings marked "closed, no test" in
 // docs/security/security-analysis-status.md. Each describe names its finding id.
@@ -266,7 +267,7 @@ describe('C-1: CORS allows only listed origins', () => {
 })
 
 describe('H-1: exception details only in the local env', () => {
-    it.each(['production', 'manual-test', 'test'])('hides the error in %s', async (env) => {
+    it.each(['production', 'staging', 'test'])('hides the error in %s', async (env) => {
         await loadServer({ env })
         const response = await call('get /api/boom', '/api/boom', 'get')
         expect(response.status).toBe('500 Internal Server Error')
@@ -370,18 +371,42 @@ describe('L-1: DELETE routes are registered', () => {
     })
 })
 
-describe('L-2: the routes doc page exists only in manual-test', () => {
-    it.each([
-        { env: 'production', docPage: true, serveStatic: true },
-        { env: 'local', docPage: true, serveStatic: true },
-        { env: 'manual-test', docPage: false, serveStatic: true },
-        { env: 'manual-test', docPage: true, serveStatic: false },
-    ])('is not registered with %o', async (app) => {
-        await loadServer(app)
-        expect(handlers.has('get /api/doc/routes')).toBe(false)
-        const response = await call('any /*', '/api/doc/routes', 'get')
-        expect(response.status).toBe('404 Not Found')
+// L-2: the route map exists only where docRoutesPolicy enables it. The same table as the start
+// check in validate-runtime-config.spec.ts: a refused case never starts, and is not registered
+// either.
+describe('L-2: the routes doc page exists only where DOC_PAGE and APP_ENV allow it', () => {
+    let restore: (() => void) | undefined
+    afterEach(() => {
+        restore?.()
+        restore = undefined
     })
+
+    it.each(DOC_ROUTES_CASES.filter((testCase) => testCase.expected === 'enabled'))(
+        'is served with $name',
+        async (testCase) => {
+            restore = applyDocRoutesEnv(testCase)
+            await loadServer({ serveStatic: testCase.env.SERVE_STATIC === 'true' })
+            const response = await call('get /api/doc/routes', '/api/doc/routes', 'get')
+            expect(response.status).toBe('200 OK')
+            expect(JSON.parse(response.body)).toMatchObject({
+                version: 1,
+                pathPrefix: 'api',
+                httpRoutes: [],
+                wsRoutes: [],
+            })
+        },
+    )
+
+    it.each(DOC_ROUTES_CASES.filter((testCase) => testCase.expected !== 'enabled'))(
+        'is not registered with $name ($expected)',
+        async (testCase) => {
+            restore = applyDocRoutesEnv(testCase)
+            await loadServer()
+            expect(handlers.has('get /api/doc/routes')).toBe(false)
+            const response = await call('any /*', '/api/doc/routes', 'get')
+            expect(response.status).toBe('404 Not Found')
+        },
+    )
 })
 
 describe('L-3: no info log of the whole request data', () => {

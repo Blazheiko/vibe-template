@@ -147,7 +147,10 @@ const loadServer = async (
             default: {
                 ...actual.default,
                 serveStatic: options.serveStatic ?? false,
-                ...(options.docPage === true ? { env: 'manual-test', docPage: true } : {}),
+                // The /doc/routes rule: DOC_PAGE=true with APP_ENV=local.
+                ...(options.docPage === true
+                    ? { env: 'local', docPage: true, isProductionLike: false }
+                    : {}),
                 unixPath: undefined,
                 pathPrefix,
             },
@@ -268,8 +271,8 @@ describe('L1 coverage with other settings', () => {
         expect((await notFound()).status).toBe('404 Not Found')
     })
 
-    it('counts the doc routes page (manual-test) in L1', async () => {
-        await loadServer({ serveStatic: true, docPage: true })
+    it('counts the doc routes page in L1', async () => {
+        await loadServer({ docPage: true })
         // The page answers only while the server is listening (initServer sets the socket).
         const doc = () => call('get /api/doc/routes', '/api/doc/routes', 'get')
         for (let i = 0; i < 3; i++) expect((await doc()).status).toBe('200 OK')
