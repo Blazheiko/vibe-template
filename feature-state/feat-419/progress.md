@@ -23,7 +23,8 @@ feat-418 (`refactor/feat-418-architecture-specs`, PR #1239): must merge after it
     - `shared/mfa time checks` → appended to `src/app/services/auth/mfa/staff-policy-consumers.spec.ts`;
     - `UnixSeconds`, `units of time and their operations` → `src/architecture/shared-time-units.spec.ts`
       (owner decision: the recommended option).
-    - Bodies unchanged; each file imports only what it uses; history comments (`feat-271`, `feat-272`) rewritten.
+    - Coverage is preserved: bodies moved unchanged, except the three duplicate `UserId.parse` expects removed from
+      `ids-call-sites` (B1), whose cases `ids.spec.ts` covers through its `describe.each`; each file imports only what it uses; history comments (`feat-271`, `feat-272`) rewritten.
 - Imports: own module relative (`./ids.js`, `./redis-ttl.js`, …), others through `#app` / `#vendor`;
   `test-support` relative, as the neighbouring specs.
 - `packages/backend/src/app/` root holds only folders.
@@ -63,3 +64,7 @@ typecheck`, then restored): red in every file —
 - `make check` (under `caffeinate -i`) exit 0: backend 299 files / 4289 tests (same count as the baseline),
   frontend 2061, shared 171, api-playground 129, landing 103, scripts 240, documentation 34; no migration drift.
 - `pnpm docs:build && pnpm docs:verify`: passed.
+- Review fix (2026-12-11): the documentation of `src/architecture/` (both locales: `backend/architecture.md`,
+  `backend/index.md`, `backend/testing.md`) now says the folder also holds the type-contract checks of `shared` as a
+  consumer compiles them, linking `shared-time-units.spec.ts`. Checked: `pnpm docs:build && pnpm docs:verify` passed,
+  `prettier --check` on the touched files clean; `make check` not rerun (documentation and registry text only).

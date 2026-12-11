@@ -18,7 +18,7 @@
         {
             "id": "feat-419",
             "name": "Brand specs move next to the modules they check",
-            "description": "Step B of docs/plan/backend-app-root-specs.md: packages/backend/src/app/shared-brands.spec.ts becomes domain/ids-call-sites.spec.ts, secret-brands.spec.ts becomes domain/secrets-call-sites.spec.ts, time-brands.spec.ts splits by owner (vendor/utils/redis, vendor/utils/session, services/admin, services/auth/mfa, and the pure shared/brand units into src/architecture/shared-time-units.spec.ts). Test bodies unchanged; app/ root keeps only folders.",
+            "description": "Step B of docs/plan/backend-app-root-specs.md: packages/backend/src/app/shared-brands.spec.ts becomes domain/ids-call-sites.spec.ts, secret-brands.spec.ts becomes domain/secrets-call-sites.spec.ts, time-brands.spec.ts splits by owner (vendor/utils/redis, vendor/utils/session, services/admin, services/auth/mfa, and the pure shared/brand units into src/architecture/shared-time-units.spec.ts). Coverage is preserved: bodies move unchanged, except three duplicate UserId.parse expects removed from ids-call-sites, whose cases ids.spec.ts covers through its describe.each; app/ root keeps only folders.",
             "owner": "claude",
             "branch": "refactor/feat-419-brand-specs-owners",
             "dependencies": ["feat-418"],
