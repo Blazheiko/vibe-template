@@ -14,7 +14,14 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { applyPlan, createJournal, driftOf, runFailure, undoAndThrow } from './change-plan.mjs'
+import {
+    applyPlan,
+    createJournal,
+    driftOf,
+    runFailure,
+    undoAndThrow,
+    unwritablePaths,
+} from './change-plan.mjs'
 
 // The change-plan mechanism on a temporary tree: every step is undone on a failure, and the
 // drift check reads the migrations through a copy.
@@ -163,10 +170,11 @@ test('names the manual recovery when putting the tree back fails too', () => {
         () => undoAndThrow(journal, new Error('boom'), 'Testing'),
         (error) =>
             error instanceof AggregateError &&
-            /Testing failed, and putting the tree back failed too: inspect git status and restore by hand \(git checkout, git clean\)/.test(
+            /^Testing failed \(boom\), and putting the tree back failed too for 1 step\(s\); every other step was put back:\n {2}disk gone\nInspect git status and restore those by hand \(git checkout, git clean\)$/.test(
                 error.message,
             ) &&
-            error.errors[0].message === 'boom',
+            error.errors[0].message === 'boom' &&
+            error.errors[1].message === 'disk gone',
     )
     const original = new Error('as is')
     assert.throws(
@@ -194,7 +202,7 @@ test(
                                 { path: 'locked/f', text: 'y' },
                             ],
                         },
-                        { label: 'Testing' },
+                        { label: 'Testing', preflight: false },
                     ),
                 /Testing failed and was undone: EACCES/,
             )
@@ -206,6 +214,90 @@ test(
         }
     },
 )
+
+const ROOT_USER = { skip: process.getuid?.() === 0 }
+
+test('a deletion the file system refuses is undone with the steps before it', ROOT_USER, () => {
+    const root = tree()
+    try {
+        mkdirSync(join(root, 'locked'))
+        writeFileSync(join(root, 'locked/f'), 'kept\n')
+        chmodSync(join(root, 'locked'), 0o500)
+        const before = snapshot(root)
+        const plan = { deletes: ['a/one.txt', 'c/three.txt', 'locked/f'], prune: ['c/three.txt'] }
+        assert.throws(
+            () => applyPlan(root, plan, { label: 'Testing', preflight: false }),
+            /^Error: Testing failed and was undone: EACCES/,
+        )
+        assert.deepEqual(snapshot(root), before)
+    } finally {
+        chmodSync(join(root, 'locked'), 0o700)
+        rmSync(root, { recursive: true, force: true })
+    }
+})
+
+test(
+    'a step that cannot be put back does not stop the others; each failure is named',
+    ROOT_USER,
+    () => {
+        const root = tree()
+        try {
+            const journal = createJournal(root)
+            journal.remove('c/three.txt')
+            journal.write('a/new.txt', 'new\n')
+            journal.remove('a/b/two.txt')
+            // Putting back now needs to remove a/new.txt from a folder the file system refuses.
+            chmodSync(join(root, 'a'), 0o500)
+            assert.throws(
+                () => undoAndThrow(journal, new Error('boom'), 'Testing'),
+                (error) =>
+                    error instanceof AggregateError &&
+                    error.errors.length === 2 &&
+                    /putting the tree back failed too for 1 step\(s\)[^]*EACCES[^]*a\/new\.txt/.test(
+                        error.message,
+                    ),
+            )
+            chmodSync(join(root, 'a'), 0o700)
+            // The steps before and after the failed one were put back.
+            assert.equal(readFileSync(join(root, 'c/three.txt'), 'utf8'), 'three\n')
+            assert.equal(readFileSync(join(root, 'a/b/two.txt'), 'utf8'), 'two\n')
+        } finally {
+            chmodSync(join(root, 'a'), 0o700)
+            rmSync(root, { recursive: true, force: true })
+        }
+    },
+)
+
+test('a plan with a path it cannot change is refused before the first step', ROOT_USER, () => {
+    const root = tree()
+    try {
+        chmodSync(join(root, 'a/b'), 0o500)
+        chmodSync(join(root, 'c/three.txt'), 0o400)
+        const before = snapshot(root)
+        const plan = {
+            writes: [
+                { path: 'new/deep/four.txt', text: 'four\n' },
+                { path: 'c/three.txt', text: 'changed\n' },
+            ],
+            deletes: ['a/one.txt', 'a/b'],
+        }
+        assert.deepEqual(unwritablePaths(root, plan), [
+            'a/b/: the folder is not writable',
+            'c/three.txt: the file is not writable',
+        ])
+        assert.throws(
+            () => applyPlan(root, plan, { label: 'Testing' }),
+            /^Error: Testing changed nothing: these paths cannot be changed \(permissions\):\n {2}a\/b\/: the folder is not writable\n {2}c\/three\.txt: the file is not writable/,
+        )
+        assert.deepEqual(snapshot(root), before)
+        chmodSync(join(root, 'a/b'), 0o700)
+        chmodSync(join(root, 'c/three.txt'), 0o600)
+        assert.deepEqual(unwritablePaths(root, plan), [])
+    } finally {
+        chmodSync(join(root, 'a/b'), 0o700)
+        rmSync(root, { recursive: true, force: true })
+    }
+})
 
 test('the drift check reads a copy of the migrations and reports what drizzle-kit would add', () => {
     const root = mkdtempSync(join(tmpdir(), 'change-plan-drift-'))

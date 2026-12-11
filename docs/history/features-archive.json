@@ -2538,6 +2538,13 @@
             "status": "done",
             "prs": [1233],
             "evidence": "PR #1233. Backend flush() and frontend init() of each reporter run through settle(): a sync throw no longer stops the rest (tests both sides); guide/new-project (uk + en): base one migration, full five. make check exit 0 (backend 4289, frontend 2061, scripts 235); docs passed."
+        },
+        {
+            "id": "feat-416",
+            "name": "new-project --in-place: rollback, .env image, template commit tree",
+            "status": "done",
+            "prs": [1234],
+            "evidence": "PR #1234. Undo runs every step and names each failure, unwritable plans refused before the first change; kept .env reconciled (POSTGRES_IMAGE of the profile, template defaults follow the project); template.tree recorded and checked by template:add. Repro F1-F3 before/after. make check exit 0 (backend 4289, frontend 2061, scripts 240); docs passed; profiles run 48637773409 (flaky Redis timing tests rerun)."
         }
     ]
 }

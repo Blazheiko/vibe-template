@@ -330,6 +330,40 @@ test(
     },
 )
 
+test(
+    'a template commit whose tree is not the recorded one is refused before any change',
+    PROJECT_TEST,
+    async () => {
+        const root = baseCopy((copy) => {
+            const record = JSON.parse(read(copy, '.template.json'))
+            // What a full SHA of another revision gives: a commit whose tree is not the copy's.
+            writeJson(copy, '.template.json', {
+                ...record,
+                template: { ...record.template, tree: 'f'.repeat(40) },
+            })
+        })
+        const before = treeOf(root)
+        // With --from and fetched from template.repository: the same check.
+        for (const from of [ROOT, undefined]) {
+            if (from === undefined) {
+                const record = JSON.parse(read(root, '.template.json'))
+                writeJson(root, '.template.json', {
+                    ...record,
+                    template: { ...record.template, repository: ROOT },
+                })
+            }
+            await assert.rejects(
+                templateAdd({ root, names: ['ai'], kit: fakeKit(), from, log: () => undefined }),
+                /has the tree [0-9a-f]{40}, but \.template\.json records the tree f{40}[^]*nothing was changed/,
+            )
+        }
+        const after = treeOf(root)
+        delete after['.template.json']
+        delete before['.template.json']
+        assert.deepEqual(after, before)
+    },
+)
+
 test('readRecord: a missing or incomplete .template.json', () => {
     const dir = mkdtempSync(join(tmpdir(), 'template-add-record-'))
     try {
@@ -337,7 +371,7 @@ test('readRecord: a missing or incomplete .template.json', () => {
         writeJson(dir, '.template.json', { template: {}, modules: 'ai', postgres: 'cloud' })
         assert.throws(
             () => readRecord(dir),
-            /template\.repository[\s\S]*template\.commit[\s\S]*modules[\s\S]*postgres[\s\S]*project/,
+            /template\.repository[\s\S]*template\.commit[\s\S]*template\.tree[\s\S]*modules[\s\S]*postgres[\s\S]*project/,
         )
     } finally {
         rmSync(dir, { recursive: true, force: true })
