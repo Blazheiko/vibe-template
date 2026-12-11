@@ -516,24 +516,95 @@ error reporters, образ PostgreSQL у збереженому `.env`, дер�
 
 ### Ф7. Полегшити тест-матрицю та інфраструктуру фронтенду
 
-- Playwright: у `make check` і CI на реліз — один chromium mock-проєкт + live. Firefox / WebKit /
-  Mobile Safari, `csp`, `security`, `stale-build`, `visual`, `live-prefix`, `live-passkey` —
-  у nightly `e2e-extra.yml`. Прибрати окрему Sentry-збірку e2e.
-- Мета-тести:
-    - видалити `legacy-styles.spec.ts` (міграцію завершено) і `navigation-whitelist.spec.ts`
-      (продуктове правило);
-    - винести console-error-guard у спільні test-utils, прибравши `console-error-guard-copies.spec.ts`.
-- Теми: одна палітра + dark за замовчуванням; додаткові палітри й `vite.palette.ts` /
-  `vite.product.ts` — у модуль `themes` (Ф4). `theme-boot` лишити.
-- PWA (service worker, install UX, stale-build) — модуль `pwa` (Ф4), вимкнений за замовчуванням.
-- `api-playground` виноситься в окремий репозиторій цілком; у ядрі лишається `/doc/routes` як публічний маршрут
-  лише для local / dev — [окремий план](./api-playground-extraction.md) (кроки A → B → C).
-- CI: `pg-tests` і `redis-tests` стають jobs у `ci.yml` з path-фільтрами;
-  `docker-compose-prod.smoke.yml` стає override-профілем.
-- Задокументувати, як змінити поріг `check-cold-start` для нової апки.
+Переглянуто 2026-12-11 на `dev` @ `4330c238`. Playwright не входить у `make check` (`check-static` +
+`test`), тож Ф7 прискорює не його, а доказ для UI-фіч (`pnpm --filter frontend test:e2e`) і релізні
+jobs `e2e` / `e2e-live` у `ci.yml`. Одна фіча, а не фаза.
 
-**Приймання:** `make check` на 30–40 % швидший (виміряти до і після й записати в `evidence`);
-кількість playwright-конфігів у `make check` / required CI ≤ 2; nightly-набір зелений.
+**Вже зроблено іншими фазами:**
+
+- `api-playground` в окремому репозиторії, у ядрі лишився `/doc/routes` для local / dev
+  ([план](./api-playground-extraction.md), feat-423, feat-425); разом із пакетом пішов і
+  `console-error-guard-copies.spec.ts`.
+- Модулі `themes` і `pwa` (Ф4) не входять у профіль `base`: за замовчуванням одна палітра, без
+  service worker і install UX. `vite.palette.ts` лишається в базі (сам читає палітри модуля, коли
+  вони є), `vite.product.ts` — теж: він про назву продукту, а не про теми.
+- Nightly `e2e-extra.yml` уже ганяє `security`, `csp`, `stale-build`.
+
+**Що робимо:**
+
+- `playwright.config.ts`: за замовчуванням лише `chromium` + `mock`. `firefox`, `webkit`,
+  `Mobile Safari`, `mock-firefox`, `mock-webkit` і `sentry` — у nightly `e2e-extra.yml`. Самого
+  відбору проєктів не досить:
+    - `mock` підбирає всі `mock/**/*.spec.ts`, а `install-app-firefox.spec.ts` і
+      `install-app-webkit.spec.ts` через `test.use({ browserName })` самі запускають Firefox і
+      WebKit. Їх виключити з `mock` (`testIgnore`) і явно додати в nightly-проєкти
+      `mock-firefox` / `mock-webkit`, які зараз беруть лише `SCROLL_SPECS`.
+    - `webServer` — масив верхнього рівня: Playwright запускає всі сервери незалежно від
+      `--project`, тож збірка `dist-e2e-sentry` стартує й під `--project=chromium`. Проєкт
+      `sentry` і його сервер — в окремий конфіг (`playwright.sentry.config.ts`) або сервер під
+      умовою змінної оточення, яку ставить лише nightly.
+    - `install-app-chromium.spec.ts` лишається в стандартному `mock` (у `full`; у `base` його
+      прибирає модуль `pwa`).
+    - Job `e2e` у `ci.yml` ставить лише chromium.
+    - `e2e-extra.yml` зараз встановлює й кешує лише Chromium (`install --with-deps chromium`,
+      ключі кешу `playwright-chromium-*` / `apt-e2e-chromium-*`). Suite з перенесеними проєктами
+      ставить `firefox` і `webkit` з їхніми системними залежностями, ключі кешу — окремі під набір
+      браузерів.
+- Кожен набір nightly — окремий скрипт `pnpm --filter frontend test:e2e:<suite>`, і матриця
+  `e2e-extra.yml` викликає саме його (як уже робить для `security`, `csp`, `stale-build`), а не
+  власний рядок у YAML. Нові скрипти: `test:e2e:browsers` (`firefox`, `webkit`, `Mobile Safari`,
+  `mock-firefox`, `mock-webkit`) і `test:e2e:sentry`; `live:passkey` і `live:prefix` уже мають свої.
+  Скрипт несе збірку, конфіг і `--project`; оточення (Postgres, Redis, `phone-auth`,
+  `strict-registration`, браузери, кеші) лишається у workflow. `test:e2e:all` і окремих
+  `make`-цілей під набори не додаємо. Нові скрипти — у `documentation/reference/scripts.md`
+  (uk + en).
+- Маніфести модулів замінюють точні фрагменти тексту: `sentry` — три фрагменти
+  `playwright.config.ts`, `pwa` — фрагмент матриці `e2e-extra.yml` і spec-и `install-app-*`.
+  Перенесення проєктів і переформатування матриці оновлює `with` / `without` у
+  `modules/sentry/module.json` і `modules/pwa/module.json` у тому ж PR (`make verify-modules`).
+  Скрипт `test:e2e:sentry` і його рядок матриці належать модулю `sentry`: без модуля їх немає.
+- `e2e-live`: лишається `test:e2e:live:base`; `live:passkey` і `live:prefix` (друга production-збірка
+  з `API_PATH_PREFIX`) — у nightly.
+- Видалити `visual`: `playwright.visual.config.ts`, `e2e-visual/`, скрипт `test:visual`, його
+  `tsc -p` у `typecheck` і рядки `.gitignore`. Suite задумана для локального «до / після» CSS-правок:
+  еталони не в Git, `maxDiffPixelRatio: 0`, різниця шрифтів між машинами; у nightly вона
+  потребувала б окремого зберігання й оновлення еталонів, якого не варта.
+- Мета-тести:
+    - видалити `legacy-styles.spec.ts` без заміни: масштабування шрифту в браузері перевіряє
+      `e2e/mock/font-scale.spec.ts`;
+    - видалити `navigation-whitelist.spec.ts` і посилання на нього в коментарі
+      `utils/navigation-target.ts` та в `documentation/frontend/index.md` (uk + en); поведінкові
+      тести переходу після входу й у сесії відновлення лишаються.
+- Документація (uk + en, `documentation/frontend/index.md`): як нова апка змінює `BUDGET_BYTES` у
+  `check-cold-start-budget.mjs` — підняти бюджет, а не ганятися за байтами.
+- Оновити сторінки, що перелічують проєкти й suites e2e, і `docs/agents/workflow.md`, якщо доказ
+  для UI змінюється.
+
+**Не робимо:**
+
+- `pg-tests` / `redis-tests` лишаються окремими workflows. Required checks тут ні до чого: job,
+  пропущений через `if`, GitHub вважає успішним, а `Pending` виникає, лише коли `paths` пропускає
+  весь workflow. Але фільтр змін на рівні job потребує окремого кроку чи стороннього action, а
+  перевіряються ці workflows тільки на релізному PR (у `dev` CI немає) — виграшу немає.
+- `docker-compose-prod.smoke.yml` лишається файлом: перетворення на профіль нічого не спрощує для
+  користувача шаблону.
+
+**Приймання:**
+
+- `test:e2e` за замовчуванням запускає лише Chromium (жодного Firefox / WebKit у звіті) і не
+  збирає `dist-e2e-sentry`; у required CI (`e2e`, `e2e-live`) — лише chromium і одна live-збірка.
+- Профілі: у проєкті `make new-project PROFILE=base` `make verify-modules` чистий і
+  `pnpm --filter frontend test:e2e` зелений; у `PROFILE=full` `install-app-chromium.spec.ts`
+  виконується в стандартному `mock`, а `sentry/**`, `install-app-firefox.spec.ts`,
+  `install-app-webkit.spec.ts` і `stale-build` — у nightly; `template:add sentry` / `pwa` у
+  base дає той самий текст, що й `full`.
+- Тривалість `test:e2e` локально та jobs `e2e` / `e2e-live` виміряно до і після й записано в
+  evidence.
+- Кожен змінений workflow запущено вручну на гілці (`gh workflow run … --ref`), nightly
+  `e2e-extra` з новими suites зелений (посилання на прогони — у PR). У звіті nightly-прогону
+  перенесені проєкти (`firefox`, `webkit`, `Mobile Safari`, `mock-firefox`, `mock-webkit`,
+  `sentry`, `live-passkey`, `live-prefix`) мають виконані, а не пропущені тести; кількості
+  записано в evidence.
 
 ## Відкриті рішення
 
