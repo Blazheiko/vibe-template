@@ -13,7 +13,6 @@ export default mergeConfig(
                 'e2e-csp/**',
                 'e2e-security/**',
                 'e2e-stale-build/**',
-                'e2e-visual/**',
                 'e2e-live/**',
             ],
             root: fileURLToPath(new URL('./', import.meta.url)),

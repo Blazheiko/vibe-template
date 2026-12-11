@@ -64,8 +64,8 @@
         },
         {
             "file": "packages/frontend/package.json",
-            "with": " && tsc --noEmit -p e2e-live/tsconfig.json && tsc --noEmit -p e2e-stale-build/tsconfig.json &&",
-            "without": " && tsc --noEmit -p e2e-live/tsconfig.json &&"
+            "with": " && tsc --noEmit -p e2e-live/tsconfig.json && tsc --noEmit -p e2e-stale-build/tsconfig.json\"",
+            "without": " && tsc --noEmit -p e2e-live/tsconfig.json\""
         },
         {
             "file": "packages/frontend/tsconfig.json",
@@ -74,7 +74,7 @@
         },
         {
             "file": ".github/workflows/e2e-extra.yml",
-            "with": "                          packages/frontend/test-results/csp-report-only/\n                    # Builds A and B, serves A, opens a tab, restarts the backend on B\n                    # (packages/frontend/scripts/stale-build-check.sh).\n                    - suite: stale-build\n                      timeout: 40\n                      phone-auth: 'false'\n                      strict-registration: 'true'\n                      artifacts: |\n                          packages/frontend/playwright-report/stale-build/\n                          packages/frontend/test-results/stale-build/\n",
+            "with": "                          packages/frontend/test-results/csp-report-only/\n                    # Builds A and B, serves A, opens a tab, restarts the backend on B\n                    # (packages/frontend/scripts/stale-build-check.sh).\n                    - suite: stale-build\n                      script: test:e2e:stale-build\n                      browsers: chromium\n                      browser-set: chromium\n                      timeout: 40\n                      phone-auth: 'false'\n                      strict-registration: 'true'\n                      artifacts: |\n                          packages/frontend/playwright-report/stale-build/\n                          packages/frontend/test-results/stale-build/\n",
             "without": "                          packages/frontend/test-results/csp-report-only/\n"
         }
     ],
@@ -123,7 +123,7 @@
         },
         {
             "path": "packages/frontend/tsconfig.node.json",
-            "what": "the include patterns of vite.sw.config.ts and playwright.stale-build.config"
+            "what": "the include patterns of vite.sw.config.ts and of the Playwright configs (playwright.*.ts covers playwright.stale-build.config.ts)"
         },
         {
             "path": "packages/frontend/src/locales",
@@ -136,6 +136,10 @@
         {
             "path": ".github/workflows/e2e-extra.yml",
             "what": "the comments naming the stale-build suite"
+        },
+        {
+            "path": "packages/frontend/playwright.shared.ts",
+            "what": "the names of the install specs for Firefox and WebKit (FIREFOX_ONLY_SPECS / WEBKIT_ONLY_SPECS), which match nothing without the module"
         }
     ]
 }

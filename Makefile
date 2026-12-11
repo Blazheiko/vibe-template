@@ -2,7 +2,7 @@
 #
 # Every target only delegates to a pnpm script or a script in scripts/; the logic lives
 # there, so each target has a pnpm equivalent (see the docs: Make commands). `make` with no target prints the list below. Extra arguments go through ARGS,
-# for example: make db-seed ARGS=--demo, make test-e2e ARGS="--project=chromium".
+# for example: make db-seed ARGS=--demo, make test-e2e ARGS="--project=mock".
 # One package: make test PKG=backend.
 #
 # Kept compatible with GNU Make 3.81 (the macOS default): no .ONESHELL, no grouped targets.

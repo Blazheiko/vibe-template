@@ -58,7 +58,6 @@ export default tseslint.config(
         ignores: [
             '**/dist/**',
             '**/dist-e2e-mock/**',
-            '**/dist-e2e-visual/**',
             '**/dist-e2e-sentry/**',
             '**/node_modules/**',
             // local agent worktrees and settings (git-ignored): each worktree is a whole copy of
