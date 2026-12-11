@@ -2552,6 +2552,13 @@
             "status": "done",
             "prs": [1236],
             "evidence": "PR #1236. src/db/ moved to src/scripts/ (create-database, seed, seed/), shared-source.spec.ts to test-support/; package.json, imports, support manifest slot, layering spec, docs uk+en updated. make check exit 0 (backend 4289, frontend 2061, scripts 240); test:pg 79/739, 0 skipped; db:create/migrate/seed by hand incl. dist/scripts/seed.js; docs passed."
+        },
+        {
+            "id": "feat-418",
+            "name": "Layering spec into src/architecture, import-graph collector split",
+            "status": "done",
+            "prs": [1239],
+            "evidence": "PR #1239. layering.spec.ts moved to src/architecture/, collector to import-graph.ts with import-graph.spec.ts; architecture/ out of the scanner, coverage and build; shipped code may not import test-support/ or architecture/ in any form, import() included (layering rule + ESLint); docs uk+en. Two review rounds. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
         }
     ]
 }
