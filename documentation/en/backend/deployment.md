@@ -206,7 +206,7 @@ done
 
 ## Database in production
 
-- `pnpm db:create:prod` (`node dist/db/create-database.js`) only creates the DB. `db:migrate` installs the `vector` extension (the `support` module's migration), so PostgreSQL must include pgvector and the `PGSQL_USER` role must be allowed to install it, or the DB administrator runs `CREATE EXTENSION vector` beforehand; otherwise the migration stops with a hint. The image of the Database service (Dokploy) is `POSTGRES_IMAGE` of `packages/backend/.env.example`. What this requirement is and how to meet it on managed PostgreSQL, see [Database → pgvector](/en/backend/database#pgvector).
+- `pnpm db:create:prod` (`node dist/scripts/create-database.js`) only creates the DB. `db:migrate` installs the `vector` extension (the `support` module's migration), so PostgreSQL must include pgvector and the `PGSQL_USER` role must be allowed to install it, or the DB administrator runs `CREATE EXTENSION vector` beforehand; otherwise the migration stops with a hint. The image of the Database service (Dokploy) is `POSTGRES_IMAGE` of `packages/backend/.env.example`. What this requirement is and how to meet it on managed PostgreSQL, see [Database → pgvector](/en/backend/database#pgvector).
 - `pnpm db:migrate` (`drizzle-kit migrate`) works in the image because it contains `drizzle-kit`, `drizzle.config.ts`, `src/config/database.ts` and `src/drizzle/migrations`. The application, `db:create:prod` and `db:migrate` take `PGSQL_*` with the same defaults; in production still set them explicitly.
 - Migrations are a separate one-shot run of the image before rollout (see [Commands](#commands)); application replicas do not run them, so there is no race between replicas.
 

@@ -1503,13 +1503,13 @@ pnpm test:watch                     # vitest (watch mode)
 pnpm test:coverage                  # vitest with coverage
 pnpm test:redis                     # vitest against a real Redis (vitest.redis.config.ts)
 pnpm test:pg                        # vitest against a real PostgreSQL (vitest.pg.config.ts)
-pnpm db:create                      # bootstrap empty database (src/db/create-database.ts)
-pnpm db:create:prod                 # node dist/db/create-database.js
+pnpm db:create                      # bootstrap empty database (src/scripts/create-database.ts)
+pnpm db:create:prod                 # node dist/scripts/create-database.js
 pnpm db:generate                    # drizzle-kit generate
 pnpm db:migrate                     # drizzle-kit migrate
 pnpm db:studio                      # drizzle-kit studio
-pnpm db:seed                        # tsx src/db/seed.ts
-pnpm db:seed:prod                   # node dist/db/seed.js
+pnpm db:seed                        # tsx src/scripts/seed.ts
+pnpm db:seed:prod                   # node dist/scripts/seed.js
 pnpm mail:test                      # send a test email; requires recipient argument
 pnpm push:vapid                     # generate a VAPID key pair (--write saves it to .env)
 pnpm llm:purge-prompts              # empty stored LLM prompt text (retention job)

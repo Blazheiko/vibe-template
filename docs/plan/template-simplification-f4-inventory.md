@@ -18,7 +18,7 @@
 | backend  | `src/app/scheduler/jobs/index.ts`          | `jobs`                          | `app/modules/<m>/jobs.ts`       |
 | backend  | `src/index.ts`                             | `startup`                       | `app/modules/<m>/startup.ts`    |
 | backend  | `src/app/start/validate-runtime-config.ts` | `config`                        | `app/modules/<m>/config.ts`     |
-| backend  | `src/db/seed/module-seeds.ts`              | `seed`                          | `app/modules/<m>/seed.ts`       |
+| backend  | `src/scripts/seed/module-seeds.ts`         | `seed`                          | `app/modules/<m>/seed.ts`       |
 | backend  | `src/app/repositories/index.ts`            | `repositories`                  | repository модуля (без імпорту) |
 | frontend | `src/router/index.ts`                      | `router`, `admin-routes`        | `src/modules/<m>/index.ts`      |
 | frontend | `src/components/menu/menu-items.ts`        | `menu-navigation`, `menu-legal` | `src/modules/<m>/index.ts`      |
