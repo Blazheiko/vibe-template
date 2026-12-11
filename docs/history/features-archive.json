@@ -2559,6 +2559,13 @@
             "status": "done",
             "prs": [1239],
             "evidence": "PR #1239. layering.spec.ts moved to src/architecture/, collector to import-graph.ts with import-graph.spec.ts; architecture/ out of the scanner, coverage and build; shipped code may not import test-support/ or architecture/ in any form, import() included (layering rule + ESLint); docs uk+en. Two review rounds. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
+        },
+        {
+            "id": "feat-419",
+            "name": "Brand specs move next to the modules they check",
+            "status": "done",
+            "prs": [1240],
+            "evidence": "PR #1240. shared-/secret-brands specs to app/domain/{ids,secrets}-call-sites.spec.ts; time-brands split to redis-ttl, session-ttl, admin-channel-subscribers call sites, staff-policy-consumers and src/architecture/shared-time-units.spec.ts; app/ root holds only folders; coverage kept (20 it, 54 @ts-expect-error; 3 duplicate UserId.parse expects left to ids.spec.ts); docs uk+en. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
         }
     ]
 }

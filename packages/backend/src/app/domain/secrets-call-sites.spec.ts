@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { TotpFactorId } from '#app/domain/ids.js'
+import type { TotpFactorId } from './ids.js'
 import {
     hashToken,
     newMfaCompletionId,
@@ -18,15 +18,16 @@ import {
     type OtpHash,
     type SessionBindingHash,
     type TokenHash,
-} from '#app/domain/secrets.js'
+} from './secrets.js'
 import type { ITotpFactorRepository } from '#app/repositories/auth/totp-factor-repository.js'
 import type { verifyOtpVerificationCode as VerifyOtp } from '#app/services/auth/otp-verification-hash.js'
 import type { wsSessionRevocation as Revocation } from '#app/services/auth/ws-session-revocation.js'
 import type { checkSessionToken as CheckSessionToken } from '#app/services/auth/session-token-check.js'
-import { uid } from '../test-support/ids.js'
+import { uid } from '../../test-support/ids.js'
 
-// feat-271 (ADR 0007, plan Р5, T14, T30): the secrets and the MFA ids the review found without a
-// compile-time test. The calls behind `() =>` never run; the compiler checks the cases.
+// The secret and MFA id brands of secrets.ts at their real call sites: a hash, code, token or id
+// of one kind does not reach a parameter of another, and swapped arguments do not compile. The
+// calls behind `() =>` never run; the compiler checks the cases.
 
 describe('secret brands at their real call sites', () => {
     it('a session binding hash is not a token hash, nor the other way round', () => {
@@ -64,7 +65,7 @@ describe('secret brands at their real call sites', () => {
             revocation.isSessionStored(sessionId, token),
             // @ts-expect-error the arguments swapped
             revocation.isSessionStored(token, sessionId),
-            // @ts-expect-error feat-272 (T30): a bare string is not a session id
+            // @ts-expect-error a bare string is not a session id
             revocation.isSessionStored('session-1', token),
         ]
         expect(typeof typeCases).toBe('function')
