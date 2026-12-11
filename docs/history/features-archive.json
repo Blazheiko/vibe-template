@@ -2608,6 +2608,13 @@
             "status": "done",
             "prs": [1249],
             "evidence": "PR #1249. packages/api-playground deleted with every reference (tsconfig, check-fast, guard-copies spec, comments); dev-doc-routes replaces dev-playground; docs uk+en (playground page points to github.com/Blazheiko/api-playground), README, AGENTS.md, ADR notes. make check exit 0 (backend 4352, frontend 2058, landing 103, shared 171, scripts 240; first run hit the backend/frontend vitest-cache race); docs passed; new-project base/full ok; external playground 3f166135 against the branch by hand."
+        },
+        {
+            "id": "feat-426",
+            "name": "Ф7: lighter e2e matrix (chromium + mock by default, browsers and Sentry nightly)",
+            "status": "done",
+            "prs": [1251],
+            "evidence": "PR #1251. test:e2e chromium+mock 272 passed (61 s local, was 453/141 s); browsers/sentry/live-passkey/live-prefix nightly via one script each; visual + 2 meta-tests removed. make check exit 0 (backend 4352, frontend 2052, landing 103, shared 171, scripts 245); docs passed; CI run 48834231989 green (e2e 194 s, was 420 s; e2e-live 389 s, was 505 s); E2E extra run 48834238721 green (browsers 172, sentry 9, live-passkey 3, live-prefix 3); base e2e 40 mock failures pre-existing."
         }
     ]
 }
