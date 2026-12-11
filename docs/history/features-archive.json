@@ -2615,6 +2615,13 @@
             "status": "done",
             "prs": [1251],
             "evidence": "PR #1251. test:e2e chromium+mock 272 passed (61 s local, was 453/141 s); browsers/sentry/live-passkey/live-prefix nightly via one script each; visual + 2 meta-tests removed. make check exit 0 (backend 4352, frontend 2052, landing 103, shared 171, scripts 245); docs passed; CI run 48834231989 green (e2e 194 s, was 420 s; e2e-live 389 s, was 505 s); E2E extra run 48834238721 green (browsers 172, sentry 9, live-passkey 3, live-prefix 3); base e2e 40 mock failures pre-existing."
+        },
+        {
+            "id": "feat-427",
+            "name": "Ф7 review fixes: own report dirs for test:e2e, live clearing of selected suites, nightly mocked suites without services",
+            "status": "done",
+            "prs": [1252],
+            "evidence": "PR #1252. test:e2e reports in playwright-report/e2e + test-results/e2e (other suites' reports survive); live-e2e.mjs clears only selected suites; nightly browsers/sentry in a mocked job without services (composite action playwright-browsers); base e2e split to feat-428. make check exit 0 (scripts 246); docs passed; CI 48855605870 and E2E extra 48855600462 green (browsers 171 + 1 flaky, sentry 9)."
         }
     ]
 }
