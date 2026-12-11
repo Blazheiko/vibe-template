@@ -22,7 +22,7 @@
             "owner": "claude",
             "branch": "refactor/feat-419-brand-specs-owners",
             "dependencies": ["feat-418"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
