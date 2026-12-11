@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 
 const FORMATTED = /\.(ts|tsx|js|mjs|vue|json|md|css)$/
 const LINTED = /\.(ts|tsx|js|mjs|cjs|vue)$/
-const SHARED_DEPENDENTS = ['backend', 'frontend', 'landing', 'api-playground']
+const SHARED_DEPENDENTS = ['backend', 'frontend', 'landing']
 const PACKAGES = ['shared', ...SHARED_DEPENDENTS, 'documentation']
 /** Root files every package's typecheck and tests depend on. */
 const WORKSPACE_INPUTS = new Set([

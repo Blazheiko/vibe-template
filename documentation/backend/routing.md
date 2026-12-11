@@ -293,10 +293,10 @@ WS-маршрути оголошено через **WS-контракти** ([AD
 | `true`                | `APP_ENV` явно `local`, `development` або `dev` (без урахування регістру й пробілів), не production-like                                   | маршрут є; на старті в лозі попередження `/doc/routes is enabled … served at HOST:PORT/…` |
 | `true`                | усе інше: `APP_ENV` відсутній чи порожній (навіть з `NODE_ENV=development`), `staging`, `test`, `production`, або `APP_IS_PRODUCTION=true` | бекенд **не стартує** з помилкою `DOC_PAGE=true is not allowed in …`                      |
 
-`SERVE_STATIC` на правило не впливає. За замовчуванням `DOC_PAGE=false` і в коді, і в [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example): `make dev` з `HOST=0.0.0.0` карту маршрутів не відкриває. `make dev-playground` передає `DOC_PAGE=true` сам; бекенд для зовнішнього playground запускається так (змінні оболонки перемагають `.env`):
+`SERVE_STATIC` на правило не впливає. За замовчуванням `DOC_PAGE=false` і в коді, і в [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example): `make dev` з `HOST=0.0.0.0` карту маршрутів не відкриває. `make dev-doc-routes` передає `DOC_PAGE=true` сам. Щоб ще й не залежати від `APP_ENV` у `.env` і пропустити `POST` з [API Playground](/playground/) крізь CSRF, бекенд запускають так (змінні оболонки перемагають `.env`):
 
 ```bash
-APP_ENV=local DOC_PAGE=true make dev-backend
+APP_ENV=local DOC_PAGE=true CSRF_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174 make dev-backend
 ```
 
 Маршрут витрачає той самий L1-бюджет запитів, що й інші API-шляхи, і відповідає з тими самими security headers. CORS-заголовків він не ставить: playground ходить до нього через same-origin проксі (Vite dev server).
@@ -379,8 +379,8 @@ interface Schema {
 
 ### Робочий процес
 
-1. З кореня виконайте `make dev-playground` (`pnpm dev:playground`): збирає `shared`, потім паралельно запускає backend з `DOC_PAGE=true` і [`packages/api-playground`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground). `APP_ENV` береться з `packages/backend/.env` (`local` у шаблоні).
-2. Playground проксіює `/<prefix>` на `HOST:PORT` бекенда ([`vite.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/vite.config.ts)), завантажує `/<prefix>/doc/routes` і дозволяє вручну викликати HTTP- та WS-маршрути.
+1. З кореня виконайте `make dev-doc-routes` (`pnpm dev:doc-routes`): лише backend з `DOC_PAGE=true`. `APP_ENV` береться з `packages/backend/.env` (`local` у шаблоні).
+2. Запустіть [API Playground](/playground/) з його репозиторію ([Blazheiko/api-playground](https://github.com/Blazheiko/api-playground)): він проксіює `/<prefix>` на бекенд через свій Vite dev server, завантажує `/<prefix>/doc/routes` і дозволяє вручну викликати HTTP- та WS-маршрути. Для `POST` з playground додайте його origin `http://localhost:5174` у `CSRF_ALLOWED_ORIGINS` (команда — на сторінці [API Playground](/playground/#запуск-ядра-для-playground)).
 
 ::: tip Оновлення наявної копії
 `make env` не перезаписує наявний `packages/backend/.env`, а старий шаблон містив `DOC_PAGE=true`. Поставте там `DOC_PAGE=false` (або приберіть рядок), інакше звичайний `make dev` теж відкриє карту маршрутів — про це попередить лог на старті.

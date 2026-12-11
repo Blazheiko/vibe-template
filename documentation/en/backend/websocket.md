@@ -177,7 +177,7 @@ The response starts with `data: null`: if a middleware stopped the request and w
 
 ### Envelope type
 
-The envelope is described once, in [`shared/ws-client/envelope.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/ws-client/envelope.ts) (feat-184), and the server, the app and the playground all use it:
+The envelope is described once, in [`shared/ws-client/envelope.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/ws-client/envelope.ts) (feat-184), and the server and the app both use it:
 
 | Type                           | Direction       | Fields                                                                                                                                                              |
 | ------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

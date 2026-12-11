@@ -1,5 +1,5 @@
 // The client-side errors of WebSocket requests. The message envelope itself is shared with the
-// server and the playground: `WsReplyEnvelope` / `WsBroadcastEnvelope` of shared/ws-client
+// server: `WsReplyEnvelope` / `WsBroadcastEnvelope` of shared/ws-client
 import type { WsReplyEnvelope } from 'shared/ws-client'
 import { normalizeResponseError } from './response-normalizer'
 import type { ErrorCode } from 'shared/errors'

@@ -54,7 +54,7 @@ sidebar:
 | `dev-backend`    | `dev:backend`    | тільки backend                                                                                                                                                      |
 | `dev-frontend`   | `dev:frontend`   | тільки frontend                                                                                                                                                     |
 | `dev-landing`    | `dev:landing`    | тільки [лендінг](/landing/) на `http://localhost:5175`                                                                                                              |
-| `dev-playground` | `dev:playground` | backend з `DOC_PAGE=true` і API Playground                                                                                                                          |
+| `dev-doc-routes` | `dev:doc-routes` | тільки backend з `DOC_PAGE=true` (карта маршрутів `/doc/routes`) для зовнішнього [API Playground](/playground/)                                                     |
 | `prod-local`     | `prod:local`     | production-подібний запуск: backend віддає зібраний SPA, лендінг — на `vite preview` (`:4174`)                                                                      |
 | `prod-smoke`     | `prod:smoke`     | `docker-compose-prod.yml` локально в production-режимі за Caddy з TLS: лендінг, `/api/ready`, реєстрація і вхід ([Деплой через Dokploy](/guide/deployment-dokploy)) |
 | `start`          | `start`          | запуск зібраного backend                                                                                                                                            |

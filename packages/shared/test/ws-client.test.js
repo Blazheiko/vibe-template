@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { classifyWsMessage, isWsBroadcast } from '../dist/ws-client/index.js'
 
-// feat-075 (I): one copy for the app and the API playground.
+// feat-075 (I): the client side of the WS protocol, in one place.
 
 test('an API response is recognised by its pending request, under any prefix', () => {
     assert.equal(classifyWsMessage('api/user/me', true), 'api')

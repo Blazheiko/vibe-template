@@ -68,7 +68,7 @@ export type InferPayload<V> = V extends Validator<infer T> ? T : unknown
 ```
 
 - `validate` is synchronous and does not throw exceptions; it returns a union result.
-- `describe` is optional: it returns the schema for route documentation (`GET /<prefix>/doc/routes` and the api-playground). [serialize-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/serialize-routes.ts) understands three forms of the result:
+- `describe` is optional: it returns the schema for route documentation (`GET /<prefix>/doc/routes` and the [API Playground](/en/playground/)). [serialize-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/serialize-routes.ts) understands three forms of the result:
     - an ArkType type: converted by [serialize-ark-schema.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/tooling/serialize-ark-schema.ts);
     - a ready-made description `{ expression: string, fields?: { name, type, required }[], jsonSchema? }`: passed through as is, invalid `fields` items are dropped;
     - a JSON Schema object (has `type`, `properties`, `anyOf`, `oneOf`, `allOf`, `$ref`, `enum` or `const`): `fields` is taken from the top-level `properties` and `required`, `expression` from `type`, and the schema itself goes into `jsonSchema`.

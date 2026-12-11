@@ -1,5 +1,5 @@
-// The one rule for API_PATH_PREFIX: the backend config, the frontend and playground
-// bundles, shared/dev-backend and the build-meta plugin all read the prefix through it, so the
+// The one rule for API_PATH_PREFIX: the backend config, the frontend bundle,
+// shared/dev-backend and the build-meta plugin all read the prefix through it, so the
 // server and the client cannot disagree on a value such as `/`. A module of its own with no
 // dependencies: the browser bundles, the backend and the Vite configs import it.
 

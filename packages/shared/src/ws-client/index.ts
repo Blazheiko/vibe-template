@@ -1,6 +1,7 @@
-// What the two WebSocket clients (the app and the API playground) agree on, with no Vue and no
-// library behind it. The connections themselves are not here: the app's (heartbeat, token
-// refresh, handshake back-off) and the playground's (a plain reconnect) differ on purpose.
+// The WebSocket message kinds and envelope of the app's client, with no Vue and no library behind
+// it; the connection itself (heartbeat, token refresh, handshake back-off) is not here. The
+// external API playground (github.com/Blazheiko/api-playground) keeps a copy: a protocol change is
+// copied there by hand.
 
 export type WsMessageKind = 'service-error' | 'broadcast' | 'service' | 'api' | 'unknown'
 

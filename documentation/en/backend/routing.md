@@ -293,10 +293,10 @@ One rule, [`docRoutesPolicy`](https://github.com/Blazheiko/vibe-template/blob/ma
 | `true`           | `APP_ENV` explicitly `local`, `development` or `dev` (any case, trimmed), not production-like                                              | the route exists; the start logs the warning `/doc/routes is enabled … served at HOST:PORT/…` |
 | `true`           | anything else: `APP_ENV` missing or empty (even with `NODE_ENV=development`), `staging`, `test`, `production`, or `APP_IS_PRODUCTION=true` | the backend **does not start**: `DOC_PAGE=true is not allowed in …`                           |
 
-`SERVE_STATIC` plays no part. `DOC_PAGE=false` is the default both in the code and in [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example), so `make dev` with `HOST=0.0.0.0` does not open the route map. `make dev-playground` passes `DOC_PAGE=true` itself; for an external playground start the backend like this (shell variables win over `.env`):
+`SERVE_STATIC` plays no part. `DOC_PAGE=false` is the default both in the code and in [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example), so `make dev` with `HOST=0.0.0.0` does not open the route map. `make dev-doc-routes` passes `DOC_PAGE=true` itself. To also not depend on `APP_ENV` in `.env` and let `POST` requests from the [API Playground](/en/playground/) through CSRF, start the backend like this (shell variables win over `.env`):
 
 ```bash
-APP_ENV=local DOC_PAGE=true make dev-backend
+APP_ENV=local DOC_PAGE=true CSRF_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174 make dev-backend
 ```
 
 The route spends the same L1 request budget as the other API paths and answers with the same security headers. It sets no CORS headers: the playground reaches it through a same-origin proxy (the Vite dev server).
@@ -379,8 +379,8 @@ The reference answer is [`__fixtures__/routes-doc.v1.json`](https://github.com/B
 
 ### Workflow
 
-1. From the root run `make dev-playground` (`pnpm dev:playground`): it builds `shared`, then runs the backend with `DOC_PAGE=true` and [`packages/api-playground`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground) in parallel. `APP_ENV` comes from `packages/backend/.env` (`local` in the template).
-2. The playground proxies `/<prefix>` to the backend's `HOST:PORT` ([`vite.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/vite.config.ts)), loads `/<prefix>/doc/routes` and lets you call HTTP and WS routes by hand.
+1. From the root run `make dev-doc-routes` (`pnpm dev:doc-routes`): the backend alone with `DOC_PAGE=true`. `APP_ENV` comes from `packages/backend/.env` (`local` in the template).
+2. Start the [API Playground](/en/playground/) from its repository ([Blazheiko/api-playground](https://github.com/Blazheiko/api-playground)): it proxies `/<prefix>` to the backend through its Vite dev server, loads `/<prefix>/doc/routes` and lets you call HTTP and WS routes by hand. For `POST` requests from the playground add its origin `http://localhost:5174` to `CSRF_ALLOWED_ORIGINS` (the command is on the [API Playground](/en/playground/#running-the-core-for-the-playground) page).
 
 ::: tip Updating an existing checkout
 `make env` never rewrites an existing `packages/backend/.env`, and the old template had `DOC_PAGE=true`. Set `DOC_PAGE=false` there (or remove the line), or a plain `make dev` serves the route map too; the start log warns about it.

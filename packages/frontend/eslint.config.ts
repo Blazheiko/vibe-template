@@ -281,7 +281,7 @@ export default defineConfigWithVueTs(
         // schema or a constructor of shared/brand, never from a cast or a type predicate here
         // ; `as unknown as` stays only with a reason. The tests may cast.
         // .mts / .tsx too. The root-level files (vite.*.ts, the Playwright
-        // configs) too, as in landing and api-playground; the tests and e2e suites stay out.
+        // configs) too, as in landing; the tests and e2e suites stay out.
         files: ['**/*.{ts,mts,tsx,vue}'],
         ignores: ['src/**/__tests__/**', 'e2e/**', 'e2e-*/**'],
         plugins: { local: localRules },

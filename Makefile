@@ -22,7 +22,7 @@ DIR ?=
 ENV_FILE := packages/backend/.env
 
 .PHONY: help setup first-run init doctor install env build-shared new-project template-add \
-	dev dev-backend dev-frontend dev-landing dev-playground prod-local prod-smoke start \
+	dev dev-backend dev-frontend dev-landing dev-doc-routes prod-local prod-smoke start \
 	check check-fast check-static verify-makefile verify-compose verify-modules check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
@@ -82,8 +82,8 @@ dev-frontend: ## Frontend dev server only
 dev-landing: ## Landing dev server only (http://localhost:5175)
 	$(PNPM) dev:landing
 
-dev-playground: ## Backend with /doc/routes on (DOC_PAGE=true) and API Playground
-	$(PNPM) dev:playground
+dev-doc-routes: ## Backend with the /doc/routes route map on (DOC_PAGE=true), for the external API playground
+	$(PNPM) dev:doc-routes
 
 prod-local: ## Production-like local run: backend serves the built SPA, plus the landing
 	$(PNPM) prod:local $(ARGS)
