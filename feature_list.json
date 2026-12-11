@@ -16,16 +16,6 @@
     },
     "features": [
         {
-            "id": "feat-427",
-            "name": "Ф7 review fixes: own report dirs for test:e2e, live clearing of selected suites, nightly mocked suites without services",
-            "description": "Review of #1251: test:e2e writes playwright-report/e2e and test-results/e2e instead of wiping the other suites' folders; scripts/live-e2e.mjs clears only the selected suites; e2e-extra.yml runs browsers and sentry in a job without PostgreSQL, Redis and migrations.",
-            "owner": "claude",
-            "branch": "fix/feat-427-e2e-reports",
-            "dependencies": ["feat-426"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-428",
             "name": "Profile base: test:e2e green",
             "description": "In a project made with make new-project PROFILE=base, pnpm --filter frontend test:e2e has 40 failing mock specs (account-layout, admin-roles, admin-tables, page-scroll, dashboard, …), the same before and after Ф7 (feat-426): the specs assume the modules of full. Make them pass in base (module-aware specs or specs that move into their module) and add the run to the profiles workflow. Split out of the Ф7 acceptance (docs/plan/template-simplification-plan.md).",
