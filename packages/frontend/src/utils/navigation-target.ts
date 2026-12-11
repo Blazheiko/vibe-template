@@ -10,7 +10,7 @@ export const SIGNED_IN_HOME = '/dashboard'
 /**
  * The account page, where only the actions about the account lead: a recovery session (its
  * recovery wizard), the staff MFA refusal, the verified email, "My account" and the backend's
- * emails. Anything else starts at `SIGNED_IN_HOME`; `navigation-whitelist.spec.ts` keeps it so.
+ * emails. Anything else starts at `SIGNED_IN_HOME` (utils/__tests__/navigation-target.spec.ts).
  */
 const ACCOUNT_PAGE = '/account'
 

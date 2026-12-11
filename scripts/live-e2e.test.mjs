@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { STEPS, SUITES, clearSuiteOutput, runSteps } from './live-e2e.mjs'
+import { STEPS, SUITES, clearSuiteOutput, runSteps, selectSteps } from './live-e2e.mjs'
 
 // Runs the real step list with the given steps failing; returns the outcomes, the exit code and
 // the order in which the steps ran.
@@ -90,4 +90,38 @@ test('SUITES names every suite step', () => {
         SUITES,
         STEPS.filter((step) => step.needs !== undefined).map((step) => step.id),
     )
+})
+
+const ids = (steps) => steps.map((step) => step.id)
+
+test('selectSteps without suites keeps every step', () => {
+    assert.deepEqual(ids(selectSteps(STEPS, [])), ids(STEPS))
+})
+
+test('selectSteps runs a suite after the build it needs, nothing else', () => {
+    assert.deepEqual(ids(selectSteps(STEPS, ['live-passkey'])), ['build', 'live-passkey'])
+    assert.deepEqual(ids(selectSteps(STEPS, ['live-prefix'])), ['build-prefix', 'live-prefix'])
+    assert.deepEqual(ids(selectSteps(STEPS, ['live'])), ['build', 'live'])
+})
+
+test('selectSteps keeps the order of STEPS and one build for two suites', () => {
+    assert.deepEqual(ids(selectSteps(STEPS, ['live-passkey', 'live'])), [
+        'build',
+        'live',
+        'live-passkey',
+    ])
+})
+
+test('selectSteps refuses an id that is not a suite', () => {
+    assert.throws(() => selectSteps(STEPS, ['build']), /unknown suite: build/)
+    assert.throws(() => selectSteps(STEPS, ['nope']), /unknown suite: nope/)
+})
+
+test('a selected suite with a failed build is skipped and fails the run', () => {
+    const result = runSteps(
+        selectSteps(STEPS, ['live-prefix']),
+        (step) => step.id !== 'build-prefix',
+    )
+    assert.deepEqual(result.outcomes, { 'build-prefix': 'failure', 'live-prefix': 'skipped' })
+    assert.equal(result.code, 1)
 })

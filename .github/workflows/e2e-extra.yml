@@ -1,10 +1,13 @@
 name: E2E extra
 
-# The Playwright suites that need the production build served by the real backend and are too
-# slow or heavy for every PR: CSRF and the service worker (test:e2e:security), the
-# CSP in both modes (test:e2e:csp) and a deploy under an open tab (test:e2e:stale-build).
-# Runs on PRs that touch what they check, nightly and by hand. Not a required check: the
-# paths filter would leave it pending on other PRs.
+# The Playwright suites too slow or heavy for every release PR's required jobs: CSRF and the
+# service worker (test:e2e:security), the CSP in both modes (test:e2e:csp), a deploy under an
+# open tab (test:e2e:stale-build), the specs in Firefox and WebKit (test:e2e:browsers), what
+# Sentry sends (test:e2e:sentry) and the live suites in the other backend mode and with an API
+# prefix (test:e2e:live live-passkey / live-prefix). Each suite is one pnpm script of the
+# frontend, the same command a developer runs locally; this file only gives it the services, the
+# browsers and the environment. Runs on PRs that touch what they check, nightly and by hand. Not a
+# required check: the paths filter would leave it pending on other PRs.
 on:
     # PRs to dev run no CI (AGENTS.md, "Branches and CI").
     pull_request:
@@ -35,9 +38,10 @@ concurrency:
     group: e2e-extra-${{ github.ref }}
     cancel-in-progress: true
 
-# Every suite runs the SPA served by the backend (scripts/prod-local.sh) against PostgreSQL
+# The suites with the real backend (scripts/prod-local.sh) run against PostgreSQL
 # (POSTGRES_IMAGE of packages/backend/.env.example, read by postgres-image.yml) and Redis, as the
-# e2e-live job of ci.yml does. Each suite (one job of the matrix) makes its own database.
+# e2e-live job of ci.yml does. Each suite (one job of the matrix) makes its own database; the
+# browsers and sentry suites fake the API and leave both services alone.
 env:
     PGSQL_HOST: 127.0.0.1
     PGSQL_PORT: 5432
@@ -57,6 +61,8 @@ jobs:
         name: ${{ matrix.suite }}
         runs-on: ubuntu-24.04
         # Room for retried browser dependencies; stale-build makes two production builds.
+        # `script`: the pnpm script of packages/frontend; `browsers`: what `playwright install`
+        # gets, `browser-set`: its name in the cache keys.
         timeout-minutes: ${{ matrix.timeout }}
         strategy:
             fail-fast: false
@@ -65,6 +71,9 @@ jobs:
                     # CSRF and the service worker: the global setup seeds two accounts, then
                     # Playwright starts the backend with CSRF enforced.
                     - suite: security
+                      script: test:e2e:security
+                      browsers: chromium
+                      browser-set: chromium
                       timeout: 35
                       phone-auth: 'false'
                       strict-registration: 'true'
@@ -75,6 +84,9 @@ jobs:
                     # Its registration scenario starts from the method chooser (email or phone)
                     # and registers without an invitation.
                     - suite: csp
+                      script: test:e2e:csp
+                      browsers: chromium
+                      browser-set: chromium
                       timeout: 35
                       phone-auth: 'true'
                       strict-registration: 'false'
@@ -86,12 +98,61 @@ jobs:
                     # Builds A and B, serves A, opens a tab, restarts the backend on B
                     # (packages/frontend/scripts/stale-build-check.sh).
                     - suite: stale-build
+                      script: test:e2e:stale-build
+                      browsers: chromium
+                      browser-set: chromium
                       timeout: 40
                       phone-auth: 'false'
                       strict-registration: 'true'
                       artifacts: |
                           packages/frontend/playwright-report/stale-build/
                           packages/frontend/test-results/stale-build/
+                    # The specs of e2e/ in Firefox, WebKit and Mobile Safari, the scroll specs and
+                    # the PWA install item in both engines (playwright.browsers.config.ts).
+                    - suite: browsers
+                      script: test:e2e:browsers
+                      browsers: firefox webkit
+                      browser-set: firefox-webkit
+                      timeout: 45
+                      phone-auth: 'false'
+                      strict-registration: 'true'
+                      artifacts: |
+                          packages/frontend/playwright-report/browsers/
+                          packages/frontend/test-results/browsers/
+                    # What Sentry Session Replay sends, against a build with replay on
+                    # (playwright.sentry.config.ts; the sentry module).
+                    - suite: sentry
+                      script: test:e2e:sentry
+                      browsers: chromium
+                      browser-set: chromium
+                      timeout: 25
+                      phone-auth: 'false'
+                      strict-registration: 'true'
+                      artifacts: |
+                          packages/frontend/playwright-report/sentry/
+                          packages/frontend/test-results/sentry/
+                    # The backend with MFA_STAFF_FACTOR=passkey, after the live build.
+                    - suite: live-passkey
+                      script: test:e2e:live live-passkey
+                      browsers: chromium
+                      browser-set: chromium
+                      timeout: 35
+                      phone-auth: 'false'
+                      strict-registration: 'true'
+                      artifacts: |
+                          packages/frontend/playwright-report/live-passkey/
+                          packages/frontend/test-results/live-passkey/
+                    # A build with API_PATH_PREFIX=v2/api and the suite against it.
+                    - suite: live-prefix
+                      script: test:e2e:live live-prefix
+                      browsers: chromium
+                      browser-set: chromium
+                      timeout: 35
+                      phone-auth: 'false'
+                      strict-registration: 'true'
+                      artifacts: |
+                          packages/frontend/playwright-report/live-prefix/
+                          packages/frontend/test-results/live-prefix/
         services:
             postgres:
                 image: ${{ needs.postgres-image.outputs.image }}
@@ -134,11 +195,10 @@ jobs:
               id: playwright-cache
               with:
                   path: ~/.cache/ms-playwright
-                  key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+                  key: playwright-${{ matrix.browser-set }}-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
             # The browser deps as in ci.yml: apt timeouts, cached .deb files,
-            # retried installs with a wait for a running apt. Chromium only:
-            # every suite here runs Desktop Chrome.
+            # retried installs with a wait for a running apt; only the browsers of the suite.
             - run: .github/scripts/apt-timeouts.sh
 
             - name: Runner image
@@ -149,21 +209,21 @@ jobs:
               id: apt-cache
               with:
                   path: ~/apt-cache/*.deb
-                  key: apt-e2e-chromium-${{ runner.os }}-${{ steps.runner-image.outputs.id }}-pw-${{ steps.playwright.outputs.version }}
+                  key: apt-e2e-${{ matrix.browser-set }}-${{ runner.os }}-${{ steps.runner-image.outputs.id }}-pw-${{ steps.playwright.outputs.version }}
                   restore-keys: |
-                      apt-e2e-chromium-${{ runner.os }}-
+                      apt-e2e-${{ matrix.browser-set }}-${{ runner.os }}-
 
             - run: .github/scripts/apt-archives.sh ~/apt-cache
 
             - if: steps.playwright-cache.outputs.cache-hit != 'true'
               env:
                   RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
-              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps chromium
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps ${{ matrix.browsers }}
 
             - if: steps.playwright-cache.outputs.cache-hit == 'true'
               env:
                   RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
-              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps chromium
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps ${{ matrix.browsers }}
 
             - if: steps.apt-cache.outputs.cache-hit != 'true'
               uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -171,14 +231,16 @@ jobs:
                   path: ~/apt-cache/*.deb
                   key: ${{ steps.apt-cache.outputs.cache-primary-key }}
 
-            # db:create and db:migrate need no build of `shared`; the suite's own script builds it
-            # (scripts/prod-local.sh --build-only).
+            # The Vite builds of the browsers and sentry suites read `shared` from dist/; the
+            # suites with the backend build it again (scripts/prod-local.sh --build-only).
+            - run: pnpm --filter shared build
+
             - name: Database
               run: |
                   pnpm --filter backend db:create
                   pnpm --filter backend db:migrate
 
-            - run: pnpm --filter frontend test:e2e:${{ matrix.suite }}
+            - run: pnpm --filter frontend ${{ matrix.script }}
 
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: failure()

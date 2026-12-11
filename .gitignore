@@ -3,7 +3,6 @@ node_modules/
 dist/
 dist-e2e-mock/
 dist-e2e-sentry/
-dist-e2e-visual/
 coverage/
 coverage-pg/
 coverage-redis/
