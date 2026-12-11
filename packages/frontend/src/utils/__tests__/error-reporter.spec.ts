@@ -67,4 +67,17 @@ describe('the error reporter port', () => {
         }).not.toThrow()
         expect(next.setUser).toHaveBeenCalledWith({ id: '7' })
     })
+
+    it('an init that throws at once neither rejects nor stops the next reporter', async () => {
+        const throwing = fakeReporter({
+            init: vi.fn(() => {
+                throw new Error('init threw before its promise')
+            }),
+        })
+        const next = fakeReporter()
+        await expect(
+            createErrorReporter([throwing, next]).init(app, router),
+        ).resolves.toBeUndefined()
+        expect(next.init).toHaveBeenCalledWith(app, router)
+    })
 })

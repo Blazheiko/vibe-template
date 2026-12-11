@@ -13,7 +13,7 @@ A controller is the backend's **inbound adapter**: it sits between the transport
 - **Transport isolation.** Only the controller knows about `context.responseData`, status codes, cookies, headers, the session and the WS socket. Services know nothing about HTTP, so the same logic can be called from an HTTP route, a WS event, a script or a test.
 - **A single entry point per route.** Every route in a feature's `routes.ts` / `ws-routes.ts` (registered by [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) / [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)) points to a specific controller method, so from a route it is easy to find the code that serves it.
 - **A predictable response format.** The controller builds a `{ status: 'success', ... }` response using a type from `shared/responses`, and turns service errors into the canonical body and the right status with a single function, `mapControllerError`. The client always sees the same error shape.
-- **Thin by rule.** A controller contains no business rules and does not touch the DB or external APIs. Because of this it hardly needs separate testing, and all logic worth testing is concentrated in services. The boundary is checked by [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts).
+- **Thin by rule.** A controller contains no business rules and does not touch the DB or external APIs. Because of this it hardly needs separate testing, and all logic worth testing is concentrated in services. The boundary is checked by [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts).
 
 The typical work of a controller method: get `userId` and the payload from the context → call one service method → return `respond(context, result, toBody)`, which on error gives the canonical body and status (`mapControllerError`) and on success the body from `toBody` → if needed, set a status, cookie or header. An explicit `Result.isError` remains where there is more logic after the error or success (status `201`, a redirect, a second action).
 
@@ -300,7 +300,7 @@ Every HTTP controller belongs to a feature: `app/features/<name>/`, next to its 
 
 Group prefixes are in the `routes.ts` of each feature; details are in [Routing](/en/backend/routing).
 
-Controllers do not access repositories or external APIs directly: this is checked by [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts).
+Controllers do not access repositories or external APIs directly: this is checked by [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts).
 
 ## Controller checklist
 

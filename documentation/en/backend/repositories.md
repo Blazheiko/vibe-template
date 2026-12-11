@@ -34,7 +34,7 @@ flowchart LR
 
 Repositories live in [`app/repositories/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/index.ts), grouped by domain: `ai/`, `audit/`, `auth/`, `communication/`, `user/`. A feature's repository lives in its folder `app/features/<name>/` (for example [`support-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-repository.ts)), and only that feature's services import it. Each module exports an **object literal** (not a class) with async methods, often typed with an interface, for example `export const userRepository: IUserRepository = { ... }` in [user-repository.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts).
 
-The barrel [repositories/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/index.ts) re-exports all repositories and their types (`UserRow`, `AuditEventRow`, …). Outside `app/repositories` and the feature folders imports go only through it; this and the completeness of the barrel are checked by [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts).
+The barrel [repositories/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/index.ts) re-exports all repositories and their types (`UserRow`, `AuditEventRow`, …). Outside `app/repositories` and the feature folders imports go only through it; this and the completeness of the barrel are checked by [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts).
 
 ## DB access
 

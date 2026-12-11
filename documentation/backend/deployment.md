@@ -206,7 +206,7 @@ done
 
 ## База даних у production
 
-- `pnpm db:create:prod` (`node dist/db/create-database.js`) лише створює БД. Розширення `vector` встановлює `db:migrate` (міграція модуля `support`), тож PostgreSQL має містити pgvector, а роль з `PGSQL_USER` — право його встановити, або адміністратор БД виконує `CREATE EXTENSION vector` заздалегідь; інакше міграція зупиняється з підказкою. Образ Database-сервісу (Dokploy) — `POSTGRES_IMAGE` з `packages/backend/.env.example`. Що це за вимога і як її виконати на керованому PostgreSQL, див. [База даних → pgvector](/backend/database#pgvector).
+- `pnpm db:create:prod` (`node dist/scripts/create-database.js`) лише створює БД. Розширення `vector` встановлює `db:migrate` (міграція модуля `support`), тож PostgreSQL має містити pgvector, а роль з `PGSQL_USER` — право його встановити, або адміністратор БД виконує `CREATE EXTENSION vector` заздалегідь; інакше міграція зупиняється з підказкою. Образ Database-сервісу (Dokploy) — `POSTGRES_IMAGE` з `packages/backend/.env.example`. Що це за вимога і як її виконати на керованому PostgreSQL, див. [База даних → pgvector](/backend/database#pgvector).
 - `pnpm db:migrate` (`drizzle-kit migrate`) працює в образі, бо там є `drizzle-kit`, `drizzle.config.ts`, `src/config/database.ts` і `src/drizzle/migrations`. Застосунок, `db:create:prod` і `db:migrate` беруть `PGSQL_*` з однаковими defaults; у продакшні все одно задавайте їх явно.
 - Міграції — окремий one-shot запуск образу перед rollout (див. [Команди](#команди)); репліки застосунку їх не запускають, тож гонки між репліками немає.
 

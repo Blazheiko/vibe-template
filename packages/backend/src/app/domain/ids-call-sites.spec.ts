@@ -9,12 +9,12 @@ import {
     toEntityId,
     type PasskeyId,
     type SmsChallengeId,
-} from '#app/domain/ids.js'
+} from './ids.js'
 import { webauthnCredentialRepository } from '#app/repositories/index.js'
-import { uid } from '../test-support/ids.js'
+import { uid } from '../../test-support/ids.js'
 
-// EntityId is branded (code-issues item 58): typecheck rejects a plain string,
-// a value is an EntityId only after EntityIdSchema accepted it.
+// The row id brands of ids.ts at their call sites. EntityId is branded: typecheck rejects a
+// plain string, a value is an EntityId only after EntityIdSchema accepted it.
 const takesId = (id: EntityId): string => id
 
 describe('EntityId brand', () => {
@@ -46,8 +46,8 @@ describe('EntityId brand', () => {
     })
 })
 
-// feat-263 (ADR 0007): ids of two tables do not mix up, and outside text is branded only by a
-// constructor. The calls are never awaited; the file is checked by the compiler.
+// Ids of two tables do not mix up, and outside text is branded only by a constructor. The calls
+// are never awaited; the file is checked by the compiler.
 describe('row id brands', () => {
     it('refuses swapped ids of different tables', () => {
         const userId = uid(5)
@@ -68,10 +68,8 @@ describe('row id brands', () => {
         expect([id, challenge]).toHaveLength(2)
     })
 
+    // UserId.parse of '42', '007' and a missing value is covered in ids.spec.ts.
     it('brands text only through the constructors', () => {
-        expect(UserId.parse('42')).toBe(42n)
-        expect(UserId.parse('007')).toBeNull()
-        expect(UserId.parse(undefined)).toBeNull()
         expect(OAuthAccountId.parse('9223372036854775808')).toBeNull()
         expect(parseSmsChallengeId('V1StGXR8_Z5jdHi6B-myT')).toBe('V1StGXR8_Z5jdHi6B-myT')
         expect(parseSmsChallengeId('x'.repeat(25))).toBeNull()

@@ -266,8 +266,15 @@ RowIdOf<typeof NoteId>` у `database/ids.ts` дають і бренд, і `NoteI
 
 **Третій зріз завершено** (2026-12-10, feat-408…413): модулі `sentry`, `pwa` (`push` вимагає `pwa`), `themes`,
 стиснутий базовий ланцюжок міграцій (доповнення ADR 0008), `new-project --in-place` для копії «Use this template».
-`full` = `ai`, `support`, `oauth`, `pwa`, `push`, `sentry`, `themes`; `base` = жодного. Лишається зовнішній крок: позначити
-репозиторій як GitHub template repository (налаштування, за власником).
+`full` = `ai`, `support`, `oauth`, `pwa`, `push`, `sentry`, `themes`; `base` = жодного. Репозиторій позначено як GitHub
+template repository (налаштування власника, `isTemplate: true`).
+
+**Ф4 завершено** (2026-12-10). Виправлення після рев'ю Ф4 (feat-414…416: безпека й відкат `new-project --in-place`,
+error reporters, образ PostgreSQL у збереженому `.env`, дерево коміту шаблону в `.template.json`) — реліз #1235. Останній
+ручний прогін `profiles.yml`, гілка feat-416, зелений: [run 48637773409](https://github.com/Blazheiko/vibe-template/actions/runs/48637773409).
+
+**Другий зріз завершено** (2026-12-10, feat-405…407): порти бази (очищення при claim, способи входу, канали
+доставки сповіщень, хуки сесії на фронтенді), модулі `oauth` і `push`.
 
 **Перший зріз завершено** (2026-12-10, feat-398…403): модулі `ai` + `support`, профілі `base` / `full`,
 `new-project`, `template:add`; nightly-перевірка профілів — `.github/workflows/profiles.yml`. Ручний прогін на
@@ -401,9 +408,10 @@ RowIdOf<typeof NoteId>` у `database/ids.ts` дають і бренд, і `NoteI
 **Кроки (кожен — окремий `feat-XXX`, по черзі):** task list першого зрізу, з порядком робіт і
 критеріями готовності — [`template-simplification-f4-tasks.md`](./template-simplification-f4-tasks.md).
 
-1. **Маніфест, профілі, `template:strip` / `template:add`** на основі механізму `gen:resource`.
-   Перевірка в шаблоні: `strip X && add X` повертає код і реєстрації байт у байт; БД — окремим
-   прогоном міграцій (див. «Де дозволено `strip`»).
+1. **Маніфест, профілі, механізм `strip` / `add`** на основі механізму `gen:resource`. `strip`
+   виконується лише всередині `new-project`; окремої команди `template:strip` немає (див. «Де
+   дозволено `strip`»), у проєкті є лише `template:add`. Перевірка в шаблоні: `strip X && add X`
+   повертає код і реєстрації байт у байт; БД — окремим прогоном міграцій.
 2. **Перший вертикальний зріз — `ai` + `support`.** Одноразове розділення init-міграції: таблиці
    `ai` / `support` і `CREATE EXTENSION vector` переходять у міграції модуля, init лишається
    базовим. Це виняток із правила «застосовані міграції не редагуються» (продакшну немає); ADR

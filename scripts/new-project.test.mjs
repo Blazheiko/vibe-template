@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+    chmodSync,
     existsSync,
     mkdirSync,
     mkdtempSync,
@@ -25,6 +26,7 @@ import {
     newProjectInPlace,
     parseArgs,
     postgresImageFor,
+    reconcileEnv,
     removeEnvVariables,
     renameRules,
     setEnv,
@@ -71,6 +73,13 @@ for (const profile of ['base', 'full']) {
             assert.equal(
                 record.template.commit,
                 execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+            )
+            assert.equal(
+                record.template.tree,
+                execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD^{tree}'], {
+                    encoding: 'utf8',
+                }).trim(),
+                'the tree of the copy: template:add checks the commit against it',
             )
             assert.match(record.template.repository, /^https:\/\//)
             assert.deepEqual(record.modules, result.modules)
@@ -383,6 +392,35 @@ test('the template (profile full) runs the pinned pgvector image new-project and
     assert.match(POSTGRES_IMAGES.pgvector, /^pgvector\/pgvector:\d+\.\d+\.\d+-pg\d+-[a-z]+$/)
 })
 
+test('reconcileEnv: the image of the profile, the name when missing; other lines stay', () => {
+    const example = 'APP_KEY=\nPOSTGRES_IMAGE=postgres:16\n'
+    const project = 'APP_KEY=new\nAPP_NAME=acme\nREDIS_PREFIX=acme:\n'
+    assert.deepEqual(
+        reconcileEnv('APP_KEY=mine\nPOSTGRES_IMAGE=pgvector/x\nAPP_NAME=own\n', example, project),
+        {
+            text: 'APP_KEY=mine\nPOSTGRES_IMAGE=postgres:16\nAPP_NAME=own\nREDIS_PREFIX=acme:\n',
+            changes: ['POSTGRES_IMAGE=postgres:16 (was pgvector/x)', 'REDIS_PREFIX added'],
+        },
+    )
+    const same = 'POSTGRES_IMAGE=postgres:16\nAPP_NAME=a\n# REDIS_PREFIX=x:\n'
+    assert.deepEqual(reconcileEnv(same, example, project), { text: same, changes: [] })
+    // A value still the template's default follows the project; one set by hand stays.
+    const template = 'PGSQL_DB_NAME=tpl\nPGSQL_USER=postgres\nAPP_KEY=\n'
+    const projectExample = 'PGSQL_DB_NAME=acme\nPGSQL_USER=postgres\nAPP_KEY=\n'
+    assert.deepEqual(
+        reconcileEnv(
+            'PGSQL_DB_NAME=tpl\nPGSQL_USER=me\nAPP_KEY=secret\nAPP_NAME=a\nREDIS_PREFIX=a:\n',
+            projectExample,
+            project,
+            template,
+        ),
+        {
+            text: 'PGSQL_DB_NAME=acme\nPGSQL_USER=me\nAPP_KEY=secret\nAPP_NAME=a\nREDIS_PREFIX=a:\n',
+            changes: ["PGSQL_DB_NAME (the template's default) set to the project's"],
+        },
+    )
+})
+
 test('the small parts', () => {
     assert.equal(setEnv('A=1\nB=2\n', 'B', '3'), 'A=1\nB=3\n')
     assert.equal(setEnv('A=1', 'C', 'x'), 'A=1\nC=x\n')
@@ -567,6 +605,20 @@ test('--in-place changes nothing on a short --template-commit, a local file in t
         rmSync(join(dir, '.template.json'), { recursive: true })
         unchanged('a local folder in the way')
 
+        // A folder the process cannot write: refused before the first deletion.
+        if (process.getuid?.() !== 0) {
+            chmodSync(join(dir, 'modules/ai'), 0o555)
+            try {
+                assert.throws(
+                    () => newProjectInPlace(options),
+                    /changed nothing: these paths cannot be changed \(permissions\):\n {2}modules\/ai\/: the folder is not writable/,
+                )
+            } finally {
+                chmodSync(join(dir, 'modules/ai'), 0o755)
+            }
+            unchanged('a folder that is not writable')
+        }
+
         // A failure half-way (after the deletions, among the writes): every step is put back.
         for (const faultAt of [5, 1500]) {
             assert.throws(
@@ -584,7 +636,15 @@ test('--in-place: a copy of "Use this template" becomes the project, the templat
         // What `pnpm install` and `make env` leave in a copy: ignored, they survive the conversion.
         mkdirSync(join(dir, 'node_modules'))
         writeFileSync(join(dir, 'node_modules/kept.txt'), 'ignored\n')
-        writeFileSync(join(dir, 'packages/backend/.env'), 'APP_KEY=local\n', { mode: 0o600 })
+        // `make env` before the conversion: the template's image (pgvector), a secret of its own.
+        const example = read(dir, 'packages/backend/.env.example')
+        writeFileSync(
+            join(dir, 'packages/backend/.env'),
+            setEnv(example, 'APP_KEY', 'local-secret'),
+            { mode: 0o600 },
+        )
+        assert.match(example, /^POSTGRES_IMAGE=pgvector\//m)
+        const lines = []
         const head = execFileSync('git', ['-C', ROOT, 'rev-parse', 'HEAD'], {
             encoding: 'utf8',
         }).trim()
@@ -594,13 +654,31 @@ test('--in-place: a copy of "Use this template" becomes the project, the templat
             root: dir,
             templateRepository: ROOT,
             lockfile: false,
+            log: (line) => lines.push(line),
         })
         assert.equal(result.dir, dir)
         assert.deepEqual(result.modules, [])
         assert.equal(result.secrets, undefined, 'the local .env is kept: no new secrets')
-        assert.equal(read(dir, 'packages/backend/.env'), 'APP_KEY=local\n')
+        // The kept .env: its secret stays, the image is the profile's (Compose reads .env).
+        const env = read(dir, 'packages/backend/.env')
+        assert.match(env, /^APP_KEY=local-secret$/m)
+        assert.match(env, /^POSTGRES_IMAGE=postgres:16$/m)
+        assert.match(read(dir, 'packages/backend/.env.example'), /^POSTGRES_IMAGE=postgres:16$/m)
+        assert.match(env, /^APP_NAME=acme$/m)
+        assert.match(env, /^PGSQL_DB_NAME=acme$/m, "the template's default database name follows")
+        assert.equal(statSync(join(dir, 'packages/backend/.env')).mode & 0o777, 0o600)
+        assert.ok(
+            lines.some((line) =>
+                /changed for the project: POSTGRES_IMAGE=postgres:16 \(was pgvector\/.*\), PGSQL_DB_NAME \(the template's default\) set to the project's, APP_NAME added, REDIS_PREFIX added$/.test(
+                    line,
+                ),
+            ),
+            'the change is printed, no secret',
+        )
+        assert.ok(!lines.join('\n').includes('local-secret'))
         const record = JSON.parse(read(dir, '.template.json'))
         assert.equal(record.template.commit, head, 'the template commit of the copy')
+        assert.equal(record.template.tree, git('rev-parse', 'HEAD^{tree}').trim())
         assert.equal(record.template.repository, ROOT)
         assert.deepEqual(record.project, { name: 'acme', repository: 'someone/acme-app' })
         // The checkout stays: its history, its remote; the template's own tools are gone.

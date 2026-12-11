@@ -2524,6 +2524,55 @@
             "status": "done",
             "prs": [1228],
             "evidence": "PR #1228. new-project --in-place turns a Use this template copy into the project (template commit found by its tree, ignored files kept), docs and README; marking the repository as a template is left to the owner. make check exit 0 (backend 4288, frontend 2060, scripts 233); docs passed; trial copy converted and make check green; profiles run 48587315834 green (attempt 3)."
+        },
+        {
+            "id": "feat-414",
+            "name": "new-project --in-place safety",
+            "status": "done",
+            "prs": [1230],
+            "evidence": "PR #1230. --in-place refuses a shallow clone; conflicts with local untracked/ignored files refused before any change (existing .env kept); replacement all or none (applyPlan deletesFirst, modes kept); --template-commit full SHA only. Repro F1-F3 before/after on temp copies. make check exit 0 (backend 4288, frontend 2060, scripts 235); docs passed; profiles run 48622702389: base and base + template:add green, full green except the known flaky logout-all Redis timing test."
+        },
+        {
+            "id": "feat-415",
+            "name": "Error reporters survive a sync throw; guide records the squash",
+            "status": "done",
+            "prs": [1233],
+            "evidence": "PR #1233. Backend flush() and frontend init() of each reporter run through settle(): a sync throw no longer stops the rest (tests both sides); guide/new-project (uk + en): base one migration, full five. make check exit 0 (backend 4289, frontend 2061, scripts 235); docs passed."
+        },
+        {
+            "id": "feat-416",
+            "name": "new-project --in-place: rollback, .env image, template commit tree",
+            "status": "done",
+            "prs": [1234],
+            "evidence": "PR #1234. Undo runs every step and names each failure, unwritable plans refused before the first change; kept .env reconciled (POSTGRES_IMAGE of the profile, template defaults follow the project); template.tree recorded and checked by template:add. Repro F1-F3 before/after. make check exit 0 (backend 4289, frontend 2061, scripts 240); docs passed; profiles run 48637773409 (flaky Redis timing tests rerun)."
+        },
+        {
+            "id": "feat-417",
+            "name": "Backend src root: db/ into scripts/, shared-source spec into test-support/",
+            "status": "done",
+            "prs": [1236],
+            "evidence": "PR #1236. src/db/ moved to src/scripts/ (create-database, seed, seed/), shared-source.spec.ts to test-support/; package.json, imports, support manifest slot, layering spec, docs uk+en updated. make check exit 0 (backend 4289, frontend 2061, scripts 240); test:pg 79/739, 0 skipped; db:create/migrate/seed by hand incl. dist/scripts/seed.js; docs passed."
+        },
+        {
+            "id": "feat-418",
+            "name": "Layering spec into src/architecture, import-graph collector split",
+            "status": "done",
+            "prs": [1239],
+            "evidence": "PR #1239. layering.spec.ts moved to src/architecture/, collector to import-graph.ts with import-graph.spec.ts; architecture/ out of the scanner, coverage and build; shipped code may not import test-support/ or architecture/ in any form, import() included (layering rule + ESLint); docs uk+en. Two review rounds. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
+        },
+        {
+            "id": "feat-419",
+            "name": "Brand specs move next to the modules they check",
+            "status": "done",
+            "prs": [1240],
+            "evidence": "PR #1240. shared-/secret-brands specs to app/domain/{ids,secrets}-call-sites.spec.ts; time-brands split to redis-ttl, session-ttl, admin-channel-subscribers call sites, staff-policy-consumers and src/architecture/shared-time-units.spec.ts; app/ root holds only folders; coverage kept (20 it, 54 @ts-expect-error; 3 duplicate UserId.parse expects left to ids.spec.ts); docs uk+en. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
+        },
+        {
+            "id": "feat-420",
+            "name": "Backend src table and tree: db/ entries follow feat-417 into scripts/",
+            "status": "done",
+            "prs": [1241],
+            "evidence": "PR #1241. documentation/{,en/}backend/index.md: db row and tree line removed, scripts/ describes create-database, seed and the other CLI scripts. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
         }
     ]
 }

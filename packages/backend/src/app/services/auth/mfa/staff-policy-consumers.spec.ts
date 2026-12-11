@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ms, nowUnixMs, seconds } from 'shared/brand'
+import { isActiveRecovery, isFresh, sessionAuthOf } from 'shared/mfa'
 import { describe, expect, it } from 'vitest'
 
 // Every place where staff meets MFA asks
@@ -50,5 +52,25 @@ describe('the staff MFA policy has one source', () => {
     it('staff-policy.ts takes it from shared/mfa', () => {
         const source = readFileSync(join(SRC, POLICY), 'utf8')
         expect(source).toMatch(/import \{[^}]*\bstaffMfaPolicy\b[^}]*\} from 'shared\/mfa'/)
+    })
+})
+
+// The freshness and recovery checks of shared/mfa take an instant and a window in
+// Seconds, as the staff policy does. The calls behind `() =>` never run.
+describe('shared/mfa time checks', () => {
+    it('isFresh / isActiveRecovery take UnixMs and Seconds', () => {
+        const auth = sessionAuthOf(undefined)
+        const typeCases = (): unknown[] => [
+            isFresh(auth, 'otp', nowUnixMs(), seconds(300)),
+            isActiveRecovery(auth, nowUnixMs()),
+            // @ts-expect-error a bare window names no unit
+            isFresh(auth, 'otp', nowUnixMs(), 300),
+            // @ts-expect-error a window in milliseconds is not one in seconds
+            isFresh(auth, 'otp', nowUnixMs(), ms(300_000)),
+            // @ts-expect-error Date.now() is no UnixMs until it is branded
+            isActiveRecovery(auth, Date.now()),
+        ]
+        expect(typeof typeCases).toBe('function')
+        expect(isFresh(auth, 'otp', nowUnixMs(), seconds(300))).toBe(false)
     })
 })

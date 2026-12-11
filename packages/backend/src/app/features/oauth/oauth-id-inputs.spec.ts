@@ -33,8 +33,8 @@ describe('feat-262 contract table: oauth controller inputs', () => {
     })
 })
 
-// feat-263 (ADR 0007), the row of the `oauth` module: a link id and a user id do not mix up. The
-// call is never awaited; the file is checked by the compiler. The base rows: app/shared-brands.spec.ts.
+// The row of the `oauth` module: a link id and a user id do not mix up. The call is never
+// awaited; the file is checked by the compiler. The base rows: app/domain/ids-call-sites.spec.ts.
 describe('row id brands: OAuth links', () => {
     it('refuses a link id swapped with the user id', () => {
         const linkId = 31n as OAuthAccountId
