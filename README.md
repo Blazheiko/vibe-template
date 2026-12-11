@@ -357,7 +357,7 @@ pnpm db:studio     # open Drizzle Studio
 > in the admin panel. With `--demo` it also creates an admin and, optionally, a
 > regular user from `SEED_ADMIN_*` / `SEED_USER_*`; existing users are never
 > modified. Run it before starting the backend, which caches prompts at startup.
-> Logic and tests live in `packages/backend/src/db/seed/`; see the
+> Logic and tests live in `packages/backend/src/scripts/seed/`; see the
 > [database docs](https://blazheiko.github.io/vibe-template/backend/database#seed).
 
 ## Configuration
@@ -428,7 +428,7 @@ docker run --rm --env-file production.env vibe-template pnpm db:migrate
 docker run -d -p 3000:3000 --env-file production.env vibe-template
 ```
 
-`db:create:prod` runs the compiled `dist/db/create-database.js`, because the image has only production dependencies (no `tsx`). `.dockerignore` keeps local `.env` files out of the build. Details: [Deployment](https://blazheiko.github.io/vibe-template/backend/deployment).
+`db:create:prod` runs the compiled `dist/scripts/create-database.js`, because the image has only production dependencies (no `tsx`). `.dockerignore` keeps local `.env` files out of the build. Details: [Deployment](https://blazheiko.github.io/vibe-template/backend/deployment).
 
 To deploy the app and the landing to a Hetzner server with Dokploy, use `docker-compose-prod.yml` with the variables of `.env.prod.example`: [Deploying to Hetzner with Dokploy](https://blazheiko.github.io/vibe-template/en/guide/deployment-dokploy). `make prod-smoke` runs that file locally in production mode behind a TLS proxy.
 

@@ -59,12 +59,12 @@
             "after": ["ai"]
         },
         {
-            "file": "packages/backend/src/db/seed/module-seeds.ts",
+            "file": "packages/backend/src/scripts/seed/module-seeds.ts",
             "slot": "imports",
             "lines": ["import { supportModuleSeed } from '../../app/modules/support/seed.js'"]
         },
         {
-            "file": "packages/backend/src/db/seed/module-seeds.ts",
+            "file": "packages/backend/src/scripts/seed/module-seeds.ts",
             "slot": "seed",
             "lines": ["    supportModuleSeed,"]
         },

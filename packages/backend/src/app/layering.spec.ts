@@ -510,7 +510,7 @@ const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
         entry: (to) => /^app\/modules\/[^/]+\/(bootstrap|startup)\.ts$/.test(to),
     },
     'app/start/validate-runtime-config.ts': { slots: ['config'], entry: 'config.ts' },
-    'db/seed/module-seeds.ts': { slots: ['seed'], entry: 'seed.ts' },
+    'scripts/seed/module-seeds.ts': { slots: ['seed'], entry: 'seed.ts' },
     'app/repositories/index.ts': { slots: ['repositories'], entry: isRepositoryModule },
     'app/ports/index.ts': { slots: ['ports'], entry: 'ports.ts' },
     'app/services/observability/error-reporter.ts': {
@@ -1705,7 +1705,7 @@ describe('module boundary', () => {
                     ...edgeTo('app/services/user/user-service.ts', '#app/modules/ai/index.js'),
                     typeOnly: true,
                 },
-                edgeTo('db/seed/run-seed.ts', '../../app/modules/support/seed.js'),
+                edgeTo('scripts/seed/run-seed.ts', '../../app/modules/support/seed.js'),
                 // An assembly point past the entry of its slot.
                 edgeTo('app/routes/http-routes.ts', '#app/features/prompts/routes.js'),
                 edgeTo('app/routes/http-routes.ts', '#app/modules/ai/jobs.js'),
