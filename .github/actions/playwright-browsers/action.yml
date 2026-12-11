@@ -1,0 +1,69 @@
+name: Playwright browsers
+description: The Playwright browsers of a suite and their system deps, cached and retried.
+
+# After ./.github/actions/setup (pnpm and the workspace install):
+#   - uses: ./.github/actions/playwright-browsers
+#     with: { browsers: firefox webkit, cache-name: firefox-webkit }
+# The browsers are cached by Playwright version, the .deb files of their system deps by runner
+# image and Playwright version (an older image's files are restored as a start, apt fetches only
+# what changed). apt waits at most 30 s per mirror (.github/scripts/apt-timeouts.sh); an install
+# gets up to 3 attempts of 5 minutes (.github/scripts/retry.sh), and before each retry
+# .github/scripts/wait-apt-idle.sh waits for an apt-get the previous attempt left running.
+inputs:
+    browsers:
+        description: What `playwright install` gets, space-separated (chromium, firefox, webkit).
+        required: true
+    cache-name:
+        description: The name of this browser set in the cache keys.
+        required: true
+
+runs:
+    using: composite
+    steps:
+        - name: Playwright version
+          id: playwright
+          shell: bash
+          run: echo "version=$(pnpm --filter frontend exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+        - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          id: playwright-cache
+          with:
+              path: ~/.cache/ms-playwright
+              key: playwright-${{ inputs.cache-name }}-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+        - shell: bash
+          run: .github/scripts/apt-timeouts.sh
+
+        - name: Runner image
+          id: runner-image
+          shell: bash
+          run: echo "id=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+        - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          id: apt-cache
+          with:
+              path: ~/apt-cache/*.deb
+              key: apt-e2e-${{ inputs.cache-name }}-${{ runner.os }}-${{ steps.runner-image.outputs.id }}-pw-${{ steps.playwright.outputs.version }}
+              restore-keys: |
+                  apt-e2e-${{ inputs.cache-name }}-${{ runner.os }}-
+
+        - shell: bash
+          run: .github/scripts/apt-archives.sh ~/apt-cache
+
+        - if: steps.playwright-cache.outputs.cache-hit != 'true'
+          shell: bash
+          env:
+              RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+          run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps ${{ inputs.browsers }}
+
+        - if: steps.playwright-cache.outputs.cache-hit == 'true'
+          shell: bash
+          env:
+              RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
+          run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps ${{ inputs.browsers }}
+
+        - if: steps.apt-cache.outputs.cache-hit != 'true'
+          uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          with:
+              path: ~/apt-cache/*.deb
+              key: ${{ steps.apt-cache.outputs.cache-primary-key }}

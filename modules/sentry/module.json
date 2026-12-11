@@ -75,7 +75,7 @@
         },
         {
             "file": ".github/workflows/e2e-extra.yml",
-            "with": "                          packages/frontend/test-results/browsers/\n                    # What Sentry Session Replay sends, against a build with replay on\n                    # (playwright.sentry.config.ts; the sentry module).\n                    - suite: sentry\n                      script: test:e2e:sentry\n                      browsers: chromium\n                      browser-set: chromium\n                      timeout: 25\n                      phone-auth: 'false'\n                      strict-registration: 'true'\n                      artifacts: |\n                          packages/frontend/playwright-report/sentry/\n                          packages/frontend/test-results/sentry/\n",
+            "with": "                          packages/frontend/test-results/browsers/\n                    # What Sentry Session Replay sends, against a build with replay on\n                    # (playwright.sentry.config.ts; the sentry module).\n                    - suite: sentry\n                      script: test:e2e:sentry\n                      browsers: chromium\n                      browser-set: chromium\n                      timeout: 25\n                      artifacts: |\n                          packages/frontend/playwright-report/sentry/\n                          packages/frontend/test-results/sentry/\n",
             "without": "                          packages/frontend/test-results/browsers/\n"
         }
     ],

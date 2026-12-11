@@ -45,12 +45,13 @@ export function selectSteps(steps, suites) {
 }
 
 /**
- * Removes the report and results of every live suite under `frontendRoot`: a suite
- * that is skipped in this run would otherwise leave the html report of an earlier run, which
- * reads as this run's result. Other suites' output (the mock e2e report) is left alone.
+ * Removes the report and results of `suites` (default: every live suite) under `frontendRoot`:
+ * a suite of this run that is skipped (its build failed) would otherwise leave the html report of
+ * an earlier run, which reads as this run's result. Suites not in this run keep their output, and
+ * so does every other suite's (the mock e2e report).
  */
-export function clearSuiteOutput(frontendRoot) {
-    for (const suite of SUITES) {
+export function clearSuiteOutput(frontendRoot, suites = SUITES) {
+    for (const suite of suites) {
         rmSync(join(frontendRoot, 'playwright-report', suite), { recursive: true, force: true })
         rmSync(join(frontendRoot, 'test-results', suite), { recursive: true, force: true })
     }
@@ -91,7 +92,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         console.error(`[live-e2e] ${error.message}`)
         process.exit(2)
     }
-    clearSuiteOutput(fileURLToPath(new URL('../packages/frontend/', import.meta.url)))
+    clearSuiteOutput(
+        fileURLToPath(new URL('../packages/frontend/', import.meta.url)),
+        steps.filter((step) => SUITES.includes(step.id)).map((step) => step.id),
+    )
     const { outcomes, code } = runSteps(steps, runScript)
     console.log('\n[live-e2e] summary')
     for (const step of steps) console.log(`  ${step.id.padEnd(13)} ${outcomes[step.id]}`)

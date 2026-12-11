@@ -153,7 +153,8 @@ jobs:
               with:
                   name: playwright-report
                   path: |
-                      packages/frontend/playwright-report/
+                      packages/frontend/playwright-report/e2e/
+                      packages/frontend/test-results/e2e/
                       packages/landing/playwright-report/
                   retention-days: 14
 

@@ -19,7 +19,13 @@ import {
  */
 export default defineConfig({
     ...BASE_CONFIG,
-    reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'html',
+    // Folders of its own next to those of the other suites (playwright-report/<suite>/,
+    // test-results/<suite>/): Playwright empties a run's report and output folders, so a
+    // run at the root would delete the reports of browsers, sentry and the live suites.
+    reporter: process.env.CI
+        ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/e2e' }]]
+        : [['html', { outputFolder: 'playwright-report/e2e' }]],
+    outputDir: 'test-results/e2e',
 
     projects: [
         {

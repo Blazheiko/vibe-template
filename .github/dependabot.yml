@@ -2,7 +2,7 @@ version: 2
 updates:
     # Actions are pinned to commit SHAs (with the version in a comment); Dependabot bumps both.
     - package-ecosystem: github-actions
-      directories: ['/', '/.github/actions/setup']
+      directories: ['/', '/.github/actions/setup', '/.github/actions/playwright-browsers']
       schedule:
           interval: weekly
 

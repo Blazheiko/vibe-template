@@ -599,7 +599,8 @@ jobs `e2e` / `e2e-live` у `ci.yml`. Одна фіча, а не фаза.
   виконується в стандартному `mock`, а `sentry/**`, `install-app-firefox.spec.ts`,
   `install-app-webkit.spec.ts` і `stale-build` — у nightly; `template:add sentry` / `pwa` у
   base дає той самий текст, що й `full`. `test:e2e` у base червоний і до Ф7 (40 mock-специв, той
-  самий набір на `origin/dev`): специ розраховані на модулі `full` — окрема фіча.
+  самий набір на `origin/dev`): специ розраховані на модулі `full`. Цю частину критерію винесено у
+  feat-428 (`not-started`); Ф7 (feat-426, feat-427) закрито без неї.
 - Тривалість `test:e2e` локально та jobs `e2e` / `e2e-live` виміряно до і після й записано в
   evidence.
 - Кожен змінений workflow запущено вручну на гілці (`gh workflow run … --ref`), nightly
