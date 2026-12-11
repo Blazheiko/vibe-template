@@ -92,7 +92,7 @@ This applies only to implementation sessions and only to your own changes within
 
 - `dev` is the integration branch. Feature branches start from `origin/dev`; their PRs (and, in team mode, the registry PRs) target `dev` (`gh pr create --base dev`) and are merged with a merge commit.
 - GitHub Actions do not run on PRs to `dev`: the workflows' `pull_request` triggers are limited to `main`. A PR to `dev` is merged on the local evidence alone.
-- `main` only receives releases: a PR `dev` → `main` runs the full CI (`quality` and `e2e` are required; `pg-tests`, `redis-tests`, `e2e-extra` and `docs` run by path) and is merged with a merge commit when every check is green. A failure is fixed by a branch into `dev`, not by a commit on `main`. After the release, `dev` is brought level with `main` (`git merge --ff-only origin/main`).
+- `main` only receives releases: a PR `dev` → `main` runs the full CI (`quality` and `e2e` are required; `pg-tests`, `redis-tests`, `e2e-extra`, `docker-images` and `docs` run by path) and is merged with a merge commit when every check is green. A failure is fixed by a branch into `dev`, not by a commit on `main`. After the release, `dev` is brought level with `main` (`git merge --ff-only origin/main`).
 - A PR merged into `main` directly (Dependabot updates) is merged back into `dev` right after.
 - The feature branch is given in `branch`, usually with the feature id: `chore/feat-360-dev-commands`, `feat/…`, `fix/…`.
 - Commits are written concisely, intent first. Useful trailers: `Tested: pnpm test` or `Not-tested: requires production credentials`.

@@ -99,6 +99,7 @@ docker build -f packages/landing/Dockerfile \
 
 - `LANDING_APP_URL` and `LANDING_SITE_URL` are required: without them the build stops with a hint.
 - `LANDING_STRICT` defaults to `true`. The local `docker-build.sh` passes `false`.
+- In CI, [`docker-images.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/docker-images.yml) builds the image in strict mode and checks that `index.html` links to the app address (see [Deployment → CI/CD](/en/backend/deployment#ci-cd)).
 - nginx only serves files. TLS, domains and redirects belong to the proxy in front of it.
 - The config, [`nginx/default.conf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/landing/nginx/default.conf), provides:
     - a real 404 with `404.html`;
