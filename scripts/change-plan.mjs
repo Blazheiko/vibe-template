@@ -1,15 +1,18 @@
 // The change-plan mechanism of the tree tools (pnpm gen:resource, scripts/modules.mjs): a tool
 // first builds a plan of every write and deletion without changing anything, refuses when the
-// plan has problems, and applies it all or none. A failure half-way puts back every step taken
-// (edited files get their bytes and mode back, new files and folders go, deleted ones come back); when
-// putting back fails too, the error says to restore by hand. The drift check runs drizzle-kit
+// plan has problems (a path it cannot write among them), and applies it all or none. A failure
+// half-way puts back every step taken (edited files get their bytes and mode back, new files and
+// folders go, deleted ones come back); a step that cannot be put back does not stop the others,
+// and the error lists each one with the way to restore by hand. The drift check runs drizzle-kit
 // against a copy of the migrations: the Drizzle schema must match its migration snapshots.
 //
 // Documentation: documentation/en/backend/gen-resource.md, documentation/en/backend/modules.md.
 
 import { spawnSync } from 'node:child_process'
 import {
+    accessSync,
     chmodSync,
+    constants,
     cpSync,
     existsSync,
     mkdirSync,
@@ -25,6 +28,19 @@ import { dirname, join } from 'node:path'
 
 // ---------------------------------------------------------------------------------------------
 // The journal: every change through it can be undone
+
+/** Whether the file at `path` still has the bytes and mode `saved` holds: nothing to put back. */
+function unchanged(root, path, saved) {
+    if (saved === null || saved.dirs.length > 0 || saved.files.length !== 1) return false
+    const file = join(root, path)
+    try {
+        const stat = statSync(file)
+        const [, bytes, mode] = saved.files[0]
+        return stat.isFile() && (stat.mode & 0o7777) === mode && readFileSync(file).equals(bytes)
+    } catch {
+        return false
+    }
+}
 
 /** Every file and folder under `path`, with the bytes and mode of each file; null when absent. */
 function backup(root, path) {
@@ -57,6 +73,7 @@ export function createJournal(root) {
         seen.add(path)
         const saved = backup(root, path)
         undo.push(() => {
+            if (unchanged(root, path, saved)) return
             rmSync(join(root, path), { recursive: true, force: true })
             if (saved === null) return
             for (const dir of saved.dirs) mkdirSync(join(root, dir), { recursive: true })
@@ -104,10 +121,23 @@ export function createJournal(root) {
             }
             return pruned
         },
-        /** Puts back every change in reverse order; throws the first failure. */
+        /**
+         * Puts back every change in reverse order. A step that fails does not stop the rest: the
+         * failures are thrown together at the end (an AggregateError).
+         */
         undo() {
-            for (const step of undo.splice(0).reverse()) step()
+            const failures = []
+            for (const step of undo.splice(0).reverse()) {
+                try {
+                    step()
+                } catch (error) {
+                    failures.push(error)
+                }
+            }
             seen.clear()
+            if (failures.length > 0) {
+                throw new AggregateError(failures, `${String(failures.length)} undo step(s) failed`)
+            }
         },
     }
 }
@@ -124,10 +154,14 @@ export function undoAndThrow(journal, error, label, { rethrow = false } = {}) {
     try {
         journal.undo()
     } catch (restoreError) {
+        const failures =
+            restoreError instanceof AggregateError ? restoreError.errors : [restoreError]
         throw new AggregateError(
-            [error, restoreError],
-            `${label} failed, and putting the tree back failed too: inspect git ` +
-                'status and restore by hand (git checkout, git clean)',
+            [error, ...failures],
+            `${label} failed (${messageOf(error)}), and putting the tree back failed too for ` +
+                `${String(failures.length)} step(s); every other step was put back:\n  ` +
+                `${failures.map(messageOf).join('\n  ')}\nInspect git status and restore ` +
+                'those by hand (git checkout, git clean)',
             { cause: restoreError },
         )
     }
@@ -135,16 +169,80 @@ export function undoAndThrow(journal, error, label, { rethrow = false } = {}) {
     throw new Error(`${label} failed and was undone: ${messageOf(error)}`, { cause: error })
 }
 
+/** The folder a new path lands in: `path` itself or its nearest ancestor that exists. */
+function existingAncestor(root, path) {
+    let at = path
+    while (at !== '.' && at !== '' && !existsSync(join(root, at))) at = dirname(at)
+    return at === '' ? '.' : at
+}
+
+const canWrite = (file, mode) => {
+    try {
+        accessSync(file, mode)
+        return true
+    } catch {
+        return false
+    }
+}
+
+/**
+ * The paths of `plan` the process cannot change under `root`, each with why: a folder a write
+ * creates in or a deletion removes from must be writable (and searchable), a file a write replaces
+ * must be writable, and so must every folder inside a deleted one. Empty when the plan can be
+ * applied (and put back).
+ */
+export function unwritablePaths(root, plan) {
+    const problems = new Set()
+    const folder = (rel) => {
+        if (!canWrite(join(root, rel), constants.W_OK | constants.X_OK))
+            problems.add(`${rel === '.' ? root : rel}/: the folder is not writable`)
+    }
+    const deleted = (rel) => {
+        const file = join(root, rel)
+        if (!existsSync(file)) return
+        folder(dirname(rel) === '' ? '.' : dirname(rel))
+        if (!statSync(file).isDirectory()) return
+        folder(rel)
+        for (const entry of readdirSync(file, { withFileTypes: true }))
+            if (entry.isDirectory()) deleted(`${rel}/${entry.name}`)
+    }
+    for (const write of plan.writes ?? []) {
+        const file = join(root, write.path)
+        if (existsSync(file)) {
+            if (!canWrite(file, constants.W_OK))
+                problems.add(`${write.path}: the file is not writable`)
+            folder(dirname(write.path) === '' ? '.' : dirname(write.path))
+        } else folder(existingAncestor(root, dirname(write.path)))
+    }
+    for (const path of plan.deletes ?? []) deleted(path)
+    return [...problems].sort()
+}
+
 /**
  * Applies a checked plan under `root`: `writes` ({ path, text } or { path, bytes }, with an
  * optional `mode`: a new or a changed file), then `deletes` (files or folders), then `prune`
  * (folders to remove when they are left empty; their empty parents go too). `deletesFirst` runs
  * the deletes and the pruning before the writes, for a plan that replaces a tree (a file where a
- * folder was). All or none: a failure undoes every step taken and throws (undoAndThrow). `faultAt`
+ * folder was). A plan with paths the process cannot change (unwritablePaths) is refused before the
+ * first step; `preflight: false` skips that check (the test of the undo after a refusal of the file
+ * system). All or none: a failure undoes every step taken and throws (undoAndThrow). `faultAt`
  * throws before that step: the test of the undo. Each write, each deletion and the pruning are one
  * step each.
  */
-export function applyPlan(root, plan, { label, faultAt, deletesFirst = false } = {}) {
+export function applyPlan(
+    root,
+    plan,
+    { label, faultAt, deletesFirst = false, preflight = true } = {},
+) {
+    if (preflight) {
+        const blocked = unwritablePaths(root, plan)
+        if (blocked.length > 0) {
+            throw new Error(
+                `${label} changed nothing: these paths cannot be changed (permissions):\n  ` +
+                    `${blocked.join('\n  ')}\nFix the permissions, then run the command again.`,
+            )
+        }
+    }
     const journal = createJournal(root)
     let step = 0
     const next = () => {

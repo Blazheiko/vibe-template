@@ -15,7 +15,8 @@
 //   of them needs it, postgres:16 otherwise;
 // - the template is renamed to the project (renameRules: the rule and its exceptions);
 // - the registry is empty, the tools of the template itself are gone, .env has new secrets;
-// - .template.json records the template (repository, commit, tag), the modules, `postgres`.
+// - .template.json records the template (repository, commit, the tree of the copy, tag), the
+//   modules, `postgres`.
 //
 // With --git the project gets a Git history of its own: one commit of the whole tree.
 //
@@ -25,7 +26,9 @@
 // .template.json names a commit template:add can fetch (--template-commit: a full SHA). The checkout of
 // the template itself (its history has more than one commit) and a shallow clone are refused. The
 // project replaces the tracked files all or none; a local untracked or ignored file in its way stops
-// it before any change, but for packages/backend/.env, which is kept.
+// it before any change, but for packages/backend/.env, which is kept (POSTGRES_IMAGE set to the
+// profile's). A path it cannot write is refused before any change too; a failure half-way puts
+// every file back.
 // `check-names` lists the mentions of the template left under a directory, built output included.
 //
 // Documentation: documentation/en/guide/new-project.md.
@@ -53,6 +56,7 @@ import {
     applyRename,
     ENV_EXAMPLE,
     ENV_FILE,
+    envHas,
     isException,
     MIGRATIONS,
     postgresImageFor,
@@ -266,6 +270,7 @@ export function templateVersion(root = TEMPLATE_ROOT) {
     return {
         repository: httpsRepository(remote) ?? TEMPLATE_REPOSITORY,
         commit: git('rev-parse', 'HEAD'),
+        tree: git('rev-parse', 'HEAD^{tree}'),
         tag: tryGit('describe', '--tags', '--exact-match', 'HEAD') || null,
         dirty: tryGit('status', '--porcelain') !== '',
     }
@@ -438,7 +443,14 @@ function makeProject({ name, profile, repo, git, lockfile, templateRoot, log, ta
     const renamed = applyRename(target, renameRules({ name, repo }))
 
     const record = {
-        template: { repository: template.repository, commit: template.commit, tag: template.tag },
+        // `tree`: the tree of the copy the project was made from; template:add checks the commit
+        // it takes the modules from against it.
+        template: {
+            repository: template.repository,
+            commit: template.commit,
+            tree: template.tree,
+            tag: template.tag,
+        },
         // The rename rule of the project: template:add renames the module files it brings.
         project: { name, repository: repo },
         profile,
@@ -594,6 +606,45 @@ export function findTemplateCommit(root, templateRepository, { depth = 500 } = {
     }
 }
 
+/** The value of `name` in env file text; undefined when it is not set. */
+const envValue = (text, name) => new RegExp(`^${name}=(.*)$`, 'm').exec(text)?.[1]
+
+/**
+ * A kept local .env made to match the project:
+ * - POSTGRES_IMAGE is the profile's, the one of the project's .env.example (Compose reads .env: a
+ *   base project must not run the pgvector image of the template);
+ * - a variable whose value is still the default of the template's .env.example
+ *   (`templateExample`) takes the project's default (PGSQL_DB_NAME renamed to the project);
+ * - APP_NAME and REDIS_PREFIX, when the file has none, are the project's, as in a new .env.
+ * Every other line stays: the secrets (generated, never the empty defaults) and the values set by
+ * hand. Answers the text and the changes, with no value but the image.
+ */
+export function reconcileEnv(text, projectExample, projectEnv, templateExample = '') {
+    let next = text
+    const changes = []
+    const image = envValue(projectExample, 'POSTGRES_IMAGE')
+    const current = envValue(text, 'POSTGRES_IMAGE')
+    if (image !== undefined && current !== image) {
+        next = setEnv(next, 'POSTGRES_IMAGE', image)
+        changes.push(`POSTGRES_IMAGE=${image} (was ${current ?? 'not set'})`)
+    }
+    for (const [, name, value] of projectExample.matchAll(/^([A-Z][A-Z0-9_]*)=(.*)$/gm)) {
+        if (name === 'POSTGRES_IMAGE') continue
+        const local = envValue(next, name)
+        const templateDefault = envValue(templateExample, name)
+        if (local === undefined || local === value || local !== templateDefault) continue
+        next = setEnv(next, name, value)
+        changes.push(`${name} (the template's default) set to the project's`)
+    }
+    for (const name of ['APP_NAME', 'REDIS_PREFIX']) {
+        const value = envValue(projectEnv, name)
+        if (value === undefined || envHas(text, name)) continue
+        next = setEnv(next, name, value)
+        changes.push(`${name} added`)
+    }
+    return { text: next, changes }
+}
+
 /** Every file under `dir`, as paths relative to it. */
 function filesOf(dir) {
     const found = []
@@ -614,7 +665,7 @@ function filesOf(dir) {
  * `deletes` (the tracked files the project has not) and `conflicts`, the local files Git does not
  * track (untracked or ignored) that a write would overwrite or that block a folder of the project.
  * An existing packages/backend/.env is not a conflict: it is `envKept`, and the project's is not
- * written.
+ * written; `envChanges` names what reconcileEnv changes in it (then it is among the writes).
  */
 export function replacementPlan(root, project) {
     const tracked = new Set(gitIn(root, ['ls-files', '-z']).stdout.split('\0').filter(Boolean))
@@ -637,6 +688,7 @@ export function replacementPlan(root, project) {
     const writes = []
     const seenFolders = new Set()
     let envKept = false
+    let envChanges = []
     for (const path of files) {
         const parts = path.split('/')
         for (let i = 1; i < parts.length; i++) {
@@ -652,6 +704,17 @@ export function replacementPlan(root, project) {
         if (stat !== null && !tracked.has(path)) {
             if (path === ENV_FILE && stat.isFile()) {
                 envKept = true
+                const before = readFileSync(join(root, path), 'utf8')
+                const reconciled = reconcileEnv(
+                    before,
+                    readFileSync(join(project, ENV_EXAMPLE), 'utf8'),
+                    readFileSync(join(project, ENV_FILE), 'utf8'),
+                    readFileSync(join(root, ENV_EXAMPLE), 'utf8'),
+                )
+                envChanges = reconciled.changes
+                if (reconciled.text !== before) {
+                    writes.push({ path, text: reconciled.text, mode: stat.mode & 0o7777 })
+                }
                 continue
             }
             if (!stat.isDirectory()) {
@@ -665,7 +728,7 @@ export function replacementPlan(root, project) {
     }
     const kept = new Set(files)
     const deletes = [...tracked].filter((path) => !kept.has(path)).sort()
-    return { writes, deletes, conflicts, envKept }
+    return { writes, deletes, conflicts, envKept, envChanges }
 }
 
 /**
@@ -721,6 +784,7 @@ export function newProjectInPlace({
             version: {
                 repository: httpsRepository(templateRepository) ?? templateRepository,
                 commit,
+                tree: gitIn(root, ['rev-parse', 'HEAD^{tree}']).stdout.trim(),
                 tag: null,
                 dirty: false,
             },
@@ -742,7 +806,14 @@ export function newProjectInPlace({
             { writes: plan.writes, deletes: plan.deletes, prune: plan.deletes },
             { label: `Replacing the files of ${root}`, deletesFirst: true, faultAt },
         )
-        if (plan.envKept) log(`${ENV_FILE} exists: kept as it is, no new secrets written.`)
+        if (plan.envKept) {
+            log(
+                plan.envChanges.length === 0
+                    ? `${ENV_FILE} exists: kept as it is, no new secrets written.`
+                    : `${ENV_FILE} exists: kept, no new secrets written; changed for the project: ` +
+                          plan.envChanges.join(', '),
+            )
+        }
         return { ...result, dir: root, secrets: plan.envKept ? undefined : result.secrets }
     } finally {
         rmSync(work, { recursive: true, force: true })

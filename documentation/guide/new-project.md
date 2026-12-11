@@ -29,7 +29,7 @@ make new-project NAME=acme PROFILE=full DIR=../acme-full ARGS="--repo acme-inc/a
 
 1. **Копіює коміт, а не робоче дерево.** Проєкт — це `git archive HEAD` checkout: незакомічених змін у ньому немає (команда попереджає, коли дерево брудне). Тож коміт у `.template.json` — саме те, з чого зроблено проєкт.
 2. **Застосовує профіль.** `modules/profiles.json` каже, які модулі має профіль; решту модулів прибрано ([Маніфести модулів](/backend/modules)): файли, рядки в слотах і правки базового тексту, міграції, маніфест, залежності пакетів і скрипти, змінні в `.env.optional.example`. `base` — без модулів, `full` — усі модулі шаблону (`ai`, `support`, `oauth`, `pwa`, `push`, `sentry`, `themes`).
-3. **Зберігає узгоджений ланцюжок міграцій.** Папка міграції модуля зникає, а snapshot, що йшов за нею, бере її `prevIds`: snapshots зберігають різниці, тож ланцюжок без модуля — це ланцюжок решти. Таблиці модуля живуть у його власному файлі схеми (`packages/backend/src/database/modules/<name>.ts`, drizzle-kit читає його поруч зі `schema.ts`), тож перевірка migration drift у проєкті (`make check`) чиста.
+3. **Зберігає узгоджений ланцюжок міграцій.** Папка міграції модуля зникає, а snapshot, що йшов за нею, бере її `prevIds`: snapshots зберігають різниці, тож ланцюжок без модуля — це ланцюжок решти. Таблиці модуля живуть у його власному файлі схеми (`packages/backend/src/database/modules/<name>.ts`, drizzle-kit читає його поруч зі `schema.ts`), тож перевірка migration drift у проєкті (`make check`) чиста. Базові міграції шаблону стиснуто в одну (`20261017193054_init`, feat-412, [База даних](/backend/database)), тож новий проєкт `base` має одну міграцію, а `full` — п'ять: `…_init` і по одній на модулі `ai`, `support`, `oauth`, `push` (`pwa`, `sentry`, `themes` таблиць не мають).
 4. **Ставить `POSTGRES_IMAGE`** у `packages/backend/.env.example` за модулями, що лишилися: `pgvector/pgvector:1.0.0-pg16-trixie`, коли якомусь потрібен pgvector (`support`), інакше `postgres:16`. У `base` розширення `vector` у БД немає взагалі.
 5. **Лендинг** згадує pgvector лише з `support` (правка маніфесту `support` у `packages/landing/src/content/{en,uk,pl}.ts`).
 6. **Перейменовує шаблон** на проєкт (правило нижче) і форматує змінені файли Prettier шаблону.
@@ -45,6 +45,7 @@ make new-project NAME=acme PROFILE=full DIR=../acme-full ARGS="--repo acme-inc/a
     "template": {
         "repository": "https://github.com/Blazheiko/vibe-template",
         "commit": "<sha шаблону>",
+        "tree": "<sha дерева копії>",
         "tag": null
     },
     "project": {
@@ -57,7 +58,7 @@ make new-project NAME=acme PROFILE=full DIR=../acme-full ARGS="--repo acme-inc/a
 }
 ```
 
-Після створення це єдине джерело складу проєкту: файл профілів у проєкт не копіюється. `postgres` — де живе БД: `compose` (за замовчуванням, PostgreSQL з `docker-compose.yml` на `POSTGRES_IMAGE`) або `external` (керована БД, яку ви задаєте вручну). `project` — назва й репозиторій, на які перейменовано шаблон: [`pnpm template:add`](/guide/template-add) перейменовує файли модулів, які додає, за тим самим правилом.
+`template.tree` — дерево копії, з якої зроблено проєкт (`HEAD^{tree}`): `template:add` бере модулі лише з `template.commit` із цим деревом. Після створення це єдине джерело складу проєкту: файл профілів у проєкт не копіюється. `postgres` — де живе БД: `compose` (за замовчуванням, PostgreSQL з `docker-compose.yml` на `POSTGRES_IMAGE`) або `external` (керована БД, яку ви задаєте вручну). `project` — назва й репозиторій, на які перейменовано шаблон: [`pnpm template:add`](/guide/template-add) перейменовує файли модулів, які додає, за тим самим правилом.
 
 ## Правило перейменування
 
@@ -100,7 +101,7 @@ pnpm install
 git add --all && git commit -m "Make <name> from the template"
 ```
 
-`--in-place` бере лише свіжу копію: Git checkout з одним комітом і без змін (checkout самого шаблону з його історією команда відмовляє, як і shallow clone (`git clone --depth`), чия обрізана історія теж показує один коміт: клонуйте без `--depth`). Коміт шаблону, з якого зроблено копію, вона знаходить за деревом у репозиторії шаблону (`--template-repo <url|шлях>`, за замовчуванням `https://github.com/Blazheiko/vibe-template`; бере останні 500 комітів його гілки за замовчуванням у тимчасовий репозиторій, тож історія й об'єкти checkout не змінюються) і записує в `.template.json`, тож [`pnpm template:add`](/guide/template-add) згодом отримає модулі. Без мережі або для копії старішого коміту — `--template-commit <sha>`: повний SHA з 40 символів (`git rev-parse <коміт>` у checkout шаблону), єдина форма, яку приймає `template:add`; короткий команда відмовляє до будь-яких змін. Репозиторій проєкту (`project.repository`, правило перейменування) — `origin` checkout, якщо `--repo` не називає інший. Далі все як вище, у тимчасовій теці, і результат замінює відстежувані файли checkout — усе або нічого: збій посередині повертає кожен файл ([`scripts/change-plan.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/change-plan.mjs)). Локальні файли, яких Git не відстежує, лишаються: ігноровані, як-от `node_modules`, наявний `packages/backend/.env` (лишається як є, нові секрети не записуються) і `.git`. Коли такий файл чи тека стоїть на місці файлу проєкту, команда показує список і зупиняється до будь-яких змін. Нічого не комітиться. Перед комітом — `pnpm install`: lockfile іде за профілем. Тест — [`scripts/new-project.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.test.mjs).
+`--in-place` бере лише свіжу копію: Git checkout з одним комітом і без змін (checkout самого шаблону з його історією команда відмовляє, як і shallow clone (`git clone --depth`), чия обрізана історія теж показує один коміт: клонуйте без `--depth`). Коміт шаблону, з якого зроблено копію, вона знаходить за деревом у репозиторії шаблону (`--template-repo <url|шлях>`, за замовчуванням `https://github.com/Blazheiko/vibe-template`; бере останні 500 комітів його гілки за замовчуванням у тимчасовий репозиторій, тож історія й об'єкти checkout не змінюються) і записує в `.template.json`, тож [`pnpm template:add`](/guide/template-add) згодом отримає модулі. Без мережі або для копії старішого коміту — `--template-commit <sha>`: повний SHA з 40 символів (`git rev-parse <коміт>` у checkout шаблону), єдина форма, яку приймає `template:add`; короткий команда відмовляє до будь-яких змін. Репозиторій проєкту (`project.repository`, правило перейменування) — `origin` checkout, якщо `--repo` не називає інший. Далі все як вище, у тимчасовій теці, і результат замінює відстежувані файли checkout — усе або нічого: збій посередині повертає кожен файл ([`scripts/change-plan.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/change-plan.mjs)). Локальні файли, яких Git не відстежує, лишаються: ігноровані, як-от `node_modules`, наявний `packages/backend/.env` (лишається, нові секрети не записуються; його узгоджено з проєктом: `POSTGRES_IMAGE` стає образом профілю, значення, що досі дорівнює типовому з `.env.example` шаблону, як-от `PGSQL_DB_NAME`, бере значення проєкту, відсутні `APP_NAME` / `REDIS_PREFIX` додаються; секрети й значення, задані вручну, лишаються, а команда друкує назви змінених) і `.git`. Коли такий файл чи тека стоїть на місці файлу проєкту або шлях, який проєкт змінює, недоступний для запису, команда показує список і зупиняється до будь-яких змін. Коміт шаблону й копія мають збігатися: `.template.json` записує дерево копії, а `template:add` відмовляє `template.commit` з іншим деревом. Нічого не комітиться. Перед комітом — `pnpm install`: lockfile іде за профілем. Тест — [`scripts/new-project.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.test.mjs).
 
 ## Після створення
 
@@ -123,5 +124,4 @@ make dev
 ::: warning План
 
 - Частина прибраного модуля в першому зрізі лишається в базових файлах (маніфест називає її в `inBase`): контракти `shared`, дозволи й дії аудиту, тексти локалей, сторінки документації модуля.
-- Стискання міграцій нового проєкту в одну ще не зроблене.
   :::

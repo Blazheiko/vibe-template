@@ -33,6 +33,18 @@ const REPORTERS: readonly ErrorReporter[] = [
     sentryModuleErrorReporter,
 ]
 
+/**
+ * The promise of `call`, or `fallback` when it throws at once or rejects: a reporter's failure,
+ * synchronous or not, never stops the others.
+ */
+function settle<T>(call: () => Promise<T>, fallback: T): Promise<T> {
+    try {
+        return call().catch(() => fallback)
+    } catch {
+        return Promise.resolve(fallback)
+    }
+}
+
 /** The port over `reporters` (exported for its tests; the app uses `errorReporter`). */
 export function createErrorReporter(reporters: readonly ErrorReporter[]): ErrorReporter {
     const each = (call: (reporter: ErrorReporter) => void): void => {
@@ -57,7 +69,7 @@ export function createErrorReporter(reporters: readonly ErrorReporter[]): ErrorR
         },
         async flush(timeoutMs = 2000): Promise<boolean> {
             const flushed = await Promise.all(
-                reporters.map((reporter) => reporter.flush(timeoutMs).catch(() => false)),
+                reporters.map((reporter) => settle(() => reporter.flush(timeoutMs), false)),
             )
             return flushed.every(Boolean)
         },

@@ -61,4 +61,16 @@ describe('the error reporter port', () => {
         await expect(createErrorReporter([done, broken]).flush(5)).resolves.toBe(false)
         expect(done.flush).toHaveBeenCalledWith(5)
     })
+
+    it('a flush that throws at once counts as not finished and does not stop the others', async () => {
+        const throwing = fakeReporter({
+            flush: vi.fn(() => {
+                throw new Error('flush threw before its promise')
+            }),
+        })
+        const next = fakeReporter()
+        await expect(createErrorReporter([throwing, next]).flush(5)).resolves.toBe(false)
+        expect(next.flush).toHaveBeenCalledWith(5)
+        await expect(createErrorReporter([next, throwing]).flush(5)).resolves.toBe(false)
+    })
 })
