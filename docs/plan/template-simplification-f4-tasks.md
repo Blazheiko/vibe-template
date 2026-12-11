@@ -1,6 +1,6 @@
 # Ф4: модулі й профілі — task list
 
-**Статус:** перший зріз завершено (2026-12-10): feat-398…403; другий зріз (`oauth`, `push`) завершено 2026-12-10: feat-405…407; третій зріз (`sentry`, `pwa`, `themes`, стискання міграцій, template repository) завершено 2026-12-10: feat-408…413 (позначення репозиторію як template — налаштування GitHub, за власником); nightly-перевірка профілів —
+**Статус:** перший зріз завершено (2026-12-10): feat-398…403; другий зріз (`oauth`, `push`) завершено 2026-12-10: feat-405…407; третій зріз (`sentry`, `pwa`, `themes`, стискання міграцій, template repository) завершено 2026-12-10: feat-408…413 (репозиторій позначено як GitHub template repository); виправлення після рев'ю Ф4 завершено 2026-12-10: feat-414…416. **Ф4 завершено.** Nightly-перевірка профілів —
 `profiles.yml` (посилання на ручні прогони — у розділі «Ф4» плану). Зареєстровано 2026-12-09. План і обґрунтування — розділ «Ф4» у
 [`template-simplification-plan.md`](./template-simplification-plan.md); тут лише порядок робіт і
 критерії готовності. Рядки — у `feature_list.json`. Шляхи й кількості — на момент написання, шукати за
@@ -260,8 +260,8 @@ PostgreSQL), сторінка [`guide/template-add.md`](../../documentation/guid
 - [x] Маршрути `GET /auth/sign-in-methods` і `DELETE …` (лише OAuth-прив'язки) — у фічі `oauth`,
       окремою групою з тими самими middleware (`session_web`, `csrf_guard`) і лімітом 10/хв на
       маршрут; `signInMethodsService.unlink` — там само.
-- [ ] Перевірка конфігурації push (`validate-runtime-config.ts`) — перенесено у feat-407: слот
-      `config` бере лише вхід модуля (`app/modules/<m>/config.ts`), а модуля `push` ще немає.
+- [x] Перевірка конфігурації push (`validate-runtime-config.ts`) — перенесено й зроблено у feat-407:
+      слот `config` бере лише вхід модуля (`app/modules/<m>/config.ts`), а модуля `push` тоді ще не було.
 - [x] Фронтенд: точки складання й слоти — розділи сторінки акаунта (`account-sections`:
       `sign-in-methods`, `push`), кнопки входу через провайдера у формах входу й реєстрації
       (`sign-in-options`), хуки сесії (`session-hooks`: старт сесії в `App.vue` — завантаження
@@ -555,8 +555,8 @@ add support` байт у байт з новим слотом.
       шаблону, знайденим за деревом кореневого коміту копії); у checkout самого шаблону команда
       відмовляє.
 - [x] Документація (uk + en): `guide/new-project.md` (розділ про template repository), README.
-- [x] Зовнішні кроки (позначити репозиторій як template, налаштування) — **не виконуються**:
-      точні команди — в описі PR для власника.
+- [x] Зовнішні кроки (позначити репозиторій як template, налаштування) — не в PR: точні команди —
+      в описі PR для власника; власник позначив репозиторій (`isTemplate: true`).
 
 Реалізація: `make new-project NAME=… PROFILE=… ARGS=--in-place` ([`scripts/new-project.mjs`](../../scripts/new-project.mjs):
 `inPlaceProblem`, `findTemplateCommit`, `newProjectInPlace`): копія з одним комітом і без змін; коміт шаблону —
