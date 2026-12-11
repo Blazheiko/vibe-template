@@ -998,6 +998,39 @@ describe('layering', () => {
         expect(nonLiteralImports.map((found) => `${found.from}: ${found.text}`)).toEqual([])
     })
 
+    // src/test-support and src/architecture are left out of the build (tsconfig.build.json) and out
+    // of this graph as importers, not as targets. A shipped file that reaches them by any form (a
+    // type, a re-export, an `import()`) would put them in dist/ and load test code, and the
+    // dev-only `typescript`, at run time.
+    const testCodeOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter(
+                (edge) =>
+                    edge.to !== undefined &&
+                    (edge.to.startsWith('test-support/') || edge.to.startsWith('architecture/')),
+            )
+            .map((edge) => `${edge.from} -> ${edge.specifier}`)
+
+    it('shipped code imports nothing from src/test-support or src/architecture', () => {
+        expect(testCodeOffenders(edges)).toEqual([])
+    })
+
+    it('names a shipped file that reaches src/test-support or src/architecture', () => {
+        const controller = 'app/features/notifications/notification-controller.ts'
+        const found = extractFromText(controller, [
+            "import { uid } from '../../../test-support/ids.js'",
+            "import type { ImportEdge } from '#app/../architecture/import-graph.js'",
+            "export { srcDir } from '../../../architecture/import-graph.js'",
+            "const graph = () => import('../../../architecture/import-graph.js')",
+        ])
+        expect(testCodeOffenders(found.edges)).toEqual([
+            `${controller} -> ../../../test-support/ids.js`,
+            `${controller} -> #app/../architecture/import-graph.js`,
+            `${controller} -> ../../../architecture/import-graph.js`,
+            `${controller} -> ../../../architecture/import-graph.js`,
+        ])
+    })
+
     it.runIf(HAS_SAMPLE_MODULES)(
         "names a layer that reaches a layer above it through another feature's index.ts",
         () => {

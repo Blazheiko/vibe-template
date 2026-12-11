@@ -56,4 +56,27 @@ Plan: docs/plan/backend-app-root-specs.md, "Крок A: `layering.spec.ts` → `
 - Narrow checks: `vitest run src/architecture` 2 files, 41 tests (layering 38 + import-graph 3); backend
   `pnpm typecheck` clean; eslint on `src/architecture`, the controller, `src/test-support`, `src/vendor/utils`
   clean; prettier --check clean.
-- `make check` for this fix commit: pending (run by the coordinator).
+- `make check` exit 0 on 964aa19f: backend 4290, frontend 2061, shared 171, api-playground 129, landing 103,
+  scripts 240, documentation 34; migration drift clean.
+
+## Review fixes, round 2 (PR #1239)
+
+- A dynamic `import()` passed both guards: `no-restricted-imports` sees static imports only, and the scanner
+  checked only that an `import()` takes a literal. `layering.spec.ts` gains the rule `shipped code imports
+nothing from src/test-support or src/architecture`: any edge (static, type-only, re-export, `import()`) from a
+  scanned file whose resolved target is under either folder. The collector records such edges: the folders
+  are left out as importers, not as targets.
+- Negative control `names a shipped file that reaches src/test-support or src/architecture` (extractFromText on
+  a feature controller): a static import of test-support, a type-only import and a re-export of architecture,
+  and an `import()` of architecture are each named.
+- ESLint: `ImportExpression[source.value=/(^|\/)(test-support|architecture)(\/|$)/]` in the backend
+  `no-restricted-syntax` block (the Redis expiry block, same scope: backend non-test files), with the message of
+  `TEST_SUPPORT_IMPORT_PATTERN`.
+- Probe: `export const _probe = async (): Promise<unknown> => import('../../../architecture/import-graph.js')` in
+  `notification-controller.ts` → layering.spec red (1 failed: the new rule names
+  `notification-controller.ts -> ../../../architecture/import-graph.js`) and eslint `no-restricted-syntax`
+  error; reverted → 43 passed.
+- Narrow checks: `vitest run src/architecture` 2 files, 43 tests (layering 40 + import-graph 3); backend
+  `pnpm typecheck` clean; eslint on `src/architecture`, `src/test-support`, `src/vendor/utils`,
+  `app/features/notifications` clean; prettier --check clean.
+- `make check` for this commit: pending (run by the coordinator).

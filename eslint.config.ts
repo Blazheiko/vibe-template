@@ -379,6 +379,13 @@ export default tseslint.config(
                     message:
                         'Set a Redis expiry through vendor/utils/redis/redis-ttl.ts: its helpers take Seconds or Milliseconds.',
                 },
+                // The import() form of TEST_SUPPORT_IMPORT_PATTERN, which no-restricted-imports
+                // does not see (layering.spec.ts holds the same rule for every import form).
+                {
+                    selector:
+                        'ImportExpression[source.value=/(^|\\/)(test-support|architecture)(\\/|$)/]',
+                    message: TEST_SUPPORT_IMPORT_PATTERN.message,
+                },
             ],
         },
     },
