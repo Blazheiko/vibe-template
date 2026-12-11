@@ -305,4 +305,4 @@ The checklist is compiled from the configuration code (see also [Configuration](
 - Phone login: a real `AUTH_SMS_PROVIDER` and an `AUTH_OTP_HMAC_KEY` of at least 32 characters. `fake` in production is forbidden by the code.
 - OAuth keys (`GOOGLE_CLIENT_SECRET=<secret>` and so on) and `*_REDIRECT_URI` on https.
 - CSP: keep `CSP_ENABLED=true`. Set `CSP_API_ORIGIN`, `CSP_WS_ORIGIN` (behind a proxy), `CSP_SENTRY_ORIGIN` if the addresses differ from `APP_URL` / `getWsUrl()`. The first deploy can be done with `CSP_REPORT_ONLY=true` and `CSP_REPORT_URI`.
-- Do not enable `DOC_PAGE`: the `/doc/routes` endpoint is registered only with `APP_ENV=manual-test`.
+- Leave `DOC_PAGE` unset (or `false`): in a production-like environment `DOC_PAGE=true` stops the start, and the `/doc/routes` route map exists only locally or on a dev server ([Routing](/en/backend/routing#when-the-route-exists)).

@@ -48,16 +48,16 @@ sidebar:
 
 ## Розробка
 
-| Ціль             | pnpm-скрипт       | Що робить                                                                                                                                                           |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dev`            | `dev`             | збирає `shared` і `backend`, запускає dev-сервери backend, frontend і лендінгу                                                                                      |
-| `dev-backend`    | `dev:backend`     | тільки backend                                                                                                                                                      |
-| `dev-frontend`   | `dev:frontend`    | тільки frontend                                                                                                                                                     |
-| `dev-landing`    | `dev:landing`     | тільки [лендінг](/landing/) на `http://localhost:5175`                                                                                                              |
-| `dev-playground` | `dev:manual_test` | backend і API Playground                                                                                                                                            |
-| `prod-local`     | `prod:local`      | production-подібний запуск: backend віддає зібраний SPA, лендінг — на `vite preview` (`:4174`)                                                                      |
-| `prod-smoke`     | `prod:smoke`      | `docker-compose-prod.yml` локально в production-режимі за Caddy з TLS: лендінг, `/api/ready`, реєстрація і вхід ([Деплой через Dokploy](/guide/deployment-dokploy)) |
-| `start`          | `start`           | запуск зібраного backend                                                                                                                                            |
+| Ціль             | pnpm-скрипт      | Що робить                                                                                                                                                           |
+| ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dev`            | `dev`            | збирає `shared` і `backend`, запускає dev-сервери backend, frontend і лендінгу                                                                                      |
+| `dev-backend`    | `dev:backend`    | тільки backend                                                                                                                                                      |
+| `dev-frontend`   | `dev:frontend`   | тільки frontend                                                                                                                                                     |
+| `dev-landing`    | `dev:landing`    | тільки [лендінг](/landing/) на `http://localhost:5175`                                                                                                              |
+| `dev-playground` | `dev:playground` | backend з `DOC_PAGE=true` і API Playground                                                                                                                          |
+| `prod-local`     | `prod:local`     | production-подібний запуск: backend віддає зібраний SPA, лендінг — на `vite preview` (`:4174`)                                                                      |
+| `prod-smoke`     | `prod:smoke`     | `docker-compose-prod.yml` локально в production-режимі за Caddy з TLS: лендінг, `/api/ready`, реєстрація і вхід ([Деплой через Dokploy](/guide/deployment-dokploy)) |
+| `start`          | `start`          | запуск зібраного backend                                                                                                                                            |
 
 ## Якість
 

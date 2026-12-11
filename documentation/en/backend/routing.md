@@ -281,19 +281,81 @@ The frontend sends the request through `callWs(contract, payload)` ([`utils/ws-c
 
 ## Route introspection and API Playground
 
-[`src/vendor/utils/routing/serialize-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/serialize-routes.ts) serializes the source HTTP and WS routes (URL, method, middleware, description, schemas). The server serves them at `GET /${pathPrefix}/doc/routes` as JSON `{ httpRoutes, wsRoutes, pathPrefix }`, but **only** if all of these hold at once:
+`GET /<prefix>/doc/routes` serves the route map of the core: the HTTP and WS routes with their URL, method, middleware, limits and schemas. The [API Playground](/en/playground/) reads it. The route is on only when asked for, and only locally or on a dev server.
 
-- `APP_ENV=manual-test` (a local development mode: the Docker image has no `public-test` directory);
-- `DOC_PAGE=true` (`configApp.docPage`, default `false`);
-- `SERVE_STATIC=true`.
+### When the route exists
 
-Otherwise the endpoint returns `404`. Note that [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) has `APP_ENV=local`, so for the playground you need to change it manually.
+One rule, [`docRoutesPolicy`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/doc-routes-policy.ts), decides both the registration and the start check ([`validate-runtime-config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/validate-runtime-config.ts)):
 
-Workflow:
+| `DOC_PAGE`       | Environment                                                                                                                                | Result                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| unset or `false` | any                                                                                                                                        | no route (`404`), a normal start                                                              |
+| `true`           | `APP_ENV` explicitly `local`, `development` or `dev` (any case, trimmed), not production-like                                              | the route exists; the start logs the warning `/doc/routes is enabled … served at HOST:PORT/…` |
+| `true`           | anything else: `APP_ENV` missing or empty (even with `NODE_ENV=development`), `staging`, `test`, `production`, or `APP_IS_PRODUCTION=true` | the backend **does not start**: `DOC_PAGE=true is not allowed in …`                           |
 
-1. In `packages/backend/.env` set `APP_ENV=manual-test`, `DOC_PAGE=true`, `SERVE_STATIC=true`.
-2. From the root run `pnpm dev:manual_test` — it builds `shared`, then runs the backend (`tsx watch`) and [`packages/api-playground`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground) (Vite) in parallel.
-3. The playground (a Vue app) proxies requests to the backend's `HOST:PORT` (`http://127.0.0.1:3000` by default) ([`vite.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/vite.config.ts)), loads `/api/doc/routes` ([`stores/api-doc.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/src/stores/api-doc.ts)) and lets you call HTTP and WS routes manually.
+`SERVE_STATIC` plays no part. `DOC_PAGE=false` is the default both in the code and in [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example), so `make dev` with `HOST=0.0.0.0` does not open the route map. `make dev-playground` passes `DOC_PAGE=true` itself; for an external playground start the backend like this (shell variables win over `.env`):
+
+```bash
+APP_ENV=local DOC_PAGE=true make dev-backend
+```
+
+The route spends the same L1 request budget as the other API paths and answers with the same security headers. It sets no CORS headers: the playground reaches it through a same-origin proxy (the Vite dev server).
+
+::: warning A dev server reachable from the internet
+The route map shows the whole API: URLs, middleware, schemas, limits. The core has no token for it: on a public dev server the reverse proxy restricts `/<prefix>/doc/routes` (basic auth or an IP allowlist in Caddy / Dokploy).
+:::
+
+### Response format (version 1)
+
+[`serialize-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/serialize-routes.ts) builds each node from the fields below; no other property of a route (its handler, validators, `allowedContentTypes`, `maxBodySize`) reaches the answer.
+
+```ts
+interface RoutesDoc {
+    version: 1
+    pathPrefix: string // the core's API_PATH_PREFIX
+    httpRoutes: RouteDocNode[]
+    wsRoutes: RouteDocNode[]
+}
+type RouteDocNode = RouteDocGroup | RouteDocRoute // a group has the `group` field
+interface RouteDocGroup {
+    prefix: string
+    description?: string
+    middlewares: string[]
+    rateLimit?: { windowMs: number; maxRequests: number }
+    group: RouteDocNode[] // routes and nested groups in declaration order
+}
+interface RouteDocRoute {
+    url: string // as declared, relative to the groups
+    method: string // get, post, put, patch, del…; `ws` for a WS route
+    description?: string
+    contractPath?: string // a contract route: its whole path under the API prefix
+    middlewares: string[]
+    rateLimit?: { windowMs: number; maxRequests: number }
+    groupRateLimit?: { windowMs: number; maxRequests: number }
+    inputSchema?: Schema // body: validator.describe()
+    querySchema?: Schema // query string: queryValidator.describe()
+    outputSchema?: Schema // ResponseSchema
+    bodyLimits?: { kind: string; maxBytes: number }[] // json, multipart…; routes with a body only
+}
+interface Schema {
+    expression: string
+    fields: { name: string; type: string; required: boolean }[] // top-level fields
+    jsonSchema?: unknown
+}
+```
+
+The reference answer is [`__fixtures__/routes-doc.v1.json`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/__fixtures__/routes-doc.v1.json): the serializer's output for a set of typical routes (body, query, middleware, a nested group, a contract, WS), and [`routes-doc-contract.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/routes-doc-contract.spec.ts) checks the answer matches it. The external client keeps a copy of the same file.
+
+**Version.** `version` goes up only with an incompatible change: a field removed, renamed or retyped. A new optional field does not change it. A format change is a change of the fixture (`UPDATE_ROUTES_DOC_FIXTURE=1 pnpm --filter backend exec vitest run routes-doc-contract`) and of its copy in the client.
+
+### Workflow
+
+1. From the root run `make dev-playground` (`pnpm dev:playground`): it builds `shared`, then runs the backend with `DOC_PAGE=true` and [`packages/api-playground`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground) in parallel. `APP_ENV` comes from `packages/backend/.env` (`local` in the template).
+2. The playground proxies `/<prefix>` to the backend's `HOST:PORT` ([`vite.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/vite.config.ts)), loads `/<prefix>/doc/routes` and lets you call HTTP and WS routes by hand.
+
+::: tip Updating an existing checkout
+`make env` never rewrites an existing `packages/backend/.env`, and the old template had `DOC_PAGE=true`. Set `DOC_PAGE=false` there (or remove the line), or a plain `make dev` serves the route map too; the start log warns about it.
+:::
 
 ::: info OpenAPI
 OpenAPI is not used in the project, and we do not plan to generate it. The API description is provided by `/doc/routes` together with the api-playground.
