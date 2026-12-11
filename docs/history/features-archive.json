@@ -2545,6 +2545,13 @@
             "status": "done",
             "prs": [1234],
             "evidence": "PR #1234. Undo runs every step and names each failure, unwritable plans refused before the first change; kept .env reconciled (POSTGRES_IMAGE of the profile, template defaults follow the project); template.tree recorded and checked by template:add. Repro F1-F3 before/after. make check exit 0 (backend 4289, frontend 2061, scripts 240); docs passed; profiles run 48637773409 (flaky Redis timing tests rerun)."
+        },
+        {
+            "id": "feat-417",
+            "name": "Backend src root: db/ into scripts/, shared-source spec into test-support/",
+            "status": "done",
+            "prs": [1236],
+            "evidence": "PR #1236. src/db/ moved to src/scripts/ (create-database, seed, seed/), shared-source.spec.ts to test-support/; package.json, imports, support manifest slot, layering spec, docs uk+en updated. make check exit 0 (backend 4289, frontend 2061, scripts 240); test:pg 79/739, 0 skipped; db:create/migrate/seed by hand incl. dist/scripts/seed.js; docs passed."
         }
     ]
 }
