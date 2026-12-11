@@ -2566,6 +2566,13 @@
             "status": "done",
             "prs": [1240],
             "evidence": "PR #1240. shared-/secret-brands specs to app/domain/{ids,secrets}-call-sites.spec.ts; time-brands split to redis-ttl, session-ttl, admin-channel-subscribers call sites, staff-policy-consumers and src/architecture/shared-time-units.spec.ts; app/ root holds only folders; coverage kept (20 it, 54 @ts-expect-error; 3 duplicate UserId.parse expects left to ids.spec.ts); docs uk+en. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
+        },
+        {
+            "id": "feat-420",
+            "name": "Backend src table and tree: db/ entries follow feat-417 into scripts/",
+            "status": "done",
+            "prs": [1241],
+            "evidence": "PR #1241. documentation/{,en/}backend/index.md: db row and tree line removed, scripts/ describes create-database, seed and the other CLI scripts. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
         }
     ]
 }
