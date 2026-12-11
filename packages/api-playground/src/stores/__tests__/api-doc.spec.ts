@@ -33,6 +33,8 @@ const doc = {
                 { method: 'get', url: '/raw', handler: null },
             ],
         },
+        // A route at the top level of the table, outside any group.
+        { method: 'get', url: '/ping' },
     ],
     wsRoutes: [
         {
@@ -77,6 +79,7 @@ describe('the full URL of a route in the playground', () => {
         expect(store.flatHttpRoute.map((route) => route.fullUrl)).toEqual([
             'api/admin/users',
             'api/admin/raw',
+            'api/ping',
         ])
         expect(store.flatWsRoute.map((route) => route.fullUrl)).toEqual([
             'api/support/support_chat',

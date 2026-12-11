@@ -2587,6 +2587,13 @@
             "status": "done",
             "prs": [1244],
             "evidence": "PR #1244. .github/workflows/docker-images.yml builds the app and landing (strict) images on PRs and pushes to main by path; docs uk+en, AGENTS.md. Runs: green 48762376511, red landing probe (TS2307) 48762416358, red app probe 48762422074. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
+        },
+        {
+            "id": "feat-423",
+            "name": "/doc/routes as an opt-in core route with a versioned JSON contract",
+            "status": "done",
+            "prs": [1247],
+            "evidence": "PR #1247. docRoutesPolicy (enabled/disabled/refuse) for registration, handler and start; serializer with explicit fields, RoutesDoc v1 + routes-doc.v1.json; manual-test and public-test removed; DOC_PAGE=false in .env.example, dev:playground; playground top-level route fix; docs uk+en; plan B gaps from review. make check exit 0 (backend 4352, frontend 2061, api-playground 129, landing 103, shared 171, scripts 240); test-pg 739, test-redis 257, 0 skipped; docs passed; make dev-playground by hand."
         }
     ]
 }

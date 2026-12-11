@@ -7,6 +7,10 @@ import { defineRawWsRoute } from '#app/routing/define-ws-route.js'
 import appConfig from '#config/app.js'
 import { serializeRoutes } from './serialize-routes.js'
 
+// The doc nodes as plain records, so a test can look for fields the contract must not have.
+const serialize = (routes: unknown[]): Record<string, unknown>[] =>
+    serializeRoutes(routes) as unknown as Record<string, unknown>[]
+
 interface JsonSchemaForTest {
     anyOf?: JsonSchemaForTest[]
     properties?: Record<string, unknown>
@@ -43,11 +47,11 @@ describe('serializeRoutes', () => {
             }),
         ]
 
-        const [result] = serializeRoutes(routes) as Record<string, unknown>[]
+        const [result] = serialize(routes)
         expect(result).toBeDefined()
 
         expect(result?.['validator']).toBeUndefined()
-        expect(result?.['handler']).toBeNull()
+        expect(result).not.toHaveProperty('handler')
         expect(result?.['inputSchema']).toMatchObject({
             expression: expect.any(String),
             fields: expect.any(Array),
@@ -72,7 +76,7 @@ describe('serializeRoutes', () => {
             }),
         ]
 
-        const [result] = serializeRoutes(routes) as Record<string, unknown>[]
+        const [result] = serialize(routes)
         expect(result).toBeDefined()
 
         const inputSchema = getSerializedSchema(result!, 'inputSchema')
@@ -103,7 +107,7 @@ describe('serializeRoutes', () => {
             }),
         ]
 
-        const [result] = serializeRoutes(routes) as Record<string, unknown>[]
+        const [result] = serialize(routes)
         expect(result).toBeDefined()
 
         const outputSchema = getSerializedSchema(result!, 'outputSchema')
@@ -135,7 +139,7 @@ describe('serializeRoutes', () => {
             }),
         ]
 
-        const [result] = serializeRoutes(routes) as Record<string, unknown>[]
+        const [result] = serialize(routes)
         expect(result).toBeDefined()
 
         const outputSchema = getSerializedSchema(result!, 'outputSchema')
@@ -156,7 +160,7 @@ describe('serializeRoutes', () => {
             }),
         ]
 
-        const [result] = serializeRoutes(routes) as Record<string, unknown>[]
+        const [result] = serialize(routes)
         expect(result).toBeDefined()
 
         expect(result?.['inputSchema']).toBeUndefined()
@@ -175,7 +179,7 @@ describe('serializeRoutes', () => {
             },
         ]
 
-        const [result] = serializeRoutes(routes) as Record<string, unknown>[]
+        const [result] = serialize(routes)
         expect(result).toBeDefined()
         expect(result?.['inputSchema']).toBeUndefined()
     })
@@ -191,7 +195,7 @@ describe('serializeRoutes', () => {
             },
         }))
 
-        for (const result of serializeRoutes(routes) as Record<string, unknown>[]) {
+        for (const result of serialize(routes)) {
             expect(result['inputSchema']).toBeUndefined()
         }
     })
@@ -210,7 +214,7 @@ const nativeRoute = (key: 'validator' | 'queryValidator', described: unknown) =>
 describe('serializeRoutes with non-ArkType describe()', () => {
     it('passes a ready descriptor through, dropping malformed fields', () => {
         const jsonSchema = { type: 'object' }
-        const [result] = serializeRoutes([
+        const [result] = serialize([
             nativeRoute('validator', {
                 expression: '{ name: string }',
                 fields: [
@@ -220,7 +224,7 @@ describe('serializeRoutes with non-ArkType describe()', () => {
                 ],
                 jsonSchema,
             }),
-        ]) as Record<string, unknown>[]
+        ])
 
         expect(result?.['inputSchema']).toEqual({
             expression: '{ name: string }',
@@ -230,9 +234,7 @@ describe('serializeRoutes with non-ArkType describe()', () => {
     })
 
     it('gives a descriptor without fields an empty list', () => {
-        const [result] = serializeRoutes([
-            nativeRoute('validator', { expression: 'custom' }),
-        ]) as Record<string, unknown>[]
+        const [result] = serialize([nativeRoute('validator', { expression: 'custom' })])
 
         expect(result?.['inputSchema']).toEqual({ expression: 'custom', fields: [] })
     })
@@ -249,10 +251,7 @@ describe('serializeRoutes with non-ArkType describe()', () => {
             },
             required: ['email', 'kind'],
         }
-        const [result] = serializeRoutes([nativeRoute('validator', jsonSchema)]) as Record<
-            string,
-            unknown
-        >[]
+        const [result] = serialize([nativeRoute('validator', jsonSchema)])
 
         expect(result?.['inputSchema']).toEqual({
             expression: 'object',
@@ -269,21 +268,18 @@ describe('serializeRoutes with non-ArkType describe()', () => {
 
     it('keeps a JSON Schema union in jsonSchema with no top-level fields', () => {
         const jsonSchema = { anyOf: [{ type: 'string' }, { type: 'number' }] }
-        const [result] = serializeRoutes([nativeRoute('validator', jsonSchema)]) as Record<
-            string,
-            unknown
-        >[]
+        const [result] = serialize([nativeRoute('validator', jsonSchema)])
 
         expect(result?.['inputSchema']).toEqual({ expression: 'unknown', fields: [], jsonSchema })
     })
 
     it('serializes a non-ArkType query validator into querySchema', () => {
-        const [result] = serializeRoutes([
+        const [result] = serialize([
             nativeRoute('queryValidator', {
                 type: 'object',
                 properties: { page: { type: 'integer' } },
             }),
-        ]) as Record<string, unknown>[]
+        ])
 
         expect(result?.['querySchema']).toMatchObject({
             fields: [{ name: 'page', type: 'integer', required: false }],
@@ -297,8 +293,7 @@ describe('serializeRoutes bodyLimits', () => {
     // A JSON route without a limit of its own gets the default, not the ceiling.
     const json = { kind: 'json', maxBytes: appConfig.defaultJsonBodySize }
     const multipart = { kind: 'multipart', maxBytes: appConfig.maxMultipartBodySize }
-    const bodyLimitsOf = (route: unknown): unknown =>
-        (serializeRoutes([route])[0] as Record<string, unknown>)['bodyLimits']
+    const bodyLimitsOf = (route: unknown): unknown => serialize([route])[0]?.['bodyLimits']
 
     it.each(['post', 'put', 'patch'] as const)(
         '%s without allowedContentTypes → the JSON limit',
@@ -374,7 +369,7 @@ describe('serializeRoutes bodyLimits', () => {
     })
 
     it('is set on routes inside nested groups', () => {
-        const [group] = serializeRoutes([
+        const [group] = serialize([
             { group: [{ group: [defineRawRoute({ url: '/x', method: 'patch', handler })] }] },
         ]) as { group: { group: Record<string, unknown>[] }[] }[]
 

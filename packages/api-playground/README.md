@@ -3,9 +3,9 @@
 Developer-only Vue app that loads the backend route map (`/api/doc/routes`) and lets you call HTTP and WebSocket routes by hand. Not meant for production.
 
 ```bash
-# packages/backend/.env: APP_ENV=manual-test, DOC_PAGE=true, SERVE_STATIC=true
-pnpm dev:manual_test          # from the repo root: shared + backend + playground
-# or only the playground (backend already running on :3000):
+make dev-playground           # from the repo root: shared + backend (DOC_PAGE=true) + playground
+# or only the playground, with a backend started with the route map on:
+#   APP_ENV=local DOC_PAGE=true make dev-backend
 pnpm --filter api-playground dev
 ```
 

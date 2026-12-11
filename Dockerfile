@@ -146,8 +146,7 @@ ENV NODE_ENV=production \
 COPY --from=builder /app/packages/backend/dist ./packages/backend/dist
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 
-# public (the frontend build). public-test (pages for APP_ENV=manual-test) stays out of the
-# image: it is a local development mode.
+# public (the frontend build).
 COPY --from=builder /app/packages/backend/public ./packages/backend/public
 
 # drizzle-kit config

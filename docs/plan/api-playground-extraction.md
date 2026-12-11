@@ -1,6 +1,6 @@
 # Винесення `api-playground` в окремий репозиторій
 
-**Статус:** план (2026-12-11), фіч у `feature_list.json` ще немає. Аналіз на `dev` @ `4bbd2a03`; уточнено після рев'ю
+**Статус:** план (2026-12-11); крок A — feat-423 (PR #1247). Аналіз на `dev` @ `4bbd2a03`; уточнено після рев'ю
 плану того ж дня. Номери рядків — на момент написання, шукати за змістом.
 
 ## Мета
@@ -22,6 +22,8 @@
 | `GET /<prefix>/ping`                                                                                   | `api-playground/src/utils/base-api.ts`                                                                                                                                                                             | без змін                                                                                      |
 | WebSocket `/<prefix>/websocket` і його протокол                                                        | `api-playground/src/composables/useWebSocketConnection.ts`                                                                                                                                                         | без змін (контракти WS — ADR 0006)                                                            |
 | `shared/utils` (`parseJson`), `shared/api-prefix` (`normalizeApiPrefix`)                               | `stores/api-settings.ts`, `utils/api-path.ts`                                                                                                                                                                      | копія в зовнішньому репозиторії                                                               |
+| `shared/ws-client` (`classifyWsMessage`, `isWsBroadcast`, типи конверта WS)                            | `composables/useWebSocketConnection.ts`                                                                                                                                                                            | копія в зовнішньому репозиторії разом з `shared/test/ws-client.test.js`                       |
+| `eslint`, `@vitest/eslint-plugin` з кореневого `package.json`                                          | `api-playground/eslint.config.ts` (власних записів у `devDependencies` пакета немає)                                                                                                                               | власні `devDependencies` зовнішнього репозиторію                                              |
 | `shared/src/dev-backend` (`resolveDevBackend`, `assertSameApiPrefix`), читання `packages/backend/.env` | `api-playground/vite.config.ts`                                                                                                                                                                                    | замінюється власними `VITE_*` змінними                                                        |
 | `scripts/eslint-rules/no-brand-cast.mjs` і `no-json-parse-cast.mjs`                                    | `api-playground/eslint.config.ts`                                                                                                                                                                                  | `no-brand-cast` прибрати (branded types немає); `no-json-parse-cast` скопіювати в репозиторій |
 | `@vue/tsconfig` + `references: ../shared`                                                              | `tsconfig.app.json`                                                                                                                                                                                                | reference прибрати                                                                            |
@@ -213,14 +215,30 @@ pnpm docs:verify`; вручну:
    @ <повний SHA>».
 2. Відв'язати від монорепо:
     - скопіювати `parseJson` і `normalizeApiPrefix` у `src/utils/` разом з їхніми тестами з `shared`;
+    - скопіювати `shared/src/ws-client/` (функції класифікації повідомлень і типи конверта) у `src/utils/ws-client/`
+      разом з `shared/test/ws-client.test.js` (переписати на Vitest); імпорт у `useWebSocketConnection.ts` — на
+      локальний модуль. Після цього жодного імпорту `shared/*` у `src/` (перевірка: `grep -rn "from 'shared" src`);
     - `vite.config.ts`: проксі на `VITE_BACKEND_ORIGIN`, префікс з `VITE_API_PATH_PREFIX`, без `resolveDevBackend`,
       читання `../backend/.env` і `shared-source` condition; `VITE_API_BASE_URL` лишається для прямих запитів до
       інших маршрутів, README не обіцяє з ним роботу `/doc/routes`;
     - `tsconfig.app.json`: прибрати `references: ../shared`;
     - `eslint.config.ts`: прибрати `no-brand-cast`; `no-json-parse-cast` скопіювати в `eslint-rules/` репозиторію
       разом з тестом; жодного шляху `../../`;
-    - `package.json`: прибрати `shared: workspace:*`; `.env.example` з трьома змінними.
-3. Контракт: копія типів `RoutesDoc`, рекурсивний guard, повідомлення з таблиці «Клієнт»; тест, що фікстура
+    - `package.json`: прибрати `shared: workspace:*`; додати в `devDependencies` усе, що зараз приходить з кореня
+      монорепо: `eslint`, `@vitest/eslint-plugin` (зараз лише вони; перелік перевірити ще раз скриптом, що звіряє імпорти
+      `src/`, конфігів і `eslint-rules/` з `package.json`); `.env.example` з трьома змінними;
+    - **адреса WebSocket у проксі-режимі.** Зараз діалог підключення бере `wsUrl` з відповіді бекенду і відкриває як є,
+      а ядро будує його з `DOMAIN` (абсолютна адреса), тож з'єднання може піти повз Vite / реверс-проксі. Режим
+      визначає **ефективний `settings.baseUrl`** (override з UI або `VITE_API_BASE_URL`), той самий, що й для HTTP, а не
+      сама змінна збірки: інакше за порожнього `VITE_API_BASE_URL` і override в UI HTTP піде напряму, а WS — через
+      проксі. Порожній `baseUrl` (проксі) → адреса за замовчуванням
+      `ws(s)://<location.host>/<VITE_API_PATH_PREFIX>/websocket` (схема з `location.protocol`); заданий `baseUrl`
+      (прямий режим) → адреса з нього (`http` → `ws`, `https` → `wss`) або `wsUrl` ядра. Токен в адресу не входить:
+      він береться з окремого поля `wsToken` відповіді й передається як зараз (поле токена в діалозі). Тест на побудову
+      адреси для обох режимів, override в UI за порожнього `VITE_API_BASE_URL` і нестандартного префікса.
+3. Контракт: копія типів `RoutesDoc`, рекурсивний guard, повідомлення з таблиці «Клієнт»; повний шлях маршруту —
+   `/<pathPrefix>/<contractPath>` для маршруту з `contractPath` (префікси груп не додаються: `url` такого маршруту вже
+   містить шлях контракту), інакше префікси груп + `url` (`documentation/backend/routing.md`, «Формат відповіді»); тест, що фікстура
    `routes-doc.v1.json` з кроку A проходить guard, а зіпсовані варіанти (без масиву, інша `version`, вузол без `url`, HTML-сторінка зі статусом 200)
    дають відповідну помилку.
 4. Тулчейн: pnpm, Node 24 (`.nvmrc`), версії залежностей і потрібні `pnpm.overrides` як у монорепо; `package-lock.json`
@@ -250,8 +268,9 @@ pnpm docs:verify`; вручну:
 - **запит оминув проксі:** правило проксі на один префікс, `VITE_API_PATH_PREFIX` — на інший, так що SPA fallback
   повертає `index.html` зі статусом 200 → повідомлення про префікс / проксі, а не помилка парсингу JSON;
 - **прогін із нестандартним префіксом** (`API_PATH_PREFIX=internal/v1` у ядрі, `VITE_API_PATH_PREFIX=internal/v1` у
-  playground): карта маршрутів, HTTP-запит і WS проходять через проксі — перевірка всього шляху, а не лише діагностики
-  404;
+  playground): карта маршрутів, HTTP-запит і WS проходять через проксі — перевірка всього шляху, а не лише діагностики 404. Для WS записується **фактична адреса з'єднання** (DevTools → Network → WS або лог проксі Vite): вона має бути
+  `ws://localhost:5174/internal/v1/websocket`, а не адреса з `DOMAIN` ядра — успішне підключення саме по собі не
+  доводить, що воно пройшло через проксі;
 - dev-стенд (якщо є): HTTP і WS проходять через фактичний механізм доступу проксі;
 - записано SHA перевіреного `main` зовнішнього репозиторію і мінімальну версію ядра (SHA коміту A на `dev`), з якою
   він працює.

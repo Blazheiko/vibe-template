@@ -305,4 +305,4 @@ IP правильний лише з коректним `TRUST_PROXY` ([Trust pro
 - Телефонний вхід: справжній `AUTH_SMS_PROVIDER` і `AUTH_OTP_HMAC_KEY` довжиною щонайменше 32 символи. `fake` у production заборонено кодом.
 - Ключі OAuth (`GOOGLE_CLIENT_SECRET=<secret>` тощо) і `*_REDIRECT_URI` на https.
 - CSP: залиште `CSP_ENABLED=true`. Задайте `CSP_API_ORIGIN`, `CSP_WS_ORIGIN` (за проксі), `CSP_SENTRY_ORIGIN`, якщо адреси відрізняються від `APP_URL` / `getWsUrl()`. Перший деплой можна зробити з `CSP_REPORT_ONLY=true` і `CSP_REPORT_URI`.
-- `DOC_PAGE` не вмикайте: ендпоінт `/doc/routes` реєструється лише при `APP_ENV=manual-test`.
+- `DOC_PAGE` не задавайте (або `false`): у production-like режимі `DOC_PAGE=true` зупиняє старт, а карта маршрутів `/doc/routes` буває лише локально чи на dev-стенді ([Маршрутизація](/backend/routing#коли-маршрут-є)).

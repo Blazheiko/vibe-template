@@ -14,7 +14,7 @@ afterEach(() => {
 })
 
 describe('H-4: default cookie options', () => {
-    it.each(['production', 'manual-test', 'local'])(
+    it.each(['production', 'staging', 'local'])(
         'uses SameSite=Lax and httpOnly in %s',
         async (env) => {
             const cookie = await load(env)

@@ -1,0 +1,184 @@
+{
+    "version": 1,
+    "pathPrefix": "api",
+    "httpRoutes": [
+        {
+            "prefix": "items",
+            "description": "Items",
+            "middlewares": ["session_web"],
+            "rateLimit": {
+                "windowMs": 60000,
+                "maxRequests": 100
+            },
+            "group": [
+                {
+                    "url": "list",
+                    "method": "get",
+                    "description": "A page of items",
+                    "middlewares": [],
+                    "querySchema": {
+                        "expression": "{ page: (In: /^(?:(?!^-0$)-?(?:(?:0|[1-9]\\d*)))$/) => Out<number % 1>, q?: string, + (undeclared): reject }",
+                        "fields": [
+                            {
+                                "name": "page",
+                                "type": "(In: /^(?:(?!^-0$)-?(?:(?:0|[1-9]\\d*)))$/) => Out<number % 1>",
+                                "required": true
+                            },
+                            {
+                                "name": "q",
+                                "type": "string",
+                                "required": false
+                            }
+                        ]
+                    },
+                    "outputSchema": {
+                        "expression": "{ items: string[], status: \"ok\" }",
+                        "fields": [
+                            {
+                                "name": "items",
+                                "type": "string[]",
+                                "required": true
+                            },
+                            {
+                                "name": "status",
+                                "type": "\"ok\"",
+                                "required": true
+                            }
+                        ],
+                        "jsonSchema": {
+                            "$schema": "https://json-schema.org/draft/2020-12/schema",
+                            "type": "object",
+                            "properties": {
+                                "items": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "status": {
+                                    "const": "ok"
+                                }
+                            },
+                            "required": ["items", "status"]
+                        }
+                    }
+                },
+                {
+                    "url": "create",
+                    "method": "post",
+                    "middlewares": ["auth_guard"],
+                    "rateLimit": {
+                        "windowMs": 60000,
+                        "maxRequests": 10
+                    },
+                    "inputSchema": {
+                        "expression": "{ name: string, note?: string }",
+                        "fields": [
+                            {
+                                "name": "name",
+                                "type": "string",
+                                "required": true
+                            },
+                            {
+                                "name": "note",
+                                "type": "string",
+                                "required": false
+                            }
+                        ],
+                        "jsonSchema": {
+                            "$schema": "https://json-schema.org/draft/2020-12/schema",
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string"
+                                },
+                                "note": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": ["name"]
+                        }
+                    },
+                    "bodyLimits": [
+                        {
+                            "kind": "json",
+                            "maxBytes": 102400
+                        }
+                    ]
+                },
+                {
+                    "prefix": "files",
+                    "middlewares": [],
+                    "group": [
+                        {
+                            "url": "upload",
+                            "method": "put",
+                            "middlewares": [],
+                            "bodyLimits": [
+                                {
+                                    "kind": "multipart",
+                                    "maxBytes": 1048576
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "prefix": "orders",
+            "middlewares": [],
+            "group": [
+                {
+                    "url": "/orders/cancel",
+                    "method": "del",
+                    "contractPath": "/orders/cancel",
+                    "middlewares": [],
+                    "groupRateLimit": {
+                        "windowMs": 1000,
+                        "maxRequests": 5
+                    }
+                }
+            ]
+        },
+        {
+            "url": "ping",
+            "method": "get",
+            "middlewares": []
+        }
+    ],
+    "wsRoutes": [
+        {
+            "prefix": "",
+            "middlewares": ["ws_auth"],
+            "group": [
+                {
+                    "url": "chat/send",
+                    "method": "ws",
+                    "description": "Send a chat message",
+                    "middlewares": [],
+                    "inputSchema": {
+                        "expression": "{ text: string }",
+                        "fields": [
+                            {
+                                "name": "text",
+                                "type": "string",
+                                "required": true
+                            }
+                        ],
+                        "jsonSchema": {
+                            "$schema": "https://json-schema.org/draft/2020-12/schema",
+                            "type": "object",
+                            "properties": {
+                                "text": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": ["text"]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

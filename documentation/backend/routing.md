@@ -281,20 +281,111 @@ WS-маршрути оголошено через **WS-контракти** ([AD
 
 ## Інтроспекція маршрутів і API Playground
 
-[`src/vendor/utils/routing/serialize-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/serialize-routes.ts) серіалізує вихідні HTTP- і WS-маршрути (URL, метод, middleware, опис, схеми). Сервер віддає їх на `GET /${pathPrefix}/doc/routes` як JSON `{ httpRoutes, wsRoutes, pathPrefix }`, але **лише** якщо одночасно:
+`GET /<prefix>/doc/routes` віддає карту маршрутів ядра: HTTP- і WS-маршрути з URL, методом, middleware, лімітами й схемами. Його читає [API Playground](/playground/). Маршрут вмикається лише явно і лише локально або на dev-стенді.
 
-- `APP_ENV=manual-test` (локальний режим розробки: каталогу `public-test` у Docker-образі немає);
-- `DOC_PAGE=true` (`configApp.docPage`, за замовчуванням `false`);
-- `SERVE_STATIC=true`.
+### Коли маршрут є
 
-Інакше ендпоінт повертає `404`. Зверніть увагу: в [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) стоїть `APP_ENV=local`, тож для playground його треба змінити вручну.
+Правило одне — [`docRoutesPolicy`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/doc-routes-policy.ts); за ним і реєструється маршрут, і перевіряється конфігурація на старті ([`validate-runtime-config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/validate-runtime-config.ts)):
 
-Робочий процес:
+| `DOC_PAGE`            | Середовище                                                                                                                                 | Результат                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| не задано або `false` | будь-яке                                                                                                                                   | маршруту немає (`404`), старт звичайний                                                   |
+| `true`                | `APP_ENV` явно `local`, `development` або `dev` (без урахування регістру й пробілів), не production-like                                   | маршрут є; на старті в лозі попередження `/doc/routes is enabled … served at HOST:PORT/…` |
+| `true`                | усе інше: `APP_ENV` відсутній чи порожній (навіть з `NODE_ENV=development`), `staging`, `test`, `production`, або `APP_IS_PRODUCTION=true` | бекенд **не стартує** з помилкою `DOC_PAGE=true is not allowed in …`                      |
 
-1. У `packages/backend/.env` встановіть `APP_ENV=manual-test`, `DOC_PAGE=true`, `SERVE_STATIC=true`.
-2. З кореня запустіть `pnpm dev:manual_test` — збирає `shared`, потім паралельно запускає backend (`tsx watch`) і [`packages/api-playground`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground) (Vite).
-3. Playground (Vue-застосунок) проксіює запити на `HOST:PORT` бекенда (за замовчуванням `http://127.0.0.1:3000`) ([`vite.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/vite.config.ts)), завантажує `/api/doc/routes` ([`stores/api-doc.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/src/stores/api-doc.ts)) і дозволяє вручну викликати HTTP- та WS-маршрути.
+`SERVE_STATIC` на правило не впливає. За замовчуванням `DOC_PAGE=false` і в коді, і в [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example): `make dev` з `HOST=0.0.0.0` карту маршрутів не відкриває. `make dev-playground` передає `DOC_PAGE=true` сам; бекенд для зовнішнього playground запускається так (змінні оболонки перемагають `.env`):
 
-::: info OpenAPI
-OpenAPI у проєкті не використовується, і генерувати його не плануємо. Опис API дає `/doc/routes` разом з api-playground.
+```bash
+APP_ENV=local DOC_PAGE=true make dev-backend
+```
+
+Маршрут витрачає той самий L1-бюджет запитів, що й інші API-шляхи, і відповідає з тими самими security headers. CORS-заголовків він не ставить: playground ходить до нього через same-origin проксі (Vite dev server).
+
+::: warning Dev-стенд, доступний з інтернету
+Карта маршрутів розкриває весь API: URL, middleware, схеми, ліміти. Токена в ядрі немає: на публічному dev-стенді доступ до `/<prefix>/doc/routes` обмежує реверс-проксі (basic auth або allowlist IP у Caddy / Dokploy).
+:::
+
+### Формат відповіді (версія 1)
+
+[`serialize-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/serialize-routes.ts) будує кожен вузол з переліку полів нижче; інші властивості маршруту (хендлер, валідатори, `allowedContentTypes`, `maxBodySize`) у відповідь не потрапляють.
+
+```ts
+interface RoutesDoc {
+    version: 1
+    pathPrefix: string // API_PATH_PREFIX ядра
+    httpRoutes: RouteDocNode[]
+    wsRoutes: RouteDocNode[]
+}
+type RouteDocNode = RouteDocGroup | RouteDocRoute // група має поле `group`
+interface RouteDocGroup {
+    prefix: string
+    description?: string
+    middlewares: string[]
+    rateLimit?: { windowMs: number; maxRequests: number }
+    group: RouteDocNode[] // маршрути й вкладені групи в порядку оголошення
+}
+interface RouteDocRoute {
+    url: string // як оголошено; без contractPath — відносно груп
+    method: string // get, post, put, patch, del…; `ws` для WS-маршруту
+    description?: string
+    contractPath?: string // маршрут з контракту: увесь шлях під префіксом API, префікс групи вже в ньому
+    middlewares: string[]
+    rateLimit?: { windowMs: number; maxRequests: number }
+    groupRateLimit?: { windowMs: number; maxRequests: number }
+    inputSchema?: Schema // тіло: validator.describe()
+    querySchema?: Schema // query string: queryValidator.describe()
+    outputSchema?: Schema // ResponseSchema
+    bodyLimits?: { kind: string; maxBytes: number }[] // json, multipart…; лише маршрути з тілом
+}
+interface Schema {
+    expression: string
+    fields: { name: string; type: string; required: boolean }[] // поля верхнього рівня
+    jsonSchema?: unknown
+}
+```
+
+**Повний шлях маршруту** клієнт будує так:
+
+- є `contractPath` → `/<pathPrefix>/<contractPath>`. Префікси груп **не додаються**: контракт називає весь шлях, і `url` такого маршруту теж уже містить префікс групи;
+- немає `contractPath` → `/<pathPrefix>/<prefix групи>/…/<prefix вкладеної групи>/<url>`.
+
+Приклад: група `orders` з маршрутом контракту і вкладеною групою `files` з маршрутом без контракту:
+
+```json
+{
+    "prefix": "orders",
+    "middlewares": [],
+    "group": [
+        {
+            "url": "/orders/cancel",
+            "contractPath": "/orders/cancel",
+            "method": "del",
+            "middlewares": []
+        },
+        {
+            "prefix": "files",
+            "middlewares": [],
+            "group": [{ "url": "upload", "method": "put", "middlewares": [] }]
+        }
+    ]
+}
+```
+
+Повні шляхи: `/api/orders/cancel` (не `/api/orders/orders/cancel`) і `/api/orders/files/upload`.
+
+Еталонна відповідь — [`__fixtures__/routes-doc.v1.json`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/__fixtures__/routes-doc.v1.json): її дає серіалізатор для набору типових маршрутів (тіло, query, middleware, вкладена група, контракт, WS), і [`routes-doc-contract.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/routes-doc-contract.spec.ts) перевіряє, що відповідь збігається з нею. Зовнішній клієнт тримає копію того самого файлу.
+
+**Версія.** `version` підвищується лише при несумісній зміні: поле прибрано, перейменовано або змінило тип. Нове необов'язкове поле версію не змінює. Зміна формату — це зміна фікстури (`UPDATE_ROUTES_DOC_FIXTURE=1 pnpm --filter backend exec vitest run routes-doc-contract`) і її копії в клієнті.
+
+### Робочий процес
+
+1. З кореня виконайте `make dev-playground` (`pnpm dev:playground`): збирає `shared`, потім паралельно запускає backend з `DOC_PAGE=true` і [`packages/api-playground`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground). `APP_ENV` береться з `packages/backend/.env` (`local` у шаблоні).
+2. Playground проксіює `/<prefix>` на `HOST:PORT` бекенда ([`vite.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/api-playground/vite.config.ts)), завантажує `/<prefix>/doc/routes` і дозволяє вручну викликати HTTP- та WS-маршрути.
+
+::: tip Оновлення наявної копії
+`make env` не перезаписує наявний `packages/backend/.env`, а старий шаблон містив `DOC_PAGE=true`. Поставте там `DOC_PAGE=false` (або приберіть рядок), інакше звичайний `make dev` теж відкриє карту маршрутів — про це попередить лог на старті.
+:::
+
+::: warning План
+**OpenAPI** зараз не генерується; опис API дає `/doc/routes` разом з API playground. За [планом спрощення](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/template-simplification-plan.md) (Ф5) ядро отримає окремий вихід `pnpm openapi` (`openapi.json` і UI в dev) з того самого серіалізатора маршрутів. Він не замінить `/doc/routes`: OpenAPI не описує WS-маршрути.
 :::

@@ -68,7 +68,8 @@ import {
     staticCacheHandler,
 } from '#vendor/start/static-server.js'
 import getIP from '#vendor/utils/network/get-ip.js'
-import { serializeRoutes } from '#vendor/utils/routing/serialize-routes.js'
+import { serializeRoutesDoc } from '#vendor/utils/routing/serialize-routes.js'
+import { docRoutesPolicy } from '#vendor/utils/routing/doc-routes-policy.js'
 import { isBodyMethod } from '#vendor/utils/routing/body-methods.js'
 import { makeJson } from '#vendor/utils/helpers/json-handlers.js'
 import { validateRoutePayload } from '#vendor/utils/validation/validate-route-payload.js'
@@ -428,28 +429,22 @@ export const handleError = (
     )
 }
 
+const docRoutesEnabled = (): boolean => docRoutesPolicy(appConfig.env, appConfig) === 'enabled'
+
 const docRoutesHandler = (res: HttpResponse, req: HttpRequest, routes: ServerRoutes): void => {
-    if (
-        state['listenSocket'] !== undefined &&
-        appConfig.env === 'manual-test' &&
-        appConfig.docPage &&
-        appConfig.serveStatic
-    ) {
+    if (state['listenSocket'] !== undefined && docRoutesEnabled()) {
         try {
-            const serializedHttpRoutes = serializeRoutes(routes.sourceHttpRoutes)
-            const serializedWsRoutes = serializeRoutes(routes.sourceWsRoutes)
+            const doc = serializeRoutesDoc(
+                routes.sourceHttpRoutes,
+                routes.sourceWsRoutes,
+                appConfig.pathPrefix,
+            )
 
             res.cork(() => {
                 writeHttpStatus(res, 200)
                 setSecurityHeaders(res)
                 res.writeHeader('content-type', 'application/json')
-                res.end(
-                    makeJson({
-                        httpRoutes: serializedHttpRoutes,
-                        wsRoutes: serializedWsRoutes,
-                        pathPrefix: appConfig.pathPrefix,
-                    }),
-                )
+                res.end(makeJson(doc))
             })
         } catch (err: unknown) {
             res.cork(() => {
@@ -650,7 +645,7 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
     routes.httpRoutes.forEach((route: NormalizedRouteItem) => {
         registerHttpRoute(server, route)
     })
-    if (appConfig.env === 'manual-test' && appConfig.docPage && appConfig.serveStatic) {
+    if (docRoutesEnabled()) {
         server.get(`/${appConfig.pathPrefix}/doc/routes`, (res, req) => {
             // An API path like any other: it spends the same L1 budget.
             const responseData = createResponseData()

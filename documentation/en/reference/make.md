@@ -48,16 +48,16 @@ After `make env`, `packages/backend/.env` is ready for a local run; what the val
 
 ## Development
 
-| Target           | pnpm script       | What it does                                                                                                                                                                        |
-| ---------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dev`            | `dev`             | builds `shared` and `backend`, runs the backend, frontend and landing dev servers                                                                                                   |
-| `dev-backend`    | `dev:backend`     | backend only                                                                                                                                                                        |
-| `dev-frontend`   | `dev:frontend`    | frontend only                                                                                                                                                                       |
-| `dev-landing`    | `dev:landing`     | only the [landing page](/en/landing/) on `http://localhost:5175`                                                                                                                    |
-| `dev-playground` | `dev:manual_test` | backend and API Playground                                                                                                                                                          |
-| `prod-local`     | `prod:local`      | production-like run: the backend serves the built SPA, the landing runs on `vite preview` (`:4174`)                                                                                 |
-| `prod-smoke`     | `prod:smoke`      | `docker-compose-prod.yml` locally in production mode behind Caddy with TLS: the landing, `/api/ready`, sign-up and sign-in ([Deploying with Dokploy](/en/guide/deployment-dokploy)) |
-| `start`          | `start`           | run the built backend                                                                                                                                                               |
+| Target           | pnpm script      | What it does                                                                                                                                                                        |
+| ---------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dev`            | `dev`            | builds `shared` and `backend`, runs the backend, frontend and landing dev servers                                                                                                   |
+| `dev-backend`    | `dev:backend`    | backend only                                                                                                                                                                        |
+| `dev-frontend`   | `dev:frontend`   | frontend only                                                                                                                                                                       |
+| `dev-landing`    | `dev:landing`    | only the [landing page](/en/landing/) on `http://localhost:5175`                                                                                                                    |
+| `dev-playground` | `dev:playground` | backend with `DOC_PAGE=true` and API Playground                                                                                                                                     |
+| `prod-local`     | `prod:local`     | production-like run: the backend serves the built SPA, the landing runs on `vite preview` (`:4174`)                                                                                 |
+| `prod-smoke`     | `prod:smoke`     | `docker-compose-prod.yml` locally in production mode behind Caddy with TLS: the landing, `/api/ready`, sign-up and sign-in ([Deploying with Dokploy](/en/guide/deployment-dokploy)) |
+| `start`          | `start`          | run the built backend                                                                                                                                                               |
 
 ## Quality
 

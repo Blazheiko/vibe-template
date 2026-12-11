@@ -263,9 +263,13 @@ export const useApiStore = defineStore('api', () => {
         }
     }
 
-    // Merge top-level groups with the same prefix into one group
-    function mergeGroupsByPrefix(groups: ApiGroup[]): ApiGroup[] {
+    // Merge top-level groups with the same prefix into one group. A route at the top level of the
+    // table (`/ping`) has no group: it goes into a root group with an empty prefix.
+    function mergeGroupsByPrefix(items: (ApiRoute | ApiGroup)[]): ApiGroup[] {
         const merged = new Map<string, ApiGroup>()
+        const groups = items.map((item): ApiGroup =>
+            isApiGroup(item) ? item : { prefix: '', description: '', group: [item] },
+        )
         for (const group of groups) {
             const existing = merged.get(group.prefix)
             if (existing) {
