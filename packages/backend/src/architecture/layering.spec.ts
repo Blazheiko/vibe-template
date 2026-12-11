@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
     collectImports,
+    extractFromText,
     type ImportBinding,
     type ImportEdge,
     MODULES_DIR,
@@ -405,6 +406,12 @@ describe('layering', () => {
 
     it('the database helpers re-export nothing', () => {
         expect(helperExportOffenders(edges)).toEqual([])
+    })
+
+    it('names a database helper that hands out the client', () => {
+        const helper = 'database/transaction.ts'
+        const relay = extractFromText(helper, ["import { db } from './db.js'", 'export { db }'])
+        expect(helperExportOffenders(relay.edges)).toEqual([`${helper} -> ./db.js`])
     })
 
     it('the audit-events repository only inserts, lists and purges', async () => {

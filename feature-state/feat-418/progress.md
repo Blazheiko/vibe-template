@@ -39,3 +39,21 @@ Plan: docs/plan/backend-app-root-specs.md, "Крок A: `layering.spec.ts` → `
 - `pnpm docs:build && pnpm docs:verify`: passed.
 - `pnpm --filter backend build` on a clean `dist/`: no `dist/architecture/`, no import-graph or layering output.
 - Not run: e2e, test-pg, test-redis (no runtime change); the coverage run (`--coverage`, CI release only).
+
+## Review fixes (PR #1239)
+
+- ESLint `TEST_SUPPORT_IMPORT_PATTERN` (`eslint.config.ts`) now matches `(^|/)(test-support|architecture)(/|$)`
+  in every backend `no-restricted-imports` block that uses it, so production code cannot import
+  `src/architecture/` (the scanner leaves that folder out). Probe: `import { srcDir } from
+'../../../architecture/import-graph.js'` in `notification-controller.ts` → eslint error
+  `no-restricted-imports`; reverted. No documentation page describes this pattern.
+- `layering.spec.ts`: negative control `names a database helper that hands out the client` next to the rule
+  `the database helpers re-export nothing` (`helperExportOffenders` on `extractFromText` of
+  `import { db } … / export { db }` → `database/transaction.ts -> ./db.js`). The form matrix stays in
+  `import-graph.spec.ts`.
+- `import-graph.spec.ts`: comment that its `HAS_SAMPLE_MODULES` mirrors the manifest-based gate of
+  `layering.spec.ts` (manifest name = folder name, `scripts/modules.mjs`).
+- Narrow checks: `vitest run src/architecture` 2 files, 41 tests (layering 38 + import-graph 3); backend
+  `pnpm typecheck` clean; eslint on `src/architecture`, the controller, `src/test-support`, `src/vendor/utils`
+  clean; prettier --check clean.
+- `make check` for this fix commit: pending (run by the coordinator).

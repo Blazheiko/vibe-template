@@ -16,7 +16,8 @@ import {
 
 /**
  * The fixtures below resolve into files of the `ai` and `support` modules; a project without
- * those modules skips them.
+ * those modules skips them. Mirrors the manifest-based gate of layering.spec.ts: a manifest's name
+ * is the name of its folder (scripts/modules.mjs).
  */
 const HAS_SAMPLE_MODULES = ['ai', 'support'].every((name) =>
     existsSync(join(MODULES_DIR, name, 'module.json')),

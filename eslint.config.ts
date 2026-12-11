@@ -42,11 +42,11 @@ const NODE_BUILTIN_IMPORT_PATHS = builtinModules
         message: `Import Node built-ins with the node: prefix: 'node:${name}'.`,
     }))
 
-// test-support is left out of the build (tsconfig.build.json), so production backend
-// code cannot import it.
+// test-support and architecture (the import graph of the architecture specs) are left out of the
+// build (tsconfig.build.json), so production backend code cannot import them.
 const TEST_SUPPORT_IMPORT_PATTERN = {
-    regex: '(^|/)test-support(/|$)',
-    message: 'test-support is for tests only and is not part of the build.',
+    regex: '(^|/)(test-support|architecture)(/|$)',
+    message: 'test-support and architecture are for tests only and are not part of the build.',
 }
 
 // packages/frontend, packages/api-playground and packages/landing have their own eslint.config.ts: ESLint 10
