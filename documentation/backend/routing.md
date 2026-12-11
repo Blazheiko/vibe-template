@@ -325,10 +325,10 @@ interface RouteDocGroup {
     group: RouteDocNode[] // маршрути й вкладені групи в порядку оголошення
 }
 interface RouteDocRoute {
-    url: string // як оголошено, відносно груп
+    url: string // як оголошено; без contractPath — відносно груп
     method: string // get, post, put, patch, del…; `ws` для WS-маршруту
     description?: string
-    contractPath?: string // маршрут з контракту: увесь шлях під префіксом API
+    contractPath?: string // маршрут з контракту: увесь шлях під префіксом API, префікс групи вже в ньому
     middlewares: string[]
     rateLimit?: { windowMs: number; maxRequests: number }
     groupRateLimit?: { windowMs: number; maxRequests: number }
@@ -344,6 +344,35 @@ interface Schema {
 }
 ```
 
+**Повний шлях маршруту** клієнт будує так:
+
+- є `contractPath` → `/<pathPrefix>/<contractPath>`. Префікси груп **не додаються**: контракт називає весь шлях, і `url` такого маршруту теж уже містить префікс групи;
+- немає `contractPath` → `/<pathPrefix>/<prefix групи>/…/<prefix вкладеної групи>/<url>`.
+
+Приклад: група `orders` з маршрутом контракту і вкладеною групою `files` з маршрутом без контракту:
+
+```json
+{
+    "prefix": "orders",
+    "middlewares": [],
+    "group": [
+        {
+            "url": "/orders/cancel",
+            "contractPath": "/orders/cancel",
+            "method": "del",
+            "middlewares": []
+        },
+        {
+            "prefix": "files",
+            "middlewares": [],
+            "group": [{ "url": "upload", "method": "put", "middlewares": [] }]
+        }
+    ]
+}
+```
+
+Повні шляхи: `/api/orders/cancel` (не `/api/orders/orders/cancel`) і `/api/orders/files/upload`.
+
 Еталонна відповідь — [`__fixtures__/routes-doc.v1.json`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/__fixtures__/routes-doc.v1.json): її дає серіалізатор для набору типових маршрутів (тіло, query, middleware, вкладена група, контракт, WS), і [`routes-doc-contract.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/routes-doc-contract.spec.ts) перевіряє, що відповідь збігається з нею. Зовнішній клієнт тримає копію того самого файлу.
 
 **Версія.** `version` підвищується лише при несумісній зміні: поле прибрано, перейменовано або змінило тип. Нове необов'язкове поле версію не змінює. Зміна формату — це зміна фікстури (`UPDATE_ROUTES_DOC_FIXTURE=1 pnpm --filter backend exec vitest run routes-doc-contract`) і її копії в клієнті.
@@ -357,6 +386,6 @@ interface Schema {
 `make env` не перезаписує наявний `packages/backend/.env`, а старий шаблон містив `DOC_PAGE=true`. Поставте там `DOC_PAGE=false` (або приберіть рядок), інакше звичайний `make dev` теж відкриє карту маршрутів — про це попередить лог на старті.
 :::
 
-::: info OpenAPI
-OpenAPI у проєкті не використовується, і генерувати його не плануємо. Опис API дає `/doc/routes` разом з api-playground.
+::: warning План
+**OpenAPI** зараз не генерується; опис API дає `/doc/routes` разом з API playground. За [планом спрощення](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/template-simplification-plan.md) (Ф5) ядро отримає окремий вихід `pnpm openapi` (`openapi.json` і UI в dev) з того самого серіалізатора маршрутів. Він не замінить `/doc/routes`: OpenAPI не описує WS-маршрути.
 :::

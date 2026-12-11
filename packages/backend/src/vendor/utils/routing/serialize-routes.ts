@@ -109,7 +109,12 @@ export interface RouteDocBodyLimit {
 
 /** A route of the doc. Only these fields are sent; the route's other properties stay inside. */
 export interface RouteDocRoute {
-    /** The URL as declared, relative to the enclosing groups. */
+    /**
+     * The URL as declared. Without `contractPath` it is relative to the enclosing groups: the
+     * full path is the API prefix, the group prefixes, then `url`. A route of a contract carries
+     * its whole path here and in `contractPath`, the group prefix included: its full path is the
+     * API prefix and `contractPath`, with no group prefix in between.
+     */
     url: string
     /** `get`, `post`, `put`, `patch`, `del`, … for HTTP; `ws` for a WebSocket route. */
     method: string

@@ -325,10 +325,10 @@ interface RouteDocGroup {
     group: RouteDocNode[] // routes and nested groups in declaration order
 }
 interface RouteDocRoute {
-    url: string // as declared, relative to the groups
+    url: string // as declared; without contractPath, relative to the groups
     method: string // get, post, put, patch, del…; `ws` for a WS route
     description?: string
-    contractPath?: string // a contract route: its whole path under the API prefix
+    contractPath?: string // a contract route: its whole path under the API prefix, group prefix included
     middlewares: string[]
     rateLimit?: { windowMs: number; maxRequests: number }
     groupRateLimit?: { windowMs: number; maxRequests: number }
@@ -344,6 +344,35 @@ interface Schema {
 }
 ```
 
+**The full path of a route** is built by the client as follows:
+
+- with `contractPath` → `/<pathPrefix>/<contractPath>`. Group prefixes are **not added**: the contract names the whole path, and the `url` of such a route already contains the group prefix too;
+- without `contractPath` → `/<pathPrefix>/<group prefix>/…/<nested group prefix>/<url>`.
+
+An example: the group `orders` with a contract route, and the nested group `files` with a route without a contract:
+
+```json
+{
+    "prefix": "orders",
+    "middlewares": [],
+    "group": [
+        {
+            "url": "/orders/cancel",
+            "contractPath": "/orders/cancel",
+            "method": "del",
+            "middlewares": []
+        },
+        {
+            "prefix": "files",
+            "middlewares": [],
+            "group": [{ "url": "upload", "method": "put", "middlewares": [] }]
+        }
+    ]
+}
+```
+
+The full paths: `/api/orders/cancel` (not `/api/orders/orders/cancel`) and `/api/orders/files/upload`.
+
 The reference answer is [`__fixtures__/routes-doc.v1.json`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/__fixtures__/routes-doc.v1.json): the serializer's output for a set of typical routes (body, query, middleware, a nested group, a contract, WS), and [`routes-doc-contract.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/routes-doc-contract.spec.ts) checks the answer matches it. The external client keeps a copy of the same file.
 
 **Version.** `version` goes up only with an incompatible change: a field removed, renamed or retyped. A new optional field does not change it. A format change is a change of the fixture (`UPDATE_ROUTES_DOC_FIXTURE=1 pnpm --filter backend exec vitest run routes-doc-contract`) and of its copy in the client.
@@ -357,6 +386,6 @@ The reference answer is [`__fixtures__/routes-doc.v1.json`](https://github.com/B
 `make env` never rewrites an existing `packages/backend/.env`, and the old template had `DOC_PAGE=true`. Set `DOC_PAGE=false` there (or remove the line), or a plain `make dev` serves the route map too; the start log warns about it.
 :::
 
-::: info OpenAPI
-OpenAPI is not used in the project, and we do not plan to generate it. The API description is provided by `/doc/routes` together with the api-playground.
+::: warning Plan
+**OpenAPI:** none is generated today; the API is described by `/doc/routes` together with the API playground. Under the [simplification plan](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/template-simplification-plan.md) (Ф5) the core gets a separate output, `pnpm openapi` (`openapi.json` and a UI in dev), from the same route serializer. It does not replace `/doc/routes`: OpenAPI does not describe WS routes.
 :::

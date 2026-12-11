@@ -62,9 +62,11 @@ const httpRoutes = [
         prefix: 'orders',
         middlewares: [],
         group: [
+            // A contract route: `url` and `contractPath` are its whole path, the group prefix
+            // included, so its full path is /api/orders/cancel, not /api/orders/orders/cancel.
             defineRawRoute({
-                url: 'orders/cancel',
-                contractPath: 'orders/cancel',
+                url: '/orders/cancel',
+                contractPath: '/orders/cancel',
                 method: 'del',
                 groupRateLimit: { windowMs: 1_000, maxRequests: 5 },
                 handler,

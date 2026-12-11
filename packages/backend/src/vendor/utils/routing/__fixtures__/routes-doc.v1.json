@@ -130,9 +130,9 @@
             "middlewares": [],
             "group": [
                 {
-                    "url": "orders/cancel",
+                    "url": "/orders/cancel",
                     "method": "del",
-                    "contractPath": "orders/cancel",
+                    "contractPath": "/orders/cancel",
                     "middlewares": [],
                     "groupRateLimit": {
                         "windowMs": 1000,
