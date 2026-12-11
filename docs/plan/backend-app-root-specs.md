@@ -13,7 +13,7 @@
 | `layering.spec.ts`      |   1784 | правила імпорту між шарами, фічами й модулями та відсутність runtime-циклів для **всього** `src/` |
 | `shared-brands.spec.ts` |     81 | бренди `EntityId` і row id (`domain/ids.ts`) та їх виклики (`webauthnCredentialRepository`)       |
 | `secret-brands.spec.ts` |    114 | бренди секретів і MFA-id (`domain/secrets.ts`) на реальних місцях виклику                         |
-| `time-brands.spec.ts`   |    216 | одиниці часу `shared/brand` на межі з Redis, сесіями, адмін-каналом, `shared/mfa` і самі одиниці   |
+| `time-brands.spec.ts`   |    216 | одиниці часу `shared/brand` на межі з Redis, сесіями, адмін-каналом, `shared/mfa` і самі одиниці  |
 
 Наслідки:
 
@@ -98,13 +98,13 @@ packages/backend/src/architecture/
 
 ### B3. `time-brands.spec.ts` — розділити за власниками
 
-| `describe`                                           | Куди                                                                                    |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `Redis TTL helpers take the unit of their command`   | `src/vendor/utils/redis/redis-ttl.spec.ts` (новий)                                      |
-| `the session TTL reaches Redis as Seconds`           | `src/vendor/utils/session/session-ttl-call-sites.spec.ts` (новий)                       |
-| `the admin channel deadline is UnixMs`               | `src/app/services/admin/admin-channel-subscribers-call-sites.spec.ts` (новий)           |
-| `shared/mfa time checks`                             | `src/app/services/auth/mfa/` → дописати в `staff-policy-consumers.spec.ts`              |
-| `UnixSeconds`, `units of time and their operations`  | `src/architecture/shared-time-units.spec.ts` (див. рішення нижче)                       |
+| `describe`                                          | Куди                                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `Redis TTL helpers take the unit of their command`  | `src/vendor/utils/redis/redis-ttl.spec.ts` (новий)                            |
+| `the session TTL reaches Redis as Seconds`          | `src/vendor/utils/session/session-ttl-call-sites.spec.ts` (новий)             |
+| `the admin channel deadline is UnixMs`              | `src/app/services/admin/admin-channel-subscribers-call-sites.spec.ts` (новий) |
+| `shared/mfa time checks`                            | `src/app/services/auth/mfa/` → дописати в `staff-policy-consumers.spec.ts`    |
+| `UnixSeconds`, `units of time and their operations` | `src/architecture/shared-time-units.spec.ts` (див. рішення нижче)             |
 
 Завдання:
 
@@ -163,15 +163,15 @@ packages/backend/src/architecture/
 
 ### Можливе групування (майже збігається з розділами `documentation/backend/configuration.md`)
 
-| Папка            | Файли                                                                     |
-| ---------------- | ------------------------------------------------------------------------- |
-| корінь (ядро)    | `app`, `network`, `logging`, `health`, `response-validation`              |
-| `security/`      | `cors`, `csp`, `csrf`, `cookies`, `rate-limit`, `throttle-policies`       |
-| `auth/`          | `auth`, `session`, `mfa`, `webauthn`, `oauth`                             |
-| `storage/`       | `database`, `database-pool`, `redis`, `disk`                              |
-| `realtime/`      | `websocket`, `turn`                                                       |
-| `jobs/`          | `scheduler`, `audit-events-retention`, `notifications-retention`, `auth-token-cleanup` |
-| `integrations/`  | `mail`, `push`, `sentry`, `ai`, `support`                                 |
+| Папка           | Файли                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------- |
+| корінь (ядро)   | `app`, `network`, `logging`, `health`, `response-validation`                           |
+| `security/`     | `cors`, `csp`, `csrf`, `cookies`, `rate-limit`, `throttle-policies`                    |
+| `auth/`         | `auth`, `session`, `mfa`, `webauthn`, `oauth`                                          |
+| `storage/`      | `database`, `database-pool`, `redis`, `disk`                                           |
+| `realtime/`     | `websocket`, `turn`                                                                    |
+| `jobs/`         | `scheduler`, `audit-events-retention`, `notifications-retention`, `auth-token-cleanup` |
+| `integrations/` | `mail`, `push`, `sentry`, `ai`, `support`                                              |
 
 Неоднозначні файли: `auth-token-cleanup` (`auth/` чи `jobs/`), `throttle-policies` (`security/` чи
 `auth/`; імпортує `auth` і містить політики `support`), `disk` (`storage/` чи ядро), `oauth` / `push`
