@@ -99,6 +99,7 @@ docker build -f packages/landing/Dockerfile \
 
 - `LANDING_APP_URL` і `LANDING_SITE_URL` обов'язкові: без них збірка зупиняється з підказкою.
 - `LANDING_STRICT` за замовчуванням `true`. Локальний `docker-build.sh` передає `false`.
+- У CI образ збирає [`docker-images.yml`](https://github.com/Blazheiko/vibe-template/blob/main/.github/workflows/docker-images.yml) у строгому режимі й перевіряє, що `index.html` веде на адресу застосунку (див. [Деплой → CI/CD](/backend/deployment#ci-cd)).
 - nginx тільки віддає файли. TLS, домени й редиректи — справа проксі перед ним.
 - Конфіг [`nginx/default.conf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/landing/nginx/default.conf):
     - справжній 404 з `404.html`;

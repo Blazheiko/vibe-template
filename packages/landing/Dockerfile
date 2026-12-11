@@ -24,6 +24,9 @@ RUN pnpm install --frozen-lockfile --filter landing...
 COPY tsconfig.base.json ./
 COPY packages/shared ./packages/shared
 COPY packages/landing ./packages/landing
+# eslint.config.ts imports the local ESLint rules; `vue-tsc --build` type-checks it through
+# their .d.mts declarations, so the build needs the folder.
+COPY scripts/eslint-rules ./scripts/eslint-rules
 
 # No defaults: a build without the addresses would quietly point the buttons at localhost.
 ARG LANDING_APP_URL

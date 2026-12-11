@@ -17,7 +17,7 @@ This repository works in **solo mode**: one feature per owner at a time, one PR 
 
 - `dev` is the integration branch: branch from `origin/dev`, PR to `dev`, merge commit.
 - No GitHub Actions on PRs to `dev`: they are merged on local evidence. A change to `.github/workflows/**` is run by hand on its branch (`gh workflow run <file> --ref <branch>`), including the failure scenarios it names, and the run links are recorded.
-- `main` receives only releases: a PR `dev` → `main` with the full CI (`quality`, `e2e` required; `pg-tests`, `redis-tests`, `e2e-extra`, `docs` by path), merged when green; a failure is fixed through `dev`. Then `git switch dev && git merge --ff-only origin/main && git push`. A PR merged into `main` directly (Dependabot) is merged back into `dev` right after.
+- `main` receives only releases: a PR `dev` → `main` with the full CI (`quality`, `e2e` required; `pg-tests`, `redis-tests`, `e2e-extra`, `docker-images`, `docs` by path), merged when green; a failure is fixed through `dev`. Then `git switch dev && git merge --ff-only origin/main && git push`. A PR merged into `main` directly (Dependabot) is merged back into `dev` right after.
 
 ## Commands
 

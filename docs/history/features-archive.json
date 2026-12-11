@@ -2573,6 +2573,20 @@
             "status": "done",
             "prs": [1241],
             "evidence": "PR #1241. documentation/{,en/}backend/index.md: db row and tree line removed, scripts/ describes create-database, seed and the other CLI scripts. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
+        },
+        {
+            "id": "feat-421",
+            "name": "Landing Docker image builds again: the local ESLint rules are in its build context",
+            "status": "done",
+            "prs": [1243],
+            "evidence": "PR #1243. packages/landing/Dockerfile copies scripts/eslint-rules (eslint.config.ts imports them, vue-tsc --build failed with TS2307 since feat-327). Strict landing docker build exit 0; make prod-smoke every check passed; make check exit 0 (backend 4292, frontend 2061, landing 103, scripts 240)."
+        },
+        {
+            "id": "feat-422",
+            "name": "CI builds both production Docker images",
+            "status": "done",
+            "prs": [1244],
+            "evidence": "PR #1244. .github/workflows/docker-images.yml builds the app and landing (strict) images on PRs and pushes to main by path; docs uk+en, AGENTS.md. Runs: green 48762376511, red landing probe (TS2307) 48762416358, red app probe 48762422074. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
         }
     ]
 }
