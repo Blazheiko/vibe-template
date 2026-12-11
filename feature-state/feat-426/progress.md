@@ -2,7 +2,7 @@
 
 ## State
 
-Implementation committed on `chore/feat-426-e2e-matrix`; the workflow runs on the branch are pending.
+Done; the workflows ran green on the branch.
 Ф7 of [the template simplification plan](../../docs/plan/template-simplification-plan.md) (revised in #1250).
 
 ## Decisions
@@ -44,4 +44,10 @@ scripts/template-add.test.mjs scripts/new-project.test.mjs` 42 passed.
 - Profile base `test:e2e`: 250 tests, 40 failed in mock specs — the same 40 on a base generated
   from `origin/dev` @ `53c90dca`: pre-existing (the specs assume the full modules), recorded in the
   plan as a separate feature.
-- Workflow runs: pending.
+- Workflow runs on the branch (dispatched): CI https://github.com/Blazheiko/vibe-template/actions/runs/48834231989
+  green — `e2e` 194 s (`test:e2e` 272 passed, landing 36), `e2e-live` 389 s (`live` 47 passed),
+  `quality` green; E2E extra https://github.com/Blazheiko/vibe-template/actions/runs/48834238721
+  green — `browsers` 172 passed (Firefox included), `sentry` 9, `live-passkey` 3, `live-prefix` 3,
+  `security`, `csp`, `stale-build` green.
+- Before, the last green CI on `main` (run 48765008670): `e2e` 420 s (453 tests, 5.5 min),
+  `e2e-live` 505 s (47 + 3 + 3 tests). After: `e2e` −54 %, `e2e-live` −23 %.
