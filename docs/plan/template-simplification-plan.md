@@ -553,7 +553,8 @@ jobs `e2e` / `e2e-live` у `ci.yml`. Одна фіча, а не фаза.
 - Кожен набір nightly — окремий скрипт `pnpm --filter frontend test:e2e:<suite>`, і матриця
   `e2e-extra.yml` викликає саме його (як уже робить для `security`, `csp`, `stale-build`), а не
   власний рядок у YAML. Нові скрипти: `test:e2e:browsers` (`firefox`, `webkit`, `Mobile Safari`,
-  `mock-firefox`, `mock-webkit`) і `test:e2e:sentry`; `live:passkey` і `live:prefix` уже мають свої.
+  `mock-firefox`, `mock-webkit`) і `test:e2e:sentry`; live-набори — `test:e2e:live <набір>`
+  (`scripts/live-e2e.mjs` сам запускає потрібну збірку).
   Скрипт несе збірку, конфіг і `--project`; оточення (Postgres, Redis, `phone-auth`,
   `strict-registration`, браузери, кеші) лишається у workflow. `test:e2e:all` і окремих
   `make`-цілей під набори не додаємо. Нові скрипти — у `documentation/reference/scripts.md`
@@ -597,7 +598,8 @@ jobs `e2e` / `e2e-live` у `ci.yml`. Одна фіча, а не фаза.
   `pnpm --filter frontend test:e2e` зелений; у `PROFILE=full` `install-app-chromium.spec.ts`
   виконується в стандартному `mock`, а `sentry/**`, `install-app-firefox.spec.ts`,
   `install-app-webkit.spec.ts` і `stale-build` — у nightly; `template:add sentry` / `pwa` у
-  base дає той самий текст, що й `full`.
+  base дає той самий текст, що й `full`. `test:e2e` у base червоний і до Ф7 (40 mock-специв, той
+  самий набір на `origin/dev`): специ розраховані на модулі `full` — окрема фіча.
 - Тривалість `test:e2e` локально та jobs `e2e` / `e2e-live` виміряно до і після й записано в
   evidence.
 - Кожен змінений workflow запущено вручну на гілці (`gh workflow run … --ref`), nightly
