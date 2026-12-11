@@ -2594,6 +2594,13 @@
             "status": "done",
             "prs": [1247],
             "evidence": "PR #1247. docRoutesPolicy (enabled/disabled/refuse) for registration, handler and start; serializer with explicit fields, RoutesDoc v1 + routes-doc.v1.json; manual-test and public-test removed; DOC_PAGE=false in .env.example, dev:playground; playground top-level route fix; docs uk+en; plan B gaps from review. make check exit 0 (backend 4352, frontend 2061, api-playground 129, landing 103, shared 171, scripts 240); test-pg 739, test-redis 257, 0 skipped; docs passed; make dev-playground by hand."
+        },
+        {
+            "id": "feat-424",
+            "name": "api-playground moved to its own repository (step B)",
+            "status": "done",
+            "prs": [1248],
+            "evidence": "PR #1248; code in Blazheiko/api-playground PR #1, verified main 3f166135 (CI run 48805964577 green), minimum core c0e6078c. Import commit + detach (own shared copies, VITE_BACKEND_ORIGIN proxy, pnpm/Node 24), RoutesDoc v1 guard and diagnostics, WS address from the effective baseUrl, README, CI. pnpm check exit 0 after a frozen clean install (Vitest 180, eslint-rules 14); by hand against the core: map, CSRF 403/ok, WS via proxy (actual URLs recorded), load 15/0, 404/HTML/bypass messages, internal/v1 end to end."
         }
     ]
 }
