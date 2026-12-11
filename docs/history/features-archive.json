@@ -2545,6 +2545,34 @@
             "status": "done",
             "prs": [1234],
             "evidence": "PR #1234. Undo runs every step and names each failure, unwritable plans refused before the first change; kept .env reconciled (POSTGRES_IMAGE of the profile, template defaults follow the project); template.tree recorded and checked by template:add. Repro F1-F3 before/after. make check exit 0 (backend 4289, frontend 2061, scripts 240); docs passed; profiles run 48637773409 (flaky Redis timing tests rerun)."
+        },
+        {
+            "id": "feat-417",
+            "name": "Backend src root: db/ into scripts/, shared-source spec into test-support/",
+            "status": "done",
+            "prs": [1236],
+            "evidence": "PR #1236. src/db/ moved to src/scripts/ (create-database, seed, seed/), shared-source.spec.ts to test-support/; package.json, imports, support manifest slot, layering spec, docs uk+en updated. make check exit 0 (backend 4289, frontend 2061, scripts 240); test:pg 79/739, 0 skipped; db:create/migrate/seed by hand incl. dist/scripts/seed.js; docs passed."
+        },
+        {
+            "id": "feat-418",
+            "name": "Layering spec into src/architecture, import-graph collector split",
+            "status": "done",
+            "prs": [1239],
+            "evidence": "PR #1239. layering.spec.ts moved to src/architecture/, collector to import-graph.ts with import-graph.spec.ts; architecture/ out of the scanner, coverage and build; shipped code may not import test-support/ or architecture/ in any form, import() included (layering rule + ESLint); docs uk+en. Two review rounds. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
+        },
+        {
+            "id": "feat-419",
+            "name": "Brand specs move next to the modules they check",
+            "status": "done",
+            "prs": [1240],
+            "evidence": "PR #1240. shared-/secret-brands specs to app/domain/{ids,secrets}-call-sites.spec.ts; time-brands split to redis-ttl, session-ttl, admin-channel-subscribers call sites, staff-policy-consumers and src/architecture/shared-time-units.spec.ts; app/ root holds only folders; coverage kept (20 it, 54 @ts-expect-error; 3 duplicate UserId.parse expects left to ids.spec.ts); docs uk+en. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
+        },
+        {
+            "id": "feat-420",
+            "name": "Backend src table and tree: db/ entries follow feat-417 into scripts/",
+            "status": "done",
+            "prs": [1241],
+            "evidence": "PR #1241. documentation/{,en/}backend/index.md: db row and tree line removed, scripts/ describes create-database, seed and the other CLI scripts. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
         }
     ]
 }

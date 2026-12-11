@@ -1,337 +1,20 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import {
+    collectImports,
+    extractFromText,
+    type ImportBinding,
+    type ImportEdge,
+    MODULES_DIR,
+    resolveFrom,
+    srcDir,
+} from './import-graph.js'
+
 // Import rules of the layered architecture (documentation/backend/architecture.md,
-// code-issues items 22, 24) and the absence of runtime import cycles.
-// Static check of the sources, no modules are loaded: one ts.Program over the backend
-// tsconfig, imports read from the AST and resolved with ts.resolveModuleName, so the
-// `#app/...` aliases and relative paths meet at the same file.
-const packageRoot = fileURLToPath(new URL('../../', import.meta.url))
-const srcDir = join(packageRoot, 'src')
-
-type ImportKind = 'import' | 'export' | 'dynamic' | 'import-type-node'
-
-interface ImportEdge {
-    // Paths relative to packages/backend/src, with `/` separators.
-    readonly from: string
-    // undefined when the target is outside the backend sources (a package, `shared`).
-    readonly to: string | undefined
-    readonly specifier: string
-    readonly kind: ImportKind
-    // Erased at compile time: `import type`, `export type ... from`, `typeof import('...')`.
-    // `import { type A }` / `export { type A } from` are not: under verbatimModuleSyntax they
-    // emit an empty `import {}` / `export {} from`, which still loads the module and fixes the
-    // evaluation order, so they stay runtime edges.
-    readonly typeOnly: boolean
-    // An `export` edge is a re-export: `export … from`, or a name imported and exported again
-    // without `from` (`import { a } from`, then `export { a as b }`), which points at the module
-    // the name was imported from.
-    // The names the edge takes from its target: `imported` is the name in the target, `local`
-    // the name in the importer (for `export { a as b } from`, `b`). undefined when the edge
-    // reaches the whole module: a namespace import or export, `export *`, a side-effect or
-    // dynamic import, `typeof import(...)`.
-    readonly bindings?: readonly ImportBinding[] | undefined
-}
-
-interface ImportBinding {
-    readonly imported: string
-    readonly local: string
-}
-
-const bindingOf = (element: ts.ImportSpecifier | ts.ExportSpecifier): ImportBinding => ({
-    imported: (element.propertyName ?? element.name).text,
-    local: element.name.text,
-})
-
-// What an import declaration takes, by name; undefined for the whole module. An empty list
-// (`import {} from`) still loads the module and counts as the whole of it.
-const importBindings = (clause: ts.ImportClause | undefined): ImportBinding[] | undefined => {
-    if (clause === undefined) return undefined
-    const named = clause.namedBindings
-    if (named !== undefined && !ts.isNamedImports(named)) return undefined
-    const bindings: ImportBinding[] = [
-        ...(clause.name === undefined ? [] : [{ imported: 'default', local: clause.name.text }]),
-        ...(named?.elements.map(bindingOf) ?? []),
-    ]
-    return bindings.length === 0 ? undefined : bindings
-}
-
-const exportBindings = (clause: ts.NamedExportBindings | undefined): ImportBinding[] | undefined =>
-    clause === undefined || !ts.isNamedExports(clause) || clause.elements.length === 0
-        ? undefined
-        : clause.elements.map(bindingOf)
-
-// A name a file imports, by its local name: where it came from and what it is there. `imported`
-// is undefined for a namespace import (the whole module).
-interface ImportedName {
-    readonly literal: ts.StringLiteral
-    readonly imported: string | undefined
-    readonly typeOnly: boolean
-}
-
-const importedNames = (sourceFile: ts.SourceFile): Map<string, ImportedName> => {
-    const names = new Map<string, ImportedName>()
-    for (const statement of sourceFile.statements) {
-        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
-            continue
-        }
-        const clause = statement.importClause
-        if (clause === undefined) continue
-        const literal = statement.moduleSpecifier
-        const typeOnly = clause.phaseModifier === ts.SyntaxKind.TypeKeyword
-        if (clause.name !== undefined) {
-            names.set(clause.name.text, { literal, imported: 'default', typeOnly })
-        }
-        const named = clause.namedBindings
-        if (named === undefined) continue
-        if (ts.isNamespaceImport(named)) {
-            names.set(named.name.text, { literal, imported: undefined, typeOnly })
-            continue
-        }
-        for (const element of named.elements) {
-            names.set(element.name.text, {
-                literal,
-                imported: (element.propertyName ?? element.name).text,
-                typeOnly: typeOnly || element.isTypeOnly,
-            })
-        }
-    }
-    return names
-}
-
-// The identifier an exported expression is, through parentheses and type assertions
-// (`(db)`, `db as Client`, `db satisfies Client`, `db!`); undefined for any other expression.
-const identifierOf = (expression: ts.Expression): ts.Identifier | undefined => {
-    let current = expression
-    while (
-        ts.isParenthesizedExpression(current) ||
-        ts.isAsExpression(current) ||
-        ts.isSatisfiesExpression(current) ||
-        ts.isNonNullExpression(current) ||
-        ts.isTypeAssertionExpression(current)
-    ) {
-        current = current.expression
-    }
-    return ts.isIdentifier(current) ? current : undefined
-}
-
-const toSrcPath = (fileName: string): string | undefined => {
-    const path = relative(srcDir, fileName)
-    return path.startsWith('..') || path === '' ? undefined : path.split(sep).join('/')
-}
-
-// src/test-support is test code (helpers of the specs, a PG/Redis test client) and is
-// left out of the graph the way tsconfig.build.json leaves it out of the build: the layer rules
-// and the cycle check are about the code that ships.
-const isTestFile = (path: string): boolean =>
-    /\.(spec|test)\.ts$/.test(path) || path.startsWith('test-support/')
-
-const readConfig = (): ts.ParsedCommandLine => {
-    const configPath = join(packageRoot, 'tsconfig.json')
-    const parsed = ts.getParsedCommandLineOfConfigFile(
-        configPath,
-        {},
-        {
-            ...ts.sys,
-            onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-                throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))
-            },
-        },
-    )
-    if (parsed === undefined) throw new Error(`cannot read ${configPath}`)
-    return parsed
-}
-
-const config = readConfig()
-const options = config.options
-const resolutionCache = ts.createModuleResolutionCache(
-    packageRoot,
-    (fileName) => (ts.sys.useCaseSensitiveFileNames ? fileName : fileName.toLowerCase()),
-    options,
-)
-
-// Resolves a specifier with the backend tsconfig (`paths` and NodeNext); undefined when the
-// target is outside the backend sources (a package, `shared`).
-const resolveImport = (
-    specifier: string,
-    containingFile: string,
-    mode: ts.ResolutionMode,
-): string | undefined => {
-    const { resolvedModule } = ts.resolveModuleName(
-        specifier,
-        containingFile,
-        options,
-        ts.sys,
-        resolutionCache,
-        undefined,
-        mode,
-    )
-    return resolvedModule === undefined || resolvedModule.isExternalLibraryImport === true
-        ? undefined
-        : toSrcPath(resolvedModule.resolvedFileName)
-}
-
-// A dynamic import whose argument is not a string literal: it resolves to no file, so it
-// would escape every rule below; the backend has none (a test below keeps it so).
-interface NonLiteralImport {
-    readonly from: string
-    readonly text: string
-}
-
-/**
- * The import edges of one source file, read from its AST. `resolve` turns a specifier into a
- * path under src (undefined outside it). Shared by the graph below and by the extraction fixture.
- */
-const extractImports = (
-    sourceFile: ts.SourceFile,
-    from: string,
-    resolve: (literal: ts.StringLiteralLike) => string | undefined,
-): { edges: ImportEdge[]; nonLiteral: NonLiteralImport[] } => {
-    const edges: ImportEdge[] = []
-    const nonLiteral: NonLiteralImport[] = []
-    const add = (
-        literal: ts.StringLiteralLike,
-        kind: ImportKind,
-        typeOnly: boolean,
-        bindings?: readonly ImportBinding[],
-    ) => {
-        edges.push({
-            from,
-            to: resolve(literal),
-            specifier: literal.text,
-            kind,
-            typeOnly,
-            bindings,
-        })
-    }
-
-    // A file hands out an imported name without `from` as well: `export { db }`,
-    // `export { db as client }`, `export default db`, `export const client = db`. Each is an export
-    // edge to the module the name came from, as `export { db } from` would be; type-only when the
-    // import or the export is.
-    const imported = importedNames(sourceFile)
-    const relay = (name: string, exported: string, exportTypeOnly: boolean): void => {
-        const origin = imported.get(name)
-        if (origin === undefined) return
-        add(
-            origin.literal,
-            'export',
-            origin.typeOnly || exportTypeOnly,
-            origin.imported === undefined
-                ? undefined
-                : [{ imported: origin.imported, local: exported }],
-        )
-    }
-    const relayLocalExport = (node: ts.Node): void => {
-        if (
-            ts.isExportDeclaration(node) &&
-            node.moduleSpecifier === undefined &&
-            node.exportClause !== undefined &&
-            ts.isNamedExports(node.exportClause)
-        ) {
-            for (const element of node.exportClause.elements) {
-                relay(
-                    (element.propertyName ?? element.name).text,
-                    element.name.text,
-                    node.isTypeOnly || element.isTypeOnly,
-                )
-            }
-        } else if (ts.isExportAssignment(node)) {
-            const name = identifierOf(node.expression)
-            if (name !== undefined) relay(name.text, 'default', false)
-        } else if (
-            ts.isVariableStatement(node) &&
-            node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ===
-                true
-        ) {
-            for (const declaration of node.declarationList.declarations) {
-                const name =
-                    declaration.initializer === undefined
-                        ? undefined
-                        : identifierOf(declaration.initializer)
-                if (name !== undefined && ts.isIdentifier(declaration.name)) {
-                    relay(name.text, declaration.name.text, false)
-                }
-            }
-        }
-    }
-
-    const visit = (node: ts.Node): void => {
-        if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-            add(
-                node.moduleSpecifier,
-                'import',
-                node.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword,
-                importBindings(node.importClause),
-            )
-        } else if (
-            ts.isExportDeclaration(node) &&
-            node.moduleSpecifier !== undefined &&
-            ts.isStringLiteral(node.moduleSpecifier)
-        ) {
-            add(node.moduleSpecifier, 'export', node.isTypeOnly, exportBindings(node.exportClause))
-        } else if (
-            ts.isCallExpression(node) &&
-            node.expression.kind === ts.SyntaxKind.ImportKeyword
-        ) {
-            const argument = node.arguments[0]
-            if (argument !== undefined && ts.isStringLiteralLike(argument)) {
-                add(argument, 'dynamic', false)
-            } else {
-                nonLiteral.push({ from, text: node.getText(sourceFile) })
-            }
-        } else if (
-            ts.isImportTypeNode(node) &&
-            ts.isLiteralTypeNode(node.argument) &&
-            ts.isStringLiteral(node.argument.literal)
-        ) {
-            add(node.argument.literal, 'import-type-node', true)
-        }
-        ts.forEachChild(node, visit)
-    }
-    // Top-level statements only: an export names a module-scope binding.
-    ts.forEachChild(sourceFile, (statement) => {
-        relayLocalExport(statement)
-        visit(statement)
-    })
-    return { edges, nonLiteral }
-}
-
-const collectImports = (): {
-    edges: ImportEdge[]
-    files: string[]
-    nonLiteralImports: NonLiteralImport[]
-} => {
-    // One program over the backend sources. Imports are resolved below, by hand, so
-    // dependencies and lib files are never loaded or type-checked.
-    const program = ts.createProgram({
-        rootNames: config.fileNames,
-        options: { ...options, noResolve: true, noLib: true, types: [] },
-    })
-    const edges: ImportEdge[] = []
-    const files: string[] = []
-    const nonLiteralImports: NonLiteralImport[] = []
-
-    for (const sourceFile of program.getSourceFiles()) {
-        const from = toSrcPath(sourceFile.fileName)
-        if (from === undefined || sourceFile.isDeclarationFile || isTestFile(from)) continue
-        files.push(from)
-        const found = extractImports(sourceFile, from, (literal) =>
-            resolveImport(
-                literal.text,
-                sourceFile.fileName,
-                ts.getModeForUsageLocation(sourceFile, literal, options),
-            ),
-        )
-        edges.push(...found.edges)
-        nonLiteralImports.push(...found.nonLiteral)
-    }
-    return { edges, files, nonLiteralImports }
-}
-
+// code-issues items 22, 24) and the absence of runtime import cycles, over the import graph of
+// the backend sources (import-graph.ts).
 const { edges, files, nonLiteralImports } = collectImports()
 
 // The layer rules cover the importers in src/app. Every import form counts, type-only
@@ -420,27 +103,6 @@ const isRepositoryFile = (path: string): boolean =>
 const isRepositoryModule = (path: string): boolean =>
     /^app\/repositories\/.+-repository\.ts$/.test(path)
 
-// Negative controls resolve a specifier as the collector does.
-const resolveFrom = (from: string, specifier: string): string | undefined =>
-    resolveImport(specifier, join(srcDir, from), ts.ModuleKind.ESNext)
-
-// The collector run on source text, as if the text were the file `from`.
-const extractFromText = (
-    from: string,
-    lines: readonly string[],
-): { edges: ImportEdge[]; nonLiteral: NonLiteralImport[] } =>
-    extractImports(
-        ts.createSourceFile(
-            join(srcDir, from),
-            lines.join('\n'),
-            ts.ScriptTarget.Latest,
-            true,
-            ts.ScriptKind.TS,
-        ),
-        from,
-        (literal) => resolveFrom(from, literal.text),
-    )
-
 // Modules (documentation/backend/architecture.md, "Модулі"; documentation/backend/modules.md): an
 // optional part of the application that the base code reaches only at its assembly points. The
 // files of each module and the modules it requires come from its manifest,
@@ -454,7 +116,6 @@ interface ModuleManifest {
     readonly requires: readonly ModuleName[]
     readonly slots: readonly { readonly file: string; readonly slot: string }[]
 }
-const MODULES_DIR = join(packageRoot, '../../modules')
 const BACKEND_SRC = 'packages/backend/src/'
 // A generated project holds the manifests of its installed modules only, none at all in `base`.
 const MANIFESTS: readonly ModuleManifest[] = (
@@ -510,7 +171,7 @@ const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
         entry: (to) => /^app\/modules\/[^/]+\/(bootstrap|startup)\.ts$/.test(to),
     },
     'app/start/validate-runtime-config.ts': { slots: ['config'], entry: 'config.ts' },
-    'db/seed/module-seeds.ts': { slots: ['seed'], entry: 'seed.ts' },
+    'scripts/seed/module-seeds.ts': { slots: ['seed'], entry: 'seed.ts' },
     'app/repositories/index.ts': { slots: ['repositories'], entry: isRepositoryModule },
     'app/ports/index.ts': { slots: ['ports'], entry: 'ports.ts' },
     'app/services/observability/error-reporter.ts': {
@@ -747,37 +408,12 @@ describe('layering', () => {
         expect(helperExportOffenders(edges)).toEqual([])
     })
 
-    it('names a database helper that hands out the client, with or without `from`', () => {
+    it('names a database helper that hands out the client', () => {
         const helper = 'database/transaction.ts'
-        const offendersOf = (...lines: string[]): string[] =>
-            helperExportOffenders(extractFromText(helper, lines).edges)
-        const relayed = [`${helper} -> ./db.js`]
-        expect(offendersOf("export { db } from './db.js'")).toEqual(relayed)
-        expect(offendersOf("export * from './db.js'")).toEqual(relayed)
-        expect(offendersOf("import { db } from './db.js'", 'export { db }')).toEqual(relayed)
-        expect(offendersOf("import { db } from './db.js'", 'export { db as client }')).toEqual(
-            relayed,
-        )
-        expect(offendersOf("import { db } from './db.js'", 'export default db')).toEqual(relayed)
-        expect(
-            offendersOf("import { db } from './db.js'", 'export const client = db as typeof db'),
-        ).toEqual(relayed)
-        expect(offendersOf("import * as client from './db.js'", 'export { client }')).toEqual(
-            relayed,
-        )
-        // Using the client is not handing it out; a local name exported is no edge.
-        expect(
-            offendersOf(
-                "import { db } from './db.js'",
-                'const timeoutMs = 1000',
-                'export { timeoutMs }',
-                'export const run = () => db',
-                'export default timeoutMs',
-            ),
-        ).toEqual([])
+        const relay = extractFromText(helper, ["import { db } from './db.js'", 'export { db }'])
+        expect(helperExportOffenders(relay.edges)).toEqual([`${helper} -> ./db.js`])
     })
 
-    // The audit log is append-only; its repository has no update of any kind.
     it('the audit-events repository only inserts, lists and purges', async () => {
         const { auditEventsRepository } =
             await import('#app/repositories/audit/audit-events-repository.js')
@@ -1362,130 +998,38 @@ describe('layering', () => {
         expect(nonLiteralImports.map((found) => `${found.from}: ${found.text}`)).toEqual([])
     })
 
-    // The extraction itself, on source text: every import form, its names and its type-onlyness.
-    it.runIf(HAS_SAMPLE_MODULES)(
-        'reads names, renames and type-only forms from the source text',
-        () => {
-            const from = 'app/features/support/fixture.ts'
-            const text = [
-                "import def, { a as b, c } from '#app/features/mfa/index.js'",
-                "import type { T } from '#app/features/mfa/index.js'",
-                "import { type U } from '../prompts/index.js'",
-                "import * as ns from '#app/features/prompts/index.js'",
-                "import '#app/features/prompts/index.js'",
-                "export { x as y, z } from '#app/features/mfa/index.js'",
-                "export * from '#app/features/mfa/index.js'",
-                "export type { V } from '#app/features/mfa/index.js'",
-                "type W = typeof import('#app/features/mfa/index.js')",
-                "const lazy = () => import('#app/features/mfa/index.js')",
-                'const computed = (path: string) => import(path)',
-            ].join('\n')
-            const sourceFile = ts.createSourceFile(
-                join(srcDir, from),
-                text,
-                ts.ScriptTarget.Latest,
-                true,
-                ts.ScriptKind.TS,
+    // src/test-support and src/architecture are left out of the build (tsconfig.build.json) and out
+    // of this graph as importers, not as targets. A shipped file that reaches them by any form (a
+    // type, a re-export, an `import()`) would put them in dist/ and load test code, and the
+    // dev-only `typescript`, at run time.
+    const testCodeOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter(
+                (edge) =>
+                    edge.to !== undefined &&
+                    (edge.to.startsWith('test-support/') || edge.to.startsWith('architecture/')),
             )
-            const found = extractImports(sourceFile, from, (literal) =>
-                resolveFrom(from, literal.text),
-            )
-            const mfa = 'app/features/mfa/index.ts'
-            const prompts = 'app/features/prompts/index.ts'
-            const named = (...pairs: [string, string][]) =>
-                pairs.map(([imported, local]) => ({ imported, local }))
-            expect(
-                found.edges.map(({ to, kind, typeOnly, bindings }) => ({
-                    to,
-                    kind,
-                    typeOnly,
-                    bindings,
-                })),
-            ).toEqual([
-                {
-                    to: mfa,
-                    kind: 'import',
-                    typeOnly: false,
-                    bindings: named(['default', 'def'], ['a', 'b'], ['c', 'c']),
-                },
-                { to: mfa, kind: 'import', typeOnly: true, bindings: named(['T', 'T']) },
-                // `import { type U }` still loads the module.
-                { to: prompts, kind: 'import', typeOnly: false, bindings: named(['U', 'U']) },
-                { to: prompts, kind: 'import', typeOnly: false, bindings: undefined },
-                { to: prompts, kind: 'import', typeOnly: false, bindings: undefined },
-                {
-                    to: mfa,
-                    kind: 'export',
-                    typeOnly: false,
-                    bindings: named(['x', 'y'], ['z', 'z']),
-                },
-                { to: mfa, kind: 'export', typeOnly: false, bindings: undefined },
-                { to: mfa, kind: 'export', typeOnly: true, bindings: named(['V', 'V']) },
-                { to: mfa, kind: 'import-type-node', typeOnly: true, bindings: undefined },
-                { to: mfa, kind: 'dynamic', typeOnly: false, bindings: undefined },
-            ])
-            expect(found.nonLiteral).toEqual([{ from, text: 'import(path)' }])
-        },
-    )
+            .map((edge) => `${edge.from} -> ${edge.specifier}`)
 
-    // A name imported and exported again without `from` is an export edge to where it came from.
-    it.runIf(HAS_SAMPLE_MODULES)(
-        'reads an imported name handed out again as an export of its module',
-        () => {
-            const from = 'app/features/support/fixture.ts'
-            const found = extractFromText(from, [
-                "import def, { a, type U } from '#app/features/mfa/index.js'",
-                "import type { T } from '#app/features/mfa/index.js'",
-                "import * as ns from '#app/features/prompts/index.js'",
-                'const local = 1',
-                'export { a, a as b, def as c, T, U, local }',
-                'export type { a as d }',
-                'export { type a as e }',
-                'export { ns }',
-                'export const f = (a)',
-                'export const g = local',
-                'export default def',
-            ])
-            const mfa = 'app/features/mfa/index.ts'
-            const prompts = 'app/features/prompts/index.ts'
-            const reexport = (
-                to: string,
-                typeOnly: boolean,
-                imported?: string,
-                local?: string,
-            ) => ({
-                to,
-                specifier:
-                    to === mfa ? '#app/features/mfa/index.js' : '#app/features/prompts/index.js',
-                typeOnly,
-                bindings:
-                    imported === undefined ? undefined : [{ imported, local: local ?? imported }],
-            })
-            expect(
-                found.edges
-                    .filter((edge) => edge.kind === 'export')
-                    .map(({ to, specifier, typeOnly, bindings }) => ({
-                        to,
-                        specifier,
-                        typeOnly,
-                        bindings,
-                    })),
-            ).toEqual([
-                reexport(mfa, false, 'a'),
-                reexport(mfa, false, 'a', 'b'),
-                reexport(mfa, false, 'default', 'c'),
-                // Type-only when the import or the export is.
-                reexport(mfa, true, 'T'),
-                reexport(mfa, true, 'U'),
-                reexport(mfa, true, 'a', 'd'),
-                reexport(mfa, true, 'a', 'e'),
-                // A namespace handed out is the whole module.
-                reexport(prompts, false),
-                reexport(mfa, false, 'a', 'f'),
-                reexport(mfa, false, 'default', 'default'),
-            ])
-        },
-    )
+    it('shipped code imports nothing from src/test-support or src/architecture', () => {
+        expect(testCodeOffenders(edges)).toEqual([])
+    })
+
+    it('names a shipped file that reaches src/test-support or src/architecture', () => {
+        const controller = 'app/features/notifications/notification-controller.ts'
+        const found = extractFromText(controller, [
+            "import { uid } from '../../../test-support/ids.js'",
+            "import type { ImportEdge } from '#app/../architecture/import-graph.js'",
+            "export { srcDir } from '../../../architecture/import-graph.js'",
+            "const graph = () => import('../../../architecture/import-graph.js')",
+        ])
+        expect(testCodeOffenders(found.edges)).toEqual([
+            `${controller} -> ../../../test-support/ids.js`,
+            `${controller} -> #app/../architecture/import-graph.js`,
+            `${controller} -> ../../../architecture/import-graph.js`,
+            `${controller} -> ../../../architecture/import-graph.js`,
+        ])
+    })
 
     it.runIf(HAS_SAMPLE_MODULES)(
         "names a layer that reaches a layer above it through another feature's index.ts",
@@ -1705,7 +1249,7 @@ describe('module boundary', () => {
                     ...edgeTo('app/services/user/user-service.ts', '#app/modules/ai/index.js'),
                     typeOnly: true,
                 },
-                edgeTo('db/seed/run-seed.ts', '../../app/modules/support/seed.js'),
+                edgeTo('scripts/seed/run-seed.ts', '../../app/modules/support/seed.js'),
                 // An assembly point past the entry of its slot.
                 edgeTo('app/routes/http-routes.ts', '#app/features/prompts/routes.js'),
                 edgeTo('app/routes/http-routes.ts', '#app/modules/ai/jobs.js'),

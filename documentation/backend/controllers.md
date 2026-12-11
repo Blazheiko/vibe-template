@@ -13,7 +13,7 @@ sidebar:
 - **Ізоляція транспорту.** Лише контролер знає про `context.responseData`, статус-коди, cookies, заголовки, сесію і WS-сокет. Сервіси про HTTP нічого не знають, тому одну й ту саму логіку можна викликати з HTTP-маршруту, WS-події, скрипта чи тесту.
 - **Єдина точка входу для маршруту.** Кожен маршрут у `routes.ts` / `ws-routes.ts` фічі (їх реєструють [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) / [ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/ws-routes.ts)) вказує на конкретний метод контролера — за маршрутом легко знайти код, що його обслуговує.
 - **Передбачуваний формат відповіді.** Контролер збирає відповідь `{ status: 'success', ... }` за типом із `shared/responses`, а помилки сервісу перетворює на канонічне тіло й правильний статус однією функцією `mapControllerError`. Клієнт завжди бачить однакову форму помилок.
-- **Тонкість як правило.** Контролер не містить бізнес-правил, не звертається до БД і зовнішніх API. Завдяки цьому його майже не треба тестувати окремо, а вся логіка, що варта тестів, зосереджена в сервісах. Межу перевіряє [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts).
+- **Тонкість як правило.** Контролер не містить бізнес-правил, не звертається до БД і зовнішніх API. Завдяки цьому його майже не треба тестувати окремо, а вся логіка, що варта тестів, зосереджена в сервісах. Межу перевіряє [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts).
 
 Типова робота методу контролера: дістати `userId` і payload з контексту → викликати один метод сервісу → повернути `respond(context, result, toBody)`, який на помилці дає канонічне тіло й статус (`mapControllerError`), а на успіху — тіло з `toBody` → за потреби виставити статус, cookie чи заголовок. Явний `Result.isError` лишається там, де після помилки чи успіху є ще логіка (статус `201`, редирект, друга дія).
 
@@ -300,7 +300,7 @@ export function mapControllerError(
 
 Префікси груп — у `routes.ts` кожної фічі; деталі — у [Маршрутизації](/backend/routing).
 
-Контролери не звертаються до репозиторіїв і зовнішніх API напряму: це перевіряє [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/layering.spec.ts).
+Контролери не звертаються до репозиторіїв і зовнішніх API напряму: це перевіряє [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts).
 
 ## Чек-лист контролера
 

@@ -31,6 +31,8 @@ export default defineConfig({
                 '**/*.{spec,test}.ts',
                 '**/__tests__/**',
                 'src/test-support/**',
+                // The import graph of the architecture specs, not shipped code.
+                'src/architecture/**',
                 '**/*.d.ts',
                 'src/drizzle/migrations/**',
                 // Barrels that only re-export.
