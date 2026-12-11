@@ -67,7 +67,6 @@ export default defineConfigWithVueTs(
         ignores: [
             '**/dist/**',
             '**/dist-e2e-mock/**',
-            '**/dist-e2e-visual/**',
             '**/dist-e2e-sentry/**',
             '**/dist-ssr/**',
             '**/coverage/**',
@@ -257,7 +256,7 @@ export default defineConfigWithVueTs(
 
     {
         // Every Playwright suite (e2e, e2e-csp, e2e-live, e2e-security,
-        // e2e-stale-build, e2e-visual).
+        // e2e-stale-build).
         ...pluginPlaywright.configs['flat/recommended'],
         files: ['e2e/**/*.{test,spec}.{js,ts,jsx,tsx}', 'e2e-*/**/*.{test,spec}.{js,ts,jsx,tsx}'],
     },
@@ -281,7 +280,7 @@ export default defineConfigWithVueTs(
         // schema or a constructor of shared/brand, never from a cast or a type predicate here
         // ; `as unknown as` stays only with a reason. The tests may cast.
         // .mts / .tsx too. The root-level files (vite.*.ts, the Playwright
-        // configs) too, as in landing and api-playground; the tests and e2e suites stay out.
+        // configs) too, as in landing; the tests and e2e suites stay out.
         files: ['**/*.{ts,mts,tsx,vue}'],
         ignores: ['src/**/__tests__/**', 'e2e/**', 'e2e-*/**'],
         plugins: { local: localRules },

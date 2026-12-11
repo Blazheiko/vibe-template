@@ -2587,6 +2587,41 @@
             "status": "done",
             "prs": [1244],
             "evidence": "PR #1244. .github/workflows/docker-images.yml builds the app and landing (strict) images on PRs and pushes to main by path; docs uk+en, AGENTS.md. Runs: green 48762376511, red landing probe (TS2307) 48762416358, red app probe 48762422074. make check exit 0 (backend 4292, frontend 2061, scripts 240); docs passed."
+        },
+        {
+            "id": "feat-423",
+            "name": "/doc/routes as an opt-in core route with a versioned JSON contract",
+            "status": "done",
+            "prs": [1247],
+            "evidence": "PR #1247. docRoutesPolicy (enabled/disabled/refuse) for registration, handler and start; serializer with explicit fields, RoutesDoc v1 + routes-doc.v1.json; manual-test and public-test removed; DOC_PAGE=false in .env.example, dev:playground; playground top-level route fix; docs uk+en; plan B gaps from review. make check exit 0 (backend 4352, frontend 2061, api-playground 129, landing 103, shared 171, scripts 240); test-pg 739, test-redis 257, 0 skipped; docs passed; make dev-playground by hand."
+        },
+        {
+            "id": "feat-424",
+            "name": "api-playground moved to its own repository (step B)",
+            "status": "done",
+            "prs": [1248],
+            "evidence": "PR #1248; code in Blazheiko/api-playground PR #1, verified main 3f166135 (CI run 48805964577 green), minimum core c0e6078c. Import commit + detach (own shared copies, VITE_BACKEND_ORIGIN proxy, pnpm/Node 24), RoutesDoc v1 guard and diagnostics, WS address from the effective baseUrl, README, CI. pnpm check exit 0 after a frozen clean install (Vitest 180, eslint-rules 14); by hand against the core: map, CSRF 403/ok, WS via proxy (actual URLs recorded), load 15/0, 404/HTML/bypass messages, internal/v1 end to end."
+        },
+        {
+            "id": "feat-425",
+            "name": "packages/api-playground removed from the monorepo (step C)",
+            "status": "done",
+            "prs": [1249],
+            "evidence": "PR #1249. packages/api-playground deleted with every reference (tsconfig, check-fast, guard-copies spec, comments); dev-doc-routes replaces dev-playground; docs uk+en (playground page points to github.com/Blazheiko/api-playground), README, AGENTS.md, ADR notes. make check exit 0 (backend 4352, frontend 2058, landing 103, shared 171, scripts 240; first run hit the backend/frontend vitest-cache race); docs passed; new-project base/full ok; external playground 3f166135 against the branch by hand."
+        },
+        {
+            "id": "feat-426",
+            "name": "Ф7: lighter e2e matrix (chromium + mock by default, browsers and Sentry nightly)",
+            "status": "done",
+            "prs": [1251],
+            "evidence": "PR #1251. test:e2e chromium+mock 272 passed (61 s local, was 453/141 s); browsers/sentry/live-passkey/live-prefix nightly via one script each; visual + 2 meta-tests removed. make check exit 0 (backend 4352, frontend 2052, landing 103, shared 171, scripts 245); docs passed; CI run 48834231989 green (e2e 194 s, was 420 s; e2e-live 389 s, was 505 s); E2E extra run 48834238721 green (browsers 172, sentry 9, live-passkey 3, live-prefix 3); base e2e 40 mock failures pre-existing."
+        },
+        {
+            "id": "feat-427",
+            "name": "Ф7 review fixes: own report dirs for test:e2e, live clearing of selected suites, nightly mocked suites without services",
+            "status": "done",
+            "prs": [1252],
+            "evidence": "PR #1252. test:e2e reports in playwright-report/e2e + test-results/e2e (other suites' reports survive); live-e2e.mjs clears only selected suites; nightly browsers/sentry in a mocked job without services (composite action playwright-browsers); base e2e split to feat-428. make check exit 0 (scripts 246); docs passed; CI 48855605870 and E2E extra 48855600462 green (browsers 171 + 1 flaky, sentry 9)."
         }
     ]
 }

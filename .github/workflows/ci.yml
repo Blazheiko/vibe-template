@@ -54,7 +54,7 @@ jobs:
               if: ${{ !cancelled() && steps.check.outcome == 'success' }}
               run: pnpm --filter shared test:coverage
 
-            # The suites with no coverage step: landing, api-playground, documentation and
+            # The suites with no coverage step: landing, documentation and
             # scripts/*.test.mjs (`pnpm test` minus backend, frontend and shared).
             - name: Tests (other packages)
               if: ${{ !cancelled() && steps.check.outcome == 'success' }}
@@ -70,10 +70,11 @@ jobs:
                   if-no-files-found: ignore
                   retention-days: 14
 
+    # The frontend specs in Chromium (`test:e2e`: projects `chromium` and `mock`) and the landing.
+    # Firefox, WebKit and the Sentry build run nightly (.github/workflows/e2e-extra.yml).
     e2e:
-        # Pinned: ubuntu-latest moved to 26.04, where Playwright's WebKit build cannot start
-        # (libicudata.so.74 missing), so every WebKit and Mobile Safari test failed. Chromium and
-        # Firefox were fine. Unpin once the Playwright version in use supports the newer image.
+        # The image the nightly WebKit suite needs (ubuntu-latest 26.04 has no libicudata.so.74
+        # for Playwright's WebKit): one image for every Playwright job.
         runs-on: ubuntu-24.04
         # 30 + up to 16 minutes of retried browser dependencies.
         timeout-minutes: 40
@@ -81,10 +82,9 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
             - uses: ./.github/actions/setup
 
+            # On CI the app's Playwright webServer builds the frontend and serves it with
+            # `vite preview` (playwright.shared.ts); the build reads `shared` from dist/.
             - run: pnpm --filter shared build
-
-            # On CI Playwright serves the production build with `vite preview`.
-            - run: pnpm --filter frontend build
 
             - name: Playwright version
               id: playwright
@@ -94,7 +94,7 @@ jobs:
               id: playwright-cache
               with:
                   path: ~/.cache/ms-playwright
-                  key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+                  key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
             # apt waits at most 30 s per connection, 3 retries: a mirror that does not answer
             # costs seconds, not the whole attempt.
@@ -112,14 +112,14 @@ jobs:
               id: apt-cache
               with:
                   path: ~/apt-cache/*.deb
-                  key: apt-e2e-${{ runner.os }}-${{ steps.runner-image.outputs.id }}-pw-${{ steps.playwright.outputs.version }}
+                  key: apt-e2e-chromium-${{ runner.os }}-${{ steps.runner-image.outputs.id }}-pw-${{ steps.playwright.outputs.version }}
                   restore-keys: |
-                      apt-e2e-${{ runner.os }}-
+                      apt-e2e-chromium-${{ runner.os }}-
 
             - run: .github/scripts/apt-archives.sh ~/apt-cache
 
-            # All browsers of playwright.config.ts projects: chromium, firefox, webkit
-            # (webkit also runs Mobile Safari). System deps come from the cached .deb files above
+            # Chromium: the projects of playwright.config.ts and of the landing. System deps come
+            # from the cached .deb files above
             # where they can, the rest from the runner's apt mirrors, which can be down for a while (2026-11-11): up to 3 attempts of
             # at most 5 minutes each (apt waits long on an unreachable mirror), 30 s and 60 s apart
             # (.github/scripts/retry.sh). The job timeout leaves room for them. A timed-out attempt
@@ -128,12 +128,12 @@ jobs:
             - if: steps.playwright-cache.outputs.cache-hit != 'true'
               env:
                   RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
-              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install --with-deps chromium
 
             - if: steps.playwright-cache.outputs.cache-hit == 'true'
               env:
                   RETRY_BEFORE: .github/scripts/wait-apt-idle.sh 240
-              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps
+              run: .github/scripts/retry.sh 3 30 timeout 300 pnpm --filter frontend exec playwright install-deps chromium
 
             - if: steps.apt-cache.outputs.cache-hit != 'true'
               uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -153,7 +153,8 @@ jobs:
               with:
                   name: playwright-report
                   path: |
-                      packages/frontend/playwright-report/
+                      packages/frontend/playwright-report/e2e/
+                      packages/frontend/test-results/e2e/
                       packages/landing/playwright-report/
                   retention-days: 14
 
@@ -164,13 +165,12 @@ jobs:
     # The SPA served by the real backend with PostgreSQL (POSTGRES_IMAGE), Redis and a mail sink:
     # what the mocks of the `e2e` job cannot show, e.g. that a password reset in one browser signs
     # another one out. The run uses a database and a Redis key prefix of its own.
-    # Three suites: `live`, `live-passkey` (another backend mode) and `live-prefix` (a
-    # build with API_PATH_PREFIX=v2/api). Each suite runs when the build it needs succeeded, even if
-    # an earlier suite failed, and uploads a report of its own; any failed step fails the job. The
-    # database (create, migrate, seed) and the backend start in each config's Playwright
-    # `webServer`, so here a server that does not start is not told apart from failing tests: both
-    # fail the suite's step. `pnpm --filter frontend test:e2e:live` runs the same steps locally
-    # (scripts/live-e2e.mjs).
+    # The `live` suite; `live-passkey` (another backend mode) and `live-prefix` (a build with
+    # API_PATH_PREFIX=v2/api) run nightly (.github/workflows/e2e-extra.yml). The database (create,
+    # migrate, seed) and the backend start in the config's Playwright `webServer`, so here a server
+    # that does not start is not told apart from failing tests: both fail the suite's step.
+    # `pnpm --filter frontend test:e2e:live live` runs the same steps locally, without the
+    # argument all three suites (scripts/live-e2e.mjs).
     e2e-live:
         needs: postgres-image
         runs-on: ubuntu-24.04
@@ -267,28 +267,9 @@ jobs:
 
             - name: Live suite
               id: live
-              if: ${{ !cancelled() && steps.build.outcome == 'success' }}
               run: pnpm --filter frontend test:e2e:live:base
 
-            - name: Live passkey suite
-              id: live-passkey
-              if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-              run: pnpm --filter frontend test:e2e:live:passkey
-
-            # Builds everything again with API_PATH_PREFIX=v2/api: independent of the outcome of the
-            # first build, but only when that build ran, i.e. the shared setup above (install,
-            # browsers) succeeded; after a failed setup it would only add a second error.
-            - name: Build with API prefix
-              id: build-prefix
-              if: ${{ !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
-              run: pnpm --filter frontend test:e2e:live:build-prefix
-
-            - name: Live prefix suite
-              id: live-prefix
-              if: ${{ !cancelled() && steps.build-prefix.outcome == 'success' }}
-              run: pnpm --filter frontend test:e2e:live:prefix
-
-            # One artifact per suite; a skipped suite leaves no files and so no artifact.
+            # A failed build leaves no files and so no artifact.
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: ${{ !cancelled() }}
               with:
@@ -296,25 +277,5 @@ jobs:
                   path: |
                       packages/frontend/playwright-report/live/
                       packages/frontend/test-results/live/
-                  if-no-files-found: ignore
-                  retention-days: 14
-
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              if: ${{ !cancelled() }}
-              with:
-                  name: playwright-live-passkey-report
-                  path: |
-                      packages/frontend/playwright-report/live-passkey/
-                      packages/frontend/test-results/live-passkey/
-                  if-no-files-found: ignore
-                  retention-days: 14
-
-            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-              if: ${{ !cancelled() }}
-              with:
-                  name: playwright-live-prefix-report
-                  path: |
-                      packages/frontend/playwright-report/live-prefix/
-                      packages/frontend/test-results/live-prefix/
                   if-no-files-found: ignore
                   retention-days: 14

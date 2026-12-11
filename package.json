@@ -12,7 +12,7 @@
         "build": "pnpm -r build",
         "build:shared": "pnpm --filter shared build",
         "dev": "pnpm run build:shared && pnpm --filter backend build && pnpm --filter backend --filter frontend --filter landing --parallel dev",
-        "dev:manual_test": "pnpm run build:shared && sh -c 'pnpm --filter ./packages/backend dev & pnpm --filter ./packages/api-playground dev & wait'",
+        "dev:doc-routes": "DOC_PAGE=true pnpm --filter backend dev",
         "dev:backend": "pnpm --filter backend dev",
         "dev:frontend": "pnpm --filter frontend dev",
         "dev:landing": "pnpm --filter landing dev",

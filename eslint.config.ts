@@ -49,7 +49,7 @@ const TEST_SUPPORT_IMPORT_PATTERN = {
     message: 'test-support and architecture are for tests only and are not part of the build.',
 }
 
-// packages/frontend, packages/api-playground and packages/landing have their own eslint.config.ts: ESLint 10
+// packages/frontend and packages/landing have their own eslint.config.ts: ESLint 10
 // lints each file with the nearest config, so blocks for those packages do not belong here.
 export default tseslint.config(
     // A disable directive that no longer suppresses anything (or names an unknown rule) fails.
@@ -58,7 +58,6 @@ export default tseslint.config(
         ignores: [
             '**/dist/**',
             '**/dist-e2e-mock/**',
-            '**/dist-e2e-visual/**',
             '**/dist-e2e-sentry/**',
             '**/node_modules/**',
             // local agent worktrees and settings (git-ignored): each worktree is a whole copy of

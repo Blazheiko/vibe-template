@@ -1,12 +1,11 @@
-import { promises as fs } from 'node:fs'
+import { mkdtempSync, promises as fs } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
-import process from 'node:process'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('#config/app.js', () => ({
     default: {
-        env: 'manual-test',
         serveStatic: true,
         staticMaxMemoryFileSize: 1_048_576,
         staticMaxMemoryTotal: 67_108_864,
@@ -16,7 +15,7 @@ vi.mock('#config/app.js', () => ({
 const { cacheFile, memoryEntry, staticCacheHandler, toCacheKey } =
     await import('./static-server.js')
 
-const STATIC_PATH = path.join(process.cwd(), './public-test')
+const STATIC_PATH = mkdtempSync(path.join(os.tmpdir(), 'static-etag-'))
 const HTML_NAME = 'static-server-etag-fixture.html'
 const HTML_PATH = path.join(STATIC_PATH, HTML_NAME)
 const HTML_URL = `/${HTML_NAME}`
@@ -82,12 +81,12 @@ describe('staticCacheHandler HTML validators', () => {
     })
 
     afterAll(async () => {
-        await fs.rm(HTML_PATH, { force: true })
+        await fs.rm(STATIC_PATH, { recursive: true, force: true })
     })
 
     it('serves the shell with a revalidating cache policy', async () => {
         await fs.writeFile(HTML_PATH, SHELL_A, 'utf8')
-        await cacheFile(HTML_PATH)
+        await cacheFile(HTML_PATH, STATIC_PATH)
 
         const response = await requestHtml(SHELL_A, '')
 
@@ -99,7 +98,7 @@ describe('staticCacheHandler HTML validators', () => {
 
     it('answers 304 when the client already has this exact shell', async () => {
         await fs.writeFile(HTML_PATH, SHELL_A, 'utf8')
-        await cacheFile(HTML_PATH)
+        await cacheFile(HTML_PATH, STATIC_PATH)
         const first = await requestHtml(SHELL_A, '')
 
         const response = await requestHtml(SHELL_A, header(first, 'etag') ?? '')
@@ -112,13 +111,13 @@ describe('staticCacheHandler HTML validators', () => {
 
     it('does not validate a redeployed shell of identical byte length', async () => {
         await fs.writeFile(HTML_PATH, SHELL_A, 'utf8')
-        await cacheFile(HTML_PATH)
+        await cacheFile(HTML_PATH, STATIC_PATH)
         const staleEtag = header(await requestHtml(SHELL_A, ''), 'etag') ?? ''
 
         // Redeploy: same length, different asset hash.
         expect(SHELL_B.length).toBe(SHELL_A.length)
         await fs.writeFile(HTML_PATH, SHELL_B, 'utf8')
-        await cacheFile(HTML_PATH)
+        await cacheFile(HTML_PATH, STATIC_PATH)
 
         const response = await requestHtml(SHELL_B, staleEtag)
 

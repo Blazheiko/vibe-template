@@ -1,6 +1,6 @@
 // Where the local backend listens and which API prefix it serves, for the dev tooling that has to
-// reach it: the Vite configs of the frontend and the API playground (proxy target, proxy key and
-// the prefix compiled into the bundle). One source of truth: the backend's own variables, read
+// reach it: the frontend's Vite config (proxy target, proxy key and the prefix compiled into the
+// bundle). One source of truth: the backend's own variables, read
 // the way the backend reads them — dotenv keeps a variable already in the environment, so the
 // shell wins over packages/backend/.env, and an empty value falls back to the default.
 //

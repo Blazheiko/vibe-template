@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // The three live E2E suites of the frontend:
-// `pnpm --filter frontend test:e2e:live` runs this from packages/frontend. Each step is a pnpm
-// script of that package. A suite runs when the build it needs succeeded, even if an earlier
-// suite failed, so one failure does not hide the state of the others; the exit code is 1 when
-// any step failed. CI (.github/workflows/ci.yml, job e2e-live) runs the same scripts as separate
-// steps with the same conditions.
+// `pnpm --filter frontend test:e2e:live [suite...]` runs this from packages/frontend. Each step is
+// a pnpm script of that package. Without arguments every suite runs; with suite ids
+// (`live`, `live-passkey`, `live-prefix`) only those, each after the build it needs. A suite runs
+// when the build it needs succeeded, even if an earlier suite failed, so one failure does not hide
+// the state of the others; the exit code is 1 when any step failed. The e2e-live job of
+// .github/workflows/ci.yml runs the build and `live` as separate steps; the nightly
+// .github/workflows/e2e-extra.yml runs `test:e2e:live live-passkey` and `test:e2e:live live-prefix`.
 //
 // The database and the backend are started by each config's Playwright webServer, so a failure
 // to prepare the database or start the server shows up as a failed suite, not as a failed build.
@@ -28,12 +30,28 @@ export const STEPS = [
 export const SUITES = STEPS.filter((step) => step.needs !== undefined).map((step) => step.id)
 
 /**
- * Removes the report and results of every live suite under `frontendRoot`: a suite
- * that is skipped in this run would otherwise leave the html report of an earlier run, which
- * reads as this run's result. Other suites' output (the mock e2e report) is left alone.
+ * The steps that run `suites` (suite ids; none: every suite), each preceded by the build it
+ * needs, in the order of `steps`. Throws on an id that is not a suite.
  */
-export function clearSuiteOutput(frontendRoot) {
-    for (const suite of SUITES) {
+export function selectSteps(steps, suites) {
+    if (suites.length === 0) return steps
+    const known = steps.filter((step) => step.needs !== undefined).map((step) => step.id)
+    const unknown = suites.filter((suite) => !known.includes(suite))
+    if (unknown.length > 0) {
+        throw new Error(`unknown suite: ${unknown.join(', ')} (suites: ${known.join(', ')})`)
+    }
+    const builds = steps.filter((step) => suites.includes(step.id)).map((step) => step.needs)
+    return steps.filter((step) => suites.includes(step.id) || builds.includes(step.id))
+}
+
+/**
+ * Removes the report and results of `suites` (default: every live suite) under `frontendRoot`:
+ * a suite of this run that is skipped (its build failed) would otherwise leave the html report of
+ * an earlier run, which reads as this run's result. Suites not in this run keep their output, and
+ * so does every other suite's (the mock e2e report).
+ */
+export function clearSuiteOutput(frontendRoot, suites = SUITES) {
+    for (const suite of suites) {
         rmSync(join(frontendRoot, 'playwright-report', suite), { recursive: true, force: true })
         rmSync(join(frontendRoot, 'test-results', suite), { recursive: true, force: true })
     }
@@ -64,9 +82,22 @@ function runScript(step) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    clearSuiteOutput(fileURLToPath(new URL('../packages/frontend/', import.meta.url)))
-    const { outcomes, code } = runSteps(STEPS, runScript)
+    let steps
+    try {
+        steps = selectSteps(
+            STEPS,
+            process.argv.slice(2).filter((arg) => arg !== '--'),
+        )
+    } catch (error) {
+        console.error(`[live-e2e] ${error.message}`)
+        process.exit(2)
+    }
+    clearSuiteOutput(
+        fileURLToPath(new URL('../packages/frontend/', import.meta.url)),
+        steps.filter((step) => SUITES.includes(step.id)).map((step) => step.id),
+    )
+    const { outcomes, code } = runSteps(steps, runScript)
     console.log('\n[live-e2e] summary')
-    for (const step of STEPS) console.log(`  ${step.id.padEnd(13)} ${outcomes[step.id]}`)
+    for (const step of steps) console.log(`  ${step.id.padEnd(13)} ${outcomes[step.id]}`)
     process.exit(code)
 }

@@ -177,7 +177,7 @@ const WsMessageSchema = type({
 
 ### Тип конверта
 
-Конверт описано один раз у [`shared/ws-client/envelope.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/ws-client/envelope.ts) (feat-184), і його використовують сервер, застосунок і playground:
+Конверт описано один раз у [`shared/ws-client/envelope.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/ws-client/envelope.ts) (feat-184), і його використовують сервер і застосунок:
 
 | Тип                            | Напрям          | Поля                                                                                                                                                      |
 | ------------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |

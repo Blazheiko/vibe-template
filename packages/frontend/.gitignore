@@ -35,6 +35,4 @@ coverage
 *.tsbuildinfo
 
 test-results/
-# Local before/after screenshots (playwright.visual.config.ts)
-e2e-visual/__screenshots__/
 playwright-report/

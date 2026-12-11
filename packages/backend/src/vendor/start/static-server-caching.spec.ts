@@ -1,6 +1,6 @@
-import { promises as fs } from 'node:fs'
+import { mkdtempSync, promises as fs } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
-import process from 'node:process'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -9,7 +9,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 // If-None-Match, a memory budget with streaming from disk, br/gzip variants.
 vi.mock('#config/app.js', () => ({
     default: {
-        env: 'manual-test',
         serveStatic: true,
         staticMaxMemoryFileSize: 64 * 1024,
         staticMaxMemoryTotal: 200 * 1024,
@@ -22,7 +21,7 @@ vi.mock('#vendor/utils/logger.js', () => ({
 const { cacheFile, staticCacheHandler } = await import('./static-server.js')
 type Entry = Parameters<typeof staticCacheHandler>[2]
 
-const ROOT = path.join(process.cwd(), './public-test')
+const ROOT = mkdtempSync(path.join(os.tmpdir(), 'static-caching-'))
 const DIR = path.join(ROOT, 'caching-fixture')
 const JS = 'console.log("hello static cache");\n'.repeat(200) // ~7 KiB, compressible
 const BIG = Buffer.alloc(300 * 1024, 7) // over the 64 KiB per-file limit
@@ -125,8 +124,8 @@ beforeAll(async () => {
         await fs.mkdir(path.dirname(path.join(DIR, name)), { recursive: true })
         await fs.writeFile(path.join(DIR, name), data)
     }
-    for (const name of Object.keys(files)) await cacheFile(path.join(DIR, name))
-    const cache = (await cacheStaticSource()) ?? new Map()
+    for (const name of Object.keys(files)) await cacheFile(path.join(DIR, name), ROOT)
+    const cache = (await cacheStaticSource(ROOT)) ?? new Map()
     for (const name of Object.keys(files)) {
         const entry = cache.get(`/caching-fixture/${name}`)
         if (entry !== undefined) entries.set(name, entry)
@@ -134,7 +133,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-    await fs.rm(DIR, { recursive: true, force: true })
+    await fs.rm(ROOT, { recursive: true, force: true })
 })
 
 const at = (name: string): Entry => {

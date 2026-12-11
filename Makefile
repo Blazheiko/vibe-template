@@ -2,7 +2,7 @@
 #
 # Every target only delegates to a pnpm script or a script in scripts/; the logic lives
 # there, so each target has a pnpm equivalent (see the docs: Make commands). `make` with no target prints the list below. Extra arguments go through ARGS,
-# for example: make db-seed ARGS=--demo, make test-e2e ARGS="--project=chromium".
+# for example: make db-seed ARGS=--demo, make test-e2e ARGS="--project=mock".
 # One package: make test PKG=backend.
 #
 # Kept compatible with GNU Make 3.81 (the macOS default): no .ONESHELL, no grouped targets.
@@ -22,7 +22,7 @@ DIR ?=
 ENV_FILE := packages/backend/.env
 
 .PHONY: help setup first-run init doctor install env build-shared new-project template-add \
-	dev dev-backend dev-frontend dev-landing dev-playground prod-local prod-smoke start \
+	dev dev-backend dev-frontend dev-landing dev-doc-routes prod-local prod-smoke start \
 	check check-fast check-static verify-makefile verify-compose verify-modules check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
@@ -82,8 +82,8 @@ dev-frontend: ## Frontend dev server only
 dev-landing: ## Landing dev server only (http://localhost:5175)
 	$(PNPM) dev:landing
 
-dev-playground: ## Backend and API Playground
-	$(PNPM) dev:manual_test
+dev-doc-routes: ## Backend with the /doc/routes route map on (DOC_PAGE=true), for the external API playground
+	$(PNPM) dev:doc-routes
 
 prod-local: ## Production-like local run: backend serves the built SPA, plus the landing
 	$(PNPM) prod:local $(ARGS)

@@ -95,82 +95,160 @@ function describeSchema(validator: unknown): SerializedArkSchema | undefined {
     return undefined
 }
 
-type SerializedRouteItem = Record<string, unknown> & {
-    handler: null
-    validator: undefined
-    queryValidator: undefined
-    ResponseSchema: undefined
-    inputSchema?: SerializedArkSchema
+/** A rate limit as the doc shows it. */
+export interface RouteDocRateLimit {
+    windowMs: number
+    maxRequests: number
+}
+
+/** Body size limit of one allowed content type. */
+export interface RouteDocBodyLimit {
+    kind: BodyKind
+    maxBytes: number
+}
+
+/** A route of the doc. Only these fields are sent; the route's other properties stay inside. */
+export interface RouteDocRoute {
     /**
-     * Query schema serialized separately from `inputSchema` so the api-playground
-     * UI can render request body and query string as distinct sections.
+     * The URL as declared. Without `contractPath` it is relative to the enclosing groups: the
+     * full path is the API prefix, the group prefixes, then `url`. A route of a contract carries
+     * its whole path here and in `contractPath`, the group prefix included: its full path is the
+     * API prefix and `contractPath`, with no group prefix in between.
      */
+    url: string
+    /** `get`, `post`, `put`, `patch`, `del`, … for HTTP; `ws` for a WebSocket route. */
+    method: string
+    description?: string
+    /** Set for a route declared through a contract: its whole path under the API prefix. */
+    contractPath?: string
+    middlewares: string[]
+    rateLimit?: RouteDocRateLimit
+    groupRateLimit?: RouteDocRateLimit
+    /** Request body schema, from `validator.describe()`. */
+    inputSchema?: SerializedArkSchema
+    /** Query string schema, from `queryValidator.describe()`, apart from the body. */
     querySchema?: SerializedArkSchema
+    /** Response schema, from an ArkType `ResponseSchema`. */
     outputSchema?: SerializedArkSchema
     /**
-     * Body size limit per allowed content type (the limit depends on the request
-     * Content-Type, not on the route). Only routes that read a body have it;
-     * `[]` means `allowedContentTypes: []` — no body type is allowed.
+     * Body size limit per allowed content type (the limit depends on the request Content-Type,
+     * not on the route). Only routes that read a body have it; `[]` means
+     * `allowedContentTypes: []`: no body type is allowed.
      */
-    bodyLimits?: { kind: BodyKind; maxBytes: number }[]
+    bodyLimits?: RouteDocBodyLimit[]
+}
+
+/** A group of the doc: its routes and nested groups, in declaration order. */
+export interface RouteDocGroup {
+    prefix: string
+    description?: string
+    middlewares: string[]
+    rateLimit?: RouteDocRateLimit
+    group: RouteDocNode[]
+}
+
+export type RouteDocNode = RouteDocGroup | RouteDocRoute
+
+/** Format version of the doc; raised only by an incompatible change (documentation/backend/routing.md). */
+export const ROUTES_DOC_VERSION = 1
+
+/** The body of `GET /<prefix>/doc/routes`. */
+export interface RoutesDoc {
+    version: typeof ROUTES_DOC_VERSION
+    pathPrefix: string
+    httpRoutes: RouteDocNode[]
+    wsRoutes: RouteDocNode[]
+}
+
+function stringList(value: unknown): string[] {
+    return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : []
+}
+
+function rateLimitOf(value: unknown): RouteDocRateLimit | undefined {
+    if (!isRecord(value)) return undefined
+    const { windowMs, maxRequests } = value
+    if (typeof windowMs !== 'number' || typeof maxRequests !== 'number') return undefined
+    return { windowMs, maxRequests }
+}
+
+function optionalString(value: unknown): string | undefined {
+    return typeof value === 'string' ? value : undefined
+}
+
+function serializeGroup(obj: Record<string, unknown>, group: unknown[]): RouteDocGroup {
+    const description = optionalString(obj['description'])
+    const rateLimit = rateLimitOf(obj['rateLimit'])
+    return {
+        prefix: optionalString(obj['prefix']) ?? '',
+        ...(description !== undefined ? { description } : {}),
+        middlewares: stringList(obj['middlewares']),
+        ...(rateLimit !== undefined ? { rateLimit } : {}),
+        group: serializeRoutes(group),
+    }
+}
+
+// Same default as readAndParseBody; the route's own maxBodySize tightens every kind it accepts.
+function bodyLimitsOf(obj: Record<string, unknown>): RouteDocBodyLimit[] {
+    const allowed = (obj['allowedContentTypes'] as BodyKind[] | undefined) ?? ['json']
+    const routeLimit = typeof obj['maxBodySize'] === 'number' ? obj['maxBodySize'] : undefined
+    return allowed.map((kind) => ({ kind, maxBytes: resolveMaxBodySize(kind, routeLimit) }))
+}
+
+function serializeRoute(obj: Record<string, unknown>): RouteDocRoute {
+    const { url, method } = obj
+    // The router has checked every route at start; this only guards the contract.
+    if (typeof url !== 'string' || typeof method !== 'string') {
+        throw new TypeError('A route of the routes doc has no url or method')
+    }
+    const description = optionalString(obj['description'])
+    const contractPath = optionalString(obj['contractPath'])
+    const rateLimit = rateLimitOf(obj['rateLimit'])
+    const groupRateLimit = rateLimitOf(obj['groupRateLimit'])
+    // Validators are engine-neutral; describe() supplies the schema shown in the playground.
+    const inputSchema = describeSchema(obj['validator'])
+    const querySchema = describeSchema(obj['queryValidator'])
+    const outputSchema = isArkType(obj['ResponseSchema'])
+        ? serializeArkSchema(obj['ResponseSchema'])
+        : undefined
+
+    return {
+        url,
+        method,
+        ...(description !== undefined ? { description } : {}),
+        ...(contractPath !== undefined ? { contractPath } : {}),
+        middlewares: stringList(obj['middlewares']),
+        ...(rateLimit !== undefined ? { rateLimit } : {}),
+        ...(groupRateLimit !== undefined ? { groupRateLimit } : {}),
+        ...(inputSchema !== undefined ? { inputSchema } : {}),
+        ...(querySchema !== undefined ? { querySchema } : {}),
+        ...(outputSchema !== undefined ? { outputSchema } : {}),
+        ...(isBodyMethod(method as Method) ? { bodyLimits: bodyLimitsOf(obj) } : {}),
+    }
 }
 
 /**
- * Serializes routes for the doc endpoint:
- * - Removes handler function references
- * - Extracts validator.describe() → inputSchema / querySchema { expression, fields[] }
- * - Extracts ArkType ResponseSchema → outputSchema { expression, fields[] }
- * - Adds bodyLimits for post/put/patch routes
- * - Supports unlimited nesting of groups
+ * Serializes a route table for the doc: each group and route is built from the fields of
+ * RouteDocGroup / RouteDocRoute, so no other property of a route (its handler, its validators)
+ * reaches the JSON. Groups nest without limit; an item that is not an object is skipped.
  */
-export function serializeRoutes(routes: unknown[]): unknown[] {
-    return routes.map((item: unknown) => {
-        if (typeof item !== 'object' || item === null) return item
-        const obj = item as Record<string, unknown>
-
-        // Group container — recurse into nested routes
-        if (Array.isArray(obj['group'])) {
-            return {
-                ...obj,
-                validator: undefined,
-                queryValidator: undefined,
-                ResponseSchema: undefined,
-                group: serializeRoutes(obj['group'] as unknown[]),
-            }
-        }
-
-        // Route item — extract schema info and null out non-serializable fields
-        const result: SerializedRouteItem = {
-            ...obj,
-            handler: null,
-            validator: undefined,
-            queryValidator: undefined,
-            ResponseSchema: undefined,
-        }
-
-        // Validators are engine-neutral; describe() supplies the schema shown in the playground.
-        const inputSchema = describeSchema(obj['validator'])
-        if (inputSchema !== undefined) result.inputSchema = inputSchema
-
-        const querySchema = describeSchema(obj['queryValidator'])
-        if (querySchema !== undefined) result.querySchema = querySchema
-
-        if (typeof obj['method'] === 'string' && isBodyMethod(obj['method'] as Method)) {
-            // Same default as readAndParseBody.
-            const allowed = (obj['allowedContentTypes'] as BodyKind[] | undefined) ?? ['json']
-            // The route's own maxBodySize tightens the limit of every kind it accepts.
-            const routeLimit =
-                typeof obj['maxBodySize'] === 'number' ? obj['maxBodySize'] : undefined
-            result.bodyLimits = allowed.map((kind) => ({
-                kind,
-                maxBytes: resolveMaxBodySize(kind, routeLimit),
-            }))
-        }
-
-        if (isArkType(obj['ResponseSchema'])) {
-            result.outputSchema = serializeArkSchema(obj['ResponseSchema'])
-        }
-
-        return result
+export function serializeRoutes(routes: readonly unknown[]): RouteDocNode[] {
+    return routes.flatMap((item: unknown): RouteDocNode[] => {
+        if (!isRecord(item)) return []
+        const group = item['group']
+        return [Array.isArray(group) ? serializeGroup(item, group) : serializeRoute(item)]
     })
+}
+
+/** The whole body of `GET /<prefix>/doc/routes`. */
+export function serializeRoutesDoc(
+    httpRoutes: readonly unknown[],
+    wsRoutes: readonly unknown[],
+    pathPrefix: string,
+): RoutesDoc {
+    return {
+        version: ROUTES_DOC_VERSION,
+        pathPrefix,
+        httpRoutes: serializeRoutes(httpRoutes),
+        wsRoutes: serializeRoutes(wsRoutes),
+    }
 }

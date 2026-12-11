@@ -3,7 +3,6 @@
     "references": [
         { "path": "packages/shared" },
         { "path": "packages/backend" },
-        { "path": "packages/frontend" },
-        { "path": "packages/api-playground" }
+        { "path": "packages/frontend" }
     ]
 }

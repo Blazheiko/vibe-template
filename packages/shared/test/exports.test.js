@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-// Dev servers resolve `shared` with the `shared-source` condition (frontend and playground Vite,
+// Dev servers resolve `shared` with the `shared-source` condition (frontend Vite,
 // backend `tsx watch --conditions`), so a change in src/ shows up without rebuilding. Everything
 // else (start, Docker, typecheck, tests, vite build) has no such condition and stays on dist/.
 const CONDITION = 'shared-source'

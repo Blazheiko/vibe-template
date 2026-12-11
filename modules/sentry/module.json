@@ -18,7 +18,8 @@
         "packages/frontend/src/utils/__tests__/sentry-tracing.spec.ts",
         "packages/frontend/src/utils/__tests__/sentry-lazy.spec.ts",
         "packages/frontend/e2e/sentry/",
-        "packages/frontend/e2e/mock/sentry-off.spec.ts"
+        "packages/frontend/e2e/mock/sentry-off.spec.ts",
+        "packages/frontend/playwright.sentry.config.ts"
     ],
     "slots": [
         {
@@ -63,24 +64,19 @@
     ],
     "edits": [
         {
-            "file": "packages/frontend/playwright.config.ts",
-            "with": "const MOCK_ORIGIN = `http://localhost:${String(MOCK_PORT)}`\n\n// Sentry Session Replay only records in a real browser, and it is off in every other\n// build. The specs in e2e/sentry/ get a build with replay on and a DSN on the page's own\n// origin; they answer the envelopes themselves (page.route) and read what the SDK sends.\nconst SENTRY_PORT = 4175\nconst SENTRY_ORIGIN = `http://localhost:${String(SENTRY_PORT)}`\n",
-            "without": "const MOCK_ORIGIN = `http://localhost:${String(MOCK_PORT)}`\n"
-        },
-        {
-            "file": "packages/frontend/playwright.config.ts",
-            "with": "        // What Sentry Session Replay sends. One browser: the point is the SDK.\n        {\n            name: 'sentry',\n            testMatch: 'sentry/**/*.spec.ts',\n            timeout: 60 * 1000,\n            use: {\n                ...devices['Desktop Chrome'],\n                baseURL: SENTRY_ORIGIN,\n            },\n        },\n\n        /* Test against branded browsers. */",
-            "without": "        /* Test against branded browsers. */"
-        },
-        {
-            "file": "packages/frontend/playwright.config.ts",
-            "with": "        },\n        {\n            command:\n                'pnpm exec vite build --outDir dist-e2e-sentry --emptyOutDir && ' +\n                `pnpm exec vite preview --outDir dist-e2e-sentry --port ${String(SENTRY_PORT)} --strictPort`,\n            port: SENTRY_PORT,\n            env: {\n                VITE_BASE_URL: SENTRY_ORIGIN,\n                VITE_SENTRY_ENABLED: 'true',\n                // No such project: the spec answers the envelope requests itself.\n                VITE_SENTRY_DSN: `http://public@localhost:${String(SENTRY_PORT)}/1`,\n                VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE: '1',\n                VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE: '0',\n                VITE_SENTRY_TRACES_SAMPLE_RATE: '1',\n                // `?e2e-mount-error` throws once during the first mount.\n                VITE_E2E_SENTRY_MOUNT_ERROR: 'true',\n            },\n            reuseExistingServer: false,\n            timeout: 180 * 1000,\n        },\n    ],\n})\n",
-            "without": "        },\n    ],\n})\n"
-        },
-        {
             "file": "packages/frontend/.env.example",
             "with": "# dev proxy) from packages/backend/.env or the shell and compiles it in as VITE_API_PATH_PREFIX.\nVITE_SENTRY_DSN=\nVITE_SENTRY_ENABLED=\nVITE_SENTRY_ENVIRONMENT=\nVITE_SENTRY_RELEASE=\nVITE_SENTRY_TRACES_SAMPLE_RATE=\nVITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE=\nVITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE=\n",
             "without": "# dev proxy) from packages/backend/.env or the shell and compiles it in as VITE_API_PATH_PREFIX.\n"
+        },
+        {
+            "file": "packages/frontend/package.json",
+            "with": "\"test:e2e:browsers\": \"playwright test -c playwright.browsers.config.ts\",\n        \"test:e2e:sentry\": \"playwright test -c playwright.sentry.config.ts\",",
+            "without": "\"test:e2e:browsers\": \"playwright test -c playwright.browsers.config.ts\","
+        },
+        {
+            "file": ".github/workflows/e2e-extra.yml",
+            "with": "                          packages/frontend/test-results/browsers/\n                    # What Sentry Session Replay sends, against a build with replay on\n                    # (playwright.sentry.config.ts; the sentry module).\n                    - suite: sentry\n                      script: test:e2e:sentry\n                      browsers: chromium\n                      browser-set: chromium\n                      timeout: 25\n                      artifacts: |\n                          packages/frontend/playwright-report/sentry/\n                          packages/frontend/test-results/sentry/\n",
+            "without": "                          packages/frontend/test-results/browsers/\n"
         }
     ],
     "env": {
@@ -149,6 +145,14 @@
         {
             "path": "documentation/backend/observability.md",
             "what": "the Sentry sections (and the en twin)"
+        },
+        {
+            "path": "packages/frontend/playwright.shared.ts",
+            "what": "sentry/** among the specs with a build of their own (OWN_BUILD_SPECS), which matches nothing without the module"
+        },
+        {
+            "path": ".github/workflows/e2e-extra.yml",
+            "what": "the header comment naming test:e2e:sentry"
         }
     ]
 }

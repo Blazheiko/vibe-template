@@ -19,14 +19,14 @@ The template is meant for a quick start on production-ready SPA applications: in
 - **PWA** — the frontend is set up as a Progressive Web App.
 - **More** — file storage (S3/MinIO), transactional email, i18n, AI provider integrations, error monitoring and a type-safe contracts layer.
 
-Ready-made product flows: registration/email confirmation, login/logout (including logout-all), password change and reset, optional phone authentication, the OAuth foundation (`auth/oauth/:provider/redirect` and `/callback`), an account page with an avatar, push subscription management, an admin area (users, online, knowledge base), an AI support chat and an API playground ([README.md](https://github.com/Blazheiko/vibe-template/blob/main/README.md)).
+Ready-made product flows: registration/email confirmation, login/logout (including logout-all), password change and reset, optional phone authentication, the OAuth foundation (`auth/oauth/:provider/redirect` and `/callback`), an account page with an avatar, push subscription management, an admin area (users, online, knowledge base), an AI support chat and a route map for the external [API Playground](/en/playground/) ([README.md](https://github.com/Blazheiko/vibe-template/blob/main/README.md)).
 
 ### Who it is for
 
 - SaaS dashboards and products with accounts, admin panels with real-time activity;
 - PWAs with authentication, push and offline mode;
 - applications that need shared frontend and backend contracts from day one;
-- **backend-only / API services**: you can remove the `frontend` package, disable static file serving (`SERVE_STATIC=false`) and session/CSRF handling, and use `api-playground` for manual API testing.
+- **backend-only / API services**: you can remove the `frontend` package, disable static file serving (`SERVE_STATIC=false`) and session/CSRF handling, and use the external [API Playground](/en/playground/) for manual API testing.
 
 Probably overkill for static landing pages, serverless/edge-first applications and projects without authentication, a database and real-time.
 

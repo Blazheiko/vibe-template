@@ -377,3 +377,9 @@ get /notes, post /notes`; саме виявлення папок перевір�
 - **Наявні фічі** (`notifications`, `push-subscriptions`, …) лишаються в `shared/src/contracts/`,
   `schemas/`, `responses/`: масової міграції немає, обидві розкладки перевіряються тими самими
   тестами.
+
+## Примітка 2026-12-11 (feat-425): playground — окремий репозиторій
+
+`packages/api-playground` винесено в [Blazheiko/api-playground](https://github.com/Blazheiko/api-playground). Він, як і
+раніше, бере схеми з `/doc/routes` (тепер — версіонований формат v1, `documentation/backend/routing.md`), а не з
+`shared`. Рішення цього ADR не змінюються.
