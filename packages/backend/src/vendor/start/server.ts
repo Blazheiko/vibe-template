@@ -766,14 +766,12 @@ const setCorsHeader = (res: HttpResponse, requestOrigin: string | undefined): vo
     }
 }
 // One start per process: the handlers registered by a start read the middleware maps of that start.
-let started = false
+// `starting` is taken synchronously, before any route is registered, so a call that overlaps a start
+// in progress is refused as surely as one after it.
+let startState: 'idle' | 'starting' | 'started' = 'idle'
 
-const initServer = async (routes: ServerRoutes): Promise<void> => {
-    // A second start would hand the handlers already registered the maps of another start: it is
-    // refused before anything changes.
-    if (started) {
-        throw new Error('initServer: the server is already started; a process starts it once')
-    }
+/** Registers the routes and listens; the caller holds the `starting` state. */
+const listenWith = async (routes: ServerRoutes): Promise<uWS.us_listen_socket> => {
     configureWebsockets(server, routes.wsRoutesByUrl)
     await configureHttp(server, routes)
     // A failed listen (port taken, a socket path the OS refuses, one over its length
@@ -794,12 +792,30 @@ const initServer = async (routes: ServerRoutes): Promise<void> => {
     if (token === false) {
         throw new Error(`Failed to listen on ${where}`)
     }
+    logger.info(`Listening ${where}`)
+    return token
+}
+
+const initServer = async (routes: ServerRoutes): Promise<void> => {
+    // Another start, in progress or done, would hand the handlers already registered the maps of a
+    // different start: it is refused before anything changes.
+    if (startState !== 'idle') {
+        throw new Error('initServer: the server is already started; a process starts it once')
+    }
+    startState = 'starting'
+    let token: uWS.us_listen_socket
+    try {
+        token = await listenWith(routes)
+    } catch (error) {
+        // A start that did not listen may be tried again.
+        startState = 'idle'
+        throw error
+    }
     // Set once the server listens: a failed start leaves the maps as they were, and no request is
     // served before this line.
     setMiddlewareMaps(routes.middlewares)
-    started = true
+    startState = 'started'
     state['listenSocket'] = token
-    logger.info(`Listening ${where}`)
 }
 
 const stopServer = async (type = 'handle'): Promise<void> => {
