@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import {
     extractFromText,
     extractImports,
+    extractTestFromText,
     MODULES_DIR,
     resolveFrom,
     srcDir,
@@ -24,6 +25,41 @@ const HAS_SAMPLE_MODULES = ['ai', 'support'].every((name) =>
 )
 
 describe('import graph', () => {
+    it('reads the modules a spec names to the test runner, literal specifiers only', () => {
+        const spec = 'vendor/utils/logger.spec.ts'
+        const found = extractTestFromText(spec, [
+            "import { describe } from 'vitest'",
+            "vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))",
+            'vi.mock(`#app/routes/ws-routes.js`)',
+            "const real = await vi.importActual<typeof import('#config/app.js')>('#config/app.js')",
+            "vi.doMock('./logger.js')",
+            "vi.mock(import('#config/csp.js'))",
+            'const name = "#config/redis.js"',
+            'vi.mock(name)',
+            'vi.mock(`#config/${name}`)',
+        ])
+        expect(
+            found.edges
+                .filter((edge) => edge.kind === 'mock')
+                .map((edge) => [edge.specifier, edge.to]),
+        ).toEqual([
+            ['#app/routes/http-routes.js', 'app/routes/http-routes.ts'],
+            ['#app/routes/ws-routes.js', 'app/routes/ws-routes.ts'],
+            ['#config/app.js', 'config/app.ts'],
+            ['./logger.js', 'vendor/utils/logger.ts'],
+        ])
+        // `vi.mock(import('…'))` is a dynamic edge; a non-literal specifier is reported.
+        expect(found.edges.filter((edge) => edge.kind === 'dynamic').map((e) => e.to)).toEqual([
+            'config/csp.ts',
+        ])
+        expect(found.nonLiteral.map((entry) => entry.text)).toEqual([
+            'vi.mock(name)',
+            'vi.mock(`#config/${name}`)',
+        ])
+        // The collector of the shipped code does not read them.
+        expect(extractFromText(spec, ["vi.mock('#app/routes/http-routes.js')"]).edges).toEqual([])
+    })
+
     it('reads a name handed out again, with or without `from`, as an export edge to its module', () => {
         const helper = 'database/transaction.ts'
         const relaysOf = (...lines: string[]): string[] =>

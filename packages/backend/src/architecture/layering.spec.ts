@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
     collectImports,
+    collectTestImports,
     extractFromText,
+    extractTestFromText,
     type ImportBinding,
     type ImportEdge,
     MODULES_DIR,
@@ -1324,5 +1326,386 @@ describe('module boundary', () => {
                 [specifier],
             ),
         ).toEqual([`import { late } from '${specifier}'`])
+    })
+})
+
+// The core boundary (docs/plan/backend-app-vendor-split.md, step 0): vendor/ is the core (server,
+// routing, validation, middleware execution, sessions, rate limit, logger) and imports nothing
+// from app/, not even a type; the application hands the core what it needs through the core's
+// entry calls. Every import form counts: a type, a re-export, an `import()`, and a path that
+// reaches app/ through config/, database/ or any other folder outside vendor/ and app/. Specs of
+// vendor/ count too, with what they name to the test runner (`vi.mock`, `vi.importActual`).
+//
+// The violations that remain are listed by exact path; the lists only shrink. A pair whose file
+// moves keeps its entry with the new path; a link between two files not linked before is new.
+
+/** A path of the shipped code from a file of vendor/ to a file of app/, and the step that cuts it. */
+interface CoreBoundaryException {
+    readonly path: readonly string[]
+    readonly why: string
+    readonly removedBy: string
+}
+const VENDOR_TO_APP_BASELINE: readonly CoreBoundaryException[] = [
+    {
+        path: ['vendor/start/server.ts', 'app/state/state.ts'],
+        why: 'the listen socket kept in app/state',
+        removedBy: 'step A (feat-429)',
+    },
+    {
+        path: ['vendor/utils/logger.ts', 'app/services/observability/error-reporter.ts'],
+        why: 'the logger reports errors through the reporters of app/',
+        removedBy: 'step C (feat-431): the error-reporter port moves into vendor/',
+    },
+    {
+        path: [
+            'vendor/utils/validation/validate-response.ts',
+            'app/services/observability/error-reporter.ts',
+        ],
+        why: 'a response that fails its schema is reported through the reporters of app/',
+        removedBy: 'step C (feat-431): the error-reporter port moves into vendor/',
+    },
+    {
+        path: [
+            'vendor/utils/network/http-request-handlers.ts',
+            'app/validate/checkers/cookie-checker.ts',
+        ],
+        why: 'the request checkers live in app/validate',
+        removedBy: 'step A (feat-429)',
+    },
+    {
+        path: [
+            'vendor/utils/network/http-request-handlers.ts',
+            'app/validate/checkers/header-checker.ts',
+        ],
+        why: 'the request checkers live in app/validate',
+        removedBy: 'step A (feat-429)',
+    },
+    {
+        path: [
+            'vendor/utils/network/http-request-handlers.ts',
+            'app/validate/checkers/parameter-checker.ts',
+        ],
+        why: 'the request checkers live in app/validate',
+        removedBy: 'step A (feat-429)',
+    },
+    {
+        path: ['vendor/utils/network/ws-handlers.ts', 'app/validate/errors/validation-error.ts'],
+        why: 'ValidationError lives in app/validate',
+        removedBy: 'step A (feat-429)',
+    },
+    {
+        path: [
+            'vendor/utils/validation/flatten-query.ts',
+            'app/validate/errors/validation-error.ts',
+        ],
+        why: 'ValidationError lives in app/validate',
+        removedBy: 'step A (feat-429)',
+    },
+    {
+        path: [
+            'vendor/utils/validation/validate-route-payload.ts',
+            'app/validate/errors/validation-error.ts',
+        ],
+        why: 'ValidationError lives in app/validate',
+        removedBy: 'step A (feat-429)',
+    },
+    {
+        path: [
+            'vendor/utils/middlewares/core/execute-httpMiddlewares.ts',
+            'app/middlewares/kernel.ts',
+        ],
+        why: 'the executor reads the middleware maps of app/ itself',
+        removedBy: 'step B (feat-430): initServer receives the maps',
+    },
+    {
+        path: [
+            'vendor/utils/network/http-response-handlers.ts',
+            'config/csp.ts',
+            'app/services/communication/get-ws-url-service.ts',
+        ],
+        why: 'connect-src takes the WebSocket URL from a service of app/',
+        removedBy: 'step C (feat-431): a pure function of the config computes the URL',
+    },
+    {
+        path: [
+            'vendor/utils/rate-limit/upgrade-rate-limit.ts',
+            'config/throttle-policies.ts',
+            'config/auth.ts',
+            'app/services/auth/sms-providers.ts',
+        ],
+        why: 'the upgrade limit reads wsUpgradeShared from the registry that loads the auth config',
+        removedBy: 'step C (feat-431): wsUpgradeShared gets its own config file',
+    },
+]
+
+/**
+ * A file of app/ a spec of vendor/ imports or mocks. `permanent`: the spec assembles the
+ * application (a server or transport spec on the real route tables, a session flow through the
+ * services of app/). `temporary`: the spec reaches app/ only because a file has not moved yet;
+ * `removedBy` names the step that ends it.
+ */
+type SpecAppDep =
+    | { readonly to: string; readonly kind: 'permanent' }
+    | { readonly to: string; readonly kind: 'temporary'; readonly removedBy: string }
+interface SpecException {
+    readonly why: string
+    readonly deps: readonly SpecAppDep[]
+}
+const permanent = (to: string): SpecAppDep => ({ to, kind: 'permanent' })
+const temporary = (to: string, removedBy: string): SpecAppDep => ({
+    to,
+    kind: 'temporary',
+    removedBy,
+})
+/** A server spec replaces both route tables of app/ with its own routes. */
+const ROUTE_TABLES: readonly SpecAppDep[] = [
+    permanent('app/routes/http-routes.ts'),
+    permanent('app/routes/ws-routes.ts'),
+]
+const STEP_A = 'step A (feat-429): app/validate moves into vendor/validation'
+const STEP_B = 'step B (feat-430): the raw route definitions move into vendor/routing'
+const STEP_C = 'step C (feat-431): the error-reporter port moves into vendor/'
+const RAW_ROUTE = temporary('app/routing/define-raw-route.ts', STEP_B)
+const RAW_WS_ROUTE = temporary('app/routing/define-ws-route.ts', STEP_B)
+const VALIDATION_ERROR = temporary('app/validate/errors/validation-error.ts', STEP_A)
+const ERROR_REPORTER = temporary('app/services/observability/error-reporter.ts', STEP_C)
+/** A server spec on its own raw routes. */
+const SERVER_ON_RAW_ROUTES: SpecException = {
+    why: 'starts the server on its own raw routes in place of the route tables',
+    deps: [...ROUTE_TABLES, RAW_ROUTE],
+}
+/** A server spec on no routes at all. */
+const SERVER_ON_NO_ROUTES: SpecException = {
+    why: 'starts the server with empty route tables',
+    deps: ROUTE_TABLES,
+}
+/** A session flow through the sign-in and session services of app/ against a real Redis. */
+const SESSION_FLOW_DEPS: readonly SpecAppDep[] = [
+    permanent('app/features/notifications/user-notification-service.ts'),
+    permanent('app/repositories/index.ts'),
+    permanent('app/services/auth/session-token-check.ts'),
+]
+const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
+    'vendor/start/handle-error-logging.spec.ts': {
+        why: 'starts the server with empty route tables; logs a ValidationError',
+        deps: [...ROUTE_TABLES, VALIDATION_ERROR],
+    },
+    'vendor/start/http-body-limits.spec.ts': SERVER_ON_RAW_ROUTES,
+    'vendor/start/http-body-methods.spec.ts': SERVER_ON_RAW_ROUTES,
+    'vendor/start/http-cache-control.spec.ts': SERVER_ON_RAW_ROUTES,
+    'vendor/start/http-empty-payload.spec.ts': SERVER_ON_RAW_ROUTES,
+    'vendor/start/http-response-validation.spec.ts': SERVER_ON_RAW_ROUTES,
+    'vendor/start/http-validation.spec.ts': SERVER_ON_RAW_ROUTES,
+    'vendor/start/login-validation-throttle.spec.ts': {
+        why: 'the login throttle of app/ is not consumed by a body the validator rejects',
+        deps: [...ROUTE_TABLES, RAW_ROUTE, permanent('app/services/auth/auth-throttle-service.ts')],
+    },
+    'vendor/start/router.spec.ts': {
+        why: 'registers raw HTTP and WS routes',
+        deps: [RAW_ROUTE, RAW_WS_ROUTE],
+    },
+    'vendor/start/security-regressions.spec.ts': SERVER_ON_RAW_ROUTES,
+    'vendor/start/server-broadcast.spec.ts': SERVER_ON_NO_ROUTES,
+    'vendor/start/server-csp.spec.ts': SERVER_ON_NO_ROUTES,
+    'vendor/start/server-rate-limit.spec.ts': SERVER_ON_NO_ROUTES,
+    'vendor/start/server.spec.ts': {
+        why: 'starts the server with empty route tables; a ValidationError reaches the client',
+        deps: [...ROUTE_TABLES, VALIDATION_ERROR],
+    },
+    'vendor/start/upload-limits.transport.spec.ts': {
+        why: 'uploads at the body limits of the application routes',
+        deps: [permanent('app/services/shared/upload-limits.ts')],
+    },
+    'vendor/utils/errors/scrub-error.pg.test.ts': {
+        why: 'scrubs a PostgreSQL error raised on a row with an e-mail address',
+        deps: [
+            ERROR_REPORTER,
+            temporary(
+                'app/domain/email.ts',
+                'step C (feat-431): the spec builds the address without the NormalizedEmail brand',
+            ),
+        ],
+    },
+    'vendor/utils/logger.spec.ts': {
+        why: 'the logger reports through a mocked error reporter',
+        deps: [ERROR_REPORTER],
+    },
+    'vendor/utils/network/errors/classify-error.spec.ts': {
+        why: 'classifies the errors of the request checkers',
+        deps: [temporary('app/validate/checkers/parameter-checker.ts', STEP_A), VALIDATION_ERROR],
+    },
+    'vendor/utils/network/malformed-body.spec.ts': SERVER_ON_NO_ROUTES,
+    'vendor/utils/network/redis-unavailable-http.spec.ts': SERVER_ON_NO_ROUTES,
+    'vendor/utils/routing/routes-doc-contract.spec.ts': {
+        why: 'documents raw HTTP and WS routes',
+        deps: [RAW_ROUTE, RAW_WS_ROUTE],
+    },
+    'vendor/utils/routing/serialize-routes.spec.ts': {
+        why: 'serializes raw HTTP and WS routes',
+        deps: [RAW_ROUTE, RAW_WS_ROUTE],
+    },
+    'vendor/utils/routing/ws-error-envelope.spec.ts': {
+        why: 'dispatches to a raw WS route',
+        deps: [RAW_WS_ROUTE],
+    },
+    'vendor/utils/routing/ws-request-id.spec.ts': {
+        why: 'dispatches to a raw WS route',
+        deps: [RAW_WS_ROUTE],
+    },
+    'vendor/utils/routing/ws-validation.spec.ts': {
+        why: 'validates the payload of a raw WS route',
+        deps: [RAW_WS_ROUTE],
+    },
+    'vendor/utils/session/logout-all.redis.test.ts': {
+        why: 'logout-all through the sign-in controller and the session services of app/',
+        deps: [...SESSION_FLOW_DEPS, permanent('app/features/auth/sign-in-controller.ts')],
+    },
+    'vendor/utils/session/session-store.redis.test.ts': {
+        why: 'the session store through the auth service and the session services of app/',
+        deps: [...SESSION_FLOW_DEPS, permanent('app/features/auth/auth-service.ts')],
+    },
+    'vendor/utils/validation/flatten-query.spec.ts': {
+        why: 'a malformed query raises a ValidationError',
+        deps: [VALIDATION_ERROR],
+    },
+    'vendor/utils/validation/validate-response.spec.ts': {
+        why: 'a response that fails its schema reaches a mocked error reporter',
+        deps: [ERROR_REPORTER],
+    },
+}
+
+const isCore = (path: string): boolean => path.startsWith('vendor/')
+const isApp = (path: string): boolean => path.startsWith('app/')
+const pathKey = (path: readonly string[]): string => path.join(' -> ')
+
+/**
+ * Every path of the shipped code from a file of vendor/ to a file of app/: a direct edge, or the
+ * shortest chain through files outside vendor/ and app/ (config/, database/, …) for each file of
+ * app/ it reaches. A chain does not pass through vendor/ (its direct edge is enough) nor go on
+ * inside app/.
+ */
+const coreToAppPaths = (among: readonly ImportEdge[]): string[] => {
+    const targets = new Map<string, string[]>()
+    for (const edge of among) {
+        if (edge.to === undefined) continue
+        const list = targets.get(edge.from) ?? []
+        if (!list.includes(edge.to)) list.push(edge.to)
+        targets.set(edge.from, list)
+    }
+    const found: string[] = []
+    for (const start of [...targets.keys()].filter(isCore).sort()) {
+        const previous = new Map<string, string>()
+        const queue: string[] = []
+        const reached = new Set<string>()
+        const step = (from: string): void => {
+            for (const to of [...(targets.get(from) ?? [])].sort()) {
+                if (isApp(to)) {
+                    if (reached.has(to)) continue
+                    reached.add(to)
+                    const chain = [to]
+                    for (let at = from; at !== start; at = previous.get(at) ?? start) chain.push(at)
+                    found.push(pathKey([start, ...chain.reverse()]))
+                } else if (!isCore(to) && !previous.has(to)) {
+                    previous.set(to, from)
+                    queue.push(to)
+                }
+            }
+        }
+        step(start)
+        for (let next = queue.shift(); next !== undefined; next = queue.shift()) step(next)
+    }
+    return found.sort()
+}
+
+/** The files of app/ each spec of vendor/ imports or mocks, by spec. */
+const specAppDeps = (among: readonly ImportEdge[]): Map<string, string[]> => {
+    const deps = new Map<string, string[]>()
+    for (const edge of among) {
+        if (!isCore(edge.from) || edge.to === undefined || !isApp(edge.to)) continue
+        const list = deps.get(edge.from) ?? []
+        if (!list.includes(edge.to)) list.push(edge.to)
+        deps.set(edge.from, list)
+    }
+    return deps
+}
+
+/** The links of the specs of vendor/ into app/ that no exception lists. */
+const unlistedSpecDeps = (among: readonly ImportEdge[]): string[] =>
+    [...specAppDeps(among)].flatMap(([spec, deps]) =>
+        deps
+            .filter((to) => !(VENDOR_SPECS_APP_DEPS[spec]?.deps ?? []).some((dep) => dep.to === to))
+            .map((to) => `${spec} -> ${to}`),
+    )
+
+describe('core boundary', () => {
+    const specs = collectTestImports(isCore)
+    const baseline = VENDOR_TO_APP_BASELINE.map((exception) => pathKey(exception.path))
+
+    it('the shipped code of vendor/ reaches app/ only by the listed paths, and every listed path is still there', () => {
+        const found = coreToAppPaths(edges)
+        expect(found.filter((path) => !baseline.includes(path))).toEqual([])
+        // A cut path leaves the list: a stale entry would hide a new one.
+        expect(baseline.filter((path) => !found.includes(path))).toEqual([])
+    })
+
+    it('the specs of vendor/ reach app/ only by their listed links, and every listed link is still there', () => {
+        expect(specs.files.length).toBeGreaterThan(50)
+        // A specifier the collector cannot read would escape the rule.
+        expect(specs.nonLiteralImports).toEqual([])
+        expect(
+            specs.edges
+                .filter((edge) => /^(\.|#)/.test(edge.specifier) && edge.to === undefined)
+                .map((edge) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
+        expect(unlistedSpecDeps(specs.edges)).toEqual([])
+        const found = specAppDeps(specs.edges)
+        expect(
+            Object.entries(VENDOR_SPECS_APP_DEPS).flatMap(([spec, { deps }]) =>
+                deps
+                    .filter((dep) => !(found.get(spec) ?? []).includes(dep.to))
+                    .map((dep) => `${spec} -> ${dep.to}`),
+            ),
+        ).toEqual([])
+    })
+
+    it('names a direct import, a type import, a re-export and a path through config/ from vendor/ into app/', () => {
+        const logger = 'vendor/utils/logger.ts'
+        const env = 'vendor/utils/env/env-reader.ts'
+        const samples = [
+            ...extractFromText(logger, [
+                "import { readinessService } from '#app/features/health/readiness-service.js'",
+            ]).edges,
+            ...extractFromText(logger, ["import type { UserId } from '../../app/domain/ids.js'"])
+                .edges,
+            ...extractFromText(logger, ["export { kernel } from '#app/middlewares/kernel.js'"])
+                .edges,
+            // config/auth.ts imports a file of app/.
+            ...extractFromText(env, ["import authConfig from '#config/auth.js'"]).edges,
+        ]
+        expect(samples.filter((sample) => sample.to === undefined)).toEqual([])
+        const found = coreToAppPaths([...edges, ...samples])
+        expect(found.filter((path) => !baseline.includes(path))).toEqual([
+            `${env} -> config/auth.ts -> app/services/auth/sms-providers.ts`,
+            `${logger} -> app/domain/ids.ts`,
+            `${logger} -> app/features/health/readiness-service.ts`,
+            `${logger} -> app/middlewares/kernel.ts`,
+        ])
+    })
+
+    it('names a vi.mock of app/ in an unlisted spec and a new link of a listed spec', () => {
+        const fresh = 'vendor/utils/helpers/fresh.spec.ts'
+        const listed = 'vendor/start/server.spec.ts'
+        const samples = [
+            ...extractTestFromText(fresh, [
+                "vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))",
+            ]).edges,
+            ...extractTestFromText(listed, [
+                "const actual = await vi.importActual('#app/features/auth/index.js')",
+            ]).edges,
+        ]
+        expect(unlistedSpecDeps([...specs.edges, ...samples])).toEqual([
+            `${listed} -> app/features/auth/index.ts`,
+            `${fresh} -> app/routes/http-routes.ts`,
+        ])
     })
 })
