@@ -34,7 +34,8 @@ Done; evidence below.
 - `make check` at 11c3c388 with a generated resource in the tree (`make gen-resource ARGS=probeitems`,
   removed after with `--remove`, tree clean): every step green except
   `upload-limits.transport.spec.ts` (20 parallel 50 MiB uploads, known to fail intermittently in a
-  full run), 7/7 passed alone. Backend 4369 passed, frontend 2052, landing 103, shared 171,
+  full run), 7/7 passed alone; then the whole backend suite without the generated resource:
+  302 files, 4361 passed. Backend 4369 passed, frontend 2052, landing 103, shared 171,
   documentation 41; lint 0 errors (3 existing playwright warnings).
 - `make test-redis`: 23 files, 257 passed, 0 skipped. `make test-pg`: 79 files, 739 passed, 0 skipped
   (local pgvector:pg16, Redis db 15).
