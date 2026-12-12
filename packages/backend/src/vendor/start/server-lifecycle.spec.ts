@@ -125,20 +125,29 @@ afterAll(async () => {
 })
 
 describe('server lifecycle (feat-112)', () => {
-    it('rejects with the reason when the unix socket cannot be listened on', async () => {
+    it('rejects with the reason when the unix socket cannot be listened on, and starts no more', async () => {
+        // A module of its own: a failed start is final for the server it ran on, and the server of
+        // the cases below must stay startable.
+        vi.resetModules()
+        const failing = await import('./server.js')
         // A directory that does not exist: listen_unix gives false. (A path over the OS length
         // limit crashes uWS natively instead; validateRuntimeConfig refuses it before this.)
         app.unixPath = '/nonexistent-feat-112/app.sock'
         try {
-            await expect(server.initServer(routesWith(mapsOf('failed')))).rejects.toThrow(
+            await expect(failing.initServer(routesWith(mapsOf('failed')))).rejects.toThrow(
                 'Failed to listen on unix socket /nonexistent-feat-112/app.sock',
             )
         } finally {
             app.unixPath = undefined
         }
+        // The failed start's handlers stay on its app: no start may serve beside them.
+        await expect(failing.initServer(routesWith(mapsOf('retry')))).rejects.toThrow(
+            'a failed start ends the process',
+        )
+        expect(ran).toEqual([])
     })
 
-    it('starts after a failed start, with the middlewares of the start that listened', async () => {
+    it('starts and serves with the middlewares of its start', async () => {
         await server.initServer(ROUTES)
 
         const response = await probe()

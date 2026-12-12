@@ -772,8 +772,10 @@ const setCorsHeader = (res: HttpResponse, requestOrigin: string | undefined): vo
 }
 // One start per process: a second start would register a second set of handlers on the same app.
 // `starting` is taken synchronously, before any route is registered, so a call that overlaps a start
-// in progress is refused as surely as one after it.
-let startState: 'idle' | 'starting' | 'started' = 'idle'
+// in progress is refused as surely as one after it. A start that did not listen is final (`failed`):
+// its handlers stay registered on the app, so no later start may serve beside them; the process
+// exits on it (src/index.ts).
+let startState: 'idle' | 'starting' | 'started' | 'failed' = 'idle'
 
 /**
  * Registers the routes and listens; the caller holds the `starting` state. Each handler receives
@@ -805,7 +807,10 @@ const listenWith = async (routes: ServerRoutes): Promise<uWS.us_listen_socket> =
 }
 
 const initServer = async (routes: ServerRoutes): Promise<void> => {
-    // Another start, in progress or done, is refused before anything is registered.
+    // Another start, in progress, done or failed, is refused before anything is registered.
+    if (startState === 'failed') {
+        throw new Error('initServer: a failed start ends the process; it is not started again')
+    }
     if (startState !== 'idle') {
         throw new Error('initServer: the server is already started; a process starts it once')
     }
@@ -814,9 +819,7 @@ const initServer = async (routes: ServerRoutes): Promise<void> => {
     try {
         token = await listenWith(routes)
     } catch (error) {
-        // A start that did not listen may be tried again: uWS keeps the last handler registered for
-        // a path, so the handlers of the retry, with its middlewares, replace those of this start.
-        startState = 'idle'
+        startState = 'failed'
         throw error
     }
     startState = 'started'
