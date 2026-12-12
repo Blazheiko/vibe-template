@@ -139,9 +139,11 @@ const isSharedAs =
 const isRealtime = (path: string): boolean => path.startsWith('app/realtime/')
 const isRealtimeTransport = (path: string): boolean =>
     isRealtime(path) && roleBySuffix(path) !== 'service'
-/** A service outside the features: a service of app/shared or of app/realtime. */
+/** A service outside the features: a service of app/shared, app/realtime or a module. */
 const isAppService = (path: string): boolean =>
-    isSharedAs('service')(path) || (isRealtime(path) && roleBySuffix(path) === 'service')
+    isSharedAs('service')(path) ||
+    (isRealtime(path) && roleBySuffix(path) === 'service') ||
+    (/^app\/modules\/[^/]+\//.test(path) && roleBySuffix(path) === 'service')
 
 // The database helpers that repositories and services share: the transaction and the executor
 // types (transaction.ts), the reading of PostgreSQL error codes (db-errors.ts) and the database
@@ -155,8 +157,24 @@ const DATABASE_HELPERS: readonly string[] = [
 ]
 const isDatabaseHelper = (path: string): boolean => DATABASE_HELPERS.includes(path)
 /** A repository or a database helper: what only services and repositories reach. */
+/**
+ * A file of an optional module (app/modules/<name>/, subfolders included), its layer named by
+ * suffix as in a feature: `*-repository.ts` (app/modules/ai/usage/llm-usage-repository.ts), and
+ * the entries the assembly points take (`routes.ts`, `ws-routes.ts`, `jobs.ts`).
+ */
+const isModuleFile = (path: string): boolean => /^app\/modules\/[^/]+\//.test(path)
+const isModuleRepository = (path: string): boolean =>
+    isModuleFile(path) && roleBySuffix(path) === 'repository'
+/** The answer layers of a module: its route files, its jobs and any controller. */
+const isModuleAnswerLayer = (path: string): boolean =>
+    isModuleFile(path) &&
+    (/^app\/modules\/[^/]+\/(routes|ws-routes|jobs)\.ts$/.test(path) ||
+        roleBySuffix(path) === 'controller')
 const isRepositoryFile = (path: string): boolean =>
-    isFeatureRepository(path) || isSharedAs('repository')(path) || isDatabaseHelper(path)
+    isFeatureRepository(path) ||
+    isSharedAs('repository')(path) ||
+    isModuleRepository(path) ||
+    isDatabaseHelper(path)
 
 // Modules (documentation/backend/architecture.md, "Модулі"; documentation/backend/modules.md): an
 // optional part of the application that the base code reaches only at its assembly points. The
@@ -383,11 +401,32 @@ describe('layering', () => {
                     isRealtimeTransport(path) ||
                     isFeatureController(path) ||
                     isFeatureRoutes(path) ||
-                    isFeatureJobs(path),
+                    isFeatureJobs(path) ||
+                    isModuleAnswerLayer(path),
                 isRepositoryFile,
             ),
         ).toEqual([])
+        // A module's repository is a repository: one moved there (step E3) stays under the rules.
+        expect(files.filter(isModuleRepository)).toEqual(
+            MODULE_NAMES.includes('ai') ? ['app/modules/ai/usage/llm-usage-repository.ts'] : [],
+        )
     })
+
+    it.runIf(HAS_SAMPLE_MODULES)(
+        "names a module's job that imports its module's repository",
+        () => {
+            const job = 'app/modules/ai/jobs.ts'
+            const { edges: found } = extractFromText(job, [
+                "import { llmUsageRepository } from './usage/llm-usage-repository.js'",
+            ])
+            expect(found.map((edge) => edge.to)).toEqual([
+                'app/modules/ai/usage/llm-usage-repository.ts',
+            ])
+            expect(offenders(isModuleAnswerLayer, isRepositoryFile, [...edges, ...found])).toEqual([
+                `${job} -> ./usage/llm-usage-repository.js`,
+            ])
+        },
+    )
 
     it('names a controller that opens a transaction', () => {
         const transaction: ImportEdge = {
