@@ -423,9 +423,8 @@ describe('layering', () => {
         const modules = files.filter(isRepositoryModule)
         // Since step E2 the barrel's own modules are those of the ai and oauth modules: a project
         // without both has none, any other empty list would check nothing.
-        if (modules.length === 0) {
-            expect(MODULE_NAMES.filter((name) => name === 'ai' || name === 'oauth')).toEqual([])
-        }
+        const owners = MODULE_NAMES.filter((name) => name === 'ai' || name === 'oauth')
+        expect(modules.length === 0 ? owners : []).toEqual([])
         // A stale exception (moved, renamed, or now exported) would hide a new module.
         expect(
             BARREL_TYPE_ONLY_MODULES.filter(
