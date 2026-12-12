@@ -84,12 +84,14 @@ vi.mock('#vendor/utils/network/ws-handlers.js', async (importOriginal) => {
 })
 
 const server = await import('./server.js')
+const { middlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
+const MAPS = { http: {}, ws: {} }
 const ROUTES = {
     httpRoutes: [],
     wsRoutesByUrl: new Map(),
     sourceHttpRoutes: [],
     sourceWsRoutes: [],
-    middlewares: { http: {}, ws: {} },
+    middlewares: MAPS,
 } as never
 
 afterAll(async () => {
@@ -110,6 +112,8 @@ describe('server lifecycle (feat-112)', () => {
         } finally {
             app.unixPath = undefined
         }
+        // A failed start hands no maps to the executor.
+        expect(() => middlewareMaps()).toThrow('No middleware maps')
     })
 
     it('answers 500 when the static cache handler throws, and keeps serving', async () => {
@@ -121,10 +125,19 @@ describe('server lifecycle (feat-112)', () => {
 
         expect(first.status).toBe(500)
         expect(second.status).toBe(500)
+        expect(middlewareMaps()).toBe(MAPS)
         expect(silent.error).toHaveBeenCalledWith(
             expect.objectContaining({ url: '/broken.js' }),
             'Unhandled static cache handler error',
         )
+    })
+
+    it('refuses a second start and keeps the maps of the first', async () => {
+        const other = { http: {}, ws: {} }
+        await expect(
+            server.initServer({ ...(ROUTES as object), middlewares: other } as never),
+        ).rejects.toThrow('already started')
+        expect(middlewareMaps()).toBe(MAPS)
     })
 
     // Before, this case passed whatever the order (both steps had run by the check).
