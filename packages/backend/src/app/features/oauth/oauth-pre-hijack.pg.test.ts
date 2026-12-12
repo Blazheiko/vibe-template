@@ -11,6 +11,7 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { appErrorMessage } from '#app/shared/errors/errors.js'
 import { testProofHolder, testRequest } from '../../../test-support/audit-actor.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
 
 // Account pre-hijacking through OAuth, against a real PostgreSQL. The paths are
@@ -89,6 +90,7 @@ const sha256 = (value: string): TokenHash =>
 
 describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
     const { users, emailLinkVerifications } = schema
@@ -104,10 +106,8 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
     const { emailVerificationService } =
         await import('#app/features/auth/email-verification-service.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
-    const { hashPassword } = await import('metautil')
 
     const now = Date.now()
-    const ATTACKER_PASSWORD = 'attacker-secret-1'
     const createdUserIds: UserId[] = []
     let counter = 0
 
@@ -123,20 +123,16 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
         phone?: string
         password?: string | null
     }) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: `pre-hijack-${String(counter)}`,
-                email: options.email as NormalizedEmail,
+        const row = await factories.makeUser(
+            db,
+            {
+                email: options.email as NormalizedEmail | null,
                 emailVerifiedAt: options.verified === true ? new Date() : null,
                 phone: options.phone ?? null,
-                password:
-                    options.password === null
-                        ? null
-                        : await hashPassword(options.password ?? ATTACKER_PASSWORD),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+                ...(options.password === null ? { password: null } : {}),
+            },
+            typeof options.password === 'string' ? { plainPassword: options.password } : {},
+        )
         createdUserIds.push(row.id)
         return row
     }
@@ -254,7 +250,7 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
     describe('authoritative Google claims an unverified account (paths B, C, D)', () => {
         it('takes away the password, phone, other links, devices and pending tokens', async () => {
             const email = address('claim')
-            const attacker = await insertUser({ email, phone: `+1555${String(now).slice(-7)}` })
+            const attacker = await insertUser({ email, phone: factories.nextPhone() })
             await oauthAccountRepository.create({
                 userId: attacker.id,
                 provider: 'facebook',
@@ -504,7 +500,7 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
     describe('a password reset by mail (the owner without Google)', () => {
         it('claims the unverified account', async () => {
             const email = address('reset')
-            const attacker = await insertUser({ email, phone: `+1666${String(now).slice(-7)}` })
+            const attacker = await insertUser({ email, phone: factories.nextPhone() })
             await oauthAccountRepository.create({
                 userId: attacker.id,
                 provider: 'facebook',

@@ -1,11 +1,11 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 import { Redis } from 'ioredis'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../test-support/pg-test-db.js'
 import { describeIf } from '../test-support/describe-if.js'
+import { createFactories } from '../test-support/factories/index.js'
 import { hasRedis, REDIS_TEST_URL } from '../test-support/redis-test-client.js'
 import { enrollTestTotp } from '../test-support/test-totp.js'
 
@@ -58,6 +58,7 @@ vi.mock('#config/mfa.js', async (importOriginal) => {
 
 describeIf(hasPg && hasRedis)('user:set-role (feat-240)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { auditEvents, users } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
         (await import('#database/redis.js')) as unknown as {
@@ -77,18 +78,16 @@ describeIf(hasPg && hasRedis)('user:set-role (feat-240)', async () => {
     const received: Record<string, unknown>[] = []
     const stamp = String(Date.now())
     const ids: UserId[] = []
-    let counter = 0
 
     const insertUser = async (verified: boolean) => {
-        counter += 1
-        const email = `cli-role-${String(counter)}-${stamp}@example.test` as NormalizedEmail
-        const [row] = await db
-            .insert(users)
-            .values({ name: 'cli', email, emailVerifiedAt: verified ? new Date() : null })
-            .returning({ id: users.id })
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            name: 'cli',
+            emailVerifiedAt: verified ? new Date() : null,
+            password: null,
+        })
         ids.push(row.id)
-        return { id: row.id, email }
+        if (row.email === null) throw new Error('user has no email')
+        return { id: row.id, email: row.email }
     }
 
     const run = async (argv: string[]) => {

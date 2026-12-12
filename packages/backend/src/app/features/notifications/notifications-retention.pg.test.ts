@@ -1,10 +1,10 @@
 import { eq, inArray, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 
 vi.mock('#logger', () => ({
@@ -17,6 +17,7 @@ vi.mock('#logger', () => ({
 
 describeIf(hasPg)('notifications-retention on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users, notifications } = await import('#database/schema.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { notificationRepository } = await import('./notification-repository.js')
@@ -27,14 +28,7 @@ describeIf(hasPg)('notifications-retention on PostgreSQL', async () => {
     let userId: UserId
 
     beforeAll(async () => {
-        const [owner] = await db
-            .insert(users)
-            .values({
-                name: 'retention-test',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        if (owner === undefined) throw new Error('user not inserted')
+        const owner = await factories.makeUser(db)
         userId = owner.id
     })
 

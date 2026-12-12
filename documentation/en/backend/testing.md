@@ -77,7 +77,7 @@ PG_TEST_URL=postgres://postgres:postgres@127.0.0.1:55433/postgres \
 docker stop vibe-pg-test vibe-pg-plain-test
 ```
 
-A new pg test: a file `<name>.pg.test.ts` next to the code, `describeIf(hasPg)` from [describe-if.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/describe-if.ts) with `hasPg` from [pg-test-db.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/pg-test-db.ts), `#database/db.js` imported dynamically inside the suite factory, and `pool.end()` in `afterAll`. Each file creates and cleans up its own test data: the database is shared for the whole run. A sample is [harness.pg.test.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/harness.pg.test.ts).
+A new pg test: a file `<name>.pg.test.ts` next to the code, `describeIf(hasPg)` from [describe-if.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/describe-if.ts) with `hasPg` from [pg-test-db.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/pg-test-db.ts), `#database/db.js` imported dynamically inside the suite factory, and `pool.end()` in `afterAll`. Each file creates and cleans up its own test data (users through the factories, see below): the database is shared for the whole run. A sample is [harness.pg.test.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/harness.pg.test.ts).
 
 **A skipped suite does no I/O.** Vitest calls the factory of a skipped `describe` (`describe.skipIf` included) to list its tests, so whatever the factory does at its top level also runs without `PG_TEST_URL` / `REDIS_TEST_URL`, against whatever database or Redis `PGSQL_*` / `REDIS_*` point at, usually the local dev services. Therefore:
 
@@ -86,6 +86,23 @@ A new pg test: a file `<name>.pg.test.ts` next to the code, `describeIf(hasPg)` 
 - the factory of a plain `describe.skipIf` is synchronous (a lazy `createTestRedis()` client at its top level is fine, `connect` goes in `beforeAll`).
 
 [skipped-suites.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/skipped-suites.spec.ts) checks these rules in the regular `pnpm test`: the AST of every `*.pg.test.ts` and `*.redis.test.ts`, no module loaded.
+
+### Test data factories
+
+A PG test creates its users with the factories of [test-support/factories](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/factories/index.ts), not a manual `db.insert(users)`:
+
+```ts
+const factories = createFactories(import.meta.url)
+
+const user = await factories.makeUser(db) // a name, an email, the password FACTORY_PASSWORD
+const admin = await factories.makeAdmin(db) // role: 'admin' and a verified email
+const phoneUser = await factories.makeUser(db, { email: null }, { withPhone: true })
+```
+
+- Every PG file of a run writes into one throwaway database, so unique values (`nextEmail()`, `nextPhone()`) carry a key of the file (a hash of its path relative to `src/`) and a counter: deterministic and distinct across files. No phone by default; the phone prefix space is finite, and [factories-collisions.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/factories-collisions.spec.ts) fails when two PG files get the same key — the file then passes `createFactories(import.meta.url, { salt: '1' })`.
+- The default password is a precomputed scrypt hash of `FACTORY_PASSWORD` (`metautil`, the application's parameters), so a sign-in through the real `validatePassword` works without a scrypt per call. `{ plainPassword }` hashes a password of its own, `overrides.password` stores a value as it is (`null`: no password).
+- `overrides` are `users` columns as stored; the factory returns the whole row. Clean-up stays with the file (`afterAll`, `ON DELETE CASCADE`).
+- A manual `insert(users)` in a `*.pg.test.ts` is allowed only in the files listed as exceptions in [no-manual-user-inserts.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/no-manual-user-inserts.spec.ts), each with its reason: a test of the schema or of the insert itself, an intended violation of a database constraint, `vendor/` specs (they do not reach `app/` through the factories). The list only shrinks.
 
 ## Schema and migrations
 

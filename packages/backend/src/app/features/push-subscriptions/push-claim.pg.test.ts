@@ -2,10 +2,10 @@ import { Result } from 'better-result'
 import { eq } from 'drizzle-orm'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 
 // Push and the claim of an unverified account (the `push` module through app/ports), on a real
 // PostgreSQL: the claim removes the account's subscriptions in its transaction, and a
@@ -29,6 +29,7 @@ vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 
 describeIf(hasPg)('push subscriptions and the claim of an account', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
     const { pushSubscriptions } = await import('#database/modules/push.js')
@@ -43,15 +44,10 @@ describeIf(hasPg)('push subscriptions and the claim of an account', async () => 
 
     const insertUser = async (options: { verified?: boolean } = {}) => {
         counter += 1
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: `push-claim-${String(counter)}`,
-                email: `push-claim-${String(counter)}-${String(now)}@gmail.com` as NormalizedEmail,
-                emailVerifiedAt: options.verified === true ? new Date() : null,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            password: null,
+            emailVerifiedAt: options.verified === true ? new Date() : null,
+        })
         createdUserIds.push(row.id)
         return row
     }

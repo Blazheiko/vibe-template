@@ -1,7 +1,5 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { OtpHash, SessionToken, TokenHash } from '#app/shared/domain/secrets.js'
-import { hashPassword } from 'metautil'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
@@ -14,6 +12,11 @@ import {
 import { appErrorMessage } from '../../shared/errors/errors.js'
 import type { SessionAuthState } from 'shared/mfa'
 import { testUserActor } from '../../../test-support/audit-actor.js'
+import {
+    FACTORY_PASSWORD,
+    FACTORY_PASSWORD_HASH,
+    createFactories,
+} from '../../../test-support/factories/index.js'
 import type { OneTimeTokenRowId, SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
 // The session-still-stored guard is required; these cases keep the session.
@@ -66,10 +69,11 @@ vi.mock('#app/features/auth/email-verification-service.js', async () => {
 const redisClient = createTestRedis()
 redis.client = redisClient
 
-const PASSWORD = 'current-password-123'
+const PASSWORD = FACTORY_PASSWORD
 
 describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { passwordResetTokens, smsAuthChallenges, users } = await import('#database/schema.js')
     const { RESET_PHONE_FLOW } = await import('#app/shared/auth/auth-normalize.js')
@@ -81,11 +85,9 @@ describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', asyn
     const run = `${String(Date.now())}-${String(process.pid)}`
     const userIds: UserId[] = []
     let counter = 0
-    let passwordHash = ''
 
     beforeAll(async () => {
         await redisClient.connect()
-        passwordHash = await hashPassword(PASSWORD)
     })
 
     afterEach(() => {
@@ -101,18 +103,7 @@ describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', asyn
     })
 
     const insertUser = async (withEmail = true) => {
-        counter += 1
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: `reauth-${String(counter)}`,
-                ...(withEmail
-                    ? { email: `reauth-${run}-${String(counter)}@example.test` as NormalizedEmail }
-                    : {}),
-                password: passwordHash,
-            })
-            .returning()
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, withEmail ? {} : { email: null })
         userIds.push(user.id)
         return user
     }
@@ -192,7 +183,7 @@ describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', asyn
     ) =>
         authService.startEmailLink(
             user.id,
-            { email: `new-${run}-${String(counter)}@example.test` as NormalizedEmail },
+            { email: factories.nextEmail() },
             user.sessionToken,
             sessionStillStored,
             sessionAuth,
@@ -239,7 +230,7 @@ describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', asyn
                 reason: 'reauth_required',
             })
         }
-        expect((await userRow(user.id)).password).toBe(passwordHash)
+        expect((await userRow(user.id)).password).toBe(FACTORY_PASSWORD_HASH)
     })
 
     it('a right password resets the budget and leaves a mark link-email accepts', async () => {
@@ -306,7 +297,7 @@ describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', asyn
         ).rejects.toThrow('injected')
 
         const after = await userRow(user.id)
-        expect(after.password).toBe(passwordHash)
+        expect(after.password).toBe(FACTORY_PASSWORD_HASH)
         expect(after.sessionToken).toBe(user.sessionToken)
         expect(await linkUsedAt(link.id)).toBeNull()
     })
@@ -441,7 +432,7 @@ describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', asyn
 
         const result = await authService.startEmailLink(
             user.id,
-            { email: `gone-${run}@example.test` as NormalizedEmail },
+            { email: factories.nextEmail() },
             user.sessionToken,
             () => Promise.resolve(false),
             freshPassword(),
@@ -460,7 +451,7 @@ describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', asyn
 
         const result = await authService.startEmailLink(
             user.id,
-            { email: `kept-${run}@example.test` as NormalizedEmail },
+            { email: factories.nextEmail() },
             user.sessionToken,
             guard,
             freshPassword(),

@@ -1,10 +1,10 @@
 import { desc, eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { PushSubscriptionId, UserId } from '#app/shared/domain/ids.js'
 
 vi.mock('#logger', () => ({
@@ -16,6 +16,7 @@ vi.mock('#logger', () => ({
 // copied here verbatim as the reference.
 describeIf(hasPg)('push data access on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users } = await import('#database/schema.js')
     const { pushNotificationLogs, pushSubscriptions } = await import('#database/modules/push.js')
     const { pushNotificationLogRepository } = await import('./push-notification-log-repository.js')
@@ -104,11 +105,7 @@ describeIf(hasPg)('push data access on PostgreSQL', async () => {
     }
 
     const insertUser = async (name: string): Promise<UserId> => {
-        const [row] = await db
-            .insert(users)
-            .values({ name, email: `${name}-${String(now)}@example.test` as NormalizedEmail })
-            .returning({ id: users.id })
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name })
         return row.id
     }
 

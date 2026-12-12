@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 
@@ -8,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 
 // feat-232 T4-T5: the user_preferences table (CHECK constraints, cascade) and the upsert of
 // userPreferencesRepository.applyPatch, on a real PostgreSQL.
@@ -27,6 +26,7 @@ vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 
 describeIf(hasPg)('user_preferences on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
     const { userPreferencesRepository } =
@@ -36,11 +36,8 @@ describeIf(hasPg)('user_preferences on PostgreSQL', async () => {
     let userId = uid(0)
 
     const createUser = async (): Promise<UserId> => {
-        const [user] = await db
-            .insert(schema.users)
-            .values({ name: 'prefs', email: `prefs-${randomUUID()}@x.test` as NormalizedEmail })
-            .returning({ id: schema.users.id })
-        return user!.id
+        const user = await factories.makeUser(db, { name: 'prefs' })
+        return user.id
     }
 
     const apply = (patch: Parameters<typeof userPreferencesRepository.applyPatch>[1]) =>

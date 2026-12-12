@@ -1,12 +1,12 @@
 import { nowUnixMs, addMs, ms } from 'shared/brand'
 import { and, eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
@@ -42,6 +42,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 describeIf(hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users, totpFactors, auditEvents, mfaRecoveryCodes } =
         await import('#database/schema.js')
     const { totpService, TOTP_ENROLLMENT_KEY } = await import('./totp-service.js')
@@ -61,18 +62,9 @@ describeIf(hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => {
     const iso = (offsetSeconds = 0): string => new Date(NOW + offsetSeconds * 1000).toISOString()
 
     const newUser = async (): Promise<{ id: UserId; sessionToken: SessionToken }> => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'totp',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                emailVerifiedAt: new Date(),
-                password: 'hash',
-            })
-            .returning({ id: users.id, sessionToken: users.sessionToken })
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, { name: 'totp', emailVerifiedAt: new Date() })
         created.push(user.id)
-        return user
+        return { id: user.id, sessionToken: user.sessionToken }
     }
 
     /** An in-memory session with the store's contract (updateSessionAuth merges, keeps data). */
@@ -183,16 +175,11 @@ describeIf(hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => {
     // The proof the setup kept is
     // checked again under the lock, against the account as it is when the factor is written.
     it('a password set since the setup: the kept recent sign-in no longer admits the factor', async () => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'totp',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                emailVerifiedAt: new Date(),
-                password: null,
-            })
-            .returning({ id: users.id, sessionToken: users.sessionToken })
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, {
+            name: 'totp',
+            emailVerifiedAt: new Date(),
+            password: null,
+        })
         created.push(user.id)
         // No password: a recent social sign-in is the proof of the setup.
         const session = fakeSession({
@@ -218,16 +205,11 @@ describeIf(hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => {
     // A refused setup is removed for its
     // enrollment id, so it cannot pass later when the factors allow its kept proof again.
     it('a refused setup is removed: it does not pass once the factors allow its proof again', async () => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'totp',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                emailVerifiedAt: new Date(),
-                password: null,
-            })
-            .returning({ id: users.id, sessionToken: users.sessionToken })
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, {
+            name: 'totp',
+            emailVerifiedAt: new Date(),
+            password: null,
+        })
         created.push(user.id)
         const session = fakeSession({
             auth: {
@@ -466,15 +448,7 @@ describeIf(hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => {
     })
 
     it('without a verified contact the first factor is refused', async () => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'no contact',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                password: 'h',
-            })
-            .returning({ id: users.id, sessionToken: users.sessionToken })
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, { name: 'no contact' })
         created.push(user.id)
         const result = await totpService.setup(request(user, fakeSession({ auth: freshPassword })))
         expect(result.status).toBe('error')

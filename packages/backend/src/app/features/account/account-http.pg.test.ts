@@ -1,5 +1,4 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -7,6 +6,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { FACTORY_PASSWORD, createFactories } from '../../../test-support/factories/index.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -108,29 +108,19 @@ describeIf(hasPg && hasRedis)('account profile over HTTP', async () => {
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
 
     // Registers the WebSocket hooks (needed by stopServer) and the sessionToken check.
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)
-    const now = Date.now()
-    const PASSWORD = 'profile-secret-123'
+    const factories = createFactories(import.meta.url)
+    const PASSWORD = FACTORY_PASSWORD
     const createdUserIds: UserId[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
 
     const insertUser = async (name: string) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name,
-                email: `${name}-${String(now)}@example.test` as NormalizedEmail,
-                password: await hashPassword(PASSWORD),
-                emailVerifiedAt: new Date(),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name, emailVerifiedAt: new Date() })
         createdUserIds.push(row.id)
         return row
     }

@@ -1,6 +1,5 @@
 import { createServer } from 'node:net'
 import { eid } from '../../test-support/ids.js'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import pg from 'pg'
@@ -10,6 +9,7 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 import type { Role } from 'shared/access'
 import { hasPg } from '../../test-support/pg-test-db.js'
 import { describeIf } from '../../test-support/describe-if.js'
+import { createFactories } from '../../test-support/factories/index.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -98,6 +98,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 describeIf(hasPg && hasRedis)('admin WebSocket access revocation', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
     const { default: databaseConfig } = await import('#config/database.js')
@@ -118,25 +119,13 @@ describeIf(hasPg && hasRedis)('admin WebSocket access revocation', async () => {
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)
-    const now = Date.now()
     const createdUserIds: UserId[] = []
     const clients: WebSocket[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
-    let counter = 0
 
     const insertUser = async (role: Role) => {
-        counter += 1
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: `ws-admin-${String(counter)}`,
-                email: `ws-admin-${String(counter)}-${String(now)}@example.test` as NormalizedEmail,
-                // A staff role needs a verified email (users_staff_role_verified_email).
-                emailVerifiedAt: new Date(),
-                role,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        // A staff role needs a verified email (users_staff_role_verified_email).
+        const row = await factories.makeUser(db, { emailVerifiedAt: new Date(), role })
         createdUserIds.push(row.id)
         return row
     }

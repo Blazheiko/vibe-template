@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -14,6 +14,7 @@ vi.mock('#logger', () => ({
 // a page and its total answer the same filter, and the stats add up what was written.
 describeIf(hasPg)('llmUsageQueryService on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users } = await import('#database/schema.js')
     const { llmTextUsage } = await import('#database/modules/ai.js')
     const { llmUsageRepository } = await import('#app/modules/ai/usage/llm-usage-repository.js')
@@ -24,14 +25,8 @@ describeIf(hasPg)('llmUsageQueryService on PostgreSQL', async () => {
     let userId = uid(0)
 
     beforeAll(async () => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'usage query',
-                email: `usage-query-${run}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        userId = user?.id ?? uid(0)
+        const user = await factories.makeUser(db, { name: 'usage query' })
+        userId = user.id
         const base = { model, finalPrompt: 'p', completionTokens: null }
         // Two calls of the user in 2001, one in 2002, one system call (no user) now.
         await llmUsageRepository.insertText({

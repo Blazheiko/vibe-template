@@ -12,6 +12,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 import { testRequest } from '../../../test-support/audit-actor.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-245 on a real PostgreSQL
@@ -98,6 +99,7 @@ vi.mock('arctic', () => {
 
 describeIf(hasPg && hasRedis)('OAuth sign-in with a second factor (feat-245 M8)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, totpFactors, mfaRecoveryCodes, webauthnCredentials } =
         await import('#database/schema.js')
@@ -195,11 +197,12 @@ describeIf(hasPg && hasRedis)('OAuth sign-in with a second factor (feat-245 M8)'
 
     const mfaAccount = async (verified: boolean) => {
         const email = `mfa-oauth-${crypto.randomUUID()}@gmail.com` as NormalizedEmail
-        const [row] = await db
-            .insert(users)
-            .values({ name: 'mfa-oauth', email, emailVerifiedAt: verified ? new Date() : null })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        // A gmail.com address: Google is authoritative for it, which the link decision needs.
+        const row = await factories.makeUser(db, {
+            email,
+            password: null,
+            emailVerifiedAt: verified ? new Date() : null,
+        })
         created.push(row.id)
         const secret = generateTotpSecret()
         const box = mfaSecretBox()

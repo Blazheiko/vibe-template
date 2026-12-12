@@ -1,14 +1,16 @@
 import { eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { SupportMessageId, UserId } from '#app/shared/domain/ids.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
+
+const factories = createFactories(import.meta.url)
 
 // A user message is stored once per client message id: a resend after a lost answer carries
 // the same id and must not add a second row, even when it races the original.
@@ -20,14 +22,7 @@ describeIf(hasPg)('supportRepository.addUserMessageOnce on PostgreSQL', async ()
 
     const created: UserId[] = []
     const newUser = async (): Promise<UserId> => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'support-test',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name: 'support-test' })
         created.push(row.id)
         return row.id
     }
@@ -105,14 +100,7 @@ describeIf(hasPg)('supportRepository history reads on PostgreSQL', async () => {
 
     const created: UserId[] = []
     const newUser = async (): Promise<UserId> => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'history-test',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name: 'history-test' })
         created.push(row.id)
         return row.id
     }

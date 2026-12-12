@@ -12,6 +12,7 @@ import type { SessionAuthState } from 'shared/mfa'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { auditLogLines, testAdminActor, testRequest } from '../../../test-support/audit-actor.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // The OAuth part of sign-in-audit.pg.test.ts (the `oauth` module): a link proved by the provider
@@ -94,10 +95,10 @@ const freshPassword = (): SessionAuthState => ({
     authenticatedAt: new Date().toISOString(),
     verified: { pwd: new Date().toISOString() },
 })
-const PASSWORD = 'current-password-123'
 
 describeIf(hasPg)('OAuth sign-in methods in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
     const { auditEvents, users, passwordResetTokens } = schema
@@ -109,7 +110,6 @@ describeIf(hasPg)('OAuth sign-in methods in the audit log', async () => {
     const { oauthService } = await import('#app/features/oauth/oauth-service.js')
     const { signInMethodsService } = await import('#app/features/oauth/sign-in-methods-service.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
-    const { hashPassword } = await import('metautil')
     const authConfig = readonlyAuthConfig as {
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]
     }
@@ -122,15 +122,10 @@ describeIf(hasPg)('OAuth sign-in methods in the audit log', async () => {
     const now = Date.now()
     const createdUserIds: UserId[] = []
     let counter = 0
-    let passwordHash = ''
 
     const address = (label: string, domain = 'gmail.com'): NormalizedEmail => {
         counter += 1
         return `audit-${label}-${String(counter)}-${String(now)}@${domain}` as NormalizedEmail
-    }
-    const nextPhone = (): string => {
-        counter += 1
-        return `+1558${String(now % 100_000).padStart(5, '0')}${String(counter).padStart(2, '0')}`
     }
 
     const insertUser = async (options: {
@@ -139,18 +134,12 @@ describeIf(hasPg)('OAuth sign-in methods in the audit log', async () => {
         phone?: string | null
         password?: boolean
     }) => {
-        if (passwordHash === '') passwordHash = await hashPassword(PASSWORD)
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: `audit-${String(counter)}`,
-                email: options.email ?? null,
-                emailVerifiedAt: options.verified === true ? new Date() : null,
-                phone: options.phone ?? null,
-                password: options.password === false ? null : passwordHash,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            email: options.email ?? null,
+            emailVerifiedAt: options.verified === true ? new Date() : null,
+            phone: options.phone ?? null,
+            ...(options.password === false ? { password: null } : {}),
+        })
         createdUserIds.push(row.id)
         return row
     }
@@ -286,7 +275,7 @@ describeIf(hasPg)('OAuth sign-in methods in the audit log', async () => {
 
         it('an unverified account: the reset and the claim with both providers, one stamp', async () => {
             const email = address('reset-claim')
-            const user = await insertUser({ email, phone: nextPhone() })
+            const user = await insertUser({ email, phone: factories.nextPhone() })
             for (const name of ['github', 'facebook'] as const) {
                 await oauthAccountRepository.create({
                     userId: user.id,

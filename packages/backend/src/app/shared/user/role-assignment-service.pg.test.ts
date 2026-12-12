@@ -1,5 +1,4 @@
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +7,7 @@ import type { Role } from 'shared/access'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
@@ -37,6 +37,7 @@ vi.mock('#config/mfa.js', async (importOriginal) => {
 
 describeIf(hasPg)('roleAssignmentService on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { auditEvents, users } = await import('#database/schema.js')
     const { auditService } = await import('#app/shared/audit/audit-service.js')
     const { systemActor } = await import('#app/shared/audit/audit-actor.js')
@@ -49,22 +50,15 @@ describeIf(hasPg)('roleAssignmentService on PostgreSQL', async () => {
         default: { requiredForStaff: boolean }
     }
 
-    const stamp = String(Date.now())
     const userIds: UserId[] = []
-    let counter = 0
 
     const insertUser = async (role: Role, verified = true): Promise<UserId> => {
-        counter += 1
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: `role-assign-${String(counter)}`,
-                email: `role-assign-${String(counter)}-${stamp}@example.test` as NormalizedEmail,
-                emailVerifiedAt: verified ? new Date() : null,
-                role,
-            })
-            .returning({ id: users.id })
-        if (row === undefined) throw new Error('user not inserted')
+        // No password: the re-authentication proof below is a social sign-in.
+        const row = await factories.makeUser(db, {
+            emailVerifiedAt: verified ? new Date() : null,
+            password: null,
+            role,
+        })
         userIds.push(row.id)
         return row.id
     }
