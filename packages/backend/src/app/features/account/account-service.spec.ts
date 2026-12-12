@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,7 +27,7 @@ vi.mock('#app/repositories/index.js', () => ({
 vi.mock('#database/transaction.js', () => ({
     withTransaction: withTransactionMock,
 }))
-vi.mock('#app/services/auth/enforce-throttle.js', () => ({
+vi.mock('#app/shared/auth/enforce-throttle.js', () => ({
     enforceThrottle: enforceThrottleMock,
 }))
 const publishToUserMock = vi.fn((..._args: unknown[]) => Promise.resolve())

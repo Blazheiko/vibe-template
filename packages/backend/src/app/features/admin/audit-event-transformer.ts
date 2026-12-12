@@ -1,6 +1,6 @@
 import { AUDIT_ACTIONS, isAuditAction, type AuditProof, type AuditSystemSource } from 'shared/audit'
-import { isoDateTimeOfPgText } from '#app/domain/wire.js'
-import { toEntityId } from '#app/domain/ids.js'
+import { isoDateTimeOfPgText } from '#app/shared/domain/wire.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 import type { AuditEvent } from 'shared/responses'
 
 import type { AuditEventListRow } from '#app/repositories/index.js'

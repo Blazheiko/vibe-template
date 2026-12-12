@@ -123,7 +123,7 @@ const { default: createContext } = await import('#vendor/utils/context/http-cont
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
 const { default: SignInController } = await import('#app/features/auth/sign-in-controller.js')
 const { registerSessionTokenChecker } = await import('./session-token-check.js')
-const { checkSessionTokenText } = await import('#app/services/auth/session-token-check.js')
+const { checkSessionTokenText } = await import('#app/shared/auth/session-token-check.js')
 
 registerSessionTokenChecker(checkSessionTokenText)
 

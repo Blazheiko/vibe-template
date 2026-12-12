@@ -1,6 +1,6 @@
 import { seconds } from 'shared/brand'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
-import { NO_SMS_PROVIDER, isSmsProviderName } from '#app/services/auth/sms-providers.js'
+import { NO_SMS_PROVIDER, isSmsProviderName } from '#app/shared/auth/sms-providers.js'
 
 const reader = createEnvReader()
 

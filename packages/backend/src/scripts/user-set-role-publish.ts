@@ -1,6 +1,6 @@
 import logger from '../vendor/utils/logger.js'
 import { userEventBus } from '../app/services/communication/user-event-bus.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 /**
  * The CLI is not an instance (no subscriber, no connections), so it only publishes

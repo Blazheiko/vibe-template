@@ -10,7 +10,7 @@ import { isValidEntityId, type Brand } from 'shared/brand'
 // since drizzle-kit loads the schema without the # aliases); the value holds the constructors,
 // the only way an id from outside becomes branded: `NoteId.parse(raw)` for text from a request,
 // `NoteId.of(raw)` for an id the app or the database wrote itself. A row read through Drizzle is
-// branded by its column type already. app/domain/ids.ts re-exports this module.
+// branded by its column type already. app/shared/domain/ids.ts re-exports this module.
 
 /** The constructors of one row id brand. */
 export interface RowIdKind<B> {
@@ -88,6 +88,6 @@ export type AuditEventId = RowIdOf<typeof AuditEventId>
 
 /**
  * sms_auth_challenges.id is a nanoid of 24 characters, not a bigserial: its constructors are in
- * app/domain/ids.ts.
+ * app/shared/domain/ids.ts.
  */
 export type SmsChallengeId = Brand<string, 'SmsChallengeId'>

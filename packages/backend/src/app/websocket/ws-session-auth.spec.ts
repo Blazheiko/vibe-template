@@ -22,10 +22,10 @@ const withRedis = vi.hoisted(() => vi.fn(async <T>(op: () => Promise<T>): Promis
 vi.mock('#database/redis.js', () => ({ default: redis, withRedis }))
 
 const checkSessionToken = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/auth/session-token-check.js', () => ({ checkSessionToken }))
+vi.mock('#app/shared/auth/session-token-check.js', () => ({ checkSessionToken }))
 
 const { wsSessionAuth } = await import('./ws-session-auth.js')
-const { generateWsToken } = await import('#app/services/auth/generate-ws-token-service.js')
+const { generateWsToken } = await import('#app/shared/auth/generate-ws-token-service.js')
 
 const TOKEN_DATA = JSON.stringify({ sessionId: 's1', userId: '1', userToken: 'u1' })
 const DAY_MS = 24 * 60 * 60_000

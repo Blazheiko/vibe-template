@@ -2,7 +2,7 @@
 // different types, so a raw token cannot be looked up as a hash, a hash cannot be hashed again, and
 // a recovery code is hashed only in its normalized form. Every value of these types is made here.
 //
-// No # imports in app/domain: database/schema.ts imports newSessionToken from this
+// No # imports in app/shared/domain: database/schema.ts imports newSessionToken from this
 // module with a relative path, and drizzle-kit loads the schema without the aliases. A hash that
 // needs a server key (OTP, recovery codes, the MFA browser binding) takes the key as an argument;
 // the service reads it from the config and passes it.

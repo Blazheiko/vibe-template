@@ -3,7 +3,7 @@
 // `findByEmail(payload.email)` does not compile. The SQL still compares with LOWER() as a guard for
 // rows written before.
 //
-// No # imports in app/domain.
+// No # imports in app/shared/domain.
 
 import type { Brand } from 'shared/brand'
 

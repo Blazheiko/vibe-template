@@ -1,5 +1,5 @@
 import type { MyWebSocket } from '#vendor/types/types.js'
-import type { SessionId, SessionToken } from '#app/domain/secrets.js'
+import type { SessionId, SessionToken } from '#app/shared/domain/secrets.js'
 
 // Each connection keeps its own ip, user agent and app type, so summaries never read
 // ws.getUserData() from a stored socket (it throws once the socket has closed).

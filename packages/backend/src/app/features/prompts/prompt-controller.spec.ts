@@ -14,7 +14,7 @@ vi.mock('./prompt-service.js', () => ({
 }))
 
 const { default: PromptController } = await import('./prompt-controller.js')
-const { upstreamError, upstreamTimeout } = await import('#app/services/shared/errors.js')
+const { upstreamError, upstreamTimeout } = await import('#app/shared/errors/errors.js')
 
 const context = (signal: AbortSignal) =>
     ({

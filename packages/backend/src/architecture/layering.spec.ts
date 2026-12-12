@@ -88,6 +88,51 @@ const FEATURE_LAYER_IMPORTS: Readonly<Record<FeatureRole, readonly FeatureRole[]
     index: ['helper', 'service'],
 }
 
+// app/shared/<domain>/ (docs/plan/backend-app-vendor-split.md, step E): the code several features
+// share, one folder per domain (subfolders included), its layers named by suffix as in a feature.
+// It has no index.ts: a feature imports the file it needs. The layer order of a feature holds
+// inside a domain.
+const SHARED = /^app\/shared\/([^/]+)\//
+const sharedDomainOf = (path: string): string | undefined => SHARED.exec(path)?.[1]
+/**
+ * Files of app/shared that act as services without the `-service.ts` suffix (they came from
+ * app/services in step E1, where the folder named the layer). Held to the rules of a service; the
+ * list only shrinks: renaming one to `*-service.ts` removes its entry.
+ */
+const SHARED_UNSUFFIXED_SERVICES: readonly string[] = [
+    'app/shared/auth/auth-success.ts',
+    'app/shared/auth/enforce-throttle.ts',
+    'app/shared/auth/mfa/mfa-account.ts',
+    'app/shared/auth/mfa/privileged-actor.ts',
+    'app/shared/auth/mfa/require-proof.ts',
+    'app/shared/auth/new-sign-in-notice.ts',
+    'app/shared/auth/one-time-token.ts',
+    'app/shared/auth/session-guard.ts',
+    'app/shared/auth/session-token-check.ts',
+    'app/shared/auth/sign-in-capability.ts',
+    'app/shared/auth/ws-session-revocation.ts',
+]
+/** The layer of a file by its name alone (featureRoleOf, without the feature folder). */
+const roleBySuffix = (path: string): FeatureRole => {
+    if (path.endsWith('/index.ts')) return 'index'
+    if (/\/(ws-)?routes\.ts$/.test(path)) return 'routes'
+    if (/\/jobs\.ts$/.test(path)) return 'jobs'
+    if (/-controller\.ts$/.test(path)) return 'controller'
+    if (/-service\.ts$/.test(path)) return 'service'
+    if (/-transformer\.ts$/.test(path)) return 'transformer'
+    if (/-repository\.ts$/.test(path)) return 'repository'
+    return 'helper'
+}
+const sharedRoleOf = (path: string): FeatureRole =>
+    SHARED_UNSUFFIXED_SERVICES.includes(path) ? 'service' : roleBySuffix(path)
+const isSharedAs =
+    (role: FeatureRole) =>
+    (path: string): boolean =>
+        sharedDomainOf(path) !== undefined && sharedRoleOf(path) === role
+/** A service outside the features: app/services, or a service of app/shared. */
+const isAppService = (path: string): boolean =>
+    path.startsWith('app/services/') || isSharedAs('service')(path)
+
 // The database helpers that repositories and services share: the transaction and the executor
 // types (transaction.ts), the reading of PostgreSQL error codes (db-errors.ts) and the database
 // clock (db-clock.ts). They live next to the client in database/, are imported by their own path
@@ -101,7 +146,10 @@ const DATABASE_HELPERS: readonly string[] = [
 const isDatabaseHelper = (path: string): boolean => DATABASE_HELPERS.includes(path)
 /** A repository or a database helper: what only services and repositories reach. */
 const isRepositoryFile = (path: string): boolean =>
-    path.startsWith('app/repositories/') || isFeatureRepository(path) || isDatabaseHelper(path)
+    path.startsWith('app/repositories/') ||
+    isFeatureRepository(path) ||
+    isSharedAs('repository')(path) ||
+    isDatabaseHelper(path)
 /** A module of the app/repositories barrel (feature repositories have none). */
 const isRepositoryModule = (path: string): boolean =>
     /^app\/repositories\/.+-repository\.ts$/.test(path)
@@ -356,10 +404,9 @@ describe('layering', () => {
     })
 
     // By a runtime export: an `export type { … } from` line exports no value, so a
-    // module reached only that way is still imported around the barrel. The exception is a
-    // helper of the repositories themselves: token-repository.ts holds the factory the four
-    // token repositories of auth/ are built with, and the barrel gives out only its interface.
-    const BARREL_TYPE_ONLY_MODULES = ['app/repositories/auth/token-repository.ts']
+    // module reached only that way is still imported around the barrel. No exception is left
+    // since the auth repositories moved to app/shared/auth (step E1); the list only shrinks.
+    const BARREL_TYPE_ONLY_MODULES: readonly string[] = []
     it('every repository module is exported by the barrel', () => {
         const exported = new Set(
             edges
@@ -465,7 +512,7 @@ describe('layering', () => {
     it('services do not query the database directly', () => {
         expect(
             offenders(
-                (path) => path.startsWith('app/services/') || isFeatureService(path),
+                (path) => isAppService(path) || isFeatureService(path),
                 (to) => to === 'database/db.ts' || to === 'database/schema.ts',
             ),
         ).toEqual([])
@@ -505,13 +552,12 @@ describe('layering', () => {
     // calls nothing.
     it('transformers import no service and no repository at run time', () => {
         const isTransformer = (path: string): boolean =>
-            path.startsWith('app/transformers/') || isFeatureTransformer(path)
-        expect(
-            offenders(
-                isTransformer,
-                (to) => to.startsWith('app/services/') || isDatabaseModule(to),
-            ),
-        ).toEqual([])
+            path.startsWith('app/transformers/') ||
+            isFeatureTransformer(path) ||
+            isSharedAs('transformer')(path)
+        expect(offenders(isTransformer, (to) => isAppService(to) || isDatabaseModule(to))).toEqual(
+            [],
+        )
         expect(
             edges
                 .filter(
@@ -660,15 +706,11 @@ describe('layering', () => {
         ).toEqual([])
     })
 
-    // A feature's files are only one domain's: no controller of app/controllers. The helpers every
-    // controller shares (app/controllers/shared: respond, mapControllerError…) are not a domain.
+    // A feature's files are only one domain's: no controller of app/shared. The helpers every
+    // controller shares (app/shared/errors: mapControllerError; app/shared/http) are no controllers.
     it('feature files import no controller outside their feature', () => {
         expect(
-            offenders(
-                (path) => featureOf(path) !== undefined,
-                (to) =>
-                    to.startsWith('app/controllers/') && !to.startsWith('app/controllers/shared/'),
-            ),
+            offenders((path) => featureOf(path) !== undefined, isSharedAs('controller')),
         ).toEqual([])
     })
 
@@ -739,6 +781,78 @@ describe('layering', () => {
         expect(helperOffenders(edges)).toEqual([])
     })
 
+    const sharedLayerOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter((edge) => {
+                const domain = sharedDomainOf(edge.from)
+                if (domain === undefined || edge.to === undefined) return false
+                if (sharedDomainOf(edge.to) !== domain) return false
+                return !FEATURE_LAYER_IMPORTS[sharedRoleOf(edge.from)].includes(
+                    sharedRoleOf(edge.to),
+                )
+            })
+            .map(
+                (edge) =>
+                    `${edge.from} (${sharedRoleOf(edge.from)}) -> ${edge.specifier} (${sharedRoleOf(edge.to ?? '')})`,
+            )
+    const sharedHelperOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter(
+                (edge) =>
+                    sharedDomainOf(edge.from) !== undefined &&
+                    sharedRoleOf(edge.from) === 'helper' &&
+                    edge.to !== undefined &&
+                    (isDatabaseModule(edge.to) || isRepositoryFile(edge.to)),
+            )
+            .map((edge) => `${edge.from} -> ${edge.specifier}`)
+
+    it('inside a domain of app/shared, the layers import in one direction, and a file without a layer reaches no database', () => {
+        expect(files.some((path) => sharedDomainOf(path) !== undefined)).toBe(true)
+        expect(sharedLayerOffenders(edges)).toEqual([])
+        expect(sharedHelperOffenders(edges)).toEqual([])
+        // A stale entry (renamed, moved, or given its suffix) would hide a new file.
+        expect(
+            SHARED_UNSUFFIXED_SERVICES.filter(
+                (path) => !files.includes(path) || roleBySuffix(path) !== 'helper',
+            ),
+        ).toEqual([])
+    })
+
+    it('names a layer of app/shared that imports a layer above it, and a helper that reaches a repository', () => {
+        const upward: ImportEdge = {
+            from: 'app/shared/auth/token-repository.ts',
+            to: 'app/shared/auth/auth-throttle-service.ts',
+            specifier: './auth-throttle-service.js',
+            kind: 'import',
+            typeOnly: false,
+        }
+        const helperToRepository: ImportEdge = {
+            from: 'app/shared/auth/auth-normalize.ts',
+            to: 'app/shared/auth/token-repository.ts',
+            specifier: './token-repository.js',
+            kind: 'import',
+            typeOnly: true,
+        }
+        expect(sharedLayerOffenders([...edges, upward, helperToRepository])).toEqual([
+            'app/shared/auth/token-repository.ts (repository) -> ./auth-throttle-service.js (service)',
+            'app/shared/auth/auth-normalize.ts (helper) -> ./token-repository.js (repository)',
+        ])
+        expect(sharedHelperOffenders([...edges, helperToRepository])).toEqual([
+            'app/shared/auth/auth-normalize.ts -> ./token-repository.js',
+        ])
+    })
+
+    // An optional module is reached only at an assembly point (the module boundary below); the
+    // shared code is never one.
+    it('app/shared imports no optional module', () => {
+        expect(
+            offenders(
+                (path) => sharedDomainOf(path) !== undefined,
+                (to) => to.startsWith('app/modules/'),
+            ),
+        ).toEqual([])
+    })
+
     it('names a repository of a feature named without the -repository suffix', () => {
         const store: ImportEdge = {
             from: 'app/features/notifications/notification-store.ts',
@@ -769,7 +883,7 @@ describe('layering', () => {
     const roleReached = (path: string): FeatureRole => {
         if (featureOf(path) !== undefined) return featureRoleOf(path)
         if (isRepositoryFile(path) || isDatabaseModule(path)) return 'repository'
-        return path.startsWith('app/services/') ? 'service' : 'helper'
+        return isAppService(path) ? 'service' : 'helper'
     }
     // A file reached through an index; type-only when any line on the way is (`export type`).
     interface Reached {
@@ -852,7 +966,9 @@ describe('layering', () => {
     // service, a pure transformer, a helper without database and repositories.
     const directRuleOffenders = (among: readonly ImportEdge[]): string[] => {
         const isTransformer = (path: string): boolean =>
-            path.startsWith('app/transformers/') || isFeatureTransformer(path)
+            path.startsWith('app/transformers/') ||
+            isFeatureTransformer(path) ||
+            isSharedAs('transformer')(path)
         const runtimeRepository = among.filter(
             (edge) =>
                 isTransformer(edge.from) &&
@@ -867,15 +983,11 @@ describe('layering', () => {
                 among,
             ),
             ...offenders(
-                (path) => path.startsWith('app/services/') || isFeatureService(path),
+                (path) => isAppService(path) || isFeatureService(path),
                 (to) => to === 'database/db.ts' || to === 'database/schema.ts',
                 among,
             ),
-            ...offenders(
-                isTransformer,
-                (to) => to.startsWith('app/services/') || isDatabaseModule(to),
-                among,
-            ),
+            ...offenders(isTransformer, (to) => isAppService(to) || isDatabaseModule(to), among),
             ...runtimeRepository.map((edge) => `${edge.from} -> ${edge.specifier}`),
             ...helperOffenders(among),
         ]
@@ -1390,7 +1502,7 @@ const SERVER_ON_NO_ROUTES: SpecException = {
 const SESSION_FLOW_DEPS: readonly SpecAppDep[] = [
     permanent('app/features/notifications/user-notification-service.ts'),
     permanent('app/repositories/index.ts'),
-    permanent('app/services/auth/session-token-check.ts'),
+    permanent('app/shared/auth/session-token-check.ts'),
 ]
 const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
     'vendor/start/handle-error-logging.spec.ts': SERVER_ON_NO_ROUTES,
@@ -1402,7 +1514,7 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
     'vendor/start/http-validation.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/login-validation-throttle.spec.ts': {
         why: 'the login throttle of app/ is not consumed by a body the validator rejects',
-        deps: [...ROUTE_TABLES, permanent('app/services/auth/auth-throttle-service.ts')],
+        deps: [...ROUTE_TABLES, permanent('app/shared/auth/auth-throttle-service.ts')],
     },
     'vendor/start/security-regressions.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/server-broadcast.spec.ts': SERVER_ON_NO_ROUTES,
@@ -1561,8 +1673,9 @@ describe('core boundary', () => {
             ...extractFromText(logger, [
                 "import { readinessService } from '#app/features/health/readiness-service.js'",
             ]).edges,
-            ...extractFromText(logger, ["import type { UserId } from '../../app/domain/ids.js'"])
-                .edges,
+            ...extractFromText(logger, [
+                "import type { UserId } from '../../app/shared/domain/ids.js'",
+            ]).edges,
             ...extractFromText(logger, ["export { kernel } from '#app/middlewares/kernel.js'"])
                 .edges,
             // config/auth.ts imports a file of app/.
@@ -1571,10 +1684,10 @@ describe('core boundary', () => {
         expect(samples.filter((sample) => sample.to === undefined)).toEqual([])
         const found = coreToAppPaths([...edges, ...samples])
         expect(found.filter((path) => !baseline.includes(path))).toEqual([
-            `${env} -> config/auth.ts -> app/services/auth/sms-providers.ts`,
-            `${logger} -> app/domain/ids.ts`,
+            `${env} -> config/auth.ts -> app/shared/auth/sms-providers.ts`,
             `${logger} -> app/features/health/readiness-service.ts`,
             `${logger} -> app/middlewares/kernel.ts`,
+            `${logger} -> app/shared/domain/ids.ts`,
         ])
     })
 

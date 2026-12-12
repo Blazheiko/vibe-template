@@ -19,7 +19,7 @@ import {
     reauthRequired,
     type AppError,
     type AppResult,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import { proofAccountOf, type MfaAccount } from './mfa-account.js'
 
 // The gate of every action of the proof matrix.

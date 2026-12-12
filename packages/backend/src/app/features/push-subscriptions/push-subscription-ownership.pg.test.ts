@@ -1,5 +1,5 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 
 import { eq } from 'drizzle-orm'
@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
-import type { PushSubscriptionId, UserId } from '#app/domain/ids.js'
+import type { PushSubscriptionId, UserId } from '#app/shared/domain/ids.js'
 
 // The session token handler (loaded with the real route table) refuses to import
 // without a key of at least 32 characters; this one signs nothing here.

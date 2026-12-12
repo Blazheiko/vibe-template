@@ -4,7 +4,7 @@ import { and, count, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import type { InferInsertModel } from 'drizzle-orm'
 
 import type { PushSubscriptionLogSummary } from './push-subscription-repository.js'
-import type { PushSubscriptionId, UserId } from '#app/domain/ids.js'
+import type { PushSubscriptionId, UserId } from '#app/shared/domain/ids.js'
 
 export type PushNotificationLogInsert = InferInsertModel<typeof pushNotificationLogs>
 

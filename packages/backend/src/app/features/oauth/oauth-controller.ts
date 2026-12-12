@@ -1,13 +1,13 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import type { UserId } from '#app/domain/ids.js'
-import { presentedSessionTokenOf } from '#app/domain/secrets.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import { presentedSessionTokenOf } from '#app/shared/domain/secrets.js'
 import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { oauthContracts } from 'shared/contracts'
 import {
     mapControllerError,
     reportControllerError,
     respond,
-} from '#app/controllers/shared/controller-error.js'
+} from '#app/shared/errors/controller-error.js'
 import { Result } from 'better-result'
 import {
     EMAIL_CHANGED,
@@ -25,8 +25,8 @@ import {
     internal,
     sessionRevoked,
     type AppError,
-} from '#app/services/shared/errors.js'
-import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
+} from '#app/shared/errors/errors.js'
+import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
 import type { OAuthCallbackQuery, OAuthLinkConfirmInput, OAuthRedirectQuery } from 'shared/schemas'
 import oauthConfig from '#config/oauth.js'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'

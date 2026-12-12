@@ -80,7 +80,7 @@ export type HelloResponse = typeof HelloResponseSchema.infer
 // packages/backend/src/app/features/hello/hello-service.ts
 import { Result } from 'better-result'
 
-import { badRequest, type AppResult } from '#app/services/shared/errors.js'
+import { badRequest, type AppResult } from '#app/shared/errors/errors.js'
 
 export const helloService = {
     greet(name?: string): AppResult<{ message: string }> {
@@ -101,7 +101,7 @@ export const helloService = {
 Зверніть увагу:
 
 - сервіс нічого не знає про HTTP: ні запиту, ні статус-кодів. Його можна викликати з HTTP-контролера, з WebSocket або з тесту;
-- помилка не кидається через `throw`, а повертається як `Result.err(...)`. Тип `AppResult` змушує того, хто викликає, перевірити результат. Хелпер `badRequest` з [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/errors.ts) пізніше перетвориться на HTTP `400`.
+- помилка не кидається через `throw`, а повертається як `Result.err(...)`. Тип `AppResult` змушує того, хто викликає, перевірити результат. Хелпер `badRequest` з [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts) пізніше перетвориться на HTTP `400`.
 
 Чому порожній рядок не дійде сюди, а рядок з пробілів дійде? Схема з кроку 1 відсікає `name=` (довжина 0), а `name=%20%20` має довжину 2 і проходить. Перевірка форми даних — у схемі, перевірка змісту — у сервісі.
 
@@ -115,7 +115,7 @@ import { Result } from 'better-result'
 import type { HelloQuery, HelloResponse } from 'shared/features/hello/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
-import { mapControllerError } from '#app/controllers/shared/controller-error.js'
+import { mapControllerError } from '#app/shared/errors/controller-error.js'
 import { helloService } from './hello-service.js'
 
 export default {

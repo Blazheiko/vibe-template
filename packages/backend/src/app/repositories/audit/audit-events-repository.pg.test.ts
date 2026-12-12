@@ -1,6 +1,6 @@
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { eq, sql } from 'drizzle-orm'
-import type { AuditEventId } from '#app/domain/ids.js'
+import type { AuditEventId } from '#app/shared/domain/ids.js'
 import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'

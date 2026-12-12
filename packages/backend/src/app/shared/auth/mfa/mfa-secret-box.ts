@@ -1,6 +1,6 @@
 import mfaConfig from '#config/mfa.js'
-import { createSecretBox, type SecretBox } from '#app/services/shared/secret-box.js'
-import type { UserId } from '#app/domain/ids.js'
+import { createSecretBox, type SecretBox } from '#app/shared/auth/mfa/secret-box.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // The box of the TOTP secrets, built once from MFA_ENCRYPTION_KEYS. Null when no
 // key is configured (a local setup without APP_KEY): the TOTP flows answer 503 then.

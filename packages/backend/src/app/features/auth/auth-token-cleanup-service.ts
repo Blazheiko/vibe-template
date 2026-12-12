@@ -5,7 +5,7 @@ import {
     smsAuthChallengeRepository,
 } from '#app/repositories/index.js'
 import { moduleTokenRepositories } from '#app/ports/index.js'
-import type { ExpiredRowsRepository } from '#app/repositories/auth/expired-rows.js'
+import type { ExpiredRowsRepository } from '#app/shared/auth/expired-rows-repository.js'
 import { noCheckpoint, type Checkpoint } from '#vendor/utils/db/checkpoint.js'
 import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 

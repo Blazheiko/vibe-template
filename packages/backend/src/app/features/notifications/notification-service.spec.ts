@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { uid } from '../../../test-support/ids.js'
-import type { NotificationId } from '#app/domain/ids.js'
+import type { NotificationId } from '#app/shared/domain/ids.js'
 
 // The steps of a notification in order — checks, row, signal, push — and what a
 // failure of each one leaves. `notify` never throws; `deliver` is the same work, awaited.

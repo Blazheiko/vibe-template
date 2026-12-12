@@ -11,7 +11,7 @@ import {
     type SmsChallengeId,
 } from './ids.js'
 import { webauthnCredentialRepository } from '#app/repositories/index.js'
-import { uid } from '../../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 
 // The row id brands of ids.ts at their call sites. EntityId is branded: typecheck rejects a
 // plain string, a value is an EntityId only after EntityIdSchema accepted it.

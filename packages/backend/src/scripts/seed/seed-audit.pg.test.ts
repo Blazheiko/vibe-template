@@ -54,7 +54,7 @@ describeIf(hasPg)('seed audit event on PostgreSQL', async () => {
     it('stores the TOTP factor of the created admin, sealed to its id', async () => {
         const { totpFactors } = await import('#database/schema.js')
         const { mfaSecretBox, totpSecretOwner } =
-            await import('#app/services/auth/mfa/mfa-secret-box.js')
+            await import('#app/shared/auth/mfa/mfa-secret-box.js')
         const box = mfaSecretBox()
         if (box === null) throw new Error('no MFA key in the test environment')
         const secret = Buffer.alloc(20, 3)

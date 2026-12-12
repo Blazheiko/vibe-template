@@ -15,8 +15,8 @@ import {
     invalidatePendingPhoneChallenges,
 } from './account-claim-service.js'
 import { emailService } from '#app/services/notifications/email-service.js'
-import { consumeAuthThrottle, resetAuthThrottle } from '#app/services/auth/auth-throttle-service.js'
-import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
+import { consumeAuthThrottle, resetAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
+import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
 import {
     findSmsChallenge,
     confirmChallenge,
@@ -34,7 +34,7 @@ import {
     findUsableToken,
     issueTokenLocked,
     runTokenTransaction,
-} from '#app/services/auth/one-time-token.js'
+} from '#app/shared/auth/one-time-token.js'
 import {
     mailAddresseeName,
     renderBrandedEmail,
@@ -45,17 +45,17 @@ import {
     normalizeEmail,
     normalizePhone,
     RESET_PHONE_FLOW,
-} from '#app/services/auth/auth-normalize.js'
+} from '#app/shared/auth/auth-normalize.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import { authConfig } from '#config/auth.js'
 import { extractChallengeUserId } from './sms-auth-challenge-metadata.js'
-import { otpHashKey } from '#app/services/auth/otp-verification-hash.js'
+import { otpHashKey } from '#app/shared/auth/otp-verification-hash.js'
 import {
     newSessionToken,
     rawTokenOf,
     unguessableOtpHash,
     type OtpHash,
-} from '#app/domain/secrets.js'
+} from '#app/shared/domain/secrets.js'
 import { Result } from 'better-result'
 import {
     appErrorMessage,
@@ -65,12 +65,12 @@ import {
     internalMessage,
     notFound,
     rateLimited,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import { maskEmailForLogs, maskPhoneForLogs } from '#vendor/utils/helpers/mask-sensitive.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import { announcePasswordReset } from './password-reset-notice-service.js'
 import { PRODUCT } from 'shared/product'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 const PASSWORD_RESET_TTL_MS = ms(60 * 60 * 1000)
 export const GENERIC_RESET_MESSAGE =

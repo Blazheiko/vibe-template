@@ -3,7 +3,7 @@ import { oauthAccounts } from '#database/modules/oauth.js'
 import { eq, and } from 'drizzle-orm'
 import type { DbExecutor } from '#database/transaction.js'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
-import type { OAuthAccountId, UserId } from '#app/domain/ids.js'
+import type { OAuthAccountId, UserId } from '#app/shared/domain/ids.js'
 import type { OAuthProvider } from 'shared/responses'
 
 export type OAuthAccountRow = InferSelectModel<typeof oauthAccounts>

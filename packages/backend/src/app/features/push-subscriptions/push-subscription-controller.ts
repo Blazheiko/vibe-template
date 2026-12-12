@@ -1,10 +1,10 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import { presentedSessionTokenOf } from '#app/domain/secrets.js'
-import { PushSubscriptionId, type UserId } from '#app/domain/ids.js'
+import { presentedSessionTokenOf } from '#app/shared/domain/secrets.js'
+import { PushSubscriptionId, type UserId } from '#app/shared/domain/ids.js'
 import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { pushSubscriptionContracts } from 'shared/contracts'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
-import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
+import { mapControllerError, respond } from '#app/shared/errors/controller-error.js'
 import { pushSubscriptionService } from './push-subscription-service.js'
 import { pushNotificationSenderService } from './push-notification-sender-service.js'
 import {
@@ -12,7 +12,7 @@ import {
     notFound,
     sessionRevoked,
     type AppError,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import type {
     GetSubscriptionsResponse,
     CreateSubscriptionResponse,

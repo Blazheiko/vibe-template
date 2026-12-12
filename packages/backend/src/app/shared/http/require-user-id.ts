@@ -1,5 +1,5 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import { UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/shared/domain/ids.js'
 
 /**
  * The id of the signed-in user, or `null` when nobody is signed in (no session, an anonymous one,

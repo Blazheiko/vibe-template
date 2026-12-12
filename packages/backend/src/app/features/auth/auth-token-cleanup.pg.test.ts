@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { OtpHash } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { OtpHash } from '#app/shared/domain/secrets.js'
 
 import { sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -44,7 +44,7 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
     const { authTokenCleanupService } =
         await import('#app/features/auth/auth-token-cleanup-service.js')
     const { emailVerificationRepository } = await import('#app/repositories/index.js')
-    const { expiredBatchDelete } = await import('#app/repositories/auth/expired-rows.js')
+    const { expiredBatchDelete } = await import('#app/shared/auth/expired-rows-repository.js')
     const { moduleTokenRepositories } = await import('#app/ports/index.js')
 
     const tokenTables = [

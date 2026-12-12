@@ -1,8 +1,8 @@
 import type { Redis } from 'ioredis'
 import { seconds } from 'shared/brand'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { MfaBindValue } from '#app/domain/secrets.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { MfaBindValue } from '#app/shared/domain/secrets.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import type * as SessionIndex from '#vendor/utils/session/session-index.js'
 import type * as SessionStorage from '#vendor/utils/session/redis-session-storage.js'
 import { and, eq } from 'drizzle-orm'
@@ -76,10 +76,10 @@ const effects = vi.hoisted(() => ({
     notifyNewSignIn: vi.fn(),
     announceMfaChange: vi.fn(),
 }))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections: effects.closeUserConnections },
 }))
-vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => ({
+vi.mock('#app/shared/auth/new-sign-in-notice.js', async (importActual) => ({
     ...(await importActual<Record<string, unknown>>()),
     notifyNewSignIn: effects.notifyNewSignIn,
 }))
@@ -142,7 +142,7 @@ describeIf(hasPg && hasRedis)('a session deletion whose lock wait is cut', async
     const { roleAssignmentService } = await import('#app/services/user/role-assignment-service.js')
     const { sessionDeletionLock } = await import('#app/features/account/session-list-service.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
-    const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
+    const { appErrorToPayload } = await import('#app/shared/errors/app-error-payload.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { registerSessionDeletionLock, SessionDeletionDeferredError, LOCK_WAIT_ATTEMPTS } =
         await import('#vendor/utils/session/session-deletion-lock.js')

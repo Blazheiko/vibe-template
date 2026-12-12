@@ -1,13 +1,13 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { PRODUCT } from 'shared/product'
 import { UTC_TIME_ZONE, describeDevice, isAllowedTimeZone, parseUserAgent } from 'shared/utils'
 
 import appConfig from '#config/app.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import { userPreferencesRepository, userRepository } from '#app/repositories/index.js'
-import { consumeAuthThrottle } from '#app/services/auth/auth-throttle-service.js'
-import { providerTitle } from '#app/services/auth/oauth-provider-titles.js'
+import { consumeAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
+import { providerTitle } from '#app/shared/auth/oauth-provider-titles.js'
 import { emailService } from '#app/services/notifications/email-service.js'
 import {
     mailAddresseeName,
@@ -18,7 +18,7 @@ import type { SessionDevice } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { listSessions } from '#vendor/utils/session/redis-session-storage.js'
 import type { IndexPosition } from '#vendor/utils/session/session-page-cursor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // A new sign-in is announced by a push that names the device and, under the
 // rules below, by a mail with the details and a link to the session list. The caller of

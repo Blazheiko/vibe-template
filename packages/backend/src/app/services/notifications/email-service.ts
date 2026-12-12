@@ -3,7 +3,7 @@ import nodemailer, { type SendMailOptions, type Transporter } from 'nodemailer'
 import logger from '#logger'
 import { maskEmailForLogs } from '#vendor/utils/helpers/mask-sensitive.js'
 import mailConfig from '#config/mail.js'
-import { badRequest, internalMessage, type AppResult } from '#app/services/shared/errors.js'
+import { badRequest, internalMessage, type AppResult } from '#app/shared/errors/errors.js'
 
 export interface EmailAddress {
     email: string

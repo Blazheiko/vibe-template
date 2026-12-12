@@ -1,9 +1,9 @@
 import type { UserRow } from '#app/repositories/index.js'
 import type { DbExecutor } from '#database/transaction.js'
 import { signInMethodSources } from '#app/ports/index.js'
-import { hasRecoveryContactOf, loadMfaFactors } from '#app/services/auth/mfa/mfa-account.js'
-import { staffPolicy } from '#app/services/auth/mfa/staff-policy.js'
-import type { UserId } from '#app/domain/ids.js'
+import { hasRecoveryContactOf, loadMfaFactors } from '#app/shared/auth/mfa/mfa-account.js'
+import { staffPolicy } from '#app/shared/auth/mfa/staff-policy.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // What an account can still do after a change to its ways in. A change that would leave no way
 // to sign in is refused by its caller: the password, a passkey (it signs in on its own) and the

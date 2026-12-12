@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionAuthState } from 'shared/mfa'
@@ -104,7 +104,7 @@ vi.mock('metautil', () => ({
     validatePassword: validatePasswordMock,
 }))
 
-vi.mock('#app/services/auth/generate-ws-token-service.js', () => ({
+vi.mock('#app/shared/auth/generate-ws-token-service.js', () => ({
     generateWsToken: generateWsTokenMock,
 }))
 
@@ -118,7 +118,7 @@ vi.mock('#app/features/auth/email-verification-service.js', () => ({
     },
 }))
 
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
     resetAuthThrottle: resetAuthThrottleMock,
 }))

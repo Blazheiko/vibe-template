@@ -1,10 +1,10 @@
 import { nowUnixMs } from 'shared/brand'
 import { roleHasPermission, type Role } from 'shared/access'
-import { UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/shared/domain/ids.js'
 
 import { userRoleService } from '#app/services/user/user-role-service.js'
 import { adminWsChannelService } from '#app/services/admin/admin-ws-channel-service.js'
-import { staffSessionMeets } from '#app/services/auth/mfa/staff-policy.js'
+import { staffSessionMeets } from '#app/shared/auth/mfa/staff-policy.js'
 import { broadcastService } from '#app/services/communication/broadcast-service.js'
 import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
 import websocketConfig from '#config/websocket.js'

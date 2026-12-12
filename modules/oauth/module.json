@@ -138,7 +138,7 @@
             "what": "PendingOAuthLink: the link a ticket carries to the second step (written through app/ports)"
         },
         {
-            "path": "packages/backend/src/app/services/auth/oauth-provider-titles.ts",
+            "path": "packages/backend/src/app/shared/auth/oauth-provider-titles.ts",
             "what": "the provider names in mails and notices (the `oauth` sign-in method of a session)"
         },
         {

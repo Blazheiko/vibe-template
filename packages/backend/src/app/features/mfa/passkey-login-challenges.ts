@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { seconds, type Seconds } from 'shared/brand'
-import type { MfaTicketId } from '#app/domain/secrets.js'
+import type { MfaTicketId } from '#app/shared/domain/secrets.js'
 
 import redis, { withRedis } from '#database/redis.js'
 import { setWithTtlSeconds } from '#vendor/utils/redis/redis-ttl.js'

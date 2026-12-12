@@ -316,7 +316,7 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 import { db } from '#database/db.js'
 import { ${n.tableConst} } from '#database/schema.js'
 import type { DbExecutor } from '#database/transaction.js'
-import type { ${n.idBrand}, UserId } from '#app/domain/ids.js'
+import type { ${n.idBrand}, UserId } from '#app/shared/domain/ids.js'
 
 /** The most rows one list returns. */
 export const ${constName(n)}_LIST_LIMIT = 100
@@ -392,8 +392,8 @@ function constName(n) {
 const repositoryPgTestTs = (n) => `import { inArray } from 'drizzle-orm'
 import { afterAll, expect, it, vi } from 'vitest'
 
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 
@@ -464,7 +464,7 @@ describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
 const transformerTs = (n) => `import { toIsoDateTime } from 'shared/brand'
 import type { ${n.One} } from 'shared/features/${n.plural}/schemas'
 
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 import type { ${n.One}Row } from './${n.singular}-repository.js'
 
 // The wire form of a row. Every field the client gets is named here: a new column of the table
@@ -488,7 +488,7 @@ export const ${n.transformer} = {
 
 const transformerSpecTs = (n) => `import { describe, expect, it } from 'vitest'
 
-import type { ${n.idBrand} } from '#app/domain/ids.js'
+import type { ${n.idBrand} } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 import type { ${n.One}Row } from './${n.singular}-repository.js'
 import { ${n.transformer} } from './${n.singular}-transformer.js'
@@ -531,8 +531,8 @@ import type {
     Update${n.One}Input,
 } from 'shared/features/${n.plural}/schemas'
 
-import { toEntityId, type ${n.idBrand}, type UserId } from '#app/domain/ids.js'
-import { badRequest, notFound, type AppError, type AppResult } from '#app/services/shared/errors.js'
+import { toEntityId, type ${n.idBrand}, type UserId } from '#app/shared/domain/ids.js'
+import { badRequest, notFound, type AppError, type AppResult } from '#app/shared/errors/errors.js'
 import { ${n.repository}, type ${n.One}Update } from './${n.singular}-repository.js'
 import { ${n.transformer} } from './${n.singular}-transformer.js'
 
@@ -590,7 +590,7 @@ export const ${n.service} = {
 const serviceSpecTs = (n) => `import { Result } from 'better-result'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ${n.idBrand} } from '#app/domain/ids.js'
+import type { ${n.idBrand} } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 
 const repository = {
@@ -697,8 +697,8 @@ import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { SuccessValue } from '#app/routing/contract-route.js'
-import { ${n.idBrand}, type UserId } from '#app/domain/ids.js'
-import type { AppResult } from '#app/services/shared/errors.js'
+import { ${n.idBrand}, type UserId } from '#app/shared/domain/ids.js'
+import type { AppResult } from '#app/shared/errors/errors.js'
 import { ${n.service}, ${n.one}NotFound } from './${n.singular}-service.js'
 
 // The ${n.manyWords} of the signed-in user. The handlers belong to an authenticated group: each

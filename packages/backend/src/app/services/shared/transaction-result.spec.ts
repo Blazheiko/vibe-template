@@ -17,7 +17,7 @@ vi.mock('#database/transaction.js', () => ({
 }))
 
 const { withTransactionResult } = await import('./transaction-result.js')
-const { badRequest } = await import('./errors.js')
+const { badRequest } = await import('../../shared/errors/errors.js')
 
 describe('withTransactionResult (feat-106)', () => {
     it('commits and returns an ok result', async () => {

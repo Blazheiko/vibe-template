@@ -7,11 +7,11 @@ import {
     mailSafeDisplayName,
     renderBrandedEmail,
 } from '#app/services/notifications/email-templates.js'
-import { asNotificationProvider } from '#app/services/auth/notification-provider.js'
+import { asNotificationProvider } from '#app/shared/auth/notification-provider.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
-import { providerTitle } from '#app/services/auth/oauth-provider-titles.js'
+import { providerTitle } from '#app/shared/auth/oauth-provider-titles.js'
 import logger from '#vendor/utils/logger.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // Linking an identity of another provider to an
 // account adds a way to sign in that outlives a password change, a password reset and "log out

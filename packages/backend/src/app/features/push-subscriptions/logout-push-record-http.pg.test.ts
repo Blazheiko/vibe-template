@@ -1,5 +1,5 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -13,7 +13,7 @@ import {
     createTestRedis,
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
-import type { PushSubscriptionId, UserId } from '#app/domain/ids.js'
+import type { PushSubscriptionId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-254 over HTTP: POST /auth/logout with `pushEndpoint` deletes this browser's push record of
 // the signed-in user together with the session, and only when the session really ended. A real
@@ -94,7 +94,7 @@ vi.mock('#vendor/utils/rate-limit/http-rate-limit.js', () => ({
     default: () => true,
     checkGlobalRateLimit: () => true,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))

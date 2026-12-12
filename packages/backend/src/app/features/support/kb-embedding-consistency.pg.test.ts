@@ -1,5 +1,5 @@
 import { eq, inArray, sql } from 'drizzle-orm'
-import type { SupportArticleId } from '#app/domain/ids.js'
+import type { SupportArticleId } from '#app/shared/domain/ids.js'
 import { afterAll, afterEach, expect, it, vi } from 'vitest'
 import { testAdminActor } from '../../../test-support/audit-actor.js'
 

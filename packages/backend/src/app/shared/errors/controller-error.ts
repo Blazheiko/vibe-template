@@ -1,9 +1,9 @@
 import { Result } from 'better-result'
 import type { HttpContext, WsContext } from '#vendor/types/types.js'
-import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
-import { applyAppErrorStatus } from '#app/services/shared/apply-service-status.js'
-import { appErrorStatus, type AppError, type AppResult } from '#app/services/shared/errors.js'
-import { reportAppError } from '#app/services/shared/report-app-error.js'
+import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
+import { applyAppErrorStatus } from '#app/shared/errors/apply-service-status.js'
+import { appErrorStatus, type AppError, type AppResult } from '#app/shared/errors/errors.js'
+import { reportAppError } from '#app/shared/errors/report-app-error.js'
 
 /**
  * Logs a 5xx AppError through the request logger (see reportAppError). For a

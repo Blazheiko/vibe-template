@@ -4,12 +4,12 @@ import type { SessionAuthState } from 'shared/mfa'
 import { MFA_REASONS } from 'shared/mfa'
 import { roleHasPermission } from 'shared/access'
 import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'
-import { forbidden, type AppResult } from '#app/services/shared/errors.js'
+import { forbidden, type AppResult } from '#app/shared/errors/errors.js'
 import {
     NO_STAFF_DEADLINE,
     staffSessionDeadline,
     type StaffDeadline,
-} from '#app/services/auth/mfa/staff-policy.js'
+} from '#app/shared/auth/mfa/staff-policy.js'
 import { broadcastService } from '#app/services/communication/broadcast-service.js'
 import logger from '#vendor/utils/logger.js'
 import { isClosedSocketError } from '#vendor/utils/network/ws-session-expired.js'

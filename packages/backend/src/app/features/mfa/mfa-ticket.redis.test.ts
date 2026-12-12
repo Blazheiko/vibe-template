@@ -1,6 +1,6 @@
 import type { Redis } from 'ioredis'
 import { seconds } from 'shared/brand'
-import type { MfaBinding, MfaTicketId } from '#app/domain/secrets.js'
+import type { MfaBinding, MfaTicketId } from '#app/shared/domain/secrets.js'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MfaTicket as Ticket } from './mfa-ticket.js'

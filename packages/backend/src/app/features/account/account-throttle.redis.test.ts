@@ -1,6 +1,6 @@
 import { Redis } from 'ioredis'
-import type { SessionToken } from '#app/domain/secrets.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 import { Result } from 'better-result'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'

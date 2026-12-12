@@ -1,6 +1,6 @@
 import type { MyWebSocket } from '#vendor/types/types.js'
 import { uid } from '../../../test-support/ids.js'
-import { sessionIdOf, type SessionToken } from '#app/domain/secrets.js'
+import { sessionIdOf, type SessionToken } from '#app/shared/domain/secrets.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const listConnections = vi.hoisted(() => vi.fn())

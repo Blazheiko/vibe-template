@@ -10,7 +10,7 @@ import {
 } from 'shared/mfa'
 
 import mfaConfig from '#config/mfa.js'
-import { conflict, type AppError } from '#app/services/shared/errors.js'
+import { conflict, type AppError } from '#app/shared/errors/errors.js'
 
 // The staff MFA policy of this deployment.
 // Every backend consumer (role assignment, factor removal, MFA reset, can:, ws_can:, ws-role-sync,

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { OAuthAccountId } from '#app/domain/ids.js'
+import type { OAuthAccountId } from '#app/shared/domain/ids.js'
 import { oauthAccountRepository } from '#app/repositories/index.js'
 import { call, notFoundResult, TOO_BIG, USER_7 } from '../../../test-support/controller-inputs.js'
 
@@ -34,7 +34,7 @@ describe('feat-262 contract table: oauth controller inputs', () => {
 })
 
 // The row of the `oauth` module: a link id and a user id do not mix up. The call is never
-// awaited; the file is checked by the compiler. The base rows: app/domain/ids-call-sites.spec.ts.
+// awaited; the file is checked by the compiler. The base rows: app/shared/domain/ids-call-sites.spec.ts.
 describe('row id brands: OAuth links', () => {
     it('refuses a link id swapped with the user id', () => {
         const linkId = 31n as OAuthAccountId

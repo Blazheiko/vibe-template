@@ -1,7 +1,7 @@
 import { Result } from 'better-result'
 import type { Cursor } from 'shared/brand'
-import { asCursor } from '#app/domain/wire.js'
-import { type SessionToken, newSessionToken, sessionIdOf } from '#app/domain/secrets.js'
+import { asCursor } from '#app/shared/domain/wire.js'
+import { type SessionToken, newSessionToken, sessionIdOf } from '#app/shared/domain/secrets.js'
 import { CURRENT_SESSION_REASON } from 'shared/errors'
 import type { SessionView } from 'shared'
 
@@ -11,7 +11,7 @@ import { withRole, type UserAuditActor } from '#app/services/audit/audit-actor.j
 import { auditService } from '#app/services/audit/audit-service.js'
 import { sessionTransformer } from './session-transformer.js'
 import { retirePendingResets } from '#app/features/auth/index.js'
-import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
+import { wsSessionRevocation } from '#app/shared/auth/ws-session-revocation.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import {
     badRequest,
@@ -19,7 +19,7 @@ import {
     notFound,
     sessionRevoked,
     type AppResult,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
 import type { SessionInfo } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
@@ -34,7 +34,7 @@ import {
     encodeSessionCursor,
 } from '#vendor/utils/session/session-page-cursor.js'
 import { sessionListChanged } from '#vendor/utils/session/session-list-events.js'
-import { UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/shared/domain/ids.js'
 
 // The account page's list of active sessions, ending one of them and ending
 // all but the current one. The list lives in Redis next to the records; `online`

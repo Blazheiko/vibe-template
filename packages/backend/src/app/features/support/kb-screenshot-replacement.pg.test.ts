@@ -5,7 +5,7 @@ import { testAdminActor } from '../../../test-support/audit-actor.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { PNG_BYTES } from '../../../test-support/image-fixtures.js'
-import type { SupportArticleId } from '#app/domain/ids.js'
+import type { SupportArticleId } from '#app/shared/domain/ids.js'
 
 // feat-116 (R11d) on real PostgreSQL with an in-memory S3: a knowledge-base screenshot is
 // replaced in one order - upload the new object, swap the key in the locked row (which returns

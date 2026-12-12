@@ -3,7 +3,7 @@ import type { KbSearchResult } from './support-knowledge-repository.js'
 import { llmUsageService, openaiEmbeddingAdapter, type TokenUsage } from '#app/modules/ai/index.js'
 import logger from '#logger'
 import supportConfig from '#config/support.js'
-import { toEntityId, type UserId, type SupportArticleId } from '#app/domain/ids.js'
+import { toEntityId, type UserId, type SupportArticleId } from '#app/shared/domain/ids.js'
 import type { EntityId } from 'shared/brand'
 
 // The version read with the text goes with its vector: a newer text in the meantime wins.

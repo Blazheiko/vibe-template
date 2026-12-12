@@ -3,8 +3,8 @@ import type { DbExecutor, DbTransaction } from '#database/transaction.js'
 import { smsAuthChallenges } from '#database/schema.js'
 import { and, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
-import { expiredRowsRepository, type ExpiredRowsRepository } from './expired-rows.js'
-import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
+import { expiredRowsRepository, type ExpiredRowsRepository } from './expired-rows-repository.js'
+import type { SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
 export type SmsAuthChallengeRow = InferSelectModel<typeof smsAuthChallenges>
 export type SmsAuthChallengeInsert = InferInsertModel<typeof smsAuthChallenges>

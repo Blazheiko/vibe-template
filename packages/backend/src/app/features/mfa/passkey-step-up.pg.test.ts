@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 import { eq } from 'drizzle-orm'
 import { afterAll, expect, it, vi } from 'vitest'

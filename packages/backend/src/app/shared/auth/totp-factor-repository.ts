@@ -4,7 +4,7 @@ import type { InferSelectModel } from 'drizzle-orm'
 import { db } from '#database/db.js'
 import { totpFactors } from '#database/schema.js'
 import type { DbExecutor } from '#database/transaction.js'
-import type { TotpFactorId, UserId } from '#app/domain/ids.js'
+import type { TotpFactorId, UserId } from '#app/shared/domain/ids.js'
 
 export type TotpFactorRow = InferSelectModel<typeof totpFactors>
 

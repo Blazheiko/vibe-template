@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { LlmSystemPromptId } from '#app/domain/ids.js'
+import type { LlmSystemPromptId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -15,7 +15,7 @@ vi.mock('#logger', () => ({
 }))
 
 const { promptTestService } = await import('./prompt-test-service.js')
-const { appErrorMessage } = await import('#app/services/shared/errors.js')
+const { appErrorMessage } = await import('#app/shared/errors/errors.js')
 
 const streamOf = (...chunks: string[]) =>
     async function* (): AsyncGenerator<string, string, undefined> {

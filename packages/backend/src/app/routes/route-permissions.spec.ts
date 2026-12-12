@@ -28,7 +28,7 @@ vi.mock('#app/services/user/user-role-service.js', () => ({ userRoleService: { f
 // a TOTP factor and a session that proved it a moment ago. The refusals themselves are in
 // permission-guard.spec.ts and ws-permission-guard.spec.ts.
 const loadMfaFactors = vi.fn(async () => ({ totp: { id: 1n }, passkeys: 0 }))
-vi.mock('#app/services/auth/mfa/mfa-account.js', async (importOriginal) => ({
+vi.mock('#app/shared/auth/mfa/mfa-account.js', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     loadMfaFactors,
 }))

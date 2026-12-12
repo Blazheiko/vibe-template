@@ -8,7 +8,7 @@ import {
 } from '#app/repositories/index.js'
 import type { TotpFactorRow } from '#app/repositories/index.js'
 import type { DbExecutor } from '#database/transaction.js'
-import { type UserId } from '#app/domain/ids.js'
+import { type UserId } from '#app/shared/domain/ids.js'
 
 // What the MFA flows need to know about an
 // account, read from the database (inside the caller's transaction when it holds the row lock).

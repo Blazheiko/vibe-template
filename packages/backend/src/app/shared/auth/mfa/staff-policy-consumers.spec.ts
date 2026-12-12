@@ -6,11 +6,11 @@ import { isActiveRecovery, isFresh, sessionAuthOf } from 'shared/mfa'
 import { describe, expect, it } from 'vitest'
 
 // Every place where staff meets MFA asks
-// one policy, `staffMfaPolicy` of shared, through services/auth/mfa/staff-policy.ts, so the
+// one policy, `staffMfaPolicy` of shared, through app/shared/auth/mfa/staff-policy.ts, so the
 // passkey mode of feat-248 changes behaviour in one place.
 
-const SRC = fileURLToPath(new URL('../../../../', import.meta.url))
-const POLICY = 'app/services/auth/mfa/staff-policy.ts'
+const SRC = fileURLToPath(new URL('../../../..', import.meta.url))
+const POLICY = 'app/shared/auth/mfa/staff-policy.ts'
 
 const CONSUMERS = [
     'app/middlewares/permission-guard.ts',
@@ -20,7 +20,7 @@ const CONSUMERS = [
     'app/services/user/role-assignment-service.ts',
     'app/features/mfa/mfa-reset-service.ts',
     // meetsStaffMfa and the factor removals.
-    'app/services/auth/sign-in-capability.ts',
+    'app/shared/auth/sign-in-capability.ts',
     'app/features/mfa/totp-service.ts',
     'app/features/mfa/passkey-service.ts',
 ]

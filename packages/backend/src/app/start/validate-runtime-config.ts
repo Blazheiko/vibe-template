@@ -23,7 +23,7 @@ import notificationsRetentionConfig from '#config/notifications-retention.js'
 import logger from '#logger'
 import type { StaffFactorMode } from 'shared/mfa'
 import { nonEmpty } from '#vendor/utils/env/non-empty.js'
-import { NO_SMS_PROVIDER, SMS_PROVIDER_NAMES } from '#app/services/auth/sms-providers.js'
+import { NO_SMS_PROVIDER, SMS_PROVIDER_NAMES } from '#app/shared/auth/sms-providers.js'
 import { docRoutesPolicy, docRoutesRefusalMessage } from '#vendor/routing/doc-routes-policy.js'
 // @module-imports
 import { aiModuleConfigCheck } from '#app/modules/ai/config.js'

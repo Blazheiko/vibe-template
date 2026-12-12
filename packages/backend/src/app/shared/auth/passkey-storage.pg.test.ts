@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
-import type { PasskeyId, UserId } from '#app/domain/ids.js'
+import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 import type { NewWebAuthnCredential } from './webauthn-credential-repository.js'
 
 vi.mock('#logger', () => ({

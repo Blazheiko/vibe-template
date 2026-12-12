@@ -1,11 +1,11 @@
 import { eq, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { RecoveryCodeHash } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { RecoveryCodeHash } from '#app/shared/domain/secrets.js'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },

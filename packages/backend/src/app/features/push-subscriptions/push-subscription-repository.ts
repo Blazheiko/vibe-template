@@ -5,7 +5,7 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 import type { DbExecutor } from '#database/transaction.js'
 
 import { pushNotificationLogRepository } from './push-notification-log-repository.js'
-import type { PushSubscriptionId, UserId } from '#app/domain/ids.js'
+import type { PushSubscriptionId, UserId } from '#app/shared/domain/ids.js'
 
 const LOGS_PER_SUBSCRIPTION = 5
 

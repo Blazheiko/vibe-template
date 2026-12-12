@@ -136,7 +136,7 @@ No manual rebuild of the package is needed. The dev server (`pnpm dev`) and Vite
 
 Add the table to the end of [packages/backend/src/database/schema.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts). All the helpers you need (`pgTable`, `bigserial`, `bigint`, `varchar`, `text`, `timestamp`, `index`) are already imported there, and `users` is declared higher up in the file.
 
-The id of a row is a branded type ([ADR 0007](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0007-branded-types.md)): declare it once in [database/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/ids.ts), after the other `defineRowId` lines, as `export const NoteId = defineRowId('NoteId')` and `export type NoteId = RowIdOf<typeof NoteId>`, and add `NoteId` to the `import type { … } from './ids.js'` of `schema.ts`. The value holds the constructors: `NoteId.parse(raw)` for an id from a path or a query (`null` when the text is not an id), `NoteId.of(raw)` for an id the app wrote itself; [app/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) re-exports them, and `toEntityId` takes the brand of any row id. `.$type<…>()` changes only the TypeScript type: the migration is the same. Then a note id and a user id cannot be swapped, and outside text becomes a `NoteId` only through `NoteId.parse`; a cast (`as NoteId`) outside `app/domain` and `database/ids.ts` is an ESLint error (`local/no-brand-cast`), and so is a cast to a container of the brand (`as NoteId[]`, `as Promise<NoteId>`, `as Record<string, NoteId>`) or to a type parameter constrained to it (feat-271).
+The id of a row is a branded type ([ADR 0007](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0007-branded-types.md)): declare it once in [database/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/ids.ts), after the other `defineRowId` lines, as `export const NoteId = defineRowId('NoteId')` and `export type NoteId = RowIdOf<typeof NoteId>`, and add `NoteId` to the `import type { … } from './ids.js'` of `schema.ts`. The value holds the constructors: `NoteId.parse(raw)` for an id from a path or a query (`null` when the text is not an id), `NoteId.of(raw)` for an id the app wrote itself; [app/shared/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/domain/ids.ts) re-exports them, and `toEntityId` takes the brand of any row id. `.$type<…>()` changes only the TypeScript type: the migration is the same. Then a note id and a user id cannot be swapped, and outside text becomes a `NoteId` only through `NoteId.parse`; a cast (`as NoteId`) outside `app/shared/domain` and `database/ids.ts` is an ESLint error (`local/no-brand-cast`), and so is a cast to a container of the brand (`as NoteId[]`, `as Promise<NoteId>`, `as Record<string, NoteId>`) or to a type parameter constrained to it (feat-271).
 
 ```ts
 export const notes = pgTable(
@@ -203,7 +203,7 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 import { db } from '#database/db.js'
 import { notes } from '#database/schema.js'
 import type { DbExecutor } from '#database/transaction.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 /** The most rows one list returns. */
 export const NOTE_LIST_LIMIT = 100
@@ -251,7 +251,7 @@ The transformer turns a DB row into a public DTO: an id → `EntityId` with `toE
 import { toIsoDateTime } from 'shared/brand'
 import type { Note } from 'shared/features/notes/schemas'
 
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 import type { NoteRow } from './note-repository.js'
 
 // The wire form of a row. Every field the client gets is named here: a new column of the table
@@ -279,15 +279,15 @@ The transformer imports only the row type of the repository (`import type`): at 
 
 ## Step 6. Service
 
-The service holds the business logic. It returns expected outcomes (not found, conflict, limit) as `AppResult<T>` (a `Result` from `better-result`, see [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/errors.ts)). Repository calls are not wrapped: a DB failure is thrown, and the transport responds with 500, a log entry and a Sentry event ([ADR 0004](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0004-result-for-expected-outcomes.md)).
+The service holds the business logic. It returns expected outcomes (not found, conflict, limit) as `AppResult<T>` (a `Result` from `better-result`, see [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts)). Repository calls are not wrapped: a DB failure is thrown, and the transport responds with 500, a log entry and a Sentry event ([ADR 0004](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0004-result-for-expected-outcomes.md)).
 
 ```ts
 // packages/backend/src/app/features/notes/note-service.ts
 import { Result } from 'better-result'
 import type { CreateNoteInput, Note } from 'shared/features/notes/schemas'
 
-import type { UserId } from '#app/domain/ids.js'
-import type { AppResult } from '#app/services/shared/errors.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import type { AppResult } from '#app/shared/errors/errors.js'
 import { noteRepository } from './note-repository.js'
 import { noteTransformer } from './note-transformer.js'
 
@@ -325,8 +325,8 @@ import type { CreateNoteInput, GetNotesResponse, NoteResponse } from 'shared/fea
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import type { SuccessValue } from '#app/routing/contract-route.js'
-import type { UserId } from '#app/domain/ids.js'
-import type { AppResult } from '#app/services/shared/errors.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import type { AppResult } from '#app/shared/errors/errors.js'
 import { noteService } from './note-service.js'
 
 // The notes of the signed-in user. The handlers belong to an authenticated group: each
@@ -457,7 +457,7 @@ Service tests live next to the code and mock the repository module of the featur
 import { Result } from 'better-result'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { NoteId } from '#app/domain/ids.js'
+import type { NoteId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 
 const repository = {

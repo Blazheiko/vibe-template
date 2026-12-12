@@ -1,6 +1,6 @@
 import { userRepository } from '#app/repositories/index.js'
-import { UserId } from '#app/domain/ids.js'
-import { sessionTokenOf, type SessionToken } from '#app/domain/secrets.js'
+import { UserId } from '#app/shared/domain/ids.js'
+import { sessionTokenOf, type SessionToken } from '#app/shared/domain/secrets.js'
 import logger from '#logger'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
 import type { SessionTokenStatus } from '#vendor/utils/session/session-token-check.js'

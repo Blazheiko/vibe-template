@@ -2,9 +2,9 @@ import type { EmptyFormInput } from 'shared/schemas'
 import type { DeleteAvatarResponse, UploadAvatarResponse } from 'shared/responses'
 
 import type { HttpContext } from '#vendor/types/types.js'
-import { presentedSessionTokenOf } from '#app/domain/secrets.js'
-import type { UserId } from '#app/domain/ids.js'
-import { respond } from '#app/controllers/shared/controller-error.js'
+import { presentedSessionTokenOf } from '#app/shared/domain/secrets.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import { respond } from '#app/shared/errors/controller-error.js'
 import { avatarService } from './avatar-service.js'
 
 // The avatar of the signed-in user. The handlers belong to an authenticated group: each gets the

@@ -1,10 +1,10 @@
 import { adminOnlineHistoryService } from './admin-online-history-service.js'
-import { mapControllerError } from '#app/controllers/shared/controller-error.js'
-import { badRequest } from '#app/services/shared/errors.js'
+import { mapControllerError } from '#app/shared/errors/controller-error.js'
+import { badRequest } from '#app/shared/errors/errors.js'
 import type { AdminOnlineHistoryListQuery } from 'shared/schemas'
 import type { HttpContext } from '#vendor/types/types.js'
 import type { AdminOnlineHistoryListResponse } from 'shared/responses'
-import { UserId, UserOnlineId } from '#app/domain/ids.js'
+import { UserId, UserOnlineId } from '#app/shared/domain/ids.js'
 
 export default {
     list: async (

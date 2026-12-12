@@ -2,7 +2,7 @@ import { type } from '@arktype/type'
 import { Result } from 'better-result'
 import { CanonicalErrorResponseSchema } from 'shared/responses'
 import { describe, expect, it, vi } from 'vitest'
-import { badRequest, forbidden, internal } from '#app/services/shared/errors.js'
+import { badRequest, forbidden, internal } from '#app/shared/errors/errors.js'
 import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import { mapControllerError, mapWsControllerError } from './controller-error.js'
 

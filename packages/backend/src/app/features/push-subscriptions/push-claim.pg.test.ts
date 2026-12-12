@@ -2,8 +2,8 @@ import { Result } from 'better-result'
 import { eq } from 'drizzle-orm'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 

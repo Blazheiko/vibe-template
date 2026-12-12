@@ -15,9 +15,9 @@ import logger from '#vendor/utils/logger.js'
 import { notificationPreferenceRepository } from './notification-preference-repository.js'
 import { notificationRepository } from './notification-repository.js'
 import { userEventBus } from '#app/services/communication/user-event-bus.js'
-import { badRequest, notFound, type AppError, type AppResult } from '#app/services/shared/errors.js'
+import { badRequest, notFound, type AppError, type AppResult } from '#app/shared/errors/errors.js'
 import { notificationTransformer } from './notification-transformer.js'
-import { type UserId, type NotificationId, toEntityId } from '#app/domain/ids.js'
+import { type UserId, type NotificationId, toEntityId } from '#app/shared/domain/ids.js'
 
 // What the notification center answers. Every call is bound to the user of the
 // session; a notification of somebody else is answered like a missing one.

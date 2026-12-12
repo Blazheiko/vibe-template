@@ -7,7 +7,7 @@ import {
     generateState,
 } from 'arctic'
 import { ms } from 'shared/brand'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import oauthConfig from '#config/oauth.js'
 import appConfig from '#config/app.js'
 import {
@@ -30,7 +30,7 @@ import {
     notFound,
     rateLimited,
     sessionRevoked,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import {
     addressMatches,
     claimEvent,
@@ -38,13 +38,13 @@ import {
     destroySessionsQuietly,
     emailVerificationService,
 } from '#app/features/auth/index.js'
-import { enforceEmailLinkThrottles } from '#app/services/auth/enforce-throttle.js'
+import { enforceEmailLinkThrottles } from '#app/shared/auth/enforce-throttle.js'
 import {
     findUsableToken,
     issueTokenLocked,
     runTokenTransaction,
-} from '#app/services/auth/one-time-token.js'
-import { rawTokenOf, sessionBindingHashOf, type SessionToken } from '#app/domain/secrets.js'
+} from '#app/shared/auth/one-time-token.js'
+import { rawTokenOf, sessionBindingHashOf, type SessionToken } from '#app/shared/domain/secrets.js'
 import { emailService } from '#app/services/notifications/email-service.js'
 import {
     mailAddresseeName,
@@ -52,23 +52,23 @@ import {
     renderBrandedEmail,
 } from '#app/services/notifications/email-templates.js'
 import type { Auth } from '#vendor/types/types.js'
-import { loadMfaAccount, mfaEnabledOf } from '#app/services/auth/mfa/mfa-account.js'
+import { loadMfaAccount, mfaEnabledOf } from '#app/shared/auth/mfa/mfa-account.js'
 import {
     startSecondStepIfRequired,
     type PendingOAuthLink,
     type SecondStepMethod,
 } from '#app/features/mfa/index.js'
 import logger from '#vendor/utils/logger.js'
-import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
+import { normalizeEmail } from '#app/shared/auth/auth-normalize.js'
 import { maskEmailForLogs } from '#vendor/utils/helpers/mask-sensitive.js'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
-import { notifySignInMethodAdded } from '#app/services/auth/sign-in-method-notice.js'
-import { notifyNewSignIn } from '#app/services/auth/new-sign-in-notice.js'
-import { providerTitle } from '#app/services/auth/oauth-provider-titles.js'
+import { notifySignInMethodAdded } from '#app/shared/auth/sign-in-method-notice.js'
+import { notifyNewSignIn } from '#app/shared/auth/new-sign-in-notice.js'
+import { providerTitle } from '#app/shared/auth/oauth-provider-titles.js'
 import { PRODUCT } from 'shared/product'
 import type { OAuthProvider } from 'shared/responses'
-import { toEntityId, type UserId } from '#app/domain/ids.js'
+import { toEntityId, type UserId } from '#app/shared/domain/ids.js'
 
 type JsonObject = Record<string, unknown>
 

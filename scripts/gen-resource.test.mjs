@@ -880,7 +880,7 @@ test('--remove refuses while code or pages outside the feature use it', async ()
         ],
         [
             'packages/backend/src/app/features/notifications/widget-id.ts',
-            "import type { ProbeWidgetId } from '#app/domain/ids.js'\nexport type W = ProbeWidgetId\n",
+            "import type { ProbeWidgetId } from '#app/shared/domain/ids.js'\nexport type W = ProbeWidgetId\n",
             /widget-id\.ts uses ProbeWidgetId/,
         ],
         [

@@ -1,8 +1,8 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { authConfig } from '#config/auth.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
-import { respond } from '#app/controllers/shared/controller-error.js'
-import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
+import { respond } from '#app/shared/errors/controller-error.js'
+import { auditActorFrom } from '#app/shared/http/audit-actor.js'
 import type {
     AuthMethodsResponse,
     LoginResponse,

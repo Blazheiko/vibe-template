@@ -1,6 +1,6 @@
 import { isServerRejection } from '#database/db-errors.js'
 import type { EntityId } from 'shared/brand'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { randomUUID } from 'node:crypto'
 import type { UploadedFile } from '#vendor/types/types.js'
 import { Result } from 'better-result'
@@ -12,14 +12,9 @@ import {
     type DetectedImageType,
 } from '#vendor/utils/storage/detect-image-type.js'
 import logger from '#logger'
-import {
-    badRequest,
-    sessionRevoked,
-    notFound,
-    type AppResult,
-} from '#app/services/shared/errors.js'
+import { badRequest, sessionRevoked, notFound, type AppResult } from '#app/shared/errors/errors.js'
 import { AVATAR_MAX_FILE_BYTES } from '#app/services/shared/upload-limits.js'
-import { toEntityId, type UserId } from '#app/domain/ids.js'
+import { toEntityId, type UserId } from '#app/shared/domain/ids.js'
 
 const ALLOWED_TYPES: ReadonlySet<DetectedImageType> = new Set([
     'image/jpeg',

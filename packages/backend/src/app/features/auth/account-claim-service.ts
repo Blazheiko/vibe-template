@@ -1,4 +1,4 @@
-import { type SessionToken, newSessionToken } from '#app/domain/secrets.js'
+import { type SessionToken, newSessionToken } from '#app/shared/domain/secrets.js'
 import logger from '#logger'
 import {
     emailLinkVerificationRepository,
@@ -18,12 +18,12 @@ import {
     type ModuleTokenRepository,
 } from '#app/ports/index.js'
 import type { AuditEventInput } from '#app/services/audit/audit-service.js'
-import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import { normalizeEmail } from '#app/shared/auth/auth-normalize.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { destroyAllSessions } from '#vendor/utils/session/redis-session-storage.js'
 import { invalidatePendingPhoneChallenges } from './phone-challenge-service.js'
-import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
-import type { UserId } from '#app/domain/ids.js'
+import { wsSessionRevocation } from '#app/shared/auth/ws-session-revocation.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // An account whose address was never verified may have been created by somebody
 // who does not own that mailbox. The first proof of owning the mailbox (an authoritative

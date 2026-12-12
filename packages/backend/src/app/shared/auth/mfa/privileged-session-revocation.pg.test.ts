@@ -1,6 +1,6 @@
 import { seconds } from 'shared/brand'
 import type { Redis } from 'ioredis'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { and, eq, sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -15,7 +15,7 @@ import {
     createTestRedis,
     hasRedis,
 } from '../../../../test-support/redis-test-client.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // docs/plan/passkeys-mfa-plan.md, on a real PostgreSQL and a real Redis: ending one session
 // of an administrator from the session list deletes its record without rotating
@@ -66,7 +66,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 vi.mock('#app/services/notifications/email-service.js', () => ({
     emailService: { send: () => Promise.resolve({ status: 'ok', value: { id: 'm' } }) },
 }))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections: vi.fn(() => 0) },
 }))
 vi.mock('#app/services/communication/role-change-announcer.js', () => ({
@@ -88,7 +88,7 @@ describeIf(hasPg && hasRedis)('a privileged write against a revoked session', as
     const { sessionListService } = await import('#app/features/account/session-list-service.js')
     const { mfaResetService } = await import('#app/features/mfa/mfa-reset-service.js')
     const { loadMfaFactors } = await import('./mfa-account.js')
-    const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
+    const { appErrorToPayload } = await import('#app/shared/errors/app-error-payload.js')
     const { sessionDeletionLock } = await import('#app/features/account/session-list-service.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { registerSessionDeletionLock, SessionDeletionDeferredError } =

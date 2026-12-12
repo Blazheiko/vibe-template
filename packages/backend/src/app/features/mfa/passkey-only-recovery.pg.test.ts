@@ -1,5 +1,5 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -13,7 +13,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-246 (docs/plan/passkeys-mfa-plan.md, Р12, Р13; tasks P4 «Відновлення акаунта лише з
 // passkey», steps 1–3) over HTTP with real WebAuthn answers. An account with a verified email and
@@ -97,7 +97,7 @@ vi.mock('#vendor/utils/rate-limit/http-rate-limit.js', () => ({
     default: () => true,
     checkGlobalRateLimit: () => true,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -115,7 +115,7 @@ vi.mock('#app/services/notifications/email-service.js', () => ({
         },
     },
 }))
-vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => {
+vi.mock('#app/shared/auth/new-sign-in-notice.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return { ...actual, notifyNewSignIn: newSignIn }
 })

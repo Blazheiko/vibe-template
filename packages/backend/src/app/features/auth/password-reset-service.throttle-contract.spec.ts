@@ -6,7 +6,7 @@ import {
     appErrorMessage,
     appErrorStatus,
     type AppError,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import type { passwordResetService } from './password-reset-service.js'
 import { testProofHolder } from '../../../test-support/audit-actor.js'
 
@@ -85,11 +85,11 @@ vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: e
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: destroyAllSessionsMock,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
     resetAuthThrottle: vi.fn(),
 }))
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: { issueVerificationCode: issueVerificationCodeMock },
 }))
 vi.mock('metautil', () => ({ hashPassword: hashPasswordMock }))

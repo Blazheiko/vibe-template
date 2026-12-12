@@ -3,9 +3,9 @@ import { roleHasPermission, type Permission } from 'shared/access'
 import { MFA_REASONS } from 'shared/mfa'
 
 import type { Middleware, WsContext } from '#vendor/types/types.js'
-import { forbidden } from '#app/services/shared/errors.js'
-import { mapWsControllerError } from '#app/controllers/shared/controller-error.js'
-import { staffSessionMeets } from '#app/services/auth/mfa/staff-policy.js'
+import { forbidden } from '#app/shared/errors/errors.js'
+import { mapWsControllerError } from '#app/shared/errors/controller-error.js'
+import { staffSessionMeets } from '#app/shared/auth/mfa/staff-policy.js'
 
 /**
  * The WS middleware `ws_can:<permission>`. The role is the one of the connection

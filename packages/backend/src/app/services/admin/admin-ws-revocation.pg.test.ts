@@ -1,6 +1,6 @@
 import { createServer } from 'node:net'
 import { eid } from '../../../test-support/ids.js'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import pg from 'pg'
@@ -17,7 +17,7 @@ import {
     sleep,
 } from '../../../test-support/redis-test-client.js'
 import { WsTestClient, type Frame } from '../../../test-support/ws-test-client.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-062 over real WebSocket connections: a real uWebSockets.js server with the real
 // route tables, real sessions in Redis and real users in PostgreSQL. The role is
@@ -88,7 +88,7 @@ vi.mock('#database/redis.js', async () => {
     })
     return { default: client, redisHealth, withRedis: createWithRedis(client, redisHealth) }
 })
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -109,7 +109,7 @@ describeIf(hasPg && hasRedis)('admin WebSocket access revocation', async () => {
         }
     const { wsRoleSync } = await import('#app/websocket/ws-role-sync.js')
     const { broadcastService } = await import('#app/services/communication/broadcast-service.js')
-    const { generateWsToken } = await import('#app/services/auth/generate-ws-token-service.js')
+    const { generateWsToken } = await import('#app/shared/auth/generate-ws-token-service.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { createResponseData } = await import('#vendor/utils/network/response-data.js')
     const { default: createContext } = await import('#vendor/utils/context/http-context.js')

@@ -7,10 +7,10 @@ import {
     upstreamError,
     upstreamTimeout,
     type AppResult,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import { llmUsageService } from '#app/services/ai/usage/llm-usage-service.js'
 import logger from '#logger'
-import type { LlmSystemPromptId, UserId } from '#app/domain/ids.js'
+import type { LlmSystemPromptId, UserId } from '#app/shared/domain/ids.js'
 
 // Admin "test this prompt" call: goes through the
 // configured text adapter only — no own fetch, no fallback to raw OpenAI — and

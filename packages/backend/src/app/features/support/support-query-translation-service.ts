@@ -8,7 +8,7 @@ import {
 import logger from '#logger'
 import supportConfig from '#config/support.js'
 import { nonEmpty } from '#vendor/utils/env/non-empty.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 const { defaultTranslationPrompt, defaultGeneration } = supportConfig
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { OtpCode } from '#app/domain/secrets.js'
+import type { OtpCode } from '#app/shared/domain/secrets.js'
 import { createHash } from 'node:crypto'
 
 const ORIGINAL_ENV = { ...process.env }

@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { testUserActor } from '../../../test-support/audit-actor.js'
@@ -46,7 +46,7 @@ vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>) => work(TX),
 }))
 vi.mock('#app/features/auth/index.js', () => ({ retirePendingResets }))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections },
 }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({

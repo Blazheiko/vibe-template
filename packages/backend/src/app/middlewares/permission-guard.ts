@@ -1,16 +1,16 @@
 import { nowUnixMs } from 'shared/brand'
 import { roleHasPermission, type Permission } from 'shared/access'
-import { UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/shared/domain/ids.js'
 import { MFA_REASONS } from 'shared/mfa'
 
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
 import { userRoleService } from '#app/services/user/user-role-service.js'
-import { forbidden } from '#app/services/shared/errors.js'
-import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
-import { applyAppErrorStatus } from '#app/services/shared/apply-service-status.js'
-import { rememberActorRole } from '#app/controllers/shared/audit-actor.js'
-import { loadMfaFactors } from '#app/services/auth/mfa/mfa-account.js'
-import { staffPolicy, staffSessionMeets } from '#app/services/auth/mfa/staff-policy.js'
+import { forbidden } from '#app/shared/errors/errors.js'
+import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
+import { applyAppErrorStatus } from '#app/shared/errors/apply-service-status.js'
+import { rememberActorRole } from '#app/shared/http/audit-actor.js'
+import { loadMfaFactors } from '#app/shared/auth/mfa/mfa-account.js'
+import { staffPolicy, staffSessionMeets } from '#app/shared/auth/mfa/staff-policy.js'
 import mfaConfig from '#config/mfa.js'
 
 // The canonical 403 body, the same for every permission, so a refusal never says

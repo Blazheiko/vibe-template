@@ -6,7 +6,7 @@ import type {
     MfaBindValue,
     MfaReservationId,
     MfaTicketId,
-} from '#app/domain/secrets.js'
+} from '#app/shared/domain/secrets.js'
 import type { MfaTicket, mfaTicketStore as Store } from './mfa-ticket.js'
 
 // feat-270 (ADR 0007, plan Р5): the store compares the ticket's binding with the one a request

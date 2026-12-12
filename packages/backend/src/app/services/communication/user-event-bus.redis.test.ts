@@ -1,4 +1,4 @@
-import { type SessionToken, sessionIdOf } from '#app/domain/secrets.js'
+import { type SessionToken, sessionIdOf } from '#app/shared/domain/secrets.js'
 import { randomUUID } from 'node:crypto'
 import { Redis } from 'ioredis'
 import type { Profile } from 'shared'

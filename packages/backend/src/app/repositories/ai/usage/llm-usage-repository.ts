@@ -4,7 +4,7 @@ import { eq, sql, desc, and, gte, lte } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel, SQL } from 'drizzle-orm'
 import { noCheckpoint, type Checkpoint } from '#vendor/utils/db/checkpoint.js'
 import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 export type LlmTextUsageRow = InferSelectModel<typeof llmTextUsage>
 export type LlmTextUsageInsert = InferInsertModel<typeof llmTextUsage>

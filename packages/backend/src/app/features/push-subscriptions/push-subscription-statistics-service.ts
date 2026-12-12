@@ -3,7 +3,7 @@ import { pushSubscriptionRepository } from './push-subscription-repository.js'
 import { nowUnixMs, toIsoDateTime, toIsoDateTimeOrNull, type IsoDateTime } from 'shared/brand'
 import { pushSubscriptionTransformer } from './push-subscription-transformer.js'
 import type { SerializedPushSubscription } from './push-subscription-transformer.js'
-import type { UserId, PushSubscriptionId } from '#app/domain/ids.js'
+import type { UserId, PushSubscriptionId } from '#app/shared/domain/ids.js'
 
 export interface PushSubscriptionStatistics {
     totalNotifications: number

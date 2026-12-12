@@ -19,11 +19,11 @@ import {
     type SessionBindingHash,
     type TokenHash,
 } from './secrets.js'
-import type { ITotpFactorRepository } from '#app/repositories/auth/totp-factor-repository.js'
-import type { verifyOtpVerificationCode as VerifyOtp } from '#app/services/auth/otp-verification-hash.js'
-import type { wsSessionRevocation as Revocation } from '#app/services/auth/ws-session-revocation.js'
-import type { checkSessionToken as CheckSessionToken } from '#app/services/auth/session-token-check.js'
-import { uid } from '../../test-support/ids.js'
+import type { ITotpFactorRepository } from '#app/shared/auth/totp-factor-repository.js'
+import type { verifyOtpVerificationCode as VerifyOtp } from '#app/shared/auth/otp-verification-hash.js'
+import type { wsSessionRevocation as Revocation } from '#app/shared/auth/ws-session-revocation.js'
+import type { checkSessionToken as CheckSessionToken } from '#app/shared/auth/session-token-check.js'
+import { uid } from '../../../test-support/ids.js'
 
 // The secret and MFA id brands of secrets.ts at their real call sites: a hash, code, token or id
 // of one kind does not reach a parameter of another, and swapped arguments do not compile. The

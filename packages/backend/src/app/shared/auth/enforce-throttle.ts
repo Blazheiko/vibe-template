@@ -1,9 +1,9 @@
 import { Result } from 'better-result'
 import { throttlePolicies, type ThrottlePolicy } from '#config/throttle-policies.js'
-import type { AppError, AppResult } from '#app/services/shared/errors.js'
+import type { AppError, AppResult } from '#app/shared/errors/errors.js'
 import { consumeAuthThrottle } from './auth-throttle-service.js'
-import type { UserId } from '#app/domain/ids.js'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 /**
  * Consumes one attempt of `policy` for `key`: `ok` while the counter allows it, `rejected` once

@@ -1,22 +1,22 @@
 import { Result } from 'better-result'
 import { type UnixMs, addMs, nowUnixMs, toMs } from 'shared/brand'
-import { otpCodeOf, type OtpHash } from '#app/domain/secrets.js'
+import { otpCodeOf, type OtpHash } from '#app/shared/domain/secrets.js'
 import { authConfig } from '#config/auth.js'
 import { smsAuthChallengeRepository, type SmsAuthChallengeRow } from '#app/repositories/index.js'
 import { withTransaction, type DbExecutor } from '#database/transaction.js'
-import { parseSmsChallengeId } from '#app/domain/ids.js'
-import { smsVerificationProvider } from '#app/services/auth/sms-verification-provider.js'
-import { badRequest, type AppResult } from '#app/services/shared/errors.js'
+import { parseSmsChallengeId } from '#app/shared/domain/ids.js'
+import { smsVerificationProvider } from '#app/shared/auth/sms-verification-provider.js'
+import { badRequest, type AppResult } from '#app/shared/errors/errors.js'
 import {
     hashOtpVerificationCode,
     verifyOtpVerificationCode,
-} from '#app/services/auth/otp-verification-hash.js'
+} from '#app/shared/auth/otp-verification-hash.js'
 import { PENDING_SMS_CODE_HASH_PLACEHOLDER } from './sms-auth-challenge-constants.js'
 import {
     buildResendCooldownError,
     extractChallengeSessionId,
 } from './sms-auth-challenge-metadata.js'
-import type { SmsVerificationFlow } from '#app/services/auth/sms-verification-provider.js'
+import type { SmsVerificationFlow } from '#app/shared/auth/sms-verification-provider.js'
 
 // The three SMS flows (phone registration, phone linking, phone password reset) run the same
 // challenge: a row that waits for a code, a code sent by SMS, a code checked with a budget of

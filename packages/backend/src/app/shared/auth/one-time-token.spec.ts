@@ -1,11 +1,11 @@
 import { Result } from 'better-result'
 import { ms } from 'shared/brand'
-import type { RawToken, SessionToken } from '#app/domain/secrets.js'
+import type { RawToken, SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { UserRow } from '#app/repositories/index.js'
-import { badRequest, conflict } from '#app/services/shared/errors.js'
-import type { OneTimeTokenRowId, UserId } from '#app/domain/ids.js'
+import { badRequest, conflict } from '#app/shared/errors/errors.js'
+import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-073 (H4): the part the three token flows share. What each flow does with a token is in
 // their own specs and, against a real PostgreSQL, in one-time-token-race.pg.test.ts.

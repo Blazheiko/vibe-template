@@ -130,7 +130,7 @@ serialize(subscription: PushSubscriptionRow): SerializedPushSubscription {
 
 ### 2. Контролер перетворює результат на тіло
 
-Кінець майже кожного методу контролера — виклик `respond` ([controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/shared/controller-error.ts)):
+Кінець майже кожного методу контролера — виклик `respond` ([controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/controller-error.ts)):
 
 ```ts
 return respond(context, result, (value) => ({
@@ -154,7 +154,7 @@ return respond(context, result, (value) => ({
 | `rateLimited(...)`  | `429`  | `rate_limited` (+ заголовок `Retry-After`) |
 | `internal(...)`     | `500`  | `internal_error`                           |
 
-Повний список — в [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/errors.ts).
+Повний список — в [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts).
 
 Тип, який повертає метод контролера, — `Promise<UpdateSubscriptionResponse>`, виведений зі схеми відповіді в `shared`. Тому TypeScript не дасть повернути поле, якого в схемі немає, або забути обов'язкове.
 

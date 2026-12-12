@@ -1,8 +1,8 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { PushSubscriptionId, UserId } from '#app/domain/ids.js'
+import type { PushSubscriptionId, UserId } from '#app/shared/domain/ids.js'
 
 const pushSubscriptionRepositoryMock = {
     findByUserIdWithLogs: vi.fn(),
@@ -36,7 +36,7 @@ const withCurrentSessionMock = vi.fn(
 )
 const TX = { tx: true }
 
-vi.mock('#app/services/auth/session-guard.js', () => ({
+vi.mock('#app/shared/auth/session-guard.js', () => ({
     withCurrentSession: withCurrentSessionMock,
 }))
 

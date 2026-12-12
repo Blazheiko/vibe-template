@@ -1,7 +1,7 @@
 import type { AuthUser } from 'shared'
 import { toIsoDateTime, toIsoDateTimeOrNull } from 'shared/brand'
 import type { UserRow } from '#app/repositories/index.js'
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 
 /** The account as a sign-in, a registration or a contact change answers it (`AuthUserSchema`). */
 export type SerializedUser = Required<AuthUser>

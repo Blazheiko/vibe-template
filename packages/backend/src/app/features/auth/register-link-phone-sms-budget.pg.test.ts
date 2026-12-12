@@ -1,11 +1,11 @@
 import { inArray } from 'drizzle-orm'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { Result } from 'better-result'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-214 (security review 2026-11-12 follow-ups, item 8): register/phone/start and
 // link-phone/start spent the hourly SMS budget of the number before the resend cooldown was
@@ -33,7 +33,7 @@ const throttle = vi.hoisted(() => ({
     /** The limit of the per-phone SMS budget; the other budgets have none here. */
     smsLimit: Number.POSITIVE_INFINITY,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: (policy: { scope: string }, key: string) => {
         const name = `${policy.scope}:${key}`
         const count = (throttle.spent.get(name) ?? 0) + 1
@@ -43,7 +43,7 @@ vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
     },
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: {
         issueVerificationCode: () =>
             Promise.resolve({ code: '123456', providerRequestId: 'fake-request' }),

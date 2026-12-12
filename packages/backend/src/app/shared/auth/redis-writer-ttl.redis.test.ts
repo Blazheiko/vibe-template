@@ -7,7 +7,7 @@ import {
     createTestRedis,
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
-import type { MfaTicketId } from '#app/domain/secrets.js'
+import type { MfaTicketId } from '#app/shared/domain/secrets.js'
 import type { SessionInfo } from '#vendor/types/types.js'
 
 // feat-270 (plan Р7, T39) on a real Redis: a key of the writers that had no TTL test (the WS
@@ -36,7 +36,7 @@ const { default: client, redisHealth } = (await import('#database/redis.js')) as
     default: Redis
     redisHealth: { stop(): void }
 }
-const { generateWsToken } = await import('#app/services/auth/generate-ws-token-service.js')
+const { generateWsToken } = await import('#app/shared/auth/generate-ws-token-service.js')
 const { passkeyLoginChallenges, passkeyTicketChallenges, ticketHash } =
     await import('#app/features/mfa/passkey-login-challenges.js')
 

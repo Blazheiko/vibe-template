@@ -3,15 +3,15 @@ import { addMs, nowUnixMs, type Milliseconds } from 'shared/brand'
 import { userRepository, type ITokenRepository } from '#app/repositories/index.js'
 import { withTransaction, type DbTransaction } from '#database/transaction.js'
 import type { UserRow } from '#app/repositories/index.js'
-import { notFound, type AppError, type AppResult } from '#app/services/shared/errors.js'
-import type { UserId, OneTimeTokenRowId } from '#app/domain/ids.js'
-import { hashToken, newRawToken, type RawToken } from '#app/domain/secrets.js'
+import { notFound, type AppError, type AppResult } from '#app/shared/errors/errors.js'
+import type { UserId, OneTimeTokenRowId } from '#app/shared/domain/ids.js'
+import { hashToken, newRawToken, type RawToken } from '#app/shared/domain/secrets.js'
 
 // The password reset, e-mail verification and e-mail linking tokens are one kind of thing: a
 // random secret mailed to the user, kept as its hash, valid until it expires, used once. What
 // differs is only what using it does and the words of the answers.
 
-export { hashToken } from '#app/domain/secrets.js'
+export { hashToken } from '#app/shared/domain/secrets.js'
 
 /** A fresh one-time token: 32 random bytes, base64url. */
 export const createToken = (): RawToken => newRawToken()

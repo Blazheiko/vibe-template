@@ -1,8 +1,8 @@
 import { Result } from 'better-result'
 import { uid } from '../../../test-support/ids.js'
-import { normalizeEmail } from '#app/domain/email.js'
+import { normalizeEmail } from '#app/shared/domain/email.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { badRequest, unauthorized } from '#app/services/shared/errors.js'
+import { badRequest, unauthorized } from '#app/shared/errors/errors.js'
 import { classifyError } from '#vendor/utils/network/errors/classify-error.js'
 import type { ThrottlePolicy } from '#config/throttle-policies.js'
 

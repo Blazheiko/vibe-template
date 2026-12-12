@@ -2,9 +2,9 @@ import { bigint, bigserial, index, pgTable, timestamp, unique, varchar } from 'd
 import type { OAuthProvider } from 'shared/responses'
 
 import type { OAuthAccountId, OneTimeTokenRowId, UserId } from '../ids.js'
-// A relative import (drizzle-kit loads the schema without the # aliases); app/domain has none.
-import type { SessionBindingHash, TokenHash } from '../../app/domain/secrets.js'
-import type { NormalizedEmail } from '../../app/domain/email.js'
+// A relative import (drizzle-kit loads the schema without the # aliases); app/shared/domain has none.
+import type { SessionBindingHash, TokenHash } from '../../app/shared/domain/secrets.js'
+import type { NormalizedEmail } from '../../app/shared/domain/email.js'
 import { users } from '../schema.js'
 
 // The tables of the `oauth` module (modules/oauth/module.json): its own schema file, read by

@@ -1,6 +1,6 @@
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,7 +9,7 @@ import type { Role } from 'shared/access'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-240 (Р6, Р7, T5) on a real PostgreSQL: a role change and its audit event commit together
 // under one advisory lock; the delegation, verified-email and last-admin rules; a CLI change; the
@@ -40,7 +40,7 @@ describeIf(hasPg)('roleAssignmentService on PostgreSQL', async () => {
     const { auditEvents, users } = await import('#database/schema.js')
     const { auditService } = await import('#app/services/audit/audit-service.js')
     const { systemActor } = await import('#app/services/audit/audit-actor.js')
-    const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
+    const { appErrorToPayload } = await import('#app/shared/errors/app-error-payload.js')
     const { roleAssignmentService } = await import('./role-assignment-service.js')
     const { userRepository, totpFactorRepository } = await import('#app/repositories/index.js')
     const { withTransaction } = await import('#database/transaction.js')

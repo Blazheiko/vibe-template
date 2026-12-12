@@ -26,7 +26,7 @@ vi.mock('#app/repositories/index.js', () => ({
     userRepository: { findById },
     userPreferencesRepository: { findByUserId: findPreferences },
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({ consumeAuthThrottle: consume }))
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({ consumeAuthThrottle: consume }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({ listSessions }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: log }))
 

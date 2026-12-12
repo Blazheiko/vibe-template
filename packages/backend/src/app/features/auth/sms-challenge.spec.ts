@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { OtpHash } from '#app/domain/secrets.js'
+import type { OtpHash } from '#app/shared/domain/secrets.js'
 import { createHmac } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,7 +27,7 @@ vi.mock('#app/repositories/index.js', () => ({
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: { issueVerificationCode: issueMock },
 }))
 

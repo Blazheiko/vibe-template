@@ -1,14 +1,14 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { OtpCode, TokenHash } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { OtpCode, TokenHash } from '#app/shared/domain/secrets.js'
 import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
-import { appErrorMessage } from '../../services/shared/errors.js'
+import { appErrorMessage } from '../../shared/errors/errors.js'
 import { testProofHolder } from '../../../test-support/audit-actor.js'
-import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
+import type { SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-106 (R06a): the phone password reset locks the user, re-checks the account on the locked
 // row and confirms the challenge, retires the challenges and reset links and rotates the password
@@ -27,7 +27,7 @@ const silent = vi.hoisted(() => {
 })
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -48,7 +48,7 @@ describeIf(hasPg)('phone password reset transaction on PostgreSQL', async () => 
     const { passwordResetRepository, smsAuthChallengeRepository, userRepository } =
         await import('#app/repositories/index.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
-    const { hashOtpVerificationCode } = await import('#app/services/auth/otp-verification-hash.js')
+    const { hashOtpVerificationCode } = await import('#app/shared/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const authConfig = readonlyAuthConfig as {
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]

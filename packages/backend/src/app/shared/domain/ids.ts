@@ -3,15 +3,15 @@
 // for text from outside (a path, a query, a session), `UserId.of(raw)` for an id the app or the
 // database wrote itself. A row read from the database is branded by its column type already.
 //
-// No # imports in app/domain: database/schema.ts may import these modules with a
+// No # imports in app/shared/domain: database/schema.ts may import these modules with a
 // relative path, and drizzle-kit loads the schema without the aliases.
 
 import { nanoid } from 'nanoid'
 import type { EntityId } from 'shared/brand'
 
-import type { RowId, SmsChallengeId } from '../../database/ids.js'
+import type { RowId, SmsChallengeId } from '../../../database/ids.js'
 
-export * from '../../database/ids.js'
+export * from '../../../database/ids.js'
 
 /**
  * A new SMS challenge id, the default of sms_auth_challenges.id (a nanoid of 21

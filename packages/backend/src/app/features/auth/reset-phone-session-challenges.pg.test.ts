@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm'
-import type { SmsChallengeId } from '#app/domain/ids.js'
+import type { SmsChallengeId } from '#app/shared/domain/ids.js'
 import { Result } from 'better-result'
 import { afterAll, expect, it, vi } from 'vitest'
 

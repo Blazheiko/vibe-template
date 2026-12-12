@@ -30,7 +30,7 @@ const throttle = vi.hoisted(() => ({
     /** The limit of the per-phone SMS budget; the other budgets have none here. */
     smsLimit: Number.POSITIVE_INFINITY,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: (policy: { scope: string }, key: string) => {
         const name = `${policy.scope}:${key}`
         const count = (throttle.spent.get(name) ?? 0) + 1

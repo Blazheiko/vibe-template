@@ -1,11 +1,11 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { userRepository } from '#app/repositories/index.js'
 import { withTransaction, type DbTransaction } from '#database/transaction.js'
 import type { UserRow } from '#app/repositories/index.js'
-import { sessionRevoked, type AppResult } from '#app/services/shared/errors.js'
+import { sessionRevoked, type AppResult } from '#app/shared/errors/errors.js'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 /**
  * Runs `work` in one transaction under the user's row lock, and only while the session

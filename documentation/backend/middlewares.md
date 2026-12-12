@@ -77,9 +77,9 @@ flowchart LR
 
 ```ts
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
-import { forbidden } from '#app/services/shared/errors.js'
-import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
-import { applyAppErrorStatus } from '#app/services/shared/apply-service-status.js'
+import { forbidden } from '#app/shared/errors/errors.js'
+import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
+import { applyAppErrorStatus } from '#app/shared/errors/apply-service-status.js'
 
 const myGuard: Middleware = async (
     context: HttpContext,

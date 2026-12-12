@@ -21,10 +21,10 @@ import {
     type SchemaEntry,
     type SuccessOf,
 } from '#vendor/routing/contract-types.js'
-import { mapControllerError } from '#app/controllers/shared/controller-error.js'
-import { requireUserId } from '#app/controllers/shared/require-user-id.js'
-import type { UserId } from '#app/domain/ids.js'
-import { unauthorized, type AppResult } from '#app/services/shared/errors.js'
+import { mapControllerError } from '#app/shared/errors/controller-error.js'
+import { requireUserId } from '#app/shared/http/require-user-id.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import { unauthorized, type AppResult } from '#app/shared/errors/errors.js'
 
 /** The route was declared with its schemas next to it (not assembled by hand). */
 export { hasLocalSchemas } from '#vendor/routing/assemble-route.js'

@@ -1,12 +1,12 @@
 import { db } from '#database/db.js'
-import type { OneTimeTokenRowId } from '#app/domain/ids.js'
-import type { TokenHash } from '#app/domain/secrets.js'
+import type { OneTimeTokenRowId } from '#app/shared/domain/ids.js'
+import type { TokenHash } from '#app/shared/domain/secrets.js'
 import type { DbExecutor } from '#database/transaction.js'
-import { expiredRowsRepository, type ExpiredRowsRepository } from './expired-rows.js'
+import { expiredRowsRepository, type ExpiredRowsRepository } from './expired-rows-repository.js'
 import type { passwordResetTokens } from '#database/schema.js'
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core'
 import { and, eq, gt, isNull, sql, type InferInsertModel, type InferSelectModel } from 'drizzle-orm'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 /**
  * The one-time-token tables (password reset, e-mail verification, e-mail linking in the base; a

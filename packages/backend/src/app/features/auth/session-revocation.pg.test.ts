@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import { type RawToken, type SessionToken, sessionIdOf } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import { type RawToken, type SessionToken, sessionIdOf } from '#app/shared/domain/secrets.js'
 import type { Redis } from 'ioredis'
 import type * as SessionStorage from '#vendor/utils/session/redis-session-storage.js'
 import { eq } from 'drizzle-orm'
@@ -15,7 +15,7 @@ import {
 } from '../../../test-support/redis-test-client.js'
 import type { SessionAuthState } from 'shared/mfa'
 import { testProofHolder, testUserActor } from '../../../test-support/audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
@@ -69,7 +69,7 @@ vi.mock('#database/redis.js', async () => {
     })
     return { default: client, redisHealth, withRedis: createWithRedis(client, redisHealth) }
 })
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -103,8 +103,8 @@ describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', asyn
     const { hashPassword, validatePassword } = await import('metautil')
     const { userRepository } = await import('#app/repositories/index.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
-    const { checkSessionTokenText } = await import('#app/services/auth/session-token-check.js')
-    const { generateWsToken } = await import('#app/services/auth/generate-ws-token-service.js')
+    const { checkSessionTokenText } = await import('#app/shared/auth/session-token-check.js')
+    const { generateWsToken } = await import('#app/shared/auth/generate-ws-token-service.js')
     const { wsSessionAuth } = await import('#app/websocket/ws-session-auth.js')
     const { sessionHandler, wsSessionHandler } =
         await import('#vendor/utils/session/session-handler.js')
@@ -540,11 +540,11 @@ describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', asyn
     // registry holds fake sockets here; everything else runs unchanged.
     describeIf(hasPg && hasRedis)('WebSocket connections of a revoked session', async () => {
         const { wsConnectionRegistry } = await import('#app/websocket/ws-connection-registry.js')
-        const { wsSessionRevocation } = await import('#app/services/auth/ws-session-revocation.js')
+        const { wsSessionRevocation } = await import('#app/shared/auth/ws-session-revocation.js')
         const { passwordResetService } =
             await import('#app/features/auth/password-reset-service.js')
         const { passwordResetRepository } = await import('#app/repositories/index.js')
-        const { hashToken } = await import('#app/services/auth/one-time-token.js')
+        const { hashToken } = await import('#app/shared/auth/one-time-token.js')
 
         let socketCounter = 0
         const opened: { userId: string; uuid: string }[] = []

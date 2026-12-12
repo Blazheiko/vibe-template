@@ -2,7 +2,7 @@ import redis from '#database/redis-rate-limit.js'
 import { msArg } from '#vendor/utils/redis/redis-ttl.js'
 import { diffMs, ms, seconds, toSecondsCeil, unixMs, type Seconds } from 'shared/brand'
 import logger from '#logger'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // The daily token budget of a user (ADR 0003). Enforcement lives in Redis only: the usage
 // log (`llm_text_usage`) is an audit written after the fact and cannot be asked "may this

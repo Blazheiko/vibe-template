@@ -1,5 +1,5 @@
 import { authConfig } from '#config/auth.js'
-import type { SmsProviderName } from '#app/services/auth/sms-providers.js'
+import type { SmsProviderName } from '#app/shared/auth/sms-providers.js'
 
 export type SmsVerificationFlow = 'register_phone' | 'reset_phone' | 'link_phone'
 

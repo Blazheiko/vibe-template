@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PushSubscriptionId } from '#app/domain/ids.js'
+import type { PushSubscriptionId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 
 // feat-058 (phase A): update() and deactivate() answer from their own owner-scoped UPDATE.

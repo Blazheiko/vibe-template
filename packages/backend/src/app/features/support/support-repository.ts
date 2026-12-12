@@ -2,7 +2,7 @@ import { db } from '#database/db.js'
 import { supportChatHistory } from '#database/modules/support.js'
 import { and, desc, eq, lt } from 'drizzle-orm'
 import type { InferSelectModel } from 'drizzle-orm'
-import type { SupportMessageId, UserId } from '#app/domain/ids.js'
+import type { SupportMessageId, UserId } from '#app/shared/domain/ids.js'
 
 export type SupportChatRow = InferSelectModel<typeof supportChatHistory>
 

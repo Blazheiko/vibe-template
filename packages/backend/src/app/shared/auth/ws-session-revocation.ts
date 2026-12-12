@@ -1,6 +1,6 @@
 import { userRepository } from '#app/repositories/index.js'
-import type { SessionId, SessionToken } from '#app/domain/secrets.js'
-import { UserId } from '#app/domain/ids.js'
+import type { SessionId, SessionToken } from '#app/shared/domain/secrets.js'
+import { UserId } from '#app/shared/domain/ids.js'
 import {
     wsConnectionRegistry,
     type ListedConnection,

@@ -1,6 +1,11 @@
 import appConfig from '#config/app.js'
 import { authConfig } from '#config/auth.js'
-import { hashOtpCode, otpCodeMatches, type OtpCode, type OtpHash } from '#app/domain/secrets.js'
+import {
+    hashOtpCode,
+    otpCodeMatches,
+    type OtpCode,
+    type OtpHash,
+} from '#app/shared/domain/secrets.js'
 
 /** The HMAC key of OTP and recovery codes: AUTH_OTP_HMAC_KEY, else APP_KEY. */
 export function otpHashKey(): string {

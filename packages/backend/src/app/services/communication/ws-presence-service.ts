@@ -1,5 +1,5 @@
 import { adminOnlineUsersService } from '#app/features/admin/index.js'
-import { UserId, toEntityId } from '#app/domain/ids.js'
+import { UserId, toEntityId } from '#app/shared/domain/ids.js'
 import { adminWsChannelService } from '#app/services/admin/admin-ws-channel-service.js'
 import { broadcastService } from '#app/services/communication/broadcast-service.js'
 import logger from '#logger'

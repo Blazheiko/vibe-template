@@ -9,10 +9,10 @@ import {
     SupportChatHistoryQuerySchema,
     UnlinkSignInMethodInputSchema,
 } from 'shared/schemas'
-import type { AppResult } from '#app/services/shared/errors.js'
-import { respond } from '#app/controllers/shared/controller-error.js'
+import type { AppResult } from '#app/shared/errors/errors.js'
+import { respond } from '#app/shared/errors/controller-error.js'
 import type * as AuditEventsQuery from '#app/features/admin/audit-events-query-service.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import {
     call,
     firstArg,

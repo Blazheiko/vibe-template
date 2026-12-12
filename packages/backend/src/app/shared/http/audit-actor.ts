@@ -1,5 +1,5 @@
 import type { AuditProof } from 'shared/audit'
-import { UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/shared/domain/ids.js'
 
 import type { HttpContext } from '#vendor/types/types.js'
 import {

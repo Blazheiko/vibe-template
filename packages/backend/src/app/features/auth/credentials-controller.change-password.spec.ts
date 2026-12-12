@@ -20,7 +20,7 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections },
 }))
 
@@ -177,7 +177,7 @@ describe('CredentialsController.changePassword', () => {
     })
 
     it('answers 401 session_revoked without renewing when the session was revoked', async () => {
-        const { sessionRevoked } = await import('#app/services/shared/errors.js')
+        const { sessionRevoked } = await import('#app/shared/errors/errors.js')
         changePassword.mockResolvedValue(Result.err(sessionRevoked()))
         const context = createContext()
 

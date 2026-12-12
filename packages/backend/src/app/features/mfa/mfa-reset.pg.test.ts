@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
@@ -12,7 +12,7 @@ import { describeIf } from '../../../test-support/describe-if.js'
 import { testAdminActor } from '../../../test-support/audit-actor.js'
 import { waitForLockWaiters } from '../../../test-support/race-barrier.js'
 import { REDIS_TEST_URL } from '../../../test-support/redis-test-client.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-247 on a real PostgreSQL: an
 // administrator resets the factors of an account with a password and TOTP: the factor and the
@@ -43,7 +43,7 @@ vi.mock('#app/services/notifications/email-service.js', () => ({
     emailService: { send: () => Promise.resolve({ status: 'ok', value: { id: 'm' } }) },
 }))
 const closed = vi.hoisted(() => vi.fn(() => 0))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections: closed },
 }))
 const destroyed = vi.hoisted(() => vi.fn(() => Promise.resolve({ deleted: 0, complete: true })))
@@ -63,8 +63,8 @@ describeIf(hasPg)('MFA reset by an administrator and the CLI (feat-247 S2)', asy
     const { withTransaction } = await import('#database/transaction.js')
     const { recoveryCodes } = await import('./recovery-codes-service.js')
     const { mfaResetService } = await import('./mfa-reset-service.js')
-    const { loadMfaFactors } = await import('#app/services/auth/mfa/mfa-account.js')
-    const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
+    const { loadMfaFactors } = await import('#app/shared/auth/mfa/mfa-account.js')
+    const { appErrorToPayload } = await import('#app/shared/errors/app-error-payload.js')
 
     const created: UserId[] = []
     afterAll(async () => {

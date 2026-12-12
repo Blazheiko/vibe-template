@@ -12,7 +12,7 @@ import {
     verifyWebAuthnCeremony,
     type CeremonyPurpose,
 } from './webauthn-ceremony-service.js'
-import type { PasskeyId, UserId } from '#app/domain/ids.js'
+import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 
 vi.mock('#vendor/utils/logger.js', () => ({
     default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
