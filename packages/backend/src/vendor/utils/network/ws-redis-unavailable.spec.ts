@@ -13,7 +13,7 @@ vi.mock('#database/redis-rate-limit.js', () => ({
     default: { eval: vi.fn().mockResolvedValue([1, 1, 0]) },
 }))
 const wsApiHandler = vi.hoisted(() => vi.fn())
-vi.mock('../routing/ws-api-dispatcher.js', () => ({ default: wsApiHandler }))
+vi.mock('#vendor/routing/ws-api-dispatcher.js', () => ({ default: wsApiHandler }))
 const wsSessionHandler = vi.hoisted(() => vi.fn())
 vi.mock('../session/session-handler.js', () => ({ wsSessionHandler }))
 vi.mock('./get-ip.js', () => ({ default: () => '10.9.0.1' }))

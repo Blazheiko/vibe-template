@@ -1,7 +1,7 @@
 import { LoginInputSchema } from 'shared/schemas'
 import { describe, expect, it, vi } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 
 // An invalid login body is rejected by the route validator before the
 // controller runs, so the login throttle (called from authService.login) is
@@ -112,6 +112,7 @@ describe('login body validation runs before the login throttle', () => {
     it('rejects an invalid body without calling the controller or the throttle', async () => {
         const { initServer } = await import('./server.js')
         await initServer({
+            middlewares: { http: {}, ws: {} },
             httpRoutes: [
                 {
                     ...defineRawRoute({

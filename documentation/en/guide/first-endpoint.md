@@ -164,7 +164,7 @@ It is imported as `shared/features/hello/contract`, again with no index to edit.
 import { helloContracts } from 'shared/features/hello/contract'
 import { HelloQuerySchema, HelloResponseSchema } from 'shared/features/hello/schemas'
 
-import type { HttpRouteList } from '#app/routing/contract-types.js'
+import type { HttpRouteList } from '#app/middlewares/kernel.js'
 import { defineRoute } from '#app/routing/contract-route.js'
 import HelloController from './hello-controller.js'
 

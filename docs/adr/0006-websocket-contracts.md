@@ -132,7 +132,7 @@ export type BroadcastContracts = {
   [`app/routing/contract-route.ts`](../../packages/backend/src/app/routing/contract-route.ts), поруч із
   `defineRoute`. Подія — з контракту, валідатор payload і схема відповіді — зі `schemas`; middleware
   (`ws_can:<дозвіл>`) і ліміти — налаштування маршруту та групи, як і раніше. `schemas` звіряє з
-  контрактом той самий `EntryCheck` ([`contract-types.ts`](../../packages/backend/src/app/routing/contract-types.ts)):
+  контрактом той самий `EntryCheck` ([`contract-types.ts`](../../packages/backend/src/vendor/routing/contract-types.ts)):
   вхід `body` = тип payload, успішні гілки `response` = тип відповіді, `query` для WS-контракту
   заборонено, `any` з будь-якого боку не проходить. Хендлер отримує payload як вихід схеми після
   розбору і відповідає тим, що приймає схема відповіді (`NoInfer`, контраваріантно). HTTP-контракт у

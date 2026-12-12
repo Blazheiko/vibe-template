@@ -1,7 +1,7 @@
 import { type } from '@arktype/type'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import type { HttpContext, Payload } from '#vendor/types/types.js'
 import type { ResponseCheck } from '#vendor/validation/validate-response.js'
 
@@ -188,6 +188,7 @@ describe('HTTP runtime response validation', () => {
     beforeAll(async () => {
         const { initServer } = await import('./server.js')
         await initServer({
+            middlewares: { http: {}, ws: {} },
             httpRoutes: [
                 route('strict-valid', {
                     payload: { id: 1, email: 'a@b.c' },

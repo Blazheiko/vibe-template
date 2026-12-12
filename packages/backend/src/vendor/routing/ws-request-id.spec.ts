@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { defineRawWsRoute } from '#app/routing/define-ws-route.js'
+import { defineRawWsRoute } from '#vendor/routing/define-ws-route.js'
 
 // feat-180 (ADR 0006, Д-WS1): the reply to a WS request carries the request's `id` back,
 // whatever the outcome: the client keeps its pending requests by that id, so a reply
@@ -17,7 +17,7 @@ const { logger } = vi.hoisted(() => {
     return { logger: mock }
 })
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
-vi.mock('../rate-limit/ws-rate-limit.js', async (importOriginal) => {
+vi.mock('../utils/rate-limit/ws-rate-limit.js', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>()
     return { ...actual, default: checkRateLimitWsMock }
 })

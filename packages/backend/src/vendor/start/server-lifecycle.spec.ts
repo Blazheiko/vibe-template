@@ -89,6 +89,7 @@ const ROUTES = {
     wsRoutesByUrl: new Map(),
     sourceHttpRoutes: [],
     sourceWsRoutes: [],
+    middlewares: { http: {}, ws: {} },
 } as never
 
 afterAll(async () => {

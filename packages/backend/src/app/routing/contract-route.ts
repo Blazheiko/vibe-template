@@ -5,8 +5,12 @@ import type { AnyContract, KindOf, QueryOf } from 'shared/contracts'
 
 import type { HttpContext, RouteItem, WsContext, groupRouteItem } from '#vendor/types/types.js'
 import type { HttpMiddlewareName, WsMiddlewareName } from '#app/middlewares/kernel.js'
-import type { RouteResponse } from '#app/routing/route-response.js'
-import { defaultValidator } from '#vendor/validation/index.js'
+import type { RouteResponse } from '#vendor/routing/route-response.js'
+import {
+    assembleContractRoute,
+    assembleContractWsRoute,
+    markLocalSchemas,
+} from '#vendor/routing/assemble-route.js'
 import {
     type ContractMismatch,
     type EntryCheck,
@@ -16,11 +20,14 @@ import {
     type RouteSettings,
     type SchemaEntry,
     type SuccessOf,
-} from '#app/routing/contract-types.js'
+} from '#vendor/routing/contract-types.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
 import { requireUserId } from '#app/controllers/shared/require-user-id.js'
 import type { UserId } from '#app/domain/ids.js'
 import { unauthorized, type AppResult } from '#app/services/shared/errors.js'
+
+/** The route was declared with its schemas next to it (not assembled by hand). */
+export { hasLocalSchemas } from '#vendor/routing/assemble-route.js'
 
 // A route that names its schemas next to its handler (docs/adr/0005-route-contracts.md,
 // "Схеми біля маршруту"; docs/adr/0006-websocket-contracts.md for WS), the one way to declare a
@@ -60,60 +67,6 @@ type LocalRouteInput<C extends AnyContract, E, THandler> = RouteSettings<HttpMid
 }
 
 /**
- * Wraps an ArkType schema for query validation: undeclared keys are rejected (422), or removed
- * when the route allows extra keys. Morphs and defaults are kept.
- */
-const applyStrictPolicy = <T>(schema: Type<T>, allowExtra: boolean): Type<T> =>
-    schema.onUndeclaredKey(allowExtra ? 'delete' : 'reject') as Type<T>
-
-/**
- * The route of an HTTP contract and its schemas: the method and the path from the contract, the
- * validators and the response schema from the schemas, the rest from the route's settings.
- */
-const toContractRoute = (
-    contract: AnyContract,
-    entry: SchemaEntry,
-    settings: { readonly queryAllowExtra?: boolean | undefined; readonly handler: unknown },
-): RouteItem => {
-    const key = `${contract.method} ${contract.path}`
-    if (contract.kind === 'ws') {
-        throw new Error(`Route contract ${key} is a WS contract: declare it with defineWsRoute`)
-    }
-    return {
-        ...settings,
-        // A multipart contract accepts nothing else: the body kind follows the contract.
-        ...(contract.kind === 'multipart' ? { allowedContentTypes: ['multipart'] } : {}),
-        url: contract.path,
-        method: contract.method,
-        contractPath: contract.path,
-        validator: entry.body !== undefined ? defaultValidator(entry.body) : undefined,
-        queryValidator:
-            entry.query !== undefined
-                ? defaultValidator(
-                      applyStrictPolicy(entry.query, settings.queryAllowExtra === true),
-                  )
-                : undefined,
-        ResponseSchema: entry.response,
-    } as RouteItem
-}
-
-/** The routes declared here, HTTP and WS, so a test can tell that a route names its schemas. */
-const routesWithLocalSchemas = new WeakSet<RouteItem>()
-
-/** The route was declared here, with its schemas next to it (not assembled by hand). */
-export const hasLocalSchemas = (route: RouteItem): boolean => routesWithLocalSchemas.has(route)
-
-const localRoute = (
-    contract: AnyContract,
-    schemas: SchemaEntry,
-    settings: { readonly queryAllowExtra?: boolean | undefined; readonly handler: unknown },
-): RouteItem => {
-    const route = toContractRoute(contract, schemas, settings)
-    routesWithLocalSchemas.add(route)
-    return route
-}
-
-/**
  * A route of a contract with its schemas next to it. The schemas never reach the browser
  * bundle: the module that calls this is a backend module.
  */
@@ -125,7 +78,7 @@ export function defineRoute<C extends AnyContract, const E extends SchemaEntry>(
     >,
 ): RouteItem {
     const { contract, schemas, ...settings } = config
-    return localRoute(contract, schemas, settings)
+    return assembleContractRoute(contract, schemas, settings)
 }
 
 type WsContractCheck<C extends AnyContract> =
@@ -155,19 +108,7 @@ export function defineWsRoute<C extends AnyContract, const E extends SchemaEntry
     config: WsRouteInput<C, E>,
 ): RouteItem {
     const { contract, schemas, ...settings } = config
-    if (contract.kind !== 'ws') {
-        throw new Error(`Route contract ${contract.method} ${contract.path} is not a WS contract`)
-    }
-    const route = {
-        ...settings,
-        url: contract.path,
-        method: 'ws',
-        contractPath: contract.path,
-        validator: schemas.body !== undefined ? defaultValidator(schemas.body) : undefined,
-        ResponseSchema: schemas.response,
-    } as RouteItem
-    routesWithLocalSchemas.add(route)
-    return route
+    return assembleContractWsRoute(contract, schemas, settings)
 }
 
 /** Where an authenticated route keeps the route its group places. */
@@ -197,7 +138,7 @@ export function defineAuthenticatedRoute<C extends AnyContract, const E extends 
     // the compiler checked; here the context is only passed through.
     const answer: (context: HttpContext<unknown, unknown>, userId: UserId) => unknown =
         handler as never
-    const route = localRoute(contract, schemas, {
+    const route = assembleContractRoute(contract, schemas, {
         ...settings,
         // The handler checks the session itself: removing `auth_guard` from the chain, or a
         // middleware that let the request through, still never calls it without a user.
@@ -218,12 +159,10 @@ export function defineAuthenticatedRoute<C extends AnyContract, const E extends 
  */
 export function signedInRoute(item: AuthenticatedRoute): RouteItem {
     const route = item[ROUTE_KEY]
-    const placed: RouteItem = {
+    return markLocalSchemas({
         ...route,
         middlewares: ['auth_guard', ...(route.middlewares ?? [])],
-    }
-    routesWithLocalSchemas.add(placed)
-    return placed
+    })
 }
 
 /** The middlewares a group runs before authentication. */

@@ -1,5 +1,5 @@
 import { adminWsRoutes } from '#app/features/admin/ws-routes.js'
-import type { WsRouteList } from '#app/routing/contract-types.js'
+import type { WsRouteList } from '#app/middlewares/kernel.js'
 // @module-imports
 import { supportModuleWsRoutes } from '#app/modules/support/ws-routes.js'
 

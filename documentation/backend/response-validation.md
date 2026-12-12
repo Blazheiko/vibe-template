@@ -95,7 +95,7 @@ RESPONSE_VALIDATION_CONTRACT=log
 
 ### WebSocket
 
-[ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/ws-api-dispatcher.ts) перевіряє пряму відповідь обробника так само: у `log` зайві ключі вирізаються з `data`, а відхилена відповідь стає:
+[ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts) перевіряє пряму відповідь обробника так само: у `log` зайві ключі вирізаються з `data`, а відхилена відповідь стає:
 
 ```json
 {

@@ -158,6 +158,7 @@ const loadServer = async (
     })
     const { initServer } = await import('./server.js')
     await initServer({
+        middlewares: { http: {}, ws: {} },
         httpRoutes: routes.map((route) => ({
             ...route,
             url: route.url.replace(/^api\//, `${pathPrefix}/`),

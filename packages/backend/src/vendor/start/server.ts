@@ -45,6 +45,10 @@ import {
     writeHttpStatus,
 } from '#vendor/utils/network/http-response-handlers.js'
 import executeMiddlewares from '#vendor/utils/middlewares/core/execute-httpMiddlewares.js'
+import {
+    setMiddlewareMaps,
+    type MiddlewareMaps,
+} from '#vendor/utils/middlewares/core/middleware-maps.js'
 import checkRateLimit, { checkGlobalRateLimit } from '#vendor/utils/rate-limit/http-rate-limit.js'
 import { clientKey } from '#vendor/utils/rate-limit/rate-limit-store.js'
 import type {
@@ -68,9 +72,9 @@ import {
     staticCacheHandler,
 } from '#vendor/start/static-server.js'
 import getIP from '#vendor/utils/network/get-ip.js'
-import { serializeRoutesDoc } from '#vendor/utils/routing/serialize-routes.js'
-import { docRoutesPolicy } from '#vendor/utils/routing/doc-routes-policy.js'
-import { isBodyMethod } from '#vendor/utils/routing/body-methods.js'
+import { serializeRoutesDoc } from '#vendor/routing/serialize-routes.js'
+import { docRoutesPolicy } from '#vendor/routing/doc-routes-policy.js'
+import { isBodyMethod } from '#vendor/routing/body-methods.js'
 import { makeJson } from '#vendor/utils/helpers/json-handlers.js'
 import { validateRoutePayload } from '#vendor/validation/validate-route-payload.js'
 import { flattenQuery } from '#vendor/validation/flatten-query.js'
@@ -92,6 +96,8 @@ interface ServerRoutes {
     wsRoutesByUrl: Readonly<WsRoutes>
     sourceHttpRoutes: routeList
     sourceWsRoutes: routeList
+    /** The middlewares the routes name, by name, per transport: the application's kernel. */
+    middlewares: MiddlewareMaps
 }
 
 // The type limits callers at compile time; the runtime check covers values that
@@ -760,6 +766,7 @@ const setCorsHeader = (res: HttpResponse, requestOrigin: string | undefined): vo
     }
 }
 const initServer = async (routes: ServerRoutes): Promise<void> => {
+    setMiddlewareMaps(routes.middlewares)
     configureWebsockets(server, routes.wsRoutesByUrl)
     await configureHttp(server, routes)
     // A failed listen (port taken, a socket path the OS refuses, one over its length

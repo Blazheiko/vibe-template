@@ -2,7 +2,7 @@ import type { Type } from '@arktype/type'
 
 import { defaultValidator } from '#vendor/validation/index.js'
 import type { RouteConfig, RouteItem, TypedHandler, WsContext } from '#vendor/types/types.js'
-import type { RouteResponse } from '#app/routing/route-response.js'
+import type { RouteResponse } from '#vendor/routing/route-response.js'
 
 type InferSchema<TSchema> = TSchema extends Type<infer T> ? T : unknown
 

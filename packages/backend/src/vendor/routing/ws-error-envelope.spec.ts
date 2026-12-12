@@ -1,7 +1,7 @@
 import { type } from '@arktype/type'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { defineRawWsRoute } from '#app/routing/define-ws-route.js'
+import { defineRawWsRoute } from '#vendor/routing/define-ws-route.js'
 import type { RouteItem } from '#vendor/types/types.js'
 
 // Every transport error of the WS dispatcher has status 'error', data null and
@@ -21,7 +21,7 @@ const { logger } = vi.hoisted(() => {
 })
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 
-vi.mock('../rate-limit/ws-rate-limit.js', async (importOriginal) => ({
+vi.mock('../utils/rate-limit/ws-rate-limit.js', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     default: checkRateLimitWsMock,
 }))

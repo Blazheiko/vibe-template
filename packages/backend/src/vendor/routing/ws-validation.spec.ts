@@ -1,7 +1,7 @@
 import { type } from '@arktype/type'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { defineRawWsRoute } from '#app/routing/define-ws-route.js'
+import { defineRawWsRoute } from '#vendor/routing/define-ws-route.js'
 import type { ResponseCheck } from '#vendor/validation/validate-response.js'
 
 const executeMiddlewaresMock = vi.fn()
@@ -18,7 +18,7 @@ const { logger } = vi.hoisted(() => {
 })
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 
-vi.mock('../rate-limit/ws-rate-limit.js', () => ({
+vi.mock('../utils/rate-limit/ws-rate-limit.js', () => ({
     default: checkRateLimitWsMock,
     createWsRateLimitErrorResponse: vi.fn(),
 }))

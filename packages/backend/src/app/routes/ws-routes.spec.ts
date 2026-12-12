@@ -48,7 +48,10 @@ vi.stubEnv('APP_KEY', 'a'.repeat(32))
 
 const { default: wsRoutes } = await import('./ws-routes.js')
 const { createWsRoutesByUrl, routesHandler } = await import('#vendor/start/router.js')
-const { default: wsApiDispatcher } = await import('#vendor/utils/routing/ws-api-dispatcher.js')
+const { default: wsApiDispatcher } = await import('#vendor/routing/ws-api-dispatcher.js')
+const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
+// The application's kernel, as initServer receives it in src/index.ts.
+setMiddlewareMaps((await import('#app/middlewares/kernel.js')).appMiddlewares)
 const { __resetResponseValidationLog } = await import('#vendor/validation/validate-response.js')
 
 /** A session that meets the staff MFA rule (on by default): it proved a second factor now. */

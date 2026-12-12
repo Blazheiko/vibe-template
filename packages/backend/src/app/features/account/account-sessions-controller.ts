@@ -11,7 +11,7 @@ import type {
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { isSessionPublicId } from '#vendor/utils/session/session-public-id.js'
-import type { ParamsOf } from '#app/routing/contract-types.js'
+import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
 import { authService } from '#app/features/auth/index.js'

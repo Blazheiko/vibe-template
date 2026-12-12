@@ -5,7 +5,8 @@ import authGuard from '#vendor/utils/middlewares/core/auth-guard.js'
 import csrfGuard from '#app/middlewares/csrf-guard.js'
 import { permissionGuard } from '#app/middlewares/permission-guard.js'
 import { wsPermissionGuard } from '#app/middlewares/ws-permission-guard.js'
-import type { Middleware, WsContext } from '#vendor/types/types.js'
+import type { Middleware, routeList, WsContext } from '#vendor/types/types.js'
+import type { MiddlewareMaps } from '#vendor/utils/middlewares/core/middleware-maps.js'
 
 /**
  * The names a route or a group of HTTP routes may list in `middlewares`: the keys of
@@ -16,6 +17,11 @@ export type HttpMiddlewareName = 'session_web' | 'csrf_guard' | 'auth_guard' | `
 
 /** The names a WS route or group may list in `middlewares`: the keys of `wsMiddlewares`. */
 export type WsMiddlewareName = `ws_can:${Permission}`
+
+/** The route table of the application's HTTP routes: group middlewares are HTTP kernel names. */
+export type HttpRouteList = routeList<HttpMiddlewareName>
+/** The route table of the application's WS routes: group middlewares are WS kernel names. */
+export type WsRouteList = routeList<WsMiddlewareName>
 
 // One `can:<permission>` (HTTP) and one `ws_can:<permission>` (WS) per permission
 // of the catalog in shared/access; a route names the permission it needs.
@@ -41,3 +47,6 @@ export const httpMiddlewares: Readonly<Record<HttpMiddlewareName, Middleware>> =
 export const wsMiddlewares: Readonly<Record<WsMiddlewareName, Middleware<WsContext>>> = {
     ...byPermission('ws_can:', wsPermissionGuard),
 }
+
+/** Both maps, as `initServer` receives them with the routes (src/index.ts). */
+export const appMiddlewares: MiddlewareMaps = { http: httpMiddlewares, ws: wsMiddlewares }

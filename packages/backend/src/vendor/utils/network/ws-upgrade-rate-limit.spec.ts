@@ -14,7 +14,7 @@ vi.mock('#config/rate-limit.js', () => ({
 vi.mock('#database/redis-rate-limit.js', () => ({
     default: { eval: vi.fn().mockResolvedValue([1, 1, 0]) },
 }))
-vi.mock('../routing/ws-api-dispatcher.js', () => ({ default: vi.fn() }))
+vi.mock('#vendor/routing/ws-api-dispatcher.js', () => ({ default: vi.fn() }))
 vi.mock('../session/session-handler.js', () => ({ wsSessionHandler: vi.fn() }))
 
 let currentIp = '10.2.0.1'

@@ -88,15 +88,15 @@ The token is **single-use**: `verifyUpgradeToken` reads `auth:ws:<token>` with `
 
 ## Server structure
 
-| Module                                                                                                                                                           | Role                                                                                                                                 |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| [vendor/start/server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts)                                       | `configureWebsockets`: registers `server.ws(...)`, uWS options, `broadcastToChannel` (`server.publish`)                              |
-| [vendor/utils/network/ws-handlers.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/ws-handlers.ts)             | transport: `handleUpgrade`, `onOpen`, `onMessage`, `onClose`, `closeAllWs`; the `WsAppHooks` application hooks and message validator |
-| [app/start/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts)                                               | glues vendor and app: `registerWsMessageValidator` and `registerWsAppHooks`                                                          |
-| [app/websocket/ws-session-auth.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/websocket/ws-session-auth.ts)                   | verifies, extends and revokes the WS token in Redis                                                                                  |
-| [app/websocket/ws-coordinator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/websocket/ws-coordinator.ts)                     | `handleConnected` / `handleDisconnected`: user role, registry, `userOnlineService`, presence                                         |
-| [app/websocket/ws-connection-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/websocket/ws-connection-registry.ts)     | in-memory connection registry                                                                                                        |
-| [vendor/utils/routing/ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/ws-api-dispatcher.ts) | routes messages to a handler                                                                                                         |
+| Module                                                                                                                                                       | Role                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| [vendor/start/server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts)                                   | `configureWebsockets`: registers `server.ws(...)`, uWS options, `broadcastToChannel` (`server.publish`)                              |
+| [vendor/utils/network/ws-handlers.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/ws-handlers.ts)         | transport: `handleUpgrade`, `onOpen`, `onMessage`, `onClose`, `closeAllWs`; the `WsAppHooks` application hooks and message validator |
+| [app/start/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts)                                           | glues vendor and app: `registerWsMessageValidator` and `registerWsAppHooks`                                                          |
+| [app/websocket/ws-session-auth.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/websocket/ws-session-auth.ts)               | verifies, extends and revokes the WS token in Redis                                                                                  |
+| [app/websocket/ws-coordinator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/websocket/ws-coordinator.ts)                 | `handleConnected` / `handleDisconnected`: user role, registry, `userOnlineService`, presence                                         |
+| [app/websocket/ws-connection-registry.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/websocket/ws-connection-registry.ts) | in-memory connection registry                                                                                                        |
+| [vendor/routing/ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts)         | routes messages to a handler                                                                                                         |
 
 Hook wiring in [app/start/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts):
 
@@ -190,7 +190,7 @@ Service events come in the reply envelope. `isWsBroadcast(message)` tells a broa
 
 ### Dispatcher
 
-[ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/ws-api-dispatcher.ts):
+[ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts):
 
 1. The route name is the part of `event` up to the first `:`; it is looked up by an **exact match** in `wsRoutesByUrl` ([router.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts), `createWsRoutesByUrl`). The keys are the full URL with `pathPrefix`, group and `url`, for example `api/support/support_chat`.
 2. `checkRateLimitWs` ([ws-rate-limit.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/rate-limit/ws-rate-limit.ts)) — the route or group limit, keyed by user + URL.
@@ -444,6 +444,6 @@ defineWsRoute({
 6. On the frontend, send the request through [`callWs`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/ws-client.ts): `await callWs(supportWsContracts.chat, payload)`. A wrong payload is a compile error; a string `websocketApi(...)` outside the client is forbidden by ESLint. For push, use `broadcastService` on the backend and a handler in `useBroadcastHandler.ts`.
 7. For long-running operations, respond immediately and send the result as a push event to `userData.uuid`, as in the support controller.
 
-A route without a contract (`defineRawWsRoute` from `app/routing/define-ws-route.ts`) is left only for the tests of the WS machinery: ESLint forbids importing it outside tests, and `route-contracts.spec.ts` fails if the WS table has a route without a contract, without schemas next to it or without a response schema, if a WS contract does not have exactly one route, or if two events coincide. There is no schema registry, for HTTP or WS.
+A route without a contract (`defineRawWsRoute` from `vendor/routing/define-ws-route.ts`) is left only for the tests of the WS machinery: ESLint forbids importing it outside tests, and `route-contracts.spec.ts` fails if the WS table has a route without a contract, without schemas next to it or without a response schema, if a WS contract does not have exactly one route, or if two events coincide. There is no schema registry, for HTTP or WS.
 
 For the general recipe for a feature, see [How to add a feature](/en/backend/adding-a-feature).

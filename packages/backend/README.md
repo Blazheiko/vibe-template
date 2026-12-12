@@ -318,7 +318,7 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Router  —  src/vendor/utils/routing/                            │
+│  Router  —  src/vendor/routing/                            │
 │  • match prefix + url + method                                   │
 │  • extract :params  →  RouteItem                                 │
 │  • routes registered from src/app/routes/http-routes.ts          │
@@ -411,7 +411,7 @@ Side-channels:
 
 - **Session / auth** — `context.session` (Redis via `#database/redis.js`) and `context.auth` are populated by the `session_web` middleware before `auth_guard` runs.
 - **Logging** — every step logs through `context.logger` (Pino, scoped by `requestId`).
-- **WebSocket** — same shape, but the chain replaces "readAndParseBody" with `src/vendor/utils/routing/ws-api-dispatcher.ts` and "Controller" with the WS handlers of a feature (`src/app/features/<name>/<name>-ws-controller.ts`). Connection-level state lives in `src/app/websocket/{ws-session-auth, ws-connection-registry, ws-coordinator}.ts`.
+- **WebSocket** — same shape, but the chain replaces "readAndParseBody" with `src/vendor/routing/ws-api-dispatcher.ts` and "Controller" with the WS handlers of a feature (`src/app/features/<name>/<name>-ws-controller.ts`). Connection-level state lives in `src/app/websocket/{ws-session-auth, ws-connection-registry, ws-coordinator}.ts`.
 
 ### Layer Responsibilities
 
@@ -508,7 +508,7 @@ Each group has:
 - `description` — shown in API docs
 - `group` — array of `defineRoute(...)` calls
 
-Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` takes the method and the full path from the contract, and the body, query and response schemas from the route's `schemas` (`#app/routing/contract-route.js`). There is no schema registry, for HTTP or WS: a WS route names its schemas the same way (`defineWsRoute`, below). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#app/routing/define-raw-route.js` or `#app/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
+Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` takes the method and the full path from the contract, and the body, query and response schemas from the route's `schemas` (`#app/routing/contract-route.js`). There is no schema registry, for HTTP or WS: a WS route names its schemas the same way (`defineWsRoute`, below). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#vendor/routing/define-raw-route.js` or `#vendor/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
 
 Individual routes can also declare their own `middlewares`, `rateLimit`, `maxBodySize` and `allowedContentTypes` that stack on top of the group's.
 
@@ -679,7 +679,7 @@ Each feature declares its WS routes in its own `ws-routes.ts` (`src/app/features
 // src/app/features/admin/ws-routes.ts
 import { AdminOnlineUsersWsResponseSchema } from 'shared/responses'
 import { adminWsContracts } from 'shared/contracts'
-import type { WsRouteList } from '#app/routing/contract-types.js'
+import type { WsRouteList } from '#app/middlewares/kernel.js'
 import { defineWsRoute } from '#app/routing/contract-route.js'
 import AdminWsController from './admin-ws-controller.js'
 
@@ -717,7 +717,7 @@ export default [...adminWsRoutes, ...supportWsRoutes] satisfies WsRouteList
 
 ## Middleware
 
-Middleware lives in `src/app/middlewares/` and is registered by string key in `src/app/middlewares/kernel.ts`.
+Middleware lives in `src/app/middlewares/` and is registered by string key in `src/app/middlewares/kernel.ts`; `src/index.ts` hands its maps to `initServer` together with the routes (`middlewares: appMiddlewares`).
 
 ### kernel.ts — middleware registry
 

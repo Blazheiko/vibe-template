@@ -1,7 +1,7 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { presentedSessionTokenOf } from '#app/domain/secrets.js'
 import { PushSubscriptionId, type UserId } from '#app/domain/ids.js'
-import type { ParamsOf } from '#app/routing/contract-types.js'
+import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { pushSubscriptionContracts } from 'shared/contracts'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'

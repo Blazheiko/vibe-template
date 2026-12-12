@@ -95,7 +95,7 @@ When the check replaces the response with `500`, all headers set by the controll
 
 ### WebSocket
 
-[ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/ws-api-dispatcher.ts) checks the handler's direct response the same way: in `log`, extra keys are stripped from `data`, and a rejected response becomes:
+[ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts) checks the handler's direct response the same way: in `log`, extra keys are stripped from `data`, and a rejected response becomes:
 
 ```json
 {

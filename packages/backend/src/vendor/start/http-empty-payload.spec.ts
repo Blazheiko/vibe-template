@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import type { HttpContext, Payload } from '#vendor/types/types.js'
 
 // Goes through the handler registered with uWS (server.get) and the real
@@ -150,6 +150,7 @@ describe('HTTP response with an empty payload', () => {
     beforeAll(async () => {
         const { initServer } = await import('./server.js')
         await initServer({
+            middlewares: { http: {}, ws: {} },
             httpRoutes: [
                 route('null', { payload: null }),
                 route('undefined', { payload: undefined }),

@@ -146,6 +146,7 @@ describe('notification routes (schemas next to the route, authenticated group)',
     beforeAll(async () => {
         const { initServer } = await import('#vendor/start/server.js')
         await initServer({
+            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
             httpRoutes: [...routesIn('strict'), ...routesIn('log')],
             wsRoutesByUrl: new Map(),
             sourceHttpRoutes: [],

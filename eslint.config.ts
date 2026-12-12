@@ -21,12 +21,12 @@ const localRules = {
 // machinery.
 const ROUTE_CONTRACT_IMPORT_PATHS = [
     {
-        name: '#app/routing/define-raw-route.js',
+        name: '#vendor/routing/define-raw-route.js',
         message:
             'Declare the route through its contract: defineRoute from #app/routing/contract-route.js, schemas next to the route (ADR 0005).',
     },
     {
-        name: '#app/routing/define-ws-route.js',
+        name: '#vendor/routing/define-ws-route.js',
         message:
             'Declare the WS route through its contract: defineWsRoute from #app/routing/contract-route.js, schemas next to the route (ADR 0006).',
     },
@@ -297,8 +297,8 @@ export default tseslint.config(
         ignores: [
             '**/*.spec.ts',
             '**/*.test.ts',
-            'packages/backend/src/app/routing/define-raw-route.ts',
-            'packages/backend/src/app/routing/define-ws-route.ts',
+            'packages/backend/src/vendor/routing/define-raw-route.ts',
+            'packages/backend/src/vendor/routing/define-ws-route.ts',
         ],
         rules: {
             'no-restricted-imports': [
@@ -313,8 +313,8 @@ export default tseslint.config(
     {
         // The two route helpers themselves: node: built-ins only.
         files: [
-            'packages/backend/src/app/routing/define-raw-route.ts',
-            'packages/backend/src/app/routing/define-ws-route.ts',
+            'packages/backend/src/vendor/routing/define-raw-route.ts',
+            'packages/backend/src/vendor/routing/define-ws-route.ts',
         ],
         rules: {
             'no-restricted-imports': [

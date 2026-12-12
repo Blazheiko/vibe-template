@@ -68,7 +68,7 @@ export type InferPayload<V> = V extends Validator<infer T> ? T : unknown
 ```
 
 - `validate` is synchronous and does not throw exceptions; it returns a union result.
-- `describe` is optional: it returns the schema for route documentation (`GET /<prefix>/doc/routes` and the [API Playground](/en/playground/)). [serialize-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/serialize-routes.ts) understands three forms of the result:
+- `describe` is optional: it returns the schema for route documentation (`GET /<prefix>/doc/routes` and the [API Playground](/en/playground/)). [serialize-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/serialize-routes.ts) understands three forms of the result:
     - an ArkType type: converted by [serialize-ark-schema.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/tooling/serialize-ark-schema.ts);
     - a ready-made description `{ expression: string, fields?: { name, type, required }[], jsonSchema? }`: passed through as is, invalid `fields` items are dropped;
     - a JSON Schema object (has `type`, `properties`, `anyOf`, `oneOf`, `allOf`, `$ref`, `enum` or `const`): `fields` is taken from the top-level `properties` and `required`, `expression` from `type`, and the schema itself goes into `jsonSchema`.
@@ -127,7 +127,7 @@ flowchart LR
 - **HTTP query**: `validateQuery` in [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts), before the body is read. Without `queryValidator`, `httpData.query === null`.
 - **HTTP body**: `readAndParseBody` in the same file, after parsing, if there is a `route.validator` and the payload is not `null`. Without a validator the payload becomes `null` (see [Lifecycle](/en/backend/request-lifecycle)).
 - **WS envelope**: [ws-message-validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/ws-message-validator.ts) (`{ payload, event, timestamp }`) is registered in [app/start/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts) via `registerWsMessageValidator` and is called in `onMessage` of [ws-handlers.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/ws-handlers.ts).
-- **WS payload**: in [ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/ws-api-dispatcher.ts), after rate limit and before middleware. Details: [WebSocket](/en/backend/websocket).
+- **WS payload**: in [ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts), after rate limit and before middleware. Details: [WebSocket](/en/backend/websocket).
 
 ## Schemas
 
@@ -196,7 +196,7 @@ In WS (for both the envelope and the payload) the response is `status: "error"` 
 
 ## Response schemas (`ResponseSchema`)
 
-`ResponseSchema` (the ArkType `BaseType` in [types.d.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts)) is used twice. [serialize-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/serialize-routes.ts) turns it into `outputSchema` for the route documentation page. And [router.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts) builds a `responseCheck` from it at startup: a runtime check of the controller result; the reaction to a violation is set by `RESPONSE_VALIDATION_CONTRACT` (`strict` / `log`). The object is checked before JSON serialization; details in [Response validation](/en/backend/response-validation). Response schemas come from `shared/responses`.
+`ResponseSchema` (the ArkType `BaseType` in [types.d.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts)) is used twice. [serialize-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/serialize-routes.ts) turns it into `outputSchema` for the route documentation page. And [router.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts) builds a `responseCheck` from it at startup: a runtime check of the controller result; the reaction to a violation is set by `RESPONSE_VALIDATION_CONTRACT` (`strict` / `log`). The object is checked before JSON serialization; details in [Response validation](/en/backend/response-validation). Response schemas come from `shared/responses`.
 
 ## What remains ArkType-specific
 
@@ -204,7 +204,7 @@ The decision on the validator abstraction is recorded in [ADR 0001](https://gith
 
 - `ResponseSchema?: BaseType` in `vendor/types/types.d.ts`;
 - runtime response validation ([validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/validate-response.ts)) calls the schema directly and recognizes errors via `type.errors`, not via `Validator<T>`;
-- the schemas of a contract route (`SchemaEntry` in [contract-types.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-types.ts), for `defineRoute` and `defineWsRoute`), `defineRoute`/`defineWsRoute` and `InferQuery` are typed via `Type` from `@arktype/type`;
+- the schemas of a contract route (`SchemaEntry` in [contract-types.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/contract-types.ts), for `defineRoute` and `defineWsRoute`), `defineRoute`/`defineWsRoute` and `InferQuery` are typed via `Type` from `@arktype/type`;
 - doc serialization of `ResponseSchema` (`outputSchema`) is ArkType-only; `validator` / `queryValidator` schemas are serialized through the validator's `describe()`, so the core would accept them from other engines too (see [the contract](#the-validator-t-contract));
 - the WS envelope schema in `ws-message-validator.ts`.
 

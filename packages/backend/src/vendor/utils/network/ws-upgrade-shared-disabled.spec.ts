@@ -22,7 +22,7 @@ const evalMock = vi.fn()
 vi.mock('#database/redis-rate-limit.js', () => ({
     default: { eval: evalMock },
 }))
-vi.mock('../routing/ws-api-dispatcher.js', () => ({ default: vi.fn() }))
+vi.mock('#vendor/routing/ws-api-dispatcher.js', () => ({ default: vi.fn() }))
 vi.mock('../session/session-handler.js', () => ({ wsSessionHandler: vi.fn() }))
 vi.mock('./get-ip.js', () => ({ default: () => '10.4.0.1' }))
 
