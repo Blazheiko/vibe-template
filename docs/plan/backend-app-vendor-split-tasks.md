@@ -265,12 +265,12 @@ PR: `base` збирається й стартує без Sentry і Support, ре
 спека шляху до Sentry зелена, `error-reporter.spec.ts` зелена в `vendor/utils/observability/`;
 `pnpm docs:build && pnpm docs:verify`.
 
-## PR 3a. Окрема зміна: видалити `browser-language`
+## PR 3a. Окрема зміна: видалити `browser-language` — готово (feat-432, #1257)
 
 Залежності: —. Має бути змержена до закриття E.
 
-- [ ] Видалити `app/services/shared/browser-language{,.spec}.ts` (продакшн-споживачів немає).
-- [ ] Згадки в документації, якщо є.
+- [x] Видалити `app/services/shared/browser-language{,.spec}.ts` (продакшн-споживачів немає).
+- [x] Згадки в документації, якщо є.
 
 **Готово:** `make check`.
 

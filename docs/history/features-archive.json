@@ -2629,6 +2629,13 @@
             "status": "done",
             "prs": [1256],
             "evidence": "PR #1256. layering.spec.ts core boundary (VENDOR_TO_APP_BASELINE 3 pairs + 2 chains, VENDOR_SPECS_APP_DEPS 26 specs after step A), code-link check of the docs (skipped in generated projects), app/validate → vendor/validation, app/state → vendor/start. make check exit 0 (backend 4357, documentation 41); base profile make check exit 0; docs passed; golden path by hand."
+        },
+        {
+            "id": "feat-432",
+            "name": "Backend: delete unused browser-language",
+            "status": "done",
+            "prs": [1257],
+            "evidence": "PR #1257. app/services/shared/browser-language{,.spec}.ts deleted (no production consumer, no doc mention). make check exit 0 (backend 4354, documentation 41, scripts 246)."
         }
     ]
 }
