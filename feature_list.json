@@ -24,6 +24,106 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-429",
+            "name": "Backend: vendor→app boundary check, validate/ and state/ into vendor/",
+            "description": "PR 1 = step 0 + step A of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): layering.spec.ts rule that vendor/ imports nothing from app/ (resolved paths, type imports, re-exports, vi.mock in vendor specs, transitive paths through config/database) with an exact shrinking baseline (VENDOR_TO_APP_BASELINE, VENDOR_SPECS_APP_DEPS); a node --test check of GitHub code links in the docs (skipped in generated projects); AGENTS.md boundary line; app/validate → vendor/validation (merged with vendor/utils/validation), app/state → vendor/start.",
+            "owner": "",
+            "branch": "refactor/feat-429-vendor-boundary",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-430",
+            "name": "Backend: route assembly and middleware executor into vendor/",
+            "description": "PR 2 = step B of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): defineRawRoute, defineRawWsRoute, route-response and contract-route assembly into vendor/routing; initServer receives the HTTP/WS middleware maps; defineRoute/authenticatedGroup and policy stay in app/; ESLint, generator, docs, skill.",
+            "owner": "",
+            "branch": "refactor/feat-430-core-routing",
+            "dependencies": ["feat-429"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-431",
+            "name": "Backend: boundary and scheduler-engine dependencies into vendor/",
+            "description": "PR 3 = step C of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): error-reporter port into vendor/utils/observability (reporters list in app/start/error-reporters.ts, sentry-service into modules/sentry), redis-lease into vendor/utils/redis, checkpoint/purge-counts into vendor/utils/db, CSP WS-URL and wsUpgradeShared indirect paths removed.",
+            "owner": "",
+            "branch": "refactor/feat-431-core-deps",
+            "dependencies": ["feat-429"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-432",
+            "name": "Backend: delete unused browser-language",
+            "description": "PR 3a of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): app/services/shared/browser-language{,.spec}.ts has no production consumer; delete it.",
+            "owner": "",
+            "branch": "chore/feat-432-browser-language",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-433",
+            "name": "Backend: scheduler engine into vendor/scheduler",
+            "description": "PR 4 = step D of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): scheduler, schedule, job, job-lease, scheduler-state (with specs) into vendor/scheduler; app-scheduler.ts and jobs/ stay; layering rules, scheduler docs, scheduled-job skill.",
+            "owner": "",
+            "branch": "refactor/feat-433-vendor-scheduler",
+            "dependencies": ["feat-431"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-434",
+            "name": "Backend: app/shared — domain, errors, http, auth + MFA",
+            "description": "PR 5 = step E1 of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): app/domain, AppError and its mapping, controllers/shared, services/auth + repositories/auth (+ mfa, secret-box) into app/shared/*; no-brand-cast rule, generator, skills, docs.",
+            "owner": "",
+            "branch": "refactor/feat-434-app-shared-auth",
+            "dependencies": ["feat-430", "feat-431"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-435",
+            "name": "Backend: app/shared — audit, user, notifications, communication, rest of services/shared",
+            "description": "PR 6 = step E2 of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): audit, user (+ user-transformer), notifications, user-online-repository, upload-limits, transaction-result into app/shared/*.",
+            "owner": "",
+            "branch": "refactor/feat-435-app-shared-domains",
+            "dependencies": ["feat-434", "feat-432"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-436",
+            "name": "Backend: AI and OAuth code into their owners, repositories barrel removed",
+            "description": "PR 7 = step E3 of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): services/ai, repositories/ai, actions/types into modules/ai; repositories/oauth to its owner; repositories/index.ts removed with the AI/OAuth manifest slots.",
+            "owner": "",
+            "branch": "refactor/feat-436-modules-ai-oauth",
+            "dependencies": ["feat-435"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-437",
+            "name": "Backend: app/http and app/realtime",
+            "description": "PR 8 = step F of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): routes, middlewares and routing wrapper into app/http; websocket, services/communication, services/admin into app/realtime; VENDOR_TO_APP_BASELINE empty.",
+            "owner": "",
+            "branch": "refactor/feat-437-app-http-realtime",
+            "dependencies": ["feat-430", "feat-436"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-438",
+            "name": "Backend architecture documentation for the vendor/app split",
+            "description": "PR 9 = step G of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): architecture.md, backend README, guide pages, glossary, AGENTS.md structure line and skills rewritten for the final structure.",
+            "owner": "",
+            "branch": "docs/feat-438-architecture-docs",
+            "dependencies": ["feat-433", "feat-437"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
