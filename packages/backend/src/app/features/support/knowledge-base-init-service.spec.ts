@@ -15,7 +15,7 @@ vi.mock('#vendor/utils/redis/redis-lease.js', () => ({
     leaseForDatabaseWrites: <T>(lease: T): T => lease,
 }))
 const isConfigured = vi.fn(() => true)
-vi.mock('#app/services/ai/adapters/openai-embedding-adapter.js', () => ({
+vi.mock('#app/modules/ai/adapters/openai-embedding-adapter.js', () => ({
     openaiEmbeddingAdapter: { isConfigured },
 }))
 const createMany = vi.hoisted(() => vi.fn())

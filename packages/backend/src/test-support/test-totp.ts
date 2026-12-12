@@ -11,7 +11,7 @@ export interface TestTotp {
 }
 
 export async function enrollTestTotp(userId: UserId): Promise<TestTotp> {
-    const { totpFactorRepository } = await import('#app/repositories/index.js')
+    const { totpFactorRepository } = await import('#app/shared/auth/totp-factor-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { mfaSecretBox, totpSecretOwner } = await import('#app/shared/auth/mfa/mfa-secret-box.js')
     const { generateTotpSecret, hotp, totpStepAt } = await import('#app/shared/auth/mfa/totp.js')

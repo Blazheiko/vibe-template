@@ -68,7 +68,7 @@ describeIf(hasPg)('storage object replacement (feat-116)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
-    const { userRepository } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { avatarService } = await import('#app/features/avatar/avatar-service.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`

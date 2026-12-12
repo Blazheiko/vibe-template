@@ -18,8 +18,8 @@ vi.mock('#logger', () => ({
 describeIf(hasPg)('llm_text_usage prompt retention on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { llmTextUsage } = await import('#database/modules/ai.js')
-    const { llmUsageRepository } = await import('#app/repositories/index.js')
-    const { promptPurgeBatch } = await import('#app/repositories/ai/usage/llm-usage-repository.js')
+    const { llmUsageRepository } = await import('#app/modules/ai/usage/llm-usage-repository.js')
+    const { promptPurgeBatch } = await import('#app/modules/ai/usage/llm-usage-repository.js')
 
     const DAY = 86_400_000
     const model = `retention-test-${String(Date.now())}`
@@ -326,7 +326,7 @@ describeIf(hasPg)('llm_text_usage prompt retention on PostgreSQL', async () => {
         it('the llm-prompt-retention job empties the text past the retention and keeps the rest', async () => {
             const { createLlmPromptRetentionJob } =
                 await import('#app/scheduler/jobs/llm-prompt-retention.js')
-            const { llmUsageService } = await import('#app/services/ai/usage/llm-usage-service.js')
+            const { llmUsageService } = await import('#app/modules/ai/usage/llm-usage-service.js')
             const old = await insert('prompt past the retention', 40)
             const recent = await insert('prompt within the retention', 1)
             const job = createLlmPromptRetentionJob({

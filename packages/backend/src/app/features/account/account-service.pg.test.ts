@@ -39,7 +39,8 @@ describeIf(hasPg)('accountService on PostgreSQL', async () => {
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
     const { accountService } = await import('./account-service.js')
-    const { userPreferencesRepository } = await import('#app/repositories/index.js')
+    const { userPreferencesRepository } =
+        await import('#app/shared/user/user-preferences-repository.js')
 
     const stored = () => Promise.resolve(true)
     let userId = uid(0)

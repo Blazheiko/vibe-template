@@ -16,7 +16,8 @@ vi.mock('#logger', () => ({
 describeIf(hasPg)('passkey storage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users, webauthnCredentials, notifications } = await import('#database/schema.js')
-    const { webauthnCredentialRepository: repo } = await import('#app/repositories/index.js')
+    const { webauthnCredentialRepository: repo } =
+        await import('#app/shared/auth/webauthn-credential-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
 
     const created: UserId[] = []

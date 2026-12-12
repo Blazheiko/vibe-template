@@ -15,7 +15,7 @@ const { insert } = vi.hoisted(() => ({ insert: vi.fn() }))
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/audit/audit-events-repository.js', () => ({
     auditEventsRepository: { insert },
 }))
 vi.mock('#database/db-clock.js', () => ({

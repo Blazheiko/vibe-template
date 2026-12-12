@@ -16,7 +16,7 @@ describeIf(hasPg)('llmUsageQueryService on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { llmTextUsage } = await import('#database/modules/ai.js')
-    const { llmUsageRepository } = await import('#app/repositories/index.js')
+    const { llmUsageRepository } = await import('#app/modules/ai/usage/llm-usage-repository.js')
     const { llmUsageQueryService } = await import('./llm-usage-query-service.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`

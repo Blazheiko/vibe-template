@@ -45,7 +45,7 @@ sidebar:
 
 ## Патерни мокання
 
-- **Barrel-модулі.** Сервіси мокають `#app/repositories/index.js` і `#app/shared/user/user-transformer.js`, а потім динамічно імпортують сервіс. Детально — у [«Сервіси»](/backend/services), [«Репозиторії»](/backend/repositories) і [«Трансформери»](/backend/transformers); повний приклад — крок 9 у [«Додавання фічі»](/backend/adding-a-feature).
+- **Модулі репозиторіїв.** Сервіси мокають модулі репозиторіїв (`#app/shared/user/user-repository.js`) і `#app/shared/user/user-transformer.js`, а потім динамічно імпортують сервіс. Детально — у [«Сервіси»](/backend/services), [«Репозиторії»](/backend/repositories) і [«Трансформери»](/backend/transformers); повний приклад — крок 9 у [«Додавання фічі»](/backend/adding-a-feature).
 - **Окремі модулі.** Деякі тести мокають конкретний файл, наприклад `knowledge-base-service.spec.ts` мокає `./support-knowledge-repository.js`, `support-embedding-service.js` і `#logger`.
 - **Конфіг.** `vi.mock("#config/csrf.js", ...)` у `csrf-guard.spec.ts` підставляє конфіг з `enforce: true`.
 - **uWebSockets.js.** `server.spec.ts` і `http-validation.spec.ts` мокають `uWebSockets.js` (`App: () => ({})`), маршрути, `ws-handlers` та HTTP-middleware, а `HttpResponse` підміняють об'єктом із `vi.fn()` для `cork`/`writeStatus`/`writeHeader`/`end`. Справжній сервер не стартує, портів ніхто не слухає (у spec-файлах немає викликів `listen(`).
@@ -179,7 +179,7 @@ Guard — звичайна функція, а не `vi.spyOn`: специ вик
 
 ## Рецепти
 
-**Тест сервісу.** Створіть `<name>-service.spec.ts` поруч із сервісом, замокайте barrel репозиторіїв і перевірте `Result`. Готовий приклад — [«Додавання фічі», крок 9](/backend/adding-a-feature).
+**Тест сервісу.** Створіть `<name>-service.spec.ts` поруч із сервісом, замокайте модулі репозиторіїв і перевірте `Result`. Готовий приклад — [«Додавання фічі», крок 9](/backend/adding-a-feature).
 
 **Тест маршруту / валідації.** Візьміть за зразок `http-validation.spec.ts`: замокайте `uWebSockets.js`, `#app/routes/http-routes.js`, `#app/routes/ws-routes.js`, `ws-handlers` і `execute-httpMiddlewares`, оголосіть маршрут через `defineRawRoute` зі схемою arktype (хелпер маршруту без контракту, дозволений лише в тестах; див. [Маршрутизація](/backend/routing#маршрут-без-контракту-лише-в-тестах)) і перевірте, що на невалідному тілі відповідь 422, а handler не викликається. Для WS — аналогічно `ws-validation.spec.ts`. Про схеми див. [«Валідація»](/backend/validation).
 

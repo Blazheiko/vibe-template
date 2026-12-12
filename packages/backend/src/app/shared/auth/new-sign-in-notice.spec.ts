@@ -22,8 +22,10 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security },
 }))
 vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: { send } }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: { findById },
+}))
+vi.mock('#app/shared/user/user-preferences-repository.js', () => ({
     userPreferencesRepository: { findByUserId: findPreferences },
 }))
 vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({ consumeAuthThrottle: consume }))

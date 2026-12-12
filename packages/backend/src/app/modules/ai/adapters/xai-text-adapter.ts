@@ -2,13 +2,13 @@ import { streamText, tool, jsonSchema, stepCountIs } from 'ai'
 import type { ToolSet } from 'ai'
 import { createXai } from '@ai-sdk/xai'
 import aiConfig from '#config/ai.js'
-import { aiRequestSignal } from '#app/services/ai/ai-request-signal.js'
-import { buildFinalTextPrompt } from '#app/services/ai/types.js'
+import { aiRequestSignal } from '#app/modules/ai/ai-request-signal.js'
+import { buildFinalTextPrompt } from '#app/modules/ai/types.js'
 import type {
     ITextAdapter,
     TextStreamOptions,
     TextUsageCompleteHandler,
-} from '#app/services/ai/types.js'
+} from '#app/modules/ai/types.js'
 import logger from '#logger'
 
 const cfg = aiConfig.providers.xai

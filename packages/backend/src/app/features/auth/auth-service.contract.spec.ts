@@ -80,14 +80,22 @@ vi.mock('#app/shared/audit/audit-service.js', () => ({
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/repositories/index.js', () => ({
-    // change-password and logout-all retire the pending reset links.
+vi.mock('#app/shared/auth/password-reset-repository.js', () => ({
     passwordResetRepository: { invalidatePendingByUserId: vi.fn().mockResolvedValue(0) },
+}))
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: challengeRepositoryMock,
-    // These accounts have no second factor.
+}))
+vi.mock('#app/shared/auth/totp-factor-repository.js', () => ({
     totpFactorRepository: { findByUserId: () => Promise.resolve(undefined) },
+}))
+vi.mock('#app/shared/auth/webauthn-credential-repository.js', () => ({
     webauthnCredentialRepository: { countByUserId: () => Promise.resolve(0) },
+}))
+vi.mock('#app/shared/auth/recovery-code-repository.js', () => ({
     recoveryCodeRepository: { countUnused: () => Promise.resolve(0) },
 }))
 vi.mock('#database/transaction.js', () => ({

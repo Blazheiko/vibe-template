@@ -1,4 +1,4 @@
-import type { TokenUsage } from '#app/services/ai/types.js'
+import type { TokenUsage } from '#app/modules/ai/types.js'
 
 /**
  * Characters / 2, rounded up. A heuristic, not an upper bound: CJK, emoji and code can need

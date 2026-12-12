@@ -101,7 +101,7 @@ describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', asyn
         redisHealth: { stop(): void }
     }
     const { hashPassword, validatePassword } = await import('metautil')
-    const { userRepository } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { checkSessionTokenText } = await import('#app/shared/auth/session-token-check.js')
     const { generateWsToken } = await import('#app/shared/auth/generate-ws-token-service.js')
@@ -543,7 +543,8 @@ describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', asyn
         const { wsSessionRevocation } = await import('#app/shared/auth/ws-session-revocation.js')
         const { passwordResetService } =
             await import('#app/features/auth/password-reset-service.js')
-        const { passwordResetRepository } = await import('#app/repositories/index.js')
+        const { passwordResetRepository } =
+            await import('#app/shared/auth/password-reset-repository.js')
         const { hashToken } = await import('#app/shared/auth/one-time-token.js')
 
         let socketCounter = 0

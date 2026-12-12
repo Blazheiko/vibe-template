@@ -154,7 +154,8 @@ describeIf(hasPg && hasRedis)('staff passkey mode over HTTP (feat-248 X2)', asyn
     const { default: mfaConfig } = (await import('#config/mfa.js')) as unknown as {
         default: { staffFactor: StaffFactorMode }
     }
-    const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+    const { webauthnCredentialRepository } =
+        await import('#app/shared/auth/webauthn-credential-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
         await import('./webauthn-ceremony-service.js')

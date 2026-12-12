@@ -1,14 +1,14 @@
 import { Result } from 'better-result'
 
-import { textAdapter } from '#app/services/ai/ai-provider.js'
-import { aiAbortKind } from '#app/services/ai/ai-request-signal.js'
+import { textAdapter } from '#app/modules/ai/ai-provider.js'
+import { aiAbortKind } from '#app/modules/ai/ai-request-signal.js'
 import {
     serviceUnavailable,
     upstreamError,
     upstreamTimeout,
     type AppResult,
 } from '#app/shared/errors/errors.js'
-import { llmUsageService } from '#app/services/ai/usage/llm-usage-service.js'
+import { llmUsageService } from '#app/modules/ai/usage/llm-usage-service.js'
 import logger from '#logger'
 import type { LlmSystemPromptId, UserId } from '#app/shared/domain/ids.js'
 

@@ -21,11 +21,11 @@ import type { RegistrationResponse } from 'shared/schemas'
 import type { PasskeyDeviceType } from 'shared/responses'
 
 import webauthnConfig from '#config/webauthn.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import {
-    userRepository,
     webauthnCredentialRepository,
     type WebAuthnCredentialRow,
-} from '#app/repositories/index.js'
+} from '#app/shared/auth/webauthn-credential-repository.js'
 import { withTransaction } from '#database/transaction.js'
 import { auditService } from '#app/shared/audit/audit-service.js'
 import { withProof, withRole, type UserAuditActor } from '#app/shared/audit/audit-actor.js'

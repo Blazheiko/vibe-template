@@ -17,9 +17,9 @@ import mfaConfig from '#config/mfa.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import {
     totpFactorRepository,
-    userRepository,
     type TotpFactorRow,
-} from '#app/repositories/index.js'
+} from '#app/shared/auth/totp-factor-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { withTransaction, type DbExecutor } from '#database/transaction.js'
 import { auditService } from '#app/shared/audit/audit-service.js'
 import { withProof, withRole, type UserAuditActor } from '#app/shared/audit/audit-actor.js'

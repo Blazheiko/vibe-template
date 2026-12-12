@@ -73,7 +73,8 @@ describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', asyn
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { passwordResetTokens, smsAuthChallenges, users } = await import('#database/schema.js')
     const { RESET_PHONE_FLOW } = await import('#app/shared/auth/auth-normalize.js')
-    const { passwordResetRepository } = await import('#app/repositories/index.js')
+    const { passwordResetRepository } =
+        await import('#app/shared/auth/password-reset-repository.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { stepUpService } = await import('#app/features/mfa/step-up-service.js')
 

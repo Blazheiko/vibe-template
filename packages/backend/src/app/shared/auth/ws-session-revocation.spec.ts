@@ -19,7 +19,9 @@ vi.mock('#app/websocket/ws-connection-registry.js', () => ({
     wsConnectionRegistry: { listConnections, listUserConnections, revokeConnecting },
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({ sessionExists, sessionsExist }))
-vi.mock('#app/repositories/index.js', () => ({ userRepository: { findSessionTokensByIds } }))
+vi.mock('#app/shared/user/user-repository.js', () => ({
+    userRepository: { findSessionTokensByIds },
+}))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 vi.mock('#config/websocket.js', () => ({ default: { sessionRecheckIntervalMs: 30_000 } }))
 

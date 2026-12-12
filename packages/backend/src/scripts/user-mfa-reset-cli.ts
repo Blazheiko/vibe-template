@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
 
-import { userRepository } from '../app/repositories/index.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { normalizeEmail } from '../app/shared/auth/auth-normalize.js'
 import { systemActor } from '../app/shared/audit/audit-actor.js'
 import { mfaResetService } from '../app/features/mfa/index.js'

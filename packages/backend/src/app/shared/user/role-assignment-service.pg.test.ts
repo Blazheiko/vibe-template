@@ -42,7 +42,8 @@ describeIf(hasPg)('roleAssignmentService on PostgreSQL', async () => {
     const { systemActor } = await import('#app/shared/audit/audit-actor.js')
     const { appErrorToPayload } = await import('#app/shared/errors/app-error-payload.js')
     const { roleAssignmentService } = await import('./role-assignment-service.js')
-    const { userRepository, totpFactorRepository } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
+    const { totpFactorRepository } = await import('#app/shared/auth/totp-factor-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { default: mfaConfig } = (await import('#config/mfa.js')) as unknown as {
         default: { requiredForStaff: boolean }

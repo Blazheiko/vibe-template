@@ -3,11 +3,9 @@ import { ms } from 'shared/brand'
 import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { rawTokenOf, type SessionToken } from '#app/shared/domain/secrets.js'
 import logger from '#logger'
-import {
-    emailLinkVerificationRepository,
-    emailVerificationRepository,
-    userRepository,
-} from '#app/repositories/index.js'
+import { emailLinkVerificationRepository } from '#app/shared/auth/email-link-verification-repository.js'
+import { emailVerificationRepository } from '#app/shared/auth/email-verification-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import {
     userActorOf,
     withProof,

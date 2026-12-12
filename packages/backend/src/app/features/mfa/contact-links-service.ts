@@ -1,7 +1,5 @@
-import {
-    emailLinkVerificationRepository,
-    smsAuthChallengeRepository,
-} from '#app/repositories/index.js'
+import { emailLinkVerificationRepository } from '#app/shared/auth/email-link-verification-repository.js'
+import { smsAuthChallengeRepository } from '#app/shared/auth/sms-auth-challenge-repository.js'
 import type { DbExecutor } from '#database/transaction.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 

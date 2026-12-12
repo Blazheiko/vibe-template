@@ -384,7 +384,7 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Repository  —  features/<name>/ (shared: app/repositories/)     │
+│  Repository  —  features/<name>/ (shared: app/shared/<domain>/)  │
 │  Drizzle queries against PostgreSQL (pg.Pool)                    │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
@@ -1157,7 +1157,7 @@ accounts):
 import { Result } from 'better-result'
 import { validatePassword } from 'metautil'
 import type { Auth, Session } from '#vendor/types/types.js'
-import { userRepository } from '#app/repositories/index.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { userTransformer } from '#app/shared/user/user-transformer.js'
 import { unauthorized, type AppResult } from '#app/shared/errors/errors.js'
 import { generateWsToken } from '#app/shared/auth/generate-ws-token-service.js'
@@ -1195,7 +1195,7 @@ export const authService = {
 
 ## Repository
 
-Repositories live in `src/app/repositories/`. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are re-exported from `src/app/repositories/index.ts`. The transaction helpers (`withTransaction`, `DbExecutor`) and the PostgreSQL error readers (`isUniqueViolation`) are not repositories: they are imported from `#database/transaction.js` and `#database/db-errors.js`.
+Repositories live with their owner: `src/app/features/<name>/*-repository.ts`, the shared ones in `src/app/shared/<domain>/`, a module's in its folder. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are re-exported from `src/app/repositories/index.ts`. The transaction helpers (`withTransaction`, `DbExecutor`) and the PostgreSQL error readers (`isUniqueViolation`) are not repositories: they are imported from `#database/transaction.js` and `#database/db-errors.js`.
 
 ```ts
 // src/app/shared/user/user-repository.ts (excerpt)
@@ -1272,7 +1272,7 @@ Transformers live in `src/app/transformers/`. They convert DB rows to API-safe p
 // src/app/shared/user/user-transformer.ts
 import type { AuthUser } from 'shared'
 import { toIsoDateTime, toIsoDateTimeOrNull } from 'shared/brand'
-import type { UserRow } from '#app/repositories/index.js'
+import type { UserRow } from '#app/shared/user/user-repository.js'
 import { toEntityId } from '#app/shared/domain/ids.js'
 
 // The type comes from the response schema; Required<> makes every declared field mandatory.

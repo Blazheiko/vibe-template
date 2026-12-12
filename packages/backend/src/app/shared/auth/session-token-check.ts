@@ -1,4 +1,4 @@
-import { userRepository } from '#app/repositories/index.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { UserId } from '#app/shared/domain/ids.js'
 import { sessionTokenOf, type SessionToken } from '#app/shared/domain/secrets.js'
 import logger from '#logger'

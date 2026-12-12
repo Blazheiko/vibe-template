@@ -45,8 +45,11 @@ describeIf(hasPg)('phone password reset transaction on PostgreSQL', async () => 
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { passwordResetTokens, smsAuthChallenges, users } = await import('#database/schema.js')
-    const { passwordResetRepository, smsAuthChallengeRepository, userRepository } =
-        await import('#app/repositories/index.js')
+    const { passwordResetRepository } =
+        await import('#app/shared/auth/password-reset-repository.js')
+    const { smsAuthChallengeRepository } =
+        await import('#app/shared/auth/sms-auth-challenge-repository.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { hashOtpVerificationCode } = await import('#app/shared/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')

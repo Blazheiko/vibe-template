@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { uid } from '../../../test-support/ids.js'
 
 const adapter = { isConfigured: vi.fn(() => true), streamText: vi.fn() }
-vi.mock('#app/services/ai/ai-provider.js', () => ({ getTextAdapterForModel: () => adapter }))
+vi.mock('#app/modules/ai/ai-provider.js', () => ({ getTextAdapterForModel: () => adapter }))
 vi.mock('#app/features/prompts/prompt-service.js', () => ({
     promptService: {
         getModel: vi.fn(() => null),
@@ -14,7 +14,7 @@ vi.mock('#app/features/prompts/prompt-service.js', () => ({
 }))
 const recorder = vi.fn()
 const textUsageRecorder = vi.fn(() => recorder)
-vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
+vi.mock('#app/modules/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: { textUsageRecorder },
 }))
 vi.mock('#logger', () => ({

@@ -12,7 +12,9 @@ const { findById, generateWsToken, getProfile } = vi.hoisted(() => ({
     generateWsToken: vi.fn(),
     getProfile: vi.fn(),
 }))
-vi.mock('#app/repositories/index.js', () => ({ userRepository: { findById } }))
+vi.mock('#app/shared/user/user-repository.js', () => ({
+    userRepository: { findById },
+}))
 vi.mock('#app/shared/auth/generate-ws-token-service.js', () => ({ generateWsToken }))
 vi.mock('#app/services/communication/get-ws-url-service.js', () => ({
     getWsUrl: () => 'ws://localhost/api/websocket',

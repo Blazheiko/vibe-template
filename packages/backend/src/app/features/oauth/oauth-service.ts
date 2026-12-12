@@ -10,15 +10,13 @@ import { ms } from 'shared/brand'
 import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import oauthConfig from '#config/oauth.js'
 import appConfig from '#config/app.js'
-import {
-    oauthAccountRepository,
-    oauthLinkVerificationRepository,
-    userRepository,
-} from '#app/repositories/index.js'
+import { oauthAccountRepository } from '#app/features/oauth/oauth-account-repository.js'
+import { oauthLinkVerificationRepository } from '#app/features/oauth/oauth-link-verification-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { withTransaction } from '#database/transaction.js'
 import { proofHolderOf, type AuditRequest } from '#app/shared/audit/audit-actor.js'
 import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
-import type { UserRow } from '#app/repositories/index.js'
+import type { UserRow } from '#app/shared/user/user-repository.js'
 import { isUniqueViolation } from '#database/db-errors.js'
 import { Result } from 'better-result'
 import {

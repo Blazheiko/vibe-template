@@ -1,4 +1,4 @@
-import type { UserRow } from '#app/repositories/index.js'
+import type { UserRow } from '#app/shared/user/user-repository.js'
 import type { DbExecutor } from '#database/transaction.js'
 import { signInMethodSources } from '#app/ports/index.js'
 import { hasRecoveryContactOf, loadMfaFactors } from '#app/shared/auth/mfa/mfa-account.js'

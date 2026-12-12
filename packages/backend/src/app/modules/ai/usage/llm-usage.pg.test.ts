@@ -16,7 +16,7 @@ describeIf(hasPg)('llm_text_usage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { llmTextUsage } = await import('#database/modules/ai.js')
-    const { llmUsageRepository } = await import('#app/repositories/index.js')
+    const { llmUsageRepository } = await import('#app/modules/ai/usage/llm-usage-repository.js')
     const model = `usage-test-${String(Date.now())}`
     let userId = uid(0)
 

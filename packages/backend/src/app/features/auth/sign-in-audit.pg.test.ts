@@ -75,7 +75,8 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
     const schema = await import('#database/schema.js')
     const { auditEvents, users, passwordResetTokens, smsAuthChallenges } = schema
     const { emailLinkVerifications } = schema
-    const { emailLinkVerificationRepository } = await import('#app/repositories/index.js')
+    const { emailLinkVerificationRepository } =
+        await import('#app/shared/auth/email-link-verification-repository.js')
     const { auditService } = await import('#app/shared/audit/audit-service.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { sessionListService } = await import('#app/features/account/session-list-service.js')

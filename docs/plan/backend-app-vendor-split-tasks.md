@@ -363,23 +363,23 @@ PR: `base` збирається й стартує без Sentry і Support, ре
 **Готово:** у `app/` немає `transformers/`; `app/services/shared/` порожня (з PR 3a);
 `make check`; `make test-pg` / `make test-redis`; `pnpm docs:build && pnpm docs:verify`.
 
-## PR 7. Крок E3: AI, OAuth, barrel репозиторіїв
+## PR 7. Крок E3: AI, OAuth, barrel репозиторіїв — готово (feat-436, #1263)
 
 Залежності: PR 6.
 
-- [ ] `services/ai` + `repositories/ai` → `app/modules/ai/`; `services/actions/types.ts` → туди ж
+- [x] `services/ai` + `repositories/ai` → `app/modules/ai/`; `services/actions/types.ts` → туди ж
       (разом з єдиним споживачем `services/ai/types.ts`).
-- [ ] `modules/ai/module.json`: видалити записи `services/ai/`, `repositories/ai/` (папку модуля
+- [x] `modules/ai/module.json`: видалити записи `services/ai/`, `repositories/ai/` (папку модуля
       маніфест уже охоплює); окремих записів для перенесених файлів не додавати.
-- [ ] Імпорти: `features/llm-usage`, `features/prompts`, `features/support`,
+- [x] Імпорти: `features/llm-usage`, `features/prompts`, `features/support`,
       `scheduler/jobs/llm-prompt-retention.ts`, `scripts/purge-llm-prompts-cli.ts`.
-- [ ] `repositories/oauth` → за маніфестом oauth (`app/modules/oauth/` або `features/oauth/`);
+- [x] `repositories/oauth` → за маніфестом oauth (`app/modules/oauth/` або `features/oauth/`);
       маніфест — без дублювання шляхів.
-- [ ] Прибрати `repositories/index.ts`: споживачі імпортують з папки власника; слоти
+- [x] Прибрати `repositories/index.ts`: споживачі імпортують з папки власника; слоти
       `repositories` маніфестів **AI і OAuth** — на нову точку складання або прибрати, якщо
       споживачі імпортують репозиторій модуля напряму.
-- [ ] `layering.spec.ts`: правила, що називали `app/repositories`, `app/services/ai`.
-- [ ] Документація: `modules.md`, сторінки AI / OAuth (uk + en).
+- [x] `layering.spec.ts`: правила, що називали `app/repositories`, `app/services/ai`.
+- [x] Документація: `modules.md`, сторінки AI / OAuth (uk + en).
 
 **Готово:** у `app/` немає `repositories/`; у `services/` лишаються лише `communication/` і
 `admin/`; `make verify-modules`; профілі з коміту PR: `base` збирається й стартує без AI (файли

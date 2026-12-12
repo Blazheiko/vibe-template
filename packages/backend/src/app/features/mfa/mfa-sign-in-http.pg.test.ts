@@ -301,7 +301,8 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     const { mfaBindCookieName, mfaTicketCookieName } =
         await import('#vendor/utils/session/request-session.js')
     const { getSession } = await import('#vendor/utils/session/redis-session-storage.js')
-    const { totpFactorRepository, userRepository } = await import('#app/repositories/index.js')
+    const { totpFactorRepository } = await import('#app/shared/auth/totp-factor-repository.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { RedisUnavailableError } =
         await import('#vendor/utils/network/errors/redis-unavailable-error.js')
@@ -718,7 +719,8 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
             .where(and(eq(mfaRecoveryCodes.userId, user.row.id), isNull(mfaRecoveryCodes.usedAt)))
         const lastCode = last ?? ('' as RawRecoveryCode)
         await withTransaction(async (tx) => {
-            const { recoveryCodeRepository } = await import('#app/repositories/index.js')
+            const { recoveryCodeRepository } =
+                await import('#app/shared/auth/recovery-code-repository.js')
             const { normalizeRecoveryCode, hashRecoveryCode } =
                 await import('./recovery-codes-service.js')
             await recoveryCodeRepository.replaceBatch(
@@ -1016,7 +1018,8 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     it('recovery: single TOTP lost, last code, replace, new codes, finish, sign in again', async () => {
         const user = await mfaUser('mfa-recovery-path')
         const last = user.codes[9] ?? ('' as RawRecoveryCode)
-        const { recoveryCodeRepository } = await import('#app/repositories/index.js')
+        const { recoveryCodeRepository } =
+            await import('#app/shared/auth/recovery-code-repository.js')
         const { normalizeRecoveryCode, hashRecoveryCode } =
             await import('./recovery-codes-service.js')
         await withTransaction((tx) =>
@@ -1882,7 +1885,8 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
 
     describeIf(hasPg && hasRedis)('a passkey as the second step (feat-246 P4)', async () => {
         const { default: webauthnConfig } = await import('#config/webauthn.js')
-        const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+        const { webauthnCredentialRepository } =
+            await import('#app/shared/auth/webauthn-credential-repository.js')
         const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
             await import('./webauthn-ceremony-service.js')
         const { randomBytes } = await import('node:crypto')

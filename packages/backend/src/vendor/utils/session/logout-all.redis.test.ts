@@ -40,37 +40,35 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 // users.sessionToken by user id: what logout-all rotates and the guard compares.
 const fakeUsers = vi.hoisted(() => ({ tokens: new Map<string, string>() }))
-vi.mock('#app/repositories/index.js', async (importActual) => {
-    const actual = await importActual<Record<string, unknown>>()
-    return {
-        ...actual,
-        passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
-        // The audit event of the rotation; written nowhere in this suite.
-        auditEventsRepository: { insert: () => Promise.resolve() },
-        userRepository: {
-            findSessionToken: (id: bigint) => Promise.resolve(fakeUsers.tokens.get(String(id))),
-            update: (id: bigint, data: { sessionToken?: string }) => {
-                if (data.sessionToken !== undefined) {
-                    fakeUsers.tokens.set(String(id), data.sessionToken)
-                }
-                return Promise.resolve({ id })
-            },
-            // logout-all rotates only while the presented token is current.
-            updateIfSessionToken: (
-                id: bigint,
-                expected: string,
-                data: { sessionToken?: string },
-            ) => {
-                if (fakeUsers.tokens.get(String(id)) !== expected) return Promise.resolve(undefined)
-                if (data.sessionToken !== undefined) {
-                    fakeUsers.tokens.set(String(id), data.sessionToken)
-                }
-                // A user row has a phone column; these users have none (feat-121 reads it).
-                return Promise.resolve({ id, phone: null })
-            },
+vi.mock('#app/shared/auth/password-reset-repository.js', async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
+}))
+vi.mock('#app/shared/audit/audit-events-repository.js', async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    auditEventsRepository: { insert: () => Promise.resolve() },
+}))
+vi.mock('#app/shared/user/user-repository.js', async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    userRepository: {
+        findSessionToken: (id: bigint) => Promise.resolve(fakeUsers.tokens.get(String(id))),
+        update: (id: bigint, data: { sessionToken?: string }) => {
+            if (data.sessionToken !== undefined) {
+                fakeUsers.tokens.set(String(id), data.sessionToken)
+            }
+            return Promise.resolve({ id })
         },
-    }
-})
+        // logout-all rotates only while the presented token is current.
+        updateIfSessionToken: (id: bigint, expected: string, data: { sessionToken?: string }) => {
+            if (fakeUsers.tokens.get(String(id)) !== expected) return Promise.resolve(undefined)
+            if (data.sessionToken !== undefined) {
+                fakeUsers.tokens.set(String(id), data.sessionToken)
+            }
+            // A user row has a phone column; these users have none (feat-121 reads it).
+            return Promise.resolve({ id, phone: null })
+        },
+    },
+}))
 // logout-all rotates the token and retires the reset links in one transaction; there is no
 // database in this suite.
 vi.mock('#database/transaction.js', () => ({

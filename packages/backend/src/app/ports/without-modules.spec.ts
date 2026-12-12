@@ -38,14 +38,28 @@ vi.mock('#app/ports/index.js', () => ({
     signInMethodSources: () => [],
     notificationChannels: () => [],
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: mocks.userRepository,
+}))
+vi.mock('#app/shared/auth/email-verification-repository.js', () => ({
     emailVerificationRepository: mocks.emailVerificationRepository,
+}))
+vi.mock('#app/shared/auth/email-link-verification-repository.js', () => ({
     emailLinkVerificationRepository: mocks.emailLinkVerificationRepository,
+}))
+vi.mock('#app/shared/auth/password-reset-repository.js', () => ({
     passwordResetRepository: mocks.passwordResetRepository,
+}))
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: mocks.smsAuthChallengeRepository,
+}))
+vi.mock('#app/shared/auth/totp-factor-repository.js', () => ({
     totpFactorRepository: mocks.totpFactorRepository,
+}))
+vi.mock('#app/shared/auth/recovery-code-repository.js', () => ({
     recoveryCodeRepository: mocks.recoveryCodeRepository,
+}))
+vi.mock('#app/shared/auth/webauthn-credential-repository.js', () => ({
     webauthnCredentialRepository: mocks.webauthnCredentialRepository,
 }))
 vi.mock('#app/features/notifications/notification-repository.js', () => ({

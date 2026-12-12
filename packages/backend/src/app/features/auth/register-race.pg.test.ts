@@ -52,7 +52,7 @@ describeIf(hasPg)('registration races on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, smsAuthChallenges } = await import('#database/schema.js')
-    const { userRepository } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     // The config is `as const`; the tests switch the registration mode at runtime.

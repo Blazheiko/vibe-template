@@ -2671,6 +2671,13 @@
             "status": "done",
             "prs": [1262],
             "evidence": "PR #1262. app/shared/{audit,user,notifications,communication,db}, upload-limits in app/shared/http, transformers barrel removed. make check exit 0 with a generated resource (backend 4375, scripts 248); test-redis 257, test-pg 739 (0 skipped); base and full profiles exit 0 + golden path; docs passed."
+        },
+        {
+            "id": "feat-436",
+            "name": "Backend: AI and OAuth code into their owners, repositories barrel removed",
+            "status": "done",
+            "prs": [1263],
+            "evidence": "PR #1263. services/ai, repositories/ai, actions/types in modules/ai; repositories/oauth in features/oauth; repositories barrel removed (codemod over imports and vi.mock). make check exit 0 with a generated resource (backend 4373); test-redis 257, test-pg 739 (0 skipped); base exit 0, full green after load-related auth/oauth timeouts reran 229/229; golden path; docs passed."
         }
     ]
 }

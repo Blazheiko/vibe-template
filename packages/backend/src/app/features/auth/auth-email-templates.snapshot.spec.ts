@@ -43,15 +43,26 @@ const emailLinkVerificationRepositoryMock = {
 }
 const emailServiceMock = { send: vi.fn() }
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/auth/password-reset-repository.js', () => ({
     passwordResetRepository: passwordResetRepositoryMock,
+}))
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: {},
+}))
+vi.mock('#app/shared/auth/email-verification-repository.js', () => ({
     emailVerificationRepository: emailVerificationRepositoryMock,
+}))
+vi.mock('#app/shared/auth/email-link-verification-repository.js', () => ({
     emailLinkVerificationRepository: emailLinkVerificationRepositoryMock,
+}))
+vi.mock('#app/features/oauth/oauth-link-verification-repository.js', () => ({
     oauthLinkVerificationRepository: {},
+}))
+vi.mock('#app/features/oauth/oauth-account-repository.js', () => ({
     oauthAccountRepository: {},
-    pushSubscriptionRepository: {},
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),

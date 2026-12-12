@@ -51,12 +51,13 @@ describeIf(hasPg)('one-time tokens on PostgreSQL', async () => {
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, passwordResetTokens, emailVerifications, emailLinkVerifications } =
         await import('#database/schema.js')
-    const {
-        userRepository,
-        passwordResetRepository,
-        emailVerificationRepository,
-        emailLinkVerificationRepository,
-    } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
+    const { passwordResetRepository } =
+        await import('#app/shared/auth/password-reset-repository.js')
+    const { emailVerificationRepository } =
+        await import('#app/shared/auth/email-verification-repository.js')
+    const { emailLinkVerificationRepository } =
+        await import('#app/shared/auth/email-link-verification-repository.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { emailVerificationService } =
         await import('#app/features/auth/email-verification-service.js')

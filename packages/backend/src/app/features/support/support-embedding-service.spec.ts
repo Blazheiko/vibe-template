@@ -3,7 +3,7 @@ import type { SupportArticleId } from '#app/shared/domain/ids.js'
 
 const embedBatch = vi.fn((texts: string[]) => Promise.resolve(texts.map(() => [0.1])))
 const embed = vi.fn(() => Promise.resolve([0.2]))
-vi.mock('#app/services/ai/adapters/openai-embedding-adapter.js', () => ({
+vi.mock('#app/modules/ai/adapters/openai-embedding-adapter.js', () => ({
     openaiEmbeddingAdapter: { isConfigured: () => true, embed, embedBatch },
 }))
 const repository = {
@@ -12,7 +12,7 @@ const repository = {
     searchByEmbedding: vi.fn(() => Promise.resolve([])),
 }
 vi.mock('./support-knowledge-repository.js', () => ({ supportKnowledgeRepository: repository }))
-vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
+vi.mock('#app/modules/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: { textUsageRecorder: vi.fn(() => vi.fn()) },
 }))
 vi.mock('#config/support.js', () => ({

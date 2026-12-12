@@ -6,9 +6,9 @@ import { isAllowedTimeZone } from 'shared/utils'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import {
     userPreferencesRepository,
-    userRepository,
     type UserPreferencesPatch,
-} from '#app/repositories/index.js'
+} from '#app/shared/user/user-preferences-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { withTransaction } from '#database/transaction.js'
 import { profileTransformer } from './profile-transformer.js'
 import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'

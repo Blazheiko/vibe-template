@@ -12,16 +12,16 @@ vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-import type { ITextAdapter, TextStreamOptions, TokenUsage } from '#app/services/ai/types.js'
+import type { ITextAdapter, TextStreamOptions, TokenUsage } from '#app/modules/ai/types.js'
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 describeIf(hasPg)('LLM usage audit (feat-118)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { llmTextUsage } = await import('#database/modules/ai.js')
-    const { llmUsageService } = await import('#app/services/ai/usage/llm-usage-service.js')
-    const { llmUsageRepository } = await import('#app/repositories/index.js')
-    const { withUsageAudit } = await import('#app/services/ai/usage/usage-audit.js')
+    const { llmUsageService } = await import('#app/modules/ai/usage/llm-usage-service.js')
+    const { llmUsageRepository } = await import('#app/modules/ai/usage/llm-usage-repository.js')
+    const { withUsageAudit } = await import('#app/modules/ai/usage/usage-audit.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`
     let counter = 0

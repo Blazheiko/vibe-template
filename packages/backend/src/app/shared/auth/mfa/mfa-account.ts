@@ -1,12 +1,10 @@
 import type { ProofAccount } from 'shared/mfa'
 
 import { authConfig } from '#config/auth.js'
-import {
-    recoveryCodeRepository,
-    totpFactorRepository,
-    webauthnCredentialRepository,
-} from '#app/repositories/index.js'
-import type { TotpFactorRow } from '#app/repositories/index.js'
+import { recoveryCodeRepository } from '#app/shared/auth/recovery-code-repository.js'
+import { totpFactorRepository } from '#app/shared/auth/totp-factor-repository.js'
+import { webauthnCredentialRepository } from '#app/shared/auth/webauthn-credential-repository.js'
+import type { TotpFactorRow } from '#app/shared/auth/totp-factor-repository.js'
 import type { DbExecutor } from '#database/transaction.js'
 import { type UserId } from '#app/shared/domain/ids.js'
 

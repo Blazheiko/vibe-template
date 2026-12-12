@@ -148,13 +148,7 @@ const DATABASE_HELPERS: readonly string[] = [
 const isDatabaseHelper = (path: string): boolean => DATABASE_HELPERS.includes(path)
 /** A repository or a database helper: what only services and repositories reach. */
 const isRepositoryFile = (path: string): boolean =>
-    path.startsWith('app/repositories/') ||
-    isFeatureRepository(path) ||
-    isSharedAs('repository')(path) ||
-    isDatabaseHelper(path)
-/** A module of the app/repositories barrel (feature repositories have none). */
-const isRepositoryModule = (path: string): boolean =>
-    /^app\/repositories\/.+-repository\.ts$/.test(path)
+    isFeatureRepository(path) || isSharedAs('repository')(path) || isDatabaseHelper(path)
 
 // Modules (documentation/backend/architecture.md, "Модулі"; documentation/backend/modules.md): an
 // optional part of the application that the base code reaches only at its assembly points. The
@@ -207,8 +201,7 @@ const MODULE_REQUIRES: Readonly<Record<ModuleName, readonly ModuleName[]>> = Obj
 /**
  * The assembly points: the only base files that import a module. Each holds its named slots
  * (`// @module-slot <name>`) and takes from a module only that module's entry for its slot,
- * app/modules/<name>/<entry>. The repository barrel takes a module's repository module itself:
- * the barrel is the one way into the repositories (the rules above).
+ * app/modules/<name>/<entry>.
  */
 interface AssemblyPoint {
     readonly slots: readonly string[]
@@ -225,7 +218,6 @@ const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
     },
     'app/start/validate-runtime-config.ts': { slots: ['config'], entry: 'config.ts' },
     'scripts/seed/module-seeds.ts': { slots: ['seed'], entry: 'seed.ts' },
-    'app/repositories/index.ts': { slots: ['repositories'], entry: isRepositoryModule },
     'app/ports/index.ts': { slots: ['ports'], entry: 'ports.ts' },
     'app/start/error-reporters.ts': {
         slots: ['error-reporters'],
@@ -362,12 +354,12 @@ describe('layering', () => {
                 .map((edge) => `${edge.from} -> ${edge.specifier}`),
         ).toEqual([])
         // Negative control: both spellings of one module meet.
-        expect(resolveFrom('app/scheduler/app-scheduler.ts', '#app/repositories/index.js')).toBe(
-            'app/repositories/index.ts',
-        )
-        expect(resolveFrom('app/scheduler/app-scheduler.ts', '../repositories/index.js')).toBe(
-            'app/repositories/index.ts',
-        )
+        expect(
+            resolveFrom('app/scheduler/app-scheduler.ts', '#app/shared/user/user-repository.js'),
+        ).toBe('app/shared/user/user-repository.ts')
+        expect(
+            resolveFrom('app/scheduler/app-scheduler.ts', '../shared/user/user-repository.js'),
+        ).toBe('app/shared/user/user-repository.ts')
         expect(resolveFrom('app/features/health/readiness-service.ts', '#logger')).toBe(
             'vendor/utils/logger.ts',
         )
@@ -399,57 +391,9 @@ describe('layering', () => {
         ])
     })
 
-    it('outside app/repositories, repositories are imported through the barrel', () => {
-        expect(
-            offenders((path) => !path.startsWith('app/repositories/'), isRepositoryModule),
-        ).toEqual([])
-    })
-
-    // By a runtime export: an `export type { … } from` line exports no value, so a
-    // module reached only that way is still imported around the barrel. No exception is left
-    // since the auth repositories moved to app/shared/auth (step E1); the list only shrinks.
-    const BARREL_TYPE_ONLY_MODULES: readonly string[] = []
-    it('every repository module is exported by the barrel', () => {
-        const exported = new Set(
-            edges
-                .filter(
-                    (edge) =>
-                        edge.from === 'app/repositories/index.ts' &&
-                        edge.kind === 'export' &&
-                        !edge.typeOnly,
-                )
-                .map((edge) => edge.to),
-        )
-        const modules = files.filter(isRepositoryModule)
-        // Since step E2 the barrel's own modules are those of the ai and oauth modules: a project
-        // without both has none, any other empty list would check nothing.
-        const owners = MODULE_NAMES.filter((name) => name === 'ai' || name === 'oauth')
-        expect(modules.length === 0 ? owners : []).toEqual([])
-        // A stale exception (moved, renamed, or now exported) would hide a new module.
-        expect(
-            BARREL_TYPE_ONLY_MODULES.filter(
-                (module) => !modules.includes(module) || exported.has(module),
-            ),
-        ).toEqual([])
-        expect(
-            modules.filter(
-                (module) => !exported.has(module) && !BARREL_TYPE_ONLY_MODULES.includes(module),
-            ),
-        ).toEqual([])
-    })
-
-    it('the database helpers are imported by their own path, never through the repositories barrel', () => {
+    it('the database helpers are where the rules look for them', () => {
         // A moved or renamed helper would leave the rules on it checking nothing.
         expect(DATABASE_HELPERS.filter((helper) => !files.includes(helper))).toEqual([])
-        expect(
-            edges
-                .filter(
-                    (edge) =>
-                        edge.from === 'app/repositories/index.ts' &&
-                        edge.to?.startsWith('database/') === true,
-                )
-                .map((edge) => `${edge.from} -> ${edge.specifier}`),
-        ).toEqual([])
     })
 
     // A service imports database/transaction.ts, which imports the client: the helpers re-export
@@ -1082,8 +1026,8 @@ describe('layering', () => {
         const transformer = 'app/features/support/support-transformer.ts'
         const relayRepository: ImportEdge = {
             from: prompts,
-            to: 'app/repositories/index.ts',
-            specifier: '#app/repositories/index.js',
+            to: 'app/shared/user/user-repository.ts',
+            specifier: '#app/shared/user/user-repository.js',
             kind: 'export',
             typeOnly: false,
             bindings: [
@@ -1117,12 +1061,12 @@ describe('layering', () => {
             take('db', true),
         ]
         expect(indexStoreOffenders(among)).toEqual([
-            `${prompts} -> #app/repositories/index.js`,
+            `${prompts} -> #app/shared/user/user-repository.js`,
             `${prompts} -> #database/db.js`,
         ])
         expect(directRuleOffenders(reachedEdges(among))).toEqual([
             `${transformer} -> #app/features/prompts/index.js { db } => database/db.ts`,
-            `${transformer} -> #app/features/prompts/index.js { usersRepository } => app/repositories/index.ts`,
+            `${transformer} -> #app/features/prompts/index.js { usersRepository } => app/shared/user/user-repository.ts`,
         ])
     })
 
@@ -1394,7 +1338,7 @@ describe('module boundary', () => {
                 // Across modules: past the index.ts, or one the module does not require.
                 edgeTo(
                     'app/features/support/support-llm-service.ts',
-                    '#app/services/ai/ai-provider.js',
+                    '#app/modules/ai/ai-provider.js',
                 ),
                 edgeTo('app/features/support/support-service.ts', '#app/modules/ai/routes.js'),
                 edgeTo('app/features/prompts/prompt-service.ts', '#app/features/support/index.js'),
@@ -1415,7 +1359,6 @@ describe('module boundary', () => {
                         '#app/modules/ai/index.js',
                     ),
                     edgeTo('app/routes/http-routes.ts', '#app/modules/ai/routes.js'),
-                    edgeTo('app/repositories/index.ts', './ai/usage/llm-usage-repository.js'),
                     // The tables of a module it requires.
                     edgeTo('app/modules/support/seed.ts', '#database/modules/ai.js'),
                 ]),
@@ -1506,7 +1449,9 @@ const SERVER_ON_NO_ROUTES: SpecException = {
 /** A session flow through the sign-in and session services of app/ against a real Redis. */
 const SESSION_FLOW_DEPS: readonly SpecAppDep[] = [
     permanent('app/features/notifications/user-notification-service.ts'),
-    permanent('app/repositories/index.ts'),
+    // The repositories the flow replaces (the repositories barrel until step E3).
+    permanent('app/shared/user/user-repository.ts'),
+    permanent('app/shared/auth/password-reset-repository.ts'),
     permanent('app/shared/auth/session-token-check.ts'),
 ]
 const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
@@ -1537,6 +1482,7 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
         deps: [
             ...SESSION_FLOW_DEPS,
             permanent('app/features/auth/sign-in-controller.ts'),
+            permanent('app/shared/audit/audit-events-repository.ts'),
             // Its routes run csrf_guard: the executor takes the kernel the spec sets, as
             // initServer would (step B; before, the executor imported the kernel itself).
             permanent('app/middlewares/kernel.ts'),

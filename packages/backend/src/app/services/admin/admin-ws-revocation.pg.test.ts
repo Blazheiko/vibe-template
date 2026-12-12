@@ -101,7 +101,7 @@ describeIf(hasPg && hasRedis)('admin WebSocket access revocation', async () => {
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
     const { default: databaseConfig } = await import('#config/database.js')
-    const { userRepository } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { default: redisClient, redisHealth } =
         (await import('#database/redis.js')) as unknown as {
             default: Redis

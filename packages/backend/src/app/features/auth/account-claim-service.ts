@@ -1,15 +1,12 @@
 import { type SessionToken, newSessionToken } from '#app/shared/domain/secrets.js'
 import logger from '#logger'
-import {
-    emailLinkVerificationRepository,
-    emailVerificationRepository,
-    passwordResetRepository,
-    userRepository,
-    type UserRow,
-    recoveryCodeRepository,
-    webauthnCredentialRepository,
-    totpFactorRepository,
-} from '#app/repositories/index.js'
+import { emailLinkVerificationRepository } from '#app/shared/auth/email-link-verification-repository.js'
+import { emailVerificationRepository } from '#app/shared/auth/email-verification-repository.js'
+import { passwordResetRepository } from '#app/shared/auth/password-reset-repository.js'
+import { userRepository, type UserRow } from '#app/shared/user/user-repository.js'
+import { recoveryCodeRepository } from '#app/shared/auth/recovery-code-repository.js'
+import { webauthnCredentialRepository } from '#app/shared/auth/webauthn-credential-repository.js'
+import { totpFactorRepository } from '#app/shared/auth/totp-factor-repository.js'
 import type { DbTransaction } from '#database/transaction.js'
 import {
     modulePorts,

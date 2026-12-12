@@ -102,7 +102,8 @@ describeIf(hasPg)('OAuth sign-in methods in the audit log', async () => {
     const schema = await import('#database/schema.js')
     const { auditEvents, users, passwordResetTokens } = schema
     const { oauthAccounts, oauthLinkVerifications } = await import('#database/modules/oauth.js')
-    const { oauthAccountRepository } = await import('#app/repositories/index.js')
+    const { oauthAccountRepository } =
+        await import('#app/features/oauth/oauth-account-repository.js')
     const { auditService } = await import('#app/shared/audit/audit-service.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { oauthService } = await import('#app/features/oauth/oauth-service.js')

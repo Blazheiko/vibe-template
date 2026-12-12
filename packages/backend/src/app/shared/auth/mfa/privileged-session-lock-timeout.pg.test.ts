@@ -138,7 +138,7 @@ describeIf(hasPg && hasRedis)('a session deletion whose lock wait is cut', async
         redisHealth: { stop(): void }
     }
     const storage = await import('#vendor/utils/session/redis-session-storage.js')
-    const { userRepository } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { roleAssignmentService } = await import('#app/shared/user/role-assignment-service.js')
     const { sessionDeletionLock } = await import('#app/features/account/session-list-service.js')
     const { authService } = await import('#app/features/auth/auth-service.js')

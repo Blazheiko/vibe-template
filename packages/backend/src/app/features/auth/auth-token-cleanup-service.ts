@@ -1,9 +1,7 @@
-import {
-    emailLinkVerificationRepository,
-    emailVerificationRepository,
-    passwordResetRepository,
-    smsAuthChallengeRepository,
-} from '#app/repositories/index.js'
+import { emailLinkVerificationRepository } from '#app/shared/auth/email-link-verification-repository.js'
+import { emailVerificationRepository } from '#app/shared/auth/email-verification-repository.js'
+import { passwordResetRepository } from '#app/shared/auth/password-reset-repository.js'
+import { smsAuthChallengeRepository } from '#app/shared/auth/sms-auth-challenge-repository.js'
 import { moduleTokenRepositories } from '#app/ports/index.js'
 import type { ExpiredRowsRepository } from '#app/shared/auth/expired-rows-repository.js'
 import { noCheckpoint, type Checkpoint } from '#vendor/utils/db/checkpoint.js'

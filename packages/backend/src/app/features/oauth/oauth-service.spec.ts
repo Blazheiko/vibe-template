@@ -122,22 +122,31 @@ vi.mock('#app/features/mfa/index.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
 })
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
-    // These accounts have no second factor.
+}))
+vi.mock('#app/shared/auth/webauthn-credential-repository.js', () => ({
     webauthnCredentialRepository: {
         countByUserId: () => Promise.resolve(0),
         deleteAllOfUser: () => Promise.resolve(0),
     },
+}))
+vi.mock('#app/shared/auth/totp-factor-repository.js', () => ({
     totpFactorRepository: {
         findByUserId: () => Promise.resolve(undefined),
         deleteByUserId: () => Promise.resolve(false),
     },
+}))
+vi.mock('#app/shared/auth/recovery-code-repository.js', () => ({
     recoveryCodeRepository: {
         countUnused: () => Promise.resolve(0),
         deleteByUserId: () => Promise.resolve(0),
     },
+}))
+vi.mock('#app/features/oauth/oauth-account-repository.js', () => ({
     oauthAccountRepository: oauthAccountRepositoryMock,
+}))
+vi.mock('#app/features/oauth/oauth-link-verification-repository.js', () => ({
     oauthLinkVerificationRepository: oauthLinkVerificationRepositoryMock,
 }))
 vi.mock('#database/transaction.js', () => ({

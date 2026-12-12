@@ -1,8 +1,8 @@
-import { userRepository } from '#app/repositories/index.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { asCursor } from '#app/shared/domain/wire.js'
 import { toIsoDateTime, type EntityId, type IsoDateTime, type Cursor } from 'shared/brand'
 import { toEntityId } from '#app/shared/domain/ids.js'
-import type { AdminUserListFilters } from '#app/repositories/index.js'
+import type { AdminUserListFilters } from '#app/shared/user/user-repository.js'
 import { MAX_PAGE_LIMIT } from 'shared/schemas'
 import type { Role } from 'shared/access'
 
