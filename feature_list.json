@@ -46,16 +46,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-432",
-            "name": "Backend: delete unused browser-language",
-            "description": "PR 3a of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): app/services/shared/browser-language{,.spec}.ts has no production consumer; delete it.",
-            "owner": "claude",
-            "branch": "chore/feat-432-browser-language",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-433",
             "name": "Backend: scheduler engine into vendor/scheduler",
             "description": "PR 4 = step D of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): scheduler, schedule, job, job-lease, scheduler-state (with specs) into vendor/scheduler; app-scheduler.ts and jobs/ stay; layering rules, scheduler docs, scheduled-job skill.",
