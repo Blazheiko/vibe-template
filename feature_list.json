@@ -24,6 +24,16 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-445",
+            "name": "Backend: test data factories for PG suites",
+            "description": "Ф5, first feature (docs/plan/template-simplification-f5-tasks.md, PR #1273): test-support/factories with createFactories(import.meta.url) (makeUser, makeAdmin, nextEmail, nextPhone) whose unique values carry a key of the test file, since every PG file of a run writes into one database; a precomputed metautil scrypt hash for the default password; PG tests that insert users as data setup move to the factories; a spec allows manual insert(users) only in listed exceptions (schema, insert and constraint tests) and a spec fails on file-key collisions; testing docs, gen:resource and the backend-feature skill use the factories.",
+            "owner": "claude",
+            "branch": "test/feat-445-test-factories",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
