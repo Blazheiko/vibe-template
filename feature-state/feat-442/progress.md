@@ -86,3 +86,13 @@ Not run here (coordinator): `make check`, `make test-pg`, `make test-redis`,
 ## Notes for Next Session
 
 `layering.spec.ts`, `import-graph.ts`, `eslint.config.ts` not touched.
+
+## Evidence of Completion (coordinator)
+
+- `make check`: exit 0 (backend 4368, frontend 2052, landing 103, shared 171, documentation 41,
+  scripts 248).
+- `make test-redis`: 25 files, 257 passed, 0 skipped. `make test-pg`: 79 files, 739 passed, 0 skipped.
+- `pnpm docs:build && pnpm docs:verify`: passed.
+- Golden path by hand on this branch's backend: anonymous 401, user login 200,
+  `GET notifications` 200, `GET admin/users` 403, WS open, WS `ws_can` 403, invalid WS messages
+  `validation_failed`.
