@@ -116,11 +116,11 @@ const SHARED_UNSUFFIXED_SERVICES: readonly string[] = [
 const roleBySuffix = (path: string): FeatureRole => {
     if (path.endsWith('/index.ts')) return 'index'
     if (/\/(ws-)?routes\.ts$/.test(path)) return 'routes'
-    if (/\/jobs\.ts$/.test(path)) return 'jobs'
-    if (/-controller\.ts$/.test(path)) return 'controller'
-    if (/-service\.ts$/.test(path)) return 'service'
-    if (/-transformer\.ts$/.test(path)) return 'transformer'
-    if (/-repository\.ts$/.test(path)) return 'repository'
+    if (path.endsWith('/jobs.ts')) return 'jobs'
+    if (path.endsWith('-controller.ts')) return 'controller'
+    if (path.endsWith('-service.ts')) return 'service'
+    if (path.endsWith('-transformer.ts')) return 'transformer'
+    if (path.endsWith('-repository.ts')) return 'repository'
     return 'helper'
 }
 const sharedRoleOf = (path: string): FeatureRole =>
