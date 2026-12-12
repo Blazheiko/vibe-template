@@ -121,6 +121,21 @@ export type Middleware<TContext = HttpContext> = (
     next: () => Promise<void>,
 ) => Promise<void>
 
+/** The HTTP middlewares a route may name, by name. */
+export type HttpMiddlewareMap = Readonly<Record<string, Middleware>>
+/** The WS middlewares a route may name, by name. */
+export type WsMiddlewareMap = Readonly<Record<string, Middleware<WsContext>>>
+
+/**
+ * The middlewares a route may name, by name, one map per transport: a middleware gets the context
+ * type it was written for. The application builds them (its kernel) and hands them to the core
+ * with its routes, through `initServer`, which passes each map to the handlers of its transport.
+ */
+export interface MiddlewareMaps {
+    readonly http: HttpMiddlewareMap
+    readonly ws: WsMiddlewareMap
+}
+
 export interface Auth {
     getUserId: () => string | null
     /**

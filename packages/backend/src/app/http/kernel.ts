@@ -5,8 +5,7 @@ import authGuard from '#vendor/utils/middlewares/core/auth-guard.js'
 import csrfGuard from '#app/http/csrf-guard.js'
 import { permissionGuard } from '#app/http/permission-guard.js'
 import { wsPermissionGuard } from '#app/http/ws-permission-guard.js'
-import type { Middleware, routeList, WsContext } from '#vendor/types/types.js'
-import type { MiddlewareMaps } from '#vendor/utils/middlewares/core/middleware-maps.js'
+import type { Middleware, MiddlewareMaps, routeList, WsContext } from '#vendor/types/types.js'
 
 /**
  * The names a route or a group of HTTP routes may list in `middlewares`: the keys of

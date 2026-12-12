@@ -10,6 +10,7 @@ import type {
     WsResponseData,
     WsMessage,
     WsRoutes,
+    WsMiddlewareMap,
 } from '#vendor/types/types.js'
 import { wsSessionHandler } from '#vendor/utils/session/session-handler.js'
 import { touchSessionFromWs } from '#vendor/utils/session/ws-session-touch.js'
@@ -302,6 +303,7 @@ const onMessage = async (
     wsMessage: ArrayBuffer,
     isBinary: boolean,
     wsRoutesByUrl: Readonly<WsRoutes>,
+    wsMiddlewares: WsMiddlewareMap,
 ): Promise<void> => {
     const userData = ws.getUserData()
     // The protocol is text only. A binary frame used to be dropped before the
@@ -344,7 +346,7 @@ const onMessage = async (
     }
 
     try {
-        await handleAdmittedMessage(ws, jsonMessage, userData, wsRoutesByUrl)
+        await handleAdmittedMessage(ws, jsonMessage, userData, wsRoutesByUrl, wsMiddlewares)
     } finally {
         releaseWsHandler(budget)
     }
@@ -355,6 +357,7 @@ const handleAdmittedMessage = async (
     jsonMessage: string,
     userData: UserConnection,
     wsRoutesByUrl: Readonly<WsRoutes>,
+    wsMiddlewares: WsMiddlewareMap,
 ): Promise<void> => {
     let parsedMessage: unknown
     try {
@@ -410,7 +413,7 @@ const handleAdmittedMessage = async (
             // An authenticated message (not a heartbeat) counts as activity.
             void touchSessionFromWs(userData)
             // The dispatcher always answers.
-            const result = await wsApiHandler(message, ws, userData, wsRoutesByUrl)
+            const result = await wsApiHandler(message, ws, userData, wsRoutesByUrl, wsMiddlewares)
             sendJson(ws, result, userData)
         }
     } catch (err: unknown) {

@@ -57,7 +57,7 @@ Details of sessions and CSRF are on the [Authentication](/en/backend/auth) and [
 
 ## How the chain runs
 
-[`execute-httpMiddlewares.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/middlewares/core/execute-httpMiddlewares.ts) implements a classic `next()` chain: `executeMiddlewares` for HTTP and `executeWsMiddlewares` for the WS dispatcher take middleware from their transport's map by name (the application hands the `httpMiddlewares` / `wsMiddlewares` maps of `kernel.ts` to `initServer` together with the routes) (an unknown name is a `No middleware <name>` error) and return `true` only if **every** middleware called `next()`. The handler runs when the chain has passed and `responseData.status` stayed in the 2xx range.
+[`execute-httpMiddlewares.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/middlewares/core/execute-httpMiddlewares.ts) implements a classic `next()` chain: `executeMiddlewares` for HTTP and `executeWsMiddlewares` for the WS dispatcher take middleware from their transport's map by name (the application hands the `httpMiddlewares` / `wsMiddlewares` maps of `kernel.ts` to `initServer` together with the routes, and `initServer` passes each as an argument to the handlers of its transport: `configureHttp` → `executeMiddlewares(names, context, httpMiddlewares)`, `configureWebsockets` → `onMessage` → `wsApiDispatcher` → `executeWsMiddlewares(names, context, wsMiddlewares)`) (an unknown name is a `No middleware <name>` error) and return `true` only if **every** middleware called `next()`. The handler runs when the chain has passed and `responseData.status` stayed in the 2xx range.
 
 ```mermaid
 flowchart LR

@@ -40,6 +40,8 @@ const ROUTES = {
     'api/user/me': {},
     'some/route': {},
 } as never
+/** The WS middleware map onMessage hands to the dispatcher (mocked here). */
+const WS_MIDDLEWARES = {}
 handlers.registerWsAppHooks(hooks)
 handlers.registerWsMessageValidator({
     validate: (value: unknown) => ({ ok: true, value }) as never,
@@ -131,6 +133,7 @@ describe('sendJson backpressure (feat-107)', () => {
             message(JSON.stringify({ event: 'main:ping', payload: {}, timestamp: Date.now() })),
             false,
             ROUTES,
+            WS_MIDDLEWARES,
         )
 
         expect(ws.send).toHaveBeenCalledTimes(1)
@@ -150,6 +153,7 @@ describe('sendJson backpressure (feat-107)', () => {
                 message(JSON.stringify({ event: 'main:ping', payload: {}, timestamp: Date.now() })),
                 false,
                 ROUTES,
+                WS_MIDDLEWARES,
             )
             expect(ws.send).toHaveBeenCalledTimes(1)
             expect(ws.end).not.toHaveBeenCalled()
@@ -175,6 +179,7 @@ describe('a reply after the socket closed (feat-124)', () => {
             message(JSON.stringify({ event: 'main:ping', payload: {}, timestamp: Date.now() })),
             false,
             ROUTES,
+            WS_MIDDLEWARES,
         )
 
         expect(ws.send).not.toHaveBeenCalled()
@@ -199,6 +204,7 @@ describe('an expired session after the socket closed (feat-128)', () => {
             message(JSON.stringify({ event: 'main:ping', payload: {}, timestamp: Date.now() })),
             false,
             ROUTES,
+            WS_MIDDLEWARES,
         )
 
         expect(ws.send).not.toHaveBeenCalled()

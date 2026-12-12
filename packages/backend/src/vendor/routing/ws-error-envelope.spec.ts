@@ -34,6 +34,7 @@ const dispatch = async (event: string, payload: unknown, route?: RouteItem) => {
         { getUserData: () => ({ token: '' }) } as never,
         { token: '' } as never,
         routes,
+        {},
     )
 }
 

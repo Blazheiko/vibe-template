@@ -1,5 +1,6 @@
 import { seconds } from 'shared/brand'
 import type { Redis } from 'ioredis'
+import type { HttpMiddlewareMap } from '#vendor/types/types.js'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -107,15 +108,11 @@ const { createSignedToken } = await import('./token-handler.js')
 const { default: sessionConfig } = await import('#config/session.js')
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
-const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
-// The two core middlewares these sessions run, as initServer would receive them.
-setMiddlewareMaps({
-    http: {
-        session_web: (await import('#vendor/utils/middlewares/ws/session-web.js')).default,
-        auth_guard: (await import('#vendor/utils/middlewares/core/auth-guard.js')).default,
-    },
-    ws: {},
-})
+// The two core middlewares these sessions run, as initServer would pass them to an HTTP handler.
+const httpMiddlewares: HttpMiddlewareMap = {
+    session_web: (await import('#vendor/utils/middlewares/ws/session-web.js')).default,
+    auth_guard: (await import('#vendor/utils/middlewares/core/auth-guard.js')).default,
+}
 const { default: createContext } = await import('#vendor/utils/context/http-context.js')
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
 const { registerSessionTokenChecker } = await import('./session-token-check.js')
@@ -183,7 +180,7 @@ const authenticates = async (
     options: { allowInRecovery?: boolean } = {},
 ): Promise<boolean> => {
     const probe = createRequest(sessionId, options)
-    return executeMiddlewares(['session_web', 'auth_guard'], probe.context)
+    return executeMiddlewares(['session_web', 'auth_guard'], probe.context, httpMiddlewares)
 }
 
 beforeAll(async () => {
@@ -242,7 +239,11 @@ describe.skipIf(!hasRedis)('RequestSession with a vanishing or too old record (f
         deleteBeforeNextWrite('repair')
         const request = createRequest('repair')
 
-        const passed = await executeMiddlewares(['session_web', 'auth_guard'], request.context)
+        const passed = await executeMiddlewares(
+            ['session_web', 'auth_guard'],
+            request.context,
+            httpMiddlewares,
+        )
 
         expect(passed).toBe(false)
         expect(request.responseData.status).toBe(401)
@@ -384,9 +385,13 @@ describe.skipIf(!hasRedis)(
         it('is true while the record exists and false after a logout in another tab', async () => {
             await save('stored')
             const request = createRequest('stored')
-            expect(await executeMiddlewares(['session_web', 'auth_guard'], request.context)).toBe(
-                true,
-            )
+            expect(
+                await executeMiddlewares(
+                    ['session_web', 'auth_guard'],
+                    request.context,
+                    httpMiddlewares,
+                ),
+            ).toBe(true)
 
             expect(await request.context.session.isStored()).toBe(true)
             // The logout in another tab: the record goes, users.session_token stays.
@@ -493,7 +498,13 @@ describe.skipIf(!hasRedis)('session auth state (feat-245)', () => {
             },
         })
         const request = createRequest('renew')
-        expect(await executeMiddlewares(['session_web', 'auth_guard'], request.context)).toBe(true)
+        expect(
+            await executeMiddlewares(
+                ['session_web', 'auth_guard'],
+                request.context,
+                httpMiddlewares,
+            ),
+        ).toBe(true)
         const { authService } = await import('#app/features/auth/auth-service.js')
         const renewed = await authService.renewSession(
             request.context.auth,
@@ -524,7 +535,7 @@ describe.skipIf(!hasRedis)('pending sign-in and its activation (feat-245)', () =
     /** A request of an anonymous visitor, past session_web: what the second step runs in. */
     const anonymousRequest = async () => {
         const request = createRequest('no-such-session')
-        await executeMiddlewares(['session_web'], request.context)
+        await executeMiddlewares(['session_web'], request.context, httpMiddlewares)
         return request
     }
 
