@@ -28,7 +28,7 @@ The backend (`packages/backend`) is a TypeScript server on uWebSockets.js with n
 | `app/ports/`                                              | Module ports: what the base code asks of a module                                                                                                                                                    | [ports/](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/ports)                                   |
 | `app/start/`                                              | Startup: WS hooks and the validator, the error reporters (`error-reporters.ts`), the configuration check                                                                                             | [index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts)                        |
 
-### The vendor → app boundary
+### The vendor/app boundary
 
 `vendor/` is the core: the mechanism (the server, route assembly, validation, middleware execution, sessions, rate limits, the logger, the scheduler engine). `app/` is the policy: which routes and middleware exist, in what order `auth_guard` and `can:*` run, which codes `AppError` has. **The core imports nothing from `app/`, not even types.** What it needs from the application it receives through its entry calls: the routes and the middleware maps through `initServer`, the WS hooks and the envelope validator through `registerWsAppHooks` / `registerWsMessageValidator`, the error reporters through `registerErrorReporters` (`app/start/error-reporters.ts`).
 

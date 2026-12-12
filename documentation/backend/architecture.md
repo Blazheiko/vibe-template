@@ -28,7 +28,7 @@ sidebar:
 | `app/ports/`                                              | Порти модулів: що базовий код просить у модуля                                                                                                                                  | [ports/](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/ports)                                   |
 | `app/start/`                                              | Ініціалізація при старті: WS-хуки й валідатор, репортери помилок (`error-reporters.ts`), перевірка конфігурації                                                                 | [index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts)                        |
 
-### Межа vendor → app
+### Межа vendor/app
 
 `vendor/` — ядро: механізм (сервер, складання маршрутів, валідація, виконання middleware, сесії, rate limit, логер, рушій планувальника). `app/` — політика: які маршрути й middleware існують, у якому порядку стоять `auth_guard` і `can:*`, які коди має `AppError`. **Ядро не імпортує нічого з `app/`, навіть типи.** Те, що йому потрібно від застосунку, воно отримує через свої вхідні виклики: маршрути й мапи middleware — через `initServer`, WS-хуки й валідатор конверта — через `registerWsAppHooks` / `registerWsMessageValidator`, репортери помилок — через `registerErrorReporters` (`app/start/error-reporters.ts`).
 
