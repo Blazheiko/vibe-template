@@ -5,7 +5,7 @@ scheduler-engine utilities and the two indirect paths.
 
 ## State
 
-Implemented; evidence below.
+Done; evidence below.
 
 ## Decisions
 
@@ -34,3 +34,28 @@ Implemented; evidence below.
   is left. Step F's criterion on the list therefore holds from here on.
 
 ## Evidence of Completion
+
+- `make check` at 82eb8c65: every step green except `upload-limits.transport.spec.ts` (the known
+  intermittent spec); the whole backend suite alone: 302 files, 4363 passed. Frontend 2052, landing
+  103, shared 171, documentation 41; lint 0 errors (3 existing playwright warnings).
+- Profiles: the first `base` run failed the feat-430 rule "every spec specifier resolves". Three
+  specs mock files of the Support module, which `base` drops. Fixed in 1a013c2f: the rule runs in
+  the template only (no `.template.json`). Then from 1a013c2f, `make new-project` both profiles:
+    - `base`: `make check` exit 0 (backend 3692 / 14 skipped, frontend 1518 / 3 skipped, code-link
+      check skipped with its reason); the error-reporters slot is empty.
+    - `full`: `make check` exit 0 (backend 4362 / 1 skipped, frontend 2052); `error-path.spec.ts`
+      (logger → registered port → Sentry reporter → mocked `@sentry/node`) and the port specs: 7
+      passed.
+    - Each: `db-create`, `db-migrate`, `db-seed --demo`, backend started (scheduler off), golden path:
+      anonymous 401, user login 200, `GET notifications` 200, `GET admin/users` 403, WS open, WS
+      `admin/subscribe_online_users` 403. `support_open_chat` answers `not_found` in `base` (no
+      module) and `validation_failed` in `full`. The throttle registry is valid in both, since the
+      backend started.
+    - Databases dropped and project folders removed afterwards.
+- `make test-redis`: 24 files, 257 passed, 0 skipped. `make test-pg`: 79 files, 739 passed, 0 skipped.
+- Backend with `WS_UPGRADE_SHARED_RATE_LIMIT_MAX=abc`: does not start ("Invalid throttle policy
+  configuration: WS_UPGRADE_SHARED_RATE_LIMIT_MAX must be an integer >= 0, got \"abc\"").
+- CSP: the document policy's `connect-src` of `dev` and this branch is identical (the WS URL
+  included); with `CSP_SENTRY_ORIGIN` the Sentry origin is added in both, without it in neither.
+- Golden path on this branch's backend (port 3111): the same steps as in the profiles, all as expected.
+- `pnpm docs:build && pnpm docs:verify`: passed.
