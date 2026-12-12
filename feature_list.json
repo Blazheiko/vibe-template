@@ -29,10 +29,10 @@
             "id": "feat-433",
             "name": "Backend: scheduler engine into vendor/scheduler",
             "description": "PR 4 = step D of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): scheduler, schedule, job, job-lease, scheduler-state (with specs) into vendor/scheduler; app-scheduler.ts and jobs/ stay; layering rules, scheduler docs, scheduled-job skill.",
-            "owner": "",
+            "owner": "claude",
             "branch": "refactor/feat-433-vendor-scheduler",
             "dependencies": ["feat-431"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
