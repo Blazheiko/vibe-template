@@ -1,9 +1,9 @@
 import { validatePassword } from 'metautil'
-import { expect, it } from 'vitest'
+import { beforeAll, expect, it } from 'vitest'
 
 import { describeIf } from '../describe-if.js'
 import { hasPg } from '../pg-test-db.js'
-import { FACTORY_PASSWORD, createFactories } from './index.js'
+import { FACTORY_PASSWORD, type UserRow, createFactories } from './index.js'
 
 // One of a pair (factories-b.pg.test.ts is the other): both files start their counters at the
 // first call and write into the run's one database, so the pair proves that the file key keeps
@@ -14,11 +14,17 @@ describeIf(hasPg)('test data factories (file a)', async () => {
     const factories = createFactories(import.meta.url)
     // No clean-up: the rows stay until the run drops its database, so whichever file of the
     // pair runs second inserts next to the first file's users.
+    let plain: UserRow
+    let withPhone: UserRow
 
-    it('inserts users with unique emails and phones, the first ones of the file', async () => {
-        const plain = await factories.makeUser(db)
-        const withPhone = await factories.makeUser(db, {}, { withPhone: true })
+    // The first two users of the file, before any test: the counters start at 1 here whatever
+    // order the tests run in.
+    beforeAll(async () => {
+        plain = await factories.makeUser(db)
+        withPhone = await factories.makeUser(db, {}, { withPhone: true })
+    })
 
+    it('inserts users with unique emails and phones, the first ones of the file', () => {
         expect(plain.email).toMatch(/^u-[0-9a-f]{12}-1@test\.local$/)
         expect(plain.phone).toBeNull()
         expect(plain.role).toBe('user')

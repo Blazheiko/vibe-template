@@ -34,7 +34,7 @@ export interface Factories {
     /** The next unique email of this file: `u-<file key>-<n>@test.local`. */
     nextEmail(): NormalizedEmail
     /**
-     * The next unique phone of this file: `+1555<6-digit file prefix><3-digit n>`. Unique in
+     * The next unique phone of this file: `+1555<6-digit file prefix><n from 001 to 999>`. Unique in
      * the test database, not a number libphonenumber accepts: pass a real-looking number to
      * flows that parse the phone.
      */
@@ -56,7 +56,27 @@ export interface Factories {
     ): Promise<UserRow>
 }
 
-const PHONE_SEQUENCE_LIMIT = 1000
+/** The last phone number of a file: the suffix has three digits, 001 to 999. */
+export const PHONE_SEQUENCE_LIMIT = 999
+
+interface Counters {
+    email: number
+    phone: number
+    user: number
+}
+
+// The counters of each file key (path + salt), shared by every createFactories call of that key:
+// two instances in one file continue one sequence instead of both starting at 1.
+const countersByKey = new Map<string, Counters>()
+
+const countersOf = (key: string): Counters => {
+    let counters = countersByKey.get(key)
+    if (counters === undefined) {
+        counters = { email: 0, phone: 0, user: 0 }
+        countersByKey.set(key, counters)
+    }
+    return counters
+}
 
 /**
  * The factories of one test file: `createFactories(import.meta.url)`. `salt` changes the file
@@ -66,27 +86,25 @@ export function createFactories(fileUrl: string, options: { salt?: string } = {}
     const relativePath = relativeTestPath(fileUrl)
     const emailKey = emailKeyOf(relativePath, options.salt)
     const phonePrefix = phonePrefixOf(relativePath, options.salt)
-    let emailCount = 0
-    let phoneCount = 0
-    let userCount = 0
+    const counters = countersOf(`${relativePath}#${options.salt ?? ''}`)
 
     const nextEmail = (): NormalizedEmail => {
-        emailCount += 1
-        return `u-${emailKey}-${String(emailCount)}@test.local` as NormalizedEmail
+        counters.email += 1
+        return `u-${emailKey}-${String(counters.email)}@test.local` as NormalizedEmail
     }
 
     const nextPhone = (): string => {
-        if (phoneCount >= PHONE_SEQUENCE_LIMIT) {
+        if (counters.phone >= PHONE_SEQUENCE_LIMIT) {
             throw new Error(
                 `createFactories: more than ${String(PHONE_SEQUENCE_LIMIT)} phones in ${relativePath}`,
             )
         }
-        phoneCount += 1
-        return `+1555${phonePrefix}${String(phoneCount).padStart(3, '0')}`
+        counters.phone += 1
+        return `+1555${phonePrefix}${String(counters.phone).padStart(3, '0')}`
     }
 
     const makeUser: Factories['makeUser'] = async (db, overrides = {}, userOptions = {}) => {
-        userCount += 1
+        counters.user += 1
         const password =
             userOptions.plainPassword !== undefined
                 ? await hashPassword(userOptions.plainPassword)
@@ -94,7 +112,7 @@ export function createFactories(fileUrl: string, options: { salt?: string } = {}
         const [row] = await db
             .insert(users)
             .values({
-                name: `user-${emailKey}-${String(userCount)}`,
+                name: `user-${emailKey}-${String(counters.user)}`,
                 email: nextEmail(),
                 password,
                 ...(userOptions.withPhone === true ? { phone: nextPhone() } : {}),
