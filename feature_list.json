@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-435",
-            "name": "Backend: app/shared — audit, user, notifications, communication, rest of services/shared",
-            "description": "PR 6 = step E2 of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): audit, user (+ user-transformer), notifications, user-online-repository, upload-limits, transaction-result into app/shared/*.",
-            "owner": "claude",
-            "branch": "refactor/feat-435-app-shared-domains",
-            "dependencies": ["feat-434", "feat-432"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-436",
             "name": "Backend: AI and OAuth code into their owners, repositories barrel removed",
             "description": "PR 7 = step E3 of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): services/ai, repositories/ai, actions/types into modules/ai; repositories/oauth to its owner; repositories/index.ts removed with the AI/OAuth manifest slots.",
