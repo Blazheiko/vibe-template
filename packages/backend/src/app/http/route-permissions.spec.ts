@@ -50,9 +50,8 @@ const { default: wsRoutes } = await import('./ws-routes.js')
 const { routesHandler } = await import('#vendor/start/router.js')
 const { default: executeMiddlewares, executeWsMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
-const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
 // The application's kernel, as initServer receives it in src/index.ts.
-setMiddlewareMaps((await import('#app/http/kernel.js')).appMiddlewares)
+const { appMiddlewares } = await import('#app/http/kernel.js')
 
 const http = routesHandler(httpRoutes)
 const ws = routesHandler(wsRoutes)
@@ -192,7 +191,11 @@ describe('HTTP access matrix (feat-240)', () => {
     it('an anonymous request gets 401 from auth_guard before can:', async () => {
         for (const route of adminHttp) {
             const context = httpContext(null)
-            const passed = await executeMiddlewares(fromAuthGuard(route), context)
+            const passed = await executeMiddlewares(
+                fromAuthGuard(route),
+                context,
+                appMiddlewares.http,
+            )
             expect(passed, key(route)).toBe(false)
             expect(context.responseData.status, key(route)).toBe(401)
         }
@@ -204,7 +207,11 @@ describe('HTTP access matrix (feat-240)', () => {
         for (const route of adminHttp) {
             const allowed = ROLE_PERMISSIONS[role].includes(HTTP_ROUTE_PERMISSION[key(route)] ?? '')
             const context = httpContext('7')
-            const passed = await executeMiddlewares(fromAuthGuard(route), context)
+            const passed = await executeMiddlewares(
+                fromAuthGuard(route),
+                context,
+                appMiddlewares.http,
+            )
             expect(passed, `${role} ${key(route)}`).toBe(allowed)
             expect(context.responseData.status, `${role} ${key(route)}`).toBe(allowed ? 200 : 403)
         }
@@ -235,7 +242,7 @@ describe('WS access matrix (feat-240)', () => {
                     ? true
                     : ROLE_PERMISSIONS[role].includes(permission)
             const context = wsContext({ role })
-            const passed = await executeWsMiddlewares(route.middlewares, context)
+            const passed = await executeWsMiddlewares(route.middlewares, context, appMiddlewares.ws)
             expect(passed, `${role} ${route.url}`).toBe(allowed)
             expect(context.responseData.status, `${role} ${route.url}`).toBe(
                 allowed ? '200' : '403',
@@ -246,7 +253,7 @@ describe('WS access matrix (feat-240)', () => {
     it('a paused admin channel refuses the subscription but still lets the socket leave', async () => {
         for (const route of adminWs) {
             const context = wsContext({ role: 'admin', adminChannelPaused: true })
-            const passed = await executeWsMiddlewares(route.middlewares, context)
+            const passed = await executeWsMiddlewares(route.middlewares, context, appMiddlewares.ws)
             expect(passed, route.url).toBe(WS_ROUTE_PERMISSION[route.url] === null)
         }
     })

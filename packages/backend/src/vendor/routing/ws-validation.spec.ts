@@ -60,6 +60,7 @@ describe('ws-api-dispatcher validation', () => {
             {
                 [route.url]: { ...route, responseCheck: null },
             },
+            {},
         )
 
         expect(result).toMatchObject({
@@ -100,6 +101,7 @@ describe('ws-api-dispatcher runtime response validation (feat-044)', () => {
             { getUserData: () => ({ token: '' }) } as never,
             { token: '' } as never,
             { [route.url]: { ...route, responseCheck } },
+            {},
         )
     }
 
@@ -176,6 +178,7 @@ describe('ws-api-dispatcher error classification', () => {
             { getUserData: () => ({ token: '' }) } as never,
             { token: '', userId: '9' } as never,
             { [route.url]: { ...route, responseCheck: null } },
+            {},
         )
     }
 

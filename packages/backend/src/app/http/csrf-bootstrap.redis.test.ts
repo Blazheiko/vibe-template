@@ -62,9 +62,8 @@ const { default: client, redisHealth } = (await import('#database/redis.js')) as
 const { default: sessionConfig } = await import('#config/session.js')
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
-const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
 // The application's kernel, as initServer receives it in src/index.ts.
-setMiddlewareMaps((await import('#app/http/kernel.js')).appMiddlewares)
+const { appMiddlewares } = await import('#app/http/kernel.js')
 const { default: createContext } = await import('#vendor/utils/context/http-context.js')
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
 const { createAnonSessionToken } = await import('#vendor/utils/session/token-handler.js')
@@ -101,7 +100,7 @@ const request = async ({ method, middlewares, headers = [], cookie }: RequestInp
         },
         responseData,
     )
-    const passed = await executeMiddlewares(middlewares, context)
+    const passed = await executeMiddlewares(middlewares, context, appMiddlewares.http)
     return {
         context,
         passed,

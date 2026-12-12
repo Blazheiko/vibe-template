@@ -114,9 +114,8 @@ const { default: redisConfig } = (await import('#config/redis.js')) as unknown a
 }
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
-const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
 // The application's kernel, as initServer receives it in src/index.ts.
-setMiddlewareMaps((await import('#app/http/kernel.js')).appMiddlewares)
+const { appMiddlewares } = await import('#app/http/kernel.js')
 const { default: createContext } = await import('#vendor/utils/context/http-context.js')
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
 const { default: SignInController } = await import('#app/features/auth/sign-in-controller.js')
@@ -171,7 +170,7 @@ const createRequest = (sessionId = 'current') => {
 /** Whether a request with this session cookie gets past auth_guard. */
 const authenticates = async (sessionId: string): Promise<boolean> => {
     const probe = createRequest(sessionId)
-    return executeMiddlewares(['session_web', 'auth_guard'], probe.context)
+    return executeMiddlewares(['session_web', 'auth_guard'], probe.context, appMiddlewares.http)
 }
 
 const pause = () => admin.call('CLIENT', 'PAUSE', '10000', 'WRITE')
@@ -306,7 +305,7 @@ describe.skipIf(!hasRedis)('POST /api/auth/logout-all when the cleanup stops', (
         // Middleware (GETEX of the session) runs before the pause; the pause then
         // stops the first DEL of the cleanup, after the sessionToken rotation.
         const { context, responseData } = createRequest()
-        expect(await executeMiddlewares(ROUTE_MIDDLEWARES, context)).toBe(true)
+        expect(await executeMiddlewares(ROUTE_MIDDLEWARES, context, appMiddlewares.http)).toBe(true)
         await pause()
         let payload: unknown
         try {

@@ -1,12 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { HttpContext, Middleware, UserConnection } from '#vendor/types/types.js'
+import type {
+    HttpContext,
+    Middleware,
+    UserConnection,
+    WsResponseData,
+} from '#vendor/types/types.js'
 
-// The middleware maps reach the executor through initServer (docs/plan/backend-app-vendor-split.md,
-// step B): this spec never sets them itself. An HTTP request goes through the server's handler to
-// a route with auth_guard and can:users.read (401 without a user, 403 without the permission, 200
-// with it), and a WS message to a route with ws_can:users.read (refused without it, answered with
-// it). Without the maps, both fail: the executor throws instead of running a guard.
+// The middleware maps reach the executor only through initServer (docs/plan/backend-app-vendor-split.md,
+// principle 3): both transports go through the handlers initServer registered. An HTTP request goes
+// through the route's handler to a route with auth_guard and can:users.read (401 without a user,
+// 403 without the permission, 200 with it), and a WS message through the `message` handler of the
+// WebSocket behaviour to a route with ws_can:users.read (refused without it, answered with it).
+// Without the maps, both fail: the executor throws `No middleware <name>` instead of running a guard.
 
 type Handler = (res: unknown, req: unknown) => unknown
 const handlers = new Map<string, Handler>()
@@ -34,6 +40,13 @@ vi.mock('#vendor/start/static-server.js', () => ({
 vi.mock('#vendor/utils/rate-limit/ws-rate-limit.js', () => ({
     default: () => ({ allowed: true }),
     createWsRateLimitErrorResponse: vi.fn(),
+}))
+// The session of a WS message is read from Redis before dispatch: here it is current.
+vi.mock('#vendor/utils/session/session-handler.js', () => ({
+    wsSessionHandler: vi.fn(async () => ({ kind: 'ok' })),
+}))
+vi.mock('#vendor/utils/session/ws-session-touch.js', () => ({
+    touchSessionFromWs: vi.fn(async () => {}),
 }))
 vi.mock('#database/db.js', () => ({ db: {}, pool: {} }))
 vi.mock('#database/redis.js', () => ({ default: {}, redisHealth: {}, withRedis: vi.fn() }))
@@ -63,7 +76,11 @@ const { initServer } = await import('#vendor/start/server.js')
 const { createWsRoutesByUrl, routesHandler } = await import('#vendor/start/router.js')
 const { defineRawRoute } = await import('#vendor/routing/define-raw-route.js')
 const { defineRawWsRoute } = await import('#vendor/routing/define-ws-route.js')
-const { default: wsApiDispatcher } = await import('#vendor/routing/ws-api-dispatcher.js')
+const { registerWsMessageValidator } = await import('#vendor/utils/network/ws-handlers.js')
+const { wsMessageValidator } = await import('#vendor/validation/ws-message-validator.js')
+
+// As src/app/start/index.ts does before the server starts.
+registerWsMessageValidator(wsMessageValidator)
 
 /** Stands in for session_web: the user of the `x-test-user` header, with a staff session. */
 const testSession: Middleware = async (context: HttpContext, next) => {
@@ -105,6 +122,14 @@ await initServer({
         ws: appMiddlewares.ws,
     },
 })
+
+interface WsBehavior {
+    message: (ws: unknown, message: ArrayBuffer, isBinary: boolean) => Promise<void>
+}
+/** The WebSocket behaviour initServer registered, read once right after the start. */
+const wsCall = fakeApp.ws.mock.calls[0] as [string, WsBehavior] | undefined
+if (wsCall === undefined) throw new Error('the WebSocket behaviour was not registered')
+const wsBehavior: WsBehavior = wsCall[1]
 
 /** A GET of the probe route through the server's handler; its status line. */
 const get = async (userId: string | null): Promise<string> => {
@@ -152,19 +177,31 @@ const get = async (userId: string | null): Promise<string> => {
     return status
 }
 
-const message = (role: string) => {
+/** A message to the probe route through the server's WebSocket handler; the reply it sent. */
+const message = async (role: string): Promise<WsResponseData> => {
     const userData = {
         uuid: 'u-1',
         userId: '7',
+        sessionId: 's-1',
+        userToken: 't-1',
         role,
         auth: staffAuth(),
     } as unknown as UserConnection
-    return wsApiDispatcher(
-        { event: 'api/probe', id: 'r-1', timestamp: 1, payload: null },
-        { getUserData: () => userData } as never,
-        userData,
-        createWsRoutesByUrl(routesHandler(wsRoutes)),
-    )
+    const sent: string[] = []
+    const ws = {
+        getUserData: () => userData,
+        cork: (cb: () => void) => {
+            cb()
+        },
+        send: (data: string) => {
+            sent.push(data)
+            return 1
+        },
+    }
+    const json = JSON.stringify({ event: 'api/probe', id: 'r-1', timestamp: 1, payload: null })
+    await wsBehavior.message(ws, new TextEncoder().encode(json).buffer, false)
+    if (sent.length !== 1) throw new Error(`expected one reply, got ${String(sent.length)}`)
+    return JSON.parse(sent[0] ?? '') as WsResponseData
 }
 
 describe('initServer hands the middleware maps to the executor', () => {

@@ -37,9 +37,8 @@ const { default: httpRoutes } = await import('./http-routes.js')
 const { routesHandler } = await import('#vendor/start/router.js')
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
-const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
 // The application's kernel, as initServer receives it in src/index.ts.
-setMiddlewareMaps((await import('#app/http/kernel.js')).appMiddlewares)
+const { appMiddlewares } = await import('#app/http/kernel.js')
 const { default: createHttpContext } = await import('#vendor/utils/context/http-context.js')
 
 const UNSAFE = new Set(['post', 'put', 'patch', 'delete', 'del'])
@@ -141,13 +140,15 @@ describe('a request that did not go through session_web', () => {
 
     it('passes an empty middleware list straight to the handler', async () => {
         const context = requestWithoutSession('post')
-        await expect(executeMiddlewares([], context)).resolves.toBe(true)
+        await expect(executeMiddlewares([], context, appMiddlewares.http)).resolves.toBe(true)
         expect(context.responseData.status).toBe(200)
     })
 
     it('gets 401 from auth_guard: it only reads the cookie session', async () => {
         const context = requestWithoutSession('get', [['authorization', 'Bearer some-api-key']])
-        await expect(executeMiddlewares(['auth_guard'], context)).resolves.toBe(false)
+        await expect(
+            executeMiddlewares(['auth_guard'], context, appMiddlewares.http),
+        ).resolves.toBe(false)
         expect(context.responseData.status).toBe(401)
     })
 
@@ -156,7 +157,9 @@ describe('a request that did not go through session_web', () => {
             ['origin', 'https://app.example.com'],
             ['x-csrf-token', 'a'.repeat(43)],
         ])
-        await expect(executeMiddlewares(['csrf_guard'], context)).resolves.toBe(false)
+        await expect(
+            executeMiddlewares(['csrf_guard'], context, appMiddlewares.http),
+        ).resolves.toBe(false)
         expect(context.responseData.status).toBe(403)
         expect(context.responseData.payload).toMatchObject({
             code: 'csrf_invalid',
@@ -166,7 +169,9 @@ describe('a request that did not go through session_web', () => {
 
     it('lets GET through csrf_guard: only unsafe methods are checked', async () => {
         const context = requestWithoutSession('get')
-        await expect(executeMiddlewares(['csrf_guard'], context)).resolves.toBe(true)
+        await expect(
+            executeMiddlewares(['csrf_guard'], context, appMiddlewares.http),
+        ).resolves.toBe(true)
     })
 })
 
@@ -175,7 +180,9 @@ describe('a server-to-server client on a web route', () => {
         // session_web would give it an anonymous session first; the Origin check runs
         // before the token one, so the answer is the same with or without that session.
         const context = requestWithoutSession('post', [['authorization', 'Bearer some-api-key']])
-        await expect(executeMiddlewares(['csrf_guard'], context)).resolves.toBe(false)
+        await expect(
+            executeMiddlewares(['csrf_guard'], context, appMiddlewares.http),
+        ).resolves.toBe(false)
         expect(context.responseData.status).toBe(403)
         expect(context.responseData.payload).toMatchObject({ reason: 'origin_mismatch' })
     })

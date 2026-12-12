@@ -22,6 +22,8 @@ const ROUTES = {
     'api/user/me': {},
     'some/route': {},
 } as never
+/** The WS middleware map onMessage hands to the dispatcher (mocked here). */
+const WS_MIDDLEWARES = {}
 handlers.registerWsAppHooks({
     onUpgrade: vi.fn(),
     onConnected: vi.fn(),
@@ -50,7 +52,7 @@ const message = (text: string): ArrayBuffer => {
 
 const send = async (text: string) => {
     const ws = createWs()
-    await handlers.onMessage(ws as never, message(text), false, ROUTES)
+    await handlers.onMessage(ws as never, message(text), false, ROUTES, WS_MIDDLEWARES)
     expect(ws.sent).toHaveLength(1)
     return JSON.parse(ws.sent[0] ?? '') as Record<string, unknown>
 }

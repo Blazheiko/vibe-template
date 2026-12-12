@@ -116,9 +116,8 @@ const { createSignedToken } = await import('#vendor/utils/session/token-handler.
 const { default: sessionConfig } = await import('#config/session.js')
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
-const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
 // The application's kernel, as initServer receives it in src/index.ts.
-setMiddlewareMaps((await import('#app/http/kernel.js')).appMiddlewares)
+const { appMiddlewares } = await import('#app/http/kernel.js')
 const { default: createContext } = await import('#vendor/utils/context/http-context.js')
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
 const { registerSessionTokenChecker } = await import('#vendor/utils/session/session-token-check.js')
@@ -200,7 +199,9 @@ describe.skipIf(!hasRedis)('the OAuth redirect with a vanishing record (feat-111
         const { default: OAuthController } = await import('#app/features/oauth/oauth-controller.js')
         const request = createRequest('oauth')
         request.context.httpData.params = { provider: 'google' }
-        expect(await executeMiddlewares(['session_web'], request.context)).toBe(true)
+        expect(
+            await executeMiddlewares(['session_web'], request.context, appMiddlewares.http),
+        ).toBe(true)
         // A logout in another tab, after this request restored the session.
         await admin.del(`session:${USER_TOKEN}:oauth`)
 
@@ -222,7 +223,9 @@ describe.skipIf(!hasRedis)('OAuth callback after a logout in another tab (feat-1
         const request = createRequest('cb')
         request.context.httpData.params = { provider: 'google' }
         request.context.httpData.query = { code: 'code-1', state: 'state-1' } as never
-        expect(await executeMiddlewares(['session_web'], request.context)).toBe(true)
+        expect(
+            await executeMiddlewares(['session_web'], request.context, appMiddlewares.http),
+        ).toBe(true)
         // The barrier: this request has read the state; the logout lands now.
         await admin.del(`session:${USER_TOKEN}:cb`)
 
@@ -250,7 +253,9 @@ describe.skipIf(!hasRedis)('OAuth callback after a logout in another tab (feat-1
         const request = createRequest('cb-ok')
         request.context.httpData.params = { provider: 'google' }
         request.context.httpData.query = { code: 'code-1', state: 'state-1' } as never
-        expect(await executeMiddlewares(['session_web'], request.context)).toBe(true)
+        expect(
+            await executeMiddlewares(['session_web'], request.context, appMiddlewares.http),
+        ).toBe(true)
 
         await OAuthController.callback(request.context as never)
 
@@ -281,8 +286,12 @@ describe.skipIf(!hasRedis)(
             const first = callbackRequest('twice', 'A')
             const second = callbackRequest('twice', 'A')
             // Both read the session (snapshot A) before either consumes it.
-            expect(await executeMiddlewares(['session_web'], first.context)).toBe(true)
-            expect(await executeMiddlewares(['session_web'], second.context)).toBe(true)
+            expect(
+                await executeMiddlewares(['session_web'], first.context, appMiddlewares.http),
+            ).toBe(true)
+            expect(
+                await executeMiddlewares(['session_web'], second.context, appMiddlewares.http),
+            ).toBe(true)
 
             const payloads = await Promise.all([
                 OAuthController.callback(first.context as never),
@@ -304,7 +313,9 @@ describe.skipIf(!hasRedis)(
             const { default: OAuthController } =
                 await import('#app/features/oauth/oauth-controller.js')
             const late = callbackRequest('replaced', 'A')
-            expect(await executeMiddlewares(['session_web'], late.context)).toBe(true)
+            expect(
+                await executeMiddlewares(['session_web'], late.context, appMiddlewares.http),
+            ).toBe(true)
             // A new OAuth start in another tab, after the late callback read A.
             await storage.updateSessionData(
                 'replaced',
@@ -332,7 +343,9 @@ describe.skipIf(!hasRedis)(
                 await import('#app/features/oauth/oauth-controller.js')
             // The callback of google, with the state the session holds for github.
             const wrong = callbackRequest('mixup', 'A')
-            expect(await executeMiddlewares(['session_web'], wrong.context)).toBe(true)
+            expect(
+                await executeMiddlewares(['session_web'], wrong.context, appMiddlewares.http),
+            ).toBe(true)
 
             const payload = await OAuthController.callback(wrong.context as never)
 
