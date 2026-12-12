@@ -29,10 +29,10 @@
             "id": "feat-437",
             "name": "Backend: app/http and app/realtime",
             "description": "PR 8 = step F of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): routes, middlewares and routing wrapper into app/http; websocket, services/communication, services/admin into app/realtime; VENDOR_TO_APP_BASELINE empty.",
-            "owner": "",
+            "owner": "claude",
             "branch": "refactor/feat-437-app-http-realtime",
             "dependencies": ["feat-430", "feat-436"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
