@@ -55,8 +55,10 @@ describe('initServer runs once', () => {
     it('refuses a call that overlaps a start in progress, before it registers anything', async () => {
         const first = { http: {}, ws: {} }
         const second = { http: {}, ws: {} }
-        const starts = [initServer(routesWith(first)), initServer(routesWith(second))]
-        const [one, two] = await Promise.allSettled(starts)
+        const [one, two] = await Promise.allSettled([
+            initServer(routesWith(first)),
+            initServer(routesWith(second)),
+        ])
 
         expect(one.status).toBe('fulfilled')
         expect(two.status).toBe('rejected')
