@@ -2622,6 +2622,13 @@
             "status": "done",
             "prs": [1252],
             "evidence": "PR #1252. test:e2e reports in playwright-report/e2e + test-results/e2e (other suites' reports survive); live-e2e.mjs clears only selected suites; nightly browsers/sentry in a mocked job without services (composite action playwright-browsers); base e2e split to feat-428. make check exit 0 (scripts 246); docs passed; CI 48855605870 and E2E extra 48855600462 green (browsers 171 + 1 flaky, sentry 9)."
+        },
+        {
+            "id": "feat-429",
+            "name": "Backend: vendor→app boundary check, validate/ and state/ into vendor/",
+            "status": "done",
+            "prs": [1256],
+            "evidence": "PR #1256. layering.spec.ts core boundary (VENDOR_TO_APP_BASELINE 3 pairs + 2 chains, VENDOR_SPECS_APP_DEPS 26 specs after step A), code-link check of the docs (skipped in generated projects), app/validate → vendor/validation, app/state → vendor/start. make check exit 0 (backend 4357, documentation 41); base profile make check exit 0; docs passed; golden path by hand."
         }
     ]
 }
