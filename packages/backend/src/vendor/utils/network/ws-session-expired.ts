@@ -1,3 +1,4 @@
+import { ErrorReason } from 'shared/errors'
 import type { MyWebSocket, WsResponseData } from '#vendor/types/types.js'
 import { makeJson } from '#vendor/utils/helpers/json-handlers.js'
 import { createWsErrorEnvelope } from '#vendor/utils/network/ws-error-envelope.js'
@@ -11,7 +12,7 @@ export const sessionExpiredMessage = (): WsResponseData => ({
     data: null,
     timestamp: Date.now(),
     error: createWsErrorEnvelope('unauthorized', `Session expired. Please login again.`, {
-        reason: 'session_expired',
+        reason: ErrorReason.session.expired,
     }),
 })
 

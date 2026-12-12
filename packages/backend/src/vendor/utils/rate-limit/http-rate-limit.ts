@@ -1,3 +1,4 @@
+import { ErrorReason } from 'shared/errors'
 import type { RateLimit, ResponseData, RouteItem } from '#vendor/types/types.js'
 import rateLimitConfig from '#config/rate-limit.js'
 import logger from '#vendor/utils/logger.js'
@@ -45,7 +46,7 @@ const rejectRateLimited = (responseData: ResponseData, retryAfterMs: Millisecond
         status: 'error',
         code: 'rate_limited',
         message: 'Too many requests, please try again later.',
-        reason: 'rate_limit_exceeded',
+        reason: ErrorReason.rateLimit.exceeded,
         retryAfter,
         details: {
             kind: 'rate_limited',
@@ -61,7 +62,7 @@ const rejectUnavailable = (responseData: ResponseData): void => {
         status: 'error',
         code: 'rate_limit_unavailable',
         message: 'Request throttling is temporarily unavailable.',
-        reason: 'rate_limit_check_failed',
+        reason: ErrorReason.rateLimit.checkFailed,
         details: {
             kind: 'rate_limit_unavailable',
         },

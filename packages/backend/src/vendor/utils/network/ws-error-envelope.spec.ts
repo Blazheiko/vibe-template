@@ -10,8 +10,16 @@ describe('ws-error-envelope', () => {
             message: 'Route not found',
         })
         expect(
-            createWsErrorEnvelope('rate_limited', 'Slow down', { reason: 'r', details: { a: 1 } }),
-        ).toEqual({ code: 'rate_limited', message: 'Slow down', reason: 'r', details: { a: 1 } })
+            createWsErrorEnvelope('rate_limited', 'Slow down', {
+                reason: 'rate_limit_exceeded',
+                details: { a: 1 },
+            }),
+        ).toEqual({
+            code: 'rate_limited',
+            message: 'Slow down',
+            reason: 'rate_limit_exceeded',
+            details: { a: 1 },
+        })
     })
 
     it('setWsError sets status error, data null and the envelope', () => {

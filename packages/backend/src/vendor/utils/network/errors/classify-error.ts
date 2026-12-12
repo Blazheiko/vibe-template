@@ -1,5 +1,5 @@
 import type { Logger } from 'pino'
-import type { ErrorCode, ErrorDetails } from 'shared/errors'
+import type { ErrorCode, ErrorDetails, ErrorReason } from 'shared/errors'
 import { HttpError } from './http-error.js'
 import { isRedisUnavailable } from './redis-unavailable-error.js'
 
@@ -8,6 +8,7 @@ export interface ClassifiedError {
     code: ErrorCode
     message: string
     details?: ErrorDetails
+    reason?: ErrorReason
     /** HTTP only. */
     headers: Readonly<Record<string, string>>
     /** HTTP only: the connection is closed with the answer. */
@@ -55,11 +56,13 @@ export const classifyError = (
 
     if (err instanceof HttpError) {
         const details = err.details()
+        const reason = err.reason()
         return {
             status: err.statusCode,
             code: err.code,
             message: err.publicMessage,
             ...(details !== undefined ? { details } : {}),
+            ...(reason !== undefined ? { reason } : {}),
             headers: err.headers(),
             ...(err.closeConnection() ? { closeConnection: true } : {}),
             log: {
@@ -90,8 +93,9 @@ export const logClassifiedError = (
 /** The error body both transports send (HTTP adds `status: 'error'` around it). */
 export const classifiedErrorBody = (
     classified: ClassifiedError,
-): { code: ErrorCode; message: string; details?: ErrorDetails } => ({
+): { code: ErrorCode; message: string; details?: ErrorDetails; reason?: ErrorReason } => ({
     code: classified.code,
     message: classified.message,
     ...(classified.details !== undefined ? { details: classified.details } : {}),
+    ...(classified.reason !== undefined ? { reason: classified.reason } : {}),
 })

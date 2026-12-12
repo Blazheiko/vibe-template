@@ -455,16 +455,16 @@ const sendWsError = (
     classified: ClassifiedError,
     userData?: UserConnection,
 ): void => {
-    const { code, message, details } = classifiedErrorBody(classified)
+    const { code, message, details, reason } = classifiedErrorBody(classified)
     sendJson(
         ws,
         {
             status: 'error',
-            error: createWsErrorEnvelope(
-                code,
-                message,
-                details !== undefined ? { details } : undefined,
-            ),
+            error: createWsErrorEnvelope(code, message, {
+                ...(details !== undefined ? { details } : {}),
+                ...(reason !== undefined ? { reason } : {}),
+                ...(event !== '' ? { route: event } : {}),
+            }),
             event,
             ...(id !== undefined ? { id } : {}),
             timestamp,
