@@ -32,7 +32,7 @@
             "owner": "claude",
             "branch": "refactor/feat-429-vendor-boundary",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         },
         {
