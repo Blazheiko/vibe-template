@@ -352,6 +352,8 @@ const runtimeCycles = (): string[][] => {
 describe('layering', () => {
     it('reads every import form and resolves aliases and relative paths to one file', () => {
         expect(files.length).toBeGreaterThan(100)
+        // The core's declaration file is in the graph: a type it took from app/ would be an edge.
+        expect(files).toContain('vendor/types/types.d.ts')
         const kinds = new Set<string>(edges.map((edge) => edge.kind))
         expect(['import', 'export', 'dynamic'].filter((kind) => !kinds.has(kind))).toEqual([])
         expect(edges.some((edge) => edge.typeOnly && edge.kind === 'import')).toBe(true)
@@ -1630,6 +1632,7 @@ describe('core boundary', () => {
     it('names a direct import, a type import, a re-export and a path through config/ from vendor/ into app/', () => {
         const logger = 'vendor/utils/logger.ts'
         const env = 'vendor/utils/env/env-reader.ts'
+        const types = 'vendor/types/types.d.ts'
         const samples = [
             ...extractFromText(logger, [
                 "import { readinessService } from '#app/features/health/readiness-service.js'",
@@ -1640,10 +1643,14 @@ describe('core boundary', () => {
             ...extractFromText(logger, ["export { kernel } from '#app/http/kernel.js'"]).edges,
             // config/auth.ts imports a file of app/.
             ...extractFromText(env, ["import authConfig from '#config/auth.js'"]).edges,
+            // A type of the application in the core's declaration file.
+            ...extractFromText(types, ["import type { UserId } from '#app/shared/domain/ids.js'"])
+                .edges,
         ]
         expect(samples.filter((sample) => sample.to === undefined)).toEqual([])
         const found = coreToAppPaths([...edges, ...samples])
         expect(found.filter((path) => !baseline.includes(path))).toEqual([
+            `${types} -> app/shared/domain/ids.ts`,
             `${env} -> config/auth.ts -> app/shared/auth/sms-providers.ts`,
             `${logger} -> app/features/health/readiness-service.ts`,
             `${logger} -> app/http/kernel.ts`,
