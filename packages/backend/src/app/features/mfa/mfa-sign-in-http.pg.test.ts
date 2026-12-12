@@ -1221,8 +1221,7 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     describeIf(hasPg && hasRedis)(
         'a failed activation tail repeated by the browser itself (Р4, Р8, Р13)',
         async () => {
-            const { wsConnectionRegistry } =
-                await import('#app/realtime/ws-connection-registry.js')
+            const { wsConnectionRegistry } = await import('#app/realtime/ws-connection-registry.js')
             const { registerSessionDeletionLock } =
                 await import('#vendor/utils/session/session-deletion-lock.js')
             const { sessionDeletionLock } =

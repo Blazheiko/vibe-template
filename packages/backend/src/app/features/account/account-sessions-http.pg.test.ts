@@ -126,8 +126,7 @@ describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () 
     await import('#app/start/index.js')
     // What index.ts wires at startup: a sign-in or a logout announces the list change.
     const { onSessionListChanged } = await import('#vendor/utils/session/session-list-events.js')
-    const { announceSessionListChanged } =
-        await import('#app/realtime/session-list-announcer.js')
+    const { announceSessionListChanged } = await import('#app/realtime/session-list-announcer.js')
     onSessionListChanged(announceSessionListChanged)
 
     const admin = createTestRedis(PREFIX)
