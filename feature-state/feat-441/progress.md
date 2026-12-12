@@ -70,3 +70,16 @@ coordinator.
 - `node --test documentation/scripts/verify/code-links.test.mjs`: 7 passed.
 - Not run (left to the coordinator): `make check`, `pnpm docs:build && pnpm docs:verify`,
   `make test-pg` / `make test-redis` (no Redis/PG spec changed).
+
+## Evidence of Completion (coordinator)
+
+- Merged with origin/dev after feat-442 (#1268); no conflict.
+- `make check` on the merged branch: exit 0 (backend 4373, frontend 2052, landing 103, shared 171,
+  documentation 41, scripts 248).
+- `make test-redis`: 25 files, 257 passed, 0 skipped. `make test-pg`: 79 files, 739 passed, 0 skipped.
+- `pnpm docs:build && pnpm docs:verify`: passed.
+- Profile `base`: the first run (841be222) failed two new negative controls that name files and
+  tables of the push and ai modules. Fixed in 5122be75 (`runIf` on those modules); from 5122be75
+  `make check` exit 0 (backend 3697 / 19 skipped). Database seeded, backend started, golden path:
+  anonymous 401, user login 200, `GET notifications` 200, `GET admin/users` 403. The template run
+  covers `full` (every module).
