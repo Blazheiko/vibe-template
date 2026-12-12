@@ -601,16 +601,20 @@ describe('layering', () => {
     )
 
     // A transformer is a pure function of a row: it reads the row type of a repository and
-    // calls nothing. A service of app/, the database modules: not even as types; a feature's
-    // service and a repository: not at run time.
+    // calls nothing. Any service and the database modules: not even as types (as the layer order
+    // says); a repository: its row type only, never at run time.
     const transformerOffenders = (among: readonly ImportEdge[]): string[] => [
-        ...offenders(isTransformerFile, (to) => isAppService(to) || isDatabaseModule(to), among),
+        ...offenders(
+            isTransformerFile,
+            (to) => isAppService(to) || isFeatureService(to) || isDatabaseModule(to),
+            among,
+        ),
         ...among
             .filter(
                 (edge) =>
                     isTransformerFile(edge.from) &&
                     edge.to !== undefined &&
-                    (isRepositoryFile(edge.to) || isFeatureService(edge.to)) &&
+                    isRepositoryFile(edge.to) &&
                     !edge.typeOnly,
             )
             .map((edge) => `${edge.from} -> ${edge.specifier}`),
@@ -631,7 +635,7 @@ describe('layering', () => {
             const found = [
                 ...extractFromText(feature, [
                     "import { notificationService } from './notification-service.js'",
-                    // A type of a feature's service is allowed.
+                    // Not even a type of a service.
                     "import type { NotificationService } from './notification-service.js'",
                 ]).edges,
                 ...extractFromText(shared, [
@@ -647,6 +651,7 @@ describe('layering', () => {
             expect(found.filter((edge) => edge.to === undefined)).toEqual([])
             expect(transformerOffenders([...edges, ...found]).sort()).toEqual(
                 [
+                    `${feature} -> ./notification-service.js`,
                     `${feature} -> ./notification-service.js`,
                     `${shared} -> ./user-repository.js`,
                     `${module} -> #database/modules/ai.js`,
@@ -1157,19 +1162,41 @@ describe('layering', () => {
 
     // The public surface of a feature is its own services: an index that handed out a shared
     // repository or the database client would let a layer reach them past the rules above.
+    // A module's index.ts (isModuleIndex above), the one way into it from another module, hands
+    // out no store either.
     const indexStoreOffenders = (among: readonly ImportEdge[]): string[] =>
         among
             .filter(
                 (edge) =>
-                    isFeatureIndex(edge.from) &&
+                    (isFeatureIndex(edge.from) || isModuleIndex(edge.from)) &&
                     edge.to !== undefined &&
                     (isRepositoryFile(edge.to) || isDatabaseModule(edge.to)),
             )
             .map((edge) => `${edge.from} -> ${edge.specifier}`)
 
-    it("a feature's index.ts re-exports no repository and no database module", () => {
+    it("a feature's or a module's index.ts re-exports no repository and no database module", () => {
         expect(indexStoreOffenders(edges)).toEqual([])
     })
+
+    // The sample is the index of the ai module: a project without it skips it.
+    it.runIf(HAS_SAMPLE_MODULES)(
+        "names a module's index.ts that re-exports its repository or tables",
+        () => {
+            const index = 'app/modules/ai/index.ts'
+            const found = extractFromText(index, [
+                "export { llmUsageRepository } from './usage/llm-usage-repository.js'",
+                "export { llmTextUsage } from '#database/modules/ai.js'",
+            ]).edges
+            expect(found.map((edge) => edge.to)).toEqual([
+                'app/modules/ai/usage/llm-usage-repository.ts',
+                'database/modules/ai.ts',
+            ])
+            expect(indexStoreOffenders([...edges, ...found])).toEqual([
+                `${index} -> ./usage/llm-usage-repository.js`,
+                `${index} -> #database/modules/ai.js`,
+            ])
+        },
+    )
 
     it("names a store reached through another feature's index.ts", () => {
         const prompts = 'app/features/prompts/index.ts'
