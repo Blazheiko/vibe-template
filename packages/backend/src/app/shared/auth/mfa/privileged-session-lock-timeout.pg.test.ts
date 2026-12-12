@@ -87,7 +87,7 @@ vi.mock('#app/features/mfa/mfa-notice-service.js', async (importActual) => ({
     ...(await importActual<Record<string, unknown>>()),
     announceMfaChange: effects.announceMfaChange,
 }))
-vi.mock('#app/services/communication/role-change-announcer.js', () => ({
+vi.mock('#app/realtime/role-change-announcer.js', () => ({
     announceRoleChanged: vi.fn(),
 }))
 // Injected Redis failures of the activation's tail: the effects claim fails before it

@@ -17,18 +17,18 @@ const localRules = {
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
 // contract with the schemas next to the route (`defineRoute` / `defineWsRoute` of
-// app/routing/contract-route.ts). The schema-only helpers are for the tests of the HTTP and WS
+// app/http/contract-route.ts). The schema-only helpers are for the tests of the HTTP and WS
 // machinery.
 const ROUTE_CONTRACT_IMPORT_PATHS = [
     {
         name: '#vendor/routing/define-raw-route.js',
         message:
-            'Declare the route through its contract: defineRoute from #app/routing/contract-route.js, schemas next to the route (ADR 0005).',
+            'Declare the route through its contract: defineRoute from #app/http/contract-route.js, schemas next to the route (ADR 0005).',
     },
     {
         name: '#vendor/routing/define-ws-route.js',
         message:
-            'Declare the WS route through its contract: defineWsRoute from #app/routing/contract-route.js, schemas next to the route (ADR 0006).',
+            'Declare the WS route through its contract: defineWsRoute from #app/http/contract-route.js, schemas next to the route (ADR 0006).',
     },
 ]
 
@@ -265,14 +265,14 @@ export default tseslint.config(
             'packages/backend/src/app/features/oauth/oauth-service.spec.ts',
             'packages/backend/src/app/features/support/knowledge-base-service.spec.ts',
             'packages/backend/src/app/features/support/support-service.spec.ts',
-            'packages/backend/src/app/middlewares/permission-guard.spec.ts',
-            'packages/backend/src/app/middlewares/ws-permission-guard.spec.ts',
-            'packages/backend/src/app/routes/recovery-routes.spec.ts',
-            'packages/backend/src/app/services/admin/admin-ws-channel-service.spec.ts',
+            'packages/backend/src/app/http/permission-guard.spec.ts',
+            'packages/backend/src/app/http/ws-permission-guard.spec.ts',
+            'packages/backend/src/app/http/recovery-routes.spec.ts',
+            'packages/backend/src/app/realtime/admin-ws-channel-service.spec.ts',
             'packages/backend/src/app/shared/notifications/email-service.spec.ts',
             'packages/backend/src/app/shared/notifications/security-mail-independence.spec.ts',
             'packages/backend/src/app/shared/errors/app-error-payload.spec.ts',
-            'packages/backend/src/app/websocket/ws-role-sync.spec.ts',
+            'packages/backend/src/app/realtime/ws-role-sync.spec.ts',
             'packages/backend/src/database/redis-rate-limit.redis.test.ts',
             'packages/backend/src/scripts/mfa-keys-env.spec.ts',
             'packages/backend/src/vendor/start/rate-limit.transport.spec.ts',

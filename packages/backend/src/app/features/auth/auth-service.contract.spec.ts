@@ -114,7 +114,7 @@ vi.mock('metautil', () => ({
 vi.mock('#app/shared/auth/generate-ws-token-service.js', () => ({
     generateWsToken: generateWsTokenMock,
 }))
-vi.mock('#app/services/communication/get-ws-url-service.js', () => ({
+vi.mock('#app/realtime/get-ws-url-service.js', () => ({
     getWsUrl: vi.fn(() => 'wss://example.com/ws'),
 }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({

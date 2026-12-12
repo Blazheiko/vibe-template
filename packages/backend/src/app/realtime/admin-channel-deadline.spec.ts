@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import { eid } from '../../../test-support/ids.js'
+import { eid } from '../../test-support/ids.js'
 import type { Role } from 'shared/access'
 import type { SessionAuthState } from 'shared/mfa'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -26,7 +26,7 @@ const broadcastToChannel = vi.fn((_channel: string, _event: string, _message: st
 vi.mock('#vendor/start/server.js', () => ({ broadcastToChannel }))
 
 const sent: { uuid: string; message: string }[] = []
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: {
         getConnection: (_userId: string, uuid: string) => ({
             send: (message: string) => {
@@ -41,7 +41,7 @@ vi.mock('#app/websocket/ws-connection-registry.js', () => ({
 const { adminWsChannelService } = await import('./admin-ws-channel-service.js')
 const { adminChannelSubscribers } = await import('./admin-channel-subscribers.js')
 const { NO_STAFF_DEADLINE } = await import('#app/shared/auth/mfa/staff-policy.js')
-const { broadcastService } = await import('#app/services/communication/broadcast-service.js')
+const { broadcastService } = await import('#app/realtime/broadcast-service.js')
 
 const T0 = Date.parse('2026-11-22T08:00:00.000Z')
 const HOUR = 3_600_000

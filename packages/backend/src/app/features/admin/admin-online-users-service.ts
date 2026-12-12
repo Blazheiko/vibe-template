@@ -1,7 +1,7 @@
 import type { Role } from 'shared/access'
 import { toIsoDateTime, type EntityId, type IsoDateTime } from 'shared/brand'
 import { userRepository } from '#app/shared/user/user-repository.js'
-import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
+import { wsConnectionRegistry } from '#app/realtime/ws-connection-registry.js'
 import { toEntityId, UserId } from '#app/shared/domain/ids.js'
 
 export interface AdminOnlineUserItem {

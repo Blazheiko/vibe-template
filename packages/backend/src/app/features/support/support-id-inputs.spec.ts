@@ -11,7 +11,7 @@ import {
 
 // feat-262 (contract table), the rows of the `support` module: every controller input that carries
 // a row id refuses '0', '007', 2^63 and ' 1' before the service, and passes a canonical id as a
-// bigint. The base rows: app/routes/entity-id-inputs.spec.ts.
+// bigint. The base rows: app/http/entity-id-inputs.spec.ts.
 
 const mocks = vi.hoisted(() => ({
     kbGetById: vi.fn(),

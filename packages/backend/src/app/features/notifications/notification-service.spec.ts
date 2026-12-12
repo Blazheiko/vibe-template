@@ -14,7 +14,7 @@ vi.mock('./notification-repository.js', () => ({ notificationRepository: { inser
 vi.mock('./notification-preference-repository.js', () => ({
     notificationPreferenceRepository: { findByUserId: findPreferences },
 }))
-vi.mock('#app/services/communication/user-event-bus.js', () => ({
+vi.mock('#app/realtime/user-event-bus.js', () => ({
     userEventBus: { publishToUser },
 }))
 // A module in the `ports` slot standing for push: its delivery channel (app/ports).

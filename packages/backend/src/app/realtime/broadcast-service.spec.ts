@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { eid } from '../../../test-support/ids.js'
+import { eid } from '../../test-support/ids.js'
 
 import type { BroadcastEventName, BroadcastMessage, BroadcastPayload } from 'shared/schemas'
 import type * as ValidateResponse from '#vendor/validation/validate-response.js'
@@ -19,7 +19,7 @@ vi.mock('#vendor/start/server.js', () => ({ broadcastToChannel }))
 const send = vi.fn((_message: string) => 1)
 const end = vi.fn()
 const connections = ['a', 'b', 'c']
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: {
         forEachConnection: (
             _userId: string,

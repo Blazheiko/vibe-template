@@ -33,7 +33,7 @@ vi.mock('#app/shared/auth/enforce-throttle.js', () => ({
     enforceThrottle: enforceThrottleMock,
 }))
 const publishToUserMock = vi.fn((..._args: unknown[]) => Promise.resolve())
-vi.mock('#app/services/communication/user-event-bus.js', () => ({
+vi.mock('#app/realtime/user-event-bus.js', () => ({
     userEventBus: { publishToUser: publishToUserMock },
 }))
 

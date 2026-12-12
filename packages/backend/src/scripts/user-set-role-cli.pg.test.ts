@@ -64,7 +64,7 @@ describeIf(hasPg && hasRedis)('user:set-role (feat-240)', async () => {
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { USER_EVENTS_CHANNEL } = await import('#app/services/communication/user-event-bus.js')
+    const { USER_EVENTS_CHANNEL } = await import('#app/realtime/user-event-bus.js')
     const { runUserSetRole } = await import('./user-set-role-cli.js')
     const { webauthnCredentialRepository } =
         await import('#app/shared/auth/webauthn-credential-repository.js')

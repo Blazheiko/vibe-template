@@ -8,8 +8,8 @@ import {
     type ResponseCheck,
     type ResponseCheckOptions,
 } from '#vendor/validation/validate-response.js'
-import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
-import { adminChannelSubscribers } from '#app/services/admin/admin-channel-subscribers.js'
+import { wsConnectionRegistry } from '#app/realtime/ws-connection-registry.js'
+import { adminChannelSubscribers } from '#app/realtime/admin-channel-subscribers.js'
 import {
     BROADCAST_EVENT_NAMES,
     BroadcastEventSchemas,

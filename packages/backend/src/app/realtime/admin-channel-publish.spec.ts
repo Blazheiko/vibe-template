@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 // broadcastService.broadcastMessageToChannel, which drops the subscribers past their staff
 // deadline right before the publish. Nothing else may reach the uWS topic.
 
-const SRC = fileURLToPath(new URL('../../../', import.meta.url))
-const BROADCAST = 'app/services/communication/broadcast-service.ts'
+const SRC = fileURLToPath(new URL('../..', import.meta.url))
+const BROADCAST = 'app/realtime/broadcast-service.ts'
 const SERVER = 'vendor/start/server.ts'
 
 function sources(dir: string): string[] {
@@ -48,7 +48,7 @@ describe('the admin channel has one publish', () => {
 
     it('nothing else subscribes a socket to the admin topic', () => {
         expect(filesMatching(/\.subscribe\(ADMIN_CHANNEL\)|\.subscribe\('admin'\)/)).toEqual([
-            'app/services/admin/admin-ws-channel-service.ts',
+            'app/realtime/admin-ws-channel-service.ts',
         ])
     })
 })

@@ -68,14 +68,14 @@ Some steps are omitted here: CORS headers, the `Content-Type` and body size chec
 
 Beginners often think it is simpler to write everything in one handler. On a small project that works, but as it grows such code becomes hard to test and change. Layers separate responsibilities:
 
-| Layer       | Responsible for                        | What must **not** be here            | Where it lives                                                                                                    |
-| ----------- | -------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Route       | URL, method, schema, middleware, limit | Logic                                | registration in `app/routes/http-routes.ts`, feature routes in `app/features/<name>/routes.ts` and `ws-routes.ts` |
-| Middleware  | Checks before the handler              | Business rules of a specific feature | `app/middlewares/`, registry in `kernel.ts`                                                                       |
-| Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                                  |
-| Service     | Business logic, decisions, errors      | Direct access to tables              | `app/features/<name>/*-service.ts`; shared ones in `app/services/`                                                |
-| Repository  | Database queries                       | Logging, business decisions          | `app/features/<name>/*-repository.ts`; shared ones in `app/shared/<domain>/`                                      |
-| Transformer | The shape of data for the client       | Database calls                       | `app/features/<name>/*-transformer.ts`; shared ones in `app/shared/<domain>/`                                     |
+| Layer       | Responsible for                        | What must **not** be here            | Where it lives                                                                                                  |
+| ----------- | -------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Route       | URL, method, schema, middleware, limit | Logic                                | registration in `app/http/http-routes.ts`, feature routes in `app/features/<name>/routes.ts` and `ws-routes.ts` |
+| Middleware  | Checks before the handler              | Business rules of a specific feature | `app/http/`, registry in `kernel.ts`                                                                            |
+| Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                                |
+| Service     | Business logic, decisions, errors      | Direct access to tables              | `app/features/<name>/*-service.ts`; shared ones in `app/shared/<domain>/`                                       |
+| Repository  | Database queries                       | Logging, business decisions          | `app/features/<name>/*-repository.ts`; shared ones in `app/shared/<domain>/`                                    |
+| Transformer | The shape of data for the client       | Database calls                       | `app/features/<name>/*-transformer.ts`; shared ones in `app/shared/<domain>/`                                   |
 
 What this gives in practice:
 
@@ -107,7 +107,7 @@ A route answers the question "what happens when someone calls this address". The
 | **Schemas**  | The kitchen check: are all ingredients present         | schemas that validate the body, query and response at run time | next to the route, in the feature's `routes.ts`      |
 | **Route**    | Who cooks the dish and who is let into the dining room | controller handler, middleware, rate limit, description        | `packages/backend/src/app/features/<name>/routes.ts` |
 
-The schemas and the route are written in one call, but each answers its own question. `app/routes/http-routes.ts` only collects the routes of the features into the route table.
+The schemas and the route are written in one call, but each answers its own question. `app/http/http-routes.ts` only collects the routes of the features into the route table.
 
 There is one new word: **contract**. It is an agreement between client and server about what a call looks like and what comes back. It is written once, and both sides read it.
 

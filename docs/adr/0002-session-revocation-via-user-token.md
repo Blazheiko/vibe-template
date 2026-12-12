@@ -6,7 +6,7 @@
 
 ## Контекст
 
-Сесія автентифікованого користувача живе в Redis під ключем `session:<userToken>:<sessionId>`; `userToken` — значення `users.sessionToken`, скопійоване в дані сесії при вході. Запит вважається автентифікованим, якщо ключ сесії існує й підпис cookie правильний (`vendor/utils/session/session-handler.ts`, `vendor/utils/session/redis-session-storage.ts`, `app/websocket/ws-session-auth.ts`). Жоден із цих шляхів не порівнює `userToken` сесії з актуальним `users.sessionToken`.
+Сесія автентифікованого користувача живе в Redis під ключем `session:<userToken>:<sessionId>`; `userToken` — значення `users.sessionToken`, скопійоване в дані сесії при вході. Запит вважається автентифікованим, якщо ключ сесії існує й підпис cookie правильний (`vendor/utils/session/session-handler.ts`, `vendor/utils/session/redis-session-storage.ts`, `app/realtime/ws-session-auth.ts`). Жоден із цих шляхів не порівнює `userToken` сесії з актуальним `users.sessionToken`.
 
 Наслідки, підтверджені в коді на `a82b65a`:
 

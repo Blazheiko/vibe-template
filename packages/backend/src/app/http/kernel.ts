@@ -2,9 +2,9 @@ import { PERMISSIONS, type Permission } from 'shared/access'
 
 import sessionWeb from '#vendor/utils/middlewares/ws/session-web.js'
 import authGuard from '#vendor/utils/middlewares/core/auth-guard.js'
-import csrfGuard from '#app/middlewares/csrf-guard.js'
-import { permissionGuard } from '#app/middlewares/permission-guard.js'
-import { wsPermissionGuard } from '#app/middlewares/ws-permission-guard.js'
+import csrfGuard from '#app/http/csrf-guard.js'
+import { permissionGuard } from '#app/http/permission-guard.js'
+import { wsPermissionGuard } from '#app/http/ws-permission-guard.js'
 import type { Middleware, routeList, WsContext } from '#vendor/types/types.js'
 import type { MiddlewareMaps } from '#vendor/utils/middlewares/core/middleware-maps.js'
 

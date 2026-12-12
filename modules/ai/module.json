@@ -17,13 +17,13 @@
     ],
     "slots": [
         {
-            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "file": "packages/backend/src/app/http/http-routes.ts",
             "slot": "imports",
             "lines": ["import { aiModuleRoutes } from '#app/modules/ai/routes.js'"],
             "after": ["support"]
         },
         {
-            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "file": "packages/backend/src/app/http/http-routes.ts",
             "slot": "routes",
             "lines": ["    ...aiModuleRoutes,"],
             "after": ["support"]

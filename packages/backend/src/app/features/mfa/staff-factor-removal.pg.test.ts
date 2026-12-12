@@ -51,7 +51,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
     destroyAllSessions: vi.fn(() => Promise.resolve({ deleted: 0, complete: true })),
 }))
 // The role change of the race below announces nothing here.
-vi.mock('#app/services/communication/role-change-announcer.js', () => ({
+vi.mock('#app/realtime/role-change-announcer.js', () => ({
     announceRoleChanged: vi.fn(),
 }))
 // The mode is switched per test: every consumer reads it through staffPolicy() on each call.

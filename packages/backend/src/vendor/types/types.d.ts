@@ -446,7 +446,7 @@ export type TypedHandler<TContext, TOut> = {
 /**
  * Base route configuration without handler (for defineRoute and defineRawRoute). `TMiddleware`
  * is the set of middleware names: the vendor layer knows none of them (`string`), the
- * application narrows it to the names of its kernel (app/routing).
+ * application narrows it to the names of its kernel (app/http).
  */
 export interface RouteConfig<
     TValidator extends Validator<unknown> | undefined = undefined,

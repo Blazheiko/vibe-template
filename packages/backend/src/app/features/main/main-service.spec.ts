@@ -16,7 +16,7 @@ vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: { findById },
 }))
 vi.mock('#app/shared/auth/generate-ws-token-service.js', () => ({ generateWsToken }))
-vi.mock('#app/services/communication/get-ws-url-service.js', () => ({
+vi.mock('#app/realtime/get-ws-url-service.js', () => ({
     getWsUrl: () => 'ws://localhost/api/websocket',
 }))
 vi.mock('#app/features/account/index.js', () => ({ accountService: { getProfile } }))

@@ -56,7 +56,7 @@ The code below is the output of `pnpm gen:resource notes` without the get, updat
 | 7    | `packages/backend/src/app/features/notes/note-controller.ts`        | new       | as generated                        |
 | 8    | `packages/shared/src/features/notes/contract.ts`                    | new       | as generated                        |
 | 8    | `packages/backend/src/app/features/notes/routes.ts`                 | new       | as generated, + limits, permissions |
-| 8    | `packages/backend/src/app/routes/http-routes.ts`                    | edit      | as generated                        |
+| 8    | `packages/backend/src/app/http/http-routes.ts`                      | edit      | as generated                        |
 | 9    | `packages/backend/src/app/features/notes/note-service.spec.ts`      | new       | you edit: tests of the rules        |
 
 12 files: 8 new, 3 edits and the generated migration. `pnpm gen:resource notes` writes all twelve (the last column says which of them you then change by hand), and next to them `note-transformer.spec.ts`, `note-repository.pg.test.ts`, `index.ts` (what other features may import) and the documentation stub `documentation/backend/notes.md` with its `en/` twin.
@@ -324,7 +324,7 @@ import type { CreateNoteInput, GetNotesResponse, NoteResponse } from 'shared/fea
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
-import type { SuccessValue } from '#app/routing/contract-route.js'
+import type { SuccessValue } from '#app/http/contract-route.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 import type { AppResult } from '#app/shared/errors/errors.js'
 import { noteService } from './note-service.js'
@@ -349,7 +349,7 @@ If an action has nothing to return (for example, a delete), a handler **not** wr
 
 ## Step 8. Contract and routes
 
-Every HTTP route of the application is declared through a contract, with its schemas next to it ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md), [Routing](/en/backend/routing#http-routes-defineroute)). ESLint forbids the helper for a route without a contract (`defineRawRoute`) in application code, and a route without a contract, without schemas next to it or without a response schema fails the test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts). The notes need three parts: the contract in `shared/src/features/notes/`, the feature's `routes.ts` and one line in the route table.
+Every HTTP route of the application is declared through a contract, with its schemas next to it ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md), [Routing](/en/backend/routing#http-routes-defineroute)). ESLint forbids the helper for a route without a contract (`defineRawRoute`) in application code, and a route without a contract, without schemas next to it or without a response schema fails the test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/route-contracts.spec.ts). The notes need three parts: the contract in `shared/src/features/notes/`, the feature's `routes.ts` and one line in the route table.
 
 **The contract.** It describes the method, the full path under the API prefix and the types of the body, query and response. The browser imports it, so the schemas are imported only as types (`import type`): at run time the contract is `{ method, path }`, and the frontend bundle gets no ArkType ([`check-bundle-graph`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/scripts/check-bundle-graph.mjs) fails on a value import of `schemas.ts`).
 
@@ -386,7 +386,7 @@ import {
     authenticatedGroup,
     defineAuthenticatedRoute,
     fromResult,
-} from '#app/routing/contract-route.js'
+} from '#app/http/contract-route.js'
 import NoteController from './note-controller.js'
 
 // The notes of the signed-in user: each route names its contract and its schemas here
@@ -412,7 +412,7 @@ export const noteRoutes = authenticatedGroup({
 })
 ```
 
-**The route table.** [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) only collects the routes of the features. Import the group after the other `#app/features/…/routes.js` imports and add it as the last element of the array, before `] satisfies HttpRouteList`:
+**The route table.** [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) only collects the routes of the features. Import the group after the other `#app/features/…/routes.js` imports and add it as the last element of the array, before `] satisfies HttpRouteList`:
 
 ```ts
 import { noteRoutes } from '#app/features/notes/routes.js'
@@ -427,7 +427,7 @@ The route does not write `url`, `method`, `validator` or `ResponseSchema`: `defi
 
 `authenticatedGroup` runs the group's `middlewares` (`session_web` + `csrf_guard`, the same set as for the `avatar` group), then `auth_guard`, and the handler is never called without a signed-in user (`401`). So `POST` requires a session and a CSRF token (details in [Routing](/en/backend/routing) and [Middleware](/en/backend/middlewares)). A group that holds anonymous routes too declares those with `defineRoute` and wraps an authenticated one in `signedInRoute(defineAuthenticatedRoute(...))`.
 
-**An admin route** needs a permission: add it to the group's `permissions` (`permissions: ['kb.write']`, checked as `can:kb.write` after `auth_guard`) or to the route's `middlewares` (`['can:kb.write']`; for WS `ws_can:<permission>`), a new permission goes into the catalog `shared/src/access`. Put the route and its permission into the independent table `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) in [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts), otherwise the matrix test fails. Details: [How to add a role or a permission](/en/reference/roles-capabilities#how-to-add-a-role-or-a-permission).
+**An admin route** needs a permission: add it to the group's `permissions` (`permissions: ['kb.write']`, checked as `can:kb.write` after `auth_guard`) or to the route's `middlewares` (`['can:kb.write']`; for WS `ws_can:<permission>`), a new permission goes into the catalog `shared/src/access`. Put the route and its permission into the independent table `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) in [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/route-permissions.spec.ts), otherwise the matrix test fails. Details: [How to add a role or a permission](/en/reference/roles-capabilities#how-to-add-a-role-or-a-permission).
 
 Middleware names are typed: the route and its group accept only the names of the HTTP kernel (`HttpMiddlewareName`), so a typo, a permission outside the catalog or a `ws_can:` name in an HTTP route fails `tsc`. The same holds for `queryArrays`: only keys of the contract's query ([Routing](/en/backend/routing#access-and-limits)).
 

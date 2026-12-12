@@ -39,7 +39,7 @@ const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
 const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
 // The application's kernel, as initServer receives it in src/index.ts.
-setMiddlewareMaps((await import('#app/middlewares/kernel.js')).appMiddlewares)
+setMiddlewareMaps((await import('#app/http/kernel.js')).appMiddlewares)
 const { default: createHttpContext } = await import('#vendor/utils/context/http-context.js')
 
 const UNSAFE = new Set(['post', 'put', 'patch', 'delete', 'del'])

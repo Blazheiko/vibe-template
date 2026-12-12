@@ -28,7 +28,7 @@ vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 
 const { routesHandler } = await import('#vendor/start/router.js')
-const { default: httpRoutes } = await import('#app/routes/http-routes.js')
+const { default: httpRoutes } = await import('#app/http/http-routes.js')
 
 const routes = routesHandler(httpRoutes)
 

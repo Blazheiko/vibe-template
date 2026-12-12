@@ -1,12 +1,12 @@
 import type { SessionAuthState } from 'shared/mfa'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 
-import { adminWsChannelService } from '#app/services/admin/admin-ws-channel-service.js'
-import { broadcastService } from '#app/services/communication/broadcast-service.js'
+import { adminWsChannelService } from '#app/realtime/admin-ws-channel-service.js'
+import { broadcastService } from '#app/realtime/broadcast-service.js'
 import {
     wsConnectionRegistry,
     type ListedConnection,
-} from '#app/websocket/ws-connection-registry.js'
+} from '#app/realtime/ws-connection-registry.js'
 import logger from '#vendor/utils/logger.js'
 import { isClosedSocketError } from '#vendor/utils/network/ws-session-expired.js'
 import { readStoredSession } from '#vendor/utils/session/redis-session-storage.js'

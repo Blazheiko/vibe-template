@@ -46,29 +46,29 @@ const online = vi.hoisted(() => ({
     trackConnected: vi.fn(() => Promise.resolve()),
     trackDisconnected: vi.fn(() => Promise.resolve()),
 }))
-vi.mock('#app/services/communication/user-online-service.js', () => ({
+vi.mock('#app/realtime/user-online-service.js', () => ({
     userOnlineService: online,
 }))
 const onUserConnected = vi.hoisted(() => vi.fn(() => Promise.resolve()))
-vi.mock('#app/services/communication/ws-presence-service.js', () => ({
+vi.mock('#app/realtime/ws-presence-service.js', () => ({
     wsPresenceService: {
         onUserConnected,
         onUserDisconnected: vi.fn(() => Promise.resolve()),
     },
 }))
-vi.mock('#app/services/admin/admin-ws-channel-service.js', () => ({
+vi.mock('#app/realtime/admin-ws-channel-service.js', () => ({
     adminWsChannelService: { handleConnectionClosed: vi.fn() },
 }))
 // The session list event and the lastSeenAt write of an opened socket.
 const announceSessionListChanged = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/communication/session-list-announcer.js', () => ({
+vi.mock('#app/realtime/session-list-announcer.js', () => ({
     announceSessionListChanged,
 }))
 const touchSessionFromWs = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 vi.mock('#vendor/utils/session/ws-session-touch.js', () => ({ touchSessionFromWs }))
 
 // wsRoleSync.onRoleChanged, whose refresh of registered connections tells them nothing here.
-vi.mock('#app/services/communication/broadcast-service.js', () => ({
+vi.mock('#app/realtime/broadcast-service.js', () => ({
     broadcastService: { broadcastMessageToUserConnection: vi.fn() },
 }))
 

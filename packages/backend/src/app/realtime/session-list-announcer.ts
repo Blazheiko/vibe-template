@@ -1,5 +1,5 @@
 import logger from '#vendor/utils/logger.js'
-import { userEventBus } from '#app/services/communication/user-event-bus.js'
+import { userEventBus } from '#app/realtime/user-event-bus.js'
 
 /**
  * Tells every connection of the user, on every instance, that its session list

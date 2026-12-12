@@ -4,7 +4,7 @@ import type { Profile } from 'shared'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('#database/redis.js', () => ({ default: { publish: vi.fn() } }))
-vi.mock('#app/services/communication/broadcast-service.js', () => ({
+vi.mock('#app/realtime/broadcast-service.js', () => ({
     broadcastService: { broadcastMessageToUser: vi.fn() },
 }))
 

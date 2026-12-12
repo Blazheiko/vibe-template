@@ -102,9 +102,9 @@ describeIf(hasPg && hasRedis)('WebSocket registry across a page reload', async (
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { broadcastService } = await import('#app/services/communication/broadcast-service.js')
-    const { wsConnectionRegistry } = await import('#app/websocket/ws-connection-registry.js')
-    const { userOnlineService } = await import('#app/services/communication/user-online-service.js')
+    const { broadcastService } = await import('#app/realtime/broadcast-service.js')
+    const { wsConnectionRegistry } = await import('#app/realtime/ws-connection-registry.js')
+    const { userOnlineService } = await import('#app/realtime/user-online-service.js')
     const { generateWsToken } = await import('#app/shared/auth/generate-ws-token-service.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { createResponseData } = await import('#vendor/utils/network/response-data.js')
@@ -160,12 +160,12 @@ describeIf(hasPg && hasRedis)('WebSocket registry across a page reload', async (
         await redisClient.connect()
 
         const { routesHandler, createWsRoutesByUrl } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
-        const { default: wsRoutes } = await import('#app/routes/ws-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
+        const { default: wsRoutes } = await import('#app/http/ws-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
-            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: createWsRoutesByUrl(routesHandler(wsRoutes)),
             sourceHttpRoutes: httpRoutes,

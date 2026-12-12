@@ -28,7 +28,7 @@ const silent = vi.hoisted(() => {
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 const announceRoleChanged = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/communication/role-change-announcer.js', () => ({ announceRoleChanged }))
+vi.mock('#app/realtime/role-change-announcer.js', () => ({ announceRoleChanged }))
 // MFA_REQUIRED_FOR_STAFF is on by default; one test turns it off.
 vi.mock('#config/mfa.js', async (importOriginal) => {
     const actual = await importOriginal<{ default: Record<string, unknown> }>()

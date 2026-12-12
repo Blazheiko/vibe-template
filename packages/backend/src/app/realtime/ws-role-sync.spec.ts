@@ -14,7 +14,7 @@ const sent = vi.hoisted(
 )
 const logger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }))
 
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: { listConnections, listUserConnections },
 }))
 vi.mock('#app/shared/user/user-role-service.js', () => ({
@@ -42,7 +42,7 @@ interface FakeUserData {
     adminChannelPaused?: boolean
 }
 const byUuid = new Map<string, FakeUserData>()
-vi.mock('#app/services/communication/broadcast-service.js', () => ({
+vi.mock('#app/realtime/broadcast-service.js', () => ({
     broadcastService: {
         broadcastMessageToUserConnection: (
             _userId: string,

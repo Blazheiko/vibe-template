@@ -10,7 +10,7 @@ import {
     staffSessionDeadline,
     type StaffDeadline,
 } from '#app/shared/auth/mfa/staff-policy.js'
-import { broadcastService } from '#app/services/communication/broadcast-service.js'
+import { broadcastService } from '#app/realtime/broadcast-service.js'
 import logger from '#vendor/utils/logger.js'
 import { isClosedSocketError } from '#vendor/utils/network/ws-session-expired.js'
 import { ADMIN_CHANNEL, adminChannelSubscribers } from './admin-channel-subscribers.js'

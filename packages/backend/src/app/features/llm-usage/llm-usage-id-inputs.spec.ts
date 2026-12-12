@@ -4,7 +4,7 @@ import type { UserId } from '#app/shared/domain/ids.js'
 import { call, firstArg, TOO_BIG, USER_7 } from '../../../test-support/controller-inputs.js'
 
 // feat-262 (contract table), the row of the `ai` module: the LLM usage ?userId filter. The base
-// rows: app/routes/entity-id-inputs.spec.ts.
+// rows: app/http/entity-id-inputs.spec.ts.
 
 const mocks = vi.hoisted(() => ({ getTextUsage: vi.fn() }))
 

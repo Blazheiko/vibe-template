@@ -17,7 +17,7 @@ vi.mock('#config/push.js', () => ({
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: { isUserOnline: vi.fn(() => false) },
 }))
 
@@ -29,7 +29,7 @@ const pushSubscriptionRepository = {
 const pushNotificationLogRepository = { insertMany: vi.fn() }
 vi.mock('./push-subscription-repository.js', () => ({ pushSubscriptionRepository }))
 vi.mock('./push-notification-log-repository.js', () => ({ pushNotificationLogRepository }))
-const { wsConnectionRegistry } = await import('#app/websocket/ws-connection-registry.js')
+const { wsConnectionRegistry } = await import('#app/realtime/ws-connection-registry.js')
 
 const { pushNotificationSenderService, PUSH_SEND_CONCURRENCY } =
     await import('./push-notification-sender-service.js')

@@ -1,7 +1,7 @@
 import type { SessionAuthState } from 'shared/mfa'
 
-import { userEventBus } from '#app/services/communication/user-event-bus.js'
-import { wsSessionAuthSync } from '#app/websocket/ws-session-auth-sync.js'
+import { userEventBus } from '#app/realtime/user-event-bus.js'
+import { wsSessionAuthSync } from '#app/realtime/ws-session-auth-sync.js'
 import logger from '#vendor/utils/logger.js'
 
 // After a step-up raised the auth state of a

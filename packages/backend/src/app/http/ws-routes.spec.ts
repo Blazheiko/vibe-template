@@ -51,7 +51,7 @@ const { createWsRoutesByUrl, routesHandler } = await import('#vendor/start/route
 const { default: wsApiDispatcher } = await import('#vendor/routing/ws-api-dispatcher.js')
 const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
 // The application's kernel, as initServer receives it in src/index.ts.
-setMiddlewareMaps((await import('#app/middlewares/kernel.js')).appMiddlewares)
+setMiddlewareMaps((await import('#app/http/kernel.js')).appMiddlewares)
 const { __resetResponseValidationLog } = await import('#vendor/validation/validate-response.js')
 
 /** A session that meets the staff MFA rule (on by default): it proved a second factor now. */

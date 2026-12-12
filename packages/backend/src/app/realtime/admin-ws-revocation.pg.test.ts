@@ -1,5 +1,5 @@
 import { createServer } from 'node:net'
-import { eid } from '../../../test-support/ids.js'
+import { eid } from '../../test-support/ids.js'
 import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
@@ -8,15 +8,15 @@ import type { Redis } from 'ioredis'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import type { Role } from 'shared/access'
-import { hasPg } from '../../../test-support/pg-test-db.js'
-import { describeIf } from '../../../test-support/describe-if.js'
+import { hasPg } from '../../test-support/pg-test-db.js'
+import { describeIf } from '../../test-support/describe-if.js'
 import {
     cleanupTestRedis,
     createTestRedis,
     hasRedis,
     sleep,
-} from '../../../test-support/redis-test-client.js'
-import { WsTestClient, type Frame } from '../../../test-support/ws-test-client.js'
+} from '../../test-support/redis-test-client.js'
+import { WsTestClient, type Frame } from '../../test-support/ws-test-client.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-062 over real WebSocket connections: a real uWebSockets.js server with the real
@@ -107,8 +107,8 @@ describeIf(hasPg && hasRedis)('admin WebSocket access revocation', async () => {
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { wsRoleSync } = await import('#app/websocket/ws-role-sync.js')
-    const { broadcastService } = await import('#app/services/communication/broadcast-service.js')
+    const { wsRoleSync } = await import('#app/realtime/ws-role-sync.js')
+    const { broadcastService } = await import('#app/realtime/broadcast-service.js')
     const { generateWsToken } = await import('#app/shared/auth/generate-ws-token-service.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { createResponseData } = await import('#vendor/utils/network/response-data.js')
@@ -215,12 +215,12 @@ describeIf(hasPg && hasRedis)('admin WebSocket access revocation', async () => {
         await redisClient.connect()
 
         const { routesHandler, createWsRoutesByUrl } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
-        const { default: wsRoutes } = await import('#app/routes/ws-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
+        const { default: wsRoutes } = await import('#app/http/ws-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
-            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: createWsRoutesByUrl(routesHandler(wsRoutes)),
             sourceHttpRoutes: httpRoutes,

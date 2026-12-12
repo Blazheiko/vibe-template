@@ -5,13 +5,13 @@ import type { Profile } from 'shared'
 import type { SessionAuthState } from 'shared/mfa'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-import type { ListedConnection } from '#app/websocket/ws-connection-registry.js'
+import type { ListedConnection } from '#app/realtime/ws-connection-registry.js'
 import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'
-import { hasRedis, REDIS_TEST_URL } from '../../../test-support/redis-test-client.js'
+import { hasRedis, REDIS_TEST_URL } from '../../test-support/redis-test-client.js'
 
 vi.mock('#database/redis.js', () => ({ default: { publish: vi.fn() } }))
 const broadcastMessageToUserConnection = vi.fn()
-vi.mock('#app/services/communication/broadcast-service.js', () => ({
+vi.mock('#app/realtime/broadcast-service.js', () => ({
     broadcastService: { broadcastMessageToUser: vi.fn(), broadcastMessageToUserConnection },
 }))
 // The staff rule on, so a step-up changes what a connection may do.
@@ -20,7 +20,7 @@ vi.mock('#config/mfa.js', () => ({
 }))
 
 const { createUserEventBus } = await import('./user-event-bus.js')
-const { createWsSessionAuthSync } = await import('#app/websocket/ws-session-auth-sync.js')
+const { createWsSessionAuthSync } = await import('#app/realtime/ws-session-auth-sync.js')
 
 // feat-232 (Р9 B): two backend instances on one real Redis. An event published by one reaches
 // the connections held by both, the publishing one included.

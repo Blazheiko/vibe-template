@@ -4,7 +4,7 @@ import { UserId } from '#app/shared/domain/ids.js'
 import {
     wsConnectionRegistry,
     type ListedConnection,
-} from '#app/websocket/ws-connection-registry.js'
+} from '#app/realtime/ws-connection-registry.js'
 import websocketConfig from '#config/websocket.js'
 import logger from '#vendor/utils/logger.js'
 import { endSessionExpired, isClosedSocketError } from '#vendor/utils/network/ws-session-expired.js'

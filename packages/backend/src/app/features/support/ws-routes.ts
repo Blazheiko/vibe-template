@@ -2,12 +2,12 @@ import { SupportChatInputSchema, SupportOpenChatInputSchema } from 'shared/schem
 import { SupportChatResponseSchema, SupportOpenChatResponseSchema } from 'shared/responses'
 import { supportWsContracts } from 'shared/contracts'
 
-import type { WsRouteList } from '#app/middlewares/kernel.js'
-import { defineWsRoute } from '#app/routing/contract-route.js'
+import type { WsRouteList } from '#app/http/kernel.js'
+import { defineWsRoute } from '#app/http/contract-route.js'
 import SupportWsController from './support-ws-controller.js'
 
 // The WS routes of the support chat (docs/adr/0006-websocket-contracts.md): each names its
-// contract and its schemas here; app/routes/ws-routes.ts registers them. Every socket is
+// contract and its schemas here; app/http/ws-routes.ts registers them. Every socket is
 // signed in (the upgrade checks the session); the handlers read the user from the connection.
 export const supportWsRoutes: WsRouteList = [
     {

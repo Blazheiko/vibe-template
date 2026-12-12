@@ -78,14 +78,14 @@ vi.mock('./support-query-translation-service.js', () => ({
     supportQueryTranslationService: supportQueryTranslationServiceMock,
 }))
 
-vi.mock('#app/services/communication/broadcast-service.js', () => ({
+vi.mock('#app/realtime/broadcast-service.js', () => ({
     broadcastService: broadcastServiceMock,
 }))
 // The stream goes to the asking connection while it is registered.
 const registryMock = vi.hoisted(() => ({
     getConnection: vi.fn<() => object | undefined>(() => ({})),
 }))
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: registryMock,
 }))
 

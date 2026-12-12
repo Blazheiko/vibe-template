@@ -38,7 +38,7 @@ type DefineRouteInput<
 
 /**
  * A route from schemas, without a contract. Not for the route table: every route of the
- * application is declared through its contract (`defineRoute` of app/routing/contract-route.ts,
+ * application is declared through its contract (`defineRoute` of app/http/contract-route.ts,
  * docs/adr/0005-route-contracts.md), and ESLint refuses this import in src/app outside tests.
  * It stays for the tests of the HTTP machinery (body methods, limits, validation, cache), which
  * build routes of their own.

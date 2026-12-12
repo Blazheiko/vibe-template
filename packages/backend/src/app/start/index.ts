@@ -7,8 +7,8 @@ import {
     registerWsMessageValidator,
 } from '#vendor/utils/network/ws-handlers.js'
 import { wsMessageValidator } from '#vendor/validation/ws-message-validator.js'
-import { websocketCoordinator } from '#app/websocket/ws-coordinator.js'
-import { wsSessionAuth } from '#app/websocket/ws-session-auth.js'
+import { websocketCoordinator } from '#app/realtime/ws-coordinator.js'
+import { wsSessionAuth } from '#app/realtime/ws-session-auth.js'
 import { registerSessionTokenChecker } from '#vendor/utils/session/session-token-check.js'
 import { registerSignInCompletionHook } from '#vendor/utils/session/request-session.js'
 import { registerSessionDeletionLock } from '#vendor/utils/session/session-deletion-lock.js'

@@ -30,7 +30,7 @@ flowchart LR
 
 ## Структура
 
-Сервіси лежать у [`src/app/services`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/services). Index-файлів у доменах немає — імпорт іде з конкретного файлу.
+Сервіс лежить у власника: сервіс фічі — у її папці `app/features/<назва>/`, спільний — у домені [`app/shared/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/shared), сервіси WS-каналу — у [`app/realtime/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/realtime). Index-файлів у доменах `app/shared` немає — імпорт іде з конкретного файлу.
 
 | Домен            | Відповідальність                                                                         |
 | ---------------- | ---------------------------------------------------------------------------------------- |

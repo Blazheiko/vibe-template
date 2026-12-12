@@ -133,13 +133,19 @@ describe('throttlePolicies registry', () => {
 
 describe('consumeAuthThrottle call sites', () => {
     it('pass a registry policy, never an inline options object', async () => {
-        const dir = path.join(import.meta.dirname, '../app/services')
+        // Every caller: the shared auth code, the features and the modules (app/services is gone
+        // since step E of docs/plan/backend-app-vendor-split.md).
+        const dir = path.join(import.meta.dirname, '../app')
         const files = (await fs.readdir(dir, { recursive: true })).filter(
             (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts') && !f.endsWith('.test.ts'),
         )
+        // A scan that reads no caller would pass on anything.
+        let callers = 0
         const offenders: string[] = []
         for (const file of files) {
             const source = await fs.readFile(path.join(dir, file), 'utf8')
+            if (/consumeAuthThrottle\(/.test(source) && !file.endsWith('auth-throttle-service.ts'))
+                callers++
             if (/consumeAuthThrottle\(\s*\{/.test(source)) offenders.push(file)
             for (const m of source.matchAll(/consumeAuthThrottle\(\s*([\w.]+)/g)) {
                 const arg = m[1] ?? ''
@@ -147,6 +153,7 @@ describe('consumeAuthThrottle call sites', () => {
                     offenders.push(`${file}: ${arg}`)
             }
         }
+        expect(callers).toBeGreaterThan(0)
         expect(offenders).toEqual([])
     })
 })

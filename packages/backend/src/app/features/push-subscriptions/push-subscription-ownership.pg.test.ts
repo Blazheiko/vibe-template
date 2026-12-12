@@ -83,7 +83,7 @@ vi.mock('#vendor/utils/middlewares/ws/session-web.js', () => ({
         await next()
     },
 }))
-vi.mock('#app/middlewares/csrf-guard.js', () => ({
+vi.mock('#app/http/csrf-guard.js', () => ({
     default: async (_context: unknown, next: () => Promise<void>): Promise<void> => {
         await next()
     },
@@ -195,11 +195,11 @@ describeIf(hasPg)('push subscription ownership over HTTP on PostgreSQL', async (
             onDisconnected: () => Promise.resolve(),
         })
         const { routesHandler } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
-            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: new Map(),
             sourceHttpRoutes: httpRoutes,

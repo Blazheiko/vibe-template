@@ -128,11 +128,11 @@ A compact end-to-end checklist (see the detailed sections below for each layer):
 2. Create the feature folder `src/app/features/<name>/` and declare the
    **route** in its `routes.ts` with
    `defineRoute({ contract, schemas: { body?, query?, response }, handler, … })`
-   from `#app/routing/contract-route.js` (or `defineAuthenticatedRoute` inside
+   from `#app/http/contract-route.js` (or `defineAuthenticatedRoute` inside
    an `authenticatedGroup` for signed-in users), inside the group whose prefix
    starts the contract's path. The compiler checks `schemas` against the
    contract; there is no schema registry (HTTP or WS).
-3. Add the feature's routes to the route table, `src/app/routes/http-routes.ts`.
+3. Add the feature's routes to the route table, `src/app/http/http-routes.ts`.
 4. Keep the **controller** (`<name>-controller.ts`) transport-focused: read
    context, call services, map errors to HTTP status codes.
 5. Put business logic in the feature's `<name>-service.ts`.
@@ -264,7 +264,7 @@ Rollout recommendation:
 
 ### Error Monitoring
 
-Backend Sentry integration is intentionally behind a single service abstraction: `#app/services/sentry-service`.
+Backend Sentry integration is intentionally behind a single service abstraction: `#app/modules/sentry/sentry-service`.
 
 - Do not import `@sentry/node` directly outside the service module.
 - Only `logger.error` and `logger.fatal` are forwarded to Sentry from the Pino transport.
@@ -321,7 +321,7 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 │  Router  —  src/vendor/routing/                            │
 │  • match prefix + url + method                                   │
 │  • extract :params  →  RouteItem                                 │
-│  • routes registered from src/app/routes/http-routes.ts          │
+│  • routes registered from src/app/http/http-routes.ts          │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
@@ -367,7 +367,7 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Middleware chain  —  src/app/middlewares/kernel.ts              │
+│  Middleware chain  —  src/app/http/kernel.ts              │
 │  group middlewares + route middlewares, executed in order        │
 │  e.g.  session_web → csrf_guard → auth_guard → can:users.read    │
 │  any middleware that does NOT call next() short-circuits         │
@@ -379,7 +379,7 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Service  —  src/app/features/<name>/ (shared: app/services/)    │
+│  Service  —  src/app/features/<name>/ (shared: app/shared/<d>/)  │
 │  business logic; returns AppResult<T> (better-result + AppError) │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
@@ -411,7 +411,7 @@ Side-channels:
 
 - **Session / auth** — `context.session` (Redis via `#database/redis.js`) and `context.auth` are populated by the `session_web` middleware before `auth_guard` runs.
 - **Logging** — every step logs through `context.logger` (Pino, scoped by `requestId`).
-- **WebSocket** — same shape, but the chain replaces "readAndParseBody" with `src/vendor/routing/ws-api-dispatcher.ts` and "Controller" with the WS handlers of a feature (`src/app/features/<name>/<name>-ws-controller.ts`). Connection-level state lives in `src/app/websocket/{ws-session-auth, ws-connection-registry, ws-coordinator}.ts`.
+- **WebSocket** — same shape, but the chain replaces "readAndParseBody" with `src/vendor/routing/ws-api-dispatcher.ts` and "Controller" with the WS handlers of a feature (`src/app/features/<name>/<name>-ws-controller.ts`). Connection-level state lives in `src/app/realtime/{ws-session-auth, ws-connection-registry, ws-coordinator}.ts`.
 
 ### Layer Responsibilities
 
@@ -491,14 +491,14 @@ src/
 ```ts
 import { db } from '#database/db.js'
 import logger from '#logger'
-import { defineRoute } from '#app/routing/contract-route.js'
+import { defineRoute } from '#app/http/contract-route.js'
 ```
 
 ---
 
 ## HTTP Routes
 
-Routes are defined in the `routes.ts` of each feature (`src/app/features/<name>/`) and collected by `src/app/routes/http-routes.ts` into one array of groups.
+Routes are defined in the `routes.ts` of each feature (`src/app/features/<name>/`) and collected by `src/app/http/http-routes.ts` into one array of groups.
 
 Each group has:
 
@@ -508,7 +508,7 @@ Each group has:
 - `description` — shown in API docs
 - `group` — array of `defineRoute(...)` calls
 
-Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` takes the method and the full path from the contract, and the body, query and response schemas from the route's `schemas` (`#app/routing/contract-route.js`). There is no schema registry, for HTTP or WS: a WS route names its schemas the same way (`defineWsRoute`, below). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#vendor/routing/define-raw-route.js` or `#vendor/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
+Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` takes the method and the full path from the contract, and the body, query and response schemas from the route's `schemas` (`#app/http/contract-route.js`). There is no schema registry, for HTTP or WS: a WS route names its schemas the same way (`defineWsRoute`, below). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#vendor/routing/define-raw-route.js` or `#vendor/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
 
 Individual routes can also declare their own `middlewares`, `rateLimit`, `maxBodySize` and `allowedContentTypes` that stack on top of the group's.
 
@@ -568,7 +568,7 @@ export const credentialRoutes: readonly RouteItem[] = [
     // …
 ]
 
-// src/app/routes/http-routes.ts — the route table: it only collects the routes of the features
+// src/app/http/http-routes.ts — the route table: it only collects the routes of the features
 import { credentialRoutes, signInRoutes /* … */ } from '#app/features/auth/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { healthRoutes } from '#app/features/health/routes.js'
@@ -673,14 +673,14 @@ Groups can be nested to compose middleware/prefix chains. The prefixes add up, a
 
 ## WebSocket Routes
 
-Each feature declares its WS routes in its own `ws-routes.ts` (`src/app/features/admin/ws-routes.ts`, `src/app/features/support/ws-routes.ts`); `src/app/routes/ws-routes.ts` only registers them. Same structure as HTTP routes: each route is declared with `defineWsRoute({ contract, schemas, handler })` from `#app/routing/contract-route.js`, a WS contract (`wsContract`) from `shared/contracts/ws.ts` (ADR 0006) and its schemas next to it, checked against the contract by the compiler (`EntryCheck`, as for HTTP). The contract path is the event under the API prefix (`/support/support_open_chat` → event `api/support/support_open_chat`).
+Each feature declares its WS routes in its own `ws-routes.ts` (`src/app/features/admin/ws-routes.ts`, `src/app/features/support/ws-routes.ts`); `src/app/http/ws-routes.ts` only registers them. Same structure as HTTP routes: each route is declared with `defineWsRoute({ contract, schemas, handler })` from `#app/http/contract-route.js`, a WS contract (`wsContract`) from `shared/contracts/ws.ts` (ADR 0006) and its schemas next to it, checked against the contract by the compiler (`EntryCheck`, as for HTTP). The contract path is the event under the API prefix (`/support/support_open_chat` → event `api/support/support_open_chat`).
 
 ```ts
 // src/app/features/admin/ws-routes.ts
 import { AdminOnlineUsersWsResponseSchema } from 'shared/responses'
 import { adminWsContracts } from 'shared/contracts'
-import type { WsRouteList } from '#app/middlewares/kernel.js'
-import { defineWsRoute } from '#app/routing/contract-route.js'
+import type { WsRouteList } from '#app/http/kernel.js'
+import { defineWsRoute } from '#app/http/contract-route.js'
 import AdminWsController from './admin-ws-controller.js'
 
 export const adminWsRoutes: WsRouteList = [
@@ -709,7 +709,7 @@ defineWsRoute({
     description: 'Send a message to the support agent',
 })
 
-// src/app/routes/ws-routes.ts
+// src/app/http/ws-routes.ts
 export default [...adminWsRoutes, ...supportWsRoutes] satisfies WsRouteList
 ```
 
@@ -717,19 +717,19 @@ export default [...adminWsRoutes, ...supportWsRoutes] satisfies WsRouteList
 
 ## Middleware
 
-Middleware lives in `src/app/middlewares/` and is registered by string key in `src/app/middlewares/kernel.ts`; `src/index.ts` hands its maps to `initServer` together with the routes (`middlewares: appMiddlewares`).
+Middleware lives in `src/app/http/` and is registered by string key in `src/app/http/kernel.ts`; `src/index.ts` hands its maps to `initServer` together with the routes (`middlewares: appMiddlewares`).
 
 ### kernel.ts — middleware registry
 
 ```ts
-// src/app/middlewares/kernel.ts
+// src/app/http/kernel.ts
 import { PERMISSIONS, type Permission } from 'shared/access'
 
 import sessionWeb from '#vendor/utils/middlewares/ws/session-web.js'
 import authGuard from '#vendor/utils/middlewares/core/auth-guard.js'
-import csrfGuard from '#app/middlewares/csrf-guard.js'
-import { permissionGuard } from '#app/middlewares/permission-guard.js'
-import { wsPermissionGuard } from '#app/middlewares/ws-permission-guard.js'
+import csrfGuard from '#app/http/csrf-guard.js'
+import { permissionGuard } from '#app/http/permission-guard.js'
+import { wsPermissionGuard } from '#app/http/ws-permission-guard.js'
 import type { Middleware, WsContext } from '#vendor/types/types.js'
 
 // One `can:<permission>` (HTTP) and one `ws_can:<permission>` (WS) per permission
@@ -761,7 +761,7 @@ export const wsMiddlewares: Readonly<Record<string, Middleware<WsContext>>> = {
 A middleware receives `(context, next)`. Call `next()` to continue. **Do not call `next()`** to abort the chain and short-circuit the response.
 
 ```ts
-// src/app/middlewares/permission-guard.ts
+// src/app/http/permission-guard.ts
 import { roleHasPermission, type Permission } from 'shared/access'
 
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
@@ -1161,7 +1161,7 @@ import { userRepository } from '#app/shared/user/user-repository.js'
 import { userTransformer } from '#app/shared/user/user-transformer.js'
 import { unauthorized, type AppResult } from '#app/shared/errors/errors.js'
 import { generateWsToken } from '#app/shared/auth/generate-ws-token-service.js'
-import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
+import { getWsUrl } from '#app/realtime/get-ws-url-service.js'
 import type { LoginInput } from 'shared/schemas'
 
 export const authService = {
@@ -1439,7 +1439,7 @@ export default {
 
 ## WebSocket Infrastructure
 
-WS connection state is managed by three modules in `src/app/websocket/`:
+WS connection state is managed by three modules in `src/app/realtime/`:
 
 | Module                      | Purpose                                                                                     |
 | --------------------------- | ------------------------------------------------------------------------------------------- |
@@ -1447,7 +1447,7 @@ WS connection state is managed by three modules in `src/app/websocket/`:
 | `ws-connection-registry.ts` | In-process map of `userId → sockets`; used to fan messages out locally                      |
 | `ws-coordinator.ts`         | Cross-instance pub/sub over Redis so multiple Node processes can deliver to the same user   |
 
-Presence and broadcast helpers live in `src/app/services/communication/` (`ws-presence-service.ts`, `broadcast-service.ts`, `user-online-service.ts`).
+Presence and broadcast helpers live in `src/app/realtime/` (`ws-presence-service.ts`, `broadcast-service.ts`, `user-online-service.ts`).
 
 ---
 

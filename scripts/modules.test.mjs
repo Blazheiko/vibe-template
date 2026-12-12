@@ -172,7 +172,7 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         assert.equal(existsSync(join(root, 'packages/backend/src/app/modules')), false)
         assert.equal(existsSync(join(root, 'packages/frontend/src/modules')), false)
         const http = readFileSync(
-            join(root, 'packages/backend/src/app/routes/http-routes.ts'),
+            join(root, 'packages/backend/src/app/http/http-routes.ts'),
             'utf8',
         )
         assert.doesNotMatch(http, /ModuleRoutes/)
@@ -289,7 +289,7 @@ test('add refuses a file already taken, a missing slot and a module already ther
     withFixture((root) => {
         assert.deepEqual(planAdd(root, ['ai'], ROOT).problems, ['ai is in this tree already'])
         strip({ root, names: ['support'] })
-        const jobs = 'packages/backend/src/app/routes/ws-routes.ts'
+        const jobs = 'packages/backend/src/app/http/ws-routes.ts'
         const text = readFileSync(join(root, jobs), 'utf8')
         writeFileSync(join(root, jobs), text.replace('    // @module-slot ws-routes\n', ''))
         mkdirSync(join(root, 'packages/frontend/src/modules/support'), { recursive: true })
@@ -342,7 +342,7 @@ test('the check names what does not hold', () => {
         const ai = JSON.parse(readFileSync(join(root, manifestPath), 'utf8'))
         ai.files.push('packages/backend/src/app/features/support/', 'packages/backend/src/nope.ts')
         ai.slots.push({
-            file: 'packages/backend/src/app/routes/ws-routes.ts',
+            file: 'packages/backend/src/app/http/ws-routes.ts',
             slot: 'nowhere',
             lines: ['x'],
         })

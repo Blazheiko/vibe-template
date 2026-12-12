@@ -84,7 +84,7 @@ A Redis error while releasing or abandoning is logged as `warn` and does not sto
 
 ```ts
 import { defineJob } from '../job.js'
-import { exampleCleanupService } from '#app/services/example/example-cleanup-service.js'
+import { exampleCleanupService } from '#app/shared/example/example-cleanup-service.js'
 
 export const exampleCleanupJob = defineJob({
     name: 'example-cleanup', // kebab-case, unique: part of the Redis keys

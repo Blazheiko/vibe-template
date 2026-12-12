@@ -20,13 +20,13 @@
     ],
     "slots": [
         {
-            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "file": "packages/backend/src/app/http/http-routes.ts",
             "slot": "imports",
             "lines": ["import { pushModuleRoutes } from '#app/modules/push/routes.js'"],
             "after": ["support", "ai", "oauth"]
         },
         {
-            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "file": "packages/backend/src/app/http/http-routes.ts",
             "slot": "routes",
             "lines": ["    ...pushModuleRoutes,"],
             "after": ["support", "ai", "oauth"]

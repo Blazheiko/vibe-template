@@ -1,4 +1,4 @@
-import { userEventBus } from '#app/services/communication/user-event-bus.js'
+import { userEventBus } from '#app/realtime/user-event-bus.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // After a committed role change, every instance re-reads the role of the user's

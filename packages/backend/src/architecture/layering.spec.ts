@@ -40,7 +40,7 @@ const offenders = (
 // A feature (app/features/<name>/) holds every layer of one domain in one folder; a file's
 // layer is its name: `*-repository.ts`, `*-service.ts`, `*-controller.ts`, `*-transformer.ts`,
 // `routes.ts` (HTTP) and `ws-routes.ts` (WS). The layer rules below apply to it as to
-// app/repositories, app/services and the rest.
+// app/shared and app/realtime (by the same suffixes).
 const FEATURE = /^app\/features\/([^/]+)\//
 const featureOf = (path: string): string | undefined => FEATURE.exec(path)?.[1]
 const inFeatureAs =
@@ -131,9 +131,17 @@ const isSharedAs =
     (role: FeatureRole) =>
     (path: string): boolean =>
         sharedDomainOf(path) !== undefined && sharedRoleOf(path) === role
-/** A service outside the features: app/services, or a service of app/shared. */
+/**
+ * app/realtime (step F): the WebSocket side of the application, the coordinator, the registry,
+ * presence and the admin channel, in one folder. Its `*-service.ts` files are services; the rest
+ * is transport, held to the rules of an answer layer (no repository, no database module).
+ */
+const isRealtime = (path: string): boolean => path.startsWith('app/realtime/')
+const isRealtimeTransport = (path: string): boolean =>
+    isRealtime(path) && roleBySuffix(path) !== 'service'
+/** A service outside the features: a service of app/shared or of app/realtime. */
 const isAppService = (path: string): boolean =>
-    path.startsWith('app/services/') || isSharedAs('service')(path)
+    isSharedAs('service')(path) || (isRealtime(path) && roleBySuffix(path) === 'service')
 
 // The database helpers that repositories and services share: the transaction and the executor
 // types (transaction.ts), the reading of PostgreSQL error codes (db-errors.ts) and the database
@@ -208,8 +216,8 @@ interface AssemblyPoint {
     readonly entry: string | ((to: string) => boolean)
 }
 const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
-    'app/routes/http-routes.ts': { slots: ['routes'], entry: 'routes.ts' },
-    'app/routes/ws-routes.ts': { slots: ['ws-routes'], entry: 'ws-routes.ts' },
+    'app/http/http-routes.ts': { slots: ['routes'], entry: 'routes.ts' },
+    'app/http/ws-routes.ts': { slots: ['ws-routes'], entry: 'ws-routes.ts' },
     'app/scheduler/jobs/index.ts': { slots: ['jobs'], entry: 'jobs.ts' },
     // The early import of a module's instrumentation (`bootstrap`, first), and its startup.
     'index.ts': {
@@ -365,11 +373,12 @@ describe('layering', () => {
         )
     })
 
-    it('controllers, middlewares and websocket do not import repositories', () => {
+    it('controllers, app/http and the realtime transport do not import repositories', () => {
         expect(
             offenders(
                 (path) =>
-                    /^app\/(controllers|middlewares|websocket)\//.test(path) ||
+                    path.startsWith('app/http/') ||
+                    isRealtimeTransport(path) ||
                     isFeatureController(path) ||
                     isFeatureRoutes(path) ||
                     isFeatureJobs(path),
@@ -472,7 +481,8 @@ describe('layering', () => {
     // type from a repository is closed to them by the rule on repositories above. `shared` cannot
     // import the backend at all (it is not one of its dependencies).
     const isAnswerLayer = (path: string): boolean =>
-        /^app\/(controllers|routes|routing|middlewares|websocket)\//.test(path) ||
+        path.startsWith('app/http/') ||
+        isRealtimeTransport(path) ||
         isFeatureController(path) ||
         isFeatureRoutes(path) ||
         isFeatureJobs(path)
@@ -526,8 +536,8 @@ describe('layering', () => {
     // place), so a service that calls a feature loads neither its HTTP nor its WS layer nor its
     // jobs.
     // Inside the feature its files import each other freely; tests are left out of the graph.
-    const FEATURE_ROUTE_TABLE = 'app/routes/http-routes.ts'
-    const FEATURE_WS_ROUTE_TABLE = 'app/routes/ws-routes.ts'
+    const FEATURE_ROUTE_TABLE = 'app/http/http-routes.ts'
+    const FEATURE_WS_ROUTE_TABLE = 'app/http/ws-routes.ts'
     const FEATURE_JOB_REGISTRY = 'app/scheduler/jobs/index.ts'
     const featureBoundaryOffenders = (among: readonly ImportEdge[]): string[] =>
         among
@@ -826,7 +836,7 @@ describe('layering', () => {
     // run time, a controller no repository, through an index as directly.
     // Scope: the walk follows index.ts files only. A file outside the features that an index
     // re-exports is classified by its folder and not followed further, and a feature helper's
-    // direct imports of app/services are not restricted here (a follow-up of feat-390).
+    // direct imports of the services of app/shared are not restricted here (a follow-up of feat-390).
     const isFeatureIndex = (path: string): boolean => /^app\/features\/[^/]+\/index\.ts$/.test(path)
     // A file outside the features that an index re-exports is held to the role of its folder.
     const roleReached = (path: string): FeatureRole => {
@@ -1328,8 +1338,8 @@ describe('module boundary', () => {
                 },
                 edgeTo('scripts/seed/run-seed.ts', '../../app/modules/support/seed.js'),
                 // An assembly point past the entry of its slot.
-                edgeTo('app/routes/http-routes.ts', '#app/features/prompts/routes.js'),
-                edgeTo('app/routes/http-routes.ts', '#app/modules/ai/jobs.js'),
+                edgeTo('app/http/http-routes.ts', '#app/features/prompts/routes.js'),
+                edgeTo('app/http/http-routes.ts', '#app/modules/ai/jobs.js'),
                 edgeTo(
                     'app/scheduler/jobs/index.ts',
                     '#app/scheduler/jobs/llm-prompt-retention.js',
@@ -1358,7 +1368,7 @@ describe('module boundary', () => {
                         'app/features/support/support-llm-service.ts',
                         '#app/modules/ai/index.js',
                     ),
-                    edgeTo('app/routes/http-routes.ts', '#app/modules/ai/routes.js'),
+                    edgeTo('app/http/http-routes.ts', '#app/modules/ai/routes.js'),
                     // The tables of a module it requires.
                     edgeTo('app/modules/support/seed.ts', '#database/modules/ai.js'),
                 ]),
@@ -1438,8 +1448,8 @@ interface SpecException {
 const permanent = (to: string): SpecAppDep => ({ to, kind: 'permanent' })
 /** A server spec replaces both route tables of app/ with its own routes. */
 const ROUTE_TABLES: readonly SpecAppDep[] = [
-    permanent('app/routes/http-routes.ts'),
-    permanent('app/routes/ws-routes.ts'),
+    permanent('app/http/http-routes.ts'),
+    permanent('app/http/ws-routes.ts'),
 ]
 /** A server spec on no routes at all. */
 const SERVER_ON_NO_ROUTES: SpecException = {
@@ -1485,7 +1495,7 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
             permanent('app/shared/audit/audit-events-repository.ts'),
             // Its routes run csrf_guard: the executor takes the kernel the spec sets, as
             // initServer would (step B; before, the executor imported the kernel itself).
-            permanent('app/middlewares/kernel.ts'),
+            permanent('app/http/kernel.ts'),
         ],
     },
     'vendor/utils/session/session-store.redis.test.ts': {
@@ -1627,8 +1637,7 @@ describe('core boundary', () => {
             ...extractFromText(logger, [
                 "import type { UserId } from '../../app/shared/domain/ids.js'",
             ]).edges,
-            ...extractFromText(logger, ["export { kernel } from '#app/middlewares/kernel.js'"])
-                .edges,
+            ...extractFromText(logger, ["export { kernel } from '#app/http/kernel.js'"]).edges,
             // config/auth.ts imports a file of app/.
             ...extractFromText(env, ["import authConfig from '#config/auth.js'"]).edges,
         ]
@@ -1637,7 +1646,7 @@ describe('core boundary', () => {
         expect(found.filter((path) => !baseline.includes(path))).toEqual([
             `${env} -> config/auth.ts -> app/shared/auth/sms-providers.ts`,
             `${logger} -> app/features/health/readiness-service.ts`,
-            `${logger} -> app/middlewares/kernel.ts`,
+            `${logger} -> app/http/kernel.ts`,
             `${logger} -> app/shared/domain/ids.ts`,
         ])
     })
@@ -1647,7 +1656,7 @@ describe('core boundary', () => {
         const listed = 'vendor/start/server.spec.ts'
         const samples = [
             ...extractTestFromText(fresh, [
-                "vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))",
+                "vi.mock('#app/http/http-routes.js', () => ({ default: [] }))",
             ]).edges,
             ...extractTestFromText(listed, [
                 "const actual = await vi.importActual('#app/features/auth/index.js')",
@@ -1655,7 +1664,7 @@ describe('core boundary', () => {
         ]
         expect(unlistedSpecDeps([...specs.edges, ...samples])).toEqual([
             `${listed} -> app/features/auth/index.ts`,
-            `${fresh} -> app/routes/http-routes.ts`,
+            `${fresh} -> app/http/http-routes.ts`,
         ])
     })
 })

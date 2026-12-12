@@ -36,7 +36,7 @@ const { default: httpRoutes } = await import('./http-routes.js')
 const { default: wsRoutes } = await import('./ws-routes.js')
 const { defineRawRoute } = await import('#vendor/routing/define-raw-route.js')
 const { defineRoute, defineWsRoute, hasLocalSchemas } =
-    await import('#app/routing/contract-route.js')
+    await import('#app/http/contract-route.js')
 const { defineRawWsRoute } = await import('#vendor/routing/define-ws-route.js')
 
 const BODY_METHODS = new Set(['post', 'put', 'patch'])
@@ -58,7 +58,7 @@ const contractProblems = (routes: readonly unknown[]): string[] =>
         if (route.contractPath === undefined) return [`${name}: declared without a contract`]
         const problems: string[] = []
         // The schemas come from one place: the route names them itself (`defineRoute` /
-        // `defineWsRoute` of app/routing/contract-route.ts). A route assembled by hand with a
+        // `defineWsRoute` of app/http/contract-route.ts). A route assembled by hand with a
         // contract path has schemas nobody checked against its contract.
         if (!hasLocalSchemas(route)) problems.push(`${name}: no schemas next to the route`)
         if (BODY_METHODS.has(route.method) && route.validator === undefined) {

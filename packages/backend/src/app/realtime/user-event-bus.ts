@@ -4,7 +4,7 @@ import logger from '#vendor/utils/logger.js'
 import redisConfig from '#config/redis.js'
 import publisherClient from '#database/redis.js'
 import { mainRedisOptions } from '#database/redis-main-options.js'
-import { broadcastService } from '#app/services/communication/broadcast-service.js'
+import { broadcastService } from '#app/realtime/broadcast-service.js'
 import type { BroadcastEventName, BroadcastMessage } from 'shared/schemas'
 
 /**

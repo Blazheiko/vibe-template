@@ -5,7 +5,7 @@ import type { Role } from 'shared/access'
 import type { SessionAuthState } from 'shared/mfa'
 
 const broadcastMessageToUserConnection = vi.fn()
-vi.mock('#app/services/communication/broadcast-service.js', () => ({
+vi.mock('#app/realtime/broadcast-service.js', () => ({
     broadcastService: { broadcastMessageToUserConnection },
 }))
 

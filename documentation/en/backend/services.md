@@ -30,7 +30,7 @@ flowchart LR
 
 ## Structure
 
-Services live in [`src/app/services`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/services). There are no index files in the domains — imports go from the specific file.
+A service lives with its owner: a feature's in its folder `app/features/<name>/`, a shared one in a domain of [`app/shared/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/shared), the WS channel's services in [`app/realtime/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/realtime). The domains of `app/shared` have no index files — imports go from the specific file.
 
 | Domain           | Responsibility                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------ |

@@ -18,13 +18,13 @@
     ],
     "slots": [
         {
-            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "file": "packages/backend/src/app/http/http-routes.ts",
             "slot": "imports",
             "lines": ["import { oauthModuleRoutes } from '#app/modules/oauth/routes.js'"],
             "after": ["support", "ai"]
         },
         {
-            "file": "packages/backend/src/app/routes/http-routes.ts",
+            "file": "packages/backend/src/app/http/http-routes.ts",
             "slot": "routes",
             "lines": ["    ...oauthModuleRoutes,"],
             "after": ["support", "ai"]

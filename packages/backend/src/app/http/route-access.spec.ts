@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { type } from '@arktype/type'
 
-import { nonWirePaths, unknownPaths } from '#app/routes/response-schema-guards.js'
+import { nonWirePaths, unknownPaths } from '#app/http/response-schema-guards.js'
 import { itWithModule } from '../../test-support/modules.js'
 import type { HttpContext, RouteItem } from '#vendor/types/types.js'
 import { BroadcastEventSchemas } from 'shared/schemas'
@@ -30,7 +30,7 @@ const { default: httpRoutes } = await import('./http-routes.js')
 const { default: wsRoutes } = await import('./ws-routes.js')
 const { routesHandler } = await import('#vendor/start/router.js')
 const { createResponseCheck } = await import('#vendor/validation/validate-response.js')
-const { defineAuthenticatedRoute, signedInRoute } = await import('#app/routing/contract-route.js')
+const { defineAuthenticatedRoute, signedInRoute } = await import('#app/http/contract-route.js')
 const { authContracts } = await import('shared/contracts')
 const { EmptyFormInputSchema } = await import('shared/schemas')
 const { ReauthOptionsResponseSchema } = await import('shared/responses')
@@ -38,7 +38,7 @@ const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
 const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
 // The application's kernel, as initServer receives it in src/index.ts.
-setMiddlewareMaps((await import('#app/middlewares/kernel.js')).appMiddlewares)
+setMiddlewareMaps((await import('#app/http/kernel.js')).appMiddlewares)
 
 const http = routesHandler(httpRoutes)
 const ws = routesHandler(wsRoutes)

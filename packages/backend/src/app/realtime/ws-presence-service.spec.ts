@@ -6,15 +6,15 @@ const snapshot = vi.hoisted(() => vi.fn())
 vi.mock('#app/features/admin/index.js', () => ({
     adminOnlineUsersService: { getOnlineUserSnapshot: snapshot },
 }))
-vi.mock('#app/services/admin/admin-ws-channel-service.js', () => ({
+vi.mock('#app/realtime/admin-ws-channel-service.js', () => ({
     adminWsChannelService: { hasSubscribers: () => true },
 }))
 const toChannel = vi.hoisted(() => vi.fn(() => true))
-vi.mock('#app/services/communication/broadcast-service.js', () => ({
+vi.mock('#app/realtime/broadcast-service.js', () => ({
     broadcastService: { broadcastMessageToChannel: toChannel },
 }))
 const online = vi.hoisted(() => ({ value: true }))
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: { isUserOnline: () => online.value },
 }))
 vi.mock('#logger', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))

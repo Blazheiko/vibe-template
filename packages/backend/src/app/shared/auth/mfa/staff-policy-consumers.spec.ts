@@ -13,10 +13,10 @@ const SRC = fileURLToPath(new URL('../../../..', import.meta.url))
 const POLICY = 'app/shared/auth/mfa/staff-policy.ts'
 
 const CONSUMERS = [
-    'app/middlewares/permission-guard.ts',
-    'app/middlewares/ws-permission-guard.ts',
-    'app/websocket/ws-role-sync.ts',
-    'app/services/admin/admin-ws-channel-service.ts',
+    'app/http/permission-guard.ts',
+    'app/http/ws-permission-guard.ts',
+    'app/realtime/ws-role-sync.ts',
+    'app/realtime/admin-ws-channel-service.ts',
     'app/shared/user/role-assignment-service.ts',
     'app/features/mfa/mfa-reset-service.ts',
     // meetsStaffMfa and the factor removals.

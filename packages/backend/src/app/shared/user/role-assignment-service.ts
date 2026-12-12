@@ -15,7 +15,7 @@ import {
     type SystemAuditActor,
     type UserAuditActor,
 } from '#app/shared/audit/audit-actor.js'
-import { announceRoleChanged } from '#app/services/communication/role-change-announcer.js'
+import { announceRoleChanged } from '#app/realtime/role-change-announcer.js'
 import {
     conflict,
     forbidden,

@@ -50,7 +50,7 @@ Dev-сервери (Vite фронтенду, `tsx watch --conditions=shared-sour
 
 ## Використання в backend
 
-Маршрут вказує контракт з `shared/contracts`, а його схеми названо поруч з маршрутом у `routes.ts` фічі (`schemas: { body, response }`): схеми вводу — із `shared/schemas`, схеми відповідей — з `shared/responses`. Таблиця маршрутів, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), збирає `routes.ts` фіч:
+Маршрут вказує контракт з `shared/contracts`, а його схеми названо поруч з маршрутом у `routes.ts` фічі (`schemas: { body, response }`): схеми вводу — із `shared/schemas`, схеми відповідей — з `shared/responses`. Таблиця маршрутів, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts), збирає `routes.ts` фіч:
 
 ```ts
 // packages/backend/src/app/features/auth/routes.ts

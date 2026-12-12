@@ -1,9 +1,9 @@
 import { adminOnlineUsersService } from '#app/features/admin/index.js'
 import { UserId, toEntityId } from '#app/shared/domain/ids.js'
-import { adminWsChannelService } from '#app/services/admin/admin-ws-channel-service.js'
-import { broadcastService } from '#app/services/communication/broadcast-service.js'
+import { adminWsChannelService } from '#app/realtime/admin-ws-channel-service.js'
+import { broadcastService } from '#app/realtime/broadcast-service.js'
 import logger from '#logger'
-import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
+import { wsConnectionRegistry } from '#app/realtime/ws-connection-registry.js'
 import type { WebSocketConnectionEvent, WebSocketDisconnectionEvent } from '#vendor/types/types.js'
 
 export const wsPresenceService = {

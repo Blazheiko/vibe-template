@@ -4,7 +4,7 @@ import type { Permission } from 'shared/access'
 import type { AnyContract, KindOf, QueryOf } from 'shared/contracts'
 
 import type { HttpContext, RouteItem, WsContext, groupRouteItem } from '#vendor/types/types.js'
-import type { HttpMiddlewareName, WsMiddlewareName } from '#app/middlewares/kernel.js'
+import type { HttpMiddlewareName, WsMiddlewareName } from '#app/http/kernel.js'
 import type { RouteResponse } from '#vendor/routing/route-response.js'
 import {
     assembleContractRoute,
