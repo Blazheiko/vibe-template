@@ -29,10 +29,10 @@
             "id": "feat-431",
             "name": "Backend: boundary and scheduler-engine dependencies into vendor/",
             "description": "PR 3 = step C of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): error-reporter port into vendor/utils/observability (reporters list in app/start/error-reporters.ts, sentry-service into modules/sentry), redis-lease into vendor/utils/redis, checkpoint/purge-counts into vendor/utils/db, CSP WS-URL and wsUpgradeShared indirect paths removed.",
-            "owner": "",
+            "owner": "claude",
             "branch": "refactor/feat-431-core-deps",
             "dependencies": ["feat-429"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
