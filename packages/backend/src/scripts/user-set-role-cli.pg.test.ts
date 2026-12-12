@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { Redis } from 'ioredis'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 

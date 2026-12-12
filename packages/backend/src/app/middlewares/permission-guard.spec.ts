@@ -7,7 +7,7 @@ import type { HttpContext } from '#vendor/types/types.js'
 const findRole = vi.fn()
 vi.mock('#app/services/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
 const rememberActorRole = vi.fn()
-vi.mock('#app/controllers/shared/audit-actor.js', () => ({ rememberActorRole }))
+vi.mock('#app/shared/http/audit-actor.js', () => ({ rememberActorRole }))
 
 const mfaConfig = vi.hoisted(() => {
     const config: {
@@ -23,7 +23,7 @@ const mfaConfig = vi.hoisted(() => {
 })
 vi.mock('#config/mfa.js', () => ({ default: mfaConfig }))
 const loadMfaFactors = vi.fn()
-vi.mock('#app/services/auth/mfa/mfa-account.js', () => ({ loadMfaFactors }))
+vi.mock('#app/shared/auth/mfa/mfa-account.js', () => ({ loadMfaFactors }))
 
 const { permissionGuard } = await import('./permission-guard.js')
 

@@ -1,9 +1,9 @@
 import { llmUsageQueryService, type TextFilter } from './llm-usage-query-service.js'
 import type { HttpContext } from '#vendor/types/types.js'
 import { toIsoDateTime } from 'shared/brand'
-import { mapControllerError } from '#app/controllers/shared/controller-error.js'
-import { UserId, toEntityId } from '#app/domain/ids.js'
-import { badRequest } from '#app/services/shared/errors.js'
+import { mapControllerError } from '#app/shared/errors/controller-error.js'
+import { UserId, toEntityId } from '#app/shared/domain/ids.js'
+import { badRequest } from '#app/shared/errors/errors.js'
 import type { LlmTextUsageQuery } from 'shared/schemas'
 import type { GetTextUsageResponse, GetUsageStatsResponse } from 'shared'
 

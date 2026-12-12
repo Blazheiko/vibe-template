@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { classifyError } from '#vendor/utils/network/errors/classify-error.js'
@@ -8,7 +8,7 @@ import {
     appErrorMessage,
     appErrorStatus,
     type AppError,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import type { SessionAuthState } from 'shared/mfa'
 import type { authService } from './auth-service.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
@@ -81,7 +81,7 @@ vi.mock('metautil', () => ({
     hashPassword: hashPasswordMock,
     validatePassword: validatePasswordMock,
 }))
-vi.mock('#app/services/auth/generate-ws-token-service.js', () => ({ generateWsToken: vi.fn() }))
+vi.mock('#app/shared/auth/generate-ws-token-service.js', () => ({ generateWsToken: vi.fn() }))
 vi.mock('#app/services/communication/get-ws-url-service.js', () => ({ getWsUrl: vi.fn() }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
@@ -93,10 +93,10 @@ vi.mock('#app/features/auth/email-verification-service.js', () => ({
         sendVerificationEmailInBackground: vi.fn(),
     },
 }))
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: { issueVerificationCode: issueVerificationCodeMock },
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
     resetAuthThrottle: vi.fn(),
 }))

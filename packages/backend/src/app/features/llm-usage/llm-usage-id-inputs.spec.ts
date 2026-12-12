@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { call, firstArg, TOO_BIG, USER_7 } from '../../../test-support/controller-inputs.js'
 
 // feat-262 (contract table), the row of the `ai` module: the LLM usage ?userId filter. The base

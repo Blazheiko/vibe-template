@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { TokenHash } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { TokenHash } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 
 import { Result } from 'better-result'
@@ -9,9 +9,9 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
-import { appErrorMessage } from '#app/services/shared/errors.js'
+import { appErrorMessage } from '#app/shared/errors/errors.js'
 import { testProofHolder, testRequest } from '../../../test-support/audit-actor.js'
-import type { OneTimeTokenRowId, UserId } from '#app/domain/ids.js'
+import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
 
 // Account pre-hijacking through OAuth, against a real PostgreSQL. The paths are
 // those of docs/plan/archive/oauth-pre-hijack-plan.md («Шляхи атаки»): an attacker prepares an
@@ -33,7 +33,7 @@ const destroyed = vi.hoisted(() => ({ tokens: [] as string[] }))
 
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))

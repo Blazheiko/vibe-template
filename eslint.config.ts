@@ -271,7 +271,7 @@ export default tseslint.config(
             'packages/backend/src/app/services/admin/admin-ws-channel-service.spec.ts',
             'packages/backend/src/app/services/notifications/email-service.spec.ts',
             'packages/backend/src/app/services/notifications/security-mail-independence.spec.ts',
-            'packages/backend/src/app/services/shared/app-error-payload.spec.ts',
+            'packages/backend/src/app/shared/errors/app-error-payload.spec.ts',
             'packages/backend/src/app/websocket/ws-role-sync.spec.ts',
             'packages/backend/src/database/redis-rate-limit.redis.test.ts',
             'packages/backend/src/scripts/mfa-keys-env.spec.ts',

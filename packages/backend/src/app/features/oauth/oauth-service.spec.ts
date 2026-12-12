@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import type * as Arctic from 'arctic'
 import { Result } from 'better-result'
@@ -157,7 +157,7 @@ vi.mock('#app/features/auth/index.js', () => ({
 }))
 
 // The budgets themselves are covered by enforce-throttle.spec.ts and the Redis tests.
-vi.mock('#app/services/auth/enforce-throttle.js', () => ({
+vi.mock('#app/shared/auth/enforce-throttle.js', () => ({
     enforceEmailLinkThrottles: enforceEmailLinkThrottlesMock,
 }))
 
@@ -171,7 +171,7 @@ vi.mock('#vendor/utils/logger.js', () => ({
     default: loggerMock,
 }))
 
-vi.mock('#app/services/auth/new-sign-in-notice.js', () => ({
+vi.mock('#app/shared/auth/new-sign-in-notice.js', () => ({
     notifyNewSignIn: notifyNewSignInMock,
 }))
 

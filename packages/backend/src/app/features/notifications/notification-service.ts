@@ -17,7 +17,7 @@ import { notificationChannels, type NotificationChannel } from '#app/ports/index
 import { notificationPreferenceRepository } from './notification-preference-repository.js'
 import { notificationRepository } from './notification-repository.js'
 import { pushTextOf } from './notification-push-texts.js'
-import type { NotificationId, UserId } from '#app/domain/ids.js'
+import type { NotificationId, UserId } from '#app/shared/domain/ids.js'
 
 // A notification is stored first, then the user's connections are told and the
 // push goes. Best effort, after the business change has committed: a failure of any step is

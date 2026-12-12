@@ -1,7 +1,7 @@
 import { Result } from 'better-result'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { badRequest } from '#app/services/shared/errors.js'
+import { badRequest } from '#app/shared/errors/errors.js'
 
 // The password reset controllers end with respond(); the reason of a refused
 // reset and the optional fields of a phone reset start pass through unchanged.

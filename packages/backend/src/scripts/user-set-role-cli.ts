@@ -1,10 +1,10 @@
 import { Result } from 'better-result'
 
 import { userRepository } from '../app/repositories/index.js'
-import { normalizeEmail } from '../app/services/auth/auth-normalize.js'
+import { normalizeEmail } from '../app/shared/auth/auth-normalize.js'
 import { systemActor } from '../app/services/audit/audit-actor.js'
 import { roleAssignmentService } from '../app/services/user/role-assignment-service.js'
-import { appErrorMessage, appErrorReason } from '../app/services/shared/errors.js'
+import { appErrorMessage, appErrorReason } from '../app/shared/errors/errors.js'
 import { publishRoleChangedFromCli } from './user-set-role-publish.js'
 import { parseUserSetRoleArgs } from './user-set-role-args.js'
 

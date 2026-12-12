@@ -1,6 +1,6 @@
 import type { UnixMs } from 'shared/brand'
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { canAssignRole, isStaffRole, type Role } from 'shared/access'
 import { MFA_REASONS } from 'shared/mfa'
 import type { SessionAuthState } from 'shared/mfa'
@@ -22,13 +22,13 @@ import {
     notFound,
     type AppError,
     type AppResult,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import { withTransactionResult } from '#app/services/shared/transaction-result.js'
-import { loadMfaAccount, loadMfaFactors } from '#app/services/auth/mfa/mfa-account.js'
-import { recheckPrivilegedActor } from '#app/services/auth/mfa/privileged-actor.js'
-import { requireProof } from '#app/services/auth/mfa/require-proof.js'
-import { staffPolicy } from '#app/services/auth/mfa/staff-policy.js'
-import type { UserId } from '#app/domain/ids.js'
+import { loadMfaAccount, loadMfaFactors } from '#app/shared/auth/mfa/mfa-account.js'
+import { recheckPrivilegedActor } from '#app/shared/auth/mfa/privileged-actor.js'
+import { requireProof } from '#app/shared/auth/mfa/require-proof.js'
+import { staffPolicy } from '#app/shared/auth/mfa/staff-policy.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 /** A role change by an admin (HTTP) or by the user:set-role CLI. */
 export type RoleAssignmentActor = UserAuditActor | SystemAuditActor

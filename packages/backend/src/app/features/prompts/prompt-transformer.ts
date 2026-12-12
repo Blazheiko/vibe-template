@@ -1,6 +1,6 @@
 import type { PromptRow } from './prompt-repository.js'
 import { toIsoDateTime, type EntityId, type IsoDateTime } from 'shared/brand'
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 
 // Wire shape of llm_system_prompts rows: id as a string, dates as ISO strings.
 export type SerializedPrompt = Omit<PromptRow, 'id' | 'createdAt' | 'updatedAt' | 'revision'> & {

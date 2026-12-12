@@ -3,7 +3,7 @@ import type { AuditProof, AuditSystemSource } from 'shared/audit'
 
 import logger from '#logger'
 import type { UserRow } from '#app/repositories/index.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 export type AuditActorRole = UserRow['role']
 

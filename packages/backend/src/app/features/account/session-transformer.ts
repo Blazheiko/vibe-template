@@ -1,5 +1,5 @@
 import { parseUserAgent } from 'shared/utils'
-import { asIsoDateTime, asSessionPublicId } from '#app/domain/wire.js'
+import { asIsoDateTime, asSessionPublicId } from '#app/shared/domain/wire.js'
 import { toIsoDateTime } from 'shared/brand'
 import type { SessionView } from 'shared'
 import type { SessionDevice } from '#vendor/types/types.js'

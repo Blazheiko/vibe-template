@@ -1,8 +1,8 @@
 import { Result } from 'better-result'
 import { vi } from 'vitest'
 
-import { notFound, type AppResult } from '#app/services/shared/errors.js'
-import { UserId } from '#app/domain/ids.js'
+import { notFound, type AppResult } from '#app/shared/errors/errors.js'
+import { UserId } from '#app/shared/domain/ids.js'
 
 // The fake request of the feat-262 contract table (app/routes/entity-id-inputs.spec.ts and the
 // module tables next to their controllers): a controller is called with its services mocked, so a

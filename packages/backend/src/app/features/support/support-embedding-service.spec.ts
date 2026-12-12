@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { SupportArticleId } from '#app/domain/ids.js'
+import type { SupportArticleId } from '#app/shared/domain/ids.js'
 
 const embedBatch = vi.fn((texts: string[]) => Promise.resolve(texts.map(() => [0.1])))
 const embed = vi.fn(() => Promise.resolve([0.2]))

@@ -2,7 +2,7 @@ import { db } from '#database/db.js'
 import { supportKnowledgeBase } from '#database/modules/support.js'
 import { and, asc, count, eq, sql } from 'drizzle-orm'
 import type { InferSelectModel } from 'drizzle-orm'
-import { SupportArticleId } from '#app/domain/ids.js'
+import { SupportArticleId } from '#app/shared/domain/ids.js'
 import type { DbExecutor, DbTransaction } from '#database/transaction.js'
 
 export type KbRow = InferSelectModel<typeof supportKnowledgeBase>

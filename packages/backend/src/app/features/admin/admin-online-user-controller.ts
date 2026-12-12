@@ -1,11 +1,11 @@
 import { adminOnlineUsersService } from './admin-online-users-service.js'
-import { mapControllerError } from '#app/controllers/shared/controller-error.js'
-import { badRequest, notFound } from '#app/services/shared/errors.js'
+import { mapControllerError } from '#app/shared/errors/controller-error.js'
+import { badRequest, notFound } from '#app/shared/errors/errors.js'
 import type { HttpContext } from '#vendor/types/types.js'
 import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { adminContracts } from 'shared/contracts'
 import type { AdminOnlineUserDetailResponse, AdminOnlineUserListResponse } from 'shared/responses'
-import { UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/shared/domain/ids.js'
 
 export default {
     list: async (_context: HttpContext, _userId: UserId): Promise<AdminOnlineUserListResponse> => {

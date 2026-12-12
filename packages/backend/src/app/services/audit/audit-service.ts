@@ -13,7 +13,7 @@ import { auditEventsRepository, type AuditEventInsert } from '#app/repositories/
 import { readClockTimestamp } from '#database/db-clock.js'
 import type { DbTransaction } from '#database/transaction.js'
 import type { AuditActor, AuditLogger } from './audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 declare const stampBrand: unique symbol
 

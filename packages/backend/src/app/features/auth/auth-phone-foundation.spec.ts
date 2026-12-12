@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { createHmac } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -122,7 +122,7 @@ vi.mock('metautil', () => ({
     validatePassword: validatePasswordMock,
 }))
 
-vi.mock('#app/services/auth/generate-ws-token-service.js', () => ({
+vi.mock('#app/shared/auth/generate-ws-token-service.js', () => ({
     generateWsToken: generateWsTokenMock,
 }))
 
@@ -137,12 +137,12 @@ vi.mock('#app/features/auth/email-verification-service.js', () => ({
     },
 }))
 
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
     resetAuthThrottle: resetAuthThrottleMock,
 }))
 
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: {
         issueVerificationCode: issueVerificationCodeMock,
     },
@@ -1595,12 +1595,12 @@ describe('a phone account without an SMS provider (feat-351)', () => {
     })
 
     it('does not count the phone as an MFA recovery contact', async () => {
-        const { hasRecoveryContactOf } = await import('#app/services/auth/mfa/mfa-account.js')
+        const { hasRecoveryContactOf } = await import('#app/shared/auth/mfa/mfa-account.js')
         expect(hasRecoveryContactOf(phoneUser)).toBe(false)
 
         vi.resetModules()
         process.env['AUTH_SMS_PROVIDER'] = 'fake'
-        const withSms = await import('#app/services/auth/mfa/mfa-account.js')
+        const withSms = await import('#app/shared/auth/mfa/mfa-account.js')
         expect(withSms.hasRecoveryContactOf(phoneUser)).toBe(true)
     })
 })

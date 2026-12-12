@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid'
 
 import { recoveryCodeRepository } from '#app/repositories/index.js'
 import type { DbExecutor } from '#database/transaction.js'
-import { otpHashKey } from '#app/services/auth/otp-verification-hash.js'
+import { otpHashKey } from '#app/shared/auth/otp-verification-hash.js'
 import {
     hashRecoveryCode as hashRecoveryCodeWith,
     newRecoveryCode,
@@ -10,8 +10,8 @@ import {
     type NormalizedRecoveryCode,
     type RawRecoveryCode,
     type RecoveryCodeHash,
-} from '#app/domain/secrets.js'
-import type { UserId } from '#app/domain/ids.js'
+} from '#app/shared/domain/secrets.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // one-time recovery codes. 16 characters of the
 // Crockford base32 alphabet (80 bits), shown as xxxx-xxxx-xxxx-xxxx. Stored as HMAC-SHA256 with

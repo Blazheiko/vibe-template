@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
 import { uid } from '../../../test-support/ids.js'
-import type { SupportMessageId } from '#app/domain/ids.js'
+import type { SupportMessageId } from '#app/shared/domain/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { classifyError } from '#vendor/utils/network/errors/classify-error.js'
 
@@ -105,7 +105,7 @@ vi.mock('#logger', () => ({
     default: loggerMock,
 }))
 
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
 }))
 

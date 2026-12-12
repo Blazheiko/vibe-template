@@ -1,7 +1,7 @@
 import { nowUnixMs } from 'shared/brand'
 import { eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
@@ -9,7 +9,7 @@ import { describeIf } from '../../../test-support/describe-if.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
-import type { PasskeyId, UserId } from '#app/domain/ids.js'
+import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-246 against a real PostgreSQL and real
 // WebAuthn answers (a software authenticator): the registration is idempotent by its enrollment

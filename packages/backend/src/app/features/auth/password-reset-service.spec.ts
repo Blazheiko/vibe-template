@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto'
 import { PENDING_SMS_CODE_HASH_PLACEHOLDER } from './sms-auth-challenge-constants.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testProofHolder } from '../../../test-support/audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 const userRepositoryMock = {
     findByEmail: vi.fn(),
@@ -43,7 +43,7 @@ const emailServiceMock = {
 
 const destroyAllSessionsMock = vi.fn(() => Promise.resolve({ deleted: 0, complete: true }))
 const hashPasswordMock = vi.fn()
-// Hoisted: the schema imports nanoid through app/domain/secrets.ts when the mocks load.
+// Hoisted: the schema imports nanoid through app/shared/domain/secrets.ts when the mocks load.
 const nanoidMock = vi.hoisted(() => vi.fn(() => 'new-session-token'))
 const consumeAuthThrottleMock = vi.fn()
 const resetAuthThrottleMock = vi.fn()
@@ -108,12 +108,12 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: destroyAllSessionsMock,
 }))
 
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
     resetAuthThrottle: resetAuthThrottleMock,
 }))
 
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: {
         issueVerificationCode: issueVerificationCodeMock,
     },

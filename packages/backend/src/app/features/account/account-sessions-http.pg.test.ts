@@ -1,6 +1,6 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { TokenHash } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { TokenHash } from '#app/shared/domain/secrets.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -15,7 +15,7 @@ import {
     sleep,
 } from '../../../test-support/redis-test-client.js'
 import { WsTestClient } from '../../../test-support/ws-test-client.js'
-import type { OneTimeTokenRowId, UserId } from '#app/domain/ids.js'
+import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-233 T4: GET /account/sessions, DELETE /account/sessions/:id and POST
 // /account/sessions/revoke-others over HTTP and WebSocket: a real uWebSockets.js server with the
@@ -94,7 +94,7 @@ vi.mock('#vendor/utils/rate-limit/http-rate-limit.js', () => ({
     default: () => true,
     checkGlobalRateLimit: () => true,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))

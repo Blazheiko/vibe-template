@@ -2657,6 +2657,13 @@
             "status": "done",
             "prs": [1260],
             "evidence": "PR #1260. Engine (scheduler, schedule, job, job-lease, scheduler-state) in vendor/scheduler; jobs and app-scheduler stay; layering rules cover it; readiness test split into app/features/health. make check green with a probe job by the updated skill (upload-limits flake; backend 4363 alone); test-redis 257, test-pg 739 (0 skipped); base profile exit 0; job:run dry-run ok for 4 jobs; docs passed."
+        },
+        {
+            "id": "feat-434",
+            "name": "Backend: app/shared — domain, errors, http, auth + MFA",
+            "status": "done",
+            "prs": [1261],
+            "evidence": "PR #1261. app/shared/{domain,errors,http,auth(+mfa)}; layering reads app/shared by suffix (SHARED_UNSUFFIXED_SERVICES, 11 entries); no-brand-cast on app/shared/domain. make check with a generated resource (backend 4375, scripts 248); test-redis 257, test-pg 739 (0 skipped); base and full profiles exit 0 + golden path; docs passed."
         }
     ]
 }

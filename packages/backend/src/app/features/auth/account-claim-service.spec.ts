@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { normalizeEmail, type NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import { normalizeEmail, type NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 
 // The claim of an account whose address was never verified. Here: what it writes and
@@ -45,7 +45,7 @@ vi.mock('#app/repositories/index.js', () => ({
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: mocks.destroyAllSessions,
 }))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections: mocks.closeUserConnections },
 }))
 vi.mock('nanoid', () => ({ nanoid: () => 'rotated-token' }))

@@ -1,13 +1,13 @@
 import { createServer } from 'node:net'
 import { seconds, nowUnixMs } from 'shared/brand'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import {
     type MfaTicketId,
     type NormalizedRecoveryCode,
     type RawRecoveryCode,
     type SessionToken,
     sessionIdOf,
-} from '#app/domain/secrets.js'
+} from '#app/shared/domain/secrets.js'
 
 import { and, eq, isNull } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -15,7 +15,7 @@ import type * as SessionIndex from '#vendor/utils/session/session-index.js'
 import type * as SessionStorage from '#vendor/utils/session/redis-session-storage.js'
 import type * as Transaction from '#database/transaction.js'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import type * as WsTokenService from '#app/services/auth/generate-ws-token-service.js'
+import type * as WsTokenService from '#app/shared/auth/generate-ws-token-service.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
@@ -26,7 +26,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
-import type { PasskeyId, UserId } from '#app/domain/ids.js'
+import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-245 over HTTP: a real uWebSockets.js server
 // with the real routes and session layer, a real PostgreSQL and Redis. The password sign-in of an
@@ -122,7 +122,7 @@ vi.mock('#vendor/utils/rate-limit/http-rate-limit.js', () => ({
     default: () => true,
     checkGlobalRateLimit: () => true,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -131,7 +131,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
 const newSignIn = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => {
+vi.mock('#app/shared/auth/new-sign-in-notice.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return { ...actual, notifyNewSignIn: newSignIn }
 })
@@ -173,7 +173,7 @@ const inject = vi.hoisted((): Injected => ({
     activateBug: false,
     wsToken: false,
 }))
-vi.mock('#app/services/auth/generate-ws-token-service.js', async (importActual) => {
+vi.mock('#app/shared/auth/generate-ws-token-service.js', async (importActual) => {
     const actual = await importActual<typeof WsTokenService>()
     const { RedisUnavailableError } =
         await import('#vendor/utils/network/errors/redis-unavailable-error.js')
@@ -306,9 +306,8 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     const { RedisUnavailableError } =
         await import('#vendor/utils/network/errors/redis-unavailable-error.js')
     const { recoveryCodes } = await import('./recovery-codes-service.js')
-    const { mfaSecretBox, totpSecretOwner } =
-        await import('#app/services/auth/mfa/mfa-secret-box.js')
-    const { generateTotpSecret, hotp, totpStepAt } = await import('#app/services/auth/mfa/totp.js')
+    const { mfaSecretBox, totpSecretOwner } = await import('#app/shared/auth/mfa/mfa-secret-box.js')
+    const { generateTotpSecret, hotp, totpStepAt } = await import('#app/shared/auth/mfa/totp.js')
     const { mfaTicketStore } = await import('./mfa-ticket.js')
     const { default: mfaConfig } = await import('#config/mfa.js')
     /** Past the reservation TTL: the capture finds the reservation lapsed. */
@@ -1063,7 +1062,7 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
 
         const setup = browser.keep(await browser.request('POST', '/account/mfa/totp/setup', {}))
         expect(setup.status).toBe(200)
-        const { base32Decode } = await import('#app/services/auth/mfa/totp.js')
+        const { base32Decode } = await import('#app/shared/auth/mfa/totp.js')
         const newSecret = base32Decode(String(setup.body['secret']))
         const confirmed = browser.keep(
             await browser.request('POST', '/account/mfa/totp/confirm', {

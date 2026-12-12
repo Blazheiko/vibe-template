@@ -1,7 +1,7 @@
 import { passwordResetRepository, smsAuthChallengeRepository } from '#app/repositories/index.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import type { DbTransaction } from '#database/transaction.js'
-import { LINK_PHONE_FLOW, RESET_PHONE_FLOW } from '#app/services/auth/auth-normalize.js'
+import { LINK_PHONE_FLOW, RESET_PHONE_FLOW } from '#app/shared/auth/auth-normalize.js'
 
 /**
  * Retires the pending SMS challenges of a phone (reset and link), in `executor`'s transaction

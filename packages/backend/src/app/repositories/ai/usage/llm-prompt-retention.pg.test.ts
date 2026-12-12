@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { LlmTextUsageId } from '#app/domain/ids.js'
+import type { LlmTextUsageId } from '#app/shared/domain/ids.js'
 
 import { eq, inArray, sql } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'

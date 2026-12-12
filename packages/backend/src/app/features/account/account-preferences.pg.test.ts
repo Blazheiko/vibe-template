@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 
 import { eq, sql } from 'drizzle-orm'

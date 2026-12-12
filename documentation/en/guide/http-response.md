@@ -130,7 +130,7 @@ Why: JSON cannot handle `bigint` and `Date`. The transformer explicitly decides 
 
 ### 2. The controller turns the result into a body
 
-The end of almost every controller method is a call to `respond` ([controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/controllers/shared/controller-error.ts)):
+The end of almost every controller method is a call to `respond` ([controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/controller-error.ts)):
 
 ```ts
 return respond(context, result, (value) => ({
@@ -154,7 +154,7 @@ The status depends on the type of error the service returned:
 | `rateLimited(...)`  | `429`  | `rate_limited` (+ `Retry-After` header) |
 | `internal(...)`     | `500`  | `internal_error`                        |
 
-The full list is in [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/errors.ts).
+The full list is in [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts).
 
 The type returned by a controller method is `Promise<UpdateSubscriptionResponse>`, derived from the response schema in `shared`. So TypeScript will not let you return a field that is not in the schema, or forget a required one.
 

@@ -80,7 +80,7 @@ The service is the place for business rules. Our rule: without a name we greet t
 // packages/backend/src/app/features/hello/hello-service.ts
 import { Result } from 'better-result'
 
-import { badRequest, type AppResult } from '#app/services/shared/errors.js'
+import { badRequest, type AppResult } from '#app/shared/errors/errors.js'
 
 export const helloService = {
     greet(name?: string): AppResult<{ message: string }> {
@@ -101,7 +101,7 @@ export const helloService = {
 Note:
 
 - the service knows nothing about HTTP: no request, no status codes. It can be called from an HTTP controller, from WebSocket or from a test;
-- an error is not thrown with `throw` but returned as `Result.err(...)`. The `AppResult` type forces the caller to check the result. The `badRequest` helper from [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/errors.ts) will later be turned into HTTP `400`.
+- an error is not thrown with `throw` but returned as `Result.err(...)`. The `AppResult` type forces the caller to check the result. The `badRequest` helper from [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts) will later be turned into HTTP `400`.
 
 Why won't an empty string get here, while a string of spaces will? The schema from step 1 rejects `name=` (length 0), while `name=%20%20` has length 2 and passes. Checking the shape of the data is done in the schema, checking the meaning in the service.
 
@@ -115,7 +115,7 @@ import { Result } from 'better-result'
 import type { HelloQuery, HelloResponse } from 'shared/features/hello/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
-import { mapControllerError } from '#app/controllers/shared/controller-error.js'
+import { mapControllerError } from '#app/shared/errors/controller-error.js'
 import { helloService } from './hello-service.js'
 
 export default {

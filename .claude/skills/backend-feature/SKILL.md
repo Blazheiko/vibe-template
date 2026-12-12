@@ -89,7 +89,7 @@ Change the layers together; each generated test shows what its layer owns.
   generate again, then edit the table before anything is migrated. Never edit an applied migration.
 - **Row ids** (ADR 0007): declared once in `database/ids.ts` (`defineRowId`, done by the generator);
   outside text becomes an id only through `<One>Id.parse(raw)` (a path, a query) — a cast
-  (`as NoteId`) fails `local/no-brand-cast` outside `app/domain` and tests. Repository and service
+  (`as NoteId`) fails `local/no-brand-cast` outside `app/shared/domain` and tests. Repository and service
   methods take the owner first: `(userId, id, data)`.
 - **Schemas** (`packages/shared/src/features/<name>/schemas.ts`, one file, imported as
   `shared/features/<name>/schemas`; no index to edit): request schemas — ArkType from
@@ -105,7 +105,7 @@ Change the layers together; each generated test shows what its layer owns.
   query is scoped by `userId`; methods that may run in a transaction take `executor = db`
   (`DbExecutor` from `#database/transaction.js`).
 - **Service** (`<one>-service.ts` + spec): expected outcomes are `AppResult` built with
-  `#app/services/shared/errors.js` (`notFound`, `badRequest`, `conflict`, `forbidden`, …); database
+  `#app/shared/errors/errors.js` (`notFound`, `badRequest`, `conflict`, `forbidden`, …); database
   failures are not wrapped (they throw → 500, ADR 0004). No `#database/db.js` or `#database/schema.js`
   (the database helpers `#database/transaction.js` and `#database/db-errors.js` are allowed), no HTTP.
   A multi-step write that must roll back on `Result.err` uses `withTransactionResult`.
@@ -139,7 +139,7 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
 - **Public route**: a plain group with `defineRoute` and `session_web`/`csrf_guard` (see
   `push-subscriptions/routes.ts`), placed before the authenticated group of the same prefix.
 - **Account claim must undo the write** (feat-098): the service runs it in
-  `withCurrentSession(userId, presentedSessionToken, (tx) => …)` (`#app/services/auth/session-guard.js`);
+  `withCurrentSession(userId, presentedSessionToken, (tx) => …)` (`#app/shared/auth/session-guard.js`);
   the controller passes `presentedSessionTokenOf(context.auth.getPresentedUserToken())`.
 - **Uploads**: `multipartContract` + `multipartBodyLimit(...)`, `signedInBeforeBody: true`
   (see `features/avatar`).

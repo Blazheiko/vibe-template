@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm'
-import type { AuditEventId } from '#app/domain/ids.js'
+import type { AuditEventId } from '#app/shared/domain/ids.js'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../test-support/pg-test-db.js'

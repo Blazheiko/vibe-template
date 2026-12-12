@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-434",
-            "name": "Backend: app/shared — domain, errors, http, auth + MFA",
-            "description": "PR 5 = step E1 of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): app/domain, AppError and its mapping, controllers/shared, services/auth + repositories/auth (+ mfa, secret-box) into app/shared/*; no-brand-cast rule, generator, skills, docs.",
-            "owner": "",
-            "branch": "refactor/feat-434-app-shared-auth",
-            "dependencies": ["feat-430", "feat-431"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-435",
             "name": "Backend: app/shared — audit, user, notifications, communication, rest of services/shared",
             "description": "PR 6 = step E2 of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): audit, user (+ user-transformer), notifications, user-online-repository, upload-limits, transaction-result into app/shared/*.",

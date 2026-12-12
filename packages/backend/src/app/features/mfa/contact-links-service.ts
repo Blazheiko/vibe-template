@@ -3,7 +3,7 @@ import {
     smsAuthChallengeRepository,
 } from '#app/repositories/index.js'
 import type { DbExecutor } from '#database/transaction.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // Linking a phone or an email is allowed
 // by a fresh proof at its start and finished by the SMS code or the mailed link. A change of the

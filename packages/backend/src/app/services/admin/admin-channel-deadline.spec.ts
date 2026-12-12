@@ -40,7 +40,7 @@ vi.mock('#app/websocket/ws-connection-registry.js', () => ({
 
 const { adminWsChannelService } = await import('./admin-ws-channel-service.js')
 const { adminChannelSubscribers } = await import('./admin-channel-subscribers.js')
-const { NO_STAFF_DEADLINE } = await import('#app/services/auth/mfa/staff-policy.js')
+const { NO_STAFF_DEADLINE } = await import('#app/shared/auth/mfa/staff-policy.js')
 const { broadcastService } = await import('#app/services/communication/broadcast-service.js')
 
 const T0 = Date.parse('2026-11-22T08:00:00.000Z')

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { LlmSystemPromptId } from '#app/domain/ids.js'
+import type { LlmSystemPromptId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../../test-support/ids.js'
 
 // feat-028 (code-issues item 53): every AI call produces a usage row; unknown

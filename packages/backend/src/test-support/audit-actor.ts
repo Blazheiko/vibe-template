@@ -3,7 +3,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { vi, type Mock } from 'vitest'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { uid } from './ids.js'
 
 import type { AuditProof } from 'shared/audit'

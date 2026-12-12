@@ -2,7 +2,7 @@ import { hashPassword, validatePassword } from 'metautil'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { ModuleSeedLine } from './module-seed.js'
-import { base32Encode } from '#app/services/auth/mfa/totp.js'
+import { base32Encode } from '#app/shared/auth/mfa/totp.js'
 import { runSeed } from './run-seed.js'
 import { seedCommitted } from './seed-transaction.js'
 import type { ExistingUser, SeedStore, SeedUser } from './run-seed.js'

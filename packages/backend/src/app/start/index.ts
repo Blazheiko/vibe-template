@@ -1,7 +1,7 @@
 // This file automatically imports all initialization files
 // Add new initialization files here to execute them on startup
 
-import { mfaCompletionIdOf } from '#app/domain/secrets.js'
+import { mfaCompletionIdOf } from '#app/shared/domain/secrets.js'
 import {
     registerWsAppHooks,
     registerWsMessageValidator,
@@ -13,7 +13,7 @@ import { registerSessionTokenChecker } from '#vendor/utils/session/session-token
 import { registerSignInCompletionHook } from '#vendor/utils/session/request-session.js'
 import { registerSessionDeletionLock } from '#vendor/utils/session/session-deletion-lock.js'
 import { retireCompletedTicket } from '#app/features/mfa/index.js'
-import { checkSessionTokenText } from '#app/services/auth/session-token-check.js'
+import { checkSessionTokenText } from '#app/shared/auth/session-token-check.js'
 import { sessionDeletionLock } from '#app/features/account/index.js'
 
 registerWsMessageValidator(wsMessageValidator)

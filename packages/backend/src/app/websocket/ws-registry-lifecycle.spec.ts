@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nowUnixMs } from 'shared/brand'
 import { uid } from '../../test-support/ids.js'
-import { sessionIdOf, type SessionToken } from '#app/domain/secrets.js'
+import { sessionIdOf, type SessionToken } from '#app/shared/domain/secrets.js'
 
 import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'
 
@@ -395,7 +395,7 @@ describe('a logout while the connection is being opened (feat-210)', () => {
     })
 
     it('closes a connection the logout marked while its reads were awaited', async () => {
-        const { wsSessionRevocation } = await import('#app/services/auth/ws-session-revocation.js')
+        const { wsSessionRevocation } = await import('#app/shared/auth/ws-session-revocation.js')
         const conn = connection('9111')
 
         const connected = websocketCoordinator.handleConnected(conn.ws, conn.userData)
@@ -412,7 +412,7 @@ describe('a logout while the connection is being opened (feat-210)', () => {
     })
 
     it('keeps a connection of another session of the same user', async () => {
-        const { wsSessionRevocation } = await import('#app/services/auth/ws-session-revocation.js')
+        const { wsSessionRevocation } = await import('#app/shared/auth/ws-session-revocation.js')
         const conn = connection('9112')
 
         const connected = websocketCoordinator.handleConnected(conn.ws, conn.userData)
@@ -429,7 +429,7 @@ describe('a logout while the connection is being opened (feat-210)', () => {
 
     // A recovery sign-in marks only the connections being opened with the rotated token.
     it('marks a connection being opened only when its session carries the given token', async () => {
-        const { wsSessionRevocation } = await import('#app/services/auth/ws-session-revocation.js')
+        const { wsSessionRevocation } = await import('#app/shared/auth/ws-session-revocation.js')
         const conn = connection('9115')
 
         const connected = websocketCoordinator.handleConnected(conn.ws, conn.userData)
@@ -461,7 +461,7 @@ describe('a logout while the connection is being opened (feat-210)', () => {
     })
 
     it('forgets the mark once the connection is settled: the next one is not closed by it', async () => {
-        const { wsSessionRevocation } = await import('#app/services/auth/ws-session-revocation.js')
+        const { wsSessionRevocation } = await import('#app/shared/auth/ws-session-revocation.js')
         const first = connection('9113')
         const opening = websocketCoordinator.handleConnected(first.ws, first.userData)
         wsSessionRevocation.closeUserConnections(uid(9113))

@@ -766,10 +766,10 @@ import { roleHasPermission, type Permission } from 'shared/access'
 
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
 import { userRoleService } from '#app/services/user/user-role-service.js'
-import { forbidden } from '#app/services/shared/errors.js'
-import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
-import { applyAppErrorStatus } from '#app/services/shared/apply-service-status.js'
-import { rememberActorRole } from '#app/controllers/shared/audit-actor.js'
+import { forbidden } from '#app/shared/errors/errors.js'
+import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
+import { applyAppErrorStatus } from '#app/shared/errors/apply-service-status.js'
+import { rememberActorRole } from '#app/shared/http/audit-actor.js'
 
 // The canonical 403 body, the same for every permission.
 function deny(context: HttpContext): void {
@@ -909,10 +909,10 @@ and returns the error response body), and otherwise returns `result.value`.
 // and src/app/features/auth/credentials-controller.ts
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
-import { mapControllerError } from '#app/controllers/shared/controller-error.js'
+import { mapControllerError } from '#app/shared/errors/controller-error.js'
 import { authService } from '#app/features/auth/index.js'
 import { Result } from 'better-result'
-import { unauthorized } from '#app/services/shared/errors.js'
+import { unauthorized } from '#app/shared/errors/errors.js'
 import type {
     LoginResponse,
     RegisterEmailResponse,
@@ -1014,7 +1014,7 @@ Notes drawn from the real controller:
   `context.responseData.status` by hand or build ad-hoc error bodies.
 - Auth-gated handlers guard with `context.auth.check()` / `context.auth.getUserId()`
   and return `mapControllerError(context, unauthorized())` when missing. Service
-  helpers like `unauthorized()` come from `#app/services/shared/errors.js`.
+  helpers like `unauthorized()` come from `#app/shared/errors/errors.js`.
 - Client IP for throttling is read from `context.httpData.ip ?? ""` and passed
   to the service.
 
@@ -1120,7 +1120,7 @@ Without `queryArrays`, the same request is rejected during validation.
 Services live in `src/app/services/`. They contain all business logic and usually return `AppResult<T>`.
 
 ```ts
-// src/app/services/shared/errors.ts
+// src/app/shared/errors/errors.ts
 export type AppError =
     | { _tag: 'BadRequest'; message: string; reason?: string }
     | { _tag: 'Unauthorized'; message: string; reason?: string }
@@ -1159,8 +1159,8 @@ import { validatePassword } from 'metautil'
 import type { Auth, Session } from '#vendor/types/types.js'
 import { userRepository } from '#app/repositories/index.js'
 import { userTransformer } from '#app/transformers/index.js'
-import { unauthorized, type AppResult } from '#app/services/shared/errors.js'
-import { generateWsToken } from '#app/services/auth/generate-ws-token-service.js'
+import { unauthorized, type AppResult } from '#app/shared/errors/errors.js'
+import { generateWsToken } from '#app/shared/auth/generate-ws-token-service.js'
 import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
 import type { LoginInput } from 'shared/schemas'
 
@@ -1273,7 +1273,7 @@ Transformers live in `src/app/transformers/`. They convert DB rows to API-safe p
 import type { AuthUser } from 'shared'
 import { toIsoDateTime, toIsoDateTimeOrNull } from 'shared/brand'
 import type { UserRow } from '#app/repositories/index.js'
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 
 // The type comes from the response schema; Required<> makes every declared field mandatory.
 export type SerializedUser = Required<AuthUser>
@@ -1386,9 +1386,9 @@ or `auth` on `WsContext` — authentication is handled at connection time and th
 resolved user identity is exposed as `context.userData`. `wsData.middlewareData`
 remains available for generic middleware state, but controllers should not read
 the current user from it. A WS handler returns its error as the reply payload:
-`appErrorToPayload(...)` (from `#app/services/shared/app-error-payload.js`) for an
+`appErrorToPayload(...)` (from `#app/shared/errors/app-error-payload.js`) for an
 error the controller raises itself, and `mapWsControllerError(context, error)`
-(from `#app/controllers/shared/controller-error.js`) for the error of a service
+(from `#app/shared/errors/controller-error.js`) for the error of a service
 `Result`.
 
 ```ts
@@ -1397,9 +1397,9 @@ import { Result } from 'better-result'
 import type { WsContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { supportService } from './support-service.js'
-import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
-import { unauthorized } from '#app/services/shared/errors.js'
-import { mapWsControllerError } from '#app/controllers/shared/controller-error.js'
+import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
+import { unauthorized } from '#app/shared/errors/errors.js'
+import { mapWsControllerError } from '#app/shared/errors/controller-error.js'
 import type { SupportOpenChatInput } from 'shared/schemas'
 import type { SupportOpenChatResponse } from 'shared/responses'
 
@@ -1457,7 +1457,7 @@ Files arrive as `context.httpData.files` — a `Map<string, UploadedFile>`.
 
 ```ts
 import { uploadToS3 } from '#vendor/utils/storage/s3.js'
-import { badRequest } from '#app/services/shared/errors.js'
+import { badRequest } from '#app/shared/errors/errors.js'
 import { Result } from 'better-result'
 
 const file = context.httpData.files?.get('photo')

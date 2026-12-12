@@ -17,7 +17,7 @@ import {
     mfaCompletionIdOf,
     sessionTokenOf,
     sessionIdOf,
-} from '#app/domain/secrets.js'
+} from '#app/shared/domain/secrets.js'
 import { MFA_REASONS, type SessionAuthState } from 'shared/mfa'
 import type { AuthenticationResponse } from 'shared/schemas'
 
@@ -33,10 +33,10 @@ import {
 } from '#database/transaction.js'
 import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
 import { proofHolderOf, type AuditRequest } from '#app/services/audit/audit-actor.js'
-import { authSuccessPayload, type AuthSuccessPayload } from '#app/services/auth/auth-success.js'
-import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
-import { notifyNewSignIn } from '#app/services/auth/new-sign-in-notice.js'
-import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
+import { authSuccessPayload, type AuthSuccessPayload } from '#app/shared/auth/auth-success.js'
+import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
+import { notifyNewSignIn } from '#app/shared/auth/new-sign-in-notice.js'
+import { wsSessionRevocation } from '#app/shared/auth/ws-session-revocation.js'
 import {
     badRequest,
     completionPending,
@@ -46,7 +46,7 @@ import {
     unauthorized,
     type AppError,
     type AppResult,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import type { Auth, LoginOrigin, LoginPlan, Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import {
@@ -58,7 +58,7 @@ import {
     classifyLockFailure,
     SessionDeletionDeferredError,
 } from '#vendor/utils/session/session-deletion-lock.js'
-import { loadMfaFactors } from '#app/services/auth/mfa/mfa-account.js'
+import { loadMfaFactors } from '#app/shared/auth/mfa/mfa-account.js'
 import {
     mfaBinding,
     mfaTicketStore,
@@ -81,7 +81,7 @@ import {
     fromBase64Url,
     verifyWebAuthnCeremony,
 } from './webauthn-ceremony-service.js'
-import { UserId, type PasskeyId } from '#app/domain/ids.js'
+import { UserId, type PasskeyId } from '#app/shared/domain/ids.js'
 
 // The second sign-in step. The first factor
 // (password or OAuth) of an account with MFA opens a ticket instead of a session; the session is

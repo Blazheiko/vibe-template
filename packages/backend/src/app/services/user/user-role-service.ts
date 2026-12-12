@@ -1,7 +1,7 @@
 import { userRepository } from '#app/repositories/index.js'
 import type { UserRow } from '#app/repositories/index.js'
-import type { UserId } from '#app/domain/ids.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 
 export const userRoleService = {
     // `undefined` when the user no longer exists.

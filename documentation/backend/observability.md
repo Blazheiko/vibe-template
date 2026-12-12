@@ -64,7 +64,7 @@ sidebar:
 
 ### Помилки сервісів (`AppError`)
 
-Сервіси повертають помилки як `Result` і не кидають їх, тож `handleError` їх не бачить. Їх логує контролерний шар: `mapControllerError` і `mapWsControllerError` викликають [`reportAppError`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/report-app-error.ts) через логер запиту. Деталі — у [Контролерах](/backend/controllers#мапінг-помилок).
+Сервіси повертають помилки як `Result` і не кидають їх, тож `handleError` їх не бачить. Їх логує контролерний шар: `mapControllerError` і `mapWsControllerError` викликають [`reportAppError`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/report-app-error.ts) через логер запиту. Деталі — у [Контролерах](/backend/controllers#мапінг-помилок).
 
 | `AppError`                                          | Рівень      | Поля                                      | Sentry                              |
 | --------------------------------------------------- | ----------- | ----------------------------------------- | ----------------------------------- |

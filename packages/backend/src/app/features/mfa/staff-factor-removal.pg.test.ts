@@ -1,7 +1,7 @@
 import { nowUnixMs } from 'shared/brand'
 import { and, eq, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Role } from 'shared/access'
@@ -12,7 +12,7 @@ import { describeIf } from '../../../test-support/describe-if.js'
 import { testAdminActor, testUserActor } from '../../../test-support/audit-actor.js'
 import { waitForLockWaiters } from '../../../test-support/race-barrier.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
-import type { PasskeyId, UserId } from '#app/domain/ids.js'
+import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-248 on a real PostgreSQL: removing a
 // factor of a staff account while MFA_REQUIRED_FOR_STAFF is on keeps the factor its role needs,
@@ -43,7 +43,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 vi.mock('#app/services/notifications/email-service.js', () => ({
     emailService: { send: () => Promise.resolve({ status: 'ok', value: { id: 'm' } }) },
 }))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections: vi.fn(() => 0) },
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) => ({
@@ -70,9 +70,9 @@ describeIf(hasPg)('factor removal of a staff account in both modes (feat-248 X2)
     const { passkeyService } = await import('#app/features/mfa/passkey-service.js')
     const { mfaResetService } = await import('./mfa-reset-service.js')
     const { roleAssignmentService } = await import('#app/services/user/role-assignment-service.js')
-    const { loadMfaFactors } = await import('#app/services/auth/mfa/mfa-account.js')
+    const { loadMfaFactors } = await import('#app/shared/auth/mfa/mfa-account.js')
     const { systemActor } = await import('#app/services/audit/audit-actor.js')
-    const { appErrorToPayload } = await import('#app/services/shared/app-error-payload.js')
+    const { appErrorToPayload } = await import('#app/shared/errors/app-error-payload.js')
     const { default: mfaConfig } = (await import('#config/mfa.js')) as unknown as {
         default: { requiredForStaff: boolean; staffFactor: StaffFactorMode }
     }

@@ -64,7 +64,7 @@ For API routes the context contains `requestId`, `userId`, `route.url`, `route.m
 
 ### Service errors (`AppError`)
 
-Services return errors as a `Result` and do not throw them, so `handleError` does not see them. They are logged by the controller layer: `mapControllerError` and `mapWsControllerError` call [`reportAppError`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/report-app-error.ts) through the request logger. Details are in [Controllers](/en/backend/controllers#error-mapping).
+Services return errors as a `Result` and do not throw them, so `handleError` does not see them. They are logged by the controller layer: `mapControllerError` and `mapWsControllerError` call [`reportAppError`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/report-app-error.ts) through the request logger. Details are in [Controllers](/en/backend/controllers#error-mapping).
 
 | `AppError`                                          | Level       | Fields                                  | Sentry                                           |
 | --------------------------------------------------- | ----------- | --------------------------------------- | ------------------------------------------------ |

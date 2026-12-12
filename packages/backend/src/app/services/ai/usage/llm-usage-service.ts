@@ -11,7 +11,7 @@ import type {
     TextUsageCompleteHandler,
     TokenUsage,
 } from '#app/services/ai/types.js'
-import type { UserId, LlmSystemPromptId } from '#app/domain/ids.js'
+import type { UserId, LlmSystemPromptId } from '#app/shared/domain/ids.js'
 
 export interface TextUsageRecord {
     /** NULL for system calls without a user (knowledge-base indexing). */

@@ -1,6 +1,6 @@
 import { isServerRejection } from '#database/db-errors.js'
 import { toIsoDateTime, type EntityId, type IsoDateTime } from 'shared/brand'
-import { type SupportArticleId, toEntityId } from '#app/domain/ids.js'
+import { type SupportArticleId, toEntityId } from '#app/shared/domain/ids.js'
 import { randomUUID } from 'node:crypto'
 import type { UploadedFile } from '#vendor/types/types.js'
 import appConfig from '#config/app.js'
@@ -19,7 +19,7 @@ import {
 } from '#vendor/utils/storage/detect-image-type.js'
 import logger from '#logger'
 import { Result } from 'better-result'
-import { badRequest, notFound, type AppResult } from '#app/services/shared/errors.js'
+import { badRequest, notFound, type AppResult } from '#app/shared/errors/errors.js'
 import { KB_SCREENSHOT_MAX_FILE_BYTES } from '#app/services/shared/upload-limits.js'
 
 const ALLOWED_SCREENSHOT_TYPES: ReadonlySet<DetectedImageType> = new Set([

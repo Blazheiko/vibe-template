@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { LlmSystemPromptId } from '#app/domain/ids.js'
+import type { LlmSystemPromptId } from '#app/shared/domain/ids.js'
 
 import { promptTransformer } from './prompt-transformer.js'
 

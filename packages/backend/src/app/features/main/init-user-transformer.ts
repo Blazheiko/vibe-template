@@ -1,7 +1,7 @@
 import type { InitResponse, Profile } from 'shared'
 import { toIsoDateTime, toIsoDateTimeOrNull } from 'shared/brand'
 import type { UserRow } from '#app/repositories/index.js'
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 
 /** The `user` of GET /main/init, as `InitResponseSchema` declares it. */
 export type InitUser = NonNullable<Extract<InitResponse, { status: 'ok' }>['user']>

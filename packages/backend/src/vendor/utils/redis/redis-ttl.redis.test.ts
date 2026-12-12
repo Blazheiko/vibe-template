@@ -10,7 +10,7 @@ import {
 
 // feat-270 (plan Р7, T39) on a real Redis: a key written through the typed TTL helpers lives
 // exactly as long as its unit says, never less. The writers of the application that use them:
-// app/services/auth/redis-writer-ttl.redis.test.ts.
+// app/shared/auth/redis-writer-ttl.redis.test.ts.
 
 const { PREFIX } = vi.hoisted(() => ({ PREFIX: `test:${crypto.randomUUID()}:` }))
 

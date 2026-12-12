@@ -30,17 +30,17 @@ import type {
     UserId,
     UserOnlineId,
 } from './ids.js'
-// A relative import (drizzle-kit loads the schema without the # aliases); app/domain has none.
+// A relative import (drizzle-kit loads the schema without the # aliases); app/shared/domain has none.
 import {
     newSessionToken,
     type OtpHash,
     type RecoveryCodeHash,
     type SessionToken,
     type TokenHash,
-} from '../app/domain/secrets.js'
-import type { NormalizedEmail } from '../app/domain/email.js'
+} from '../app/shared/domain/secrets.js'
+import type { NormalizedEmail } from '../app/shared/domain/email.js'
 import { sql, type SQL } from 'drizzle-orm'
-import { newSmsChallengeId } from '../app/domain/ids.js'
+import { newSmsChallengeId } from '../app/shared/domain/ids.js'
 import {
     COLOR_THEMES,
     type ColorTheme,
@@ -403,7 +403,7 @@ export const auditEvents = pgTable(
 // The TOTP factor of a user. One per user; a
 // replacement is a new row (a new `id`, the version the second step and the recovery session
 // name), written in the same transaction that deletes the previous one. `enrollment_id` makes the
-// confirmation idempotent. The secret is sealed by app/services/shared/secret-box.ts with the user
+// confirmation idempotent. The secret is sealed by app/shared/auth/mfa/secret-box.ts with the user
 // id as associated data.
 export const totpFactors = pgTable(
     'totp_factors',

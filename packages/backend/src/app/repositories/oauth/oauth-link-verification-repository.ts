@@ -2,9 +2,9 @@ import { db } from '#database/db.js'
 import { oauthLinkVerifications } from '#database/modules/oauth.js'
 import { and, eq, isNull, sql, type InferInsertModel, type InferSelectModel } from 'drizzle-orm'
 import type { DbExecutor } from '#database/transaction.js'
-import type { ExpiredRowsRepository } from '../auth/expired-rows.js'
-import { createTokenRepository, type ITokenRepository } from '../auth/token-repository.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { ExpiredRowsRepository } from '#app/shared/auth/expired-rows-repository.js'
+import { createTokenRepository, type ITokenRepository } from '../../shared/auth/token-repository.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import type { OAuthProvider } from 'shared/responses'
 
 export type OAuthLinkVerificationRow = InferSelectModel<typeof oauthLinkVerifications>

@@ -1,6 +1,6 @@
 import { adminWsChannelService } from '#app/services/admin/admin-ws-channel-service.js'
 import type { WsContext } from '#vendor/types/types.js'
-import { respondWs } from '#app/controllers/shared/controller-error.js'
+import { respondWs } from '#app/shared/errors/controller-error.js'
 import type { AdminOnlineUsersWsResponse } from 'shared/responses'
 
 // The WS handlers of the admin channel (ws-routes.ts of this feature, ADR 0006). The channel

@@ -1,7 +1,7 @@
 import appConfig from '#config/app.js'
 import { ms } from 'shared/brand'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import { rawTokenOf, type SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import { rawTokenOf, type SessionToken } from '#app/shared/domain/secrets.js'
 import logger from '#logger'
 import {
     emailLinkVerificationRepository,
@@ -29,23 +29,23 @@ import {
     notFound,
     rateLimited,
     sessionRevoked,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import { isUniqueViolation } from '#database/db-errors.js'
-import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
-import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
+import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
+import { normalizeEmail } from '#app/shared/auth/auth-normalize.js'
 import {
     findUsableToken,
     issueTokenLocked,
     runTokenTransaction,
     type TokenTransactionOutcome,
-} from '#app/services/auth/one-time-token.js'
+} from '#app/shared/auth/one-time-token.js'
 import {
     renderBrandedEmail,
     type RenderedEmail,
 } from '#app/services/notifications/email-templates.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 const EMAIL_VERIFICATION_TTL_MS = ms(24 * 60 * 60 * 1000)
 function buildVerificationUrl(token: string): string {

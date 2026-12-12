@@ -7,7 +7,7 @@ import { emailService } from '#app/services/notifications/email-service.js'
 import { renderBrandedEmail } from '#app/services/notifications/email-templates.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import logger from '#vendor/utils/logger.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // A change of the second factors is a change of
 // who can get into the account, so it is told by the notification center and by mail to the

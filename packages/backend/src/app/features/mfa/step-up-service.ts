@@ -1,6 +1,6 @@
 import { nowUnixMs, type UnixMs, addMs, toMs } from 'shared/brand'
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { validatePassword } from 'metautil'
 import {
     MFA_REASONS,
@@ -21,8 +21,8 @@ import {
     type UserRow,
 } from '#app/repositories/index.js'
 import type { AuditRequest } from '#app/services/audit/audit-actor.js'
-import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
-import { resetAuthThrottle } from '#app/services/auth/auth-throttle-service.js'
+import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
+import { resetAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
 import {
     badRequest,
     forbidden,
@@ -31,11 +31,11 @@ import {
     sessionRevoked,
     type AppError,
     type AppResult,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import type { Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { sessionAuthRaised } from '#vendor/utils/session/session-auth-events.js'
-import { loadMfaAccount, proofAccountOf } from '#app/services/auth/mfa/mfa-account.js'
+import { loadMfaAccount, proofAccountOf } from '#app/shared/auth/mfa/mfa-account.js'
 import { totpService } from './totp-service.js'
 import { recordCounterRegression } from './passkey-sign-in-service.js'
 import {
@@ -44,7 +44,7 @@ import {
     fromBase64Url,
     verifyWebAuthnCeremony,
 } from './webauthn-ceremony-service.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 /** The pending passkey step-up, in the data of the session that asked for it. */
 export const PASSKEY_REAUTH_KEYS = {

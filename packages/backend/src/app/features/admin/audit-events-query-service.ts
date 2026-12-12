@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
 import type { Cursor } from 'shared/brand'
-import { asCursor } from '#app/domain/wire.js'
+import { asCursor } from '#app/shared/domain/wire.js'
 import {
     AUDIT_ACTIONS,
     auditActionsOfGroup,
@@ -16,9 +16,9 @@ import {
     type AuditEventCursor,
     type AuditEventFilters,
 } from '#app/repositories/index.js'
-import { badRequest, forbidden, type AppResult } from '#app/services/shared/errors.js'
+import { badRequest, forbidden, type AppResult } from '#app/shared/errors/errors.js'
 import { auditEventTransformer } from './audit-event-transformer.js'
-import { type UserId, AuditEventId } from '#app/domain/ids.js'
+import { type UserId, AuditEventId } from '#app/shared/domain/ids.js'
 
 /** One page of the audit log. */
 export const AUDIT_EVENTS_PAGE_SIZE = 50

@@ -1,5 +1,5 @@
-import { normalizeEmail } from '#app/domain/email.js'
-import type { UserId } from '#app/domain/ids.js'
+import { normalizeEmail } from '#app/shared/domain/email.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import type { ModulePorts } from '#app/ports/types.js'
 import { oauthAccountRepository, oauthLinkVerificationRepository } from '#app/repositories/index.js'
 import { proofHolderOf } from '#app/services/audit/audit-actor.js'

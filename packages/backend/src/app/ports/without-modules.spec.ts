@@ -61,7 +61,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({ destroyAllSes
 
 const { allTokenRepositories, claimLocked } =
     await import('#app/features/auth/account-claim-service.js')
-const { signInCapability } = await import('#app/services/auth/sign-in-capability.js')
+const { signInCapability } = await import('#app/shared/auth/sign-in-capability.js')
 const { notificationService } = await import('#app/features/notifications/notification-service.js')
 
 type UserRow = Parameters<typeof claimLocked>[1]

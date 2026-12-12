@@ -4,7 +4,7 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 import { db } from '#database/db.js'
 import { auditEvents } from '#database/schema.js'
 import type { DbExecutor } from '#database/transaction.js'
-import type { UserId, AuditEventId } from '#app/domain/ids.js'
+import type { UserId, AuditEventId } from '#app/shared/domain/ids.js'
 import type { AuditAction, AuditTargetType } from 'shared/audit'
 
 export type AuditEventRow = InferSelectModel<typeof auditEvents>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { PushSubscriptionId, NotificationId } from '#app/domain/ids.js'
+import type { PushSubscriptionId, NotificationId } from '#app/shared/domain/ids.js'
 import {
     call,
     firstArg,
@@ -13,7 +13,7 @@ import { pushSubscriptionRepository } from './push-subscription-repository.js'
 // feat-262 (contract table) and feat-263 (ADR 0007), the rows of the `push` module: the
 // `:subscriptionId` of a route is refused before the service and passed as a bigint, and a
 // subscription id mixes up neither with a user id nor with another table's id. The base rows:
-// app/routes/entity-id-inputs.spec.ts, app/domain/ids-call-sites.spec.ts.
+// app/routes/entity-id-inputs.spec.ts, app/shared/domain/ids-call-sites.spec.ts.
 
 const mocks = vi.hoisted(() => ({ getSubscription: vi.fn() }))
 

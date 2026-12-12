@@ -51,7 +51,7 @@ vi.mock('#app/services/communication/user-event-bus.js', () => ({
     userEventBus: { publishToUser },
 }))
 vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: { send } }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: vi.fn(() => Promise.resolve({ allowed: true, count: 1 })),
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
@@ -60,8 +60,8 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
 vi.mock('#vendor/utils/logger.js', () => ({ default: log }))
 vi.mock('#logger', () => ({ default: log }))
 
-const { notifyNewSignIn } = await import('#app/services/auth/new-sign-in-notice.js')
-const { notifySignInMethodAdded } = await import('#app/services/auth/sign-in-method-notice.js')
+const { notifyNewSignIn } = await import('#app/shared/auth/new-sign-in-notice.js')
+const { notifySignInMethodAdded } = await import('#app/shared/auth/sign-in-method-notice.js')
 const { announcePasswordReset } =
     await import('#app/features/auth/password-reset-notice-service.js')
 const { userNotificationService } =

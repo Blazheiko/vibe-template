@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { OtpCode, OtpHash } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { OtpCode, OtpHash } from '#app/shared/domain/secrets.js'
 import { eq, inArray, sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,7 +8,7 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
-import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
+import type { SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
 // The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
@@ -31,7 +31,7 @@ const silent = vi.hoisted(() => {
 })
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -59,7 +59,7 @@ describeIf(hasPg)('registration races on PostgreSQL', async () => {
     const authConfig = readonlyAuthConfig as {
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]
     }
-    const { hashOtpVerificationCode } = await import('#app/services/auth/otp-verification-hash.js')
+    const { hashOtpVerificationCode } = await import('#app/shared/auth/otp-verification-hash.js')
     const { hashPassword } = await import('metautil')
 
     const run = `${String(Date.now())}-${String(process.pid)}`

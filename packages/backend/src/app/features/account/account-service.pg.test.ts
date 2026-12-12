@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 
 import { Result } from 'better-result'
@@ -29,7 +29,7 @@ vi.mock('#app/services/communication/user-event-bus.js', () => ({
 }))
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/enforce-throttle.js', async () => {
+vi.mock('#app/shared/auth/enforce-throttle.js', async () => {
     const { Result: R } = await import('better-result')
     return { enforceThrottle: () => Promise.resolve(R.ok(undefined)) }
 })

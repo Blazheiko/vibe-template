@@ -1,14 +1,14 @@
 import { nowUnixMs, addMs, ms } from 'shared/brand'
 import { and, eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-245 against a real PostgreSQL: the TOTP
 // confirmation is idempotent by its enrollment id, parallel confirmations leave one version and
@@ -31,7 +31,7 @@ const silent = vi.hoisted(() => {
 })
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -45,7 +45,7 @@ describeIf(hasPg)('TOTP service on PostgreSQL (feat-245 M5)', async () => {
     const { users, totpFactors, auditEvents, mfaRecoveryCodes } =
         await import('#database/schema.js')
     const { totpService, TOTP_ENROLLMENT_KEY } = await import('./totp-service.js')
-    const { base32Decode, hotp, totpStepAt } = await import('#app/services/auth/mfa/totp.js')
+    const { base32Decode, hotp, totpStepAt } = await import('#app/shared/auth/mfa/totp.js')
     const { mergeSessionAuth, sessionAuthOf } = await import('shared/mfa')
 
     const created: UserId[] = []

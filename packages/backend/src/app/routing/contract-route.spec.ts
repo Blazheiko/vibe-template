@@ -5,7 +5,7 @@ import { contract, wsContract } from 'shared/contracts'
 import { CanonicalErrorResponseSchema } from 'shared/responses'
 
 import type { HttpContext, RouteItem, groupRouteItem } from '#vendor/types/types.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -23,7 +23,7 @@ const {
     signedInRoute,
 } = await import('./contract-route.js')
 const { routesHandler } = await import('#vendor/start/router.js')
-const { notFound } = await import('#app/services/shared/errors.js')
+const { notFound } = await import('#app/shared/errors/errors.js')
 
 // docs/adr/0005-route-contracts.md, "Схеми біля маршруту": a route names its schemas next to its
 // handler; the compiler checks them against the contract there. The handler answers what the

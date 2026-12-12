@@ -41,7 +41,7 @@ const findRole = vi.fn()
 vi.mock('#app/services/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
 // MFA_REQUIRED_FOR_STAFF is on by default: every staff fixture has a TOTP factor and a session
 // that proved it a moment ago.
-vi.mock('#app/services/auth/mfa/mfa-account.js', async (importOriginal) => ({
+vi.mock('#app/shared/auth/mfa/mfa-account.js', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     loadMfaFactors: vi.fn(async () => ({ totp: { id: 1n }, passkeys: 0 })),
 }))

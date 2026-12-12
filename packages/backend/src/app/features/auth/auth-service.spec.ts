@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -65,7 +65,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityNotice, supportReply: vi.fn() },
 }))
 const notifyNewSignIn = vi.fn()
-vi.mock('#app/services/auth/new-sign-in-notice.js', () => ({ notifyNewSignIn }))
+vi.mock('#app/shared/auth/new-sign-in-notice.js', () => ({ notifyNewSignIn }))
 
 const sessionMock = {
     sessionInfo: {
@@ -113,7 +113,7 @@ vi.mock('#vendor/utils/logger.js', () => ({ default: moduleLogger }))
 
 // The WebSocket connections of a revoked session are closed by the flow that revokes it.
 const closeUserConnections = vi.hoisted(() => vi.fn(() => 0))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections },
 }))
 
@@ -150,7 +150,7 @@ vi.mock('metautil', () => ({
     validatePassword: validatePasswordMock,
 }))
 
-vi.mock('#app/services/auth/generate-ws-token-service.js', () => ({
+vi.mock('#app/shared/auth/generate-ws-token-service.js', () => ({
     generateWsToken: generateWsTokenMock,
 }))
 
@@ -166,7 +166,7 @@ vi.mock('#app/features/auth/email-verification-service.js', () => ({
     },
 }))
 
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
     resetAuthThrottle: resetAuthThrottleMock,
 }))

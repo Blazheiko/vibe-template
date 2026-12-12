@@ -8,10 +8,10 @@ import {
     appErrorReason,
     appErrorStatus,
     type AppError,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import type { passwordResetService } from './password-reset-service.js'
 import { testProofHolder } from '../../../test-support/audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-069 (G1): passwordResetService, state -> answer, before it is split (H2-H5). Every row
 // names a state of the repositories and what the caller is told (status, code, message,
@@ -116,11 +116,11 @@ vi.mock('#app/features/auth/password-reset-notice-service.js', () => ({
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: destroyAllSessionsMock,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
     resetAuthThrottle: resetAuthThrottleMock,
 }))
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: { issueVerificationCode: issueMock },
 }))
 vi.mock('metautil', () => ({ hashPassword: hashPasswordMock }))

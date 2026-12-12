@@ -5,7 +5,7 @@ import type { MyWebSocket } from '#vendor/types/types.js'
 import {
     NO_STAFF_DEADLINE,
     type staffSessionDeadline as StaffSessionDeadline,
-} from '#app/services/auth/mfa/staff-policy.js'
+} from '#app/shared/auth/mfa/staff-policy.js'
 import type { adminChannelSubscribers as Subscribers } from './admin-channel-subscribers.js'
 
 // The calls behind `() =>` never run; the compiler checks the cases.

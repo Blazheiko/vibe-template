@@ -1,5 +1,5 @@
 import type { UnixMs } from 'shared/brand'
-import { NO_STAFF_DEADLINE, type StaffDeadline } from '#app/services/auth/mfa/staff-policy.js'
+import { NO_STAFF_DEADLINE, type StaffDeadline } from '#app/shared/auth/mfa/staff-policy.js'
 import type { WsChannel } from 'shared/guards'
 
 import type { MyWebSocket, UserConnection } from '#vendor/types/types.js'

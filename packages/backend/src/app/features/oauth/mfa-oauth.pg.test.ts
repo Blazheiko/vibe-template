@@ -1,6 +1,6 @@
 import { nowUnixMs } from 'shared/brand'
 import { and, eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { Redis } from 'ioredis'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
@@ -12,7 +12,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 import { testRequest } from '../../../test-support/audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-245 on a real PostgreSQL
 // and Redis, with the real session layer: an OAuth sign-in of an account with a second factor
@@ -57,7 +57,7 @@ vi.mock('#database/redis.js', async () => {
     })
     return { default: client, redisHealth, withRedis: createWithRedis(client, redisHealth) }
 })
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -121,9 +121,8 @@ describeIf(hasPg && hasRedis)('OAuth sign-in with a second factor (feat-245 M8)'
     const { totpFactorRepository } = await import('#app/repositories/index.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { recoveryCodes } = await import('#app/features/mfa/recovery-codes-service.js')
-    const { mfaSecretBox, totpSecretOwner } =
-        await import('#app/services/auth/mfa/mfa-secret-box.js')
-    const { generateTotpSecret, hotp, totpStepAt } = await import('#app/services/auth/mfa/totp.js')
+    const { mfaSecretBox, totpSecretOwner } = await import('#app/shared/auth/mfa/mfa-secret-box.js')
+    const { generateTotpSecret, hotp, totpStepAt } = await import('#app/shared/auth/mfa/totp.js')
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)

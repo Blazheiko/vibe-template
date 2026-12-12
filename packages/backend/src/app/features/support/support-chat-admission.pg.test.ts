@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { Redis } from 'ioredis'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest'
 
@@ -15,7 +15,7 @@ import {
     sleep,
 } from '../../../test-support/redis-test-client.js'
 import { WsTestClient, type Frame } from '../../../test-support/ws-test-client.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-063 (D0, D1) over real WebSocket connections: the support chat refuses a message
 // BEFORE it answers `ok` (a too long one, one that is too frequent, one sent while the
@@ -90,7 +90,7 @@ vi.mock('#database/redis-rate-limit.js', async () => {
 })
 // Per-user counters in memory with the policy's own limit: the plumbing from the policy to
 // the 429 is what is under test here (the Redis counter has its own tests).
-vi.mock('#app/services/auth/auth-throttle-service.js', () => {
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => {
     const counts = new Map<string, number>()
     return {
         consumeAuthThrottle: (policy: { scope: string; limit: number }, key: string) => {
@@ -124,7 +124,7 @@ describeIf(hasPg && hasRedis)('support chat admission over WebSocket', async () 
     const { supportEmbeddingService } = await import('./support-embedding-service.js')
     const { supportQueryTranslationService } =
         await import('./support-query-translation-service.js')
-    const { generateWsToken } = await import('#app/services/auth/generate-ws-token-service.js')
+    const { generateWsToken } = await import('#app/shared/auth/generate-ws-token-service.js')
     const { sessionHandler } = await import('#vendor/utils/session/session-handler.js')
     const { createResponseData } = await import('#vendor/utils/network/response-data.js')
     const { default: createContext } = await import('#vendor/utils/context/http-context.js')

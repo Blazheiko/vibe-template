@@ -32,7 +32,7 @@ vi.mock('#database/redis.js', async () => {
     return { default: client, redisHealth, withRedis: createWithRedis(client, redisHealth) }
 })
 const checkSessionToken = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/auth/session-token-check.js', () => ({ checkSessionToken }))
+vi.mock('#app/shared/auth/session-token-check.js', () => ({ checkSessionToken }))
 
 const { default: client, redisHealth } = (await import('#database/redis.js')) as unknown as {
     default: Redis

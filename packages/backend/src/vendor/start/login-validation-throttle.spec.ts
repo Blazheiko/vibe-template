@@ -49,7 +49,7 @@ vi.mock('#vendor/utils/middlewares/core/execute-httpMiddlewares.js', () => ({
     default: vi.fn().mockResolvedValue(true),
 }))
 const consumeAuthThrottle = vi.fn()
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle,
     resetAuthThrottle: vi.fn(),
 }))

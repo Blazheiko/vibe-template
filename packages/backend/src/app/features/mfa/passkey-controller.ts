@@ -1,10 +1,10 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import { presentedSessionTokenOf } from '#app/domain/secrets.js'
+import { presentedSessionTokenOf } from '#app/shared/domain/secrets.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
-import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
+import { mapControllerError, respond } from '#app/shared/errors/controller-error.js'
+import { auditActorFrom } from '#app/shared/http/audit-actor.js'
 import type { ParamsOf } from '#vendor/routing/contract-types.js'
-import { notFound, type AppError } from '#app/services/shared/errors.js'
+import { notFound, type AppError } from '#app/shared/errors/errors.js'
 import type { passkeyContracts } from 'shared/contracts'
 import type { PasskeyRegisterInput, PasskeyRenameInput } from 'shared/schemas'
 import type {
@@ -15,7 +15,7 @@ import type {
     PasskeyRenameResponse,
     WebAuthnCreationOptions,
 } from 'shared/responses'
-import { type UserId, PasskeyId } from '#app/domain/ids.js'
+import { type UserId, PasskeyId } from '#app/shared/domain/ids.js'
 import { passkeyService, type PasskeyRequest } from './passkey-service.js'
 
 type Pc = typeof passkeyContracts
