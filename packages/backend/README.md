@@ -139,7 +139,8 @@ A compact end-to-end checklist (see the detailed sections below for each layer):
 6. Put database access in the feature's `<name>-repository.ts`.
 7. Serialize database rows through the feature's `<name>-transformer.ts`.
 8. Add or update **tests** next to them for the route, service, or repository
-   behavior. Step by step: `documentation/en/backend/adding-a-feature.md`.
+   behavior. Step by step, and the generator that writes all of it
+   (`pnpm gen:resource <name>`): `documentation/en/backend/adding-a-feature.md`.
 
 ## Toolchain Notes
 
@@ -422,43 +423,43 @@ Side-channels:
 | **Repository**  | DB boundary     | Only Drizzle queries, no HTTP/session logic                     |
 | **Transformer** | Output contract | Convert DB rows to API payloads, handle date serialization      |
 
+The layers are named by file suffix (`*-controller.ts`, `*-service.ts`, `*-repository.ts`,
+`*-transformer.ts`) in a feature and in a domain of `app/shared/`; the rules on who may import whom
+are in `src/architecture/layering.spec.ts`. The core (`vendor/`) receives what it needs from the
+application through its entry calls (`initServer`, `registerWsAppHooks`, `registerErrorReporters`)
+and never imports `app/`.
+
 ## Project Structure
+
+`vendor/` is the core, `app/` the application; the core imports nothing from `app/`, not even types
+(checked by `src/architecture/layering.spec.ts`, see the boundary in
+`documentation/en/backend/architecture.md`).
 
 ```
 src/
-├── index.ts
-├── app/
-│   ├── features/            # one folder per feature: routes, controllers, services, tests
-│   ├── controllers/
-│   │   ├── shared/          # respond, mapControllerError, requireUserId
-│   │   └── ws/              # WebSocket event handlers
-│   ├── services/            # business logic shared by features, grouped by domain
-│   │   ├── shared/          # AppError/AppResult and shared helpers
-│   │   ├── actions/         # cross-service orchestration actions
-│   │   ├── auth/ user/ admin/ audit/ communication/ notifications/
-│   │   ├── ai/              # AI provider adapters, usage recording, budget
-│   │   ├── observability/
-│   ├── repositories/        # Drizzle data access objects
-│   ├── transformers/        # DB row → API payload
-│   ├── routes/
-│   │   ├── http-routes.ts
-│   │   └── ws-routes.ts     # registers the ws-routes.ts of the features
-│   ├── routing/             # contract-route.ts (defineRoute, defineWsRoute, authenticatedGroup),
-│   │                        #   contract-types.ts (EntryCheck, ParamsOf, route list types);
-│   │                        #   defineRaw/RawWsRoute for tests only
-│   ├── middlewares/
-│   │   └── kernel.ts        # middleware name → function mapping
-│   ├── validate/
-│   │   ├── adapters/        # ArkType adapter
-│   │   ├── checkers/        # custom payload checkers
-│   │   └── errors/          # validation error helpers
-│   ├── websocket/
-│   │   ├── ws-connection-registry.ts
-│   │   ├── ws-coordinator.ts   # cross-instance coordination via Redis
-│   │   └── ws-session-auth.ts  # WS handshake auth
-│   ├── start/
-│   └── state/
-├── config/                  # app.ts, auth.ts, database.ts, redis.ts, disk.ts, mail.ts, oauth.ts, csp.ts, ...
+├── index.ts                 # startup: registers the error reporters, starts the server and the scheduler
+├── vendor/                  # the core: mechanism, no application code
+│   ├── start/               # server (initServer gets the routes and the middleware maps), router, static, state
+│   ├── routing/             # assemble-route (route from contract + schemas), defineRaw(Ws)Route for tests,
+│   │                        #   WS dispatcher, routes doc serialization
+│   ├── validation/          # ArkType adapter, raw transport checkers, ValidationError, payload/query validation
+│   ├── scheduler/           # scheduler engine: defineJob, schedules, lease, state
+│   ├── utils/               # network, middleware executor, session, rate-limit, redis, db, observability
+│   │                        #   (error-reporter port), storage, logger, context, env, tooling
+│   └── contracts/ types/ constants/
+├── app/                     # the application: policy and domains
+│   ├── features/            # one folder per feature: routes, controller, service, repository, transformer, specs
+│   ├── modules/             # optional modules (ai, oauth, push, sentry, support), removed by the base profile
+│   ├── shared/              # code several features share, one folder per domain, layers by file suffix:
+│   │                        #   domain, errors (AppError + mapping), http, db, auth (+ mfa), audit, user,
+│   │                        #   notifications, communication
+│   ├── http/                # route tables (http-routes.ts, ws-routes.ts), kernel.ts (middleware maps),
+│   │                        #   guards, contract-route.ts (defineRoute, defineWsRoute, authenticatedGroup)
+│   ├── realtime/            # WS side: coordinator, connection registry, session auth, presence, admin channel
+│   ├── scheduler/           # app-scheduler.ts and jobs/ (the job registry)
+│   ├── ports/               # module ports: what the base code asks of a module
+│   └── start/               # WS hooks, error-reporters.ts (module slot), runtime config check
+├── config/                  # app.ts, auth.ts, csp.ts, ws-url.ts, throttle-policies.ts, ws-upgrade-throttle.ts, ...
 ├── database/
 │   ├── db.ts                # pg Pool + Drizzle instance
 │   ├── transaction.ts       # withTransaction, DbExecutor/DbTransaction (#database/transaction.js)
@@ -467,14 +468,11 @@ src/
 │   ├── relations.ts         # Drizzle relations (defineRelations)
 │   ├── redis.ts             # ioredis client(s)
 │   └── schema.ts            # all table definitions
-├── db/
-│   ├── create-database.ts   # bootstrap empty database
-│   ├── seed.ts              # seed CLI: prompts, demo accounts with --demo
-│   └── seed/                # seed logic and tests
 ├── drizzle/
 │   └── migrations/          # generated SQL migrations
-├── scripts/                 # one-off utilities (mail test, VAPID keys, LLM prompt purge, ...)
-└── vendor/                  # framework internals (server, router, types)
+├── scripts/                 # CLIs: database creation, seed, jobs, VAPID and MFA keys, LLM prompt purge, ...
+├── architecture/            # import-graph.ts and layering.spec.ts: the layer rules and the core boundary
+└── test-support/            # helpers of the specs (PG/Redis test clients, fixtures)
 ```
 
 ## Path Aliases

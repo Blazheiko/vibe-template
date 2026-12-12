@@ -206,3 +206,7 @@ Golden path by hand: `make db-migrate`, `make dev`, sign in and call the routes 
   written before keep `shared/src/contracts/`, `schemas/`, `responses/` (do not migrate them).
 - Aliases `#app/*`, `#config/*`, `#vendor/*`, `#database/*`, `#drizzle/*`, `#logger`; no runtime
   import cycles.
+- The feature's code stays in `app/features/<name>/`. Code that several features need goes into a
+  domain of `app/shared/<domain>/` (same layer suffixes, no `index.ts`, never an optional module),
+  code of an optional module into `app/modules/<name>/`. Nothing of the application goes into
+  `vendor/` (the core imports nothing from `app/`; `layering.spec.ts`, "core boundary").

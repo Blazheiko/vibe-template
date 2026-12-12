@@ -2685,6 +2685,13 @@
             "status": "done",
             "prs": [1264],
             "evidence": "PR #1264. app/http (routes, middlewares, routing) and app/realtime (websocket, communication, admin); app/ root is features, modules, shared, http, realtime, scheduler, ports, start; layering reads app/realtime by suffix. make check exit 0 with a generated resource (backend 4373); test-redis 257, test-pg 739 (0 skipped); base and full profiles exit 0 + golden path (Support WS routes in full only); docs passed."
+        },
+        {
+            "id": "feat-438",
+            "name": "Backend architecture documentation for the vendor/app split",
+            "status": "done",
+            "prs": [1265],
+            "evidence": "PR #1265. architecture.md (table + vendor/app boundary), backend README structure, guide pages, glossaries, AGENTS.md structure line, backend-feature placement rule. make check exit 0; docs build + verify passed; structure checked against ls."
         }
     ]
 }

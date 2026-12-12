@@ -24,16 +24,6 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-438",
-            "name": "Backend architecture documentation for the vendor/app split",
-            "description": "PR 9 = step G of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): architecture.md, backend README, guide pages, glossary, AGENTS.md structure line and skills rewritten for the final structure.",
-            "owner": "",
-            "branch": "docs/feat-438-architecture-docs",
-            "dependencies": ["feat-433", "feat-437"],
-            "status": "not-started",
-            "evidence": ""
         }
     ]
 }

@@ -33,14 +33,13 @@ packages:
 ├── packages/
 │   ├── backend/
 │   │   ├── src/
-│   │   │   ├── app/        # controllers, middlewares, repositories, routes, routing,
-│   │   │   │               # services, start, state, transformers, validate, websocket
+│   │   │   ├── app/        # features, modules, shared, http, realtime, scheduler, ports, start
 │   │   │   ├── config/     # конфігурація (app, auth, cors, csp, csrf, database, mail, redis…)
 │   │   │   ├── database/   # db.ts, redis.ts, schema.ts, relations.ts
-│   │   │   ├── db/         # create-database.ts, seed.ts
 │   │   │   ├── drizzle/    # migrations/ (згенеровані drizzle-kit)
-│   │   │   ├── scripts/    # службові скрипти (send-test-email.ts тощо)
-│   │   │   ├── vendor/     # «ядро»: start/ (server, router), utils/, contracts/, types/
+│   │   │   ├── scripts/    # CLI: create-database, seed, run-job, ключі…
+│   │   │   ├── vendor/     # ядро: start, routing, validation, scheduler, utils, contracts, types
+│   │   │   ├── architecture/ # layering.spec.ts: правила шарів, межа ядра
 │   │   │   └── index.ts    # точка входу
 │   │   └── drizzle.config.ts
 │   ├── frontend/           # src/, public/, e2e/ (Playwright), vite.sw.config.ts

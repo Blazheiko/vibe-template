@@ -48,7 +48,7 @@ The root `Makefile` is the entry point (`make help`). Targets only delegate to p
 ## Style, tests, commits
 
 - TypeScript ES modules, Prettier; explicit types at shared/backend boundaries, `type` imports, small modules. Vue components PascalCase, composables `useName.ts`, tests `*.spec.ts` / `*.test.js`. Code comments say what the code guarantees, not its history.
-- Backend: `vendor/` (the core) imports nothing from `app/`, not even types. `packages/backend/src/architecture/layering.spec.ts` checks it ("core boundary"); its lists of remaining violations only shrink.
+- Backend structure: `vendor/` is the core (`start`, `routing`, `validation`, `scheduler`, `utils`); `app/` is the application (`features`, `modules`, `shared/<domain>`, `http`, `realtime`, `scheduler/jobs`, `ports`, `start`); layers are named by file suffix (`documentation/backend/architecture.md`). `vendor/` imports nothing from `app/`, not even types: `packages/backend/src/architecture/layering.spec.ts` checks it ("core boundary"), and its lists of remaining violations only shrink.
 - Vitest for backend and frontend, Node's test runner for `shared`. Tests next to the behaviour, deterministic, no network. Narrow package tests first, then `pnpm test` for shared contracts.
 - Commits: concise, intent first, trailers like `Tested: …` / `Not-tested: …`. PRs: change, verification, screenshots for visible UI.
 - Generated output (`dist/`, `node_modules/`, Playwright reports, coverage) is never edited by hand.
