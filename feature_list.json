@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-431",
-            "name": "Backend: boundary and scheduler-engine dependencies into vendor/",
-            "description": "PR 3 = step C of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): error-reporter port into vendor/utils/observability (reporters list in app/start/error-reporters.ts, sentry-service into modules/sentry), redis-lease into vendor/utils/redis, checkpoint/purge-counts into vendor/utils/db, CSP WS-URL and wsUpgradeShared indirect paths removed.",
-            "owner": "claude",
-            "branch": "refactor/feat-431-core-deps",
-            "dependencies": ["feat-429"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-433",
             "name": "Backend: scheduler engine into vendor/scheduler",
             "description": "PR 4 = step D of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): scheduler, schedule, job, job-lease, scheduler-state (with specs) into vendor/scheduler; app-scheduler.ts and jobs/ stay; layering rules, scheduler docs, scheduled-job skill.",

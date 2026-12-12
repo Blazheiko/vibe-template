@@ -191,71 +191,71 @@ commit, останній коміт переносить рядок в архі�
 `ws-routes.spec.ts`, `route-access.spec.ts` зелені без зміни очікувань; нові спеки `initServer`
 зелені; `pnpm docs:build && pnpm docs:verify`.
 
-## PR 3. Крок C: залежності межі й рушія scheduler
+## PR 3. Крок C: залежності межі й рушія scheduler — готово (feat-431, #1259)
 
 Залежності: PR 1. Незалежний від PR 2.
 
 ### Порт error-reporter і Sentry
 
-- [ ] `git mv app/services/observability/error-reporter{,.spec}.ts vendor/utils/observability/`:
+- [x] `git mv app/services/observability/error-reporter{,.spec}.ts vendor/utils/observability/`:
       інтерфейс, `createErrorReporter` і функція реєстрації. Спека переїжджає разом (імпортує
       `createErrorReporter` відносним шляхом) і зберігає всі перевірки, зокрема ізоляцію збою
       одного репортера від інших і `flush`.
-- [ ] На новий порт перепід'єднати **всіх** споживачів у цьому PR: `vendor/utils/logger.ts`,
+- [x] На новий порт перепід'єднати **всіх** споживачів у цьому PR: `vendor/utils/logger.ts`,
       `vendor/utils/validation/validate-response.ts`, `src/index.ts` і
       `app/scheduler/scheduler.ts` (крок D може йти пізніше, тож рушій до нього імпортує порт з
       `#vendor/utils/observability/`).
-- [ ] Список репортерів зі слотом `error-reporters` → `app/start/error-reporters.ts`; реєстрація в
+- [x] Список репортерів зі слотом `error-reporters` → `app/start/error-reporters.ts`; реєстрація в
       ядрі з `app/start/`. До реєстрації логер лише логує (спека).
-- [ ] Ранній bootstrap Sentry (`import '#app/modules/sentry/bootstrap.js'` до завантаження
+- [x] Ранній bootstrap Sentry (`import '#app/modules/sentry/bootstrap.js'` до завантаження
       сервера) лишається першим (спека або ручна перевірка порядку імпортів в `index.ts`).
-- [ ] `git mv app/services/observability/sentry-service{,.spec}.ts app/modules/sentry/`.
-- [ ] `modules/sentry/module.json`: видалити пофайлові записи `sentry-service*`; слоти `imports` /
+- [x] `git mv app/services/observability/sentry-service{,.spec}.ts app/modules/sentry/`.
+- [x] `modules/sentry/module.json`: видалити пофайлові записи `sentry-service*`; слоти `imports` /
       `error-reporters` → `app/start/error-reporters.ts`; **`inBase`**: запис
       `app/services/observability/error-reporter.ts` → новий порт
       `vendor/utils/observability/error-reporter.ts` і/або `app/start/error-reporters.ts` (за тим,
       де лишається згадка репортера); `make verify-modules`.
-- [ ] Спеки `logger.spec.ts`, `validate-response.spec.ts`, `scrub-error.pg.test.ts` мокають
+- [x] Спеки `logger.spec.ts`, `validate-response.spec.ts`, `scrub-error.pg.test.ts` мокають
       ядровий порт; тимчасові записи `error-reporter` з `VENDOR_SPECS_APP_DEPS` видалити.
-- [ ] `scrub-error.pg.test.ts`: прибрати `import type { NormalizedEmail }` (значення без бренду
+- [x] `scrub-error.pg.test.ts`: прибрати `import type { NormalizedEmail }` (значення без бренду
       застосунку); якщо не вийде — запис стає постійним з залежністю `app/domain/email.ts`.
-- [ ] Спека в `full`: логер → зареєстрований порт → Sentry-репортер → мокнутий `@sentry/node`
+- [x] Спека в `full`: логер → зареєстрований порт → Sentry-репортер → мокнутий `@sentry/node`
       (`captureException` з очищеною помилкою).
 
 ### Утиліти рушія
 
-- [ ] `git mv` `services/shared/redis-lease{,.spec,.redis.test}.ts` і
+- [x] `git mv` `services/shared/redis-lease{,.spec,.redis.test}.ts` і
       `services/shared/redis-ttl.redis.test.ts` → `vendor/utils/redis/`.
-- [ ] `git mv` `services/shared/{checkpoint,purge-counts}.ts` → `vendor/utils/db/`.
-- [ ] Імпорти (redis-lease ~15, checkpoint ~9, purge-counts ~11 файлів, включно з
+- [x] `git mv` `services/shared/{checkpoint,purge-counts}.ts` → `vendor/utils/db/`.
+- [x] Імпорти (redis-lease ~15, checkpoint ~9, purge-counts ~11 файлів, включно з
       `scripts/purge-llm-prompts-cli.ts`).
 
 ### Непрямі шляхи
 
-- [ ] CSP: чиста функція URL WebSocket від `appConfig` у `config/`; її імпортують `config/csp.ts`
+- [x] CSP: чиста функція URL WebSocket від `appConfig` у `config/`; її імпортують `config/csp.ts`
       і `services/communication/get-ws-url-service.ts`; `CSP_HEADERS` лишаються обчисленими під
       час імпорту. `config/csp.ts` — в `inBase` маніфесту Sentry (`CSP_SENTRY_ORIGIN`); origin
       Sentry у `connect-src` з'являється лише за явного `CSP_SENTRY_ORIGIN`, сама наявність
       модуля заголовок не змінює. Перевірка: `connect-src` містить URL WebSocket (як до зміни) в
       обох профілях; у `full` з заданим `CSP_SENTRY_ORIGIN` — і Sentry-origin; без змінної — ні
       (`server-csp.spec.ts` або ручна перевірка заголовка).
-- [ ] WS upgrade: `wsUpgradeShared` → окремий файл конфігурації без імпорту `config/auth.ts`;
+- [x] WS upgrade: `wsUpgradeShared` → окремий файл конфігурації без імпорту `config/auth.ts`;
       `vendor/utils/rate-limit/upgrade-rate-limit.ts` імпортує його.
-    - [ ] одна дефініція; `config/throttle-policies.ts` включає її в реєстр `throttlePolicies`;
-    - [ ] помилки reader `WS_UPGRADE_SHARED_RATE_LIMIT_MAX` / `_WINDOW_MS` потрапляють у
+    - [x] одна дефініція; `config/throttle-policies.ts` включає її в реєстр `throttlePolicies`;
+    - [x] помилки reader `WS_UPGRADE_SHARED_RATE_LIMIT_MAX` / `_WINDOW_MS` потрапляють у
           `throttlePolicyConfigError` (або в окрему помилку, яку перевіряє
           `app/start/validate-runtime-config.ts`);
-    - [ ] `config/throttle-policies.ts` — в `inBase` маніфесту Support: маніфест не видаляє
+    - [x] `config/throttle-policies.ts` — в `inBase` маніфесту Support: маніфест не видаляє
           `supportChatUser` і `supportOpenChatUser`, тож у **обох** профілях вони лишаються в
           реєстрі з дефолтними значеннями. Перевірка: реєстр валідний (унікальні `scope`,
           `wsUpgradeShared` у ньому) і `base` стартує без модуля Support.
-- [ ] Спеки: `WS_UPGRADE_SHARED_RATE_LIMIT_MAX=abc` і дубльований `scope` → помилка стартової
+- [x] Спеки: `WS_UPGRADE_SHARED_RATE_LIMIT_MAX=abc` і дубльований `scope` → помилка стартової
       перевірки.
-- [ ] Вилучити обидва непрямі шляхи з `VENDOR_TO_APP_BASELINE`.
+- [x] Вилучити обидва непрямі шляхи з `VENDOR_TO_APP_BASELINE`.
 
 ### Документація
 
-- [ ] `architecture.md`, `configuration.md` (CSP, throttle-політики), `modules.md` (слот
+- [x] `architecture.md`, `configuration.md` (CSP, throttle-політики), `modules.md` (слот
       `error-reporters`), сторінка Sentry — uk + en.
 
 **Готово:** у списку межі немає непрямих шляхів і записів `error-reporter`;
