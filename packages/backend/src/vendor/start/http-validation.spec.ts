@@ -9,11 +9,11 @@ vi.mock('uWebSockets.js', () => ({
     App: (): Record<string, never> => ({}),
 }))
 
-vi.mock('#app/routes/http-routes.js', () => ({
+vi.mock('#app/http/http-routes.js', () => ({
     default: [],
 }))
 
-vi.mock('#app/routes/ws-routes.js', () => ({
+vi.mock('#app/http/ws-routes.js', () => ({
     default: [],
 }))
 

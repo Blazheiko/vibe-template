@@ -43,8 +43,8 @@ vi.mock('uWebSockets.js', () => ({ App: () => fakeApp, us_listen_socket_close: v
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 vi.mock('#logger', () => ({ default: logger }))
 vi.mock('#vendor/utils/network/get-ip.js', () => ({ default: () => '127.0.0.1' }))
-vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/routes/ws-routes.js', () => ({ default: [] }))
+vi.mock('#app/http/http-routes.js', () => ({ default: [] }))
+vi.mock('#app/http/ws-routes.js', () => ({ default: [] }))
 vi.mock('#vendor/utils/network/ws-handlers.js', () => ({
     onMessage: vi.fn(),
     onOpen: vi.fn(),
@@ -146,7 +146,7 @@ describe('notification routes (schemas next to the route, authenticated group)',
     beforeAll(async () => {
         const { initServer } = await import('#vendor/start/server.js')
         await initServer({
-            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: [...routesIn('strict'), ...routesIn('log')],
             wsRoutesByUrl: new Map(),
             sourceHttpRoutes: [],

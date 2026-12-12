@@ -126,8 +126,7 @@ describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () 
     await import('#app/start/index.js')
     // What index.ts wires at startup: a sign-in or a logout announces the list change.
     const { onSessionListChanged } = await import('#vendor/utils/session/session-list-events.js')
-    const { announceSessionListChanged } =
-        await import('#app/services/communication/session-list-announcer.js')
+    const { announceSessionListChanged } = await import('#app/realtime/session-list-announcer.js')
     onSessionListChanged(announceSessionListChanged)
 
     const admin = createTestRedis(PREFIX)
@@ -302,12 +301,12 @@ describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () 
         await admin.connect()
         await redisClient.connect()
         const { routesHandler, createWsRoutesByUrl } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
-        const { default: wsRoutes } = await import('#app/routes/ws-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
+        const { default: wsRoutes } = await import('#app/http/ws-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
-            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: createWsRoutesByUrl(routesHandler(wsRoutes)),
             sourceHttpRoutes: httpRoutes,

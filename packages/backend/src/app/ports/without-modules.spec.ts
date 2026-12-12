@@ -68,7 +68,7 @@ vi.mock('#app/features/notifications/notification-repository.js', () => ({
 vi.mock('#app/features/notifications/notification-preference-repository.js', () => ({
     notificationPreferenceRepository: { findByUserId: mocks.findPreferences },
 }))
-vi.mock('#app/services/communication/user-event-bus.js', () => ({
+vi.mock('#app/realtime/user-event-bus.js', () => ({
     userEventBus: { publishToUser: mocks.publishToUser },
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({ destroyAllSessions: vi.fn() }))

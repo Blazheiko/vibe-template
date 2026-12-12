@@ -29,8 +29,8 @@ describe('import graph', () => {
         const spec = 'vendor/utils/logger.spec.ts'
         const found = extractTestFromText(spec, [
             "import { describe } from 'vitest'",
-            "vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))",
-            'vi.mock(`#app/routes/ws-routes.js`)',
+            "vi.mock('#app/http/http-routes.js', () => ({ default: [] }))",
+            'vi.mock(`#app/http/ws-routes.js`)',
             "const real = await vi.importActual<typeof import('#config/app.js')>('#config/app.js')",
             "vi.doMock('./logger.js')",
             "vi.mock(import('#config/csp.js'))",
@@ -43,8 +43,8 @@ describe('import graph', () => {
                 .filter((edge) => edge.kind === 'mock')
                 .map((edge) => [edge.specifier, edge.to]),
         ).toEqual([
-            ['#app/routes/http-routes.js', 'app/routes/http-routes.ts'],
-            ['#app/routes/ws-routes.js', 'app/routes/ws-routes.ts'],
+            ['#app/http/http-routes.js', 'app/http/http-routes.ts'],
+            ['#app/http/ws-routes.js', 'app/http/ws-routes.ts'],
             ['#config/app.js', 'config/app.ts'],
             ['./logger.js', 'vendor/utils/logger.ts'],
         ])
@@ -57,7 +57,7 @@ describe('import graph', () => {
             'vi.mock(`#config/${name}`)',
         ])
         // The collector of the shipped code does not read them.
-        expect(extractFromText(spec, ["vi.mock('#app/routes/http-routes.js')"]).edges).toEqual([])
+        expect(extractFromText(spec, ["vi.mock('#app/http/http-routes.js')"]).edges).toEqual([])
     })
 
     it('reads a name handed out again, with or without `from`, as an export edge to its module', () => {

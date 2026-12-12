@@ -61,7 +61,7 @@ Extra keys are searched for at any depth: in nested objects, in array elements a
 
 What is checked is the **object returned by the controller, before JSON serialization**, and the schema describes **exactly the JSON the client receives**. That is why response schemas have no `Date` or `bigint`: the transformer returns the id as a string (`String(id)`) and the date as a UTC ISO string (`toISOString()`), and the schema declares `'string'`. A `Date` or `bigint` that ends up in a response is a mismatch, `500`. ArkType accepts `Infinity` / `-Infinity` as `number`, but JSON would write `null`, so the response traversal also gives `500` (code `non_finite_number`).
 
-Response schemas also have no morphs (`.pipe`, `.parse`): the original object is sent, not the schema's result, so a morph would change the format only for responses with extra keys. This is a permanent rule, not a temporary one. The tests in [route-access.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-access.spec.ts) do not let you add a morph, a `Date` or a `bigint` to a route schema.
+Response schemas also have no morphs (`.pipe`, `.parse`): the original object is sent, not the schema's result, so a morph would change the format only for responses with extra keys. This is a permanent rule, not a temporary one. The tests in [route-access.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/route-access.spec.ts) do not let you add a morph, a `Date` or a `bigint` to a route schema.
 
 ### Fields without an allow-list guarantee
 
@@ -107,7 +107,7 @@ When the check replaces the response with `500`, all headers set by the controll
 
 ### Broadcast
 
-Push events (`broadcast:*`) are checked by [broadcast-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/communication/broadcast-service.ts) with a schema from the `BroadcastEventSchemas` registry, in the same modes: one check per event, before serialization; the log and Sentry get `transport: "broadcast"`, and `route` is the event name. An invalid event is not sent (there is nobody to answer 500 to); see the table in [WebSocket](/en/backend/websocket#event-contract). Messages that the WS handler sends itself, outside `broadcastService`, are not checked: all asynchronous messages (support agent replies) go through it.
+Push events (`broadcast:*`) are checked by [broadcast-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/broadcast-service.ts) with a schema from the `BroadcastEventSchemas` registry, in the same modes: one check per event, before serialization; the log and Sentry get `transport: "broadcast"`, and `route` is the event name. An invalid event is not sent (there is nobody to answer 500 to); see the table in [WebSocket](/en/backend/websocket#event-contract). Messages that the WS handler sends itself, outside `broadcastService`, are not checked: all asynchronous messages (support agent replies) go through it.
 
 ## Logs and Sentry
 

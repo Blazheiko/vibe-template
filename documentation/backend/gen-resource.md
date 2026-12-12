@@ -44,7 +44,7 @@ pnpm gen:resource --remove demo-items --force-edits   # … і тоді, кол�
 | `app/features/<name>/routes.ts`                                         | `authenticatedGroup` зі схемами біля кожного маршруту                                |
 | `app/features/<name>/index.ts`                                          | публічна поверхня для інших фіч                                                      |
 | `app/features/<name>/<one>-repository.pg.test.ts`                       | репозиторій на PostgreSQL (`make test-pg`)                                           |
-| `packages/backend/src/app/routes/http-routes.ts` (два рядки)            | реєстрація групи                                                                     |
+| `packages/backend/src/app/http/http-routes.ts` (два рядки)              | реєстрація групи                                                                     |
 | `packages/shared/src/features/<name>/contract.ts`                       | клієнтський дескриптор п'яти маршрутів; його імпортує браузер, схеми — лише як типи  |
 | `packages/shared/src/features/<name>/schemas.ts`                        | тіла створення й зміни та схеми відповідей (allow-list)                              |
 | `documentation/backend/<name>.md`, `documentation/en/backend/<name>.md` | заготовка документації в обох локалях, у групі «Бекенд»                              |

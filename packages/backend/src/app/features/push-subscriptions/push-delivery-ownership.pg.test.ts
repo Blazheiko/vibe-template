@@ -27,7 +27,7 @@ vi.mock('#config/push.js', () => ({
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: { isUserOnline: vi.fn(() => false) },
 }))
 

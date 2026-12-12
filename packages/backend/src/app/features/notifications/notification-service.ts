@@ -12,7 +12,7 @@ import {
 import { NotificationParamsSchemas } from 'shared/schemas'
 
 import logger from '#vendor/utils/logger.js'
-import type * as UserEventBusModule from '#app/services/communication/user-event-bus.js'
+import type * as UserEventBusModule from '#app/realtime/user-event-bus.js'
 import { notificationChannels, type NotificationChannel } from '#app/ports/index.js'
 import { notificationPreferenceRepository } from './notification-preference-repository.js'
 import { notificationRepository } from './notification-repository.js'
@@ -28,7 +28,7 @@ import type { NotificationId, UserId } from '#app/shared/domain/ids.js'
 // that sends a notification (auth, sessions, support) would otherwise load at import time.
 let busModule: Promise<typeof UserEventBusModule> | undefined
 const loadBus = (): Promise<typeof UserEventBusModule> =>
-    (busModule ??= import('#app/services/communication/user-event-bus.js'))
+    (busModule ??= import('#app/realtime/user-event-bus.js'))
 
 /**
  * Whether the user takes pushes of this category. When the preferences cannot be read the push is

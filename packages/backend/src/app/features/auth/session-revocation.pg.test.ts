@@ -105,7 +105,7 @@ describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', asyn
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { checkSessionTokenText } = await import('#app/shared/auth/session-token-check.js')
     const { generateWsToken } = await import('#app/shared/auth/generate-ws-token-service.js')
-    const { wsSessionAuth } = await import('#app/websocket/ws-session-auth.js')
+    const { wsSessionAuth } = await import('#app/realtime/ws-session-auth.js')
     const { sessionHandler, wsSessionHandler } =
         await import('#vendor/utils/session/session-handler.js')
     const { getSession } = await import('#vendor/utils/session/redis-session-storage.js')
@@ -539,7 +539,7 @@ describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', asyn
     // session, so a revoked session kept its sockets and the broadcasts sent to them. The real
     // registry holds fake sockets here; everything else runs unchanged.
     describeIf(hasPg && hasRedis)('WebSocket connections of a revoked session', async () => {
-        const { wsConnectionRegistry } = await import('#app/websocket/ws-connection-registry.js')
+        const { wsConnectionRegistry } = await import('#app/realtime/ws-connection-registry.js')
         const { wsSessionRevocation } = await import('#app/shared/auth/ws-session-revocation.js')
         const { passwordResetService } =
             await import('#app/features/auth/password-reset-service.js')

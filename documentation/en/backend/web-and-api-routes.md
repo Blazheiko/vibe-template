@@ -13,7 +13,7 @@ The backend serves HTTP routes of two kinds, and each needs its own set of middl
 | **Web route**        | the SPA from `packages/frontend` in the user's browser          | the session cookie the browser sends itself | `session_web`, `csrf_guard`                          |
 | **Public API route** | another server, a mobile app, a script, someone else's frontend | a request header the client adds explicitly | none (`session_web` and `csrf_guard` are not needed) |
 
-Both kinds are declared the same way, via `defineRoute({ contract, schemas, handler, ... })` in the `routes.ts` of a feature (`app/features/<name>/`), with a contract in `shared/contracts` (a new feature: `shared/features/<name>/contract`) and the schemas next to the route ([Routing](/en/backend/routing#http-routes-defineroute)); [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) collects them into the route table. They have the same validation, limits and security headers. They differ only in the group the route lives in. This page explains why, how to choose the right group and what breaks if you get it wrong.
+Both kinds are declared the same way, via `defineRoute({ contract, schemas, handler, ... })` in the `routes.ts` of a feature (`app/features/<name>/`), with a contract in `shared/contracts` (a new feature: `shared/features/<name>/contract`) and the schemas next to the route ([Routing](/en/backend/routing#http-routes-defineroute)); [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) collects them into the route table. They have the same validation, limits and security headers. They differ only in the group the route lives in. This page explains why, how to choose the right group and what breaks if you get it wrong.
 
 ::: tip The rule in one sentence
 Put a route that our frontend calls into a group with `middlewares: ['session_web', 'csrf_guard', ...]`. Put a route for external clients into a separate group without these two middleware, and do not read the cookie in it.
@@ -32,7 +32,7 @@ Both rules follow from this. A web route without `csrf_guard` is a vulnerability
 
 ## What `session_web` and `csrf_guard` do
 
-Both middleware are registered in [`kernel.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/middlewares/kernel.ts), the full description is in [Middleware](/en/backend/middlewares).
+Both middleware are registered in [`kernel.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/kernel.ts), the full description is in [Middleware](/en/backend/middlewares).
 
 **`session_web`** ([session-web.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/middlewares/ws/session-web.ts)) reads the session cookie and fills in `context.session` and `context.auth`:
 
@@ -40,7 +40,7 @@ Both middleware are registered in [`kernel.ts`](https://github.com/Blazheiko/vib
 - a signed-in session cookie → the session is read from Redis, and `userToken` is checked against `users.session_token` in the database so that a revoked session does not pass ([ADR 0002](/en/backend/auth#revoking-sessions));
 - after the middleware chain it adds `csrfToken` to responses formed by the middleware themselves (`401` from `auth_guard`, `403` from `csrf_guard`), so that an anonymous client can get the token.
 
-**`csrf_guard`** ([csrf-guard.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/middlewares/csrf-guard.ts)) checks only `post`, `put`, `patch` and `delete`. `GET` passes without checks. For unsafe methods it checks in turn `Sec-Fetch-Site`, `Origin`/`Referer` (the `CSRF_ALLOWED_ORIGINS` list) and the `x-csrf-token` header, which must match the **session's** token. That is why `csrf_guard` does not work without `session_web` before it: without a session there is no token to compare with. Details in [Security → CSRF](/en/backend/security#csrf).
+**`csrf_guard`** ([csrf-guard.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/csrf-guard.ts)) checks only `post`, `put`, `patch` and `delete`. `GET` passes without checks. For unsafe methods it checks in turn `Sec-Fetch-Site`, `Origin`/`Referer` (the `CSRF_ALLOWED_ORIGINS` list) and the `x-csrf-token` header, which must match the **session's** token. That is why `csrf_guard` does not work without `session_web` before it: without a session there is no token to compare with. Details in [Security → CSRF](/en/backend/security#csrf).
 
 What these middleware cost per request:
 
@@ -119,7 +119,7 @@ API routes go into a **separate group without `session_web` and `csrf_guard`**, 
 },
 ```
 
-`publicOrderContracts` is an example too: such a contract group has to be declared in `shared/contracts` with paths starting at `/v1`, because a contract's path must start with its group's prefix; the schemas are named next to each route. The routes get the addresses `/api/v1/orders/:id` and `/api/v1/orders` (the global prefix `API_PATH_PREFIX` is added to all routes, see [Routing → Groups and prefixes](/en/backend/routing#groups-and-prefixes)). The repository already has three routes without `session_web`: `GET /api/ping` and `GET /api/ready` ([`features/health`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts)) and `GET /api/auth/methods`. [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/web-and-api-routes.spec.ts) lists them: a new public API route is added to that list, so a web route that lost its group middlewares does not pass unnoticed.
+`publicOrderContracts` is an example too: such a contract group has to be declared in `shared/contracts` with paths starting at `/v1`, because a contract's path must start with its group's prefix; the schemas are named next to each route. The routes get the addresses `/api/v1/orders/:id` and `/api/v1/orders` (the global prefix `API_PATH_PREFIX` is added to all routes, see [Routing → Groups and prefixes](/en/backend/routing#groups-and-prefixes)). The repository already has three routes without `session_web`: `GET /api/ping` and `GET /api/ready` ([`features/health`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts)) and `GET /api/auth/methods`. [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/web-and-api-routes.spec.ts) lists them: a new public API route is added to that list, so a web route that lost its group middlewares does not pass unnoticed.
 
 ### What the handler receives
 
@@ -143,7 +143,7 @@ The template does not have API key authentication yet: there is no keys table, m
 :::
 
 ```ts
-// src/app/middlewares/api-key-guard.ts (example)
+// src/app/http/api-key-guard.ts (example)
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
 
 const apiKeyGuard: Middleware = async (
@@ -213,7 +213,7 @@ A web route placed outside a web group breaks more quietly:
 | `session_web` without `csrf_guard` on a data-changing route                         | **a CSRF vulnerability**: someone else's page can send a request on behalf of a signed-in user, and the cookie will confirm their identity. Tests and typecheck will not notice this |
 | `csrf_guard` before `session_web`                                                   | the same as `csrf_guard` without `session_web`: the guard runs before the session exists                                                                                             |
 
-The last two cases are caught by the test [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/web-and-api-routes.spec.ts): it requires that every route with `session_web` is immediately followed by `csrf_guard`, and that every `POST`/`PUT`/`PATCH`/`DELETE` in `http-routes.ts` has `csrf_guard`. When the first data-changing public API route appears in the template, the second check will have to be narrowed to web groups, for example by excluding the API prefix.
+The last two cases are caught by the test [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/web-and-api-routes.spec.ts): it requires that every route with `session_web` is immediately followed by `csrf_guard`, and that every `POST`/`PUT`/`PATCH`/`DELETE` in `http-routes.ts` has `csrf_guard`. When the first data-changing public API route appears in the template, the second check will have to be narrowed to web groups, for example by excluding the API prefix.
 
 ## How to choose a group for a new route
 

@@ -50,7 +50,7 @@ For the rules of writing schemas (`'+': 'reject'`, query morphs) see ["Validatio
 
 ## Usage in the backend
 
-A route names a contract from `shared/contracts`, and its schemas are named next to the route in a feature's `routes.ts` (`schemas: { body, response }`): input schemas from `shared/schemas`, response schemas from `shared/responses`. The route table, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts), collects the `routes.ts` of the features:
+A route names a contract from `shared/contracts`, and its schemas are named next to the route in a feature's `routes.ts` (`schemas: { body, response }`): input schemas from `shared/schemas`, response schemas from `shared/responses`. The route table, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts), collects the `routes.ts` of the features:
 
 ```ts
 // packages/backend/src/app/features/auth/routes.ts

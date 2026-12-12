@@ -272,7 +272,7 @@ export const pathsOf = (n) => ({
     migrations: `${BACKEND}/drizzle/migrations`,
     ids: `${BACKEND}/database/ids.ts`,
     schema: `${BACKEND}/database/schema.ts`,
-    httpRoutes: `${BACKEND}/app/routes/http-routes.ts`,
+    httpRoutes: `${BACKEND}/app/http/http-routes.ts`,
 })
 
 // ---------------------------------------------------------------------------------------------
@@ -696,7 +696,7 @@ import type {
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import type { ParamsOf } from '#vendor/routing/contract-types.js'
-import type { SuccessValue } from '#app/routing/contract-route.js'
+import type { SuccessValue } from '#app/http/contract-route.js'
 import { ${n.idBrand}, type UserId } from '#app/shared/domain/ids.js'
 import type { AppResult } from '#app/shared/errors/errors.js'
 import { ${n.service}, ${n.one}NotFound } from './${n.singular}-service.js'
@@ -761,7 +761,7 @@ import {
     authenticatedGroup,
     defineAuthenticatedRoute,
     fromResult,
-} from '#app/routing/contract-route.js'
+} from '#app/http/contract-route.js'
 import ${n.controller} from './${n.singular}-controller.js'
 
 // The ${n.manyWords} of the signed-in user: each route names its contract and its schemas here

@@ -135,7 +135,7 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
 
 - **Admin / permission**: `authenticatedGroup({ …, permissions: ['<permission>'] })`; a new permission
   goes into `PERMISSIONS`/`ROLE_DEFINITIONS` of `shared/src/access/index.ts`; every admin route gets a
-  row in `HTTP_ROUTE_PERMISSION` of `app/routes/route-permissions.spec.ts`.
+  row in `HTTP_ROUTE_PERMISSION` of `app/http/route-permissions.spec.ts`.
 - **Public route**: a plain group with `defineRoute` and `session_web`/`csrf_guard` (see
   `push-subscriptions/routes.ts`), placed before the authenticated group of the same prefix.
 - **Account claim must undo the write** (feat-098): the service runs it in
@@ -158,16 +158,16 @@ ADR 0006 (addendum 2026-12-08): a WS route names its schemas next to it, like an
   (no `.bind`) taking `WsContext<Payload>`: payload via `getTypedPayload(context)`, the user from
   `context.userData` (`UserId.parse(userData?.userId)`, `null` → `appErrorToPayload(unauthorized())`),
   service errors via `mapWsControllerError` / `respondWs`. It calls its feature's services
-  directly (`./<name>-service.js`); shared WS infrastructure (`app/websocket`,
-  `services/admin/admin-ws-channel-service.ts`, `services/communication`) stays where it is.
+  directly (`./<name>-service.js`); shared WS infrastructure (`app/realtime`: the coordinator, presence, the `admin` channel) stays
+  where it is.
 - **Routes**: `app/features/<name>/ws-routes.ts` exports `<name>WsRoutes: WsRouteList` with
   `defineWsRoute({ contract, schemas: { body?, response }, handler, description })` from
-  `#app/routing/contract-route.js`, in a group whose `prefix` starts the contract path, with a
+  `#app/http/contract-route.js`, in a group whose `prefix` starts the contract path, with a
   group `rateLimit`; a protected route gets `middlewares: ['ws_can:<permission>']` (and a row in
   `WS_ROUTE_PERMISSION` of `route-permissions.spec.ts` if it is under `admin`). `schemas` are
   checked against the contract (`EntryCheck`): wrong/missing/extra `body`, another `response`, a
   `query`, `any` all fail `pnpm typecheck`; the handler sees the body schema's output.
-- **Registration**: add `...<name>WsRoutes` to `app/routes/ws-routes.ts` (registration only;
+- **Registration**: add `...<name>WsRoutes` to `app/http/ws-routes.ts` (registration only;
   `layering.spec.ts` lets it import a feature's `ws-routes.ts` and nothing else of the feature).
 - **Frontend**: `callWs(contract, payload)`; push events via `broadcastService` and a guard in
   `ws-payload-guards.ts`.

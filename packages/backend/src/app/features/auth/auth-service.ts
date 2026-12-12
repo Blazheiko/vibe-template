@@ -30,7 +30,7 @@ import {
     type AppResult,
 } from '#app/shared/errors/errors.js'
 import { generateWsToken } from '#app/shared/auth/generate-ws-token-service.js'
-import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
+import { getWsUrl } from '#app/realtime/get-ws-url-service.js'
 import { emailVerificationService } from './email-verification-service.js'
 import { isUniqueViolation } from '#database/db-errors.js'
 import { getDummyPasswordHash } from './dummy-password-hash.js'

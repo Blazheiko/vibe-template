@@ -9,7 +9,7 @@ import type { SchemaEntry } from '#vendor/routing/contract-types.js'
 // (docs/adr/0005-route-contracts.md, docs/adr/0006-websocket-contracts.md): the method, the path
 // or the event from the contract, the validators and the response schema from the schemas, the
 // rest from the route's settings. Which middlewares a route names and what a handler answers on
-// an error are the application's (app/routing/contract-route.ts); here they pass through.
+// an error are the application's (app/http/contract-route.ts); here they pass through.
 
 /** What a route passes through untouched: its middlewares, limits, handler and the rest. */
 export interface RouteSettingsInput {

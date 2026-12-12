@@ -69,7 +69,7 @@ vi.mock('#app/shared/notifications/email-service.js', () => ({
 vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections: vi.fn(() => 0) },
 }))
-vi.mock('#app/services/communication/role-change-announcer.js', () => ({
+vi.mock('#app/realtime/role-change-announcer.js', () => ({
     announceRoleChanged: vi.fn(),
 }))
 

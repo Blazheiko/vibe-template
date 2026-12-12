@@ -87,7 +87,7 @@ export { arkValidator as defaultValidator, arkValidator } from './adapters/arkty
 
 ## How a route gets its validator
 
-A route gets a **schema**, not a validator. An HTTP route names its schemas next to it (`schemas: { body, query, response }` of `defineRoute` in a feature's `routes.ts`, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts)), and `defineRoute` wraps them itself via `defaultValidator` into the `validator` and `queryValidator` fields. A WS route likewise names its payload schema next to it (`schemas: { body, response }` of `defineWsRoute` in a feature's `ws-routes.ts`, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts), ADR 0006), and `defineWsRoute` wraps it. There is no need to wrap `arkValidator(...)` manually.
+A route gets a **schema**, not a validator. An HTTP route names its schemas next to it (`schemas: { body, query, response }` of `defineRoute` in a feature's `routes.ts`, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/contract-route.ts)), and `defineRoute` wraps them itself via `defaultValidator` into the `validator` and `queryValidator` fields. A WS route likewise names its payload schema next to it (`schemas: { body, response }` of `defineWsRoute` in a feature's `ws-routes.ts`, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/contract-route.ts), ADR 0006), and `defineWsRoute` wraps it. There is no need to wrap `arkValidator(...)` manually.
 
 - `validator` is the schema of the body (HTTP, the route's `body` schema) or payload (WS). On HTTP it is allowed only for `post`, `put` and `patch` (for them the `route-contracts.spec.ts` test requires it); on `get`/`delete` it causes a startup error, because the body is not read there ([Methods and request body](/en/backend/routing#methods-and-request-body)). Without `Content-Type` and without a body, `{}` is validated, so a handler with a `validator` never receives `payload = null` (except for `octet` routes).
 - `queryValidator` is the query schema (HTTP only, the route's `query` schema). `defineRoute` applies `onUndeclaredKey("reject")` to it (extra keys cause an error) or, with `queryAllowExtra: true`, `onUndeclaredKey("delete")` (extra keys are removed). `queryArrays` lists the keys that may repeat (collected into `string[]`); see [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/flatten-query.ts).
@@ -209,7 +209,7 @@ The decision on the validator abstraction is recorded in [ADR 0001](https://gith
 - the WS envelope schema in `ws-message-validator.ts`.
 
 ::: warning Plan
-Not implemented from the original plan (see ADR 0001): exporting `InputSchema` from `vendor/validation/index.ts` (§3.6); a demonstration `nativeValidator(predicate)` (§9); moving `RouteConfig`/`ResponseSchema` from `vendor/types` to `app/routing/types.ts` (§5.6, a separate PR).
+Not implemented from the original plan (see ADR 0001): exporting `InputSchema` from `vendor/validation/index.ts` (§3.6); a demonstration `nativeValidator(predicate)` (§9); moving `RouteConfig`/`ResponseSchema` from `vendor/types` to `app/http/types.ts` (§5.6, a separate PR).
 :::
 
 ## Recipe: validation for a new route

@@ -39,12 +39,8 @@ import {
 import { authContracts } from 'shared/contracts'
 
 import type { RouteItem, groupRouteItem } from '#vendor/types/types.js'
-import type { HttpMiddlewareName } from '#app/middlewares/kernel.js'
-import {
-    defineAuthenticatedRoute,
-    defineRoute,
-    signedInRoute,
-} from '#app/routing/contract-route.js'
+import type { HttpMiddlewareName } from '#app/http/kernel.js'
+import { defineAuthenticatedRoute, defineRoute, signedInRoute } from '#app/http/contract-route.js'
 import CredentialsController from './credentials-controller.js'
 import SignInController from './sign-in-controller.js'
 

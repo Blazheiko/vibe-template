@@ -40,7 +40,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const EDITED = [
     'packages/backend/src/database/ids.ts',
     'packages/backend/src/database/schema.ts',
-    'packages/backend/src/app/routes/http-routes.ts',
+    'packages/backend/src/app/http/http-routes.ts',
 ]
 /** The indexes of `shared`: a feature folder of shared/src/features/ needs no line in them. */
 const SHARED_INDEXES = [
@@ -301,7 +301,7 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
             read(root, 'packages/backend/src/database/ids.ts'),
             /export const ProbeWidgetId = defineRowId\('ProbeWidgetId'\)\nexport type ProbeWidgetId = RowIdOf<typeof ProbeWidgetId>/,
         )
-        const http = read(root, 'packages/backend/src/app/routes/http-routes.ts')
+        const http = read(root, 'packages/backend/src/app/http/http-routes.ts')
         assert.match(
             http,
             /^import \{ probeWidgetRoutes \} from '#app\/features\/probe-widgets\/routes\.js'$/m,
@@ -401,7 +401,7 @@ test('removes the migration folder of the feature, and leaves the others', async
 test('takes back what it wrote when a registration point is missing', async () => {
     const root = fixture()
     try {
-        const http = 'packages/backend/src/app/routes/http-routes.ts'
+        const http = 'packages/backend/src/app/http/http-routes.ts'
         const without = read(root, http).replace('] satisfies HttpRouteList', ']')
         writeFileSync(join(root, http), without)
         const ids = read(root, 'packages/backend/src/database/ids.ts')
@@ -696,7 +696,7 @@ test('--remove refuses a migration edited by hand, unless --force-edits', async 
 test('--remove refuses a registration changed by hand before it deletes anything', async () => {
     for (const [path, from, to] of [
         [
-            'packages/backend/src/app/routes/http-routes.ts',
+            'packages/backend/src/app/http/http-routes.ts',
             '    probeWidgetRoutes,\n',
             '    probeWidgetRoutes, // mine\n',
         ],

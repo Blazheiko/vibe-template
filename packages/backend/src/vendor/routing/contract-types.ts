@@ -16,7 +16,7 @@ import type { QueryInputOf } from 'shared/schemas'
 // The types every contract route shares (docs/adr/0005-route-contracts.md,
 // docs/adr/0006-websocket-contracts.md): `EntryCheck` checks the schemas a route names next to it
 // against the types of its contract, for HTTP (`defineRoute`) and WS (`defineWsRoute`) alike, both
-// in app/routing/contract-route.ts. There is no schema registry: a route's schemas live in its
+// in app/http/contract-route.ts. There is no schema registry: a route's schemas live in its
 // feature's routes.ts / ws-routes.ts, in the backend, so they never reach the browser bundle.
 
 /** Makes a property impossible to satisfy, with the reason in the error message. */

@@ -20,7 +20,7 @@ import {
     sessionRevoked,
     type AppResult,
 } from '#app/shared/errors/errors.js'
-import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
+import { wsConnectionRegistry } from '#app/realtime/ws-connection-registry.js'
 import type { SessionInfo } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import {

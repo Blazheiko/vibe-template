@@ -33,7 +33,7 @@ curl 'http://127.0.0.1:3000/api/hello?name=Olena'
 | Controller  | `packages/backend/src/app/features/hello/hello-controller.ts` | Takes the query, calls the service, builds the response                                                              |
 | Contract    | `packages/shared/src/features/hello/contract.ts`              | The route's method, path and types for the backend and the frontend                                                  |
 | Route       | `packages/backend/src/app/features/hello/routes.ts`           | Ties the contract to its schemas and the controller                                                                  |
-| Route table | `packages/backend/src/app/routes/http-routes.ts`              | Adds the routes of the feature to the server                                                                         |
+| Route table | `packages/backend/src/app/http/http-routes.ts`                | Adds the routes of the feature to the server                                                                         |
 
 The backend part lives in one folder, `app/features/hello/`: a feature keeps its service, controller and routes side by side. Its schemas and contract live in `shared/src/features/hello/`, imported by that path: no index file is edited.
 
@@ -164,8 +164,8 @@ It is imported as `shared/features/hello/contract`, again with no index to edit.
 import { helloContracts } from 'shared/features/hello/contract'
 import { HelloQuerySchema, HelloResponseSchema } from 'shared/features/hello/schemas'
 
-import type { HttpRouteList } from '#app/middlewares/kernel.js'
-import { defineRoute } from '#app/routing/contract-route.js'
+import type { HttpRouteList } from '#app/http/kernel.js'
+import { defineRoute } from '#app/http/contract-route.js'
 import HelloController from './hello-controller.js'
 
 export const helloRoutes: HttpRouteList = [
@@ -185,7 +185,7 @@ export const helloRoutes: HttpRouteList = [
 ]
 ```
 
-**The route table.** Open [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts): it collects the routes of every feature. Import the new routes after the other `#app/features/…/routes.js` imports and add them as the last element of the array, before `] satisfies HttpRouteList`:
+**The route table.** Open [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts): it collects the routes of every feature. Import the new routes after the other `#app/features/…/routes.js` imports and add them as the last element of the array, before `] satisfies HttpRouteList`:
 
 ```ts
 import { helloRoutes } from '#app/features/hello/routes.js'
@@ -196,7 +196,7 @@ import { helloRoutes } from '#app/features/hello/routes.js'
 
 - The contract path `/hello` + the global `api` prefix = `/api/hello`. The group's `prefix: 'hello'` must be the start of the contract path, otherwise the server does not start.
 - The `query` schema of the route — the core will check the query against it **before** calling the controller. Unknown parameters are rejected (a strict policy by default).
-- The route is open to everyone: no sign-in is needed. `session_web` and `csrf_guard` make it a **web route**, one our frontend may call: a request without a cookie gets an anonymous session, and a `GET` needs no CSRF token. Every route outside the web groups is a public API route and is listed in [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/web-and-api-routes.spec.ts) ([Web routes and public API](/en/backend/web-and-api-routes)). How to close a route to signed-out users is shown in [How to add a feature](/en/backend/adding-a-feature#step-8-contract-and-routes).
+- The route is open to everyone: no sign-in is needed. `session_web` and `csrf_guard` make it a **web route**, one our frontend may call: a request without a cookie gets an anonymous session, and a `GET` needs no CSRF token. Every route outside the web groups is a public API route and is listed in [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/web-and-api-routes.spec.ts) ([Web routes and public API](/en/backend/web-and-api-routes)). How to close a route to signed-out users is shown in [How to add a feature](/en/backend/adding-a-feature#step-8-contract-and-routes).
 - The `response` schema describes the response for the API documentation and [API Playground](/en/playground/). During development the server also validates every controller response against it: if it does not match the schema, the client gets `500`, and the log contains the path to the field that did not match. See [Response validation](/en/backend/response-validation). Even before launch, TypeScript checks what the controller returns against the schema, so we keep the `HelloResponse` annotation in the controller ([Handler response type](/en/backend/routing#handler-response-type)).
 
 `pnpm dev` will restart the backend by itself when you save the file.

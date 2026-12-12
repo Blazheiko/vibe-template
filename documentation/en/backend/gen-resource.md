@@ -44,7 +44,7 @@ The singular drops `-ies` → `-y`, `-sses`/`-xes`/`-ches`/`-shes` and a consona
 | `app/features/<name>/routes.ts`                                         | an `authenticatedGroup` with the schemas next to each route                             |
 | `app/features/<name>/index.ts`                                          | the public surface for other features                                                   |
 | `app/features/<name>/<one>-repository.pg.test.ts`                       | the repository on PostgreSQL (`make test-pg`)                                           |
-| `packages/backend/src/app/routes/http-routes.ts` (two lines added)      | the registration of the group                                                           |
+| `packages/backend/src/app/http/http-routes.ts` (two lines added)        | the registration of the group                                                           |
 | `packages/shared/src/features/<name>/contract.ts`                       | the client descriptor of the five routes; the browser imports it, schemas as types only |
 | `packages/shared/src/features/<name>/schemas.ts`                        | the create and update bodies and the response schemas (allow-list)                      |
 | `documentation/backend/<name>.md`, `documentation/en/backend/<name>.md` | a documentation stub in both locales, in the Backend sidebar group                      |

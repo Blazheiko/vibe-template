@@ -244,12 +244,12 @@ describeIf(hasPg && hasRedis)('support chat admission over WebSocket', async () 
         await budgetRedis.connect()
 
         const { routesHandler, createWsRoutesByUrl } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
-        const { default: wsRoutes } = await import('#app/routes/ws-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
+        const { default: wsRoutes } = await import('#app/http/ws-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
-            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: createWsRoutesByUrl(routesHandler(wsRoutes)),
             sourceHttpRoutes: httpRoutes,

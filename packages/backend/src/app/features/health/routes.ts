@@ -1,8 +1,8 @@
 import { PingResponseSchema, ReadyResponseSchema } from 'shared/responses'
 import { mainContracts as contracts } from 'shared/contracts'
 
-import type { HttpRouteList } from '#app/middlewares/kernel.js'
-import { defineRoute } from '#app/routing/contract-route.js'
+import type { HttpRouteList } from '#app/http/kernel.js'
+import { defineRoute } from '#app/http/contract-route.js'
 import HealthController from './health-controller.js'
 
 // Liveness and readiness probes (docs/adr/0005-route-contracts.md, "Схеми біля маршруту"): no

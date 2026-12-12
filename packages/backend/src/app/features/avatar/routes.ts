@@ -2,7 +2,7 @@ import { EmptyFormInputSchema } from 'shared/schemas'
 import { DeleteAvatarResponseSchema, UploadAvatarResponseSchema } from 'shared/responses'
 import { avatarContracts } from 'shared/contracts'
 
-import { authenticatedGroup, defineAuthenticatedRoute } from '#app/routing/contract-route.js'
+import { authenticatedGroup, defineAuthenticatedRoute } from '#app/http/contract-route.js'
 import { AVATAR_MAX_FILE_BYTES, multipartBodyLimit } from '#app/shared/http/upload-limits.js'
 import AvatarController from './avatar-controller.js'
 

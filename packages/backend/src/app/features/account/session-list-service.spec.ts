@@ -53,7 +53,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security },
 }))
 vi.mock('#vendor/utils/session/session-list-events.js', () => ({ sessionListChanged }))
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: { listUserConnections },
 }))
 vi.mock('#vendor/utils/logger.js', () => ({

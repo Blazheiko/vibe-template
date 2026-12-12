@@ -127,7 +127,7 @@ There are three levels of decision:
 Remove from the outer layers to the inner ones, so that TypeScript tells you what else depends on the removed code:
 
 1. Pages and menu items in the frontend, routes in `src/router/index.ts`.
-2. The registration of the feature's routes in `packages/backend/src/app/routes/http-routes.ts` (and `ws-routes.ts`, if the feature has WS routes in its own `ws-routes.ts`). For example, AI support consists of the groups with `prefix: 'support'` and `prefix: 'prompts'`, the admin knowledge base routes and the WS routes `support_open_chat`, `support_chat`.
+2. The registration of the feature's routes in `packages/backend/src/app/http/http-routes.ts` (and `ws-routes.ts`, if the feature has WS routes in its own `ws-routes.ts`). For example, AI support consists of the groups with `prefix: 'support'` and `prefix: 'prompts'`, the admin knowledge base routes and the WS routes `support_open_chat`, `support_chat`.
 3. The feature's controllers, services, repositories and transformers, together with their `*.spec.ts`.
 4. Tables: remove them from `schema.ts` and generate a migration (`db:generate`). The pgvector extension is needed as long as the project has the `support` module (its migration installs `vector`).
 5. Variables from `.env.optional.example` and checks from `validate-runtime-config.ts`.

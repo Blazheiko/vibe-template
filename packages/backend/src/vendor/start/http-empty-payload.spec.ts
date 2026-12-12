@@ -30,8 +30,8 @@ vi.mock('uWebSockets.js', () => ({
 vi.mock('#vendor/utils/network/get-ip.js', () => ({
     default: () => '127.0.0.1',
 }))
-vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/routes/ws-routes.js', () => ({ default: [] }))
+vi.mock('#app/http/http-routes.js', () => ({ default: [] }))
+vi.mock('#app/http/ws-routes.js', () => ({ default: [] }))
 vi.mock('#vendor/utils/network/ws-handlers.js', () => ({
     onMessage: vi.fn(),
     onOpen: vi.fn(),

@@ -2,7 +2,7 @@ import { LlmTextUsageQuerySchema } from 'shared/schemas'
 import { GetTextUsageResponseSchema, GetUsageStatsResponseSchema } from 'shared/responses'
 import { adminContracts } from 'shared/contracts'
 
-import { authenticatedGroup, defineAuthenticatedRoute } from '#app/routing/contract-route.js'
+import { authenticatedGroup, defineAuthenticatedRoute } from '#app/http/contract-route.js'
 import LlmUsageController from './llm-usage-controller.js'
 
 // The retained LLM usage log, for a user with ai_usage.read: each route names its contract and its

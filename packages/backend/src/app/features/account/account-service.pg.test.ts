@@ -24,7 +24,7 @@ const silent = vi.hoisted(() => {
     return logger
 })
 // The event to the user's connections is not under test here.
-vi.mock('#app/services/communication/user-event-bus.js', () => ({
+vi.mock('#app/realtime/user-event-bus.js', () => ({
     userEventBus: { publishToUser: () => Promise.resolve() },
 }))
 vi.mock('#logger', () => ({ default: silent }))

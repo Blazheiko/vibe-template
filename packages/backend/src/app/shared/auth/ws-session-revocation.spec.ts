@@ -15,7 +15,7 @@ const sessionsExist = vi.hoisted(() =>
 )
 const sessionExists = vi.hoisted(() => vi.fn(() => Promise.resolve(true)))
 
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: { listConnections, listUserConnections, revokeConnecting },
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({ sessionExists, sessionsExist }))

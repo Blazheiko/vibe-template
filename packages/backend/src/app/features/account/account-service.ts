@@ -12,7 +12,7 @@ import { userRepository } from '#app/shared/user/user-repository.js'
 import { withTransaction } from '#database/transaction.js'
 import { profileTransformer } from './profile-transformer.js'
 import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
-import { userEventBus } from '#app/services/communication/user-event-bus.js'
+import { userEventBus } from '#app/realtime/user-event-bus.js'
 import logger from '#vendor/utils/logger.js'
 import {
     badRequest,

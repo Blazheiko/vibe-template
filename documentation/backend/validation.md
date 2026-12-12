@@ -87,7 +87,7 @@ export { arkValidator as defaultValidator, arkValidator } from './adapters/arkty
 
 ## Як маршрут отримує валідатор
 
-Маршрут отримує **схему**, а не валідатор. HTTP-маршрут називає схеми поруч із собою (`schemas: { body, query, response }` у `defineRoute` з `routes.ts` фічі, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts)), і `defineRoute` сам загортає їх через `defaultValidator` у поля `validator` і `queryValidator`. WS-маршрут так само називає схему payload поруч із собою (`schemas: { body, response }` у `defineWsRoute` з `ws-routes.ts` фічі, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts), ADR 0006), і її загортає `defineWsRoute`. Вручну обгортати `arkValidator(...)` не потрібно.
+Маршрут отримує **схему**, а не валідатор. HTTP-маршрут називає схеми поруч із собою (`schemas: { body, query, response }` у `defineRoute` з `routes.ts` фічі, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/contract-route.ts)), і `defineRoute` сам загортає їх через `defaultValidator` у поля `validator` і `queryValidator`. WS-маршрут так само називає схему payload поруч із собою (`schemas: { body, response }` у `defineWsRoute` з `ws-routes.ts` фічі, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/contract-route.ts), ADR 0006), і її загортає `defineWsRoute`. Вручну обгортати `arkValidator(...)` не потрібно.
 
 - `validator` — схема тіла (HTTP, схема `body` маршруту) або payload (WS). На HTTP він дозволений лише для `post`, `put` і `patch` (для них тест `route-contracts.spec.ts` його вимагає); на `get`/`delete` дає помилку на старті, бо тіло там не читається ([Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту)). Без `Content-Type` і без тіла валідується `{}`, тож handler з `validator` не отримує `payload = null` (крім `octet`-маршрутів).
 - `queryValidator` — схема query (лише HTTP, схема `query` маршруту). До неї `defineRoute` застосовує `onUndeclaredKey("reject")` (зайві ключі → помилка) або, з `queryAllowExtra: true`, `onUndeclaredKey("delete")` (зайві ключі видаляються). `queryArrays` перелічує ключі, які можуть повторюватися (збираються в `string[]`); див. [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/flatten-query.ts).
@@ -209,7 +209,7 @@ HTTP-відповідь (обробник помилок у [server.ts](https://
 - схема WS-конверта в `ws-message-validator.ts`.
 
 ::: warning План
-Не реалізовано з початкового плану (див. ADR 0001): експорт `InputSchema` з `vendor/validation/index.ts` (§3.6); демонстраційний `nativeValidator(predicate)` (§9); перенесення `RouteConfig`/`ResponseSchema` з `vendor/types` в `app/routing/types.ts` (§5.6, окремий PR).
+Не реалізовано з початкового плану (див. ADR 0001): експорт `InputSchema` з `vendor/validation/index.ts` (§3.6); демонстраційний `nativeValidator(predicate)` (§9); перенесення `RouteConfig`/`ResponseSchema` з `vendor/types` в `app/http/types.ts` (§5.6, окремий PR).
 :::
 
 ## Рецепт: валідація для нового маршруту

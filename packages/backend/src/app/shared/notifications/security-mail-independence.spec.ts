@@ -49,7 +49,7 @@ vi.mock('#app/ports/index.js', async () =>
         sendPush: sendToUser,
     }),
 )
-vi.mock('#app/services/communication/user-event-bus.js', () => ({
+vi.mock('#app/realtime/user-event-bus.js', () => ({
     userEventBus: { publishToUser },
 }))
 vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: { send } }))

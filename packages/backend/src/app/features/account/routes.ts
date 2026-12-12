@@ -13,7 +13,7 @@ import {
 } from 'shared/responses'
 import { accountContracts as contracts } from 'shared/contracts'
 
-import { authenticatedGroup, defineAuthenticatedRoute } from '#app/routing/contract-route.js'
+import { authenticatedGroup, defineAuthenticatedRoute } from '#app/http/contract-route.js'
 import AccountController from './account-controller.js'
 import AccountSessionsController from './account-sessions-controller.js'
 
