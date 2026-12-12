@@ -10,6 +10,7 @@ import {
     type ImportBinding,
     type ImportEdge,
     MODULES_DIR,
+    packageRoot,
     resolveFrom,
     srcDir,
 } from './import-graph.js'
@@ -1482,16 +1483,21 @@ const unlistedSpecDeps = (among: readonly ImportEdge[]): string[] =>
 
 describe('specs', () => {
     // vitest mocks a path that resolves to no file without a word, so a spec whose mocked module
-    // moved would go on mocking nothing.
-    it('every backend specifier of a spec resolves, the ones it names to vi.mock included', () => {
-        const all = collectTestImports(() => true)
-        expect(all.files.length).toBeGreaterThan(300)
-        expect(
-            all.edges
-                .filter((edge) => /^(\.|#)/.test(edge.specifier) && edge.to === undefined)
-                .map((edge) => `${edge.from} -> ${edge.specifier}`),
-        ).toEqual([])
-    })
+    // moved would go on mocking nothing. Checked in the template, which holds every module: in a
+    // generated project (.template.json) a spec may mock a file of a module the profile left out,
+    // which is harmless there.
+    it.runIf(!existsSync(join(packageRoot, '../../.template.json')))(
+        'every backend specifier of a spec resolves, the ones it names to vi.mock included',
+        () => {
+            const all = collectTestImports(() => true)
+            expect(all.files.length).toBeGreaterThan(300)
+            expect(
+                all.edges
+                    .filter((edge) => /^(\.|#)/.test(edge.specifier) && edge.to === undefined)
+                    .map((edge) => `${edge.from} -> ${edge.specifier}`),
+            ).toEqual([])
+        },
+    )
 
     it('names a vi.mock of a path that is not there', () => {
         const spec = 'vendor/utils/network/ws-close-lifecycle.spec.ts'
