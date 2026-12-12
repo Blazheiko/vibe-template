@@ -75,7 +75,7 @@ vi.mock('#vendor/utils/middlewares/core/execute-httpMiddlewares.js', () => ({
 }))
 vi.stubEnv('APP_KEY', 'a'.repeat(32))
 
-const { createResponseCheck } = await import('#vendor/utils/validation/validate-response.js')
+const { createResponseCheck } = await import('#vendor/validation/validate-response.js')
 const { routesHandler } = await import('#vendor/start/router.js')
 const { notificationRoutes } = await import('./routes.js')
 

@@ -3,7 +3,7 @@
 // the whole path of a response with undeclared keys in log mode (reject → inspect → strip
 // → log). Medians of 7 runs after a warm-up. Run with LOG_LEVEL=silent.
 import { type } from '@arktype/type'
-import { createResponseCheck } from '#vendor/utils/validation/validate-response.js'
+import { createResponseCheck } from '#vendor/validation/validate-response.js'
 import { makeBroadcastJson } from '#vendor/utils/helpers/json-handlers.js'
 import { BroadcastEventSchemas } from 'shared/schemas'
 

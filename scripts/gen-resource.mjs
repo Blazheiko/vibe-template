@@ -694,7 +694,7 @@ import type {
 } from 'shared/features/${n.plural}/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import type { ParamsOf } from '#app/routing/contract-types.js'
 import type { SuccessValue } from '#app/routing/contract-route.js'
 import { ${n.idBrand}, type UserId } from '#app/domain/ids.js'

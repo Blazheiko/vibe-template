@@ -48,7 +48,7 @@ The template does not have a production yet; this is the procedure for a project
 
 ## How a response is checked
 
-[validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/validate-response.ts) builds, at startup, a schema with `onDeepUndeclaredKey('reject')` for the route and, in `log`, with `onDeepUndeclaredKey('delete')`. For each response:
+[validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/validate-response.ts) builds, at startup, a schema with `onDeepUndeclaredKey('reject')` for the route and, in `log`, with `onDeepUndeclaredKey('delete')`. For each response:
 
 1. `reject` passes and the response traversal found nothing → **the same object** is sent, without a copy. This is the path of almost all responses.
 2. The errors include more than just extra keys → `500`.

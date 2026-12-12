@@ -48,7 +48,7 @@ RESPONSE_VALIDATION_CONTRACT=log
 
 ## Як перевіряється відповідь
 
-[validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/validate-response.ts) при старті будує для маршруту схему `onDeepUndeclaredKey('reject')` і, у `log`, `onDeepUndeclaredKey('delete')`. На кожну відповідь:
+[validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/validate-response.ts) при старті будує для маршруту схему `onDeepUndeclaredKey('reject')` і, у `log`, `onDeepUndeclaredKey('delete')`. На кожну відповідь:
 
 1. `reject` проходить, і обхід відповіді нічого не знайшов → відправляється **той самий об'єкт**, без копії. Це шлях майже всіх відповідей.
 2. Серед помилок є не лише зайві ключі → `500`.

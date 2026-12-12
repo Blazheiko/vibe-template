@@ -17,7 +17,7 @@ import {
     oauthService,
     TOO_MANY_ATTEMPTS,
 } from './oauth-service.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import {
     appErrorMessage,
     badRequest,

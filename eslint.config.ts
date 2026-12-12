@@ -281,7 +281,7 @@ export default tseslint.config(
             'packages/backend/src/vendor/start/upload-limits.transport.spec.ts',
             'packages/backend/src/vendor/utils/rate-limit/redis-sliding-log.redis.test.ts',
             'packages/backend/src/vendor/utils/session/session-store.redis.test.ts',
-            'packages/backend/src/vendor/utils/validation/flatten-query.spec.ts',
+            'packages/backend/src/vendor/validation/flatten-query.spec.ts',
         ],
         plugins: { vitest: pluginVitest },
         rules: {

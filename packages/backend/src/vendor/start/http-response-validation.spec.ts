@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { defineRawRoute } from '#app/routing/define-raw-route.js'
 import type { HttpContext, Payload } from '#vendor/types/types.js'
-import type { ResponseCheck } from '#vendor/utils/validation/validate-response.js'
+import type { ResponseCheck } from '#vendor/validation/validate-response.js'
 
 // Runtime ResponseSchema check on the HTTP path (feat-044, plan §4.3.1). Goes
 // through the handler registered with uWS and the real sendResponse.
@@ -73,7 +73,7 @@ vi.mock('#vendor/utils/middlewares/core/execute-httpMiddlewares.js', () => ({
 }))
 
 const { createResponseCheck, __resetResponseValidationLog } =
-    await import('#vendor/utils/validation/validate-response.js')
+    await import('#vendor/validation/validate-response.js')
 
 const UserSchema = type({ id: 'number', email: 'string' })
 const ReadySchema = type({ status: "'ok' | 'unavailable'" })

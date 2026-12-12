@@ -1,7 +1,7 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { presentedSessionTokenOf } from '#app/domain/secrets.js'
 import type { UserId } from '#app/domain/ids.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { notFound } from '#app/services/shared/errors.js'
 import { userRoleService } from '#app/services/user/user-role-service.js'

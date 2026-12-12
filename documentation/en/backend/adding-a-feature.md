@@ -323,7 +323,7 @@ The controller is a thin layer. Its routes belong to an authenticated group (nex
 import type { CreateNoteInput, GetNotesResponse, NoteResponse } from 'shared/features/notes/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import type { SuccessValue } from '#app/routing/contract-route.js'
 import type { UserId } from '#app/domain/ids.js'
 import type { AppResult } from '#app/services/shared/errors.js'

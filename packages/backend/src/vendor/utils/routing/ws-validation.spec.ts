@@ -2,7 +2,7 @@ import { type } from '@arktype/type'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { defineRawWsRoute } from '#app/routing/define-ws-route.js'
-import type { ResponseCheck } from '#vendor/utils/validation/validate-response.js'
+import type { ResponseCheck } from '#vendor/validation/validate-response.js'
 
 const executeMiddlewaresMock = vi.fn()
 const checkRateLimitWsMock = vi.fn()
@@ -88,7 +88,7 @@ describe('ws-api-dispatcher runtime response validation (feat-044)', () => {
         executeMiddlewaresMock.mockResolvedValue(true)
         checkRateLimitWsMock.mockReturnValue({ allowed: true })
         const { __resetResponseValidationLog } =
-            await import('#vendor/utils/validation/validate-response.js')
+            await import('#vendor/validation/validate-response.js')
         __resetResponseValidationLog()
     })
 
@@ -104,8 +104,7 @@ describe('ws-api-dispatcher runtime response validation (feat-044)', () => {
     }
 
     const check = async (mode: 'strict' | 'log') => {
-        const { createResponseCheck } =
-            await import('#vendor/utils/validation/validate-response.js')
+        const { createResponseCheck } = await import('#vendor/validation/validate-response.js')
         return createResponseCheck(UserSchema, { mode })
     }
 

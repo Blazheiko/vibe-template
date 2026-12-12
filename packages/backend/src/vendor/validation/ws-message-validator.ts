@@ -1,6 +1,6 @@
 import { type, type Type } from '@arktype/type'
 
-import { defaultValidator } from '#app/validate/index.js'
+import { defaultValidator } from '#vendor/validation/index.js'
 import type { WsMessage } from '#vendor/types/types.js'
 
 // eslint-disable-next-line local/no-brand-cast -- ArkType infers payload differently from WsMessage

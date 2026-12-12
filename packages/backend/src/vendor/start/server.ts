@@ -4,7 +4,7 @@ import type { HttpRequest, HttpResponse, WebSocket, TemplatedApp } from 'uWebSoc
 import appConfig from '#config/app.js'
 import corsConfig from '#config/cors.js'
 import sessionConfig from '#config/session.js'
-import state from '#app/state/state.js'
+import state from '#vendor/start/state.js'
 import { createResponseData } from '#vendor/utils/network/response-data.js'
 import { hasResponseBody, isEmptyPayload } from '#vendor/utils/network/response-body.js'
 import {
@@ -72,8 +72,8 @@ import { serializeRoutesDoc } from '#vendor/utils/routing/serialize-routes.js'
 import { docRoutesPolicy } from '#vendor/utils/routing/doc-routes-policy.js'
 import { isBodyMethod } from '#vendor/utils/routing/body-methods.js'
 import { makeJson } from '#vendor/utils/helpers/json-handlers.js'
-import { validateRoutePayload } from '#vendor/utils/validation/validate-route-payload.js'
-import { flattenQuery } from '#vendor/utils/validation/flatten-query.js'
+import { validateRoutePayload } from '#vendor/validation/validate-route-payload.js'
+import { flattenQuery } from '#vendor/validation/flatten-query.js'
 
 export type {
     HttpRequest,

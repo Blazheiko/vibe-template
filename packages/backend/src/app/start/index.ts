@@ -6,7 +6,7 @@ import {
     registerWsAppHooks,
     registerWsMessageValidator,
 } from '#vendor/utils/network/ws-handlers.js'
-import { wsMessageValidator } from '#app/validate/ws-message-validator.js'
+import { wsMessageValidator } from '#vendor/validation/ws-message-validator.js'
 import { websocketCoordinator } from '#app/websocket/ws-coordinator.js'
 import { wsSessionAuth } from '#app/websocket/ws-session-auth.js'
 import { registerSessionTokenChecker } from '#vendor/utils/session/session-token-check.js'

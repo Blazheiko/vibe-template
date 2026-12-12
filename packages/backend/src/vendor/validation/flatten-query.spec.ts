@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { flattenQuery } from './flatten-query.js'
-import { ValidationError } from '#app/validate/errors/validation-error.js'
+import { ValidationError } from '#vendor/validation/errors/validation-error.js'
 
 describe('flattenQuery', () => {
     it('returns {} for empty params', () => {

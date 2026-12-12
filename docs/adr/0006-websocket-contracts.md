@@ -60,7 +60,7 @@ export const supportWsContracts = {
 ```
 
 - Клієнт тримає очікування за `id` (генератор як `newClientMessageId` у `utils/support-send.ts`: `crypto.randomUUID()` з запасним варіантом), тож кілька запитів однієї події можуть летіти одночасно; `Request already in progress` зникає.
-- Сервер `id` не тлумачить, лише повертає; `WsMessageSchema` ([`ws-message-validator.ts`](../../packages/backend/src/app/validate/ws-message-validator.ts)) приймає його як необов'язковий рядок з обмеженням довжини. Без `id` відповідь будується як зараз — для ручних повідомлень у playground.
+- Сервер `id` не тлумачить, лише повертає; `WsMessageSchema` ([`ws-message-validator.ts`](../../packages/backend/src/vendor/validation/ws-message-validator.ts)) приймає його як необов'язковий рядок з обмеженням довжини. Без `id` відповідь будується як зараз — для ручних повідомлень у playground.
 - Таймаут і `WsDeliveryUnknownError` («доставка невідома») лишаються: таймаут означає, що результат невідомий, а не що запит не виконано.
 - `clientMessageId` чату підтримки лишається: він зв'язує **broadcast-події** з повідомленням, а не відповідь із запитом. Об'єднувати їх не пропоную — це різні життєві цикли (відповідь на запит одна, токенів відповіді багато).
 - Зворотна сумісність не потрібна (шаблон без production): обидва клієнти й сервер міняються в одному PR.

@@ -6,7 +6,7 @@ import type { AnyContract, KindOf, QueryOf } from 'shared/contracts'
 import type { HttpContext, RouteItem, WsContext, groupRouteItem } from '#vendor/types/types.js'
 import type { HttpMiddlewareName, WsMiddlewareName } from '#app/middlewares/kernel.js'
 import type { RouteResponse } from '#app/routing/route-response.js'
-import { defaultValidator } from '#app/validate/index.js'
+import { defaultValidator } from '#vendor/validation/index.js'
 import {
     type ContractMismatch,
     type EntryCheck,

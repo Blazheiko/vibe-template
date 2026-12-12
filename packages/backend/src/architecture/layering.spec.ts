@@ -1347,67 +1347,17 @@ interface CoreBoundaryException {
 }
 const VENDOR_TO_APP_BASELINE: readonly CoreBoundaryException[] = [
     {
-        path: ['vendor/start/server.ts', 'app/state/state.ts'],
-        why: 'the listen socket kept in app/state',
-        removedBy: 'step A (feat-429)',
-    },
-    {
         path: ['vendor/utils/logger.ts', 'app/services/observability/error-reporter.ts'],
         why: 'the logger reports errors through the reporters of app/',
         removedBy: 'step C (feat-431): the error-reporter port moves into vendor/',
     },
     {
         path: [
-            'vendor/utils/validation/validate-response.ts',
+            'vendor/validation/validate-response.ts',
             'app/services/observability/error-reporter.ts',
         ],
         why: 'a response that fails its schema is reported through the reporters of app/',
         removedBy: 'step C (feat-431): the error-reporter port moves into vendor/',
-    },
-    {
-        path: [
-            'vendor/utils/network/http-request-handlers.ts',
-            'app/validate/checkers/cookie-checker.ts',
-        ],
-        why: 'the request checkers live in app/validate',
-        removedBy: 'step A (feat-429)',
-    },
-    {
-        path: [
-            'vendor/utils/network/http-request-handlers.ts',
-            'app/validate/checkers/header-checker.ts',
-        ],
-        why: 'the request checkers live in app/validate',
-        removedBy: 'step A (feat-429)',
-    },
-    {
-        path: [
-            'vendor/utils/network/http-request-handlers.ts',
-            'app/validate/checkers/parameter-checker.ts',
-        ],
-        why: 'the request checkers live in app/validate',
-        removedBy: 'step A (feat-429)',
-    },
-    {
-        path: ['vendor/utils/network/ws-handlers.ts', 'app/validate/errors/validation-error.ts'],
-        why: 'ValidationError lives in app/validate',
-        removedBy: 'step A (feat-429)',
-    },
-    {
-        path: [
-            'vendor/utils/validation/flatten-query.ts',
-            'app/validate/errors/validation-error.ts',
-        ],
-        why: 'ValidationError lives in app/validate',
-        removedBy: 'step A (feat-429)',
-    },
-    {
-        path: [
-            'vendor/utils/validation/validate-route-payload.ts',
-            'app/validate/errors/validation-error.ts',
-        ],
-        why: 'ValidationError lives in app/validate',
-        removedBy: 'step A (feat-429)',
     },
     {
         path: [
@@ -1462,12 +1412,10 @@ const ROUTE_TABLES: readonly SpecAppDep[] = [
     permanent('app/routes/http-routes.ts'),
     permanent('app/routes/ws-routes.ts'),
 ]
-const STEP_A = 'step A (feat-429): app/validate moves into vendor/validation'
 const STEP_B = 'step B (feat-430): the raw route definitions move into vendor/routing'
 const STEP_C = 'step C (feat-431): the error-reporter port moves into vendor/'
 const RAW_ROUTE = temporary('app/routing/define-raw-route.ts', STEP_B)
 const RAW_WS_ROUTE = temporary('app/routing/define-ws-route.ts', STEP_B)
-const VALIDATION_ERROR = temporary('app/validate/errors/validation-error.ts', STEP_A)
 const ERROR_REPORTER = temporary('app/services/observability/error-reporter.ts', STEP_C)
 /** A server spec on its own raw routes. */
 const SERVER_ON_RAW_ROUTES: SpecException = {
@@ -1486,10 +1434,7 @@ const SESSION_FLOW_DEPS: readonly SpecAppDep[] = [
     permanent('app/services/auth/session-token-check.ts'),
 ]
 const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
-    'vendor/start/handle-error-logging.spec.ts': {
-        why: 'starts the server with empty route tables; logs a ValidationError',
-        deps: [...ROUTE_TABLES, VALIDATION_ERROR],
-    },
+    'vendor/start/handle-error-logging.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/http-body-limits.spec.ts': SERVER_ON_RAW_ROUTES,
     'vendor/start/http-body-methods.spec.ts': SERVER_ON_RAW_ROUTES,
     'vendor/start/http-cache-control.spec.ts': SERVER_ON_RAW_ROUTES,
@@ -1508,10 +1453,7 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
     'vendor/start/server-broadcast.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/server-csp.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/server-rate-limit.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/server.spec.ts': {
-        why: 'starts the server with empty route tables; a ValidationError reaches the client',
-        deps: [...ROUTE_TABLES, VALIDATION_ERROR],
-    },
+    'vendor/start/server.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/upload-limits.transport.spec.ts': {
         why: 'uploads at the body limits of the application routes',
         deps: [permanent('app/services/shared/upload-limits.ts')],
@@ -1529,10 +1471,6 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
     'vendor/utils/logger.spec.ts': {
         why: 'the logger reports through a mocked error reporter',
         deps: [ERROR_REPORTER],
-    },
-    'vendor/utils/network/errors/classify-error.spec.ts': {
-        why: 'classifies the errors of the request checkers',
-        deps: [temporary('app/validate/checkers/parameter-checker.ts', STEP_A), VALIDATION_ERROR],
     },
     'vendor/utils/network/malformed-body.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/utils/network/redis-unavailable-http.spec.ts': SERVER_ON_NO_ROUTES,
@@ -1564,11 +1502,7 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
         why: 'the session store through the auth service and the session services of app/',
         deps: [...SESSION_FLOW_DEPS, permanent('app/features/auth/auth-service.ts')],
     },
-    'vendor/utils/validation/flatten-query.spec.ts': {
-        why: 'a malformed query raises a ValidationError',
-        deps: [VALIDATION_ERROR],
-    },
-    'vendor/utils/validation/validate-response.spec.ts': {
+    'vendor/validation/validate-response.spec.ts': {
         why: 'a response that fails its schema reaches a mocked error reporter',
         deps: [ERROR_REPORTER],
     },

@@ -39,7 +39,7 @@ import { clientKey } from '#vendor/utils/rate-limit/rate-limit-store.js'
 import { findWsRoute } from '#vendor/utils/routing/ws-route-lookup.js'
 import type { Validator } from '#vendor/contracts/validator.js'
 import type { SessionAuthState } from 'shared/mfa'
-import { ValidationError } from '#app/validate/errors/validation-error.js'
+import { ValidationError } from '#vendor/validation/errors/validation-error.js'
 import { MalformedBodyError } from '#vendor/utils/network/errors/malformed-body-error.js'
 import {
     classifiedErrorBody,

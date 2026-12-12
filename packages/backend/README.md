@@ -838,7 +838,7 @@ defineAuthenticatedRoute({
 })
 ```
 
-Do not wrap schemas manually with `arkValidator(...)`. `defineRoute` / `defineWsRoute` normalize the schema through the active validation wrapper internally (`defaultValidator` in `src/app/validate/index.ts`).
+Do not wrap schemas manually with `arkValidator(...)`. `defineRoute` / `defineWsRoute` normalize the schema through the active validation wrapper internally (`defaultValidator` in `src/vendor/validation/index.ts`).
 
 ### Validation rules
 
@@ -853,7 +853,7 @@ Do not wrap schemas manually with `arkValidator(...)`. `defineRoute` / `defineWs
 The handler's `HttpContext<TPayload>` is checked by `defineRoute` against the output of the contract's body schema.
 
 ```ts
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import type { CreateNoteInput } from 'shared/schemas'
 
 async createNote(context: HttpContext<CreateNoteInput>) {
@@ -908,7 +908,7 @@ and returns the error response body), and otherwise returns `result.value`.
 // A simplified auth controller; the real handlers are in src/app/features/auth/sign-in-controller.ts
 // and src/app/features/auth/credentials-controller.ts
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
 import { authService } from '#app/features/auth/index.js'
 import { Result } from 'better-result'
@@ -1395,7 +1395,7 @@ error the controller raises itself, and `mapWsControllerError(context, error)`
 // src/app/features/support/support-ws-controller.ts
 import { Result } from 'better-result'
 import type { WsContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { supportService } from './support-service.js'
 import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
 import { unauthorized } from '#app/services/shared/errors.js'

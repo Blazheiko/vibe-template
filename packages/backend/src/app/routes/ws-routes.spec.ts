@@ -49,8 +49,7 @@ vi.stubEnv('APP_KEY', 'a'.repeat(32))
 const { default: wsRoutes } = await import('./ws-routes.js')
 const { createWsRoutesByUrl, routesHandler } = await import('#vendor/start/router.js')
 const { default: wsApiDispatcher } = await import('#vendor/utils/routing/ws-api-dispatcher.js')
-const { __resetResponseValidationLog } =
-    await import('#vendor/utils/validation/validate-response.js')
+const { __resetResponseValidationLog } = await import('#vendor/validation/validate-response.js')
 
 /** A session that meets the staff MFA rule (on by default): it proved a second factor now. */
 const staffAuth = () => {

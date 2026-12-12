@@ -1,4 +1,4 @@
-import { ValidationError } from '#app/validate/errors/validation-error.js'
+import { ValidationError } from '#vendor/validation/errors/validation-error.js'
 
 export type FlattenedQuery = Record<string, string | string[]>
 
