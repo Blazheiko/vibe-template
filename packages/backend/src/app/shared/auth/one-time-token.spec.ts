@@ -141,6 +141,24 @@ describe('issueTokenLocked', () => {
         expect(repository.create).not.toHaveBeenCalled()
     })
 
+    it('returns the signal of `skip` as a value, not an error, and neither checks, retires nor makes a token', async () => {
+        lockById.mockResolvedValue(lockedUser())
+        const check = vi.fn()
+        const { issueTokenLocked } = await load()
+
+        const result = await issueTokenLocked(repository, {
+            userId: uid(7),
+            ttlMs: ms(1),
+            skip: () => ({ kind: 'no_email' as const }),
+            check,
+        })
+
+        expect(Result.isOk(result) && result.value).toEqual({ kind: 'no_email' })
+        expect(check).not.toHaveBeenCalled()
+        expect(repository.invalidatePendingByUserId).not.toHaveBeenCalled()
+        expect(repository.create).not.toHaveBeenCalled()
+    })
+
     it('answers not found for a user that no longer exists, and makes nothing', async () => {
         lockById.mockResolvedValue(undefined)
         const check = vi.fn()
