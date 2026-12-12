@@ -1,5 +1,5 @@
-import type { JobLeaseResult, WithJobLease } from '#app/scheduler/job-lease.js'
-import type { Job } from '#app/scheduler/job.js'
+import type { JobLeaseResult, WithJobLease } from '#vendor/scheduler/job-lease.js'
+import type { Job } from '#vendor/scheduler/job.js'
 import type { PurgePlan } from '#app/services/ai/usage/prompt-purge-plan.js'
 import type { Checkpoint } from '#vendor/utils/db/checkpoint.js'
 import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'

@@ -6,7 +6,7 @@ import {
     type ErrorReportContext,
 } from '#vendor/utils/observability/error-reporter.js'
 import type { HeldLease } from '#vendor/utils/redis/redis-lease.js'
-import logger from '#logger'
+import logger from '#vendor/utils/logger.js'
 import { isRedisUnavailable } from '#vendor/utils/network/errors/redis-unavailable-error.js'
 
 import { categoryOf, type Job, type JobLogger, type JobResult, type Outcome } from './job.js'

@@ -7,7 +7,7 @@ import {
     type HeldLease,
     type Lease,
 } from '#vendor/utils/redis/redis-lease.js'
-import logger from '#logger'
+import logger from '#vendor/utils/logger.js'
 
 // The one way to a job's lease. The scheduled run, a manual
 // `job:run` and the old purge CLI all go through withJobLease, so they exclude each other and get

@@ -1,4 +1,4 @@
-import type { Job } from '#app/scheduler/job.js'
+import type { Job } from '#vendor/scheduler/job.js'
 import { llmPromptRetentionJob } from '#app/scheduler/jobs/llm-prompt-retention.js'
 
 // The scheduled jobs of the `ai` module: the entry of the `jobs` slot of

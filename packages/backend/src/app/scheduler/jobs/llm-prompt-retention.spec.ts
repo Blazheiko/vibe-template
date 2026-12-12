@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { JobContext } from '../job.js'
+import type { JobContext } from '#vendor/scheduler/job.js'
 import { createLlmPromptRetentionJob } from './llm-prompt-retention.js'
 
 // The job plans the purge from the AI usage settings, as the CLI does without flags,

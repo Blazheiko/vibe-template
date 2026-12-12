@@ -1,4 +1,4 @@
-import type { Outcome } from '../app/scheduler/job.js'
+import type { Outcome } from '../vendor/scheduler/job.js'
 
 // What `job:run` is asked to do.
 

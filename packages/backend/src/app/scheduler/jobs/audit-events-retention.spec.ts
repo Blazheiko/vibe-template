@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { JobContext } from '../job.js'
+import type { JobContext } from '#vendor/scheduler/job.js'
 import { createAuditEventsRetentionJob } from './audit-events-retention.js'
 
 // The job computes the cut-off from the retention once and hands the scheduler's

@@ -6,7 +6,7 @@ import {
 } from '#app/services/audit/audit-events-retention-service.js'
 import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 
-import { defineJob, type Job } from '../job.js'
+import { defineJob, type Job } from '#vendor/scheduler/job.js'
 
 // Deletes audit events older than AUDIT_EVENTS_RETENTION_DAYS
 // (documentation/backend/audit-log.md).
