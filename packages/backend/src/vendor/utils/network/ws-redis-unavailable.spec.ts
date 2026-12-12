@@ -31,6 +31,8 @@ const ROUTES = {
     'api/user/me': {},
     'some/route': {},
 } as never
+/** The WS middleware map onMessage hands to the dispatcher (mocked here). */
+const WS_MIDDLEWARES = {}
 handlers.registerWsAppHooks({
     onUpgrade,
     onConnected: vi.fn(),
@@ -80,7 +82,7 @@ describe('onMessage heartbeat', () => {
     it('answers pong without reading the session or touching Redis', async () => {
         const ws = createWs()
 
-        await handlers.onMessage(ws as never, message('ping'), false, ROUTES)
+        await handlers.onMessage(ws as never, message('ping'), false, ROUTES, WS_MIDDLEWARES)
 
         expect(ws.order).toEqual(['send:pong'])
         expect(ws.end).not.toHaveBeenCalled()
@@ -108,7 +110,7 @@ describe('onMessage application requests', () => {
         const ws = createWs()
         wsSessionHandler.mockResolvedValue({ kind: 'unavailable' })
 
-        await handlers.onMessage(ws as never, message(APP_MESSAGE), false, ROUTES)
+        await handlers.onMessage(ws as never, message(APP_MESSAGE), false, ROUTES, WS_MIDDLEWARES)
 
         expectServiceUnavailable(ws)
         expect(wsApiHandler).not.toHaveBeenCalled()
@@ -118,7 +120,7 @@ describe('onMessage application requests', () => {
         const ws = createWs()
         wsSessionHandler.mockResolvedValue({ kind: 'missing' })
 
-        await handlers.onMessage(ws as never, message(APP_MESSAGE), false, ROUTES)
+        await handlers.onMessage(ws as never, message(APP_MESSAGE), false, ROUTES, WS_MIDDLEWARES)
 
         expect(ws.end).toHaveBeenCalledWith(4001)
         expect(wsApiHandler).not.toHaveBeenCalled()
@@ -129,10 +131,16 @@ describe('onMessage application requests', () => {
         wsSessionHandler.mockResolvedValue({ kind: 'ok' })
         wsApiHandler.mockResolvedValue({ status: 'success', event: 'api/user/me' })
 
-        await handlers.onMessage(ws as never, message(APP_MESSAGE), false, ROUTES)
+        await handlers.onMessage(ws as never, message(APP_MESSAGE), false, ROUTES, WS_MIDDLEWARES)
 
         // The dispatcher gets no session, the user comes from the connection.
-        expect(wsApiHandler).toHaveBeenCalledWith(expect.anything(), ws, expect.anything(), ROUTES)
+        expect(wsApiHandler).toHaveBeenCalledWith(
+            expect.anything(),
+            ws,
+            expect.anything(),
+            ROUTES,
+            WS_MIDDLEWARES,
+        )
     })
 })
 

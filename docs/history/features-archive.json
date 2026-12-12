@@ -2706,6 +2706,13 @@
             "status": "done",
             "prs": [1267],
             "evidence": "PR #1267. initServer reserves a starting state before route registration (server-start-once.spec: two concurrent calls, one start); module repository test no longer pins the list. make check exit 0 (backend 4367); test-redis 257, test-pg 739 (0 skipped); golden path."
+        },
+        {
+            "id": "feat-442",
+            "name": "Backend: middleware maps passed to the handlers instead of a singleton",
+            "status": "done",
+            "prs": [1268],
+            "evidence": "PR #1268. middleware-maps.ts singleton removed; maps passed initServer → HTTP handler / WS onMessage → dispatcher → executor; kernel-server WS case through fakeApp.ws. make check exit 0 (backend 4368); test-redis 257, test-pg 739 (0 skipped); docs passed; golden path."
         }
     ]
 }

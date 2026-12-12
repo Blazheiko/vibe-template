@@ -36,9 +36,8 @@ const { EmptyFormInputSchema } = await import('shared/schemas')
 const { ReauthOptionsResponseSchema } = await import('shared/responses')
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
-const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
 // The application's kernel, as initServer receives it in src/index.ts.
-setMiddlewareMaps((await import('#app/http/kernel.js')).appMiddlewares)
+const { appMiddlewares } = await import('#app/http/kernel.js')
 
 const http = routesHandler(httpRoutes)
 const ws = routesHandler(wsRoutes)
@@ -93,7 +92,7 @@ describe('route access matrix (code-issues items 48, 67)', () => {
                     (route.middlewares ?? []).indexOf('auth_guard'),
                 )
                 const context = anonymousContext()
-                const passed = await executeMiddlewares(middlewares, context)
+                const passed = await executeMiddlewares(middlewares, context, appMiddlewares.http)
                 expect(passed, route.url).toBe(false)
                 expect(context.responseData.status, route.url).toBe(401)
             }
@@ -112,7 +111,11 @@ describe('route access matrix (code-issues items 48, 67)', () => {
         expect(route?.rateLimit).toEqual({ windowMs: 60_000, maxRequests: 60 })
 
         const context = anonymousContext()
-        const passed = await executeMiddlewares(route?.middlewares ?? [], context)
+        const passed = await executeMiddlewares(
+            route?.middlewares ?? [],
+            context,
+            appMiddlewares.http,
+        )
         expect(passed).toBe(true)
         expect(context.responseData.cookies).toEqual([])
     })
@@ -173,7 +176,7 @@ describe('route access matrix (code-issues items 48, 67)', () => {
                 'auth_guard',
             ])
             const context = anonymousContext()
-            const passed = await executeMiddlewares(['auth_guard'], context)
+            const passed = await executeMiddlewares(['auth_guard'], context, appMiddlewares.http)
             expect(passed, route.url).toBe(false)
             expect(context.responseData.status, route.url).toBe(401)
         }

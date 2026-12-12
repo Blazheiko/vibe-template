@@ -7,6 +7,7 @@ import type {
     UserConnection,
     Payload,
     WsRoutes,
+    WsMiddlewareMap,
 } from '#vendor/types/types.js'
 import createWsContext from '#vendor/utils/context/ws-context.js'
 import checkRateLimitWs, {
@@ -28,6 +29,7 @@ export default async (
     ws: MyWebSocket,
     userData: UserConnection,
     wsRoutesByUrl: Readonly<WsRoutes>,
+    wsMiddlewares: WsMiddlewareMap,
 ): Promise<WsResponseData> => {
     const responseData: WsResponseData = {
         // null until the handler answers: an error or a stopped middleware sends no data.
@@ -83,7 +85,7 @@ export default async (
                 route.middlewares === undefined ||
                 !Array.isArray(route.middlewares) ||
                 route.middlewares.length === 0 ||
-                (await executeWsMiddlewares(route.middlewares, context))
+                (await executeWsMiddlewares(route.middlewares, context, wsMiddlewares))
             ) {
                 const handler = route.handler
                 responseData.data = await handler(context)

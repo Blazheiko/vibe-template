@@ -45,16 +45,14 @@ import {
     writeHttpStatus,
 } from '#vendor/utils/network/http-response-handlers.js'
 import executeMiddlewares from '#vendor/utils/middlewares/core/execute-httpMiddlewares.js'
-import {
-    setMiddlewareMaps,
-    type MiddlewareMaps,
-} from '#vendor/utils/middlewares/core/middleware-maps.js'
 import checkRateLimit, { checkGlobalRateLimit } from '#vendor/utils/rate-limit/http-rate-limit.js'
 import { clientKey } from '#vendor/utils/rate-limit/rate-limit-store.js'
 import type {
     Cookie,
     HttpContext,
     HttpData,
+    HttpMiddlewareMap,
+    MiddlewareMaps,
     MyWebSocket,
     NormalizedRouteItem,
     ResponseData,
@@ -64,6 +62,7 @@ import type {
     UserConnection,
     routeList,
     WsRoutes,
+    WsMiddlewareMap,
 } from '#vendor/types/types.js'
 import contextHandler from '#vendor/utils/context/http-context.js'
 import {
@@ -120,6 +119,7 @@ const broadcastToChannel = (channel: WsChannel, event: string, message: string):
 const configureWebsockets = (
     server: TemplatedApp,
     wsRoutesByUrl: Readonly<WsRoutes>,
+    wsMiddlewares: WsMiddlewareMap,
 ): TemplatedApp => {
     // The behaviour is typed by the connection data, so a socket is a
     // WebSocket<UserConnection> and only the `id` of MyWebSocket is asserted.
@@ -132,7 +132,7 @@ const configureWebsockets = (
             onOpen(ws as MyWebSocket)
         },
         message: (ws: WebSocket<UserConnection>, message: ArrayBuffer, isBinary: boolean) =>
-            onMessage(ws as MyWebSocket, message, isBinary, wsRoutesByUrl),
+            onMessage(ws as MyWebSocket, message, isBinary, wsRoutesByUrl, wsMiddlewares),
         upgrade: handleUpgrade,
         close: (ws: WebSocket<UserConnection>, code: number, message: ArrayBuffer): void => {
             onClose(ws as MyWebSocket, code, message).catch((error: unknown) => {
@@ -473,6 +473,7 @@ const setHttpHandler = async (
     res: HttpResponse,
     req: HttpRequest,
     route: NormalizedRouteItem,
+    httpMiddlewares: HttpMiddlewareMap,
 ): Promise<void> => {
     if (state['listenSocket'] === undefined) {
         logger.warn('We just refuse if already shutting down')
@@ -557,7 +558,7 @@ const setHttpHandler = async (
 
         if (
             (route.middlewares?.length === 0 ||
-                (await executeMiddlewares(route.middlewares, context))) &&
+                (await executeMiddlewares(route.middlewares, context, httpMiddlewares))) &&
             responseData.status >= 200 &&
             responseData.status < 300
         ) {
@@ -649,7 +650,7 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
     }
 
     routes.httpRoutes.forEach((route: NormalizedRouteItem) => {
-        registerHttpRoute(server, route)
+        registerHttpRoute(server, route, routes.middlewares.http)
     })
     if (docRoutesEnabled()) {
         server.get(`/${appConfig.pathPrefix}/doc/routes`, (res, req) => {
@@ -716,10 +717,14 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
     })
 }
 
-const registerHttpRoute = (server: TemplatedApp, route: NormalizedRouteItem): void => {
+const registerHttpRoute = (
+    server: TemplatedApp,
+    route: NormalizedRouteItem,
+    httpMiddlewares: HttpMiddlewareMap,
+): void => {
     const path = `/${normalizePath(route.url)}`
     const handler = async (res: HttpResponse, req: HttpRequest): Promise<void> => {
-        await setHttpHandler(res, req, route)
+        await setHttpHandler(res, req, route, httpMiddlewares)
     }
 
     switch (route.method) {
@@ -765,14 +770,17 @@ const setCorsHeader = (res: HttpResponse, requestOrigin: string | undefined): vo
         res.writeHeader('Access-Control-Allow-Credentials', 'true')
     }
 }
-// One start per process: the handlers registered by a start read the middleware maps of that start.
+// One start per process: a second start would register a second set of handlers on the same app.
 // `starting` is taken synchronously, before any route is registered, so a call that overlaps a start
 // in progress is refused as surely as one after it.
 let startState: 'idle' | 'starting' | 'started' = 'idle'
 
-/** Registers the routes and listens; the caller holds the `starting` state. */
+/**
+ * Registers the routes and listens; the caller holds the `starting` state. Each handler receives
+ * the middleware map of its transport from `routes`, so it only ever runs this start's middlewares.
+ */
 const listenWith = async (routes: ServerRoutes): Promise<uWS.us_listen_socket> => {
-    configureWebsockets(server, routes.wsRoutesByUrl)
+    configureWebsockets(server, routes.wsRoutesByUrl, routes.middlewares.ws)
     await configureHttp(server, routes)
     // A failed listen (port taken, a socket path the OS refuses, one over its length
     // limit) gives `false`. It used to be logged as success (unix) or only logged (TCP), leaving a
@@ -797,8 +805,7 @@ const listenWith = async (routes: ServerRoutes): Promise<uWS.us_listen_socket> =
 }
 
 const initServer = async (routes: ServerRoutes): Promise<void> => {
-    // Another start, in progress or done, would hand the handlers already registered the maps of a
-    // different start: it is refused before anything changes.
+    // Another start, in progress or done, is refused before anything is registered.
     if (startState !== 'idle') {
         throw new Error('initServer: the server is already started; a process starts it once')
     }
@@ -807,13 +814,11 @@ const initServer = async (routes: ServerRoutes): Promise<void> => {
     try {
         token = await listenWith(routes)
     } catch (error) {
-        // A start that did not listen may be tried again.
+        // A start that did not listen may be tried again: uWS keeps the last handler registered for
+        // a path, so the handlers of the retry, with its middlewares, replace those of this start.
         startState = 'idle'
         throw error
     }
-    // Set once the server listens: a failed start leaves the maps as they were, and no request is
-    // served before this line.
-    setMiddlewareMaps(routes.middlewares)
     startState = 'started'
     state['listenSocket'] = token
 }
