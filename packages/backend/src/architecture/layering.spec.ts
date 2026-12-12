@@ -534,16 +534,20 @@ describe('layering', () => {
         expect(offenders(isAnyService, isDatabaseModule)).toEqual([])
     })
 
-    it('names a service that reads the tables of a module', () => {
-        const service = 'app/features/notifications/notification-service.ts'
-        const { edges: found } = extractFromText(service, [
-            "import type { pushSubscriptions } from '#database/modules/push.js'",
-        ])
-        expect(found.map((edge) => edge.to)).toEqual(['database/modules/push.ts'])
-        expect(offenders(isAnyService, isDatabaseModule, [...edges, ...found])).toEqual([
-            `${service} -> #database/modules/push.js`,
-        ])
-    })
+    // The sample reads the tables of the push module: a project without it skips it.
+    it.runIf(MODULE_NAMES.includes('push'))(
+        'names a service that reads the tables of a module',
+        () => {
+            const service = 'app/features/notifications/notification-service.ts'
+            const { edges: found } = extractFromText(service, [
+                "import type { pushSubscriptions } from '#database/modules/push.js'",
+            ])
+            expect(found.map((edge) => edge.to)).toEqual(['database/modules/push.ts'])
+            expect(offenders(isAnyService, isDatabaseModule, [...edges, ...found])).toEqual([
+                `${service} -> #database/modules/push.js`,
+            ])
+        },
+    )
 
     // A database row (`typeof table.$inferSelect`) reaches an answer only through a transformer.
     // The layers that build the answer never see the database module, not even its types; a row
@@ -617,36 +621,40 @@ describe('layering', () => {
         expect(transformerOffenders(edges)).toEqual([])
     })
 
-    it('names a transformer of a feature, app/shared or a module that calls a service, a repository or the tables', () => {
-        const feature = 'app/features/notifications/notification-transformer.ts'
-        const shared = 'app/shared/user/user-transformer.ts'
-        const module = 'app/modules/ai/usage/llm-usage-transformer.ts'
-        const found = [
-            ...extractFromText(feature, [
-                "import { notificationService } from './notification-service.js'",
-                // A type of a feature's service is allowed.
-                "import type { NotificationService } from './notification-service.js'",
-            ]).edges,
-            ...extractFromText(shared, [
-                "import { usersRepository } from './user-repository.js'",
-                // A row type of a repository is allowed.
-                "import type { UserRow } from './user-repository.js'",
-            ]).edges,
-            ...extractFromText(module, [
-                "import type { llmTextUsage } from '#database/modules/ai.js'",
-                "import type { LlmUsageService } from './llm-usage-service.js'",
-            ]).edges,
-        ]
-        expect(found.filter((edge) => edge.to === undefined)).toEqual([])
-        expect(transformerOffenders([...edges, ...found]).sort()).toEqual(
-            [
-                `${feature} -> ./notification-service.js`,
-                `${shared} -> ./user-repository.js`,
-                `${module} -> #database/modules/ai.js`,
-                `${module} -> ./llm-usage-service.js`,
-            ].sort(),
-        )
-    })
+    // The samples name files of the ai module: a project without it skips them.
+    it.runIf(HAS_SAMPLE_MODULES)(
+        'names a transformer of a feature, app/shared or a module that calls a service, a repository or the tables',
+        () => {
+            const feature = 'app/features/notifications/notification-transformer.ts'
+            const shared = 'app/shared/user/user-transformer.ts'
+            const module = 'app/modules/ai/usage/llm-usage-transformer.ts'
+            const found = [
+                ...extractFromText(feature, [
+                    "import { notificationService } from './notification-service.js'",
+                    // A type of a feature's service is allowed.
+                    "import type { NotificationService } from './notification-service.js'",
+                ]).edges,
+                ...extractFromText(shared, [
+                    "import { usersRepository } from './user-repository.js'",
+                    // A row type of a repository is allowed.
+                    "import type { UserRow } from './user-repository.js'",
+                ]).edges,
+                ...extractFromText(module, [
+                    "import type { llmTextUsage } from '#database/modules/ai.js'",
+                    "import type { LlmUsageService } from './llm-usage-service.js'",
+                ]).edges,
+            ]
+            expect(found.filter((edge) => edge.to === undefined)).toEqual([])
+            expect(transformerOffenders([...edges, ...found]).sort()).toEqual(
+                [
+                    `${feature} -> ./notification-service.js`,
+                    `${shared} -> ./user-repository.js`,
+                    `${module} -> #database/modules/ai.js`,
+                    `${module} -> ./llm-usage-service.js`,
+                ].sort(),
+            )
+        },
+    )
 
     // A feature is entered through its index.ts; the registries take its other entries,
     // http-routes.ts its routes.ts, ws-routes.ts its ws-routes.ts and the job registry its jobs.ts
