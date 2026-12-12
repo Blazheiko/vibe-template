@@ -24,6 +24,16 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-439",
+            "name": "Backend app/vendor split: review fixes",
+            "description": "Review of feat-429…438 (0ccb7a41..f5b59ce9): the boundary graph misses local declaration files (vendor/types/types.d.ts); repositories of app/modules escape the repository rules (llm-usage-repository); the middleware maps are process state that a second or failed initServer can replace; architecture.md (both locales) still describes the barrel, app/websocket and services/ below the table. Fix before the release dev → main.",
+            "owner": "claude",
+            "branch": "fix/feat-439-vendor-split-review",
+            "dependencies": ["feat-438"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
