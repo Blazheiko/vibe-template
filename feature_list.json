@@ -49,10 +49,10 @@
             "id": "feat-432",
             "name": "Backend: delete unused browser-language",
             "description": "PR 3a of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): app/services/shared/browser-language{,.spec}.ts has no production consumer; delete it.",
-            "owner": "",
+            "owner": "claude",
             "branch": "chore/feat-432-browser-language",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
