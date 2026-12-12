@@ -24,16 +24,6 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-441",
-            "name": "Backend app/vendor split: check gaps, dead mocks, stale docs",
-            "description": "Review follow-up of the backend app/vendor split: close gaps in the layering spec (module answer layers and module tables in the database rules, transformer rule for *-transformer.ts of app/shared and modules plus no feature services, module helpers off the database), report non-import call targets of vi.mock in extractTestImports, make the define-raw-route/define-ws-route ESLint block effective and re-sort the no-conditional-expect ignores, drop dead #app/http mocks from vendor specs and shrink VENDOR_SPECS_APP_DEPS, drop deleted barrels from the coverage excludes, fix stale docs in both locales (services, repositories, adding-a-feature, controllers, transformers, backend README, ADR 0006 note), record future work in the split tasks plan.",
-            "owner": "claude",
-            "branch": "fix/feat-441-checks-tests-docs",
-            "dependencies": ["feat-440"],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
