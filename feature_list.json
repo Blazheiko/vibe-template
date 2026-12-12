@@ -24,16 +24,6 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-443",
-            "name": "Backend app/vendor split: layer-rule polish",
-            "description": "Third review of the app/vendor split (cf3718f2), low items: the transformer rule forbids any service even as a type (symmetric with the layer order); a module's index.ts re-exports no repository and no database module, like a feature's; the middleware-maps sentence in middlewares.md (both locales) split; the task list status names the follow-up PRs #1266–#1269.",
-            "owner": "claude",
-            "branch": "fix/feat-443-polish",
-            "dependencies": ["feat-441", "feat-442"],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
