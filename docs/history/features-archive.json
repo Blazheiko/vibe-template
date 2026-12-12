@@ -2692,6 +2692,13 @@
             "status": "done",
             "prs": [1265],
             "evidence": "PR #1265. architecture.md (table + vendor/app boundary), backend README structure, guide pages, glossaries, AGENTS.md structure line, backend-feature placement rule. make check exit 0; docs build + verify passed; structure checked against ls."
+        },
+        {
+            "id": "feat-439",
+            "name": "Backend app/vendor split: review fixes",
+            "status": "done",
+            "prs": [1266],
+            "evidence": "PR #1266. .d.ts in the boundary graph; module repositories/services/answer layers under the layer rules; initServer refuses a second start and sets the middleware maps after listen; architecture docs below the table. make check exit 0 (backend 4366); test-redis 257, test-pg 739 (0 skipped); docs passed; golden path."
         }
     ]
 }

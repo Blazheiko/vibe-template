@@ -765,8 +765,15 @@ const setCorsHeader = (res: HttpResponse, requestOrigin: string | undefined): vo
         res.writeHeader('Access-Control-Allow-Credentials', 'true')
     }
 }
+// One start per process: the handlers registered by a start read the middleware maps of that start.
+let started = false
+
 const initServer = async (routes: ServerRoutes): Promise<void> => {
-    setMiddlewareMaps(routes.middlewares)
+    // A second start would hand the handlers already registered the maps of another start: it is
+    // refused before anything changes.
+    if (started) {
+        throw new Error('initServer: the server is already started; a process starts it once')
+    }
     configureWebsockets(server, routes.wsRoutesByUrl)
     await configureHttp(server, routes)
     // A failed listen (port taken, a socket path the OS refuses, one over its length
@@ -787,6 +794,10 @@ const initServer = async (routes: ServerRoutes): Promise<void> => {
     if (token === false) {
         throw new Error(`Failed to listen on ${where}`)
     }
+    // Set once the server listens: a failed start leaves the maps as they were, and no request is
+    // served before this line.
+    setMiddlewareMaps(routes.middlewares)
+    started = true
     state['listenSocket'] = token
     logger.info(`Listening ${where}`)
 }

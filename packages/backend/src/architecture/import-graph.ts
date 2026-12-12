@@ -407,7 +407,10 @@ export const collectImports = (): {
 
     for (const sourceFile of program.getSourceFiles()) {
         const from = toSrcPath(sourceFile.fileName)
-        if (from === undefined || sourceFile.isDeclarationFile || isTestFile(from)) continue
+        // A declaration file under src (vendor/types/types.d.ts: the core's types) is source
+        // the rules hold to like any other: a type it imports is an edge. Files outside src
+        // (packages, lib) give no path and are never here.
+        if (from === undefined || isTestFile(from)) continue
         files.push(from)
         const found = extractImports(sourceFile, from, resolverFor(sourceFile))
         edges.push(...found.edges)
