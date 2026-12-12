@@ -1,4 +1,4 @@
-import type { HttpContext, Middleware, WsContext } from '#vendor/types/types.js'
+import type { Middleware, WsContext } from '#vendor/types/types.js'
 
 /**
  * The middlewares a route may name, by name, one map per transport: a middleware gets the context
@@ -6,7 +6,7 @@ import type { HttpContext, Middleware, WsContext } from '#vendor/types/types.js'
  * with its routes, through `initServer`.
  */
 export interface MiddlewareMaps {
-    readonly http: Readonly<Record<string, Middleware<HttpContext>>>
+    readonly http: Readonly<Record<string, Middleware>>
     readonly ws: Readonly<Record<string, Middleware<WsContext>>>
 }
 

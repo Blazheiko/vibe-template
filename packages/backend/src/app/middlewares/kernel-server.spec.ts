@@ -160,7 +160,7 @@ const message = (role: string) => {
         auth: staffAuth(),
     } as unknown as UserConnection
     return wsApiDispatcher(
-        { event: 'api/probe', id: 'r-1', timestamp: 1, payload: null } as never,
+        { event: 'api/probe', id: 'r-1', timestamp: 1, payload: null },
         { getUserData: () => userData } as never,
         userData,
         createWsRoutesByUrl(routesHandler(wsRoutes)),
