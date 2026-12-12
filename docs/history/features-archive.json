@@ -2720,6 +2720,13 @@
             "status": "done",
             "prs": [1269],
             "evidence": "PR #1269. Layer rules for module answer layers, module tables, all transformers and module helpers; vi.mock(call) reported; ESLint route-helper block effective; 15 dead vendor mocks removed (VENDOR_SPECS_APP_DEPS 18 → 3); stale docs fixed. make check exit 0 (backend 4373); test-redis 257, test-pg 739 (0 skipped); base profile exit 0 + golden path; docs passed."
+        },
+        {
+            "id": "feat-443",
+            "name": "Backend app/vendor split: layer-rule polish",
+            "status": "done",
+            "prs": [1270],
+            "evidence": "PR #1270. Transformer rule forbids any service even as a type; a module's index.ts re-exports no store; docs polish. make check green (upload-limits flake; backend 4374 alone); docs passed; base profile exit 0 + golden path."
         }
     ]
 }
