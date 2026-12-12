@@ -16,8 +16,6 @@ const logger = vi.hoisted(() => ({
 }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 vi.mock('uWebSockets.js', () => ({ App: () => ({}) }))
-vi.mock('#app/http/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/http/ws-routes.js', () => ({ default: [] }))
 
 vi.stubEnv('APP_KEY', 'a'.repeat(32))
 

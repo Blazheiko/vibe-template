@@ -390,7 +390,7 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Transformer  —  features/<name>/ (shared: app/transformers/)    │
+│  Transformer  —  features/<name>/ (shared: app/shared/<domain>/) │
 │  DB row → API payload  (bigint→string, ISO dates, hide secrets)  │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
@@ -1115,7 +1115,7 @@ Without `queryArrays`, the same request is rejected during validation.
 
 ## Service
 
-Services live in `src/app/services/`. They contain all business logic and usually return `AppResult<T>`.
+Services live with their owner: `src/app/features/<name>/*-service.ts`, the shared ones in `src/app/shared/<domain>/`, the WebSocket ones in `src/app/realtime/`, a module's in its folder `src/app/modules/<name>/`. They contain all business logic and usually return `AppResult<T>`.
 
 ```ts
 // src/app/shared/errors/errors.ts
@@ -1193,7 +1193,7 @@ export const authService = {
 
 ## Repository
 
-Repositories live with their owner: `src/app/features/<name>/*-repository.ts`, the shared ones in `src/app/shared/<domain>/`, a module's in its folder. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are re-exported from `src/app/repositories/index.ts`. The transaction helpers (`withTransaction`, `DbExecutor`) and the PostgreSQL error readers (`isUniqueViolation`) are not repositories: they are imported from `#database/transaction.js` and `#database/db-errors.js`.
+Repositories live with their owner: `src/app/features/<name>/*-repository.ts`, the shared ones in `src/app/shared/<domain>/`, a module's in its folder. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are imported from their own module (`#app/shared/user/user-repository.js`; `./<name>-repository.js` inside a feature). The transaction helpers (`withTransaction`, `DbExecutor`) and the PostgreSQL error readers (`isUniqueViolation`) are not repositories: they are imported from `#database/transaction.js` and `#database/db-errors.js`.
 
 ```ts
 // src/app/shared/user/user-repository.ts (excerpt)
@@ -1264,7 +1264,7 @@ export const userRepository: IUserRepository = {
 
 ## Transformer
 
-Transformers live in `src/app/transformers/`. They convert DB rows to API-safe payloads: date stringification, field renaming, hiding internal fields.
+Transformers live with their owner: `src/app/features/<name>/*-transformer.ts`, the shared ones in `src/app/shared/<domain>/` (`user-transformer.ts`). They convert DB rows to API-safe payloads: date stringification, field renaming, hiding internal fields.
 
 ```ts
 // src/app/shared/user/user-transformer.ts

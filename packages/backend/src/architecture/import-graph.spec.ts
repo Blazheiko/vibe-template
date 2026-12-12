@@ -37,6 +37,7 @@ describe('import graph', () => {
             'const name = "#config/redis.js"',
             'vi.mock(name)',
             'vi.mock(`#config/${name}`)',
+            'vi.mock(resolveTarget(), () => ({}))',
         ])
         expect(
             found.edges
@@ -48,13 +49,15 @@ describe('import graph', () => {
             ['#config/app.js', 'config/app.ts'],
             ['./logger.js', 'vendor/utils/logger.ts'],
         ])
-        // `vi.mock(import('…'))` is a dynamic edge; a non-literal specifier is reported.
+        // `vi.mock(import('…'))` is a dynamic edge; any other non-literal specifier, a call
+        // included, is reported.
         expect(found.edges.filter((edge) => edge.kind === 'dynamic').map((e) => e.to)).toEqual([
             'config/csp.ts',
         ])
         expect(found.nonLiteral.map((entry) => entry.text)).toEqual([
             'vi.mock(name)',
             'vi.mock(`#config/${name}`)',
+            'vi.mock(resolveTarget(), () => ({}))',
         ])
         // The collector of the shipped code does not read them.
         expect(extractFromText(spec, ["vi.mock('#app/http/http-routes.js')"]).edges).toEqual([])

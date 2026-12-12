@@ -517,7 +517,7 @@ Transformer тут не мокається, тож тест перевіряє �
 ```bash
 pnpm typecheck
 pnpm --filter backend test
-npx eslint packages/backend/src/app/features/notes packages/backend/src/app/routes \
+npx eslint packages/backend/src/app/features/notes packages/backend/src/app/http \
   packages/backend/src/database packages/shared/src/features/notes
 ```
 

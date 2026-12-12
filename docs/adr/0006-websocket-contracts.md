@@ -149,6 +149,11 @@ export type BroadcastContracts = {
   викликають координатор, синхронізація ролей і presence), `services/communication/*` (presence,
   broadcast), `middlewares/ws-permission-guard.ts`, vendor-диспетчер. `app/controllers/` тепер містить
   лише `shared/`.
+- **Примітка (2026-12-12).** Пункти вище описують стан на час доповнення. Після розділу backend на
+  app і vendor ([план](../plan/backend-app-vendor-split.md)) `app/controllers/` і `app/services/` немає:
+  контролери лежать у фічах, [`ws-permission-guard.ts`](../../packages/backend/src/app/http/ws-permission-guard.ts) —
+  у `app/http/`, сервіс адмінського каналу, presence і broadcast — у
+  [`app/realtime/`](../../packages/backend/src/app/realtime).
 - **Прибрано:** `app/http/contract-schemas/` (`index.ts`, `ws.ts`), `contractSchemas`,
   `mergeContractSchemas`, `contractWsRouteDefiner`, `ContractKey`, `GroupSchemas` і
   `app/controllers/ws/`. `app/http/contract-registry.ts` перейменовано на `contract-types.ts`: у ньому

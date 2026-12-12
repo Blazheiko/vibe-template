@@ -11,8 +11,6 @@ const logger = {
 }
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 vi.mock('uWebSockets.js', () => ({ App: () => ({}), getParts: vi.fn() }))
-vi.mock('#app/http/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/http/ws-routes.js', () => ({ default: [] }))
 vi.mock('#vendor/utils/network/ws-handlers.js', () => ({
     onMessage: vi.fn(),
     onOpen: vi.fn(),

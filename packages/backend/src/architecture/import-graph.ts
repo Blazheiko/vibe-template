@@ -321,7 +321,8 @@ const moduleCallOf = (node: ts.Node): ts.CallExpression | undefined =>
  * The import edges of a spec: those of extractImports, plus a `mock` edge for every module the
  * spec names to the test runner (`vi.mock('#app/x.js', …)`, `vi.importActual('…')`). A
  * specifier that is no string literal (a template literal without substitutions is one) goes to
- * `nonLiteral`; `vi.mock(import('…'))` is already a dynamic edge.
+ * `nonLiteral`; `vi.mock(import('…'))` is already a dynamic edge, any other call
+ * (`vi.mock(resolveTarget(), …)`) is non-literal.
  */
 export const extractTestImports = (
     sourceFile: ts.SourceFile,
@@ -341,7 +342,10 @@ export const extractTestImports = (
                     kind: 'mock',
                     typeOnly: false,
                 })
-            } else if (!ts.isCallExpression(argument)) {
+            } else if (
+                !ts.isCallExpression(argument) ||
+                argument.expression.kind !== ts.SyntaxKind.ImportKeyword
+            ) {
                 nonLiteral.push({ from, text: call.getText(sourceFile) })
             }
         }

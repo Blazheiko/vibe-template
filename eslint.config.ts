@@ -49,6 +49,17 @@ const TEST_SUPPORT_IMPORT_PATTERN = {
     message: 'test-support and architecture are for tests only and are not part of the build.',
 }
 
+// Inside vendor, imports go through #vendor/* (no ../) and the logger through
+// #vendor/utils/logger.js (#logger stays the alias of the rest of the backend).
+const VENDOR_LOGGER_IMPORT_PATH = {
+    name: '#logger',
+    message: 'Inside vendor import the logger from #vendor/utils/logger.js.',
+}
+const VENDOR_RELATIVE_IMPORT_PATTERN = {
+    regex: '^\\.\\./',
+    message: 'Inside vendor import through #vendor/* instead of ../.',
+}
+
 // packages/frontend and packages/landing have their own eslint.config.ts: ESLint 10
 // lints each file with the nearest config, so blocks for those packages do not belong here.
 export default tseslint.config(
@@ -266,13 +277,13 @@ export default tseslint.config(
             'packages/backend/src/app/features/support/knowledge-base-service.spec.ts',
             'packages/backend/src/app/features/support/support-service.spec.ts',
             'packages/backend/src/app/http/permission-guard.spec.ts',
-            'packages/backend/src/app/http/ws-permission-guard.spec.ts',
             'packages/backend/src/app/http/recovery-routes.spec.ts',
+            'packages/backend/src/app/http/ws-permission-guard.spec.ts',
             'packages/backend/src/app/realtime/admin-ws-channel-service.spec.ts',
+            'packages/backend/src/app/realtime/ws-role-sync.spec.ts',
+            'packages/backend/src/app/shared/errors/app-error-payload.spec.ts',
             'packages/backend/src/app/shared/notifications/email-service.spec.ts',
             'packages/backend/src/app/shared/notifications/security-mail-independence.spec.ts',
-            'packages/backend/src/app/shared/errors/app-error-payload.spec.ts',
-            'packages/backend/src/app/realtime/ws-role-sync.spec.ts',
             'packages/backend/src/database/redis-rate-limit.redis.test.ts',
             'packages/backend/src/scripts/mfa-keys-env.spec.ts',
             'packages/backend/src/vendor/start/rate-limit.transport.spec.ts',
@@ -311,24 +322,15 @@ export default tseslint.config(
         },
     },
     {
-        // The two route helpers themselves: node: built-ins only.
-        files: [
+        // The rules of vendor (VENDOR_LOGGER_IMPORT_PATH, VENDOR_RELATIVE_IMPORT_PATTERN). Repeats
+        // the lists of the backend block above, see the note on no-restricted-imports.
+        files: ['packages/backend/src/vendor/**/*.ts'],
+        ignores: [
+            '**/*.spec.ts',
+            '**/*.test.ts',
             'packages/backend/src/vendor/routing/define-raw-route.ts',
             'packages/backend/src/vendor/routing/define-ws-route.ts',
         ],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                { paths: NODE_BUILTIN_IMPORT_PATHS, patterns: [TEST_SUPPORT_IMPORT_PATTERN] },
-            ],
-        },
-    },
-    {
-        // Inside vendor, imports go through #vendor/* (no ../) and the logger through
-        // #vendor/utils/logger.js (#logger stays the alias of the rest of the backend). Repeats
-        // the lists of the backend block above, see the note on no-restricted-imports.
-        files: ['packages/backend/src/vendor/**/*.ts'],
-        ignores: ['**/*.spec.ts', '**/*.test.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -336,19 +338,26 @@ export default tseslint.config(
                     paths: [
                         ...ROUTE_CONTRACT_IMPORT_PATHS,
                         ...NODE_BUILTIN_IMPORT_PATHS,
-                        {
-                            name: '#logger',
-                            message:
-                                'Inside vendor import the logger from #vendor/utils/logger.js.',
-                        },
+                        VENDOR_LOGGER_IMPORT_PATH,
                     ],
-                    patterns: [
-                        TEST_SUPPORT_IMPORT_PATTERN,
-                        {
-                            regex: '^\\.\\./',
-                            message: 'Inside vendor import through #vendor/* instead of ../.',
-                        },
-                    ],
+                    patterns: [TEST_SUPPORT_IMPORT_PATTERN, VENDOR_RELATIVE_IMPORT_PATTERN],
+                },
+            ],
+        },
+    },
+    {
+        // The two route helpers themselves: the rules of vendor without the ban on the route
+        // helpers (ROUTE_CONTRACT_IMPORT_PATHS).
+        files: [
+            'packages/backend/src/vendor/routing/define-raw-route.ts',
+            'packages/backend/src/vendor/routing/define-ws-route.ts',
+        ],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    paths: [...NODE_BUILTIN_IMPORT_PATHS, VENDOR_LOGGER_IMPORT_PATH],
+                    patterns: [TEST_SUPPORT_IMPORT_PATTERN, VENDOR_RELATIVE_IMPORT_PATTERN],
                 },
             ],
         },
