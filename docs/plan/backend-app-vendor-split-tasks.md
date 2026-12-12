@@ -454,6 +454,18 @@ PR 4. PR 9 чекає обох, тож критерій — приймання P
 - Release PR `dev` → `main` з повним CI — за звичайним циклом релізу (AGENTS.md), не частина
   цього плану. Рекомендовано одразу після PR 9: документація посилається на `blob/main`, і до
   релізу нові шляхи на GitHub дають 404 (ризик плану, прийнятий).
+- Доменні поняття в `vendor/types/types.d.ts`: `UserConnection` (`isAdminChannelSubscribed`,
+  `staffAccessDeadline`, `mfaStale`) і `Auth` (`getMfaTicketCookie`, `planLogin` / `activateLogin`)
+  описують адмінський канал, MFA і вхід застосунку — винести в типи `app/` за портом ядра.
+- Транзитивна перевірка спек `vendor/`: зараз рахуються лише прямі імпорти й `vi.mock` спеки;
+  ланцюг спека → `test-support/` → `app/` не перевіряється.
+- Три інтеграційні спеки в `VENDOR_SPECS_APP_DEPS` (`upload-limits.transport.spec.ts`,
+  `logout-all.redis.test.ts`, `session-store.redis.test.ts`): перенести в інтеграційні тести
+  поза `vendor/` або залишити постійними винятками (див. відкриті питання вище).
+- `app/ports` → `app/modules`: порти модулів як вхід модуля, без окремої папки.
+- Скоротити `SHARED_UNSUFFIXED_SERVICES` (13 файлів `app/shared`, що працюють як сервіси без
+  суфікса): перейменувати на `*-service.ts` або розділити на сервіс і хелпер (feat-441 залишив
+  список без змін).
 
 ## Порядок
 
