@@ -4,6 +4,7 @@
 // of the `params` of each kind live in `shared/schemas` (notifications/params.ts); the backend
 // checks them before a notification is stored.
 
+import { ErrorReason } from '../errors/reasons.js'
 import type { OAuthProvider } from '../responses/oauth-controller.js'
 
 export const NOTIFICATION_CATEGORIES = ['security', 'support'] as const
@@ -102,8 +103,8 @@ export const NOTIFICATIONS_UNREAD_COUNT_CAP = 100
  * The `reason` of a 400 for PUT /notifications/preferences: the channel is locked on, or
  * the category does not have it.
  */
-export const NOTIFICATION_CHANNEL_LOCKED_REASON = 'channel_locked'
-export const NOTIFICATION_CHANNEL_UNAVAILABLE_REASON = 'channel_unavailable'
+export const NOTIFICATION_CHANNEL_LOCKED_REASON = ErrorReason.notifications.channelLocked
+export const NOTIFICATION_CHANNEL_UNAVAILABLE_REASON = ErrorReason.notifications.channelUnavailable
 
 interface ChannelPolicy {
     /** A locked channel is always on: the user cannot turn it off. */

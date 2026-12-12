@@ -1,3 +1,4 @@
+import { ErrorReason } from 'shared/errors'
 import appConfig from '#config/app.js'
 import { ms } from 'shared/brand'
 import type { NormalizedEmail } from '#app/shared/domain/email.js'
@@ -95,9 +96,9 @@ function buildEmailContent(verificationUrl: string): RenderedEmail {
     })
 }
 
-export const EMAIL_LINK_WRONG_SESSION = 'email_link_wrong_session'
-export const VERIFY_PASSWORD_REQUIRED = 'password_required'
-export const VERIFY_PASSWORD_INVALID = 'invalid_password'
+export const EMAIL_LINK_WRONG_SESSION = ErrorReason.credentials.emailLinkWrongSession
+export const VERIFY_PASSWORD_REQUIRED = ErrorReason.credentials.passwordRequired
+export const VERIFY_PASSWORD_INVALID = ErrorReason.credentials.invalidPassword
 
 /** The registration link's owner check by password. */
 async function checkOwnerPassword(

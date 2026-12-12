@@ -33,8 +33,8 @@ const getFetchSiteViolation = (context: HttpContext): CsrfRejectReason | null =>
     if (PASSING_FETCH_SITES.has(fetchSite)) return null
     // Frontend and API must share a site: SameSite=Lax keeps the session cookie off
     // cross-site requests anyway.
-    if (fetchSite === 'cross-site') return CsrfRejectReason.FetchSiteCrossSite
-    return CsrfRejectReason.FetchSiteInvalid
+    if (fetchSite === 'cross-site') return CsrfRejectReason.fetchSiteCrossSite
+    return CsrfRejectReason.fetchSiteInvalid
 }
 
 const hasOriginViolation = (context: HttpContext): boolean => {
@@ -111,13 +111,13 @@ const csrfGuard: Middleware = async (
     }
 
     if (hasOriginViolation(context)) {
-        if (!shouldContinueAfterViolation(context, CsrfRejectReason.OriginMismatch)) return
+        if (!shouldContinueAfterViolation(context, CsrfRejectReason.originMismatch)) return
     }
 
     const expectedToken = context.session.sessionInfo?.data.csrfToken
     const submittedToken = context.httpData.headers.get(csrfConfig.headerName)
     if (!safeTokenEqual(expectedToken, submittedToken)) {
-        if (!shouldContinueAfterViolation(context, CsrfRejectReason.TokenMismatch)) return
+        if (!shouldContinueAfterViolation(context, CsrfRejectReason.tokenMismatch)) return
     }
 
     await next()

@@ -2,22 +2,22 @@ import type { ErrorCode } from 'shared/errors'
 import { type Seconds, seconds } from 'shared/brand'
 import type { Result as ResultType } from 'better-result'
 import type { ProofMethod } from 'shared/mfa'
-import type { ErrorDetails, ReauthRequiredErrorDetails } from 'shared/errors'
-import { LOGOUT_RETRY_REASON } from 'shared/errors'
+import type { ErrorDetails, ErrorReason, ReauthRequiredErrorDetails } from 'shared/errors'
+import { ErrorReason as Reasons } from 'shared/errors'
 
 export type AppError =
-    | { _tag: 'BadRequest'; message: string; reason?: string }
-    | { _tag: 'Unauthorized'; message: string; reason?: string }
+    | { _tag: 'BadRequest'; message: string; reason?: ErrorReason }
+    | { _tag: 'Unauthorized'; message: string; reason?: ErrorReason }
     | {
           _tag: 'Forbidden'
           message: string
-          reason?: string
+          reason?: ErrorReason
           /** The step-up proofs this account can give for the refused action. */
           details?: ReauthRequiredErrorDetails
       }
     | { _tag: 'NotFound'; resource: string; message: string }
-    | { _tag: 'Conflict'; message: string; reason?: string }
-    | { _tag: 'RateLimited'; message: string; reason?: string; retryAfterSeconds?: Seconds }
+    | { _tag: 'Conflict'; message: string; reason?: ErrorReason }
+    | { _tag: 'RateLimited'; message: string; reason?: ErrorReason; retryAfterSeconds?: Seconds }
     | { _tag: 'Internal'; publicMessage: string; cause?: unknown }
     // A dependency (Redis) is temporarily down; answered with Retry-After.
     | {
@@ -26,7 +26,7 @@ export type AppError =
           retryAfterSeconds: Seconds
           cause?: unknown
           /** Why, when the client should act on it (mfa_completion_pending). */
-          reason?: string
+          reason?: ErrorReason
       }
     // An external provider (LLM) answered with an error / did not answer in time.
     | { _tag: 'UpstreamError'; message: string; cause?: unknown }
@@ -74,7 +74,7 @@ const APP_ERROR_STATUS_MAP: Record<AppError['_tag'], number> = {
     UpstreamTimeout: 504,
 }
 
-export function badRequest(message: string, reason?: string): AppError {
+export function badRequest(message: string, reason?: ErrorReason): AppError {
     return {
         _tag: 'BadRequest',
         message,
@@ -82,7 +82,7 @@ export function badRequest(message: string, reason?: string): AppError {
     }
 }
 
-export function unauthorized(message = 'Unauthorized', reason?: string): AppError {
+export function unauthorized(message = 'Unauthorized', reason?: ErrorReason): AppError {
     return {
         _tag: 'Unauthorized',
         message,
@@ -90,7 +90,7 @@ export function unauthorized(message = 'Unauthorized', reason?: string): AppErro
     }
 }
 
-export const SESSION_REVOKED = 'session_revoked'
+export const SESSION_REVOKED = Reasons.session.revoked
 
 /**
  * The session the request presented is no longer current: its users.session_token was
@@ -100,7 +100,7 @@ export function sessionRevoked(): AppError {
     return unauthorized('Session has been revoked', SESSION_REVOKED)
 }
 
-export function forbidden(message: string, reason?: string): AppError {
+export function forbidden(message: string, reason?: ErrorReason): AppError {
     return {
         _tag: 'Forbidden',
         message,
@@ -116,7 +116,7 @@ export function reauthRequired(proofs: ProofMethod[]): AppError {
     return {
         _tag: 'Forbidden',
         message: 'Confirm it is you to continue',
-        reason: 'reauth_required',
+        reason: Reasons.mfa.reauthRequired,
         details: { kind: 'reauth_required', proofs },
     }
 }
@@ -125,7 +125,7 @@ export function notFound(resource: string, message: string): AppError {
     return { _tag: 'NotFound', resource, message }
 }
 
-export function conflict(message: string, reason?: string): AppError {
+export function conflict(message: string, reason?: ErrorReason): AppError {
     return {
         _tag: 'Conflict',
         message,
@@ -135,7 +135,7 @@ export function conflict(message: string, reason?: string): AppError {
 
 export function rateLimited(
     message: string,
-    options?: { reason?: string; retryAfterSeconds?: Seconds },
+    options?: { reason?: ErrorReason; retryAfterSeconds?: Seconds },
 ): AppError {
     return {
         _tag: 'RateLimited',
@@ -161,7 +161,7 @@ export function completionPending(): AppError {
         _tag: 'ServiceUnavailable',
         message: 'Signing in is still finishing. Try again in a moment.',
         retryAfterSeconds: seconds(1),
-        reason: 'mfa_completion_pending',
+        reason: Reasons.mfa.mfaCompletionPending,
     }
 }
 
@@ -174,7 +174,7 @@ export function logoutRetry(): AppError {
         _tag: 'ServiceUnavailable',
         message: 'Signing out is still finishing. Try again in a moment.',
         retryAfterSeconds: seconds(1),
-        reason: LOGOUT_RETRY_REASON,
+        reason: Reasons.session.logoutRetry,
     }
 }
 
@@ -207,7 +207,7 @@ export function appErrorMessage(error: AppError): string {
     return error._tag === 'Internal' ? error.publicMessage : error.message
 }
 
-export function appErrorReason(error: AppError): string | undefined {
+export function appErrorReason(error: AppError): ErrorReason | undefined {
     return 'reason' in error ? error.reason : undefined
 }
 

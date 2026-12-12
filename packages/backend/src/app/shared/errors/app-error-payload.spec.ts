@@ -3,11 +3,11 @@ import { appErrorToPayload } from './app-error-payload.js'
 import { badRequest, conflict, forbidden, internal, notFound, unauthorized } from './errors.js'
 
 const APP_ERROR_CASES = [
-    { error: badRequest('Bad', 'bad_input'), status: 400 },
+    { error: badRequest('Bad', 'invalid_token'), status: 400 },
     { error: unauthorized(), status: 401 },
-    { error: forbidden('Denied', 'not_allowed'), status: 403 },
+    { error: forbidden('Denied', 'recovery_session'), status: 403 },
     { error: notFound('User', 'Missing'), status: 404 },
-    { error: conflict('Already', 'duplicate'), status: 409 },
+    { error: conflict('Already', 'passkey_exists'), status: 409 },
     { error: internal(new Error('boom'), 'Hidden'), status: 500 },
 ] as const
 

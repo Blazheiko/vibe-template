@@ -1,3 +1,4 @@
+import { ErrorReason } from 'shared/errors'
 import { Result } from 'better-result'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 import type { Profile } from 'shared'
@@ -29,7 +30,7 @@ import type { UserId } from '#app/shared/domain/ids.js'
  */
 export type SessionStillStored = () => Promise<boolean>
 
-export const UNKNOWN_TIME_ZONE_REASON = 'unknown_time_zone'
+export const UNKNOWN_TIME_ZONE_REASON = ErrorReason.account.unknownTimeZone
 
 const preferencesPatch = (body: UpdateProfileInput): UserPreferencesPatch => {
     const patch: UserPreferencesPatch = {}
