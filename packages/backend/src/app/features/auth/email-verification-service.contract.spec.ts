@@ -56,9 +56,13 @@ vi.mock('#app/shared/audit/audit-service.js', () => ({
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/auth/email-verification-repository.js', () => ({
     emailVerificationRepository: verificationRepositoryMock,
+}))
+vi.mock('#app/shared/auth/email-link-verification-repository.js', () => ({
     emailLinkVerificationRepository: linkRepositoryMock,
 }))
 vi.mock('#database/transaction.js', () => ({

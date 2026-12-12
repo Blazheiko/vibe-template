@@ -38,7 +38,9 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     sessionExists,
     sessionsExist: vi.fn(),
 }))
-vi.mock('#app/repositories/index.js', () => ({ userRepository: {} }))
+vi.mock('#app/shared/user/user-repository.js', () => ({
+    userRepository: {},
+}))
 vi.mock('#config/websocket.js', () => ({ default: { sessionRecheckIntervalMs: 30_000 } }))
 const online = vi.hoisted(() => ({
     trackConnected: vi.fn(() => Promise.resolve()),

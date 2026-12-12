@@ -89,7 +89,7 @@ vi.mock('#app/websocket/ws-connection-registry.js', () => ({
     wsConnectionRegistry: registryMock,
 }))
 
-vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
+vi.mock('#app/modules/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: llmUsageServiceMock,
 }))
 
@@ -109,7 +109,7 @@ vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
 }))
 
-vi.mock('#app/services/ai/usage/llm-budget-service.js', () => ({
+vi.mock('#app/modules/ai/usage/llm-budget-service.js', () => ({
     reserveDailyTokens: reserveDailyTokensMock,
 }))
 

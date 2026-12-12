@@ -12,10 +12,10 @@ import type { AuditEvent } from 'shared/responses'
 
 import {
     auditEventsRepository,
-    userRepository,
     type AuditEventCursor,
     type AuditEventFilters,
-} from '#app/repositories/index.js'
+} from '#app/shared/audit/audit-events-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { badRequest, forbidden, type AppResult } from '#app/shared/errors/errors.js'
 import { auditEventTransformer } from './audit-event-transformer.js'
 import { type UserId, AuditEventId } from '#app/shared/domain/ids.js'

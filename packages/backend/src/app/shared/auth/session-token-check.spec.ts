@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const findSessionToken = vi.hoisted(() => vi.fn())
-vi.mock('#app/repositories/index.js', () => ({ userRepository: { findSessionToken } }))
+vi.mock('#app/shared/user/user-repository.js', () => ({
+    userRepository: { findSessionToken },
+}))
 
 const logger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }))
 vi.mock('#logger', () => ({ default: logger }))

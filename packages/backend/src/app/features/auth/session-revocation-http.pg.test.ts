@@ -129,7 +129,9 @@ describeIf(hasPg && hasRedis)('session revocation over HTTP', async () => {
             redisHealth: { stop(): void }
         }
     const { hashPassword, validatePassword } = await import('metautil')
-    const { userRepository, passwordResetRepository } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
+    const { passwordResetRepository } =
+        await import('#app/shared/auth/password-reset-repository.js')
     const { getSession } = await import('#vendor/utils/session/redis-session-storage.js')
     const { default: sessionConfig } = await import('#config/session.js')
     const { default: databaseConfig } = await import('#config/database.js')

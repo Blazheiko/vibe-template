@@ -212,7 +212,7 @@ A service gets data only through a repository, so in a test the repository is ea
 ```ts
 const userRepositoryMock = { findById: vi.fn(), update: vi.fn() }
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
 }))
 

@@ -15,7 +15,7 @@ vi.mock('#logger', () => ({
 describeIf(hasPg)('audit events repository on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { auditEvents, users } = await import('#database/schema.js')
-    const { auditEventsRepository } = await import('#app/repositories/index.js')
+    const { auditEventsRepository } = await import('#app/shared/audit/audit-events-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { auditService } = await import('#app/shared/audit/audit-service.js')
 

@@ -1,9 +1,9 @@
 import aiConfig from '#config/ai.js'
-import { openaiTextAdapter } from '#app/services/ai/adapters/openai-text-adapter.js'
-import { xaiTextAdapter } from '#app/services/ai/adapters/xai-text-adapter.js'
-import { mistralaiTextAdapter } from '#app/services/ai/adapters/mistralai-text-adapter.js'
-import type { ITextAdapter } from '#app/services/ai/types.js'
-import { withUsageAudit } from '#app/services/ai/usage/usage-audit.js'
+import { openaiTextAdapter } from '#app/modules/ai/adapters/openai-text-adapter.js'
+import { xaiTextAdapter } from '#app/modules/ai/adapters/xai-text-adapter.js'
+import { mistralaiTextAdapter } from '#app/modules/ai/adapters/mistralai-text-adapter.js'
+import type { ITextAdapter } from '#app/modules/ai/types.js'
+import { withUsageAudit } from '#app/modules/ai/usage/usage-audit.js'
 
 // Every adapter handed out is audited, so a call that fails or is cut off is in the
 // usage log too.

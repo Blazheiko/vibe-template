@@ -1,4 +1,4 @@
-import { auditEventsRepository } from '#app/repositories/index.js'
+import { auditEventsRepository } from '#app/shared/audit/audit-events-repository.js'
 import { noCheckpoint, type Checkpoint } from '#vendor/utils/db/checkpoint.js'
 import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 

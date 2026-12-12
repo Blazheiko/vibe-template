@@ -10,7 +10,7 @@ import {
     type PasskeyId,
     type SmsChallengeId,
 } from './ids.js'
-import { webauthnCredentialRepository } from '#app/repositories/index.js'
+import { webauthnCredentialRepository } from '#app/shared/auth/webauthn-credential-repository.js'
 import { uid } from '../../../test-support/ids.js'
 
 // The row id brands of ids.ts at their call sites. EntityId is branded: typecheck rejects a

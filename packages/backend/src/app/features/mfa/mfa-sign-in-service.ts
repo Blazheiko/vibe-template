@@ -23,7 +23,8 @@ import type { AuthenticationResponse } from 'shared/schemas'
 
 import mfaConfig from '#config/mfa.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
-import { userRepository, webauthnCredentialRepository } from '#app/repositories/index.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
+import { webauthnCredentialRepository } from '#app/shared/auth/webauthn-credential-repository.js'
 import { signInMethodSources } from '#app/ports/index.js'
 import {
     currentTransactionId,

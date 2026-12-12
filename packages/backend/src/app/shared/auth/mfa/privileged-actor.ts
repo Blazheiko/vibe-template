@@ -4,7 +4,7 @@ import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { roleHasPermission, type Permission } from 'shared/access'
 import type { AcceptedProof, SessionAuthState } from 'shared/mfa'
 
-import type { UserRow } from '#app/repositories/index.js'
+import type { UserRow } from '#app/shared/user/user-repository.js'
 import type { DbExecutor } from '#database/transaction.js'
 import { forbidden, sessionRevoked, type AppResult } from '#app/shared/errors/errors.js'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'

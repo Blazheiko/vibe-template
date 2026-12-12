@@ -13,7 +13,7 @@ import type { AuthenticationResponse, RegistrationResponse } from 'shared/schema
 import type { PasskeyDeviceType } from 'shared/responses'
 
 import webauthnConfig from '#config/webauthn.js'
-import type { WebAuthnCredentialRow } from '#app/repositories/index.js'
+import type { WebAuthnCredentialRow } from '#app/shared/auth/webauthn-credential-repository.js'
 import logger from '#vendor/utils/logger.js'
 import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 

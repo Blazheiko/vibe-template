@@ -5,7 +5,8 @@ import { UTC_TIME_ZONE, describeDevice, isAllowedTimeZone, parseUserAgent } from
 
 import appConfig from '#config/app.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
-import { userPreferencesRepository, userRepository } from '#app/repositories/index.js'
+import { userPreferencesRepository } from '#app/shared/user/user-preferences-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { consumeAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
 import { providerTitle } from '#app/shared/auth/oauth-provider-titles.js'
 import { emailService } from '#app/shared/notifications/email-service.js'

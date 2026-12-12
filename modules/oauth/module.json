@@ -6,7 +6,6 @@
         "packages/backend/src/app/modules/oauth/",
         "packages/backend/src/database/modules/oauth.ts",
         "packages/backend/src/app/features/oauth/",
-        "packages/backend/src/app/repositories/oauth/",
         "packages/backend/src/config/oauth.ts",
         "packages/frontend/src/modules/oauth/",
         "packages/frontend/src/components/SocialAuthButtons.vue",
@@ -39,20 +38,6 @@
             "file": "packages/backend/src/app/ports/index.ts",
             "slot": "ports",
             "lines": ["    oauthModulePorts,"]
-        },
-        {
-            "file": "packages/backend/src/app/repositories/index.ts",
-            "slot": "repositories",
-            "lines": [
-                "export { oauthAccountRepository } from './oauth/oauth-account-repository.js'",
-                "export { oauthLinkVerificationRepository } from './oauth/oauth-link-verification-repository.js'",
-                "export type { OAuthAccountRow, OAuthAccountInsert } from './oauth/oauth-account-repository.js'",
-                "export type {",
-                "    OAuthLinkVerificationRow,",
-                "    OAuthLinkVerificationInsert,",
-                "} from './oauth/oauth-link-verification-repository.js'"
-            ],
-            "after": ["ai"]
         },
         {
             "file": "packages/frontend/src/router/index.ts",

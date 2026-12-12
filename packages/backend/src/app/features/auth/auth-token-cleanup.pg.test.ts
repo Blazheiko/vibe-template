@@ -43,7 +43,8 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
     const schema = await import('#database/schema.js')
     const { authTokenCleanupService } =
         await import('#app/features/auth/auth-token-cleanup-service.js')
-    const { emailVerificationRepository } = await import('#app/repositories/index.js')
+    const { emailVerificationRepository } =
+        await import('#app/shared/auth/email-verification-repository.js')
     const { expiredBatchDelete } = await import('#app/shared/auth/expired-rows-repository.js')
     const { moduleTokenRepositories } = await import('#app/ports/index.js')
 

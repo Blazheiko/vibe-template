@@ -1,5 +1,5 @@
-import { userOnlineRepository } from '#app/repositories/index.js'
-import type { UserOnlineInsert } from '#app/repositories/index.js'
+import { userOnlineRepository } from '#app/shared/communication/user-online-repository.js'
+import type { UserOnlineInsert } from '#app/shared/communication/user-online-repository.js'
 import logger from '#vendor/utils/logger.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 import type { Milliseconds } from 'shared/brand'

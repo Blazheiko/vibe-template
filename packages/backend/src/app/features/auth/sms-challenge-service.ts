@@ -2,7 +2,10 @@ import { Result } from 'better-result'
 import { type UnixMs, addMs, nowUnixMs, toMs } from 'shared/brand'
 import { otpCodeOf, type OtpHash } from '#app/shared/domain/secrets.js'
 import { authConfig } from '#config/auth.js'
-import { smsAuthChallengeRepository, type SmsAuthChallengeRow } from '#app/repositories/index.js'
+import {
+    smsAuthChallengeRepository,
+    type SmsAuthChallengeRow,
+} from '#app/shared/auth/sms-auth-challenge-repository.js'
 import { withTransaction, type DbExecutor } from '#database/transaction.js'
 import { parseSmsChallengeId } from '#app/shared/domain/ids.js'
 import { smsVerificationProvider } from '#app/shared/auth/sms-verification-provider.js'

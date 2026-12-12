@@ -45,7 +45,7 @@ Tests live next to the code as `*.spec.ts` (for example, `csrf-guard.ts` and `cs
 
 ## Mocking patterns
 
-- **Barrel modules.** Services mock `#app/repositories/index.js` and `#app/shared/user/user-transformer.js`, then dynamically import the service. Details are in [Services](/en/backend/services), [Repositories](/en/backend/repositories) and [Transformers](/en/backend/transformers); a full example is step 9 in [Adding a feature](/en/backend/adding-a-feature).
+- **Repository modules.** Services mock the repository modules (`#app/shared/user/user-repository.js`) and `#app/shared/user/user-transformer.js`, then dynamically import the service. Details are in [Services](/en/backend/services), [Repositories](/en/backend/repositories) and [Transformers](/en/backend/transformers); a full example is step 9 in [Adding a feature](/en/backend/adding-a-feature).
 - **Individual modules.** Some tests mock a specific file, for example `knowledge-base-service.spec.ts` mocks `./support-knowledge-repository.js`, `support-embedding-service.js` and `#logger`.
 - **Config.** `vi.mock("#config/csrf.js", ...)` in `csrf-guard.spec.ts` substitutes a config with `enforce: true`.
 - **uWebSockets.js.** `server.spec.ts` and `http-validation.spec.ts` mock `uWebSockets.js` (`App: () => ({})`), the routes, `ws-handlers` and the HTTP middleware, and replace `HttpResponse` with an object with `vi.fn()` for `cork`/`writeStatus`/`writeHeader`/`end`. A real server does not start and no ports are listened on (there are no `listen(` calls in the spec files).
@@ -179,7 +179,7 @@ Locally, the same thing, except e2e and coverage, is run by [init.sh](https://gi
 
 ## Recipes
 
-**A service test.** Create `<name>-service.spec.ts` next to the service, mock the repositories barrel and check the `Result`. A ready example is [Adding a feature, step 9](/en/backend/adding-a-feature).
+**A service test.** Create `<name>-service.spec.ts` next to the service, mock the repository modules and check the `Result`. A ready example is [Adding a feature, step 9](/en/backend/adding-a-feature).
 
 **A route / validation test.** Take `http-validation.spec.ts` as a sample: mock `uWebSockets.js`, `#app/routes/http-routes.js`, `#app/routes/ws-routes.js`, `ws-handlers` and `execute-httpMiddlewares`, declare a route via `defineRawRoute` with an arktype schema (the helper for a route without a contract, allowed only in tests; see [Routing](/en/backend/routing#a-route-without-a-contract-tests-only)) and check that an invalid body gets a 422 response and the handler is not called. For WS, do the same as in `ws-validation.spec.ts`. For schemas, see [Validation](/en/backend/validation).
 

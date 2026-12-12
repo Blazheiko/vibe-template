@@ -39,7 +39,7 @@ vi.mock('#app/shared/audit/audit-service.js', () => ({
     },
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => storage)
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: repositories,
 }))
 vi.mock('#database/transaction.js', () => ({

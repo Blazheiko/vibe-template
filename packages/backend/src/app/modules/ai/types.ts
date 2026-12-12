@@ -1,4 +1,4 @@
-import type { ToolCallHandler } from '#app/services/actions/types.js'
+import type { ToolCallHandler } from '#app/modules/ai/tool-types.js'
 
 /** Token counts a provider reported. */
 export interface ReportedUsage {

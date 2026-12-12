@@ -7,7 +7,7 @@ import type { SessionAuthState } from 'shared/mfa'
 
 import mfaConfig from '#config/mfa.js'
 
-import { userRepository } from '#app/repositories/index.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
 import {
     withRole,

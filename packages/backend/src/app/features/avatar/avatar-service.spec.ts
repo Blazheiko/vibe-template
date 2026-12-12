@@ -26,7 +26,7 @@ const loggerMock = {
     warn: vi.fn(),
 }
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
 }))
 

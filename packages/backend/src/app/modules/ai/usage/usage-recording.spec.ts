@@ -24,7 +24,9 @@ const logger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(),
 vi.mock('#logger', () => ({ default: logger }))
 
 const insertText = vi.fn((_row: unknown) => Promise.resolve())
-vi.mock('#app/repositories/index.js', () => ({ llmUsageRepository: { insertText } }))
+vi.mock('#app/modules/ai/usage/llm-usage-repository.js', () => ({
+    llmUsageRepository: { insertText },
+}))
 
 const mistralStream = vi.fn()
 vi.mock('@mistralai/mistralai', () => ({

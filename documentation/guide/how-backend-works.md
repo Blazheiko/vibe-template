@@ -74,7 +74,7 @@ flowchart TD
 | Middleware  | Перевірки перед обробником           | Бізнес-правил конкретної фічі | `app/middlewares/`, реєстр у `kernel.ts`                                                                   |
 | Controller  | «Перекласти» HTTP на виклик сервісу  | SQL, складних обчислень       | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                           |
 | Service     | Бізнес-логіка, рішення, помилки      | Прямого доступу до таблиць    | `app/features/<name>/*-service.ts`; спільні — в `app/services/`                                            |
-| Repository  | Запити до БД                         | Логування, бізнес-рішень      | `app/features/<name>/*-repository.ts`; спільні — в `app/repositories/`                                     |
+| Repository  | Запити до БД                         | Логування, бізнес-рішень      | `app/features/<name>/*-repository.ts`; спільні — в `app/shared/<домен>/`                                   |
 | Transformer | Форма даних для клієнта              | Звернень до БД                | `app/features/<name>/*-transformer.ts`; спільні — в `app/shared/<домен>/`                                  |
 
 Що це дає на практиці:

@@ -43,8 +43,10 @@ const applyPatch = vi.fn(() =>
     }),
 )
 const withTransaction = vi.fn((work: (tx: unknown) => Promise<unknown>) => work({}))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/user/user-preferences-repository.js', () => ({
     userPreferencesRepository: { findByUserId: vi.fn(), applyPatch },
 }))
 vi.mock('#database/transaction.js', () => ({

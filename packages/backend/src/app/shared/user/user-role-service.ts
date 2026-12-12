@@ -1,5 +1,5 @@
-import { userRepository } from '#app/repositories/index.js'
-import type { UserRow } from '#app/repositories/index.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
+import type { UserRow } from '#app/shared/user/user-repository.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 

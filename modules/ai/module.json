@@ -7,8 +7,6 @@
         "packages/backend/src/database/modules/ai.ts",
         "packages/backend/src/app/features/prompts/",
         "packages/backend/src/app/features/llm-usage/",
-        "packages/backend/src/app/services/ai/",
-        "packages/backend/src/app/repositories/ai/",
         "packages/backend/src/app/scheduler/jobs/llm-prompt-retention.ts",
         "packages/backend/src/app/scheduler/jobs/llm-prompt-retention.spec.ts",
         "packages/backend/src/config/ai.ts",
@@ -59,20 +57,6 @@
             "file": "packages/backend/src/app/start/validate-runtime-config.ts",
             "slot": "config",
             "lines": ["    aiModuleConfigCheck()"]
-        },
-        {
-            "file": "packages/backend/src/app/repositories/index.ts",
-            "slot": "repositories",
-            "lines": [
-                "export { llmUsageRepository } from './ai/usage/llm-usage-repository.js'",
-                "export type {",
-                "    LlmTextUsageRow,",
-                "    LlmTextUsageInsert,",
-                "    TextFeature,",
-                "    TextStatRow,",
-                "    TextFilter,",
-                "} from './ai/usage/llm-usage-repository.js'"
-            ]
         }
     ],
     "edits": [],

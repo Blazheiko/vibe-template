@@ -3,11 +3,11 @@ import { toEntityId } from '#app/shared/domain/ids.js'
 import type { AuthenticationResponse } from 'shared/schemas'
 
 import { throttlePolicies } from '#config/throttle-policies.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import {
-    userRepository,
     webauthnCredentialRepository,
     type WebAuthnCredentialRow,
-} from '#app/repositories/index.js'
+} from '#app/shared/auth/webauthn-credential-repository.js'
 import { withTransaction } from '#database/transaction.js'
 import { auditService } from '#app/shared/audit/audit-service.js'
 import { proofHolderOf, type AuditRequest } from '#app/shared/audit/audit-actor.js'

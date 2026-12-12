@@ -3,12 +3,10 @@ import { Result } from 'better-result'
 import { type SessionToken, newSessionToken } from '#app/shared/domain/secrets.js'
 import { MFA_REASONS, type SessionAuthState } from 'shared/mfa'
 
-import {
-    recoveryCodeRepository,
-    totpFactorRepository,
-    userRepository,
-    webauthnCredentialRepository,
-} from '#app/repositories/index.js'
+import { recoveryCodeRepository } from '#app/shared/auth/recovery-code-repository.js'
+import { totpFactorRepository } from '#app/shared/auth/totp-factor-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
+import { webauthnCredentialRepository } from '#app/shared/auth/webauthn-credential-repository.js'
 import { withTransaction } from '#database/transaction.js'
 import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
 import {

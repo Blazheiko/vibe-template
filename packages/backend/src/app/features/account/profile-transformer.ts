@@ -1,7 +1,7 @@
 import { FONT_SIZE_MAX, FONT_SIZE_MIN, isColorTheme, isShippedLocale, isTheme } from 'shared/enums'
 import { isAllowedTimeZone } from 'shared/utils'
 import type { Profile, ProfilePreferences } from 'shared'
-import type { UserPreferencesRow } from '#app/repositories/index.js'
+import type { UserPreferencesRow } from '#app/shared/user/user-preferences-repository.js'
 
 const NO_PREFERENCES: ProfilePreferences = {
     locale: null,

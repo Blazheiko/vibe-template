@@ -173,7 +173,8 @@ describeIf(hasPg)('passkey service on PostgreSQL (feat-246 P2)', async () => {
 
     /** Keys stored directly, for the tests about removal. */
     async function storeKeys(userId: UserId, names: string[]): Promise<PasskeyId[]> {
-        const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+        const { webauthnCredentialRepository } =
+            await import('#app/shared/auth/webauthn-credential-repository.js')
         const { withTransaction } = await import('#database/transaction.js')
         return withTransaction(async (tx) => {
             const ids: PasskeyId[] = []

@@ -72,11 +72,26 @@ vi.mock('#app/ports/index.js', async () =>
         claimRepositoryMocks,
     ),
 )
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/auth/password-reset-repository.js', () => ({
     passwordResetRepository: passwordResetRepositoryMock,
+}))
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: smsAuthChallengeRepositoryMock,
-    ...claimRepositoryMocks,
+}))
+vi.mock('#app/shared/auth/email-verification-repository.js', () => ({
+    emailVerificationRepository: claimRepositoryMocks.emailVerificationRepository,
+}))
+vi.mock('#app/shared/auth/email-link-verification-repository.js', () => ({
+    emailLinkVerificationRepository: claimRepositoryMocks.emailLinkVerificationRepository,
+}))
+vi.mock('#app/features/oauth/oauth-link-verification-repository.js', () => ({
+    oauthLinkVerificationRepository: claimRepositoryMocks.oauthLinkVerificationRepository,
+}))
+vi.mock('#app/features/oauth/oauth-account-repository.js', () => ({
+    oauthAccountRepository: claimRepositoryMocks.oauthAccountRepository,
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),

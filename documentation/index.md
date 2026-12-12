@@ -212,7 +212,7 @@ const result = await supportService.getChatHistory(userId, { before, limit })
 ```ts
 const userRepositoryMock = { findById: vi.fn(), update: vi.fn() }
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
 }))
 

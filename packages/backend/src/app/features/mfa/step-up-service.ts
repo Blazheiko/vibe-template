@@ -15,11 +15,8 @@ import type { AuthenticationResponse } from 'shared/schemas'
 
 import { throttlePolicies } from '#config/throttle-policies.js'
 import webauthnConfig from '#config/webauthn.js'
-import {
-    userRepository,
-    webauthnCredentialRepository,
-    type UserRow,
-} from '#app/repositories/index.js'
+import { userRepository, type UserRow } from '#app/shared/user/user-repository.js'
+import { webauthnCredentialRepository } from '#app/shared/auth/webauthn-credential-repository.js'
 import type { AuditRequest } from '#app/shared/audit/audit-actor.js'
 import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
 import { resetAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'

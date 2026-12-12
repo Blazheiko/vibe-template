@@ -10,7 +10,7 @@
 
 Стан коду на `21d9a57`:
 
-1. `llmUsageService.recordText` ([`llm-usage-service.ts`](../../packages/backend/src/app/services/ai/usage/llm-usage-service.ts)) — fire-and-forget: помилка запису лише логується, `totalTokens` може бути `null` (провайдер не повідомив usage, виклик перервано). Це **аудит**, не облік для ухвалення рішень.
+1. `llmUsageService.recordText` ([`llm-usage-service.ts`](../../packages/backend/src/app/modules/ai/usage/llm-usage-service.ts)) — fire-and-forget: помилка запису лише логується, `totalTokens` може бути `null` (провайдер не повідомив usage, виклик перервано). Це **аудит**, не облік для ухвалення рішень.
 2. Перевірка «залишок → запуск» не може спиратися на `llm_text_usage`: запис відбувається після відповіді, тому N паралельних запитів бачать той самий залишок, а зараз ще й запис асинхронний.
 3. Токени відомі точно лише після виклику; до нього є лише оцінка.
 

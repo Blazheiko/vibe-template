@@ -1,5 +1,5 @@
-import { aiAbortKind } from '#app/services/ai/ai-request-signal.js'
-import { buildFinalTextPrompt } from '#app/services/ai/types.js'
+import { aiAbortKind } from '#app/modules/ai/ai-request-signal.js'
+import { buildFinalTextPrompt } from '#app/modules/ai/types.js'
 import type {
     ITextAdapter,
     TextCallStatus,
@@ -7,8 +7,8 @@ import type {
     TextUsageCompleteHandler,
     TokenUsage,
     UsageReportDetails,
-} from '#app/services/ai/types.js'
-import { estimatedUsage, hasReportedUsage } from '#app/services/ai/usage/token-estimate.js'
+} from '#app/modules/ai/types.js'
+import { estimatedUsage, hasReportedUsage } from '#app/modules/ai/usage/token-estimate.js'
 import logger from '#logger'
 
 // Every provider call that started is in the usage log, however it ended.

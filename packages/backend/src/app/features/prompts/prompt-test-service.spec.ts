@@ -4,10 +4,10 @@ import { uid } from '../../../test-support/ids.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const adapter = { isConfigured: vi.fn(() => true), model: 'gpt-test', streamText: vi.fn() }
-vi.mock('#app/services/ai/ai-provider.js', () => ({ textAdapter: adapter }))
+vi.mock('#app/modules/ai/ai-provider.js', () => ({ textAdapter: adapter }))
 const recorder = vi.fn()
 const textUsageRecorder = vi.fn(() => recorder)
-vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
+vi.mock('#app/modules/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: { textUsageRecorder },
 }))
 vi.mock('#logger', () => ({

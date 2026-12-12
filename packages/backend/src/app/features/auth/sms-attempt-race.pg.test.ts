@@ -55,7 +55,8 @@ describeIf(hasPg)('SMS attempt budget on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges, users } = await import('#database/schema.js')
-    const { smsAuthChallengeRepository } = await import('#app/repositories/index.js')
+    const { smsAuthChallengeRepository } =
+        await import('#app/shared/auth/sms-auth-challenge-repository.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { confirmChallenge, verifySmsCode } =

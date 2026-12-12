@@ -23,7 +23,7 @@ const embedding = vi.hoisted(() => ({
     single: [] as Pending[],
     batches: [] as { texts: string[]; resolve: (vectors: number[][]) => void }[],
 }))
-vi.mock('#app/services/ai/adapters/openai-embedding-adapter.js', () => ({
+vi.mock('#app/modules/ai/adapters/openai-embedding-adapter.js', () => ({
     openaiEmbeddingAdapter: {
         isConfigured: () => true,
         embed: (text: string) =>
@@ -36,7 +36,7 @@ vi.mock('#app/services/ai/adapters/openai-embedding-adapter.js', () => ({
             }),
     },
 }))
-vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
+vi.mock('#app/modules/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: { textUsageRecorder: () => () => undefined },
 }))
 const silent = vi.hoisted(() => {

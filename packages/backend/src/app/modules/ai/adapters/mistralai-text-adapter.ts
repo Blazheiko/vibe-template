@@ -1,13 +1,13 @@
 import { Mistral } from '@mistralai/mistralai'
 import aiConfig from '#config/ai.js'
 import logger from '#logger'
-import { aiRequestSignal } from '#app/services/ai/ai-request-signal.js'
-import { buildFinalTextPrompt, UNKNOWN_USAGE } from '#app/services/ai/types.js'
+import { aiRequestSignal } from '#app/modules/ai/ai-request-signal.js'
+import { buildFinalTextPrompt, UNKNOWN_USAGE } from '#app/modules/ai/types.js'
 import type {
     ITextAdapter,
     TextStreamOptions,
     TextUsageCompleteHandler,
-} from '#app/services/ai/types.js'
+} from '#app/modules/ai/types.js'
 
 const cfg = aiConfig.providers.mistralai
 const client = cfg.apiKey !== '' ? new Mistral({ apiKey: cfg.apiKey }) : null

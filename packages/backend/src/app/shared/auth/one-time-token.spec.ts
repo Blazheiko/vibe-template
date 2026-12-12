@@ -3,7 +3,7 @@ import { ms } from 'shared/brand'
 import type { RawToken, SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { UserRow } from '#app/repositories/index.js'
+import type { UserRow } from '#app/shared/user/user-repository.js'
 import { badRequest, conflict } from '#app/shared/errors/errors.js'
 import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
 
@@ -14,7 +14,7 @@ const { TX, lockById } = vi.hoisted(() => ({
     TX: { transaction: true },
     lockById: vi.fn(),
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: { lockById },
 }))
 vi.mock('#database/transaction.js', () => ({

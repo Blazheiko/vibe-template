@@ -20,8 +20,10 @@ const userPreferencesRepositoryMock = {
 const withTransactionMock = vi.fn((work: (tx: unknown) => Promise<unknown>) => work(TX))
 const enforceThrottleMock = vi.fn()
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/user/user-preferences-repository.js', () => ({
     userPreferencesRepository: userPreferencesRepositoryMock,
 }))
 vi.mock('#database/transaction.js', () => ({

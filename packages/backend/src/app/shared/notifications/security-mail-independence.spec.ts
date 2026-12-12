@@ -37,8 +37,10 @@ vi.mock('#app/features/notifications/notification-repository.js', () => ({
 vi.mock('#app/features/notifications/notification-preference-repository.js', () => ({
     notificationPreferenceRepository: { findByUserId: vi.fn(() => Promise.resolve([])) },
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: { findById: findUser },
+}))
+vi.mock('#app/shared/user/user-preferences-repository.js', () => ({
     userPreferencesRepository: { findByUserId: vi.fn(() => Promise.resolve(null)) },
 }))
 // A module in the `ports` slot standing for push: its delivery channel (app/ports).

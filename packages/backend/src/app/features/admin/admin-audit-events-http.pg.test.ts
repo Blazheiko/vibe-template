@@ -117,7 +117,7 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
         }
     const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
-    const { auditEventsRepository } = await import('#app/repositories/index.js')
+    const { auditEventsRepository } = await import('#app/shared/audit/audit-events-repository.js')
 
     await import('#app/start/index.js')
 

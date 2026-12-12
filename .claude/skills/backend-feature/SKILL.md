@@ -197,8 +197,7 @@ Golden path by hand: `make db-migrate`, `make dev`, sign in and call the routes 
   (a file with no layer suffix), a repository or a transformer never takes another feature's
   service; the service of its own feature passes what it needs as an argument.
 - Controllers and routes never import repositories or the database helpers
-  (`#database/transaction.js`, `db-errors.js`, `db-clock.js`, imported by their own path, never
-  through the repositories barrel); services never import `#database/db.js` or `#database/schema.js`;
+  (`#database/transaction.js`, `db-errors.js`, `db-clock.js`, imported by their own path); services never import `#database/db.js` or `#database/schema.js`;
   repositories do not log; transformers are pure (a repository row type only).
 - No row type (`$inferSelect`, `database/schema` types) in controllers or `shared`; never a
   `bigint` or `Date` in an answer — always through the transformer.

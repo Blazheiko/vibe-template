@@ -2,11 +2,9 @@ import { hashPassword } from 'metautil'
 import { ms, nowUnixMs, toIsoDateTime, type IsoDateTime } from 'shared/brand'
 import appConfig from '#config/app.js'
 import logger from '#logger'
-import {
-    smsAuthChallengeRepository,
-    passwordResetRepository,
-    userRepository,
-} from '#app/repositories/index.js'
+import { smsAuthChallengeRepository } from '#app/shared/auth/sms-auth-challenge-repository.js'
+import { passwordResetRepository } from '#app/shared/auth/password-reset-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import {
     addressMatches,
     claimEvent,

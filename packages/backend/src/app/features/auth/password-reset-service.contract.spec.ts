@@ -80,24 +80,44 @@ vi.mock('#app/ports/index.js', async () =>
         claimRepositoryMocks,
     ),
 )
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
-    // These accounts have no second factor.
+}))
+vi.mock('#app/shared/auth/webauthn-credential-repository.js', () => ({
     webauthnCredentialRepository: {
         countByUserId: () => Promise.resolve(0),
         deleteAllOfUser: () => Promise.resolve(0),
     },
+}))
+vi.mock('#app/shared/auth/totp-factor-repository.js', () => ({
     totpFactorRepository: {
         findByUserId: () => Promise.resolve(undefined),
         deleteByUserId: () => Promise.resolve(false),
     },
+}))
+vi.mock('#app/shared/auth/recovery-code-repository.js', () => ({
     recoveryCodeRepository: {
         countUnused: () => Promise.resolve(0),
         deleteByUserId: () => Promise.resolve(0),
     },
+}))
+vi.mock('#app/shared/auth/password-reset-repository.js', () => ({
     passwordResetRepository: resetRepositoryMock,
+}))
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: challengeRepositoryMock,
-    ...claimRepositoryMocks,
+}))
+vi.mock('#app/shared/auth/email-verification-repository.js', () => ({
+    emailVerificationRepository: claimRepositoryMocks.emailVerificationRepository,
+}))
+vi.mock('#app/shared/auth/email-link-verification-repository.js', () => ({
+    emailLinkVerificationRepository: claimRepositoryMocks.emailLinkVerificationRepository,
+}))
+vi.mock('#app/features/oauth/oauth-link-verification-repository.js', () => ({
+    oauthLinkVerificationRepository: claimRepositoryMocks.oauthLinkVerificationRepository,
+}))
+vi.mock('#app/features/oauth/oauth-account-repository.js', () => ({
+    oauthAccountRepository: claimRepositoryMocks.oauthAccountRepository,
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: (work: (tx: unknown) => Promise<unknown>) => withTransactionMock(work),

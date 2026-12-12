@@ -2,7 +2,7 @@ import { Result } from 'better-result'
 import { PRODUCT } from 'shared/product'
 
 import appConfig from '#config/app.js'
-import { userRepository } from '#app/repositories/index.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { emailService } from '#app/shared/notifications/email-service.js'
 import { renderBrandedEmail } from '#app/shared/notifications/email-templates.js'
 import { userNotificationService } from '#app/features/notifications/index.js'

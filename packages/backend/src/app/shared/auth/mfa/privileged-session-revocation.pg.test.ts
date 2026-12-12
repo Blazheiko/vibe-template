@@ -82,7 +82,8 @@ describeIf(hasPg && hasRedis)('a privileged write against a revoked session', as
     }
     const storage = await import('#vendor/utils/session/redis-session-storage.js')
     const { sessionPublicId } = await import('#vendor/utils/session/session-public-id.js')
-    const { userRepository, totpFactorRepository } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
+    const { totpFactorRepository } = await import('#app/shared/auth/totp-factor-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { roleAssignmentService } = await import('#app/shared/user/role-assignment-service.js')
     const { sessionListService } = await import('#app/features/account/session-list-service.js')

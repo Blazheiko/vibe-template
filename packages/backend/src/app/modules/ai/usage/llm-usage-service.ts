@@ -1,16 +1,12 @@
-import { llmUsageRepository } from '#app/repositories/index.js'
-import type { TextFeature } from '#app/repositories/index.js'
+import { llmUsageRepository } from '#app/modules/ai/usage/llm-usage-repository.js'
+import type { TextFeature } from '#app/modules/ai/usage/llm-usage-repository.js'
 import logger from '#logger'
 import { createHash } from 'node:crypto'
 import aiConfig from '#config/ai.js'
-import { UNKNOWN_USAGE } from '#app/services/ai/types.js'
+import { UNKNOWN_USAGE } from '#app/modules/ai/types.js'
 import type { Checkpoint } from '#vendor/utils/db/checkpoint.js'
 import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
-import type {
-    TextCallStatus,
-    TextUsageCompleteHandler,
-    TokenUsage,
-} from '#app/services/ai/types.js'
+import type { TextCallStatus, TextUsageCompleteHandler, TokenUsage } from '#app/modules/ai/types.js'
 import type { UserId, LlmSystemPromptId } from '#app/shared/domain/ids.js'
 
 export interface TextUsageRecord {

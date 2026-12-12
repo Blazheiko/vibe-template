@@ -3,7 +3,7 @@ import { ms } from 'shared/brand'
 
 const completeBySocketUuid = vi.fn()
 const warn = vi.fn()
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/communication/user-online-repository.js', () => ({
     userOnlineRepository: { completeBySocketUuid, create: vi.fn() },
 }))
 vi.mock('#vendor/utils/logger.js', () => ({

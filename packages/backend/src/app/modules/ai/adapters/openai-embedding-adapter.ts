@@ -1,8 +1,8 @@
 import OpenAI from 'openai'
 import aiConfig from '#config/ai.js'
-import { aiRequestSignal } from '#app/services/ai/ai-request-signal.js'
-import type { TextUsageCompleteHandler } from '#app/services/ai/types.js'
-import { auditCall, statusOfError } from '#app/services/ai/usage/usage-audit.js'
+import { aiRequestSignal } from '#app/modules/ai/ai-request-signal.js'
+import type { TextUsageCompleteHandler } from '#app/modules/ai/types.js'
+import { auditCall, statusOfError } from '#app/modules/ai/usage/usage-audit.js'
 
 const cfg = aiConfig.openaiEmbedding
 

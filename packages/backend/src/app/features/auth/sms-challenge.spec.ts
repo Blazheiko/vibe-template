@@ -21,7 +21,7 @@ const repo = {
 }
 const issueMock = vi.fn()
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: repo,
 }))
 vi.mock('#database/transaction.js', () => ({

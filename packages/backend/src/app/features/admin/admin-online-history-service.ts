@@ -1,4 +1,5 @@
-import { userOnlineRepository, userRepository } from '#app/repositories/index.js'
+import { userOnlineRepository } from '#app/shared/communication/user-online-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { asCursor } from '#app/shared/domain/wire.js'
 import {
     toIsoDateTime,

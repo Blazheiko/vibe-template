@@ -30,11 +30,19 @@ vi.mock('#app/shared/audit/audit-service.js', () => ({
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: mocks.userRepository,
+}))
+vi.mock('#app/features/oauth/oauth-account-repository.js', () => ({
     oauthAccountRepository: mocks.oauthAccountRepository,
+}))
+vi.mock('#app/shared/auth/totp-factor-repository.js', () => ({
     totpFactorRepository: mocks.totpFactorRepository,
+}))
+vi.mock('#app/shared/auth/webauthn-credential-repository.js', () => ({
     webauthnCredentialRepository: mocks.webauthnCredentialRepository,
+}))
+vi.mock('#app/shared/auth/recovery-code-repository.js', () => ({
     recoveryCodeRepository: mocks.recoveryCodeRepository,
 }))
 vi.mock('#database/transaction.js', () => ({

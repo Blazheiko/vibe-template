@@ -1,13 +1,13 @@
 import aiConfig from '#config/ai.js'
-import { aiRequestSignal } from '#app/services/ai/ai-request-signal.js'
-import { buildFinalTextPrompt } from '#app/services/ai/types.js'
+import { aiRequestSignal } from '#app/modules/ai/ai-request-signal.js'
+import { buildFinalTextPrompt } from '#app/modules/ai/types.js'
 import type {
     ITextAdapter,
     TextStreamOptions,
     TextUsageCompleteHandler,
     ReportedUsage,
-} from '#app/services/ai/types.js'
-import { UNKNOWN_USAGE } from '#app/services/ai/types.js'
+} from '#app/modules/ai/types.js'
+import { UNKNOWN_USAGE } from '#app/modules/ai/types.js'
 import logger from '#logger'
 
 interface MinimalFetchResponse {

@@ -3,7 +3,7 @@ import { isoDateTimeOfPgText } from '#app/shared/domain/wire.js'
 import { toEntityId } from '#app/shared/domain/ids.js'
 import type { AuditEvent } from 'shared/responses'
 
-import type { AuditEventListRow } from '#app/repositories/index.js'
+import type { AuditEventListRow } from '#app/shared/audit/audit-events-repository.js'
 
 // An entry as an admin sees it. The names come from one read of `users` for the
 // page; an account deleted since is shown by id with `deleted`. No e-mail.

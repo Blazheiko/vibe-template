@@ -33,7 +33,8 @@ describeIf(hasPg)('sign-in methods on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { hashPassword } = await import('metautil')
-    const { oauthAccountRepository } = await import('#app/repositories/index.js')
+    const { oauthAccountRepository } =
+        await import('#app/features/oauth/oauth-account-repository.js')
     const { signInMethodsService } = await import('#app/features/oauth/sign-in-methods-service.js')
 
     const PASSWORD = 'pg-test-password-1'

@@ -10,7 +10,9 @@ const userRepositoryMock = {
 }
 const uploadToS3Mock = vi.fn()
 
-vi.mock('#app/repositories/index.js', () => ({ userRepository: userRepositoryMock }))
+vi.mock('#app/shared/user/user-repository.js', () => ({
+    userRepository: userRepositoryMock,
+}))
 vi.mock('#vendor/utils/storage/s3.js', () => ({
     uploadToS3: uploadToS3Mock,
     deleteFromS3: vi.fn(),

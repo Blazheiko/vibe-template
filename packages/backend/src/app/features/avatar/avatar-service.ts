@@ -4,7 +4,7 @@ import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { randomUUID } from 'node:crypto'
 import type { UploadedFile } from '#vendor/types/types.js'
 import { Result } from 'better-result'
-import { userRepository } from '#app/repositories/index.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { uploadToS3, deleteFromS3 } from '#vendor/utils/storage/s3.js'
 import {
     detectImageType,

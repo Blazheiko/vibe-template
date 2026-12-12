@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { uid } from '../../../test-support/ids.js'
 
 import webauthnConfig from '#config/webauthn.js'
-import type { WebAuthnCredentialRow } from '#app/repositories/index.js'
+import type { WebAuthnCredentialRow } from '#app/shared/auth/webauthn-credential-repository.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import {
     authenticationOptions,

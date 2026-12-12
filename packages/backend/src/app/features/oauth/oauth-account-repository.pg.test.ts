@@ -15,7 +15,8 @@ vi.mock('#logger', () => ({
 describeIf(hasPg)('oauth_accounts on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
-    const { oauthAccountRepository } = await import('#app/repositories/index.js')
+    const { oauthAccountRepository } =
+        await import('#app/features/oauth/oauth-account-repository.js')
 
     const created: UserId[] = []
     afterAll(async () => {

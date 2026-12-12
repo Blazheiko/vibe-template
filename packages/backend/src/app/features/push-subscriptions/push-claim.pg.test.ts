@@ -33,7 +33,7 @@ describeIf(hasPg)('push subscriptions and the claim of an account', async () => 
     const { users } = await import('#database/schema.js')
     const { pushSubscriptions } = await import('#database/modules/push.js')
     const { withTransaction } = await import('#database/transaction.js')
-    const { userRepository } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { claimLocked } = await import('#app/features/auth/index.js')
     const { pushSubscriptionService } = await import('./push-subscription-service.js')
 

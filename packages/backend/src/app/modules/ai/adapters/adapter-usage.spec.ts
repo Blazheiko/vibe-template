@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { TokenUsage } from '#app/services/ai/types.js'
+import type { TokenUsage } from '#app/modules/ai/types.js'
 
 // feat-136 (sixth review L6, L7): what an adapter reports as the provider's usage. A usage object
 // without token counts is not usage (it used to become 0 real tokens), and the first round of a
@@ -165,7 +165,7 @@ describe('openai usage (L6, L7)', () => {
 
 describe('auditCall with partial usage (L7)', () => {
     it('records the call as estimated, never below the part the provider reported', async () => {
-        const { auditCall } = await import('#app/services/ai/usage/usage-audit.js')
+        const { auditCall } = await import('#app/modules/ai/usage/usage-audit.js')
         const onComplete = vi.fn()
         const audit = auditCall(onComplete, 'gpt-test', 'short prompt')
 

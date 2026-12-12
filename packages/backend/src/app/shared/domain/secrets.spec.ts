@@ -16,7 +16,7 @@ import {
     type RawToken,
     type TokenHash,
 } from './secrets.js'
-import type { ITokenRepository } from '#app/repositories/index.js'
+import type { ITokenRepository } from '#app/shared/auth/token-repository.js'
 
 const KEY = 'k'.repeat(32)
 
