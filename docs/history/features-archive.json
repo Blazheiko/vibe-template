@@ -2727,6 +2727,13 @@
             "status": "done",
             "prs": [1270],
             "evidence": "PR #1270. Transformer rule forbids any service even as a type; a module's index.ts re-exports no store; docs polish. make check green (upload-limits flake; backend 4374 alone); docs passed; base profile exit 0 + golden path."
+        },
+        {
+            "id": "feat-444",
+            "name": "Backend: a failed server start is final",
+            "status": "done",
+            "prs": [1271],
+            "evidence": "PR #1271. initServer ends in a failed state when listen fails and refuses every later start (no start beside a failed attempt's routes); lifecycle spec on its own module instance. make check exit 0 (backend 4374); test-pg 739, test-redis 257 (0 skipped); docs passed; golden path."
         }
     ]
 }
