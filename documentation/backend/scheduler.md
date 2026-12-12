@@ -19,14 +19,16 @@ sidebar:
 
 ## Як це працює
 
+Рушій планувальника — ядро ([`vendor/scheduler/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/vendor/scheduler): `defineJob`, розклади, lease, стан, цикл); застосунок тримає лише задачі (`app/scheduler/jobs/`, `jobs.ts` фіч) і їх складання ([`app-scheduler.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/scheduler/app-scheduler.ts)). Рушій не імпортує нічого з `app/`.
+
 - **Один цикл на процес.** Кожні `SCHEDULER_TICK` (за замовчуванням `30s`, кожне очікування відхиляється на ±20 %, щоб репліки не билися за lease щосекунди) планувальник обходить реєстр по порядку і виконує щонайбільше одну задачу за раз. Різні задачі все одно можуть одночасно виконуватися на різних репліках.
-- **Lease на задачу.** Запуск бере `sched:lease:<job>` через [`withJobLease`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/scheduler/job-lease.ts) — оренду поверх [`redis-lease.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/redis/redis-lease.ts), яка сама продовжується, поки задача працює. Репліка, що застала його зайнятим, пропускає задачу (`skipped-locked`). Без Redis немає lease, і жодна задача не стартує (fail-closed); тік пропускається з одним `warn`.
+- **Lease на задачу.** Запуск бере `sched:lease:<job>` через [`withJobLease`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/scheduler/job-lease.ts) — оренду поверх [`redis-lease.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/redis/redis-lease.ts), яка сама продовжується, поки задача працює. Репліка, що застала його зайнятим, пропускає задачу (`skipped-locked`). Без Redis немає lease, і жодна задача не стартує (fail-closed); тік пропускається з одним `warn`.
 - **Стан** — hash `sched:state:<job>`: `lastSuccessSlot`, `consecutiveFailures`, `nextRetryAt`, `lastRunAt`, `lastOutcome`, `lastDurationMs`. Він читається після взяття lease, а кожен запис — один Lua-скрипт, який спершу перевіряє, що lease досі належить тому, хто пише, тож колишній власник не перезапише стан нового.
 - **Процес `app`.** `index.ts` запускає планувальник після того, як сервер почав слухати (за `SCHEDULER_ENABLED`), і зупиняє його до закриття пулів і Redis. `/ready` від нього не залежить.
 
 ## Розклади
 
-Типізовані, без рядкового DSL ([`schedule.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/scheduler/schedule.ts)):
+Типізовані, без рядкового DSL ([`schedule.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/scheduler/schedule.ts)):
 
 | Розклад                | Слоти                                                                                               | Обмеження                                                            |
 | ---------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -78,7 +80,7 @@ sidebar:
 ## Як додати задачу
 
 1. Оформіть роботу як метод **сервісу**: задачі викликають сервіси, як контролери, і ніколи не імпортують репозиторії (це перевіряє `layering.spec.ts`). Метод приймає `checkpoint` ([`Checkpoint`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/db/checkpoint.ts), поза задачами — `noCheckpoint`) і повертає [`PurgeCounts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/db/purge-counts.ts) (`{ matched, changed }`, при dry run `changed` = 0).
-2. Опишіть задачу через [`defineJob`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/scheduler/job.ts) у `app/scheduler/jobs/<name>.ts` (задача фічі з [`app/features/<name>/`](/backend/architecture#фічі-app-features) — у її `jobs.ts`, який імпортує лише реєстр) і додайте її до реєстру в [`jobs/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/scheduler/jobs/index.ts). Задача [модуля](/backend/architecture#модулі-app-modules) (наприклад, `llm-prompt-retention` модуля `ai`) потрапляє до реєстру лише через `app/modules/<name>/jobs.ts`: його імпорт стоїть у блоці під `// @module-imports`, а масив задач — рядком у слоті `// @module-slot jobs`; прямий імпорт файлу задачі модуля в `jobs/index.ts` `layering.spec.ts` вважає помилкою:
+2. Опишіть задачу через [`defineJob`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/scheduler/job.ts) у `app/scheduler/jobs/<name>.ts` (задача фічі з [`app/features/<name>/`](/backend/architecture#фічі-app-features) — у її `jobs.ts`, який імпортує лише реєстр) і додайте її до реєстру в [`jobs/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/scheduler/jobs/index.ts). Задача [модуля](/backend/architecture#модулі-app-modules) (наприклад, `llm-prompt-retention` модуля `ai`) потрапляє до реєстру лише через `app/modules/<name>/jobs.ts`: його імпорт стоїть у блоці під `// @module-imports`, а масив задач — рядком у слоті `// @module-slot jobs`; прямий імпорт файлу задачі модуля в `jobs/index.ts` `layering.spec.ts` вважає помилкою:
 
 ```ts
 import { defineJob } from '../job.js'

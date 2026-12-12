@@ -312,10 +312,10 @@ describe('layering', () => {
                 .map((edge) => `${edge.from} -> ${edge.specifier}`),
         ).toEqual([])
         // Negative control: both spellings of one module meet.
-        expect(resolveFrom('app/scheduler/scheduler.ts', '#app/repositories/index.js')).toBe(
+        expect(resolveFrom('app/scheduler/app-scheduler.ts', '#app/repositories/index.js')).toBe(
             'app/repositories/index.ts',
         )
-        expect(resolveFrom('app/scheduler/scheduler.ts', '../repositories/index.js')).toBe(
+        expect(resolveFrom('app/scheduler/app-scheduler.ts', '../repositories/index.js')).toBe(
             'app/repositories/index.ts',
         )
         expect(resolveFrom('app/features/health/readiness-service.ts', '#logger')).toBe(
@@ -432,9 +432,22 @@ describe('layering', () => {
         expect(offenders(isRepositoryFile, (to) => /(^|\/)logger\.ts$/.test(to))).toEqual([])
     })
 
-    // Jobs call services, as controllers do.
+    // Jobs call services, as controllers do. The engine (vendor/scheduler) imports nothing of app/
+    // at all (core boundary); the database helpers of database/ are repository files here too.
     it('the scheduler does not import repositories', () => {
-        expect(offenders((path) => path.startsWith('app/scheduler/'), isRepositoryFile)).toEqual([])
+        const isScheduler = (path: string): boolean =>
+            path.startsWith('app/scheduler/') || path.startsWith('vendor/scheduler/')
+        expect(files.filter((path) => path.startsWith('vendor/scheduler/'))).not.toEqual([])
+        expect(
+            edges
+                .filter(
+                    (edge) =>
+                        isScheduler(edge.from) &&
+                        edge.to !== undefined &&
+                        isRepositoryFile(edge.to),
+                )
+                .map((edge) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
     })
 
     it('readiness does not depend on the scheduler', () => {
@@ -444,7 +457,7 @@ describe('layering', () => {
         expect(
             offenders(
                 (path) => path === readiness,
-                (to) => to.startsWith('app/scheduler/'),
+                (to) => to.startsWith('app/scheduler/') || to.startsWith('vendor/scheduler/'),
             ),
         ).toEqual([])
     })

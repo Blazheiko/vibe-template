@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { DATABASE_WRITE_BOUND_MS } from '#vendor/utils/redis/redis-lease.js'
 import { moduleInstalled } from '../../../test-support/modules.js'
 
-import { defineJob } from '../job.js'
-import { leaseForJob } from '../job-lease.js'
+import { defineJob } from '#vendor/scheduler/job.js'
+import { leaseForJob } from '#vendor/scheduler/job-lease.js'
 import { jobs, resolveDisabledJobs } from './index.js'
 
 const sample = defineJob({

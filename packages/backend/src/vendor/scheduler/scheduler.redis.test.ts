@@ -11,7 +11,8 @@ import type { Job, JobContext, Outcome } from './job.js'
 import type { SchedulerState } from './scheduler-state.js'
 
 // feat-222 (scheduler plan, step 6): the scheduler core on a real Redis: the real withJobLease
-// and the real state store; only the slot clock and the logger are fakes.
+// and the real state store; only the slot clock and the logger are fakes. Readiness next to a
+// failing job: app/features/health/readiness-scheduler.redis.test.ts.
 
 const { PREFIX } = vi.hoisted(() => ({ PREFIX: `test:${crypto.randomUUID()}:` }))
 
@@ -35,11 +36,6 @@ vi.mock('#database/redis.js', async () => {
     return { default: client, redisHealth, withRedis: createWithRedis(client, redisHealth) }
 })
 vi.mock('#logger', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
-// Readiness pings the database too; this suite has none. Only the Redis half and the
-// independence from the scheduler are under test.
-vi.mock('#app/features/health/health-repository.js', () => ({
-    healthRepository: { pingDatabase: () => Promise.resolve() },
-}))
 
 const { default: client, redisHealth } = (await import('#database/redis.js')) as unknown as {
     default: Redis
@@ -49,7 +45,6 @@ const { defineJob } = await import('./job.js')
 const { jobLeaseKey } = await import('./job-lease.js')
 const { createScheduler } = await import('./scheduler.js')
 const { redisSchedulerState, stateKey } = await import('./scheduler-state.js')
-const { readinessService } = await import('#app/features/health/readiness-service.js')
 
 const admin = createTestRedis(PREFIX)
 const MINUTE = 60_000
@@ -248,17 +243,5 @@ describe.skipIf(!hasRedis)('scheduler on Redis', () => {
 
         expect(result.outcome).toBe('skipped-locked')
         expect(scheduled.outcomes()).toEqual(['ok'])
-    })
-
-    it('readiness does not depend on the scheduler: ready after a failed job and a busy lease', async () => {
-        const name = freshName()
-        const a = replica([every1m(name, () => Promise.reject(new Error('boom')))])
-        await a.scheduler.tick()
-        await admin.set(jobLeaseKey(name), 'someone-else', 'PX', 5_000)
-        a.advance(10 * MINUTE)
-        await a.scheduler.tick()
-
-        expect(a.outcomes()).toEqual(['failed', 'skipped-locked'])
-        expect(await readinessService.check()).toEqual({ ready: true })
     })
 })

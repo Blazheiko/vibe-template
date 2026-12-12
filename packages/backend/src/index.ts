@@ -32,7 +32,7 @@ import redis, { redisHealth } from '#database/redis.js'
 import rateLimitRedis, { connectRateLimitRedis } from '#database/redis-rate-limit.js'
 import schedulerConfig from '#config/scheduler.js'
 import { createAppScheduler } from '#app/scheduler/app-scheduler.js'
-import type { Scheduler } from '#app/scheduler/scheduler.js'
+import type { Scheduler } from '#vendor/scheduler/scheduler.js'
 // @module-imports
 import { aiModuleStartup } from '#app/modules/ai/startup.js'
 
