@@ -33,7 +33,7 @@ function sources(dir: string): string[] {
     })
 }
 
-const IMPORTS_POLICY = /from '(#app\/services\/auth\/mfa\/|\.\/)staff-policy\.js'/
+const IMPORTS_POLICY = /from '(#app\/shared\/auth\/mfa\/|\.\/)staff-policy\.js'/
 
 describe('the staff MFA policy has one source', () => {
     it.each(CONSUMERS)('%s imports the staff policy', (path) => {
