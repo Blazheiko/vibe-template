@@ -4,7 +4,7 @@ import type { IsoDateTime } from 'shared/brand'
 import { toEntityId } from '#app/shared/domain/ids.js'
 import { generateWsToken } from '#app/shared/auth/generate-ws-token-service.js'
 import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
-import { userTransformer } from '#app/transformers/index.js'
+import { userTransformer } from '#app/shared/user/user-transformer.js'
 import type { Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 

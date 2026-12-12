@@ -10,7 +10,7 @@ sidebar:
 
 ## Транспорт
 
-Сервіс [`email-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/email-service.ts) створює один лінивий `nodemailer`-транспорт (`createTransport`) з `host`, `port`, `secure`, опційними `requireTLS`/`ignoreTLS` та `auth` (лише якщо задані і `SMTP_USER`, і `SMTP_PASSWORD`). Налаштування беруться з [`config/mail.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/mail.ts).
+Сервіс [`email-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/notifications/email-service.ts) створює один лінивий `nodemailer`-транспорт (`createTransport`) з `host`, `port`, `secure`, опційними `requireTLS`/`ignoreTLS` та `auth` (лише якщо задані і `SMTP_USER`, і `SMTP_PASSWORD`). Налаштування беруться з [`config/mail.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/mail.ts).
 
 Публічний API — об'єкт `emailService`:
 
@@ -36,7 +36,7 @@ sidebar:
 
 ## Які листи надсилаються
 
-Шаблонів-файлів і i18n немає: тема, `text` та `html` будуються в коді, англійською. Верстка в одному місці — `renderBrandedEmail` у [`email-templates.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/email-templates.ts) (палітра `EMAIL_BRAND`; `escapeHtml` екранує кожне поле: ім'я, посилання, а також `preheader`, `eyebrow`, `title`, `intro`, текст кнопки й `footer`, бо виклик може вставити в них зовнішні дані, як лист прив'язки OAuth вставляє ім'я з профілю провайдера в `intro`, feat-108); кожна з функцій нижче лише передає слова й тип дії (кнопка з запасним посиланням або одне посилання). Побайтово лист закріплено файлами в [`__snapshots__`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/shared/auth/__snapshots__).
+Шаблонів-файлів і i18n немає: тема, `text` та `html` будуються в коді, англійською. Верстка в одному місці — `renderBrandedEmail` у [`email-templates.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/notifications/email-templates.ts) (палітра `EMAIL_BRAND`; `escapeHtml` екранує кожне поле: ім'я, посилання, а також `preheader`, `eyebrow`, `title`, `intro`, текст кнопки й `footer`, бо виклик може вставити в них зовнішні дані, як лист прив'язки OAuth вставляє ім'я з профілю провайдера в `intro`, feat-108); кожна з функцій нижче лише передає слова й тип дії (кнопка з запасним посиланням або одне посилання). Побайтово лист закріплено файлами в [`__snapshots__`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/shared/auth/__snapshots__).
 
 **Імена в листах** (feat-203). Екранування не дає імені стати розміткою, але поштові клієнти самі роблять посиланням усе, що схоже на адресу, а текстова частина зберігає переноси рядків. Ім'я — це текст, який хтось увів, і цей хтось не обов'язково власник скриньки: реєстрація чужої адреси з «іменем» на кшталт «your account is locked, sign in at …» змушувала продукт надіслати це речення від свого імені. Тому діють три правила. Лист на адресу, яку ще **ніхто не підтвердив** (підтвердження email, прив'язка нової адреси), ні до кого не звертається на ім'я. Лист на адресу акаунта (скидання пароля, прив'язка OAuth) звертається на ім'я, лише коли адресу акаунта підтверджено (`mailAddresseeName`). І будь-яке ім'я, яке все ж цитується, — зокрема ім'я профілю провайдера в листі прив'язки OAuth — проходить `mailSafeDisplayName`: без ознак посилання чи адреси (`/`, `:`, `@`, `\`, `www.`, доменне закінчення), без керівних символів, в один рядок, до 60 символів; інакше воно не цитується зовсім. `renderBrandedEmail` застосовує цю перевірку до звертання сам, хай хто його викликає.
 
@@ -59,7 +59,7 @@ pnpm --filter backend mail:test you@example.com "Optional subject"
 
 Без отримувача скрипт друкує usage і завершується з кодом `1`. При помилці друкує `Failed to send test email: <причина>` (наприклад `Email service is disabled`) і теж повертає `1`; при успіху — `Message ID` та прийнятих отримувачів. Див. також [Скрипти](/reference/scripts).
 
-Юніт-тести сервісу — [`email-service.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/email-service.spec.ts).
+Юніт-тести сервісу — [`email-service.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/notifications/email-service.spec.ts).
 
 ## Локальне тестування
 

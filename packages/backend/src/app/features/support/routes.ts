@@ -23,7 +23,7 @@ import {
     KB_ARTICLE_MAX_BODY_BYTES,
     KB_SCREENSHOT_MAX_FILE_BYTES,
     multipartBodyLimit,
-} from '#app/services/shared/upload-limits.js'
+} from '#app/shared/http/upload-limits.js'
 import AdminKnowledgeBaseController from './admin-knowledge-base-controller.js'
 import SupportController from './support-controller.js'
 

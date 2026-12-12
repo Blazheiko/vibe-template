@@ -36,7 +36,7 @@ const security = vi.hoisted(() => vi.fn())
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: { send: () => Promise.resolve({ status: 'ok', value: { id: 'm' } }) },
 }))
 

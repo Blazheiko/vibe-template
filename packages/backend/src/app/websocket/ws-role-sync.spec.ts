@@ -17,7 +17,7 @@ const logger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(),
 vi.mock('#app/websocket/ws-connection-registry.js', () => ({
     wsConnectionRegistry: { listConnections, listUserConnections },
 }))
-vi.mock('#app/services/user/user-role-service.js', () => ({
+vi.mock('#app/shared/user/user-role-service.js', () => ({
     userRoleService: { findRoles: findRolesByIds },
 }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))

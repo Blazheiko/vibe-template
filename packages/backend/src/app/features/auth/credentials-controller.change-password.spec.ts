@@ -13,7 +13,7 @@ const { changePassword, renewSession, closeUserConnections } = vi.hoisted(() => 
 }))
 
 // The audit write of each write point is covered by its *.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),

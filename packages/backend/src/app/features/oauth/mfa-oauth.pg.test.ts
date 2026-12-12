@@ -64,7 +64,7 @@ vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
-vi.mock('#app/services/notifications/email-service.js', async () => {
+vi.mock('#app/shared/notifications/email-service.js', async () => {
     const { Result: R } = await import('better-result')
     return { emailService: { send: () => Promise.resolve(R.ok({ id: 'mail' })) } }
 })

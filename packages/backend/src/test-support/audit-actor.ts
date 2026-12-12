@@ -12,7 +12,7 @@ import type {
     AuditRequest,
     ProofHolderAuditActor,
     UserAuditActor,
-} from '#app/services/audit/audit-actor.js'
+} from '#app/shared/audit/audit-actor.js'
 
 type LogSpy = Mock<(obj: unknown, msg?: unknown, ...args: unknown[]) => void>
 

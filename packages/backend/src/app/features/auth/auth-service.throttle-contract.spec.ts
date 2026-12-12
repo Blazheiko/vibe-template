@@ -73,7 +73,7 @@ vi.mock('#app/repositories/index.js', () => ({
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
-vi.mock('#app/transformers/index.js', () => ({ userTransformer: { serialize: vi.fn() } }))
+vi.mock('#app/shared/user/user-transformer.js', () => ({ userTransformer: { serialize: vi.fn() } }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: destroyAllSessionsMock,
 }))

@@ -50,7 +50,7 @@ flowchart LR
 
 ## Як сервіси оголошуються
 
-DI-контейнера немає. Сервіс — модульний синглтон-об'єкт (`export const authService = { ... }`, [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/auth-service.ts)) або окрема функція (`export async function consumeAuthThrottle`, [auth-throttle-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/auth-throttle-service.ts)). Залежності — звичайні ES-імпорти репозиторіїв і трансформерів з `#app/repositories/index.js` і `#app/transformers/index.js` (див. [Репозиторії](/backend/repositories)). Фабрика використовується лише для AI-адаптера: `export const textAdapter = createTextAdapter()` у [ai-provider.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/ai-provider.ts).
+DI-контейнера немає. Сервіс — модульний синглтон-об'єкт (`export const authService = { ... }`, [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/auth-service.ts)) або окрема функція (`export async function consumeAuthThrottle`, [auth-throttle-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/auth-throttle-service.ts)). Залежності — звичайні ES-імпорти репозиторіїв і трансформерів з `#app/repositories/index.js` і `#app/shared/user/user-transformer.js` (див. [Репозиторії](/backend/repositories)). Фабрика використовується лише для AI-адаптера: `export const textAdapter = createTextAdapter()` у [ai-provider.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/ai-provider.ts).
 
 ## Результати та помилки
 
@@ -60,7 +60,7 @@ DI-контейнера немає. Сервіс — модульний синг
 
 ## Тести сервісів
 
-Тести `*.spec.ts` лежать поруч із сервісом. Патерн: замокати `#app/repositories/index.js` і `#app/transformers/index.js` через `vi.mock` (сервіс фічі в `app/features/<name>/` мокає власні модулі репозиторію й трансформера), імпортувати сервіс динамічно після моків, перевіряти `Result.isOk` / `Result.isError` для очікуваних результатів і `rejects` для збою репозиторію. Фрагмент з [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
+Тести `*.spec.ts` лежать поруч із сервісом. Патерн: замокати `#app/repositories/index.js` і `#app/shared/user/user-transformer.js` через `vi.mock` (сервіс фічі в `app/features/<name>/` мокає власні модулі репозиторію й трансформера), імпортувати сервіс динамічно після моків, перевіряти `Result.isOk` / `Result.isError` для очікуваних результатів і `rejects` для збою репозиторію. Фрагмент з [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
 
 ```ts
 import { uid } from '../../../test-support/ids.js' // a UserId for a test (ADR 0007)

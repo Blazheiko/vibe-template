@@ -50,7 +50,7 @@ The readiness check of `GET /api/ready` is a feature service: [`features/health/
 
 ## How services are declared
 
-There is no DI container. A service is a module singleton object (`export const authService = { ... }`, [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/auth-service.ts)) or a standalone function (`export async function consumeAuthThrottle`, [auth-throttle-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/auth-throttle-service.ts)). Dependencies are plain ES imports of repositories and transformers from `#app/repositories/index.js` and `#app/transformers/index.js` (see [Repositories](/en/backend/repositories)). A factory is used only for the AI adapter: `export const textAdapter = createTextAdapter()` in [ai-provider.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/ai-provider.ts).
+There is no DI container. A service is a module singleton object (`export const authService = { ... }`, [auth-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/auth-service.ts)) or a standalone function (`export async function consumeAuthThrottle`, [auth-throttle-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/auth-throttle-service.ts)). Dependencies are plain ES imports of repositories and transformers from `#app/repositories/index.js` and `#app/shared/user/user-transformer.js` (see [Repositories](/en/backend/repositories)). A factory is used only for the AI adapter: `export const textAdapter = createTextAdapter()` in [ai-provider.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/ai/ai-provider.ts).
 
 ## Results and errors
 
@@ -60,7 +60,7 @@ Business rules (resource owner checks, throttle, token generation, messages) liv
 
 ## Testing services
 
-`*.spec.ts` tests live next to the service. The pattern: mock `#app/repositories/index.js` and `#app/transformers/index.js` with `vi.mock` (a feature service in `app/features/<name>/` mocks its own repository and transformer modules), import the service dynamically after the mocks, check `Result.isOk` / `Result.isError` for expected outcomes and `rejects` for a repository failure. A snippet from [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
+`*.spec.ts` tests live next to the service. The pattern: mock `#app/repositories/index.js` and `#app/shared/user/user-transformer.js` with `vi.mock` (a feature service in `app/features/<name>/` mocks its own repository and transformer modules), import the service dynamically after the mocks, check `Result.isOk` / `Result.isError` for expected outcomes and `rejects` for a repository failure. A snippet from [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
 
 ```ts
 import { uid } from '../../../test-support/ids.js' // a UserId for a test (ADR 0007)

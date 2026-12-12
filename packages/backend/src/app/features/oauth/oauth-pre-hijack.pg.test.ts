@@ -46,7 +46,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
         return Promise.resolve({ deleted: 0, complete: true })
     },
 }))
-vi.mock('#app/services/notifications/email-service.js', async () => {
+vi.mock('#app/shared/notifications/email-service.js', async () => {
     const { Result: R } = await import('better-result')
     return {
         emailService: {

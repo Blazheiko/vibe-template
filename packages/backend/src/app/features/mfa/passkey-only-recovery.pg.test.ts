@@ -107,7 +107,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 }))
 const newSignIn = vi.hoisted(() => vi.fn())
 const mails = vi.hoisted((): { to: string; text: string }[] => [])
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: {
         send: (message: { to: string; text: string }) => {
             mails.push(message)

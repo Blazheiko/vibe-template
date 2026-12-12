@@ -43,7 +43,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: () => Promise.resolve({ deleted: 0, complete: true }),
 }))
-vi.mock('#app/services/notifications/email-service.js', async () => {
+vi.mock('#app/shared/notifications/email-service.js', async () => {
     const { Result: R } = await import('better-result')
     return {
         emailService: {
@@ -76,7 +76,7 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
     const { auditEvents, users, passwordResetTokens, smsAuthChallenges } = schema
     const { emailLinkVerifications } = schema
     const { emailLinkVerificationRepository } = await import('#app/repositories/index.js')
-    const { auditService } = await import('#app/services/audit/audit-service.js')
+    const { auditService } = await import('#app/shared/audit/audit-service.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { sessionListService } = await import('#app/features/account/session-list-service.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')

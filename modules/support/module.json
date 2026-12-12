@@ -204,7 +204,7 @@
             "what": "SupportArticleId, SupportMessageId"
         },
         {
-            "path": "packages/backend/src/app/services/shared/upload-limits.ts",
+            "path": "packages/backend/src/app/shared/http/upload-limits.ts",
             "what": "KB_ARTICLE_MAX_BODY_BYTES, KB_SCREENSHOT_MAX_FILE_BYTES"
         },
         {

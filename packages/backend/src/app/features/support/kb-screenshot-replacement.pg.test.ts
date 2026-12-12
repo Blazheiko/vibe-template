@@ -10,7 +10,7 @@ import type { SupportArticleId } from '#app/shared/domain/ids.js'
 // feat-116 (R11d) on real PostgreSQL with an in-memory S3: a knowledge-base screenshot is
 // replaced in one order - upload the new object, swap the key in the locked row (which returns
 // the key it replaced), delete that key. Whatever the interleaving, the storage ends holding
-// exactly the object the row points at. The avatar: app/services/storage-object-replacement.pg.test.ts.
+// exactly the object the row points at. The avatar: app/features/avatar/storage-object-replacement.pg.test.ts.
 
 const s3 = vi.hoisted(() => ({
     objects: new Map<string, number>(),

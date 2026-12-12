@@ -17,7 +17,7 @@ describeIf(hasPg)('audit events repository on PostgreSQL', async () => {
     const { auditEvents, users } = await import('#database/schema.js')
     const { auditEventsRepository } = await import('#app/repositories/index.js')
     const { withTransaction } = await import('#database/transaction.js')
-    const { auditService } = await import('#app/services/audit/audit-service.js')
+    const { auditService } = await import('#app/shared/audit/audit-service.js')
 
     const targetId = `repo-test-${String(Date.now())}`
 

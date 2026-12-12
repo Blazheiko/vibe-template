@@ -7,7 +7,7 @@ import {
     type AuditActorRole,
     type ProofHolderAuditActor,
     type UserAuditActor,
-} from '#app/services/audit/audit-actor.js'
+} from '#app/shared/audit/audit-actor.js'
 
 export { systemActor }
 

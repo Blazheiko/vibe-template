@@ -8,11 +8,8 @@ import { throttlePolicies } from '#config/throttle-policies.js'
 import { userPreferencesRepository, userRepository } from '#app/repositories/index.js'
 import { consumeAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
 import { providerTitle } from '#app/shared/auth/oauth-provider-titles.js'
-import { emailService } from '#app/services/notifications/email-service.js'
-import {
-    mailAddresseeName,
-    renderBrandedEmail,
-} from '#app/services/notifications/email-templates.js'
+import { emailService } from '#app/shared/notifications/email-service.js'
+import { mailAddresseeName, renderBrandedEmail } from '#app/shared/notifications/email-templates.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import type { SessionDevice } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'

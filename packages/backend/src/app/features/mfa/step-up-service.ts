@@ -20,7 +20,7 @@ import {
     webauthnCredentialRepository,
     type UserRow,
 } from '#app/repositories/index.js'
-import type { AuditRequest } from '#app/services/audit/audit-actor.js'
+import type { AuditRequest } from '#app/shared/audit/audit-actor.js'
 import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
 import { resetAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
 import {

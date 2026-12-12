@@ -765,7 +765,7 @@ A middleware receives `(context, next)`. Call `next()` to continue. **Do not cal
 import { roleHasPermission, type Permission } from 'shared/access'
 
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
-import { userRoleService } from '#app/services/user/user-role-service.js'
+import { userRoleService } from '#app/shared/user/user-role-service.js'
 import { forbidden } from '#app/shared/errors/errors.js'
 import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
 import { applyAppErrorStatus } from '#app/shared/errors/apply-service-status.js'
@@ -1158,7 +1158,7 @@ import { Result } from 'better-result'
 import { validatePassword } from 'metautil'
 import type { Auth, Session } from '#vendor/types/types.js'
 import { userRepository } from '#app/repositories/index.js'
-import { userTransformer } from '#app/transformers/index.js'
+import { userTransformer } from '#app/shared/user/user-transformer.js'
 import { unauthorized, type AppResult } from '#app/shared/errors/errors.js'
 import { generateWsToken } from '#app/shared/auth/generate-ws-token-service.js'
 import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
@@ -1198,7 +1198,7 @@ export const authService = {
 Repositories live in `src/app/repositories/`. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are re-exported from `src/app/repositories/index.ts`. The transaction helpers (`withTransaction`, `DbExecutor`) and the PostgreSQL error readers (`isUniqueViolation`) are not repositories: they are imported from `#database/transaction.js` and `#database/db-errors.js`.
 
 ```ts
-// src/app/repositories/user/user-repository.ts (excerpt)
+// src/app/shared/user/user-repository.ts (excerpt)
 import { db } from '#database/db.js'
 import { users } from '#database/schema.js'
 import type { DbExecutor } from '#database/transaction.js'
@@ -1269,7 +1269,7 @@ export const userRepository: IUserRepository = {
 Transformers live in `src/app/transformers/`. They convert DB rows to API-safe payloads: date stringification, field renaming, hiding internal fields.
 
 ```ts
-// src/app/transformers/user-transformer.ts
+// src/app/shared/user/user-transformer.ts
 import type { AuthUser } from 'shared'
 import { toIsoDateTime, toIsoDateTimeOrNull } from 'shared/brand'
 import type { UserRow } from '#app/repositories/index.js'

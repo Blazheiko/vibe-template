@@ -10,13 +10,13 @@ import {
     webauthnCredentialRepository,
 } from '#app/repositories/index.js'
 import { withTransaction } from '#database/transaction.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
 import {
     withProof,
     withRole,
     type SystemAuditActor,
     type UserAuditActor,
-} from '#app/services/audit/audit-actor.js'
+} from '#app/shared/audit/audit-actor.js'
 import { signInCapability } from '#app/shared/auth/sign-in-capability.js'
 import { wsSessionRevocation } from '#app/shared/auth/ws-session-revocation.js'
 import { conflict, forbidden, notFound, type AppResult } from '#app/shared/errors/errors.js'

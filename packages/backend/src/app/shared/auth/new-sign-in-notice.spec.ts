@@ -21,7 +21,7 @@ const log = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security },
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: { send } }))
+vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: { send } }))
 vi.mock('#app/repositories/index.js', () => ({
     userRepository: { findById },
     userPreferencesRepository: { findByUserId: findPreferences },

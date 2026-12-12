@@ -17,7 +17,7 @@ const CONSUMERS = [
     'app/middlewares/ws-permission-guard.ts',
     'app/websocket/ws-role-sync.ts',
     'app/services/admin/admin-ws-channel-service.ts',
-    'app/services/user/role-assignment-service.ts',
+    'app/shared/user/role-assignment-service.ts',
     'app/features/mfa/mfa-reset-service.ts',
     // meetsStaffMfa and the factor removals.
     'app/shared/auth/sign-in-capability.ts',

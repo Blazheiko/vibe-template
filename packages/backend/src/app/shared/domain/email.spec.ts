@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { normalizeEmail, type NormalizedEmail } from './email.js'
-import type { IUserRepository } from '#app/repositories/user/user-repository.js'
+import type { IUserRepository } from '#app/shared/user/user-repository.js'
 
 // feat-266 (ADR 0007, plan Р6): only normalizeEmail makes the stored form of an address, so a
 // lookup by the text a client sent does not compile. The calls behind `() =>` are never run.

@@ -63,7 +63,7 @@ const securityNotice = vi.hoisted(() => vi.fn())
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityNotice, supportReply: vi.fn() },
 }))
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
@@ -84,7 +84,7 @@ vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
 
-vi.mock('#app/transformers/index.js', () => ({
+vi.mock('#app/shared/user/user-transformer.js', () => ({
     userTransformer: {
         serialize: vi.fn((user: { id: bigint; email: string | null; name?: string | null }) => ({
             id: String(user.id),

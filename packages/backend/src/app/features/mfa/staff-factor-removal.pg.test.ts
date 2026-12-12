@@ -40,7 +40,7 @@ vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: { send: () => Promise.resolve({ status: 'ok', value: { id: 'm' } }) },
 }))
 vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
@@ -69,9 +69,9 @@ describeIf(hasPg)('factor removal of a staff account in both modes (feat-248 X2)
     const { totpService } = await import('./totp-service.js')
     const { passkeyService } = await import('#app/features/mfa/passkey-service.js')
     const { mfaResetService } = await import('./mfa-reset-service.js')
-    const { roleAssignmentService } = await import('#app/services/user/role-assignment-service.js')
+    const { roleAssignmentService } = await import('#app/shared/user/role-assignment-service.js')
     const { loadMfaFactors } = await import('#app/shared/auth/mfa/mfa-account.js')
-    const { systemActor } = await import('#app/services/audit/audit-actor.js')
+    const { systemActor } = await import('#app/shared/audit/audit-actor.js')
     const { appErrorToPayload } = await import('#app/shared/errors/app-error-payload.js')
     const { default: mfaConfig } = (await import('#config/mfa.js')) as unknown as {
         default: { requiredForStaff: boolean; staffFactor: StaffFactorMode }

@@ -75,7 +75,7 @@ flowchart TD
 | Controller  | «Перекласти» HTTP на виклик сервісу  | SQL, складних обчислень       | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                           |
 | Service     | Бізнес-логіка, рішення, помилки      | Прямого доступу до таблиць    | `app/features/<name>/*-service.ts`; спільні — в `app/services/`                                            |
 | Repository  | Запити до БД                         | Логування, бізнес-рішень      | `app/features/<name>/*-repository.ts`; спільні — в `app/repositories/`                                     |
-| Transformer | Форма даних для клієнта              | Звернень до БД                | `app/features/<name>/*-transformer.ts`; спільні — в `app/transformers/`                                    |
+| Transformer | Форма даних для клієнта              | Звернень до БД                | `app/features/<name>/*-transformer.ts`; спільні — в `app/shared/<домен>/`                                  |
 
 Що це дає на практиці:
 
@@ -319,14 +319,14 @@ export const users = pgTable('users', {
 })
 ```
 
-З неї `db:generate` генерує SQL-міграцію, а репозиторій виводить типи рядка ([`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts)):
+З неї `db:generate` генерує SQL-міграцію, а репозиторій виводить типи рядка ([`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-repository.ts)):
 
 ```ts
 export type UserRow = InferSelectModel<typeof users> // те, що повертає SELECT
 export type UserInsert = InferInsertModel<typeof users> // те, що можна передати в INSERT
 ```
 
-Далі тип іде ланцюжком: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) перелічує поля публічної форми, а її тип — `Required<AuthUser>` зі схеми в `shared`. Додали колонку в `schema.ts` — вона з'явиться в `UserRow`, але не у відповіді: її треба додати і в трансформер, і в схему. Тож пароль туди не потрапить, бо його ніхто не перелічив.
+Далі тип іде ланцюжком: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-transformer.ts) перелічує поля публічної форми, а її тип — `Required<AuthUser>` зі схеми в `shared`. Додали колонку в `schema.ts` — вона з'явиться в `UserRow`, але не у відповіді: її треба додати і в трансформер, і в схему. Тож пароль туди не потрапить, бо його ніхто не перелічив.
 
 ### Чого цей підхід не робить
 

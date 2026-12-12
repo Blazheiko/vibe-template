@@ -96,10 +96,11 @@ const SHARED = /^app\/shared\/([^/]+)\//
 const sharedDomainOf = (path: string): string | undefined => SHARED.exec(path)?.[1]
 /**
  * Files of app/shared that act as services without the `-service.ts` suffix (they came from
- * app/services in step E1, where the folder named the layer). Held to the rules of a service; the
+ * app/services in steps E1 and E2, where the folder named the layer). Held to the rules of a service; the
  * list only shrinks: renaming one to `*-service.ts` removes its entry.
  */
 const SHARED_UNSUFFIXED_SERVICES: readonly string[] = [
+    'app/shared/audit/audit-actor.ts',
     'app/shared/auth/auth-success.ts',
     'app/shared/auth/enforce-throttle.ts',
     'app/shared/auth/mfa/mfa-account.ts',
@@ -111,6 +112,7 @@ const SHARED_UNSUFFIXED_SERVICES: readonly string[] = [
     'app/shared/auth/session-token-check.ts',
     'app/shared/auth/sign-in-capability.ts',
     'app/shared/auth/ws-session-revocation.ts',
+    'app/shared/db/transaction-result.ts',
 ]
 /** The layer of a file by its name alone (featureRoleOf, without the feature folder). */
 const roleBySuffix = (path: string): FeatureRole => {
@@ -466,7 +468,7 @@ describe('layering', () => {
 
     it('the audit-events repository only inserts, lists and purges', async () => {
         const { auditEventsRepository } =
-            await import('#app/repositories/audit/audit-events-repository.js')
+            await import('#app/shared/audit/audit-events-repository.js')
         expect(Object.keys(auditEventsRepository).sort()).toEqual([
             'countPurgeable',
             'insert',
@@ -1374,7 +1376,7 @@ describe('module boundary', () => {
                 // The base code outside the assembly points, a value or a type.
                 edgeTo('app/features/admin/admin-service.ts', '#app/features/support/index.js'),
                 {
-                    ...edgeTo('app/services/user/user-service.ts', '#app/modules/ai/index.js'),
+                    ...edgeTo('app/shared/user/user-service.ts', '#app/modules/ai/index.js'),
                     typeOnly: true,
                 },
                 edgeTo('scripts/seed/run-seed.ts', '../../app/modules/support/seed.js'),
@@ -1523,7 +1525,7 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
     'vendor/start/server.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/upload-limits.transport.spec.ts': {
         why: 'uploads at the body limits of the application routes',
-        deps: [permanent('app/services/shared/upload-limits.ts')],
+        deps: [permanent('app/shared/http/upload-limits.ts')],
     },
     'vendor/utils/network/malformed-body.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/utils/network/redis-unavailable-http.spec.ts': SERVER_ON_NO_ROUTES,

@@ -13,9 +13,9 @@ import {
     withProof,
     withRole,
     type AuditRequest,
-} from '#app/services/audit/audit-actor.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
-import { emailService } from '#app/services/notifications/email-service.js'
+} from '#app/shared/audit/audit-actor.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
+import { emailService } from '#app/shared/notifications/email-service.js'
 import { PRODUCT } from 'shared/product'
 import { Result } from 'better-result'
 import { validatePassword } from 'metautil'
@@ -42,7 +42,7 @@ import {
 import {
     renderBrandedEmail,
     type RenderedEmail,
-} from '#app/services/notifications/email-templates.js'
+} from '#app/shared/notifications/email-templates.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
 import type { UserId } from '#app/shared/domain/ids.js'

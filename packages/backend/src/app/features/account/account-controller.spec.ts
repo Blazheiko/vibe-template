@@ -13,7 +13,7 @@ vi.mock('./account-service.js', () => ({
     accountService: { getProfile, updateProfile },
 }))
 const findRole = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
+vi.mock('#app/shared/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
 
 const { default: AccountController } = await import('./account-controller.js')
 

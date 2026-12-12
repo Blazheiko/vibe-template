@@ -1,7 +1,7 @@
 import type { UserId } from '#app/shared/domain/ids.js'
 import type { ExpiredRowsRepository } from '#app/shared/auth/expired-rows-repository.js'
-import type { RecordedAuditEvent } from '#app/services/audit/audit-service.js'
-import type { AuditRequest } from '#app/services/audit/audit-actor.js'
+import type { RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
+import type { AuditRequest } from '#app/shared/audit/audit-actor.js'
 import type { PendingOAuthLink } from '#app/features/mfa/index.js'
 import type { DbExecutor, DbTransaction } from '#database/transaction.js'
 

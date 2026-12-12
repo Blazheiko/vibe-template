@@ -33,7 +33,7 @@ sidebar:
 
 ### Зміна ролі
 
-Роль міняє [`role-assignment-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/user/role-assignment-service.ts) під одним advisory lock. Правила: немає користувача — `404`; власна роль, немає `users.roles.assign` або роль поза політикою делегування — `403`; та сама роль — нічого не змінюється; службова роль для акаунта без підтвердженої пошти — `409` з reason `identity_unverified`; останній `admin` зберігає роль — `409` з reason `last_admin`; службова роль для акаунта без другого фактора — `409` з reason `mfa_not_enrolled` (feat-247, [персонал](/backend/mfa#персонал)). Зміна в адмінці вимагає свіжого доказу виконавця (діалог підтвердження). Зміна і подія журналу `user.role.changed` комітяться разом, після коміту інстанси перечитують роль відкритих з'єднань користувача.
+Роль міняє [`role-assignment-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/role-assignment-service.ts) під одним advisory lock. Правила: немає користувача — `404`; власна роль, немає `users.roles.assign` або роль поза політикою делегування — `403`; та сама роль — нічого не змінюється; службова роль для акаунта без підтвердженої пошти — `409` з reason `identity_unverified`; останній `admin` зберігає роль — `409` з reason `last_admin`; службова роль для акаунта без другого фактора — `409` з reason `mfa_not_enrolled` (feat-247, [персонал](/backend/mfa#персонал)). Зміна в адмінці вимагає свіжого доказу виконавця (діалог підтвердження). Зміна і подія журналу `user.role.changed` комітяться разом, після коміту інстанси перечитують роль відкритих з'єднань користувача.
 
 Роль змінюють двома шляхами:
 

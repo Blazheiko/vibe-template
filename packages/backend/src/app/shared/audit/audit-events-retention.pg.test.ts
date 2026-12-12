@@ -18,10 +18,9 @@ describeIf(hasPg)('audit-events-retention on PostgreSQL', async () => {
     const { auditEvents } = await import('#database/schema.js')
     const { auditEventsRepository } = await import('#app/repositories/index.js')
     const { withTransaction } = await import('#database/transaction.js')
-    const { auditEventsPurgeBatch } =
-        await import('#app/repositories/audit/audit-events-repository.js')
+    const { auditEventsPurgeBatch } = await import('#app/shared/audit/audit-events-repository.js')
     const { auditEventsRetentionService } =
-        await import('#app/services/audit/audit-events-retention-service.js')
+        await import('#app/shared/audit/audit-events-retention-service.js')
 
     const CUTOFF = new Date('2001-06-01T12:00:00.000Z')
     const targetId = `retention-${String(Date.now())}`

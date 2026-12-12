@@ -63,7 +63,7 @@ vi.mock('#database/redis.js', async () => {
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: { send: () => Promise.resolve({ status: 'ok', value: { id: 'm' } }) },
 }))
 vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
@@ -84,7 +84,7 @@ describeIf(hasPg && hasRedis)('a privileged write against a revoked session', as
     const { sessionPublicId } = await import('#vendor/utils/session/session-public-id.js')
     const { userRepository, totpFactorRepository } = await import('#app/repositories/index.js')
     const { withTransaction } = await import('#database/transaction.js')
-    const { roleAssignmentService } = await import('#app/services/user/role-assignment-service.js')
+    const { roleAssignmentService } = await import('#app/shared/user/role-assignment-service.js')
     const { sessionListService } = await import('#app/features/account/session-list-service.js')
     const { mfaResetService } = await import('#app/features/mfa/mfa-reset-service.js')
     const { loadMfaFactors } = await import('./mfa-account.js')

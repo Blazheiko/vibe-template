@@ -5,7 +5,7 @@ import {
     KB_SCREENSHOT_MAX_FILE_BYTES,
     MULTIPART_OVERHEAD_BYTES,
     multipartBodyLimit,
-} from '#app/services/shared/upload-limits.js'
+} from '#app/shared/http/upload-limits.js'
 import {
     exchange,
     getFreePort,
