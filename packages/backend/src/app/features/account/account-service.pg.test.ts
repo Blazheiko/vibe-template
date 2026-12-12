@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 
@@ -9,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 
 // feat-232 T6: accountService against a real PostgreSQL. The Redis throttle is not under test
 // here (account-throttle.redis.test.ts covers it) and always allows.
@@ -36,6 +35,7 @@ vi.mock('#app/shared/auth/enforce-throttle.js', async () => {
 
 describeIf(hasPg)('accountService on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
     const { accountService } = await import('./account-service.js')
@@ -55,15 +55,9 @@ describeIf(hasPg)('accountService on PostgreSQL', async () => {
         ).at(0)?.name
 
     beforeAll(async () => {
-        const [user] = await db
-            .insert(schema.users)
-            .values({
-                name: 'Original',
-                email: `account-${randomUUID()}@x.test` as NormalizedEmail,
-            })
-            .returning({ id: schema.users.id, sessionToken: schema.users.sessionToken })
-        userId = user!.id
-        token = user!.sessionToken
+        const user = await factories.makeUser(db, { name: 'Original' })
+        userId = user.id
+        token = user.sessionToken
     })
 
     beforeEach(async () => {

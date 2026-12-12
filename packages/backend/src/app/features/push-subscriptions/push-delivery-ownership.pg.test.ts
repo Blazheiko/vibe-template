@@ -1,11 +1,11 @@
 import { eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 import type { PushSubscriptionId, UserId } from '#app/shared/domain/ids.js'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 
 // feat-148 (review 2026-11-10, M9): where a notification of an account goes after the
 // subscription of a shared browser was released or moved. Repositories and PostgreSQL are real;
@@ -33,6 +33,7 @@ vi.mock('#app/realtime/ws-connection-registry.js', () => ({
 
 describeIf(hasPg)('push delivery after a browser changes accounts', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users } = await import('#database/schema.js')
     const { pushSubscriptionRepository } = await import('./push-subscription-repository.js')
     const { pushNotificationSenderService } = await import('./push-notification-sender-service.js')
@@ -43,11 +44,7 @@ describeIf(hasPg)('push delivery after a browser changes accounts', async () => 
     const payload = { title: 'New sign-in', body: 'B', data: { type: 'test' } }
 
     const insertUser = async (name: string): Promise<UserId> => {
-        const [row] = await db
-            .insert(users)
-            .values({ name, email: `${name}-${stamp}@example.test` as NormalizedEmail })
-            .returning({ id: users.id })
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name })
         return row.id
     }
 

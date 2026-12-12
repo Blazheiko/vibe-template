@@ -1,5 +1,4 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { TokenHash } from '#app/shared/domain/secrets.js'
 
 import { eq } from 'drizzle-orm'
@@ -15,6 +14,7 @@ import {
     sleep,
 } from '../../../test-support/redis-test-client.js'
 import { WsTestClient } from '../../../test-support/ws-test-client.js'
+import { FACTORY_PASSWORD, createFactories } from '../../../test-support/factories/index.js'
 import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-233 T4: GET /account/sessions, DELETE /account/sessions/:id and POST
@@ -119,7 +119,6 @@ describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () 
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
 
     // Registers the WebSocket hooks, the message validator and the sessionToken check.
@@ -130,25 +129,14 @@ describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () 
     onSessionListChanged(announceSessionListChanged)
 
     const admin = createTestRedis(PREFIX)
-    const now = Date.now()
-    const PASSWORD = 'sessions-secret-123'
+    const factories = createFactories(import.meta.url)
+    const PASSWORD = FACTORY_PASSWORD
     const createdUserIds: UserId[] = []
     const sockets: WebSocket[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
 
-    let inserted = 0
     const insertUser = async () => {
-        inserted += 1
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'sessions',
-                email: `sessions-${String(now)}-${String(inserted)}@example.test` as NormalizedEmail,
-                password: await hashPassword(PASSWORD),
-                emailVerifiedAt: new Date(),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name: 'sessions', emailVerifiedAt: new Date() })
         createdUserIds.push(row.id)
         return row
     }

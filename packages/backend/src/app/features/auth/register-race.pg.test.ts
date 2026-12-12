@@ -1,5 +1,4 @@
 import { Result } from 'better-result'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { OtpCode, OtpHash } from '#app/shared/domain/secrets.js'
 import { eq, inArray, sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +7,7 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
 // The session-still-stored guard is required; these cases keep the session.
@@ -50,6 +50,7 @@ const GENERIC = {
 
 describeIf(hasPg)('registration races on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, smsAuthChallenges } = await import('#database/schema.js')
     const { userRepository } = await import('#app/shared/user/user-repository.js')
@@ -60,7 +61,6 @@ describeIf(hasPg)('registration races on PostgreSQL', async () => {
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]
     }
     const { hashOtpVerificationCode } = await import('#app/shared/auth/otp-verification-hash.js')
-    const { hashPassword } = await import('metautil')
 
     const run = `${String(Date.now())}-${String(process.pid)}`
     const saved = {
@@ -289,18 +289,9 @@ describeIf(hasPg)('registration races on PostgreSQL', async () => {
     describe('phone link', () => {
         it('two accounts link one number: one gets it, the other answers 409', async () => {
             const phone = nextPhone()
-            const password = await hashPassword('secret-123456')
             const accounts = await Promise.all(
-                [1, 2].map(async (n) => {
-                    const [row] = await db
-                        .insert(users)
-                        .values({
-                            name: `link-racer-${String(n)}`,
-                            email: nextEmail() as NormalizedEmail,
-                            password,
-                        })
-                        .returning()
-                    if (row === undefined) throw new Error('user not inserted')
+                [1, 2].map(async () => {
+                    const row = await factories.makeUser(db)
                     createdUserIds.push(row.id)
                     return row
                 }),

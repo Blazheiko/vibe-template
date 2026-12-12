@@ -1,10 +1,9 @@
 import { eq, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
-import { uid } from '../../../test-support/ids.js'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -14,6 +13,7 @@ vi.mock('#logger', () => ({
 // history of a support chat is indexed by (user_id, created_at). Here because it needs both modules.
 describeIf(hasPg)('schema: llm_text_usage and support_chat_history', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users } = await import('#database/schema.js')
     const { llmTextUsage } = await import('#database/modules/ai.js')
     const { supportChatHistory } = await import('#database/modules/support.js')
@@ -25,14 +25,7 @@ describeIf(hasPg)('schema: llm_text_usage and support_chat_history', async () =>
     })
 
     it('keeps the usage rows of a deleted user, without the link to them', async () => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'gone',
-                email: `gone-${String(Date.now())}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        const userId = user?.id ?? uid(0)
+        const { id: userId } = await factories.makeUser(db, { name: 'gone' })
         await db.insert(llmTextUsage).values({
             userId,
             model,
@@ -51,14 +44,7 @@ describeIf(hasPg)('schema: llm_text_usage and support_chat_history', async () =>
     })
 
     it('still deletes the chat history of a deleted user (that one is personal content)', async () => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'gone2',
-                email: `gone2-${String(Date.now())}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        const userId = user?.id ?? uid(0)
+        const { id: userId } = await factories.makeUser(db, { name: 'gone2' })
         await db.insert(supportChatHistory).values({ userId, role: 'user', content: 'hello' })
 
         await db.delete(users).where(eq(users.id, userId))

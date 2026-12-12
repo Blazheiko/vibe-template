@@ -10,6 +10,7 @@ import { testUserActor } from '../../../test-support/audit-actor.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-199 (security review 2026-11-12, M-2) against a real PostgreSQL: a link is removed only
@@ -31,13 +32,12 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 describeIf(hasPg)('sign-in methods on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users } = await import('#database/schema.js')
-    const { hashPassword } = await import('metautil')
     const { oauthAccountRepository } =
         await import('#app/features/oauth/oauth-account-repository.js')
     const { signInMethodsService } = await import('#app/features/oauth/sign-in-methods-service.js')
 
-    const PASSWORD = 'pg-test-password-1'
     const created: UserId[] = []
     afterAll(async () => {
         for (const id of created) await db.delete(users).where(eq(users.id, id))
@@ -45,15 +45,7 @@ describeIf(hasPg)('sign-in methods on PostgreSQL', async () => {
     })
 
     const insertUser = async (withPassword: boolean) => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'sign-in-methods',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                password: withPassword ? await hashPassword(PASSWORD) : null,
-            })
-            .returning()
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, withPassword ? {} : { password: null })
         created.push(user.id)
         return user
     }

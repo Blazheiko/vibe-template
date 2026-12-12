@@ -26,6 +26,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
+import { createFactories, FACTORY_PASSWORD } from '../../../test-support/factories/index.js'
 import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-245 over HTTP: a real uWebSockets.js server
@@ -289,6 +290,7 @@ vi.mock('#database/transaction.js', async (importActual) => {
 
 describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, mfaRecoveryCodes } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -296,7 +298,6 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
     const { mfaBindCookieName, mfaTicketCookieName } =
         await import('#vendor/utils/session/request-session.js')
@@ -317,7 +318,7 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)
-    const PASSWORD = 'mfa-secret-123'
+    const PASSWORD = FACTORY_PASSWORD
     const createdUserIds: UserId[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
     const MFA_COOKIE = mfaTicketCookieName()
@@ -397,16 +398,7 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
 
     /** A verified account with a password, TOTP (its secret returned) and recovery codes. */
     const mfaUser = async (name: string) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name,
-                email: `${name}-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                password: await hashPassword(PASSWORD),
-                emailVerifiedAt: new Date(),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name, emailVerifiedAt: new Date() })
         createdUserIds.push(row.id)
         const secret = generateTotpSecret()
         const box = mfaSecretBox()
@@ -1255,16 +1247,10 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
              * has none to lose.)
              */
             const signedInBrowser = async () => {
-                const [row] = await db
-                    .insert(users)
-                    .values({
-                        name: 'mfa-tail-plain',
-                        email: `mfa-tail-plain-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                        password: await hashPassword(PASSWORD),
-                        emailVerifiedAt: new Date(),
-                    })
-                    .returning()
-                if (row === undefined) throw new Error('user not inserted')
+                const row = await factories.makeUser(db, {
+                    name: 'mfa-tail-plain',
+                    emailVerifiedAt: new Date(),
+                })
                 createdUserIds.push(row.id)
                 const browser = new Browser()
                 expect((await browser.firstFactor(row.email ?? '')).body).toMatchObject({
@@ -1560,16 +1546,7 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     })
 
     it('an account without a second factor signs in with the password alone, as before', async () => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'no-mfa',
-                email: `no-mfa-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                password: await hashPassword(PASSWORD),
-                emailVerifiedAt: new Date(),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name: 'no-mfa', emailVerifiedAt: new Date() })
         createdUserIds.push(row.id)
         const browser = new Browser()
         const reply = await browser.firstFactor(row.email ?? '')
@@ -1591,16 +1568,7 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
 
             /** A plain account with a password and no second factor. */
             const plainUser = async (name: string) => {
-                const [row] = await db
-                    .insert(users)
-                    .values({
-                        name,
-                        email: `${name}-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                        password: await hashPassword(PASSWORD),
-                        emailVerifiedAt: new Date(),
-                    })
-                    .returning()
-                if (row === undefined) throw new Error('user not inserted')
+                const row = await factories.makeUser(db, { name, emailVerifiedAt: new Date() })
                 createdUserIds.push(row.id)
                 return row
             }

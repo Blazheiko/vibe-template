@@ -18,6 +18,7 @@ import {
 } from '../../../test-support/redis-test-client.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import { enrollTestTotp, type TestTotp } from '../../../test-support/test-totp.js'
+import { createFactories, FACTORY_PASSWORD } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-248 over HTTP with the real
@@ -137,11 +138,11 @@ vi.mock('#app/features/support/support-embedding-service.js', () => ({
     },
 }))
 
-const PASSWORD = 'staff-passkey-mode-123'
 const NEW_PASSWORD = 'recovered-pass-123'
 
 describeIf(hasPg && hasRedis)('staff passkey mode over HTTP (feat-248 X2)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, auditEvents } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -149,7 +150,6 @@ describeIf(hasPg && hasRedis)('staff passkey mode over HTTP (feat-248 X2)', asyn
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { hashPassword } = await import('metautil')
     const { default: webauthnConfig } = await import('#config/webauthn.js')
     const { default: mfaConfig } = (await import('#config/mfa.js')) as unknown as {
         default: { staffFactor: StaffFactorMode }
@@ -209,7 +209,7 @@ describeIf(hasPg && hasRedis)('staff passkey mode over HTTP (feat-248 X2)', asyn
         }
 
         /** The password step; answers `mfa_required` when the account has a second factor. */
-        async password(email: string, password = PASSWORD): Promise<Reply> {
+        async password(email: string, password = FACTORY_PASSWORD): Promise<Reply> {
             await this.request('GET', '/main/init')
             return this.request('POST', '/auth/login', { identifier: email, password })
         }
@@ -232,17 +232,12 @@ describeIf(hasPg && hasRedis)('staff passkey mode over HTTP (feat-248 X2)', asyn
         role: Role,
         fields: { password?: boolean; name?: string } = {},
     ): Promise<{ id: UserId; email: string }> => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: fields.name ?? 'staff-passkey',
-                email: `staff-passkey-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                password: fields.password === false ? null : await hashPassword(PASSWORD),
-                emailVerifiedAt: new Date(),
-                role,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            name: fields.name ?? 'staff-passkey',
+            ...(fields.password === false ? { password: null } : {}),
+            emailVerifiedAt: new Date(),
+            role,
+        })
         createdUserIds.push(row.id)
         return { id: row.id, email: row.email ?? '' }
     }

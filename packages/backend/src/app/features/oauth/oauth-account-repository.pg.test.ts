@@ -5,6 +5,7 @@ import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -14,6 +15,7 @@ vi.mock('#logger', () => ({
 // applied by the global setup, so what the database really looks like is what is checked.
 describeIf(hasPg)('oauth_accounts on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users } = await import('#database/schema.js')
     const { oauthAccountRepository } =
         await import('#app/features/oauth/oauth-account-repository.js')
@@ -50,14 +52,7 @@ describeIf(hasPg)('oauth_accounts on PostgreSQL', async () => {
     })
 
     it('links a provider account and finds it again by provider and provider id', async () => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'oauth-test',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, { password: null })
         created.push(user.id)
 
         const link = await oauthAccountRepository.create({

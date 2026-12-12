@@ -1,6 +1,5 @@
 import type { Redis } from 'ioredis'
 import { seconds } from 'shared/brand'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { MfaBindValue } from '#app/shared/domain/secrets.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 import type * as SessionIndex from '#vendor/utils/session/session-index.js'
@@ -12,6 +11,7 @@ import type { Role } from 'shared/access'
 
 import { hasPg } from '../../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../../test-support/describe-if.js'
+import { createFactories } from '../../../../test-support/factories/index.js'
 import { testAdminActor } from '../../../../test-support/audit-actor.js'
 import { waitForLockWaiters } from '../../../../test-support/race-barrier.js'
 import {
@@ -132,6 +132,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
 
 describeIf(hasPg && hasRedis)('a session deletion whose lock wait is cut', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users, auditEvents } = await import('#database/schema.js')
     const { default: client, redisHealth } = (await import('#database/redis.js')) as unknown as {
         default: Redis
@@ -201,17 +202,7 @@ describeIf(hasPg && hasRedis)('a session deletion whose lock wait is cut', async
     })
 
     const insertUser = async (role: Role) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'lock-timeout',
-                email: `lock-timeout-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                emailVerifiedAt: new Date(),
-                password: 'hash',
-                role,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { emailVerifiedAt: new Date(), role })
         created.push(row.id)
         return row
     }

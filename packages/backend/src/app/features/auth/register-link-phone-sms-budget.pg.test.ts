@@ -5,6 +5,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-214 (security review 2026-11-12 follow-ups, item 8): register/phone/start and
@@ -52,6 +53,7 @@ vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
 
 describeIf(hasPg)('SMS budget of register and link phone starts on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges, users } = await import('#database/schema.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
@@ -94,12 +96,9 @@ describeIf(hasPg)('SMS budget of register and link phone starts on PostgreSQL', 
     })
 
     const newUser = async (): Promise<{ id: UserId; sessionToken: SessionToken }> => {
-        const [row] = await db
-            .insert(users)
-            .values({ name: 'Budget Test', password: 'stored-hash' })
-            .returning({ id: users.id, sessionToken: users.sessionToken })
-        userIds.push(row!.id)
-        return row!
+        const row = await factories.makeUser(db, { email: null })
+        userIds.push(row.id)
+        return row
     }
 
     const smsSpent = (phone: string): number => throttle.spent.get(`sms_send_phone:${phone}`) ?? 0

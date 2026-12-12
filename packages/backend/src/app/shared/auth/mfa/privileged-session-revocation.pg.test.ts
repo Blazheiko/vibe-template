@@ -1,6 +1,5 @@
 import { seconds } from 'shared/brand'
 import type { Redis } from 'ioredis'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { and, eq, sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +7,7 @@ import type { Role } from 'shared/access'
 
 import { hasPg } from '../../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../../test-support/describe-if.js'
+import { createFactories } from '../../../../test-support/factories/index.js'
 import { testAdminActor } from '../../../../test-support/audit-actor.js'
 import { waitForLockWaiters } from '../../../../test-support/race-barrier.js'
 import {
@@ -75,6 +75,7 @@ vi.mock('#app/realtime/role-change-announcer.js', () => ({
 
 describeIf(hasPg && hasRedis)('a privileged write against a revoked session', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users, auditEvents } = await import('#database/schema.js')
     const { default: client, redisHealth } = (await import('#database/redis.js')) as unknown as {
         default: Redis
@@ -126,17 +127,7 @@ describeIf(hasPg && hasRedis)('a privileged write against a revoked session', as
     })
 
     const insertUser = async (role: Role) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'privileged-revocation',
-                email: `privileged-revocation-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                emailVerifiedAt: new Date(),
-                password: 'hash',
-                role,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { emailVerifiedAt: new Date(), role })
         created.push(row.id)
         return row
     }

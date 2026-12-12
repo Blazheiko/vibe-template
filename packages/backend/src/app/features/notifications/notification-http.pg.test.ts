@@ -1,5 +1,4 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -7,6 +6,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { FACTORY_PASSWORD, createFactories } from '../../../test-support/factories/index.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -100,6 +100,7 @@ vi.mock('./user-notification-service.js', () => ({
 
 describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, notifications } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -107,29 +108,17 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
 
     // Registers the WebSocket hooks (needed by stopServer) and the sessionToken check.
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)
-    const now = Date.now()
-    const PASSWORD = 'notification-secret-123'
     const createdUserIds: UserId[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
 
-    const insertUser = async (name: string) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name,
-                email: `${name}-${String(now)}@example.test` as NormalizedEmail,
-                password: await hashPassword(PASSWORD),
-                emailVerifiedAt: new Date(),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+    const insertUser = async () => {
+        const row = await factories.makeUser(db, { emailVerifiedAt: new Date() })
         createdUserIds.push(row.id)
         return row
     }
@@ -188,7 +177,7 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
             await this.init()
             const reply = this.keep(
                 await this.request('POST', '/auth/login', {
-                    body: { identifier: email, password: PASSWORD },
+                    body: { identifier: email, password: FACTORY_PASSWORD },
                 }),
             )
             expect(reply.status).toBe(200)
@@ -270,7 +259,7 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
     })
 
     it('pages newest first with a cursor; 20 by default; the unread filter', async () => {
-        const user = await insertUser(`notif-page-${String(now)}`)
+        const user = await insertUser()
         const browser = await signedIn(user.email ?? '')
         const ids: NotificationId[] = []
         for (let i = 0; i < 25; i++) ids.push(await add(user.id))
@@ -303,8 +292,8 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
     })
 
     it('read: another user, a missing id, a malformed id and one past bigint are one 404', async () => {
-        const owner = await insertUser(`notif-owner-${String(now)}`)
-        const other = await insertUser(`notif-other-${String(now)}`)
+        const owner = await insertUser()
+        const other = await insertUser()
         const id = await add(owner.id)
         const browser = await signedIn(other.email ?? '')
 
@@ -320,7 +309,7 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
     })
 
     it('read is idempotent: the same link again, read_at unchanged; a null link', async () => {
-        const user = await insertUser(`notif-read-${String(now)}`)
+        const user = await insertUser()
         const browser = await signedIn(user.email ?? '')
         const id = await add(user.id, '/account#sessions')
         const plain = await add(user.id, null)
@@ -348,7 +337,7 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
     })
 
     it('read-all marks every id <= upTo and none above', async () => {
-        const user = await insertUser(`notif-all-${String(now)}`)
+        const user = await insertUser()
         const browser = await signedIn(user.email ?? '')
         const ids: NotificationId[] = []
         for (let i = 0; i < 4; i++) ids.push(await add(user.id))
@@ -362,7 +351,7 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
     })
 
     it('bounds: a cursor or upTo past bigint, a limit outside 1-50 are refused before SQL', async () => {
-        const user = await insertUser(`notif-bounds-${String(now)}`)
+        const user = await insertUser()
         const browser = await signedIn(user.email ?? '')
 
         // The schema refuses an id past bigint (and 0, a leading zero) with 422.
@@ -380,7 +369,7 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
     })
 
     it('preferences: defaults, a change, locked and absent channels refused', async () => {
-        const user = await insertUser(`notif-prefs-${String(now)}`)
+        const user = await insertUser()
         const browser = await signedIn(user.email ?? '')
 
         const initial = await browser.request('GET', '/notifications/preferences')
@@ -414,7 +403,7 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
     })
 
     it('a mutation without the CSRF token is refused and changes nothing', async () => {
-        const user = await insertUser(`notif-csrf-${String(now)}`)
+        const user = await insertUser()
         const browser = await signedIn(user.email ?? '')
         const id = await add(user.id)
 

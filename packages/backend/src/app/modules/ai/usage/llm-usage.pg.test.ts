@@ -1,10 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../../test-support/ids.js'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../../test-support/describe-if.js'
+import { createFactories } from '../../../../test-support/factories/index.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -14,6 +14,7 @@ vi.mock('#logger', () => ({
 // usage", system calls have no user, embeddings get their own feature.
 describeIf(hasPg)('llm_text_usage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users } = await import('#database/schema.js')
     const { llmTextUsage } = await import('#database/modules/ai.js')
     const { llmUsageRepository } = await import('#app/modules/ai/usage/llm-usage-repository.js')
@@ -21,14 +22,8 @@ describeIf(hasPg)('llm_text_usage on PostgreSQL', async () => {
     let userId = uid(0)
 
     beforeAll(async () => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'usage',
-                email: `usage-${String(Date.now())}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        userId = user?.id ?? uid(0)
+        const user = await factories.makeUser(db, { name: 'usage' })
+        userId = user.id
         const base = { model, finalPrompt: 'p', createdAt: new Date() }
         await llmUsageRepository.insertText({
             ...base,

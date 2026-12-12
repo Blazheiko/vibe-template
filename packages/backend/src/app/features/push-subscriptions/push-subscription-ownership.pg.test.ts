@@ -1,5 +1,4 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 
 import { eq } from 'drizzle-orm'
@@ -7,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { PushSubscriptionId, UserId } from '#app/shared/domain/ids.js'
 
 // The session token handler (loaded with the real route table) refuses to import
@@ -95,6 +95,7 @@ vi.mock('#app/http/csrf-guard.js', () => ({
 // through a real uWebSockets.js server with the real route table and PostgreSQL.
 describeIf(hasPg)('push subscription ownership over HTTP on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users } = await import('#database/schema.js')
     const { pushNotificationLogs, pushSubscriptions } = await import('#database/modules/push.js')
 
@@ -110,11 +111,7 @@ describeIf(hasPg)('push subscription ownership over HTTP on PostgreSQL', async (
     const sessionTokens = new Map<string, string>()
 
     const insertUser = async (name: string): Promise<UserId> => {
-        const [row] = await db
-            .insert(users)
-            .values({ name, email: `${name}-${String(now)}@example.test` as NormalizedEmail })
-            .returning({ id: users.id, sessionToken: users.sessionToken })
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name })
         sessionTokens.set(String(row.id), row.sessionToken)
         return row.id
     }

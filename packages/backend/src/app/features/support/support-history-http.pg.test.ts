@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { Redis } from 'ioredis'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories, FACTORY_PASSWORD } from '../../../test-support/factories/index.js'
 import { getFreePort } from '../../../test-support/raw-http.js'
 import {
     cleanupTestRedis,
@@ -86,6 +86,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -93,15 +94,13 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { hashPassword } = await import('metautil')
     const { supportRepository } = await import('./support-repository.js')
     const { default: sessionConfig } = await import('#config/session.js')
 
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)
-    const now = Date.now()
-    const PASSWORD = 'secret-123'
+    const PASSWORD = FACTORY_PASSWORD
     const createdUserIds: UserId[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
 
@@ -171,16 +170,10 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
 
     // A user with `count` messages m1 … mN, signed in.
     const userWith = async (count: number) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'history-http',
-                email: `history-http-${String(createdUserIds.length)}-${String(now)}@example.test` as NormalizedEmail,
-                password: await hashPassword(PASSWORD),
-                emailVerifiedAt: new Date(),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            name: 'history-http',
+            emailVerifiedAt: new Date(),
+        })
         createdUserIds.push(row.id)
         for (let i = 1; i <= count; i++) {
             await supportRepository.addChatMessage(

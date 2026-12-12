@@ -1,5 +1,4 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { OtpCode, OtpHash } from '#app/shared/domain/secrets.js'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +7,7 @@ import { describeIf } from '../../../test-support/describe-if.js'
 import { appErrorMessage } from '../../shared/errors/errors.js'
 import type * as OtpHashModule from '../../shared/auth/otp-verification-hash.js'
 import { testProofHolder, testUserActor } from '../../../test-support/audit-actor.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
 // The session-still-stored guard is required; these cases keep the session.
@@ -53,6 +53,7 @@ const MAX = 3
 
 describeIf(hasPg)('SMS attempt budget on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges, users } = await import('#database/schema.js')
     const { smsAuthChallengeRepository } =
@@ -73,7 +74,6 @@ describeIf(hasPg)('SMS attempt budget on PostgreSQL', async () => {
         otpHmacKey: authConfig.otpHmacKey,
         smsMaxInvalidAttempts: authConfig.smsMaxInvalidAttempts,
     }
-    const run = `${String(Date.now())}-${String(process.pid)}`
     const challengeIds: SmsChallengeId[] = []
     const userIds: UserId[] = []
     let counter = 0
@@ -280,15 +280,7 @@ describeIf(hasPg)('SMS attempt budget on PostgreSQL', async () => {
         })
 
         it('phone link confirm', async () => {
-            const [user] = await db
-                .insert(users)
-                .values({
-                    name: 'sms-race',
-                    email: `sms-race-${run}@example.test` as NormalizedEmail,
-                    password: 'x',
-                })
-                .returning()
-            if (user === undefined) throw new Error('user not inserted')
+            const user = await factories.makeUser(db)
             userIds.push(user.id)
             const challenge = await insertChallenge({
                 flow: 'link_phone',

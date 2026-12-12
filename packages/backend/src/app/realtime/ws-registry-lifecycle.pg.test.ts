@@ -1,5 +1,4 @@
 import { connect, createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -7,6 +6,7 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../test-support/pg-test-db.js'
 import { describeIf } from '../../test-support/describe-if.js'
+import { createFactories } from '../../test-support/factories/index.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -95,6 +95,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 describeIf(hasPg && hasRedis)('WebSocket registry across a page reload', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -114,22 +115,12 @@ describeIf(hasPg && hasRedis)('WebSocket registry across a page reload', async (
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)
-    const now = Date.now()
     const createdUserIds: UserId[] = []
     const clients: WebSocket[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
 
-    let inserted = 0
     const insertUser = async () => {
-        inserted += 1
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'ws-reload',
-                email: `ws-reload-${String(now)}-${String(inserted)}@example.test` as NormalizedEmail,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name: 'ws-reload' })
         createdUserIds.push(row.id)
         return row
     }

@@ -5,7 +5,31 @@ PR #1273).
 
 ## State
 
-In progress.
+Implementation done; `make check` pending (see Evidence).
+
+## Changes
+
+- `packages/backend/src/test-support/factories/`: `createFactories(import.meta.url)` → `makeUser`, `makeAdmin`,
+  `nextEmail`, `nextPhone`; `FACTORY_PASSWORD` + its precomputed `metautil` scrypt hash; file key = hash of the
+  path relative to `src/` (email: 12 hex; phone: 6 digits, `+1555<prefix><3-digit n>`; phone only on request).
+- `factories-a.pg.test.ts` / `factories-b.pg.test.ts`: the pair with counters from 1 in one run's database
+  (rows kept on purpose until the run drops the database).
+- `test-support/factories-collisions.spec.ts`: no two `*.pg.test.ts` share an email or phone key (salt as the fix).
+- `test-support/no-manual-user-inserts.spec.ts`: manual `insert(users)` only in the two listed exceptions; the
+  list only shrinks.
+- 58 PG test files moved to the factories (net −383 lines). Kept `password: null` / `email: null` where the
+  original row had none and the test depends on it (OAuth, passkey-only, claim flows, role re-auth, CLI);
+  password constants used to sign in became `FACTORY_PASSWORD` (no scrypt per user); `gmail.com` addresses kept
+  where the domain matters to OAuth trust; `'old-hash'` kept where the column is compared.
+- `scripts/gen-resource.mjs` (generated PG test), `.claude/skills/backend-feature/SKILL.md`,
+  `documentation/backend/testing.md` + `en/`: the factories.
+
+## Deviations from the plan
+
+- Phone prefix 6 digits instead of 4: with ~80 files, 4 digits collide with ~30 % probability; the spec catches
+  any collision either way.
+- No `makeSession`: PG tests do not insert sessions (they live in Redis and are made through the real handlers).
+- Factories only for `users` (see Inventory).
 
 ## Inventory (2026-12-12, `dev` @ `a7a7e7d5`)
 
@@ -18,3 +42,14 @@ In progress.
 - Exceptions kept as manual inserts: `database/users-role-schema.pg.test.ts` (the CHECK constraint under
   test), `vendor/utils/errors/scrub-error.pg.test.ts` (an intended unique violation; vendor specs must not
   reach `app/` through the factories).
+
+## Evidence of Completion
+
+- Baseline `./init.sh` (worktree of `origin/dev` @ `a7a7e7d5`): backend 4379, frontend 2052, landing 103 tests
+  passed; one failure in `scripts/new-project.test.mjs` ("the template checkout is unchanged") caused by this
+  session editing docs in the same worktree during the run — not a baseline defect.
+- `make test-pg` before the migration: 81 files, 745 tests passed, 0 skipped, 205 s (79 files / 739 tests
+  existing + the new factory pair, 2 files / 6 tests).
+- `make test-pg` after the migration: 81 files, 745 tests passed, 0 skipped, 188 s.
+- `factories-a` / `factories-b` green in the same run; `factories-collisions.spec.ts` and
+  `no-manual-user-inserts.spec.ts` green.

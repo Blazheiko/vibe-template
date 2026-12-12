@@ -77,7 +77,7 @@ PG_TEST_URL=postgres://postgres:postgres@127.0.0.1:55433/postgres \
 docker stop vibe-pg-test vibe-pg-plain-test
 ```
 
-Новий pg-тест: файл `<name>.pg.test.ts` поруч із кодом, `describeIf(hasPg)` з [describe-if.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/describe-if.ts) і `hasPg` з [pg-test-db.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/pg-test-db.ts), `#database/db.js` імпортується динамічно всередині фабрики suite, а в `afterAll` — `pool.end()`. Тестові дані кожен файл створює й прибирає сам: база спільна для всього прогону. Зразок — [harness.pg.test.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/harness.pg.test.ts).
+Новий pg-тест: файл `<name>.pg.test.ts` поруч із кодом, `describeIf(hasPg)` з [describe-if.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/describe-if.ts) і `hasPg` з [pg-test-db.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/pg-test-db.ts), `#database/db.js` імпортується динамічно всередині фабрики suite, а в `afterAll` — `pool.end()`. Тестові дані кожен файл створює й прибирає сам (користувачів — фабриками, див. нижче): база спільна для всього прогону. Зразок — [harness.pg.test.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/harness.pg.test.ts).
 
 **Пропущений suite не робить I/O.** Vitest викликає фабрику пропущеного `describe` (у тому числі `describe.skipIf`), щоб перелічити його тести, тож усе, що фабрика робить на верхньому рівні, виконується й без `PG_TEST_URL` / `REDIS_TEST_URL` — проти тієї бази чи Redis, на які вказують `PGSQL_*` / `REDIS_*`, зазвичай локальних dev-сервісів. Тому:
 
@@ -86,6 +86,23 @@ docker stop vibe-pg-test vibe-pg-plain-test
 - фабрика звичайного `describe.skipIf` — синхронна (лінивий клієнт `createTestRedis()` на її верхньому рівні можна, `connect` — у `beforeAll`).
 
 Правила перевіряє [skipped-suites.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/skipped-suites.spec.ts) у звичайному `pnpm test`: AST кожного `*.pg.test.ts` і `*.redis.test.ts`, без завантаження модулів.
+
+### Фабрики тестових даних
+
+Користувача для pg-тесту створює фабрика з [test-support/factories](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/factories/index.ts), а не ручний `db.insert(users)`:
+
+```ts
+const factories = createFactories(import.meta.url)
+
+const user = await factories.makeUser(db) // ім'я, email, пароль FACTORY_PASSWORD
+const admin = await factories.makeAdmin(db) // role: 'admin' і підтверджений email
+const phoneUser = await factories.makeUser(db, { email: null }, { withPhone: true })
+```
+
+- Усі pg-файли прогону пишуть в одну тимчасову базу, тож унікальні значення (`nextEmail()`, `nextPhone()`) несуть ключ файлу (хеш шляху відносно `src/`) і лічильник: детерміновані й різні між файлами. Телефон за замовчуванням не ставиться; простір префіксів телефону скінченний, і [factories-collisions.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/factories-collisions.spec.ts) падає, якщо два pg-файли отримали однаковий ключ — тоді файл передає `createFactories(import.meta.url, { salt: '1' })`.
+- Пароль за замовчуванням — заздалегідь обчислений scrypt-хеш `FACTORY_PASSWORD` (`metautil`, ті самі параметри, що й у застосунку), тож вхід через справжній `validatePassword` працює без scrypt на кожен виклик. `{ plainPassword }` хешує свій пароль, `overrides.password` зберігає значення як є (`null` — без пароля).
+- `overrides` — колонки `users` як вони зберігаються; фабрика повертає весь рядок. Прибирання лишається за файлом (`afterAll`, `ON DELETE CASCADE`).
+- Ручний `insert(users)` у `*.pg.test.ts` дозволений лише у файлах зі списку винятків у [no-manual-user-inserts.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/no-manual-user-inserts.spec.ts), з причиною на кожен: тест самої схеми чи вставки, навмисне порушення обмеження бази, спеки `vendor/` (вони не імпортують `app/` через фабрики). Список лише скорочується.
 
 ## Схема і міграції
 

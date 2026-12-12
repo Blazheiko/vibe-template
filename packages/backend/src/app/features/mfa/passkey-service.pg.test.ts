@@ -1,6 +1,5 @@
 import { nowUnixMs } from 'shared/brand'
 import { eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
@@ -8,6 +7,7 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 
@@ -42,6 +42,7 @@ vi.mock('#app/shared/notifications/email-service.js', () => ({
 
 describeIf(hasPg)('passkey service on PostgreSQL (feat-246 P2)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users, webauthnCredentials, auditEvents, mfaRecoveryCodes } =
         await import('#database/schema.js')
     const { default: webauthnConfig } = await import('#config/webauthn.js')
@@ -70,18 +71,13 @@ describeIf(hasPg)('passkey service on PostgreSQL (feat-246 P2)', async () => {
     const newUser = async (
         fields: { verified?: boolean; password?: string | null } = {},
     ): Promise<TestUser> => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'passkey',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                emailVerifiedAt: fields.verified === false ? null : new Date(),
-                password: fields.password === undefined ? 'hash' : fields.password,
-            })
-            .returning({ id: users.id, sessionToken: users.sessionToken })
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, {
+            name: 'passkey',
+            emailVerifiedAt: fields.verified === false ? null : new Date(),
+            ...(fields.password === undefined ? {} : { password: fields.password }),
+        })
         created.push(user.id)
-        return user
+        return { id: user.id, sessionToken: user.sessionToken }
     }
 
     const fakeSession = (data: SessionData): Session & { failNextAuthWrite: () => void } => {

@@ -1,10 +1,10 @@
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { eq, sql } from 'drizzle-orm'
 import type { AuditEventId } from '#app/shared/domain/ids.js'
 import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -14,6 +14,7 @@ vi.mock('#logger', () => ({
 // bounds of `from` and `to`, and the stamp taken after a row lock.
 describeIf(hasPg)('audit events repository on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { auditEvents, users } = await import('#database/schema.js')
     const { auditEventsRepository } = await import('#app/shared/audit/audit-events-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
@@ -108,14 +109,7 @@ describeIf(hasPg)('audit events repository on PostgreSQL', async () => {
 
     it('a stamp taken after the lock orders the changes as they were applied', async () => {
         // Any row the two transactions lock in turn: a user of its own.
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'stamp order',
-                email: `stamp-order-${String(Date.now())}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        if (row === undefined) throw new Error('no user')
+        const row = await factories.makeUser(db, { name: 'stamp order' })
         const lock = (tx: Parameters<Parameters<typeof withTransaction>[0]>[0]) =>
             tx.select({ id: users.id }).from(users).where(eq(users.id, row.id)).for('update')
         const nowOf = async (tx: Parameters<Parameters<typeof withTransaction>[0]>[0]) => {

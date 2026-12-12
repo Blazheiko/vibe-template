@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 import type { NewWebAuthnCredential } from './webauthn-credential-repository.js'
 
@@ -15,6 +15,7 @@ vi.mock('#logger', () => ({
 // created them, the counter that only grows and the WebAuthn user handle.
 describeIf(hasPg)('passkey storage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users, webauthnCredentials, notifications } = await import('#database/schema.js')
     const { webauthnCredentialRepository: repo } =
         await import('#app/shared/auth/webauthn-credential-repository.js')
@@ -27,14 +28,7 @@ describeIf(hasPg)('passkey storage on PostgreSQL', async () => {
     })
 
     const newUser = async (): Promise<UserId> => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'passkey-storage',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, { name: 'passkey-storage' })
         created.push(user.id)
         return user.id
     }

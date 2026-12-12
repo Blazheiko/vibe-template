@@ -1,5 +1,4 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { TokenHash } from '#app/shared/domain/secrets.js'
 
 import { createHash } from 'node:crypto'
@@ -17,6 +16,7 @@ import {
     createTestRedis,
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
+import { FACTORY_PASSWORD, createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // ADR 0002 over HTTP: a real uWebSockets.js server with the real route table and the
@@ -121,6 +121,7 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
 
 describeIf(hasPg && hasRedis)('session revocation over HTTP', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, passwordResetTokens } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -128,7 +129,7 @@ describeIf(hasPg && hasRedis)('session revocation over HTTP', async () => {
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { hashPassword, validatePassword } = await import('metautil')
+    const { validatePassword } = await import('metautil')
     const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { passwordResetRepository } =
         await import('#app/shared/auth/password-reset-repository.js')
@@ -140,22 +141,12 @@ describeIf(hasPg && hasRedis)('session revocation over HTTP', async () => {
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)
-    const now = Date.now()
-    const OLD_PASSWORD = 'old-secret-123'
+    const OLD_PASSWORD = FACTORY_PASSWORD
     const createdUserIds: UserId[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
 
     const insertUser = async (name: string) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name,
-                email: `${name}-${String(now)}@example.test` as NormalizedEmail,
-                password: await hashPassword(OLD_PASSWORD),
-                emailVerifiedAt: new Date(),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name, emailVerifiedAt: new Date() })
         createdUserIds.push(row.id)
         return row
     }

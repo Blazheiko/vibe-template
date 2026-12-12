@@ -1,5 +1,4 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -13,6 +12,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-246 over HTTP: a real uWebSockets.js server
@@ -110,6 +110,7 @@ vi.mock('#app/shared/auth/new-sign-in-notice.js', async (importActual) => {
 
 describeIf(hasPg && hasRedis)('passwordless sign-in over HTTP (feat-246 P3)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, auditEvents } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -187,15 +188,11 @@ describeIf(hasPg && hasRedis)('passwordless sign-in over HTTP (feat-246 P3)', as
 
     /** A verified account with one passkey, registered through the real ceremony. */
     const passkeyUser = async (name: string, counter = 0) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name,
-                email: `${name}-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                emailVerifiedAt: new Date(),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            name,
+            emailVerifiedAt: new Date(),
+            password: null,
+        })
         createdUserIds.push(row.id)
         const authenticator = new SoftAuthenticator({ counter })
         const { randomBytes } = await import('node:crypto')

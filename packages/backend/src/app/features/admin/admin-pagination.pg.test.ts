@@ -1,10 +1,10 @@
 import { inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId, UserOnlineId } from '#app/shared/domain/ids.js'
 
 vi.mock('#logger', () => ({
@@ -19,6 +19,7 @@ vi.mock('#vendor/utils/logger.js', () => ({
 // page, and everything older than the newest 100 was out of reach.
 describeIf(hasPg)('admin list pagination on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { userOnline, users } = await import('#database/schema.js')
     const { adminOnlineHistoryService } = await import('./admin-online-history-service.js')
     const { adminUserService } = await import('./admin-user-service.js')
@@ -27,16 +28,11 @@ describeIf(hasPg)('admin list pagination on PostgreSQL', async () => {
     const created: UserId[] = []
 
     const insertUsers = async (count: number, tag: string): Promise<UserId[]> => {
-        const rows = await db
-            .insert(users)
-            .values(
-                Array.from({ length: count }, (_, n) => ({
-                    name: `${tag} ${String(n)}`,
-                    email: `${tag}-${String(n)}-${stamp}@example.test` as NormalizedEmail,
-                })),
-            )
-            .returning({ id: users.id })
-        const ids = rows.map((row) => row.id)
+        const ids: UserId[] = []
+        for (let n = 0; n < count; n += 1) {
+            const user = await factories.makeUser(db, { name: `${tag} ${String(n)}` })
+            ids.push(user.id)
+        }
         created.push(...ids)
         return ids
     }

@@ -11,6 +11,7 @@ import type { SessionAuthState } from 'shared/mfa'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-235 on a real PostgreSQL: every change of the ways into an account and
@@ -66,11 +67,11 @@ const freshPassword = (): SessionAuthState => ({
     authenticatedAt: new Date().toISOString(),
     verified: { pwd: new Date().toISOString() },
 })
-const PASSWORD = 'current-password-123'
 const CODE = '123456' as OtpCode
 
 describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
     const { auditEvents, users, passwordResetTokens, smsAuthChallenges } = schema
@@ -85,7 +86,6 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
         await import('#app/features/auth/email-verification-service.js')
     const { hashOtpVerificationCode } = await import('#app/shared/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
-    const { hashPassword } = await import('metautil')
     const authConfig = readonlyAuthConfig as {
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]
     }
@@ -98,7 +98,6 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
     const now = Date.now()
     const createdUserIds: UserId[] = []
     let counter = 0
-    let passwordHash = ''
 
     const address = (label: string, domain = 'gmail.com'): NormalizedEmail => {
         counter += 1
@@ -115,18 +114,12 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
         phone?: string | null
         password?: boolean
     }) => {
-        if (passwordHash === '') passwordHash = await hashPassword(PASSWORD)
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: `audit-${String(counter)}`,
-                email: options.email ?? null,
-                emailVerifiedAt: options.verified === true ? new Date() : null,
-                phone: options.phone ?? null,
-                password: options.password === false ? null : passwordHash,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            email: options.email ?? null,
+            emailVerifiedAt: options.verified === true ? new Date() : null,
+            phone: options.phone ?? null,
+            ...(options.password === false ? { password: null } : {}),
+        })
         createdUserIds.push(row.id)
         return row
     }

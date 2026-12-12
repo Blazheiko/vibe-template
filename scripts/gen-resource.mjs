@@ -392,9 +392,9 @@ function constName(n) {
 const repositoryPgTestTs = (n) => `import { inArray } from 'drizzle-orm'
 import { afterAll, expect, it, vi } from 'vitest'
 
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 
 vi.mock('#logger', () => ({
@@ -408,16 +408,10 @@ describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
     const { users } = await import('#database/schema.js')
     const { ${n.repository} } = await import('./${n.singular}-repository.js')
 
+    const factories = createFactories(import.meta.url)
     const created: UserId[] = []
     const newUser = async (): Promise<UserId> => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: '${n.plural}-test',
-                email: \`\${crypto.randomUUID()}@example.test\` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db)
         created.push(row.id)
         return row.id
     }

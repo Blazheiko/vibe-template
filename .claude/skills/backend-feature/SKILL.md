@@ -126,6 +126,10 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
   removed here, in `routes.ts`, the controller, the service and their tests together
   (`route-contracts.spec.ts` finds every `shared/src/features/*/contract.ts` and checks every
   contract has exactly one route).
+- **PG test** (`<one>-repository.pg.test.ts`): users come from the factories
+  (`createFactories(import.meta.url)` from `test-support/factories`, `makeUser` / `makeAdmin`), never a
+  manual `db.insert(users)` (`no-manual-user-inserts.spec.ts`); every PG file of a run shares one
+  database, and the factories keep generated emails and phones distinct across files.
 - **index.ts**: what other features may import (`layering.spec.ts` forbids reaching into another
   feature's files).
 - **Docs**: replace the generated stub (`documentation/backend/<name>.md` + `en/`) with what the
