@@ -7,7 +7,7 @@ const { logger, sentry } = vi.hoisted(() => ({
 }))
 
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
-vi.mock('#app/services/observability/error-reporter.js', () => ({
+vi.mock('#vendor/utils/observability/error-reporter.js', () => ({
     errorReporter: {
         // The port without a reporter is a no-op; mirror that here.
         captureMessage: (...args: unknown[]) => {

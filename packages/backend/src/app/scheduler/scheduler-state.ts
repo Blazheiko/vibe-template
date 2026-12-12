@@ -1,4 +1,4 @@
-import { NOT_OWNER, type HeldLease } from '#app/services/shared/redis-lease.js'
+import { NOT_OWNER, type HeldLease } from '#vendor/utils/redis/redis-lease.js'
 import type { UnixMs } from 'shared/brand'
 import redis, { withRedis } from '#database/redis.js'
 

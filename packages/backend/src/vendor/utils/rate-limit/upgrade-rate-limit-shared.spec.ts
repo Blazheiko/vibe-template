@@ -11,9 +11,7 @@ vi.mock('#vendor/utils/logger.js', () => ({
 }))
 
 const policy = { limit: 60, windowMs: 60_000, scope: 'upgrade' }
-vi.mock('#config/throttle-policies.js', () => ({
-    throttlePolicies: { wsUpgradeShared: policy },
-}))
+vi.mock('#config/ws-upgrade-throttle.js', () => ({ wsUpgradeShared: policy }))
 
 vi.mock('#config/rate-limit.js', () => ({
     default: {

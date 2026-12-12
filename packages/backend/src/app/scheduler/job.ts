@@ -1,5 +1,5 @@
-import type { Checkpoint } from '#app/services/shared/checkpoint.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+import type { Checkpoint } from '#vendor/utils/db/checkpoint.js'
+import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 
 import { parseScheduleDuration, validateSchedule, type Schedule } from './schedule.js'
 

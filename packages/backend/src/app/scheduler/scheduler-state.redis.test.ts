@@ -36,7 +36,7 @@ const { default: client, redisHealth } = (await import('#database/redis.js')) as
     default: Redis
     redisHealth: { stop(): void }
 }
-const { acquireLease } = await import('#app/services/shared/redis-lease.js')
+const { acquireLease } = await import('#vendor/utils/redis/redis-lease.js')
 const { jobLeaseKey } = await import('./job-lease.js')
 const { redisSchedulerState: state, stateKey } = await import('./scheduler-state.js')
 

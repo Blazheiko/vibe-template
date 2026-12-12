@@ -2643,6 +2643,13 @@
             "status": "done",
             "prs": [1258],
             "evidence": "PR #1258. vendor/routing (assemble-route, raw definitions, contract-types, merged utils/routing); initServer hands the middleware maps to the executor; every spec specifier resolves (layering.spec). make check green with a generated resource (upload-limits.transport flake 7/7 alone), backend 4361; test-redis 257, test-pg 739 (0 skipped); docs passed; golden path HTTP 401/403/200 and WS ws_can 403."
+        },
+        {
+            "id": "feat-431",
+            "name": "Backend: boundary and scheduler-engine dependencies into vendor/",
+            "status": "done",
+            "prs": [1259],
+            "evidence": "PR #1259. Error-reporter port in vendor/utils/observability (reporters in app/start/error-reporters.ts, sentry-service in modules/sentry), redis-lease/checkpoint/purge-counts in vendor, config/ws-url.ts, config/ws-upgrade-throttle.ts; VENDOR_TO_APP_BASELINE empty. make check green (upload-limits flake; backend 4363 alone); test-redis 257, test-pg 739 (0 skipped); base and full profiles make check exit 0 + golden path; docs passed."
         }
     ]
 }

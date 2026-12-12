@@ -16,7 +16,7 @@ vi.mock('#database/redis.js', () => ({
     withRedis: <T>(fn: () => Promise<T>): Promise<T> => fn(),
 }))
 
-const { DATABASE_WRITE_BOUND_MS } = await import('#app/services/shared/redis-lease.js')
+const { DATABASE_WRITE_BOUND_MS } = await import('#vendor/utils/redis/redis-lease.js')
 const { leaseForJob, withJobLease, JobTimeoutError, JOB_LEASE_RENEW_EVERY_MS } =
     await import('./job-lease.js')
 

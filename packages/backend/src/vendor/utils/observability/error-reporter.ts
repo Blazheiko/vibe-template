@@ -1,11 +1,8 @@
-// @module-imports
-import { sentryModuleErrorReporter } from '#app/modules/sentry/error-reporter.js'
-
 /**
- * Where the backend reports an error beyond its log: the reporters a module adds at the slot
- * (`error-reporters`, the `sentry` module). Without one an error is only logged: the logger, the
- * scheduler, the response validation and the process handlers call this port, never a reporter
- * of their own.
+ * Where the backend reports an error beyond its log: the reporters the application registers
+ * (app/start/error-reporters.ts, where modules add theirs at the `error-reporters` slot). Until
+ * then, and without one, an error is only logged: the logger, the scheduler, the response
+ * validation and the process handlers call this port, never a reporter of their own.
  */
 
 /** What an event carries besides the error. */
@@ -28,11 +25,6 @@ export interface ErrorReporter {
     flush(timeoutMs?: number): Promise<boolean>
 }
 
-const REPORTERS: readonly ErrorReporter[] = [
-    // @module-slot error-reporters
-    sentryModuleErrorReporter,
-]
-
 /**
  * The promise of `call`, or `fallback` when it throws at once or rejects: a reporter's failure,
  * synchronous or not, never stops the others.
@@ -45,7 +37,7 @@ function settle<T>(call: () => Promise<T>, fallback: T): Promise<T> {
     }
 }
 
-/** The port over `reporters` (exported for its tests; the app uses `errorReporter`). */
+/** The port over `reporters` (exported for its tests; the backend uses `errorReporter`). */
 export function createErrorReporter(reporters: readonly ErrorReporter[]): ErrorReporter {
     const each = (call: (reporter: ErrorReporter) => void): void => {
         for (const reporter of reporters) {
@@ -76,4 +68,25 @@ export function createErrorReporter(reporters: readonly ErrorReporter[]): ErrorR
     }
 }
 
-export const errorReporter: ErrorReporter = createErrorReporter(REPORTERS)
+let registered: ErrorReporter = createErrorReporter([])
+
+/**
+ * Sets the reporters the port hands every report to, replacing the ones set before. The
+ * application calls it once at startup (app/start/error-reporters.ts).
+ */
+export function registerErrorReporters(reporters: readonly ErrorReporter[]): void {
+    registered = createErrorReporter(reporters)
+}
+
+/** The port: each call goes to the reporters registered at the time of the call. */
+export const errorReporter: ErrorReporter = {
+    captureException(err, ctx): void {
+        registered.captureException(err, ctx)
+    },
+    captureMessage(message, level, ctx): void {
+        registered.captureMessage(message, level, ctx)
+    },
+    flush(timeoutMs): Promise<boolean> {
+        return registered.flush(timeoutMs)
+    },
+}

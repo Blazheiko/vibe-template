@@ -1,6 +1,6 @@
 import { env } from 'node:process'
 import appConfig from '#config/app.js'
-import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
+import { appWsUrl } from '#config/ws-url.js'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
 import {
     buildCspValue,
@@ -37,7 +37,7 @@ const buildDocumentPolicy = (): string => {
             wsOrigin:
                 wsOverride !== null
                     ? parseOrigin(wsOverride, ['ws'], 'CSP_WS_ORIGIN')
-                    : originOf(getWsUrl(), ['ws'], 'WS URL (DOMAIN / APP_ENV)'),
+                    : originOf(appWsUrl(), ['ws'], 'WS URL (DOMAIN / APP_ENV)'),
             sentryOrigin:
                 sentryOrigin !== null
                     ? parseOrigin(sentryOrigin, ['http'], 'CSP_SENTRY_ORIGIN')

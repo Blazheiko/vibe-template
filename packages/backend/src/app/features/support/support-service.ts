@@ -1,4 +1,4 @@
-import { leaseForDatabaseWrites } from '#app/services/shared/redis-lease.js'
+import { leaseForDatabaseWrites } from '#vendor/utils/redis/redis-lease.js'
 import {
     ms,
     seconds,

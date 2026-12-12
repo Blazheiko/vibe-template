@@ -1,5 +1,4 @@
 import { eq, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { afterAll, expect, it, vi } from 'vitest'
 
@@ -16,7 +15,7 @@ import { describeIf } from '../../../test-support/describe-if.js'
 // the original error.
 
 const { captureExceptionMock } = vi.hoisted(() => ({ captureExceptionMock: vi.fn() }))
-vi.mock('#app/services/observability/error-reporter.js', () => ({
+vi.mock('#vendor/utils/observability/error-reporter.js', () => ({
     errorReporter: {
         captureException: captureExceptionMock,
         captureMessage: vi.fn(),
@@ -33,7 +32,8 @@ describeIf(hasPg)('error scrubbing on PostgreSQL', async () => {
     const { default: logger, __loggerTestHooks } = await import('#vendor/utils/logger.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`
-    const email = `scrub-${run}@example.test` as NormalizedEmail
+    // The column's type, not the e-mail brand of app/: the core spec writes a raw row.
+    const email = `scrub-${run}@example.test` as NonNullable<typeof users.$inferInsert.email>
     const passwordHash = `hash-${run}-secret`
 
     afterAll(async () => {

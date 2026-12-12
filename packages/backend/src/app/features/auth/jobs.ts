@@ -1,7 +1,7 @@
 import { nowUnixMs } from 'shared/brand'
 import authTokenCleanupConfig from '#config/auth-token-cleanup.js'
 import { authTokenCleanupService, type PurgeExpiredOptions } from './auth-token-cleanup-service.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 import { defineJob, type Job } from '#app/scheduler/job.js'
 
 // The scheduled jobs of the feature, registered by app/scheduler/jobs/index.ts (the only importer

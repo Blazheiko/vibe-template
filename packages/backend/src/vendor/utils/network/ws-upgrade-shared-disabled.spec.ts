@@ -13,10 +13,8 @@ vi.mock('#config/rate-limit.js', () => ({
     },
 }))
 // WS_UPGRADE_SHARED_RATE_LIMIT_MAX=0
-vi.mock('#config/throttle-policies.js', () => ({
-    throttlePolicies: {
-        wsUpgradeShared: { scope: 'upgrade', limit: 0, windowMs: 60_000 },
-    },
+vi.mock('#config/ws-upgrade-throttle.js', () => ({
+    wsUpgradeShared: { scope: 'upgrade', limit: 0, windowMs: 60_000 },
 }))
 const evalMock = vi.fn()
 vi.mock('#database/redis-rate-limit.js', () => ({

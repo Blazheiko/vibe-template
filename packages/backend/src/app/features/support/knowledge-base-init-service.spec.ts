@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // Redis in knowledge-base-init.redis.test.ts.
 
 const acquireLease = vi.fn()
-vi.mock('#app/services/shared/redis-lease.js', () => ({
+vi.mock('#vendor/utils/redis/redis-lease.js', () => ({
     acquireLease,
     leaseForDatabaseWrites: <T>(lease: T): T => lease,
 }))

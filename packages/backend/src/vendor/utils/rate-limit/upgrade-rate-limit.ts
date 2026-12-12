@@ -1,5 +1,5 @@
 import rateLimitConfig from '#config/rate-limit.js'
-import { throttlePolicies } from '#config/throttle-policies.js'
+import { wsUpgradeShared } from '#config/ws-upgrade-throttle.js'
 import rateLimitRedis from '#database/redis-rate-limit.js'
 import logger from '#vendor/utils/logger.js'
 import { consumeRedisSlidingLog, slidingLogKey } from './redis-sliding-log.js'
@@ -49,7 +49,7 @@ let lastRedisErrorLog = Number.NEGATIVE_INFINITY
 export async function checkUpgradeRateLimitShared(
     ip: string | null | undefined,
 ): Promise<UpgradeRateLimitResult> {
-    const policy = throttlePolicies.wsUpgradeShared
+    const policy = wsUpgradeShared
     if (policy.limit === 0) return { kind: 'allowed' }
     try {
         const decision = await consumeRedisSlidingLog(

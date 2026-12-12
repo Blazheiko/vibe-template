@@ -4,8 +4,6 @@
     "requires": [],
     "files": [
         "packages/backend/src/app/modules/sentry/",
-        "packages/backend/src/app/services/observability/sentry-service.ts",
-        "packages/backend/src/app/services/observability/sentry-service.spec.ts",
         "packages/backend/src/config/sentry.ts",
         "packages/backend/src/config/sentry.spec.ts",
         "packages/frontend/src/modules/sentry/",
@@ -28,14 +26,14 @@
             "lines": ["import '#app/modules/sentry/bootstrap.js'"]
         },
         {
-            "file": "packages/backend/src/app/services/observability/error-reporter.ts",
+            "file": "packages/backend/src/app/start/error-reporters.ts",
             "slot": "imports",
             "lines": [
                 "import { sentryModuleErrorReporter } from '#app/modules/sentry/error-reporter.js'"
             ]
         },
         {
-            "file": "packages/backend/src/app/services/observability/error-reporter.ts",
+            "file": "packages/backend/src/app/start/error-reporters.ts",
             "slot": "error-reporters",
             "lines": ["    sentryModuleErrorReporter,"]
         },
@@ -103,7 +101,7 @@
     "docs": [],
     "inBase": [
         {
-            "path": "packages/backend/src/app/services/observability/error-reporter.ts",
+            "path": "packages/backend/src/vendor/utils/observability/error-reporter.ts",
             "what": "the error-reporter port: without a reporter an error is only logged"
         },
         {
