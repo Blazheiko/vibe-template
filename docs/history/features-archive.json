@@ -2734,6 +2734,13 @@
             "status": "done",
             "prs": [1271],
             "evidence": "PR #1271. initServer ends in a failed state when listen fails and refuses every later start (no start beside a failed attempt's routes); lifecycle spec on its own module instance. make check exit 0 (backend 4374); test-pg 739, test-redis 257 (0 skipped); docs passed; golden path."
+        },
+        {
+            "id": "feat-445",
+            "name": "Backend: test data factories for PG suites",
+            "status": "done",
+            "prs": [1274],
+            "evidence": "PR #1274. createFactories(import.meta.url) (makeUser/makeAdmin/nextEmail/nextPhone, file-keyed unique values, precomputed scrypt hash); 58 PG files moved; manual insert(users) only in 2 listed exceptions; collision spec. make check exit 0 (backend 4381); test-pg 745 before and after (0 skipped); docs passed; golden path (gen:resource PG test)."
         }
     ]
 }
