@@ -2741,6 +2741,13 @@
             "status": "done",
             "prs": [1274],
             "evidence": "PR #1274. createFactories(import.meta.url) (makeUser/makeAdmin/nextEmail/nextPhone, file-keyed unique values, precomputed scrypt hash); 58 PG files moved; manual insert(users) only in 2 listed exceptions; collision spec. make check exit 0 (backend 4381); test-pg 745 before and after (0 skipped); docs passed; golden path (gen:resource PG test)."
+        },
+        {
+            "id": "feat-451",
+            "name": "Backend: test factories review fixes",
+            "status": "done",
+            "prs": [1275],
+            "evidence": "PR #1275. Counters per file key and salt (two instances no longer repeat values); factory pair order-free (beforeAll); phones 001-999; collision and manual-insert specs read the TypeScript AST. make check exit 0 (backend 4389); test-pg 745 (0 skipped); pair green with shuffle seeds 13 and 7; docs passed."
         }
     ]
 }
