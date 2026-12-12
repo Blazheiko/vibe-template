@@ -386,25 +386,25 @@ PR: `base` збирається й стартує без Sentry і Support, ре
 `actions/types` вилучено), `full` — AI-маршрути й job працюють; `make check`; `make test-pg`;
 `pnpm docs:build && pnpm docs:verify`.
 
-## PR 8. Крок F: `app/http/`, `app/realtime/`
+## PR 8. Крок F: `app/http/`, `app/realtime/` — готово (feat-437, #1264)
 
 Залежності: PR 2, PR 7.
 
-- [ ] `app/routes/` + `app/middlewares/*` + `app/routing/` (обгортка `defineRoute` /
+- [x] `app/routes/` + `app/middlewares/*` + `app/routing/` (обгортка `defineRoute` /
       `authenticatedGroup`) → `app/http/`.
-- [ ] `http-routes.ts`: слоти маніфестів (`imports`, `routes`); `scripts/gen-resource.mjs`
+- [x] `http-routes.ts`: слоти маніфестів (`imports`, `routes`); `scripts/gen-resource.mjs`
       (фіксований шлях `app/routes/http-routes.ts`) і `gen-resource.test.mjs`.
-- [ ] `ws-routes.ts`: два слоти маніфесту Support (`imports` з `supportModuleWsRoutes`,
+- [x] `ws-routes.ts`: два слоти маніфесту Support (`imports` з `supportModuleWsRoutes`,
       `ws-routes`).
-- [ ] Записи `VENDOR_SPECS_APP_DEPS` і `vi.mock`, що називають `#app/routes/{http,ws}-routes.js`,
+- [x] Записи `VENDOR_SPECS_APP_DEPS` і `vi.mock`, що називають `#app/routes/{http,ws}-routes.js`,
       — оновлення шляху.
-- [ ] `app/websocket/` (з `ws-connection-registry`) + `services/communication/` +
+- [x] `app/websocket/` (з `ws-connection-registry`) + `services/communication/` +
       `services/admin/` → `app/realtime/`; імпорт `user-online-repository` з
       `app/shared/communication/`.
-- [ ] `config/csp.ts`, `index.ts` — імпорти за новими шляхами.
-- [ ] `eslint.config.ts`: шляхи `app/routing` у повідомленнях.
-- [ ] `layering.spec.ts`: правила для `app/http/`, `app/realtime/`; прибрати правила старих папок.
-- [ ] Документація: `architecture.md`, `routing.md`, `websocket`-сторінки, `adding-a-feature.md`
+- [x] `config/csp.ts`, `index.ts` — імпорти за новими шляхами.
+- [x] `eslint.config.ts`: шляхи `app/routing` у повідомленнях.
+- [x] `layering.spec.ts`: правила для `app/http/`, `app/realtime/`; прибрати правила старих папок.
+- [x] Документація: `architecture.md`, `routing.md`, `websocket`-сторінки, `adding-a-feature.md`
       (uk + en); skill `backend-feature`.
 
 **Готово:** корінь `app/` — `features`, `modules`, `shared`, `http`, `realtime`, `scheduler`,

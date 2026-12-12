@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-437",
-            "name": "Backend: app/http and app/realtime",
-            "description": "PR 8 = step F of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): routes, middlewares and routing wrapper into app/http; websocket, services/communication, services/admin into app/realtime; VENDOR_TO_APP_BASELINE empty.",
-            "owner": "claude",
-            "branch": "refactor/feat-437-app-http-realtime",
-            "dependencies": ["feat-430", "feat-436"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-438",
             "name": "Backend architecture documentation for the vendor/app split",
             "description": "PR 9 = step G of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): architecture.md, backend README, guide pages, glossary, AGENTS.md structure line and skills rewritten for the final structure.",
