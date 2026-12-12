@@ -4,7 +4,7 @@ import type { Event, EventHint, NodeOptions, Scope, SeverityLevel } from '@sentr
 import type {
     ErrorReportContext,
     ErrorReporter,
-} from '#app/services/observability/error-reporter.js'
+} from '#vendor/utils/observability/error-reporter.js'
 import sentryConfig from '#config/sentry.js'
 import {
     databaseMessageReplacements,
@@ -424,5 +424,5 @@ export const sentryService = {
     flush,
 } as const
 
-/** The `error-reporters` slot of app/services/observability/error-reporter.ts. */
+/** The reporter of the `error-reporters` slot (app/start/error-reporters.ts). */
 export const sentryErrorReporter: ErrorReporter = { captureException, captureMessage, flush }

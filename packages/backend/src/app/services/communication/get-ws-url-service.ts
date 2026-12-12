@@ -1,6 +1,6 @@
-import configApp from '#config/app.js'
+import { appWsUrl } from '#config/ws-url.js'
 
+/** The WebSocket address the API hands to clients (config/ws-url.ts). */
 export function getWsUrl(): string {
-    const protocol = configApp.env === 'production' || configApp.env === 'prod' ? 'wss' : 'ws'
-    return `${protocol}://${configApp.domain}/${configApp.pathPrefix}/websocket`
+    return appWsUrl()
 }

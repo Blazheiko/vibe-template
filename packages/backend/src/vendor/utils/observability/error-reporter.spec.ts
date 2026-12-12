@@ -74,3 +74,28 @@ describe('the error reporter port', () => {
         await expect(createErrorReporter([next, throwing]).flush(5)).resolves.toBe(false)
     })
 })
+
+describe('errorReporter (the port)', () => {
+    it('reports nowhere until reporters are registered, then to the registered ones', async () => {
+        vi.resetModules()
+        const port = await import('./error-reporter.js')
+        // Nothing registered: a report goes nowhere and never throws.
+        port.errorReporter.captureException(new Error('early'))
+        await expect(port.errorReporter.flush(10)).resolves.toBe(true)
+
+        const reporter = {
+            captureException: vi.fn(),
+            captureMessage: vi.fn(),
+            flush: vi.fn().mockResolvedValue(true),
+        }
+        port.registerErrorReporters([reporter])
+        port.errorReporter.captureException(new Error('late'), { route: '/x' })
+        port.errorReporter.captureMessage('note', 'warning')
+        await port.errorReporter.flush(10)
+
+        expect(reporter.captureException).toHaveBeenCalledOnce()
+        expect(reporter.captureException).toHaveBeenCalledWith(new Error('late'), { route: '/x' })
+        expect(reporter.captureMessage).toHaveBeenCalledWith('note', 'warning', undefined)
+        expect(reporter.flush).toHaveBeenCalledWith(10)
+    })
+})

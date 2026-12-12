@@ -184,7 +184,7 @@ describe('a lease that must outlast the longest write', () => {
 
     it('leaseForDatabaseWrites keeps a margin of the longest write and room to renew', async () => {
         const { leaseForDatabaseWrites, DATABASE_WRITE_BOUND_MS } =
-            await import('#app/services/shared/redis-lease.js')
+            await import('#vendor/utils/redis/redis-lease.js')
         const derived = leaseForDatabaseWrites({
             ttlMs: ms(30_000),
             renewEveryMs: ms(10_000),

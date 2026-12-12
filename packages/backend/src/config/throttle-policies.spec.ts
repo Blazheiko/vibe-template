@@ -103,6 +103,27 @@ describe('throttlePolicies registry', () => {
         expect(validateThrottlePolicies({ a: policy({ windowMs: ms(0) }) })).toHaveLength(1)
     })
 
+    // The core reads wsUpgradeShared from its own file (config/ws-upgrade-throttle.ts); the
+    // registry holds that very object, so its checks and its startup error cover it.
+    it('holds the WS upgrade policy the core reads, not a copy', async () => {
+        const { throttlePolicies } = await load()
+        const { wsUpgradeShared } = await import('./ws-upgrade-throttle.js')
+        expect(throttlePolicies.wsUpgradeShared).toBe(wsUpgradeShared)
+    })
+
+    it('turns a WS_UPGRADE_SHARED_RATE_LIMIT_MAX that does not parse into a startup config error', async () => {
+        process.env['WS_UPGRADE_SHARED_RATE_LIMIT_MAX'] = 'abc'
+        const { throttlePolicyConfigError } = await load()
+        expect(throttlePolicyConfigError).toContain('WS_UPGRADE_SHARED_RATE_LIMIT_MAX')
+    })
+
+    it('flags a policy that takes the scope of the WS upgrade policy', async () => {
+        const { throttlePolicies, validateThrottlePolicies } = await load()
+        expect(
+            validateThrottlePolicies({ ...throttlePolicies, other: policy({ scope: 'upgrade' }) }),
+        ).toEqual(['other: duplicate scope "upgrade"'])
+    })
+
     it('turns 0 from env for an auth policy into a startup config error', async () => {
         process.env['AUTH_SMS_MAX_SENDS_PER_PHONE_PER_HOUR'] = '0'
         const { throttlePolicyConfigError } = await load()

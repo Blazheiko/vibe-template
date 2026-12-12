@@ -1,27 +1,14 @@
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
 import { type Milliseconds, ms, seconds, toMs } from 'shared/brand'
 import { authConfig } from '#config/auth.js'
+import type { ThrottlePolicy } from '#config/throttle-policy.js'
+import { wsUpgradeShared, wsUpgradeThrottleConfigError } from '#config/ws-upgrade-throttle.js'
 
 // Registry of shared (Redis) limits for sensitive actions. Per-process limits
 // that protect an instance live in route `rateLimit` and config/rate-limit.ts.
 // Services pass a policy and a key; scope, limit and window come only from here.
 
-export interface ThrottlePolicy {
-    /** Part of the Redis key: auth:throttle:<scope>:<key>. */
-    readonly scope: string
-    /** What the caller passes as key; for docs and review. */
-    readonly keyBy: 'ip' | 'email' | 'phone' | 'identifier' | 'user'
-    readonly algorithm: 'fixed-window' | 'sliding-log'
-    /** 0 disables the policy, allowed only when `disableable` is true. */
-    readonly limit: number
-    /** The only window unit in the registry. */
-    readonly windowMs: Milliseconds
-    readonly disableable?: boolean
-    /** reject: fail the request; skip: rely on the local level that already ran. */
-    readonly onRedisError: 'reject' | 'skip'
-    /** Reset the counter after a successful operation. */
-    readonly resetOnSuccess?: boolean
-}
+export type { ThrottlePolicy } from '#config/throttle-policy.js'
 
 const HOUR_MS = ms(3_600_000)
 const reader = createEnvReader()
@@ -266,16 +253,8 @@ export const throttlePolicies = {
         readInt('SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_MAX', 5),
         ms(readInt('SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_WINDOW_MS', 60_000)),
     ),
-    /** WS upgrade level 2: cluster-wide budget after the local level 1. */
-    wsUpgradeShared: {
-        scope: 'upgrade',
-        keyBy: 'ip',
-        algorithm: 'sliding-log',
-        limit: readInt('WS_UPGRADE_SHARED_RATE_LIMIT_MAX', 60, 0),
-        windowMs: ms(readInt('WS_UPGRADE_SHARED_RATE_LIMIT_WINDOW_MS', 60_000)),
-        disableable: true,
-        onRedisError: 'skip',
-    },
+    /** WS upgrade level 2 (config/ws-upgrade-throttle.ts: the core reads it from there). */
+    wsUpgradeShared,
 } as const satisfies Record<string, ThrottlePolicy>
 
 export type ThrottlePolicyName = keyof typeof throttlePolicies
@@ -308,7 +287,11 @@ export const validateThrottlePolicies = (
 
 errors.push(...validateThrottlePolicies(throttlePolicies))
 
-const problems = [...(reader.error === null ? [] : [reader.error]), ...errors]
+const problems = [
+    ...(reader.error === null ? [] : [reader.error]),
+    ...(wsUpgradeThrottleConfigError === null ? [] : [wsUpgradeThrottleConfigError]),
+    ...errors,
+]
 
 export const throttlePolicyConfigError: string | null =
     problems.length > 0 ? problems.join('; ') : null

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { internal } from '../shared/errors.js'
+import { internal } from '#app/services/shared/errors.js'
 
 const {
     initMock,

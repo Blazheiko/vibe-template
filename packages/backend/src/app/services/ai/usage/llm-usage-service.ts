@@ -4,8 +4,8 @@ import logger from '#logger'
 import { createHash } from 'node:crypto'
 import aiConfig from '#config/ai.js'
 import { UNKNOWN_USAGE } from '#app/services/ai/types.js'
-import type { Checkpoint } from '#app/services/shared/checkpoint.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+import type { Checkpoint } from '#vendor/utils/db/checkpoint.js'
+import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 import type {
     TextCallStatus,
     TextUsageCompleteHandler,

@@ -1,7 +1,7 @@
 import { nowUnixMs } from 'shared/brand'
 import notificationsRetentionConfig from '#config/notifications-retention.js'
 import { defineJob, type Job } from '#app/scheduler/job.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 import {
     notificationsRetentionService,
     type PurgeNotificationsOptions,

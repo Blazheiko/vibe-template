@@ -11,7 +11,7 @@ import {
     leaseForDatabaseWrites,
     type HeldLease,
     type Lease,
-} from '#app/services/shared/redis-lease.js'
+} from '#vendor/utils/redis/redis-lease.js'
 import logger from '#logger'
 import { toSafeError } from '#vendor/utils/errors/scrub-error.js'
 

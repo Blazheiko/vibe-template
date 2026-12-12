@@ -6,8 +6,8 @@ import {
 } from '#app/repositories/index.js'
 import { moduleTokenRepositories } from '#app/ports/index.js'
 import type { ExpiredRowsRepository } from '#app/repositories/auth/expired-rows.js'
-import { noCheckpoint, type Checkpoint } from '#app/services/shared/checkpoint.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+import { noCheckpoint, type Checkpoint } from '#vendor/utils/db/checkpoint.js'
+import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 
 // Deletes one-time tokens and SMS challenges long past their expiry. Nothing reads
 // such a row except to answer "used" or "expired" instead of "invalid" (see

@@ -1,6 +1,6 @@
 import { notificationRepository } from './notification-repository.js'
-import { noCheckpoint, type Checkpoint } from '#app/services/shared/checkpoint.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+import { noCheckpoint, type Checkpoint } from '#vendor/utils/db/checkpoint.js'
+import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 
 // Deletes notifications older than NOTIFICATIONS_RETENTION_DAYS, read and unread
 // alike: one bound, simple to reason about. No signal is sent; a client finds out at its next

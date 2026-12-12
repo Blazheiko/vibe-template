@@ -59,7 +59,7 @@ describeIf(hasPg && hasRedis)('scheduler shutdown with SQL in flight', async () 
         default: Redis
         redisHealth: { stop(): void }
     }
-    const { acquireLease } = await import('#app/services/shared/redis-lease.js')
+    const { acquireLease } = await import('#vendor/utils/redis/redis-lease.js')
     const { defineJob } = await import('./job.js')
     const { jobLeaseKey, leaseForJob, withJobLease } = await import('./job-lease.js')
     const { createScheduler } = await import('./scheduler.js')

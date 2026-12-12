@@ -176,7 +176,7 @@ const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
     'scripts/seed/module-seeds.ts': { slots: ['seed'], entry: 'seed.ts' },
     'app/repositories/index.ts': { slots: ['repositories'], entry: isRepositoryModule },
     'app/ports/index.ts': { slots: ['ports'], entry: 'ports.ts' },
-    'app/services/observability/error-reporter.ts': {
+    'app/start/error-reporters.ts': {
         slots: ['error-reporters'],
         entry: 'error-reporter.ts',
     },
@@ -1345,40 +1345,8 @@ interface CoreBoundaryException {
     readonly why: string
     readonly removedBy: string
 }
-const VENDOR_TO_APP_BASELINE: readonly CoreBoundaryException[] = [
-    {
-        path: ['vendor/utils/logger.ts', 'app/services/observability/error-reporter.ts'],
-        why: 'the logger reports errors through the reporters of app/',
-        removedBy: 'step C (feat-431): the error-reporter port moves into vendor/',
-    },
-    {
-        path: [
-            'vendor/validation/validate-response.ts',
-            'app/services/observability/error-reporter.ts',
-        ],
-        why: 'a response that fails its schema is reported through the reporters of app/',
-        removedBy: 'step C (feat-431): the error-reporter port moves into vendor/',
-    },
-    {
-        path: [
-            'vendor/utils/network/http-response-handlers.ts',
-            'config/csp.ts',
-            'app/services/communication/get-ws-url-service.ts',
-        ],
-        why: 'connect-src takes the WebSocket URL from a service of app/',
-        removedBy: 'step C (feat-431): a pure function of the config computes the URL',
-    },
-    {
-        path: [
-            'vendor/utils/rate-limit/upgrade-rate-limit.ts',
-            'config/throttle-policies.ts',
-            'config/auth.ts',
-            'app/services/auth/sms-providers.ts',
-        ],
-        why: 'the upgrade limit reads wsUpgradeShared from the registry that loads the auth config',
-        removedBy: 'step C (feat-431): wsUpgradeShared gets its own config file',
-    },
-]
+// Empty since step C (feat-431): a new path is a violation, not an entry.
+const VENDOR_TO_APP_BASELINE: readonly CoreBoundaryException[] = []
 
 /**
  * A file of app/ a spec of vendor/ imports or mocks. `permanent`: the spec assembles the
@@ -1394,18 +1362,11 @@ interface SpecException {
     readonly deps: readonly SpecAppDep[]
 }
 const permanent = (to: string): SpecAppDep => ({ to, kind: 'permanent' })
-const temporary = (to: string, removedBy: string): SpecAppDep => ({
-    to,
-    kind: 'temporary',
-    removedBy,
-})
 /** A server spec replaces both route tables of app/ with its own routes. */
 const ROUTE_TABLES: readonly SpecAppDep[] = [
     permanent('app/routes/http-routes.ts'),
     permanent('app/routes/ws-routes.ts'),
 ]
-const STEP_C = 'step C (feat-431): the error-reporter port moves into vendor/'
-const ERROR_REPORTER = temporary('app/services/observability/error-reporter.ts', STEP_C)
 /** A server spec on no routes at all. */
 const SERVER_ON_NO_ROUTES: SpecException = {
     why: 'starts the server with empty route tables',
@@ -1438,20 +1399,6 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
         why: 'uploads at the body limits of the application routes',
         deps: [permanent('app/services/shared/upload-limits.ts')],
     },
-    'vendor/utils/errors/scrub-error.pg.test.ts': {
-        why: 'scrubs a PostgreSQL error raised on a row with an e-mail address',
-        deps: [
-            ERROR_REPORTER,
-            temporary(
-                'app/domain/email.ts',
-                'step C (feat-431): the spec builds the address without the NormalizedEmail brand',
-            ),
-        ],
-    },
-    'vendor/utils/logger.spec.ts': {
-        why: 'the logger reports through a mocked error reporter',
-        deps: [ERROR_REPORTER],
-    },
     'vendor/utils/network/malformed-body.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/utils/network/redis-unavailable-http.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/utils/session/logout-all.redis.test.ts': {
@@ -1467,10 +1414,6 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
     'vendor/utils/session/session-store.redis.test.ts': {
         why: 'the session store through the auth service and the session services of app/',
         deps: [...SESSION_FLOW_DEPS, permanent('app/features/auth/auth-service.ts')],
-    },
-    'vendor/validation/validate-response.spec.ts': {
-        why: 'a response that fails its schema reaches a mocked error reporter',
-        deps: [ERROR_REPORTER],
     },
 }
 

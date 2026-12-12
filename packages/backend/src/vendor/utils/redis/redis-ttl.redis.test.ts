@@ -7,12 +7,10 @@ import {
     createTestRedis,
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
-import type { MfaTicketId } from '#app/domain/secrets.js'
-import type { SessionInfo } from '#vendor/types/types.js'
 
-// feat-270 (plan Р7, T39) on a real Redis: a key written through the typed TTL helpers, and by the
-// writers that had no TTL test (the WS token, the passkey challenges), lives exactly as long as
-// its unit says, never less.
+// feat-270 (plan Р7, T39) on a real Redis: a key written through the typed TTL helpers lives
+// exactly as long as its unit says, never less. The writers of the application that use them:
+// app/services/auth/redis-writer-ttl.redis.test.ts.
 
 const { PREFIX } = vi.hoisted(() => ({ PREFIX: `test:${crypto.randomUUID()}:` }))
 
@@ -42,9 +40,6 @@ const {
     setIfAbsentWithTtlSeconds,
     setWithTtlSeconds,
 } = await import('#vendor/utils/redis/redis-ttl.js')
-const { generateWsToken } = await import('#app/services/auth/generate-ws-token-service.js')
-const { passkeyLoginChallenges, passkeyTicketChallenges, ticketHash } =
-    await import('#app/features/mfa/passkey-login-challenges.js')
 
 const admin = createTestRedis(PREFIX)
 
@@ -98,34 +93,5 @@ describe.skipIf(!hasRedis)('typed Redis TTL helpers', () => {
         expect(pttl).toBeGreaterThan(4_000)
         expect(pttl).toBeLessThanOrEqual(5_000)
         expect(await admin.get('ttl:px')).toBe('a')
-    })
-})
-
-describe.skipIf(!hasRedis)('writers without a TTL test before feat-270', () => {
-    it('the WS token lives 60 seconds', async () => {
-        const session = {
-            id: 'session-1',
-            data: { userId: '7', userToken: 'token-1' },
-        } as unknown as SessionInfo
-        const token = await generateWsToken(session, '7')
-        expect(token).not.toBe('')
-        const ttl = await admin.ttl(`auth:ws:${token}`)
-        expect(ttl).toBeGreaterThan(58)
-        expect(ttl).toBeLessThanOrEqual(60)
-    })
-
-    it('a passwordless challenge lives the configured challenge TTL (seconds)', async () => {
-        const id = await passkeyLoginChallenges.issue('challenge-1')
-        const ttl = await admin.ttl(`auth:webauthn:login:${id}`)
-        expect(ttl).toBeGreaterThan(298)
-        expect(ttl).toBeLessThanOrEqual(300)
-    })
-
-    it('a second-step challenge never outlives its ticket', async () => {
-        const ticketId = 'ticket-ttl-test' as MfaTicketId
-        await passkeyTicketChallenges.issue(ticketId, 'challenge-2', seconds(30))
-        const ttl = await admin.ttl(`auth:webauthn:mfa:${ticketHash(ticketId)}`)
-        expect(ttl).toBeGreaterThan(28)
-        expect(ttl).toBeLessThanOrEqual(30)
     })
 })

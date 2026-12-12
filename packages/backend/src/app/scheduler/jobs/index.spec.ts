@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { DATABASE_WRITE_BOUND_MS } from '#app/services/shared/redis-lease.js'
+import { DATABASE_WRITE_BOUND_MS } from '#vendor/utils/redis/redis-lease.js'
 import { moduleInstalled } from '../../../test-support/modules.js'
 
 import { defineJob } from '../job.js'

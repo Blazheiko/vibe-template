@@ -4,7 +4,7 @@ import {
     auditEventsRetentionService,
     type PurgeAuditEventsOptions,
 } from '#app/services/audit/audit-events-retention-service.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 
 import { defineJob, type Job } from '../job.js'
 

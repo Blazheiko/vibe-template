@@ -1,4 +1,4 @@
-import { acquireLease, type HeldLease, type Lease } from '#app/services/shared/redis-lease.js'
+import { acquireLease, type HeldLease, type Lease } from '#vendor/utils/redis/redis-lease.js'
 import type { UserId } from '#app/domain/ids.js'
 
 // One support answer at a time per user. Every answer is several language-model calls,

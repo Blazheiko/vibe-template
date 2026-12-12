@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 
-import type { HeldLease } from '#app/services/shared/redis-lease.js'
+import type { HeldLease } from '#vendor/utils/redis/redis-lease.js'
 import { RedisUnavailableError } from '#vendor/utils/network/errors/redis-unavailable-error.js'
 
 import { defineJob, type Job, type JobContext, type JobResult, type Outcome } from './job.js'

@@ -744,7 +744,7 @@ describe('supportService', () => {
             // A short lease the live answer keeps renewing, and a ceiling on the whole answer
             // (three provider calls and the database) after which the lease is abandoned.
             // Told lost the longest database write before the key can expire.
-            const { DATABASE_WRITE_BOUND_MS } = await import('#app/services/shared/redis-lease.js')
+            const { DATABASE_WRITE_BOUND_MS } = await import('#vendor/utils/redis/redis-lease.js')
             const lease = acquireSupportLockMock.mock.calls[0]?.[1] as {
                 ttlMs: number
                 renewEveryMs: number

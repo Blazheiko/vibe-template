@@ -1,6 +1,6 @@
 import { type } from '@arktype/type'
 import type { BaseType } from '@arktype/type'
-import { errorReporter } from '#app/services/observability/error-reporter.js'
+import { errorReporter } from '#vendor/utils/observability/error-reporter.js'
 import type { ResponseValidationMode } from '#config/response-validation.js'
 import logger from '#vendor/utils/logger.js'
 

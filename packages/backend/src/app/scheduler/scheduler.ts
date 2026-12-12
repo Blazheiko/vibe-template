@@ -4,8 +4,8 @@ import { nowUnixMs, unixMs } from 'shared/brand'
 import {
     errorReporter,
     type ErrorReportContext,
-} from '#app/services/observability/error-reporter.js'
-import type { HeldLease } from '#app/services/shared/redis-lease.js'
+} from '#vendor/utils/observability/error-reporter.js'
+import type { HeldLease } from '#vendor/utils/redis/redis-lease.js'
 import logger from '#logger'
 import { isRedisUnavailable } from '#vendor/utils/network/errors/redis-unavailable-error.js'
 

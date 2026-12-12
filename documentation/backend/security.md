@@ -83,7 +83,7 @@ WebSocket: upgrade рівень 1 (memory) → рівень 2 (Redis) → auth (
 | `supportChatUser`             | повідомлення в чат підтримки (feat-063)                                                                                                       | користувач      | fixed-window | 60 с / 20                              | `SUPPORT_CHAT_USER_RATE_LIMIT_*`                              | відхилити                                | —            |
 | `wsUpgradeShared`             | WS upgrade, рівень 2                                                                                                                          | IP              | sliding-log  | 60 с / 60                              | `WS_UPGRADE_SHARED_RATE_LIMIT_*`                              | пропустити, діє рівень 1                 | —            |
 
-`0` у змінній auth-політики — помилка конфігу на старті: захист чутливої дії вимкнути не можна. Вимкнути змінною (`MAX=0`) можна лише `wsUpgradeShared` (`disableable`), напр. для одного інстансу.
+`0` у змінній auth-політики — помилка конфігу на старті: захист чутливої дії вимкнути не можна. Вимкнути змінною (`MAX=0`) можна лише `wsUpgradeShared` (`disableable`), напр. для одного інстансу. Ця політика визначена окремо, у [`config/ws-upgrade-throttle.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/ws-upgrade-throttle.ts): її читає ядро, не завантажуючи реєстр; реєстр містить той самий об'єкт, тож його перевірки й помилка на старті її охоплюють.
 
 Спільні ліміти ходять в окреме з'єднання ([`redis-rate-limit.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/redis-rate-limit.ts)) до того самого Redis-сервера: без offline queue, без повторного надсилання команд і з таймаутом `RATE_LIMIT_REDIS_TIMEOUT_MS` (за замовчуванням 500 мс, як `REDIS_COMMAND_TIMEOUT_MS`: 50 мс на завантаженій машині давали епізодичні 503 на вході й реєстрації). Основний клієнт сесій теж працює без offline queue і повторів, з таймаутом `REDIS_COMMAND_TIMEOUT_MS` (див. [Відмова Redis](#відмова-redis)). Таймаут означає «результат невідомий»: Lua могла вже спожити спробу, тому повтору немає.
 
@@ -227,7 +227,7 @@ report-uri <CSP_REPORT_URI>        # якщо задано
 **Origins.** Беруться з тих адрес, які браузер реально використовує:
 
 - API — `CSP_API_ORIGIN`, за замовчуванням origin `APP_URL`. Має збігатися з `VITE_BASE_URL` фронтенду.
-- WebSocket — origin результату `getWsUrl()` ([`get-ws-url-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/communication/get-ws-url-service.ts): `DOMAIN`, `APP_ENV`, `API_PATH_PREFIX`), саме цю адресу API віддає клієнту як `wsUrl`. Перевизначення — `CSP_WS_ORIGIN`.
+- WebSocket — origin результату `getWsUrl()` ([`config/ws-url.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/ws-url.ts), одна функція й для `wsUrl`, і для CSP: `DOMAIN`, `APP_ENV`, `API_PATH_PREFIX`), саме цю адресу API віддає клієнту як `wsUrl`. Перевизначення — `CSP_WS_ORIGIN`.
 - Медіа — origin `CDN_URL` (клієнт отримує його як `cdnUrl`). Це єдине джерело зображень поза `'self'`: чат підтримки та інші екрани віддають медіа тільки з нашого CDN, а не з presigned S3 URL (див. [Сховище](/backend/storage)). Запити до S3, які робить лише бекенд, у `connect-src` не потрібні.
 - Sentry — `CSP_SENTRY_ORIGIN` (origin з `VITE_SENTRY_DSN`).
 

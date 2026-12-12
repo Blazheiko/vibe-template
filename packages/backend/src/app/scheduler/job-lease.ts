@@ -1,4 +1,4 @@
-import type { Checkpoint } from '#app/services/shared/checkpoint.js'
+import type { Checkpoint } from '#vendor/utils/db/checkpoint.js'
 import { ms } from 'shared/brand'
 import {
     acquireLease,
@@ -6,7 +6,7 @@ import {
     leaseForDatabaseWrites,
     type HeldLease,
     type Lease,
-} from '#app/services/shared/redis-lease.js'
+} from '#vendor/utils/redis/redis-lease.js'
 import logger from '#logger'
 
 // The one way to a job's lease. The scheduled run, a manual
