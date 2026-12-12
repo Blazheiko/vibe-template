@@ -298,43 +298,43 @@ PR: `base` збирається й стартує без Sentry і Support, ре
 оновленим skill додається й проходить `make check` (потім прибирається); профілі з коміту PR
 (`ai` реєструє job у `full`); `pnpm docs:build && pnpm docs:verify`.
 
-## PR 5. Крок E1: `app/shared/` — domain, errors, http, auth + MFA
+## PR 5. Крок E1: `app/shared/` — domain, errors, http, auth + MFA — готово (feat-434, #1261)
 
 Залежності: PR 2, PR 3.
 
-- [ ] `layering.spec.ts`: шари всередині `app/shared/<домен>/` за суфіксом файлу (як у фічах);
+- [x] `layering.spec.ts`: шари всередині `app/shared/<домен>/` за суфіксом файлу (як у фічах);
       `app/shared/` не імпортує **опційні модулі** (`app/modules/*`). Заборону імпорту фіч не
       додавати: `services/auth/{new-sign-in-notice,sign-in-method-notice}.ts` імпортують
       `features/notifications/index.ts` і переїжджають у `app/shared/auth/` у цьому PR. Імпорт фічі
       з `app/shared/` — лише через публічний вхід фічі (`index.ts`), як зараз.
-- [ ] `git mv app/domain app/shared/domain` (споживачі також `database/schema.ts`,
+- [x] `git mv app/domain app/shared/domain` (споживачі також `database/schema.ts`,
       `database/ids.ts`, `database/modules/oauth.ts`); `domain/*-call-sites.spec.ts` — разом.
-- [ ] `services/shared/{errors,app-error-payload,apply-service-status,report-app-error}.ts` +
+- [x] `services/shared/{errors,app-error-payload,apply-service-status,report-app-error}.ts` +
       `controllers/shared/controller-error.ts` → `app/shared/errors/`; union `AppError` цілий.
-- [ ] `controllers/shared/{audit-actor,require-user-id}.ts` → `app/shared/http/`.
-- [ ] `services/auth` + `repositories/auth` → `app/shared/auth/`; `mfa/` + `services/shared/secret-box`
+- [x] `controllers/shared/{audit-actor,require-user-id}.ts` → `app/shared/http/`.
+- [x] `services/auth` + `repositories/auth` → `app/shared/auth/`; `mfa/` + `services/shared/secret-box`
       → `app/shared/auth/mfa/`; код, який використовує лише `features/mfa`, — у фічу.
-- [ ] `config/auth.ts` → `sms-providers` за новим шляхом.
-- [ ] `modules/oauth/module.json` `inBase`: `app/services/auth/oauth-provider-titles.ts` → новий
+- [x] `config/auth.ts` → `sms-providers` за новим шляхом.
+- [x] `modules/oauth/module.json` `inBase`: `app/services/auth/oauth-provider-titles.ts` → новий
       шлях у `app/shared/auth/`.
-- [ ] Експорти barrel `repositories/index.ts` для auth — на нові шляхи (barrel поки лишається).
-- [ ] `ports/types.ts` — імпорти за новими шляхами.
-- [ ] Генератор: шаблони імпортів `errors`, `require-user-id`, `audit-actor`.
-- [ ] `scripts/eslint-rules/no-brand-cast.mjs`: regex дозволених модулів
+- [x] Експорти barrel `repositories/index.ts` для auth — на нові шляхи (barrel поки лишається).
+- [x] `ports/types.ts` — імпорти за новими шляхами.
+- [x] Генератор: шаблони імпортів `errors`, `require-user-id`, `audit-actor`.
+- [x] `scripts/eslint-rules/no-brand-cast.mjs`: regex дозволених модулів
       `/packages/backend/src/app/domain/` (рядки ~24, ~53) → `app/shared/domain/`; повідомлення
       (рядки ~96, ~98) і коментар; тест правила (`no-brand-cast.test.mjs`) — приведення в
       `app/shared/domain/` дозволене, у фічі — помилка. Без цього `make lint` падає на всіх
       конструкторах брендів.
-- [ ] `eslint.config.ts`: списки файлів за шляхами `app/{services,middlewares,routes,websocket}/…`
+- [x] `eslint.config.ts`: списки файлів за шляхами `app/{services,middlewares,routes,websocket}/…`
       (рядки ~268–275) — для файлів, що переїжджають у цьому PR.
-- [ ] Skill `backend-feature`: рядок про `local/no-brand-cast` поза `app/domain` →
+- [x] Skill `backend-feature`: рядок про `local/no-brand-cast` поза `app/domain` →
       `app/shared/domain`; `#app/services/shared/errors.js` → `app/shared/errors/`;
       `#app/services/auth/session-guard.js` → `app/shared/auth/`.
-- [ ] Skill `scheduled-job`, крок 1: сервіс job більше не в `app/services/<domain>/` (папки немає
+- [x] Skill `scheduled-job`, крок 1: сервіс job більше не в `app/services/<domain>/` (папки немає
       після E) — нове правило: у фічі (`app/features/<name>/<job>-service.ts`), у спільному домені
       (`app/shared/<домен>/<job>-service.ts`) або в модулі (`app/modules/<name>/`). Перевірити за
       «Adding a job» у `scheduler.md` (uk + en), оновити разом.
-- [ ] Документація: `architecture.md`, `adding-a-feature.md`, `errors`/`auth`/`mfa` сторінки
+- [x] Документація: `architecture.md`, `adding-a-feature.md`, `errors`/`auth`/`mfa` сторінки
       (uk + en); skill `backend-feature`.
 
 **Готово:** у `app/` немає `domain/`, `controllers/`; `make check`; `make test-pg` /
