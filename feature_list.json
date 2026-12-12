@@ -29,10 +29,10 @@
             "id": "feat-429",
             "name": "Backend: vendor→app boundary check, validate/ and state/ into vendor/",
             "description": "PR 1 = step 0 + step A of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): layering.spec.ts rule that vendor/ imports nothing from app/ (resolved paths, type imports, re-exports, vi.mock in vendor specs, transitive paths through config/database) with an exact shrinking baseline (VENDOR_TO_APP_BASELINE, VENDOR_SPECS_APP_DEPS); a node --test check of GitHub code links in the docs (skipped in generated projects); AGENTS.md boundary line; app/validate → vendor/validation (merged with vendor/utils/validation), app/state → vendor/start.",
-            "owner": "",
+            "owner": "claude",
             "branch": "refactor/feat-429-vendor-boundary",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
