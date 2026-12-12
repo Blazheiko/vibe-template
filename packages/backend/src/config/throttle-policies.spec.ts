@@ -144,7 +144,10 @@ describe('consumeAuthThrottle call sites', () => {
         const offenders: string[] = []
         for (const file of files) {
             const source = await fs.readFile(path.join(dir, file), 'utf8')
-            if (/consumeAuthThrottle\(/.test(source) && !file.endsWith('auth-throttle-service.ts'))
+            if (
+                source.includes('consumeAuthThrottle(') &&
+                !file.endsWith('auth-throttle-service.ts')
+            )
                 callers++
             if (/consumeAuthThrottle\(\s*\{/.test(source)) offenders.push(file)
             for (const m of source.matchAll(/consumeAuthThrottle\(\s*([\w.]+)/g)) {
