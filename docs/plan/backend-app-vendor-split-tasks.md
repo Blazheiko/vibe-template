@@ -1,6 +1,6 @@
 # Бекенд: `app/` → `vendor/` — task list
 
-**Статус:** рядки заведено 2026-12-12 (feat-429…438: PR 1 → 429, 2 → 430, 3 → 431, 3a → 432, 4 → 433, 5 → 434, 6 → 435, 7 → 436, 8 → 437, 9 → 438). План і обґрунтування —
+**Статус:** завершено 2026-12-12: PR 1 → feat-429 (#1256), 2 → feat-430 (#1258), 3 → feat-431 (#1259), 3a → feat-432 (#1257), 4 → feat-433 (#1260), 5 → feat-434 (#1261), 6 → feat-435 (#1262), 7 → feat-436 (#1263), 8 → feat-437 (#1264), 9 → feat-438 (#1265); реєстрація — #1255. План і обґрунтування —
 [`backend-app-vendor-split.md`](./backend-app-vendor-split.md) (редакція 8); тут лише порядок робіт і
 критерії готовності. Шляхи й кількості — на момент написання, шукати за змістом. Номери кроків
 (0, A–G) і пунктів — як у плані.
@@ -413,24 +413,24 @@ PR: `base` збирається й стартує без Sentry і Support, ре
 `make gen-resource` → `make check`; `make test-pg` / `make test-redis`; golden path вручну (HTTP і
 WS); `pnpm docs:build && pnpm docs:verify`.
 
-## PR 9. Крок G: документація архітектури
+## PR 9. Крок G: документація архітектури — готово (feat-438, #1265)
 
 Залежності: PR 4, PR 8 (описує кінцеву структуру, включно з рушієм scheduler у `vendor/`).
 
-- [ ] `documentation/backend/architecture.md` (uk + en): таблиця «vendor/ and app/ split» і опис
+- [x] `documentation/backend/architecture.md` (uk + en): таблиця «vendor/ and app/ split» і опис
       шарів — нова структура (ядро: `start`, `routing`, `validation`, `scheduler`, `utils`;
       застосунок: `features`, `modules`, `shared`, `http`, `realtime`, `scheduler/jobs`, `ports`,
       `start`); межа `vendor → app` і як її перевіряє `layering.spec.ts`.
-- [ ] `packages/backend/README.md`: Architecture / Layer Responsibilities і Project Structure —
+- [x] `packages/backend/README.md`: Architecture / Layer Responsibilities і Project Structure —
       нове дерево й межа; Adding a New HTTP Endpoint — за новими шляхами або посилання на
       `adding-a-feature.md`.
-- [ ] `documentation/guide/project-structure.md`, `guide/how-backend-works.md` (uk + en).
-- [ ] Терміни «ядро» (`vendor/`), `app/shared/`, `app/realtime/`, «точка складання» —
+- [x] `documentation/guide/project-structure.md`, `guide/how-backend-works.md` (uk + en).
+- [x] Терміни «ядро» (`vendor/`), `app/shared/`, `app/realtime/`, «точка складання» —
       `GLOSSARY.md` і `documentation/reference/glossary.md` (uk + en), якщо їх немає.
-- [ ] `AGENTS.md`: рядок про структуру бекенду — `vendor/` (ядро) і `app/` (`features`, `modules`,
+- [x] `AGENTS.md`: рядок про структуру бекенду — `vendor/` (ядро) і `app/` (`features`, `modules`,
       `shared`, `http`, `realtime`, `scheduler/jobs`, `start`), з посиланням на
       `documentation/backend/architecture.md`.
-- [ ] Skills `backend-feature`, `scheduled-job`: прочитати цілком проти нової структури (не лише
+- [x] Skills `backend-feature`, `scheduled-job`: прочитати цілком проти нової структури (не лише
       grep шляхів): правила розміщення файлів і заборони імпортів відповідають `layering.spec.ts`.
 
 **Готово:** перевірка посилань зелена; опис структури в `architecture.md`, README і
@@ -443,8 +443,8 @@ WS); `pnpm docs:build && pnpm docs:verify`.
 робіт незалежні: PR 4 (scheduler) іде паралельно з E і може змержитися після PR 8, а PR 8 — до
 PR 4. PR 9 чекає обох, тож критерій — приймання PR 9 (після PR 4 і PR 8).
 
-- [ ] Приймання PR 4, PR 8 і PR 9 виконано (разом з усіма попередніми).
-- [ ] Статус плану й цього task list — «завершено» з feat-id і номерами PR.
+- [x] Приймання PR 4, PR 8 і PR 9 виконано (разом з усіма попередніми).
+- [x] Статус плану й цього task list — «завершено» з feat-id і номерами PR.
 
 ### Подальші роботи (не умова закриття)
 
