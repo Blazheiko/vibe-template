@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-436",
-            "name": "Backend: AI and OAuth code into their owners, repositories barrel removed",
-            "description": "PR 7 = step E3 of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): services/ai, repositories/ai, actions/types into modules/ai; repositories/oauth to its owner; repositories/index.ts removed with the AI/OAuth manifest slots.",
-            "owner": "claude",
-            "branch": "refactor/feat-436-modules-ai-oauth",
-            "dependencies": ["feat-435"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-437",
             "name": "Backend: app/http and app/realtime",
             "description": "PR 8 = step F of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): routes, middlewares and routing wrapper into app/http; websocket, services/communication, services/admin into app/realtime; VENDOR_TO_APP_BASELINE empty.",
