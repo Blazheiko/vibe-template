@@ -24,6 +24,16 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-451",
+            "name": "Backend: test factories review fixes",
+            "description": "Review of feat-445 (PR #1274): two createFactories instances of one file restarted the counters and produced the same email/phone (state now kept per file key and salt); the factory pair PG test depended on test order (first users made in beforeAll); the 1000th phone had a 4-digit suffix (range 001-999); the collision spec silently took an unrecognised salt as empty and the manual-insert spec missed an aliased users import (both now read the TypeScript AST). Numbered after the Ф5 candidates feat-446…450 reserved in docs/plan/template-simplification-f5-tasks.md.",
+            "owner": "claude",
+            "branch": "test/feat-451-factory-review-fixes",
+            "dependencies": ["feat-445"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
