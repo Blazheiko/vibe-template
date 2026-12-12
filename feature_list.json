@@ -24,6 +24,16 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-442",
+            "name": "Backend: middleware maps passed to the handlers instead of a singleton",
+            "description": "The HTTP and WS middleware maps reach the executor through a process-wide mutable singleton (vendor/utils/middlewares/core/middleware-maps.ts) that initServer sets after listen. Pass them explicitly instead, like wsRoutesByUrl: initServer(routes) -> configureHttp -> the HTTP handler -> executeMiddlewares(names, context, routes.middlewares.http), and configureWebsockets -> ws-handlers onMessage -> wsApiDispatcher(..., wsRoutesByUrl, wsMiddlewares) -> executeWsMiddlewares(names, context, wsMiddlewares). Delete the singleton module; keep the one-start-per-process guarantees of initServer; update the specs (kernel-server.spec runs the WS case through the fakeApp.ws handler) and the architecture, middlewares and request-lifecycle pages (uk + en). Plan principle 3 of docs/plan/backend-app-vendor-split.md.",
+            "owner": "claude",
+            "branch": "refactor/feat-442-middleware-maps-params",
+            "dependencies": ["feat-440"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
