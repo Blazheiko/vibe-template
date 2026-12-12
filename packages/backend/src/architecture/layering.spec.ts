@@ -156,7 +156,6 @@ const DATABASE_HELPERS: readonly string[] = [
     'database/db-clock.ts',
 ]
 const isDatabaseHelper = (path: string): boolean => DATABASE_HELPERS.includes(path)
-/** A repository or a database helper: what only services and repositories reach. */
 /**
  * A file of an optional module (app/modules/<name>/, subfolders included), its layer named by
  * suffix as in a feature: `*-repository.ts` (app/modules/ai/usage/llm-usage-repository.ts), and
@@ -170,6 +169,19 @@ const isModuleAnswerLayer = (path: string): boolean =>
     isModuleFile(path) &&
     (/^app\/modules\/[^/]+\/(routes|ws-routes|jobs)\.ts$/.test(path) ||
         roleBySuffix(path) === 'controller')
+/**
+ * A seed of a module: the entry of the `seed` slot (seed.ts) and the data it reads (seed-*.ts). It
+ * writes the module tables through the client the seed runner hands it, so it reads the tables.
+ */
+const isModuleSeed = (path: string): boolean =>
+    /^app\/modules\/[^/]+\/seed(-[^/]+)?\.ts$/.test(path)
+/** A file of a module whose name names no layer (an adapter, a provider, a plan), seeds aside. */
+const isModuleHelper = (path: string): boolean =>
+    isModuleFile(path) && roleBySuffix(path) === 'helper' && !isModuleSeed(path)
+/** A transformer anywhere in app/ (a feature, app/shared, app/realtime, a module): its suffix. */
+const isTransformerFile = (path: string): boolean =>
+    path.startsWith('app/') && roleBySuffix(path) === 'transformer'
+/** A repository or a database helper: what only services and repositories reach. */
 const isRepositoryFile = (path: string): boolean =>
     isFeatureRepository(path) ||
     isSharedAs('repository')(path) ||
@@ -509,13 +521,28 @@ describe('layering', () => {
         ).toEqual([])
     })
 
+    // The tables (database/schema.ts, the module tables of database/modules/), the relations and
+    // the client (Redis is not a row store: its keys are read through services).
+    const isDatabaseModule = (to: string): boolean =>
+        to === 'database/schema.ts' ||
+        to === 'database/relations.ts' ||
+        to === 'database/db.ts' ||
+        /^database\/modules\/[^/]+\.ts$/.test(to)
+    const isAnyService = (path: string): boolean => isAppService(path) || isFeatureService(path)
+
     it('services do not query the database directly', () => {
-        expect(
-            offenders(
-                (path) => isAppService(path) || isFeatureService(path),
-                (to) => to === 'database/db.ts' || to === 'database/schema.ts',
-            ),
-        ).toEqual([])
+        expect(offenders(isAnyService, isDatabaseModule)).toEqual([])
+    })
+
+    it('names a service that reads the tables of a module', () => {
+        const service = 'app/features/notifications/notification-service.ts'
+        const { edges: found } = extractFromText(service, [
+            "import type { pushSubscriptions } from '#database/modules/push.js'",
+        ])
+        expect(found.map((edge) => edge.to)).toEqual(['database/modules/push.ts'])
+        expect(offenders(isAnyService, isDatabaseModule, [...edges, ...found])).toEqual([
+            `${service} -> #database/modules/push.js`,
+        ])
     })
 
     // A database row (`typeof table.$inferSelect`) reaches an answer only through a transformer.
@@ -527,10 +554,8 @@ describe('layering', () => {
         isRealtimeTransport(path) ||
         isFeatureController(path) ||
         isFeatureRoutes(path) ||
-        isFeatureJobs(path)
-    // The tables and the client (Redis is not a row store: its keys are read through services).
-    const isDatabaseModule = (to: string): boolean =>
-        to === 'database/schema.ts' || to === 'database/relations.ts' || to === 'database/db.ts'
+        isFeatureJobs(path) ||
+        isModuleAnswerLayer(path)
 
     it('controllers, routes and routing do not import the database modules', () => {
         expect(offenders(isAnswerLayer, isDatabaseModule)).toEqual([])
@@ -549,27 +574,78 @@ describe('layering', () => {
         ])
     })
 
+    it.runIf(HAS_SAMPLE_MODULES)(
+        "names a module's answer layer that reads the database or a module's tables",
+        () => {
+            const job = 'app/modules/ai/jobs.ts'
+            const routes = 'app/modules/support/routes.ts'
+            const found = [
+                ...extractFromText(job, ["import { db } from '#database/db.js'"]).edges,
+                ...extractFromText(routes, [
+                    "import type { supportChatHistory } from '#database/modules/support.js'",
+                ]).edges,
+            ]
+            expect(found.map((edge) => edge.to)).toEqual([
+                'database/db.ts',
+                'database/modules/support.ts',
+            ])
+            expect(offenders(isAnswerLayer, isDatabaseModule, [...edges, ...found])).toEqual([
+                `${job} -> #database/db.js`,
+                `${routes} -> #database/modules/support.js`,
+            ])
+        },
+    )
+
     // A transformer is a pure function of a row: it reads the row type of a repository and
-    // calls nothing.
+    // calls nothing. A service of app/, the database modules: not even as types; a feature's
+    // service and a repository: not at run time.
+    const transformerOffenders = (among: readonly ImportEdge[]): string[] => [
+        ...offenders(isTransformerFile, (to) => isAppService(to) || isDatabaseModule(to), among),
+        ...among
+            .filter(
+                (edge) =>
+                    isTransformerFile(edge.from) &&
+                    edge.to !== undefined &&
+                    (isRepositoryFile(edge.to) || isFeatureService(edge.to)) &&
+                    !edge.typeOnly,
+            )
+            .map((edge) => `${edge.from} -> ${edge.specifier}`),
+    ]
+
     it('transformers import no service and no repository at run time', () => {
-        const isTransformer = (path: string): boolean =>
-            path.startsWith('app/transformers/') ||
-            isFeatureTransformer(path) ||
-            isSharedAs('transformer')(path)
-        expect(offenders(isTransformer, (to) => isAppService(to) || isDatabaseModule(to))).toEqual(
-            [],
+        expect(files.filter(isTransformerFile)).not.toEqual([])
+        expect(transformerOffenders(edges)).toEqual([])
+    })
+
+    it('names a transformer of a feature, app/shared or a module that calls a service, a repository or the tables', () => {
+        const feature = 'app/features/notifications/notification-transformer.ts'
+        const shared = 'app/shared/user/user-transformer.ts'
+        const module = 'app/modules/ai/usage/llm-usage-transformer.ts'
+        const found = [
+            ...extractFromText(feature, [
+                "import { notificationService } from './notification-service.js'",
+                // A type of a feature's service is allowed.
+                "import type { NotificationService } from './notification-service.js'",
+            ]).edges,
+            ...extractFromText(shared, [
+                "import { usersRepository } from './user-repository.js'",
+                // A row type of a repository is allowed.
+                "import type { UserRow } from './user-repository.js'",
+            ]).edges,
+            ...extractFromText(module, [
+                "import type { llmTextUsage } from '#database/modules/ai.js'",
+                "import type { LlmUsageService } from './llm-usage-service.js'",
+            ]).edges,
+        ]
+        expect(found.filter((edge) => edge.to === undefined)).toEqual([])
+        expect(transformerOffenders([...edges, ...found]).sort()).toEqual(
+            [
+                `${feature} -> ./notification-service.js`,
+                `${shared} -> ./user-repository.js`,
+                `${module} -> #database/modules/ai.js`,
+                `${module} -> ./llm-usage-service.js`,
+            ].sort(),
         )
-        expect(
-            edges
-                .filter(
-                    (edge) =>
-                        isTransformer(edge.from) &&
-                        edge.to !== undefined &&
-                        isRepositoryFile(edge.to) &&
-                        !edge.typeOnly,
-                )
-                .map((edge) => `${edge.from} -> ${edge.specifier}`),
-        ).toEqual([])
     })
 
     // A feature is entered through its index.ts; the registries take its other entries,
@@ -843,6 +919,42 @@ describe('layering', () => {
         ])
     })
 
+    // A file of a module whose name names no layer is held to the rule of a feature helper: no
+    // database module, no repository. A module's seeds write its tables and are left out.
+    const moduleHelperOffenders = (among: readonly ImportEdge[]): string[] =>
+        offenders(isModuleHelper, (to) => isDatabaseModule(to) || isRepositoryFile(to), among)
+
+    it('a module file without a layer in its name reaches no database and no repository', () => {
+        expect(moduleHelperOffenders(edges)).toEqual([])
+    })
+
+    it.runIf(HAS_SAMPLE_MODULES)(
+        'names a module helper that reaches a repository or the tables, and lets a seed write them',
+        () => {
+            const helper = 'app/modules/ai/usage/usage-audit.ts'
+            const adapter = 'app/modules/ai/adapters/openai-text-adapter.ts'
+            const seed = 'app/modules/support/seed.ts'
+            const found = [
+                ...extractFromText(helper, [
+                    "import { llmUsageRepository } from './llm-usage-repository.js'",
+                ]).edges,
+                ...extractFromText(adapter, [
+                    "import type { llmTextUsage } from '#database/modules/ai.js'",
+                ]).edges,
+                ...extractFromText(seed, [
+                    "import { llmSystemPrompts } from '#database/modules/ai.js'",
+                ]).edges,
+            ]
+            expect(found.filter((edge) => edge.to === undefined)).toEqual([])
+            expect(isModuleSeed(seed)).toBe(true)
+            expect(isModuleSeed('app/modules/support/seed-prompts.ts')).toBe(true)
+            expect(moduleHelperOffenders([...edges, ...found])).toEqual([
+                `${helper} -> ./llm-usage-repository.js`,
+                `${adapter} -> #database/modules/ai.js`,
+            ])
+        },
+    )
+
     // An optional module is reached only at an assembly point (the module boundary below); the
     // shared code is never one.
     it('app/shared imports no optional module', () => {
@@ -965,34 +1077,12 @@ describe('layering', () => {
     // The rules on direct imports above that a feature file can break through another
     // feature's index: no repository in the answer layers, no database client or tables in a
     // service, a pure transformer, a helper without database and repositories.
-    const directRuleOffenders = (among: readonly ImportEdge[]): string[] => {
-        const isTransformer = (path: string): boolean =>
-            path.startsWith('app/transformers/') ||
-            isFeatureTransformer(path) ||
-            isSharedAs('transformer')(path)
-        const runtimeRepository = among.filter(
-            (edge) =>
-                isTransformer(edge.from) &&
-                edge.to !== undefined &&
-                isRepositoryFile(edge.to) &&
-                !edge.typeOnly,
-        )
-        return [
-            ...offenders(
-                isAnswerLayer,
-                (to) => isRepositoryFile(to) || isDatabaseModule(to),
-                among,
-            ),
-            ...offenders(
-                (path) => isAppService(path) || isFeatureService(path),
-                (to) => to === 'database/db.ts' || to === 'database/schema.ts',
-                among,
-            ),
-            ...offenders(isTransformer, (to) => isAppService(to) || isDatabaseModule(to), among),
-            ...runtimeRepository.map((edge) => `${edge.from} -> ${edge.specifier}`),
-            ...helperOffenders(among),
-        ]
-    }
+    const directRuleOffenders = (among: readonly ImportEdge[]): string[] => [
+        ...offenders(isAnswerLayer, (to) => isRepositoryFile(to) || isDatabaseModule(to), among),
+        ...offenders(isAnyService, isDatabaseModule, among),
+        ...transformerOffenders(among),
+        ...helperOffenders(among),
+    ]
 
     // A module's index.ts relays the names of its module (another module imports nothing else of
     // it): an import of it by a feature counts as the imports of what it relays, so an import of
