@@ -28,7 +28,7 @@ vi.mock('#vendor/utils/logger.js', () => ({
 
 const { defineRoute, defineWsRoute } = await import('./contract-route.js')
 const { routesHandler } = await import('#vendor/start/router.js')
-const { getTypedPayload } = await import('#vendor/utils/validation/get-typed-payload.js')
+const { getTypedPayload } = await import('#vendor/validation/get-typed-payload.js')
 const { default: appConfig } = await import('#config/app.js')
 
 // docs/adr/0005-route-contracts.md: an HTTP route declared through a contract takes its method

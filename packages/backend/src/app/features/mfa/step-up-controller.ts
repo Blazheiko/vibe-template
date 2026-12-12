@@ -1,6 +1,6 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import { presentedSessionTokenOf } from '#app/domain/secrets.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { respond } from '#app/controllers/shared/controller-error.js'
 import type { EmptyFormInput, ReauthInput } from 'shared/schemas'
 import type {

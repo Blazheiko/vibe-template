@@ -131,7 +131,7 @@ registerWsAppHooks({
 
 ## Протокол повідомлень
 
-Клієнт надсилає текстовий JSON (бінарний фрейм закриває з'єднання кодом `1003` з одним рядком `warn`, feat-197). Форму перевіряє [ws-message-validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/ws-message-validator.ts) (ArkType через адаптер `defaultValidator`):
+Клієнт надсилає текстовий JSON (бінарний фрейм закриває з'єднання кодом `1003` з одним рядком `warn`, feat-197). Форму перевіряє [ws-message-validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/ws-message-validator.ts) (ArkType через адаптер `defaultValidator`):
 
 ```ts
 const WsMessageSchema = type({

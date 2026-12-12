@@ -1,6 +1,6 @@
 import type { Type } from '@arktype/type'
 
-import { defaultValidator } from '#app/validate/index.js'
+import { defaultValidator } from '#vendor/validation/index.js'
 import type { RouteConfig, RouteItem, TypedHandler, WsContext } from '#vendor/types/types.js'
 import type { RouteResponse } from '#app/routing/route-response.js'
 

@@ -16,7 +16,7 @@ import type {
     SupportKnowledgeBaseCreateInput,
     SupportKnowledgeBaseUpdateInput,
 } from 'shared/schemas'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { badRequest, conflict } from '#app/services/shared/errors.js'
 import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'

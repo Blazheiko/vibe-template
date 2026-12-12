@@ -1,7 +1,7 @@
 import { presentedSessionTokenOf, sessionIdOf } from '#app/domain/secrets.js'
 import { UserId } from '#app/domain/ids.js'
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
 import { auditActorFrom, proofHolderActor } from '#app/controllers/shared/audit-actor.js'
 import { authService } from './auth-service.js'

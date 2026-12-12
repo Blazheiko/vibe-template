@@ -6,7 +6,7 @@ sidebar:
 
 # Валідація
 
-Вхідні дані (тіло HTTP-запиту, query, payload WS-повідомлення та сам конверт WS-повідомлення) перевіряються схемами ArkType (`@arktype/type`). Ядро сервера (`vendor/`) працює не з ArkType, а з нейтральним контрактом `Validator<T>`; конкретну бібліотеку підключає адаптер в `app/validate`. Загальний порядок обробки запиту описано в [Життєвому циклі запиту](/backend/request-lifecycle), поля маршруту — в [Маршрутизації та middleware](/backend/routing). Перевірку вихідних даних за `ResponseSchema` описано в [Перевірці відповідей](/backend/response-validation).
+Вхідні дані (тіло HTTP-запиту, query, payload WS-повідомлення та сам конверт WS-повідомлення) перевіряються схемами ArkType (`@arktype/type`). Ядро сервера (`vendor/`) працює не з ArkType, а з нейтральним контрактом `Validator<T>`; конкретну бібліотеку підключає адаптер у `vendor/validation`. Загальний порядок обробки запиту описано в [Життєвому циклі запиту](/backend/request-lifecycle), поля маршруту — в [Маршрутизації та middleware](/backend/routing). Перевірку вихідних даних за `ResponseSchema` описано в [Перевірці відповідей](/backend/response-validation).
 
 ## Коротко на прикладі
 
@@ -77,9 +77,9 @@ export type InferPayload<V> = V extends Validator<infer T> ? T : unknown
 
 ### ArkType-адаптер
 
-[app/validate/adapters/arktype-adapter.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/adapters/arktype-adapter.ts) — `arkValidator(schema)` викликає схему, і якщо результат — `type.errors`, повертає `{ ok: false, messages, issues }`: `issues` — по запису `{ path, message }` на кожну помилку ArkType (`path` — `propString`, наприклад `nested.name`; `''` для кореня), `messages` — ті самі `message` рядками. Власний адаптер може не повертати `issues`, тоді в помилці буде лише `messages`. `describe()` повертає саму схему.
+[vendor/validation/adapters/arktype-adapter.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/adapters/arktype-adapter.ts) — `arkValidator(schema)` викликає схему, і якщо результат — `type.errors`, повертає `{ ok: false, messages, issues }`: `issues` — по запису `{ path, message }` на кожну помилку ArkType (`path` — `propString`, наприклад `nested.name`; `''` для кореня), `messages` — ті самі `message` рядками. Власний адаптер може не повертати `issues`, тоді в помилці буде лише `messages`. `describe()` повертає саму схему.
 
-Активний движок фіксується одним рядком у [app/validate/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/index.ts):
+Активний движок фіксується одним рядком у [vendor/validation/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/index.ts):
 
 ```ts
 export { arkValidator as defaultValidator, arkValidator } from './adapters/arktype-adapter.js'
@@ -90,7 +90,7 @@ export { arkValidator as defaultValidator, arkValidator } from './adapters/arkty
 Маршрут отримує **схему**, а не валідатор. HTTP-маршрут називає схеми поруч із собою (`schemas: { body, query, response }` у `defineRoute` з `routes.ts` фічі, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts)), і `defineRoute` сам загортає їх через `defaultValidator` у поля `validator` і `queryValidator`. WS-маршрут так само називає схему payload поруч із собою (`schemas: { body, response }` у `defineWsRoute` з `ws-routes.ts` фічі, [contract-route.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-route.ts), ADR 0006), і її загортає `defineWsRoute`. Вручну обгортати `arkValidator(...)` не потрібно.
 
 - `validator` — схема тіла (HTTP, схема `body` маршруту) або payload (WS). На HTTP він дозволений лише для `post`, `put` і `patch` (для них тест `route-contracts.spec.ts` його вимагає); на `get`/`delete` дає помилку на старті, бо тіло там не читається ([Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту)). Без `Content-Type` і без тіла валідується `{}`, тож handler з `validator` не отримує `payload = null` (крім `octet`-маршрутів).
-- `queryValidator` — схема query (лише HTTP, схема `query` маршруту). До неї `defineRoute` застосовує `onUndeclaredKey("reject")` (зайві ключі → помилка) або, з `queryAllowExtra: true`, `onUndeclaredKey("delete")` (зайві ключі видаляються). `queryArrays` перелічує ключі, які можуть повторюватися (збираються в `string[]`); див. [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/flatten-query.ts).
+- `queryValidator` — схема query (лише HTTP, схема `query` маршруту). До неї `defineRoute` застосовує `onUndeclaredKey("reject")` (зайві ключі → помилка) або, з `queryAllowExtra: true`, `onUndeclaredKey("delete")` (зайві ключі видаляються). `queryArrays` перелічує ключі, які можуть повторюватися (збираються в `string[]`); див. [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/flatten-query.ts).
 
 Приклад з [features/auth/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts):
 
@@ -106,11 +106,11 @@ defineRoute({
 
 ### Виведення типів
 
-`defineRoute` виводить тип `payload` з виходу схеми `body` маршруту, а тип `query` — з виходу схеми `query` (або `null`, якщо в маршруту її немає). Результат хендлера звіряється з вхідним типом (`inferIn`) схеми `response` — див. [Тип відповіді хендлера](/backend/routing#тип-відповіді-хендлера). Для обробників, оголошених окремо (методи контролерів), є хелпер `InferQuery<typeof Schema>` в [app/validate/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/index.ts); на рівні контракту — `InferPayload<V>`. У shared-схемах тип зазвичай експортується поруч зі схемою через `typeof Schema.infer` / `["inferIn"]`.
+`defineRoute` виводить тип `payload` з виходу схеми `body` маршруту, а тип `query` — з виходу схеми `query` (або `null`, якщо в маршруту її немає). Результат хендлера звіряється з вхідним типом (`inferIn`) схеми `response` — див. [Тип відповіді хендлера](/backend/routing#тип-відповіді-хендлера). Для обробників, оголошених окремо (методи контролерів), є хелпер `InferQuery<typeof Schema>` в [vendor/validation/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/index.ts); на рівні контракту — `InferPayload<V>`. У shared-схемах тип зазвичай експортується поруч зі схемою через `typeof Schema.infer` / `["inferIn"]`.
 
 ## Де виконується валідація
 
-Усі шляхи зводяться до [validateRoutePayload](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/validate-route-payload.ts): виклик `validator.validate`, а при `ok: false` — `throw new ValidationError(messages, undefined, issues)`.
+Усі шляхи зводяться до [validateRoutePayload](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/validate-route-payload.ts): виклик `validator.validate`, а при `ok: false` — `throw new ValidationError(messages, undefined, issues)`.
 
 ```mermaid
 flowchart LR
@@ -126,7 +126,7 @@ flowchart LR
 
 - **HTTP query** — `validateQuery` у [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts), до читання тіла. Без `queryValidator` → `httpData.query === null`.
 - **HTTP тіло** — `readAndParseBody` у тому ж файлі: після парсингу, якщо є `route.validator` і payload не `null`. Без валідатора payload стає `null` (див. [Життєвий цикл](/backend/request-lifecycle)).
-- **WS конверт** — [ws-message-validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/ws-message-validator.ts) (`{ payload, event, timestamp }`) реєструється в [app/start/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts) через `registerWsMessageValidator` і викликається в `onMessage` [ws-handlers.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/ws-handlers.ts).
+- **WS конверт** — [ws-message-validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/ws-message-validator.ts) (`{ payload, event, timestamp }`) реєструється в [app/start/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts) через `registerWsMessageValidator` і викликається в `onMessage` [ws-handlers.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/ws-handlers.ts).
 - **WS payload** — у [ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/ws-api-dispatcher.ts) після rate limit, до middleware. Деталі — [WebSocket](/backend/websocket).
 
 ## Схеми
@@ -155,7 +155,7 @@ export type RegisterEmailInput = typeof RegisterEmailInputSchema.infer
 
 ## Checkers: заголовки, cookies, параметри
 
-[app/validate/checkers](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/validate/checkers) — не схеми, а regex/довжина для «сирого» транспорту. Використовуються в [http-request-handlers.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/http-request-handlers.ts):
+[vendor/validation/checkers](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/vendor/validation/checkers) — не схеми, а regex/довжина для «сирого» транспорту. Використовуються в [http-request-handlers.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/http-request-handlers.ts):
 
 | Checker             | Правила                                                                                     | Поведінка при порушенні                            |
 | ------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -165,7 +165,7 @@ export type RegisterEmailInput = typeof RegisterEmailInputSchema.infer
 
 ## Формат помилок
 
-[ValidationError](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/errors/validation-error.ts) має `code = "validation_failed"`, `statusCode = 422`, `messages: string[]` і `issues?: ValidationIssue[]`.
+[ValidationError](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/errors/validation-error.ts) має `code = "validation_failed"`, `statusCode = 422`, `messages: string[]` і `issues?: ValidationIssue[]`.
 
 HTTP-відповідь (обробник помилок у [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts)) — статус **422**:
 
@@ -203,13 +203,13 @@ HTTP-відповідь (обробник помилок у [server.ts](https://
 Рішення про абстракцію валідатора записане в [ADR 0001](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0001-validator-abstraction.md) і реалізоване: `vendor/start/server.ts` і `ws-api-dispatcher.ts` працюють тільки з `Validator<T>`. Свідомо прив'язаними до ArkType лишаються:
 
 - `ResponseSchema?: BaseType` у `vendor/types/types.d.ts`;
-- перевірка відповідей під час виконання ([validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/validate-response.ts)) викликає схему напряму й розпізнає помилки через `type.errors`, а не через `Validator<T>`;
+- перевірка відповідей під час виконання ([validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/validate-response.ts)) викликає схему напряму й розпізнає помилки через `type.errors`, а не через `Validator<T>`;
 - схеми маршруту контракту (`SchemaEntry` у [contract-types.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-types.ts), для `defineRoute` і `defineWsRoute`), `defineRoute`/`defineWsRoute` і `InferQuery` типізовані через `Type` з `@arktype/type`;
 - doc-серіалізація `ResponseSchema` (`outputSchema`) — лише ArkType; схеми `validator` / `queryValidator` серіалізуються через `describe()` валідатора, тож ядро прийняло б їх і від інших движків (див. [контракт](#контракт-validator-t));
 - схема WS-конверта в `ws-message-validator.ts`.
 
 ::: warning План
-Не реалізовано з початкового плану (див. ADR 0001): експорт `InputSchema` з `app/validate/index.ts` (§3.6); демонстраційний `nativeValidator(predicate)` (§9); перенесення `RouteConfig`/`ResponseSchema` з `vendor/types` в `app/routing/types.ts` (§5.6, окремий PR).
+Не реалізовано з початкового плану (див. ADR 0001): експорт `InputSchema` з `vendor/validation/index.ts` (§3.6); демонстраційний `nativeValidator(predicate)` (§9); перенесення `RouteConfig`/`ResponseSchema` з `vendor/types` в `app/routing/types.ts` (§5.6, окремий PR).
 :::
 
 ## Рецепт: валідація для нового маршруту
@@ -221,4 +221,4 @@ HTTP-відповідь (обробник помилок у [server.ts](https://
 
 ### Заміна бібліотеки валідації
 
-Код це підтримує лише як **глобальну** заміну: новий адаптер, що реалізує `Validator<T>`, і зміна експорту `defaultValidator` в `app/validate/index.ts`. Але доведеться також переписати всі схеми в `shared`, типи `SchemaEntry` і `defineRoute`/`defineWsRoute`/`InferQuery` (вони на `Type` ArkType), `ws-message-validator.ts` і doc-серіалізацію. Проєкт використовує один валідатор: маршрут передає сиру схему (`body: SomeSchema`), обгортку робить `defineRoute`, а змішувати движки по маршрутах не можна ([ADR 0001](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0001-validator-abstraction.md)).
+Код це підтримує лише як **глобальну** заміну: новий адаптер, що реалізує `Validator<T>`, і зміна експорту `defaultValidator` в `vendor/validation/index.ts`. Але доведеться також переписати всі схеми в `shared`, типи `SchemaEntry` і `defineRoute`/`defineWsRoute`/`InferQuery` (вони на `Type` ArkType), `ws-message-validator.ts` і doc-серіалізацію. Проєкт використовує один валідатор: маршрут передає сиру схему (`body: SomeSchema`), обгортку робить `defineRoute`, а змішувати движки по маршрутах не можна ([ADR 0001](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0001-validator-abstraction.md)).

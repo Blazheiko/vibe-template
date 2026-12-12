@@ -14,7 +14,7 @@ import type {
 } from 'shared/responses'
 
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import type { SuccessValue } from '#app/routing/contract-route.js'
 import { NotificationId, type UserId } from '#app/domain/ids.js'
 import { notificationCenterService } from './notification-center-service.js'

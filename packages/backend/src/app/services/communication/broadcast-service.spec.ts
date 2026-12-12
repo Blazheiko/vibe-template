@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eid } from '../../../test-support/ids.js'
 
 import type { BroadcastEventName, BroadcastMessage, BroadcastPayload } from 'shared/schemas'
-import type * as ValidateResponse from '#vendor/utils/validation/validate-response.js'
+import type * as ValidateResponse from '#vendor/validation/validate-response.js'
 
 const error = vi.fn()
 const warn = vi.fn()
@@ -35,7 +35,7 @@ vi.mock('#app/websocket/ws-connection-registry.js', () => ({
 
 // Counts runs of the per-event check built by the real createResponseCheck.
 const checkRuns = vi.fn()
-vi.mock('#vendor/utils/validation/validate-response.js', async (importOriginal) => {
+vi.mock('#vendor/validation/validate-response.js', async (importOriginal) => {
     const actual = await importOriginal<typeof ValidateResponse>()
     return {
         ...actual,
@@ -54,8 +54,7 @@ vi.mock('#vendor/utils/validation/validate-response.js', async (importOriginal) 
 vi.stubEnv('APP_KEY', 'a'.repeat(32))
 
 const { createBroadcastService } = await import('./broadcast-service.js')
-const { __resetResponseValidationLog } =
-    await import('#vendor/utils/validation/validate-response.js')
+const { __resetResponseValidationLog } = await import('#vendor/validation/validate-response.js')
 
 const upsert = {
     id: eid(42),

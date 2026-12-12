@@ -11,7 +11,9 @@ export const srcDir = join(packageRoot, 'src')
 /** The module manifests, modules/<name>/module.json at the repository root. */
 export const MODULES_DIR = join(packageRoot, '../../modules')
 
-export type ImportKind = 'import' | 'export' | 'dynamic' | 'import-type-node'
+// `mock`: a module a spec names to the test runner (`vi.mock`, `vi.importActual`): read for
+// specs only (extractTestImports), shipped code has no such calls.
+export type ImportKind = 'import' | 'export' | 'dynamic' | 'import-type-node' | 'mock'
 
 export interface ImportEdge {
     // Paths relative to packages/backend/src, with `/` separators.
@@ -302,6 +304,95 @@ export const extractImports = (
     return { edges, nonLiteral }
 }
 
+// The calls of the test runner that name a module by its specifier: a module a spec replaces
+// (`vi.mock`, `vi.doMock`) or loads past its replacement (`vi.importActual`, `vi.importMock`).
+const MODULE_CALLS: ReadonlySet<string> = new Set(['mock', 'doMock', 'importActual', 'importMock'])
+
+const moduleCallOf = (node: ts.Node): ts.CallExpression | undefined =>
+    ts.isCallExpression(node) &&
+    ts.isPropertyAccessExpression(node.expression) &&
+    ts.isIdentifier(node.expression.expression) &&
+    node.expression.expression.text === 'vi' &&
+    MODULE_CALLS.has(node.expression.name.text)
+        ? node
+        : undefined
+
+/**
+ * The import edges of a spec: those of extractImports, plus a `mock` edge for every module the
+ * spec names to the test runner (`vi.mock('#app/x.js', …)`, `vi.importActual('…')`). A
+ * specifier that is no string literal (a template literal without substitutions is one) goes to
+ * `nonLiteral`; `vi.mock(import('…'))` is already a dynamic edge.
+ */
+export const extractTestImports = (
+    sourceFile: ts.SourceFile,
+    from: string,
+    resolve: (literal: ts.StringLiteralLike) => string | undefined,
+): { edges: ImportEdge[]; nonLiteral: NonLiteralImport[] } => {
+    const { edges, nonLiteral } = extractImports(sourceFile, from, resolve)
+    const visit = (node: ts.Node): void => {
+        const call = moduleCallOf(node)
+        const argument = call?.arguments[0]
+        if (call !== undefined && argument !== undefined) {
+            if (ts.isStringLiteralLike(argument)) {
+                edges.push({
+                    from,
+                    to: resolve(argument),
+                    specifier: argument.text,
+                    kind: 'mock',
+                    typeOnly: false,
+                })
+            } else if (!ts.isCallExpression(argument)) {
+                nonLiteral.push({ from, text: call.getText(sourceFile) })
+            }
+        }
+        ts.forEachChild(node, visit)
+    }
+    ts.forEachChild(sourceFile, visit)
+    return { edges, nonLiteral }
+}
+
+const createSourceProgram = (): ts.Program =>
+    ts.createProgram({
+        rootNames: config.fileNames,
+        options: { ...options, noResolve: true, noLib: true, types: [] },
+    })
+
+const resolverFor =
+    (sourceFile: ts.SourceFile) =>
+    (literal: ts.StringLiteralLike): string | undefined =>
+        resolveImport(
+            literal.text,
+            sourceFile.fileName,
+            // The argument of a `vi.mock` call carries no parent in a program without a binder;
+            // the specs are ES modules.
+            (literal.parent as ts.Node | undefined) === undefined
+                ? ts.ModuleKind.ESNext
+                : ts.getModeForUsageLocation(sourceFile, literal, options),
+        )
+
+/**
+ * The import edges of the specs and test files (`*.spec.ts`, `*.test.ts`) under src whose path
+ * `include` accepts, by extractTestImports. Apart from collectImports: the layer rules are about
+ * the shipped code, a rule on specs asks for them by name.
+ */
+export const collectTestImports = (
+    include: (path: string) => boolean,
+): { edges: ImportEdge[]; files: string[]; nonLiteralImports: NonLiteralImport[] } => {
+    const edges: ImportEdge[] = []
+    const files: string[] = []
+    const nonLiteralImports: NonLiteralImport[] = []
+    for (const sourceFile of createSourceProgram().getSourceFiles()) {
+        const from = toSrcPath(sourceFile.fileName)
+        if (from === undefined || sourceFile.isDeclarationFile) continue
+        if (!/\.(spec|test)\.ts$/.test(from) || !include(from)) continue
+        files.push(from)
+        const found = extractTestImports(sourceFile, from, resolverFor(sourceFile))
+        edges.push(...found.edges)
+        nonLiteralImports.push(...found.nonLiteral)
+    }
+    return { edges, files, nonLiteralImports }
+}
+
 export const collectImports = (): {
     edges: ImportEdge[]
     files: string[]
@@ -309,10 +400,7 @@ export const collectImports = (): {
 } => {
     // One program over the backend sources. Imports are resolved below, by hand, so
     // dependencies and lib files are never loaded or type-checked.
-    const program = ts.createProgram({
-        rootNames: config.fileNames,
-        options: { ...options, noResolve: true, noLib: true, types: [] },
-    })
+    const program = createSourceProgram()
     const edges: ImportEdge[] = []
     const files: string[] = []
     const nonLiteralImports: NonLiteralImport[] = []
@@ -321,13 +409,7 @@ export const collectImports = (): {
         const from = toSrcPath(sourceFile.fileName)
         if (from === undefined || sourceFile.isDeclarationFile || isTestFile(from)) continue
         files.push(from)
-        const found = extractImports(sourceFile, from, (literal) =>
-            resolveImport(
-                literal.text,
-                sourceFile.fileName,
-                ts.getModeForUsageLocation(sourceFile, literal, options),
-            ),
-        )
+        const found = extractImports(sourceFile, from, resolverFor(sourceFile))
         edges.push(...found.edges)
         nonLiteralImports.push(...found.nonLiteral)
     }
@@ -338,19 +420,27 @@ export const collectImports = (): {
 export const resolveFrom = (from: string, specifier: string): string | undefined =>
     resolveImport(specifier, join(srcDir, from), ts.ModuleKind.ESNext)
 
+const sourceOfText = (from: string, lines: readonly string[]): ts.SourceFile =>
+    ts.createSourceFile(
+        join(srcDir, from),
+        lines.join('\n'),
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TS,
+    )
+
 // The collector run on source text, as if the text were the file `from`.
 export const extractFromText = (
     from: string,
     lines: readonly string[],
 ): { edges: ImportEdge[]; nonLiteral: NonLiteralImport[] } =>
-    extractImports(
-        ts.createSourceFile(
-            join(srcDir, from),
-            lines.join('\n'),
-            ts.ScriptTarget.Latest,
-            true,
-            ts.ScriptKind.TS,
-        ),
-        from,
-        (literal) => resolveFrom(from, literal.text),
+    extractImports(sourceOfText(from, lines), from, (literal) => resolveFrom(from, literal.text))
+
+// The spec collector run on source text, as if the text were the spec `from`.
+export const extractTestFromText = (
+    from: string,
+    lines: readonly string[],
+): { edges: ImportEdge[]; nonLiteral: NonLiteralImport[] } =>
+    extractTestImports(sourceOfText(from, lines), from, (literal) =>
+        resolveFrom(from, literal.text),
     )

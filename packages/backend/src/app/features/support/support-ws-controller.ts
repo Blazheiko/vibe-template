@@ -1,7 +1,7 @@
 import { Result } from 'better-result'
 import { UserId } from '#app/domain/ids.js'
 import type { WsContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { supportService } from './support-service.js'
 import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
 import { unauthorized } from '#app/services/shared/errors.js'

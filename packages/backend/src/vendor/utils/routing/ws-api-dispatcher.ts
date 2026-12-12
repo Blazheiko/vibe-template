@@ -17,7 +17,7 @@ import {
     classifyError,
     logClassifiedError,
 } from '#vendor/utils/network/errors/classify-error.js'
-import { validateRoutePayload } from '#vendor/utils/validation/validate-route-payload.js'
+import { validateRoutePayload } from '#vendor/validation/validate-route-payload.js'
 import logger from '#vendor/utils/logger.js'
 import { findWsRoute } from './ws-route-lookup.js'
 import { isEmptyPayload } from '#vendor/utils/network/response-body.js'

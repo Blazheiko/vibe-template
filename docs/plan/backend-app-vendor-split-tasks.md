@@ -67,84 +67,84 @@ commit, останній коміт переносить рядок в архі�
 - [x] Завести рядки в `feature_list.json` (по одному на PR нижче, залежності — як у розділах).
 - [x] Оновити рядок «Статус» плану: посилання на task list і feat-id.
 
-## PR 1. Крок 0 + крок A: перевірка межі, `validate/` і `state/` → `vendor/`
+## PR 1. Крок 0 + крок A: перевірка межі, `validate/` і `state/` → `vendor/` — готово (feat-429, #1256)
 
 Залежності: —.
 
 ### Крок 0: перевірка межі
 
-- [ ] `architecture/import-graph.ts`: окремий збирач ребер для спек `vendor/` — static
+- [x] `architecture/import-graph.ts`: окремий збирач ребер для спек `vendor/` — static
       `import` / `export … from` / `import()` з літералом **плюс** `vi.mock(<літерал>)` і
       `vi.importActual(<літерал>)`; продакшн-граф не змінюється.
-- [ ] Тести збирача (`import-graph.spec.ts`): `vi.mock('#app/x.js', …)`, `vi.importActual`,
+- [x] Тести збирача (`import-graph.spec.ts`): `vi.mock('#app/x.js', …)`, `vi.importActual`,
       шаблонний рядок без підстановок, не-літерал (ігнорується або в `nonLiteralImports`).
-- [ ] Транзитивний обхід для продакшн-коду `vendor/`: шлях `vendor → config|database → … → app`;
+- [x] Транзитивний обхід для продакшн-коду `vendor/`: шлях `vendor → config|database → … → app`;
       обхід не заходить у `vendor/` (там достатньо прямого ребра).
-- [ ] `layering.spec.ts`: правило «`vendor/` не імпортує `app/`» на резолвлених шляхах, включно з
+- [x] `layering.spec.ts`: правило «`vendor/` не імпортує `app/`» на резолвлених шляхах, включно з
       реекспортами й `import type`.
-- [ ] `VENDOR_TO_APP_BASELINE` з графа, **до кроку A**: 10 прямих пар із 8 продакшн-файлів
+- [x] `VENDOR_TO_APP_BASELINE` з графа, **до кроку A**: 10 прямих пар із 8 продакшн-файлів
       (`http-request-handlers.ts` імпортує три різні checkers — три пари) + 2 непрямі шляхи (CSP,
       WS upgrade) — точні пари / ланцюжки файлів. Перевірити кількість прогоном `collectImports()`.
-- [ ] `VENDOR_SPECS_APP_DEPS` з графа: для кожної з 29 спек — перелік конкретних файлів `app/`;
+- [x] `VENDOR_SPECS_APP_DEPS` з графа: для кожної з 29 спек — перелік конкретних файлів `app/`;
       клас **постійний** (збирає застосунок) або **тимчасовий** (з кроком, що прибирає);
       коментар на кожен запис. `scrub-error.pg.test.ts` — дві залежності окремо
       (`error-reporter` — тимчасова, C; `domain/email` — тимчасова, C).
-- [ ] Перевірка актуальності: запис, якого немає в графі, — помилка; пара / залежність поза
+- [x] Перевірка актуальності: запис, якого немає в графі, — помилка; пара / залежність поза
       списком — помилка.
-- [ ] Негативні контролі на фікстурах: прямий імпорт, `import type`, реекспорт, шлях через
+- [x] Негативні контролі на фікстурах: прямий імпорт, `import type`, реекспорт, шлях через
       `config/`, `vi.mock` у спеці поза списком, нова залежність у спеці, що вже має запис.
 
 ### Крок 0: перевірка посилань на код у документації
 
-- [ ] Тест у `documentation/scripts/verify/` (`node --test`, входить у `pnpm -r test`, тобто в
+- [x] Тест у `documentation/scripts/verify/` (`node --test`, входить у `pnpm -r test`, тобто в
       `make check`). Джерела: `documentation/**/*.md` без `.vitepress/dist`,
       `packages/backend/README.md`, `docs/adr/*.md`, `.claude/skills/*/SKILL.md`.
-- [ ] Перевіряються **лише GitHub-посилання на репозиторій шаблону** (`TEMPLATE_REPOSITORY` з
+- [x] Перевіряються **лише GitHub-посилання на репозиторій шаблону** (`TEMPLATE_REPOSITORY` з
       `scripts/new-project.mjs`): `…/blob/main/<шлях>` і `…/tree/main/<шлях>`, якір `#…`
       відкидається — шлях існує в робочому дереві. Посилання на інші репозиторії — ні.
-- [ ] Шляхи в backticks (`` `packages/backend/src/…` ``, `` `app/…` ``) **не перевіряються**:
+- [x] Шляхи в backticks (`` `packages/backend/src/…` ``, `` `app/…` ``) **не перевіряються**:
       плейсхолдери (`<name>`, `<timestamp>`, `**`) і майбутні файли туторіалів
       (`features/notes/*`, `features/hello/*`) законно відсутні в дереві.
-- [ ] У згенерованому проєкті (є `.template.json`) тест **пропускається з причиною**: посилання
+- [x] У згенерованому проєкті (є `.template.json`) тест **пропускається з причиною**: посилання
       ведуть у шаблон, а `base` вилучає файли модулів (статично 74 цілі, на які лишаються
       посилання, напр. з `architecture.md` на код Support, AI, OAuth).
-- [ ] **Порядок завантаження тесту:** спершу перевірити `.template.json` у корені й оформити
+- [x] **Порядок завантаження тесту:** спершу перевірити `.template.json` у корені й оформити
       пропуск, і лише потім **динамічно** імпортувати `TEMPLATE_REPOSITORY`
       (`await import('../../../scripts/new-project.mjs')` або еквівалент). Статичний імпорт
       заборонено: генератор вилучає `scripts/new-project.mjs` зі згенерованих проєктів
       (`TEMPLATE_ONLY`), і статичний імпорт зламав би завантаження тесту ще до пропуску. Фікстура:
       з `.template.json` і без `scripts/new-project.mjs` — пропуск, не помилка завантаження.
-- [ ] Виправити 2 наявні биті посилання (кожне в обох локалях) у
+- [x] Виправити 2 наявні биті посилання (кожне в обох локалях) у
       `documentation/backend/repositories.md` і `documentation/en/backend/repositories.md`:
       `app/repositories/auth/oauth-account-repository.ts` і
       `app/repositories/auth/oauth-link-verification-repository.ts` → `app/repositories/oauth/…`.
-- [ ] Тести самої перевірки (фікстури): битий `blob/main` — помилка; битий `tree/main` — помилка;
+- [x] Тести самої перевірки (фікстури): битий `blob/main` — помилка; битий `tree/main` — помилка;
       якір відкидається; посилання на інший репозиторій ігнорується; **майбутній файл у backticks**
       (`` `packages/backend/src/app/features/notes/note-service.ts` ``) і плейсхолдер
       (`` `…/migrations/<timestamp>_create_notes/` ``) — не помилка; файл у `.vitepress/dist`
       ігнорується; з `.template.json` у корені фікстури — пропуск.
-- [ ] Профіль `base` з коміту PR: `make check` зелений, тест посилань звітує «пропущено».
+- [x] Профіль `base` з коміту PR: `make check` зелений, тест посилань звітує «пропущено».
 
 ### Крок 0: `AGENTS.md`
 
-- [ ] Рядок у розділі про бекенд або «Style, tests, commits»: `vendor/` (ядро) не імпортує
+- [x] Рядок у розділі про бекенд або «Style, tests, commits»: `vendor/` (ядро) не імпортує
       `app/`, навіть типи; межу перевіряє `architecture/layering.spec.ts`, список наявних
       порушень лише скорочується.
 
 ### Крок A: `validate/`, `state/`
 
-- [ ] `git mv packages/backend/src/app/validate packages/backend/src/vendor/validation`; злити з
+- [x] `git mv packages/backend/src/app/validate packages/backend/src/vendor/validation`; злити з
       `vendor/utils/validation/` в одну папку (`ws-message-validator.ts` іде разом — імпортує лише
       `validate` і `vendor/types`).
-- [ ] `git mv app/state/state.ts vendor/start/state.ts`.
-- [ ] Імпорти: `#app/validate/*` (13 файлів у `src`), `#app/state/*` (1).
-- [ ] `layering.spec.ts`: правила, що називали `app/validate`.
-- [ ] ADR 0001 (шляхи валідатора); `documentation/backend/architecture.md` (таблиця «vendor/ and
+- [x] `git mv app/state/state.ts vendor/start/state.ts`.
+- [x] Імпорти: `#app/validate/*` (13 файлів у `src`), `#app/state/*` (1).
+- [x] `layering.spec.ts`: правила, що називали `app/validate`.
+- [x] ADR 0001 (шляхи валідатора); `documentation/backend/architecture.md` (таблиця «vendor/ and
       app/ split», uk + en); інші сторінки зі згадками `app/validate` (~26 файлів у документації,
       ADR, skills).
-- [ ] ADR 0005 / bundle graph: barrel `vendor/validation/index.ts` не тягне ArkType туди, де його
+- [x] ADR 0005 / bundle graph: barrel `vendor/validation/index.ts` не тягне ArkType туди, де його
       не було (`make check` → `check-bundle-graph`, `check-cold-start`).
-- [ ] Вилучити зі списків межі пари `#app/validate`, `#app/state`: з продакшн-списку — 7 прямих
+- [x] Вилучити зі списків межі пари `#app/validate`, `#app/state`: з продакшн-списку — 7 прямих
       пар (`server.ts` → `state`; `http-request-handlers.ts` → 3 checkers; `ws-handlers.ts`,
       `flatten-query.ts`, `validate-route-payload.ts` → `validation-error`). Лишаються 3 прямі
       (`logger.ts` і `validate-response.ts` → error-reporter, `execute-httpMiddlewares.ts` →

@@ -131,7 +131,7 @@ All these structures live in the memory of a single process: with several instan
 
 ## Message protocol
 
-The client sends text JSON (a binary frame closes the connection with code `1003` and one `warn` line, feat-197). The shape is checked by [ws-message-validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/validate/ws-message-validator.ts) (ArkType via the `defaultValidator` adapter):
+The client sends text JSON (a binary frame closes the connection with code `1003` and one `warn` line, feat-197). The shape is checked by [ws-message-validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/ws-message-validator.ts) (ArkType via the `defaultValidator` adapter):
 
 ```ts
 const WsMessageSchema = type({

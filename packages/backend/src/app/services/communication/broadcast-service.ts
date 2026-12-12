@@ -7,7 +7,7 @@ import {
     createResponseCheck,
     type ResponseCheck,
     type ResponseCheckOptions,
-} from '#vendor/utils/validation/validate-response.js'
+} from '#vendor/validation/validate-response.js'
 import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
 import { adminChannelSubscribers } from '#app/services/admin/admin-channel-subscribers.js'
 import {
