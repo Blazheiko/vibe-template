@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-430",
-            "name": "Backend: route assembly and middleware executor into vendor/",
-            "description": "PR 2 = step B of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): defineRawRoute, defineRawWsRoute, route-response and contract-route assembly into vendor/routing; initServer receives the HTTP/WS middleware maps; defineRoute/authenticatedGroup and policy stay in app/; ESLint, generator, docs, skill.",
-            "owner": "claude",
-            "branch": "refactor/feat-430-core-routing",
-            "dependencies": ["feat-429"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-431",
             "name": "Backend: boundary and scheduler-engine dependencies into vendor/",
             "description": "PR 3 = step C of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): error-reporter port into vendor/utils/observability (reporters list in app/start/error-reporters.ts, sentry-service into modules/sentry), redis-lease into vendor/utils/redis, checkpoint/purge-counts into vendor/utils/db, CSP WS-URL and wsUpgradeShared indirect paths removed.",

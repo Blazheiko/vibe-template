@@ -155,36 +155,36 @@ commit, останній коміт переносить рядок в архі�
 `blob/main/packages/backend/src/app/nope.ts` валить `pnpm -r test`; `make check`;
 `pnpm docs:build && pnpm docs:verify`.
 
-## PR 2. Крок B: складання маршрутів і виконання middleware → ядро
+## PR 2. Крок B: складання маршрутів і виконання middleware → ядро — готово (feat-430, #1258)
 
 Залежності: PR 1. Незалежний від PR 3.
 
-- [ ] Розділити `app/routing/contract-route.ts`: складання HTTP- і WS-маршруту з контракту й схем
+- [x] Розділити `app/routing/contract-route.ts`: складання HTTP- і WS-маршруту з контракту й схем
       (`RouteItem`), облік `routesWithLocalSchemas` / `hasLocalSchemas` → `vendor/routing/`
       (назва middleware — generic-параметр).
-- [ ] `git mv` у `vendor/routing/`: `define-raw-route.ts` (`defineRawRoute`), `define-ws-route.ts`
+- [x] `git mv` у `vendor/routing/`: `define-raw-route.ts` (`defineRawRoute`), `define-ws-route.ts`
       (`defineRawWsRoute`), `route-response.ts`; злити з `vendor/utils/routing/`.
-- [ ] `contract-types.ts`: у ядро, якщо назви middleware стають generic-параметром; інакше
+- [x] `contract-types.ts`: у ядро, якщо назви middleware стають generic-параметром; інакше
       лишається в `app/routing/` (рішення записати в `progress.md`).
-- [ ] В `app/routing/contract-route.ts` лишаються `defineRoute`, `defineWsRoute`,
+- [x] В `app/routing/contract-route.ts` лишаються `defineRoute`, `defineWsRoute`,
       `defineAuthenticatedRoute`, `signedInRoute`, `authenticatedGroup`, `fromResult`,
       `RouteContext`, `WsRouteContext` — тонка обгортка над ядровим складанням.
-- [ ] `initServer` приймає мапи HTTP- і WS-middleware разом з маршрутами; `index.ts` передає
+- [x] `initServer` приймає мапи HTTP- і WS-middleware разом з маршрутами; `index.ts` передає
       `httpMiddlewares` / `wsMiddlewares` з `app/middlewares/kernel.ts`.
-- [ ] `vendor/utils/middlewares/core/execute-httpMiddlewares.ts` і WS-диспетчер беруть мапи з
+- [x] `vendor/utils/middlewares/core/execute-httpMiddlewares.ts` і WS-диспетчер беруть мапи з
       `initServer`, не з `#app/middlewares/kernel`.
-- [ ] `csrf-guard` лишається в `app/middlewares/`; per-group `session_web` / `csrf_guard` без змін.
-- [ ] `eslint.config.ts`: `no-restricted-imports` для `define-raw-route` / `define-ws-route` і
+- [x] `csrf-guard` лишається в `app/middlewares/`; per-group `session_web` / `csrf_guard` без змін.
+- [x] `eslint.config.ts`: `no-restricted-imports` для `define-raw-route` / `define-ws-route` і
       списки файлів-винятків (рядки ~24–31, ~300–317) — на `#vendor/routing/*`.
-- [ ] Спеки складання через `initServer` з переданими мапами:
-    - [ ] HTTP: маршрут з `auth_guard` + `can:*` — 401 без сесії, 403 без права, 200 з правом;
-    - [ ] WS: маршрут з `ws_can:*` — відмова без права, відповідь з правом;
-    - [ ] обидві падають, якщо `initServer` не передав мапу виконавцю (перевірити тимчасовим
+- [x] Спеки складання через `initServer` з переданими мапами:
+    - [x] HTTP: маршрут з `auth_guard` + `can:*` — 401 без сесії, 403 без права, 200 з правом;
+    - [x] WS: маршрут з `ws_can:*` — відмова без права, відповідь з правом;
+    - [x] обидві падають, якщо `initServer` не передав мапу виконавцю (перевірити тимчасовим
           зламом).
-- [ ] `scripts/gen-resource.mjs`: шаблони імпортів; `gen-resource.test.mjs`.
-- [ ] Документація: `routing.md`, `architecture.md`, `adding-a-feature.md` (uk + en); skill
+- [x] `scripts/gen-resource.mjs`: шаблони імпортів; `gen-resource.test.mjs`.
+- [x] Документація: `routing.md`, `architecture.md`, `adding-a-feature.md` (uk + en); skill
       `backend-feature`; ADR 0005 / 0006 (шляхи).
-- [ ] Вилучити зі списків межі пари `#app/routing`, `#app/middlewares`.
+- [x] Вилучити зі списків межі пари `#app/routing`, `#app/middlewares`.
 
 **Готово:** `make gen-resource ARGS=<tmp>` → `make check` зелений → `make gen-resource ARGS="--remove <tmp>"`;
 штучний `defineRawRoute` у фічі валить `make lint`; `route-permissions.spec.ts`,
