@@ -29,10 +29,10 @@
             "id": "feat-430",
             "name": "Backend: route assembly and middleware executor into vendor/",
             "description": "PR 2 = step B of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): defineRawRoute, defineRawWsRoute, route-response and contract-route assembly into vendor/routing; initServer receives the HTTP/WS middleware maps; defineRoute/authenticatedGroup and policy stay in app/; ESLint, generator, docs, skill.",
-            "owner": "",
+            "owner": "claude",
             "branch": "refactor/feat-430-core-routing",
             "dependencies": ["feat-429"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
