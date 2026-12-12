@@ -35,9 +35,7 @@ export default defineConfig({
                 'src/architecture/**',
                 '**/*.d.ts',
                 'src/drizzle/migrations/**',
-                // Barrels that only re-export.
-                'src/app/repositories/index.ts',
-                'src/app/transformers/index.ts',
+                // A barrel that only re-exports.
                 'src/vendor/constants/index.ts',
             ],
             // A ratchet 2–3 points below the 2026-12-03 baseline. Enforced only by the
