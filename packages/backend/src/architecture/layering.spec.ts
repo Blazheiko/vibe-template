@@ -1578,47 +1578,19 @@ interface SpecException {
     readonly deps: readonly SpecAppDep[]
 }
 const permanent = (to: string): SpecAppDep => ({ to, kind: 'permanent' })
-/** A server spec replaces both route tables of app/ with its own routes. */
-const ROUTE_TABLES: readonly SpecAppDep[] = [
-    permanent('app/http/http-routes.ts'),
-    permanent('app/http/ws-routes.ts'),
-]
-/** A server spec on no routes at all. */
-const SERVER_ON_NO_ROUTES: SpecException = {
-    why: 'starts the server with empty route tables',
-    deps: ROUTE_TABLES,
-}
 /** A session flow through the sign-in and session services of app/ against a real Redis. */
 const SESSION_FLOW_DEPS: readonly SpecAppDep[] = [
     permanent('app/features/notifications/user-notification-service.ts'),
-    // The repositories the flow replaces (the repositories barrel until step E3).
+    // The repositories the flow replaces.
     permanent('app/shared/user/user-repository.ts'),
     permanent('app/shared/auth/password-reset-repository.ts'),
     permanent('app/shared/auth/session-token-check.ts'),
 ]
 const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
-    'vendor/start/handle-error-logging.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/http-body-limits.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/http-body-methods.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/http-cache-control.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/http-empty-payload.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/http-response-validation.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/http-validation.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/login-validation-throttle.spec.ts': {
-        why: 'the login throttle of app/ is not consumed by a body the validator rejects',
-        deps: [...ROUTE_TABLES, permanent('app/shared/auth/auth-throttle-service.ts')],
-    },
-    'vendor/start/security-regressions.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/server-broadcast.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/server-csp.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/server-rate-limit.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/server.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/upload-limits.transport.spec.ts': {
         why: 'uploads at the body limits of the application routes',
         deps: [permanent('app/shared/http/upload-limits.ts')],
     },
-    'vendor/utils/network/malformed-body.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/utils/network/redis-unavailable-http.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/utils/session/logout-all.redis.test.ts': {
         why: 'logout-all through the sign-in controller, the session services and the middleware kernel of app/',
         deps: [
@@ -1626,7 +1598,7 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
             permanent('app/features/auth/sign-in-controller.ts'),
             permanent('app/shared/audit/audit-events-repository.ts'),
             // Its routes run csrf_guard: the executor takes the kernel the spec sets, as
-            // initServer would (step B; before, the executor imported the kernel itself).
+            // initServer does.
             permanent('app/http/kernel.ts'),
         ],
     },
@@ -1790,7 +1762,7 @@ describe('core boundary', () => {
 
     it('names a vi.mock of app/ in an unlisted spec and a new link of a listed spec', () => {
         const fresh = 'vendor/utils/helpers/fresh.spec.ts'
-        const listed = 'vendor/start/server.spec.ts'
+        const listed = 'vendor/start/upload-limits.transport.spec.ts'
         const samples = [
             ...extractTestFromText(fresh, [
                 "vi.mock('#app/http/http-routes.js', () => ({ default: [] }))",

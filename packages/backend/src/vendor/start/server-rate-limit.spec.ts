@@ -35,8 +35,6 @@ vi.mock('#config/cors.js', async (importOriginal) => {
     }
 })
 
-vi.mock('#app/http/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/http/ws-routes.js', () => ({ default: [] }))
 let currentIp = '127.0.0.1'
 vi.mock('#vendor/utils/network/get-ip.js', () => ({
     default: () => currentIp,

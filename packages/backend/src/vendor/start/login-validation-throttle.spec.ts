@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 
-// An invalid login body is rejected by the route validator before the
-// controller runs, so the login throttle (called from authService.login) is
-// never consumed for it.
+// An invalid login body (the shared LoginInputSchema) gets 422 from the route validator and never
+// reaches the handler: whatever the handler would do (the login throttle of the application is
+// consumed inside it) does not run for such a body.
 
 type Handler = (res: unknown, req: unknown) => unknown
 const handlers = new Map<string, Handler>()
@@ -31,8 +31,6 @@ vi.mock('uWebSockets.js', () => ({
 vi.mock('#vendor/utils/network/get-ip.js', () => ({
     default: () => '127.0.0.1',
 }))
-vi.mock('#app/http/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/http/ws-routes.js', () => ({ default: [] }))
 vi.mock('#vendor/utils/network/ws-handlers.js', () => ({
     onMessage: vi.fn(),
     onOpen: vi.fn(),
@@ -47,11 +45,6 @@ vi.mock('#vendor/start/static-server.js', () => ({
 }))
 vi.mock('#vendor/utils/middlewares/core/execute-httpMiddlewares.js', () => ({
     default: vi.fn().mockResolvedValue(true),
-}))
-const consumeAuthThrottle = vi.fn()
-vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
-    consumeAuthThrottle,
-    resetAuthThrottle: vi.fn(),
 }))
 
 const controller = vi.fn(() => ({ status: 'success' }))
@@ -108,8 +101,8 @@ const send = async (body: string): Promise<string> => {
     return status
 }
 
-describe('login body validation runs before the login throttle', () => {
-    it('rejects an invalid body without calling the controller or the throttle', async () => {
+describe('login body validation runs before the handler', () => {
+    it('answers 422 to an invalid login body without calling the handler', async () => {
         const { initServer } = await import('./server.js')
         await initServer({
             middlewares: { http: {}, ws: {} },
@@ -134,7 +127,6 @@ describe('login body validation runs before the login throttle', () => {
 
         expect(status).toBe('422 Unprocessable Entity')
         expect(controller).not.toHaveBeenCalled()
-        expect(consumeAuthThrottle).not.toHaveBeenCalled()
     })
 
     it('passes a valid body to the controller (harness sanity check)', async () => {
