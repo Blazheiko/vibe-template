@@ -2699,6 +2699,13 @@
             "status": "done",
             "prs": [1266],
             "evidence": "PR #1266. .d.ts in the boundary graph; module repositories/services/answer layers under the layer rules; initServer refuses a second start and sets the middleware maps after listen; architecture docs below the table. make check exit 0 (backend 4366); test-redis 257, test-pg 739 (0 skipped); docs passed; golden path."
+        },
+        {
+            "id": "feat-440",
+            "name": "Backend app/vendor split: second review fixes",
+            "status": "done",
+            "prs": [1267],
+            "evidence": "PR #1267. initServer reserves a starting state before route registration (server-start-once.spec: two concurrent calls, one start); module repository test no longer pins the list. make check exit 0 (backend 4367); test-redis 257, test-pg 739 (0 skipped); golden path."
         }
     ]
 }

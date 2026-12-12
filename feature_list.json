@@ -24,16 +24,6 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-440",
-            "name": "Backend app/vendor split: second review fixes",
-            "description": "Second review of feat-439: two concurrent initServer() calls both register routes before either sets `started` (reserve a starting state before registration, test two concurrent calls); the module-repository test pins the exact list and would fail a correct new module repository (check that the known AI repository is there instead).",
-            "owner": "claude",
-            "branch": "fix/feat-440-vendor-split-review-2",
-            "dependencies": ["feat-439"],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
