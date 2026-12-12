@@ -24,16 +24,6 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-444",
-            "name": "Backend: a failed server start is final",
-            "description": "Review of the app/vendor split: initServer registers routes on the shared uWS.App() before listen and returned to idle on a failed listen, so a retry kept the routes of the failed attempt (confirmed on uWS: a path only the first attempt registered still answered 200). Production never retries (src/index.ts exits on a failed start). Make a failed start final: a later initServer is refused; the lifecycle spec runs the failed start on its own module instance.",
-            "owner": "claude",
-            "branch": "fix/feat-444-failed-start-final",
-            "dependencies": ["feat-443"],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
