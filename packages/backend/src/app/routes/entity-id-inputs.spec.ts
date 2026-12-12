@@ -45,7 +45,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#app/features/admin/admin-user-service.js', () => ({
     adminUserService: { listUsers: mocks.listUsers },
 }))
-vi.mock('#app/services/user/role-assignment-service.js', () => ({
+vi.mock('#app/shared/user/role-assignment-service.js', () => ({
     roleAssignmentService: { assign: mocks.assign },
 }))
 vi.mock('#app/features/mfa/mfa-reset-service.js', () => ({

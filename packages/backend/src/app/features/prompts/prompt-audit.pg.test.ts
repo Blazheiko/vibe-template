@@ -17,7 +17,7 @@ describeIf(hasPg)('prompt edits in the audit log', async () => {
     const { auditEvents } = await import('#database/schema.js')
     const { llmSystemPrompts } = await import('#database/modules/ai.js')
     const { promptRepository } = await import('./prompt-repository.js')
-    const { auditService } = await import('#app/services/audit/audit-service.js')
+    const { auditService } = await import('#app/shared/audit/audit-service.js')
     const { promptService } = await import('./prompt-service.js')
     const { auditEventsQueryService } =
         await import('#app/features/admin/audit-events-query-service.js')

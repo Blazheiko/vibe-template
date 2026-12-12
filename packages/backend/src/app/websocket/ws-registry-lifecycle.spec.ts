@@ -19,7 +19,7 @@ let resolveAccess: (
 const resolveRole = (role: 'user' | 'admin' | undefined): void => {
     resolveAccess(role === undefined ? undefined : { role, sessionToken: 'u1' })
 }
-vi.mock('#app/services/user/user-role-service.js', () => ({
+vi.mock('#app/shared/user/user-role-service.js', () => ({
     userRoleService: {
         findAccess: vi.fn(
             () =>
@@ -72,7 +72,7 @@ vi.mock('#app/services/communication/broadcast-service.js', () => ({
 
 const { websocketCoordinator } = await import('./ws-coordinator.js')
 const { wsConnectionRegistry } = await import('./ws-connection-registry.js')
-const { userRoleService } = await import('#app/services/user/user-role-service.js')
+const { userRoleService } = await import('#app/shared/user/user-role-service.js')
 /** How many times handleConnected read the role. */
 const accessReads = (): number => vi.mocked(userRoleService).findAccess.mock.calls.length
 const { wsRoleSync } = await import('./ws-role-sync.js')

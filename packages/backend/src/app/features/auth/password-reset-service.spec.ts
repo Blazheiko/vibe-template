@@ -69,7 +69,7 @@ const claimRepositoryMocks = vi.hoisted(() => ({
 // What the reset says about the sign-in methods still linked (own spec).
 const announcePasswordResetMock = vi.hoisted(() => vi.fn(() => Promise.resolve(['github'])))
 // The audit write of each write point is covered by its *.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
@@ -100,7 +100,7 @@ vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work(TX),
 }))
 
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: emailServiceMock,
 }))
 

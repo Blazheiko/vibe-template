@@ -94,7 +94,7 @@ export const relations = defineRelations(schema, (r) => ({
 }))
 ```
 
-The `relations` object is passed to `drizzle({ relations })`, so `db.query.<table>.findMany/findFirst` with `with` are available. However, repositories do not use them at the moment — queries are written with the core query builder, as in [`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts):
+The `relations` object is passed to `drizzle({ relations })`, so `db.query.<table>.findMany/findFirst` with `with` are available. However, repositories do not use them at the moment — queries are written with the core query builder, as in [`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-repository.ts):
 
 ```ts
 async findById(id) {

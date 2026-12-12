@@ -8,13 +8,13 @@ import type { SessionAuthState } from 'shared/mfa'
 import mfaConfig from '#config/mfa.js'
 
 import { userRepository } from '#app/repositories/index.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
 import {
     withRole,
     type AuditActor,
     type SystemAuditActor,
     type UserAuditActor,
-} from '#app/services/audit/audit-actor.js'
+} from '#app/shared/audit/audit-actor.js'
 import { announceRoleChanged } from '#app/services/communication/role-change-announcer.js'
 import {
     conflict,
@@ -23,7 +23,7 @@ import {
     type AppError,
     type AppResult,
 } from '#app/shared/errors/errors.js'
-import { withTransactionResult } from '#app/services/shared/transaction-result.js'
+import { withTransactionResult } from '#app/shared/db/transaction-result.js'
 import { loadMfaAccount, loadMfaFactors } from '#app/shared/auth/mfa/mfa-account.js'
 import { recheckPrivilegedActor } from '#app/shared/auth/mfa/privileged-actor.js'
 import { requireProof } from '#app/shared/auth/mfa/require-proof.js'

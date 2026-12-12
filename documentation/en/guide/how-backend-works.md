@@ -75,7 +75,7 @@ Beginners often think it is simpler to write everything in one handler. On a sma
 | Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                                  |
 | Service     | Business logic, decisions, errors      | Direct access to tables              | `app/features/<name>/*-service.ts`; shared ones in `app/services/`                                                |
 | Repository  | Database queries                       | Logging, business decisions          | `app/features/<name>/*-repository.ts`; shared ones in `app/repositories/`                                         |
-| Transformer | The shape of data for the client       | Database calls                       | `app/features/<name>/*-transformer.ts`; shared ones in `app/transformers/`                                        |
+| Transformer | The shape of data for the client       | Database calls                       | `app/features/<name>/*-transformer.ts`; shared ones in `app/shared/<domain>/`                                     |
 
 What this gives in practice:
 
@@ -319,14 +319,14 @@ export const users = pgTable('users', {
 })
 ```
 
-From it, `db:generate` generates the SQL migration, and the repository derives the row types ([`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts)):
+From it, `db:generate` generates the SQL migration, and the repository derives the row types ([`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-repository.ts)):
 
 ```ts
 export type UserRow = InferSelectModel<typeof users> // what SELECT returns
 export type UserInsert = InferInsertModel<typeof users> // what can be passed to INSERT
 ```
 
-Then the type goes down the chain: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) lists the fields of the public shape, and its type is `Required<AuthUser>` from the schema in `shared`. Add a column in `schema.ts` and it shows up in `UserRow`, but not in the answer: it has to be added to the transformer and to the schema. So the password will not get there, because nobody lists it.
+Then the type goes down the chain: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-transformer.ts) lists the fields of the public shape, and its type is `Required<AuthUser>` from the schema in `shared`. Add a column in `schema.ts` and it shows up in `UserRow`, but not in the answer: it has to be added to the transformer and to the schema. So the password will not get there, because nobody lists it.
 
 ### What this approach does not do
 

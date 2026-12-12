@@ -23,7 +23,7 @@ vi.mock('#vendor/utils/logger.js', () => ({
 vi.mock('#database/db.js', () => ({ db: {}, pool: {} }))
 vi.mock('#database/redis.js', () => ({ default: {}, redisHealth: {}, withRedis: vi.fn() }))
 const findRole = vi.fn()
-vi.mock('#app/services/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
+vi.mock('#app/shared/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
 // MFA_REQUIRED_FOR_STAFF is on by default, so every staff fixture meets it:
 // a TOTP factor and a session that proved it a moment ago. The refusals themselves are in
 // permission-guard.spec.ts and ws-permission-guard.spec.ts.

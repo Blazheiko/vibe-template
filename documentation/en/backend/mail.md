@@ -10,7 +10,7 @@ The backend sends emails over SMTP using [nodemailer](https://nodemailer.com/). 
 
 ## Transport
 
-The [`email-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/email-service.ts) service creates a single lazy `nodemailer` transport (`createTransport`) with `host`, `port`, `secure`, optional `requireTLS`/`ignoreTLS` and `auth` (only if both `SMTP_USER` and `SMTP_PASSWORD` are set). The settings come from [`config/mail.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/mail.ts).
+The [`email-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/notifications/email-service.ts) service creates a single lazy `nodemailer` transport (`createTransport`) with `host`, `port`, `secure`, optional `requireTLS`/`ignoreTLS` and `auth` (only if both `SMTP_USER` and `SMTP_PASSWORD` are set). The settings come from [`config/mail.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/mail.ts).
 
 The public API is the `emailService` object:
 
@@ -36,7 +36,7 @@ Because a `send()` failure is thrown, with SMTP disabled the requests that wait 
 
 ## Which emails are sent
 
-There are no template files and no i18n: the subject, `text` and `html` are built in code, in English. The markup lives in one place — `renderBrandedEmail` in [`email-templates.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/email-templates.ts) (the `EMAIL_BRAND` palette; `escapeHtml` escapes every field: the name, the link, as well as `preheader`, `eyebrow`, `title`, `intro`, the button text and `footer`, because a caller may insert external data into them, as the OAuth link email inserts the name from the provider profile into `intro`, feat-108); each of the functions below only passes the wording and the action type (a button with a fallback link, or a single link). The email is pinned byte for byte by the files in [`__snapshots__`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/shared/auth/__snapshots__).
+There are no template files and no i18n: the subject, `text` and `html` are built in code, in English. The markup lives in one place — `renderBrandedEmail` in [`email-templates.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/notifications/email-templates.ts) (the `EMAIL_BRAND` palette; `escapeHtml` escapes every field: the name, the link, as well as `preheader`, `eyebrow`, `title`, `intro`, the button text and `footer`, because a caller may insert external data into them, as the OAuth link email inserts the name from the provider profile into `intro`, feat-108); each of the functions below only passes the wording and the action type (a button with a fallback link, or a single link). The email is pinned byte for byte by the files in [`__snapshots__`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/shared/auth/__snapshots__).
 
 **Names in emails** (feat-203). Escaping keeps a name from becoming markup, but mail clients turn anything that looks like an address into a link on their own, and the plain-text part keeps line breaks. A name is text somebody typed, and that somebody need not be the owner of the mailbox: registering another person's address with a "name" like "your account is locked, sign in at …" made the product send that sentence in its own name. So three rules apply. An email to an address **nobody has confirmed yet** (email verification, linking a new address) greets nobody by name. An email to an account's address (password reset, OAuth link) greets by name only when the account's address is confirmed (`mailAddresseeName`). And any name that is quoted after all, including the provider's profile name in the OAuth link email, passes `mailSafeDisplayName`: no sign of a link or an address (`/`, `:`, `@`, `\`, `www.`, a domain ending), no control characters, one line, at most 60 characters; otherwise it is not quoted at all. `renderBrandedEmail` applies this check to the greeting itself, whoever calls it.
 
@@ -59,7 +59,7 @@ pnpm --filter backend mail:test you@example.com "Optional subject"
 
 Without a recipient, the script prints usage and exits with code `1`. On error it prints `Failed to send test email: <reason>` (for example `Email service is disabled`) and also returns `1`; on success it prints the `Message ID` and the accepted recipients. See also [Scripts](/en/reference/scripts).
 
-Unit tests for the service — [`email-service.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/notifications/email-service.spec.ts).
+Unit tests for the service — [`email-service.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/notifications/email-service.spec.ts).
 
 ## Local testing
 

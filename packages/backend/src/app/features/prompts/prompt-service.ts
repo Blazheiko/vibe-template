@@ -9,9 +9,9 @@ import {
 import { promptTransformer, type SerializedPrompt } from './prompt-transformer.js'
 import logger from '#logger'
 import aiConfig from '#config/ai.js'
-import type { AuditActor } from '#app/services/audit/audit-actor.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
-import { contentFingerprint } from '#app/services/audit/content-fingerprint.js'
+import type { AuditActor } from '#app/shared/audit/audit-actor.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
+import { contentFingerprint } from '#app/shared/audit/content-fingerprint.js'
 
 export type { PromptType, PromptUpdate }
 

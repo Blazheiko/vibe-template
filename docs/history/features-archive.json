@@ -2664,6 +2664,13 @@
             "status": "done",
             "prs": [1261],
             "evidence": "PR #1261. app/shared/{domain,errors,http,auth(+mfa)}; layering reads app/shared by suffix (SHARED_UNSUFFIXED_SERVICES, 11 entries); no-brand-cast on app/shared/domain. make check with a generated resource (backend 4375, scripts 248); test-redis 257, test-pg 739 (0 skipped); base and full profiles exit 0 + golden path; docs passed."
+        },
+        {
+            "id": "feat-435",
+            "name": "Backend: app/shared — audit, user, notifications, communication, rest of services/shared",
+            "status": "done",
+            "prs": [1262],
+            "evidence": "PR #1262. app/shared/{audit,user,notifications,communication,db}, upload-limits in app/shared/http, transformers barrel removed. make check exit 0 with a generated resource (backend 4375, scripts 248); test-redis 257, test-pg 739 (0 skipped); base and full profiles exit 0 + golden path; docs passed."
         }
     ]
 }

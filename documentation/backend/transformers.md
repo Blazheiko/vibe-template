@@ -30,11 +30,11 @@ flowchart LR
 
 ## Як влаштовані
 
-Трансформери в [`app/transformers/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/index.ts) — це об'єкти з методами `serialize` / `serializeArray` (у push-підписок ще `serializeWithLogs` / `serializeArrayWithLogs`, у логів push — `serializeSummary`). Є `userTransformer`; трансформери фіч лежать у їхніх папках `app/features/<name>/` (`auditEventTransformer`, `pushSubscriptionTransformer`, `pushNotificationLogTransformer`, `notificationTransformer`, `promptTransformer`, `profileTransformer`, `sessionTransformer`, `initUserTransformer`). Вони:
+Трансформери — це об'єкти з методами `serialize` / `serializeArray` (у push-підписок ще `serializeWithLogs` / `serializeArrayWithLogs`, у логів push — `serializeSummary`). Спільний `userTransformer` лежить у [`app/shared/user/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-transformer.ts); трансформери фіч лежать у їхніх папках `app/features/<name>/` (`auditEventTransformer`, `pushSubscriptionTransformer`, `pushNotificationLogTransformer`, `notificationTransformer`, `promptTransformer`, `profileTransformer`, `sessionTransformer`, `initUserTransformer`). Вони:
 
 - приводять id до `EntityId` через `toEntityId` з [`app/shared/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/domain/ids.ts) (брендований id стає рядком на дроті, ADR 0007; схеми відповідей оголошують його `EntityIdSchema`, feat-268);
 - переводять `Date` у ISO-рядок UTC: поля `*At`, які схема оголошує `IsoDateTimeSchema`, — через `toIsoDateTime` / `toIsoDateTimeOrNull` з `shared/brand`, решту — через `toISOString()`. Текст, який сервер отримав готовим (ISO із сесії, `timestamp` PostgreSQL, закодований курсор, публічний id сесії), брендують конструктори [`app/shared/domain/wire.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/domain/wire.ts) (формат `2026-10-25T10:00:00.000Z` не залежить від часового поясу процесу); `pushSubscriptionTransformer` ще перейменовує `createdAt`/`updatedAt` → `created_at`/`updated_at` (користувач лишає `createdAt`/`updatedAt`);
-- прибирають чутливі поля: [user-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) перелічує кожне поле відповіді й ніколи не називає `password`, `sessionToken` (простір імен сесій у Redis, див. [Автентифікація](/backend/auth#що-таке-usertoken)) і `webauthnUserHandle`; додає похідне `emailVerified: boolean`.
+- прибирають чутливі поля: [user-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-transformer.ts) перелічує кожне поле відповіді й ніколи не називає `password`, `sessionToken` (простір імен сесій у Redis, див. [Автентифікація](/backend/auth#що-таке-usertoken)) і `webauthnUserHandle`; додає похідне `emailVerified: boolean`.
 
 ```ts
 serialize(user: UserRow): SerializedUser {
@@ -61,7 +61,7 @@ serialize(user: UserRow): SerializedUser {
 
 ## Тестування
 
-Трансформери — чисті функції, тож їх тестують без моків: [user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.spec.ts) перевіряє, що `password`, `sessionToken` і `webauthnUserHandle` не потрапляють у DTO, а невідома колонка рядка не доходить до відповіді (так само [init-user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/init-user-transformer.spec.ts)). У тестах сервісів трансформер мокають за шляхом його модуля (для фічі — у її папці):
+Трансформери — чисті функції, тож їх тестують без моків: [user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-transformer.spec.ts) перевіряє, що `password`, `sessionToken` і `webauthnUserHandle` не потрапляють у DTO, а невідома колонка рядка не доходить до відповіді (так само [init-user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/init-user-transformer.spec.ts)). У тестах сервісів трансформер мокають за шляхом його модуля (для фічі — у її папці):
 
 ```ts
 vi.mock('./push-subscription-transformer.js', () => ({

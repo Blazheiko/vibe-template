@@ -16,8 +16,8 @@ import {
     userRepository,
 } from '#app/repositories/index.js'
 import { withTransaction } from '#database/transaction.js'
-import { proofHolderOf, type AuditRequest } from '#app/services/audit/audit-actor.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
+import { proofHolderOf, type AuditRequest } from '#app/shared/audit/audit-actor.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
 import type { UserRow } from '#app/repositories/index.js'
 import { isUniqueViolation } from '#database/db-errors.js'
 import { Result } from 'better-result'
@@ -45,12 +45,12 @@ import {
     runTokenTransaction,
 } from '#app/shared/auth/one-time-token.js'
 import { rawTokenOf, sessionBindingHashOf, type SessionToken } from '#app/shared/domain/secrets.js'
-import { emailService } from '#app/services/notifications/email-service.js'
+import { emailService } from '#app/shared/notifications/email-service.js'
 import {
     mailAddresseeName,
     mailSafeDisplayName,
     renderBrandedEmail,
-} from '#app/services/notifications/email-templates.js'
+} from '#app/shared/notifications/email-templates.js'
 import type { Auth } from '#vendor/types/types.js'
 import { loadMfaAccount, mfaEnabledOf } from '#app/shared/auth/mfa/mfa-account.js'
 import {

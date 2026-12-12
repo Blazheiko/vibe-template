@@ -2,11 +2,11 @@ import { Result } from 'better-result'
 import { PRODUCT } from 'shared/product'
 
 import appConfig from '#config/app.js'
-import { emailService } from '#app/services/notifications/email-service.js'
+import { emailService } from '#app/shared/notifications/email-service.js'
 import {
     mailSafeDisplayName,
     renderBrandedEmail,
-} from '#app/services/notifications/email-templates.js'
+} from '#app/shared/notifications/email-templates.js'
 import { asNotificationProvider } from '#app/shared/auth/notification-provider.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import { providerTitle } from '#app/shared/auth/oauth-provider-titles.js'

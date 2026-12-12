@@ -38,7 +38,7 @@ vi.mock('#vendor/utils/rate-limit/ws-rate-limit.js', () => ({
 vi.mock('#database/db.js', () => ({ db: {}, pool: {} }))
 vi.mock('#database/redis.js', () => ({ default: {}, redisHealth: {}, withRedis: vi.fn() }))
 const findRole = vi.fn()
-vi.mock('#app/services/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
+vi.mock('#app/shared/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
 // MFA_REQUIRED_FOR_STAFF is on by default: every staff fixture has a TOTP factor and a session
 // that proved it a moment ago.
 vi.mock('#app/shared/auth/mfa/mfa-account.js', async (importOriginal) => ({

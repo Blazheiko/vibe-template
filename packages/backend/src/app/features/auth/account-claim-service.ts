@@ -17,7 +17,7 @@ import {
     type ModuleClaimEffects,
     type ModuleTokenRepository,
 } from '#app/ports/index.js'
-import type { AuditEventInput } from '#app/services/audit/audit-service.js'
+import type { AuditEventInput } from '#app/shared/audit/audit-service.js'
 import { normalizeEmail } from '#app/shared/auth/auth-normalize.js'
 import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { destroyAllSessions } from '#vendor/utils/session/redis-session-storage.js'

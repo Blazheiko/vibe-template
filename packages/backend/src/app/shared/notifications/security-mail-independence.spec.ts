@@ -50,7 +50,7 @@ vi.mock('#app/ports/index.js', async () =>
 vi.mock('#app/services/communication/user-event-bus.js', () => ({
     userEventBus: { publishToUser },
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: { send } }))
+vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: { send } }))
 vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: vi.fn(() => Promise.resolve({ allowed: true, count: 1 })),
 }))

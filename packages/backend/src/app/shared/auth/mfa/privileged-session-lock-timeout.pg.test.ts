@@ -68,7 +68,7 @@ vi.mock('#database/redis.js', async () => {
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: { send: () => Promise.resolve({ status: 'ok', value: { id: 'm' } }) },
 }))
 const effects = vi.hoisted(() => ({
@@ -139,7 +139,7 @@ describeIf(hasPg && hasRedis)('a session deletion whose lock wait is cut', async
     }
     const storage = await import('#vendor/utils/session/redis-session-storage.js')
     const { userRepository } = await import('#app/repositories/index.js')
-    const { roleAssignmentService } = await import('#app/services/user/role-assignment-service.js')
+    const { roleAssignmentService } = await import('#app/shared/user/role-assignment-service.js')
     const { sessionDeletionLock } = await import('#app/features/account/session-list-service.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { appErrorToPayload } = await import('#app/shared/errors/app-error-payload.js')

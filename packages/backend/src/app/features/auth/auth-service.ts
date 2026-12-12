@@ -12,11 +12,11 @@ import type { Auth, LoginOrigin, Session } from '#vendor/types/types.js'
 import { notifyNewSignIn } from '#app/shared/auth/new-sign-in-notice.js'
 import { smsAuthChallengeRepository, userRepository } from '#app/repositories/index.js'
 import { withTransaction } from '#database/transaction.js'
-import { withTransactionResult } from '#app/services/shared/transaction-result.js'
-import { withProof, withRole, type UserAuditActor } from '#app/services/audit/audit-actor.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
+import { withTransactionResult } from '#app/shared/db/transaction-result.js'
+import { withProof, withRole, type UserAuditActor } from '#app/shared/audit/audit-actor.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
 import type { UserRow } from '#app/repositories/index.js'
-import { userTransformer } from '#app/transformers/index.js'
+import { userTransformer } from '#app/shared/user/user-transformer.js'
 import {
     badRequest,
     conflict,

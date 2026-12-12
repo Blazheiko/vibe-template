@@ -7,9 +7,9 @@ import appConfig from '#config/app.js'
 import { withTransaction } from '#database/transaction.js'
 import { supportKnowledgeRepository } from './support-knowledge-repository.js'
 import type { KbArticleRow, KbRow } from './support-knowledge-repository.js'
-import type { AuditActor } from '#app/services/audit/audit-actor.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
-import { contentFingerprint } from '#app/services/audit/content-fingerprint.js'
+import type { AuditActor } from '#app/shared/audit/audit-actor.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
+import { contentFingerprint } from '#app/shared/audit/content-fingerprint.js'
 import { supportEmbeddingService } from './support-embedding-service.js'
 import { buildObjectKey, deleteFromS3, uploadToS3 } from '#vendor/utils/storage/s3.js'
 import {
@@ -20,7 +20,7 @@ import {
 import logger from '#logger'
 import { Result } from 'better-result'
 import { badRequest, notFound, type AppResult } from '#app/shared/errors/errors.js'
-import { KB_SCREENSHOT_MAX_FILE_BYTES } from '#app/services/shared/upload-limits.js'
+import { KB_SCREENSHOT_MAX_FILE_BYTES } from '#app/shared/http/upload-limits.js'
 
 const ALLOWED_SCREENSHOT_TYPES: ReadonlySet<DetectedImageType> = new Set([
     'image/png',

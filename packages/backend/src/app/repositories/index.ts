@@ -1,5 +1,5 @@
-export { userRepository } from './user/user-repository.js'
-export { userPreferencesRepository } from './user/user-preferences-repository.js'
+export { userRepository } from '../shared/user/user-repository.js'
+export { userPreferencesRepository } from '../shared/user/user-preferences-repository.js'
 export { totpFactorRepository } from '../shared/auth/totp-factor-repository.js'
 export type { TotpFactorRow, NewTotpFactor } from '../shared/auth/totp-factor-repository.js'
 export { recoveryCodeRepository } from '../shared/auth/recovery-code-repository.js'
@@ -12,26 +12,26 @@ export type {
 export { emailVerificationRepository } from '../shared/auth/email-verification-repository.js'
 export { emailLinkVerificationRepository } from '../shared/auth/email-link-verification-repository.js'
 export { passwordResetRepository } from '../shared/auth/password-reset-repository.js'
-export { userOnlineRepository } from './communication/user-online-repository.js'
+export { userOnlineRepository } from '../shared/communication/user-online-repository.js'
 export { smsAuthChallengeRepository } from '../shared/auth/sms-auth-challenge-repository.js'
-export { auditEventsRepository } from './audit/audit-events-repository.js'
+export { auditEventsRepository } from '../shared/audit/audit-events-repository.js'
 
 export type {
     UserPreferencesRow,
     UserPreferencesPatch,
     ProfileRow,
-} from './user/user-preferences-repository.js'
+} from '../shared/user/user-preferences-repository.js'
 export type {
     UserRow,
     UserInsert,
     UserUpdate,
     AdminUserListFilters,
-} from './user/user-repository.js'
+} from '../shared/user/user-repository.js'
 export type {
     UserOnlineRow,
     UserOnlineInsert,
     UserOnlineUpdate,
-} from './communication/user-online-repository.js'
+} from '../shared/communication/user-online-repository.js'
 export type { ITokenRepository } from '../shared/auth/token-repository.js'
 export type {
     EmailVerificationRow,
@@ -56,7 +56,7 @@ export type {
     AuditEventListRow,
     AuditEventFilters,
     AuditEventCursor,
-} from './audit/audit-events-repository.js'
+} from '../shared/audit/audit-events-repository.js'
 
 // The repositories of the modules (app/modules/<name>): each module exports its own here, one block
 // per module.

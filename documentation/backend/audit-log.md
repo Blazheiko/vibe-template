@@ -8,7 +8,7 @@ sidebar:
 
 Адміністратор (а через нього підтримка) може відповісти, хто, коли і що змінив у способах входу акаунта, у його сесіях (масове відкликання), у базі знань і в AI-промптах. Кожен запис має виконавця, дію, об'єкт, час, request ID і перевірений у рантаймі набір значень «до/після». Журнал фільтрується, доступний ролям із дозволом `audit.read.account` (повністю — з `audit.read`, див. [Ролі та можливості](/reference/roles-capabilities)), не містить секретів, IP-адрес і контактних даних, а старі записи видаляються за конфігурованим строком (feat-235).
 
-Джерела: каталог [`shared/src/audit/audit-actions.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/audit/audit-actions.ts), сервіс [`audit-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/audit/audit-service.ts), репозиторій [`audit-events-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/audit/audit-events-repository.ts), сторінка [`AdminAuditLogView.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/admin/AdminAuditLogView.vue).
+Джерела: каталог [`shared/src/audit/audit-actions.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/audit/audit-actions.ts), сервіс [`audit-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/audit/audit-service.ts), репозиторій [`audit-events-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/audit/audit-events-repository.ts), сторінка [`AdminAuditLogView.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/admin/AdminAuditLogView.vue).
 
 ## Таблиця `audit_events`
 
@@ -48,7 +48,7 @@ sidebar:
 | kb       | `kb.screenshot.uploaded/removed`     | `user`                   | `kb_article` | `{ screenshot: { from, to } }` (лише наявність), `mime`                                          |
 | ai       | `ai.prompt.updated`                  | `user`                   | `llm_prompt` | `model`, `temperature`, `maxTokens`, `topic`; текст як відбиток                                  |
 
-`auth.account.claimed` пишеться поряд із подією, що спричинила підтвердження (скидання за посиланням, прив'язка OAuth), з тим самим `request_id` і `occurred_at`. `user.role.changed` пише сервіс [`role-assignment-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/user/role-assignment-service.ts) у транзакції зміни ролі; його викликають `PATCH /admin/users/:id/role` (виконавець `user`) і CLI `user:set-role` (виконавець `system`, джерело `cli`, див. [Скрипти](/reference/scripts)). Поки не записуються: реєстрація, відкликання однієї сесії, невдалі спроби.
+`auth.account.claimed` пишеться поряд із подією, що спричинила підтвердження (скидання за посиланням, прив'язка OAuth), з тим самим `request_id` і `occurred_at`. `user.role.changed` пише сервіс [`role-assignment-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/role-assignment-service.ts) у транзакції зміни ролі; його викликають `PATCH /admin/users/:id/role` (виконавець `user`) і CLI `user:set-role` (виконавець `system`, джерело `cli`, див. [Скрипти](/reference/scripts)). Поки не записуються: реєстрація, відкликання однієї сесії, невдалі спроби.
 
 ## Виконавці й докази
 

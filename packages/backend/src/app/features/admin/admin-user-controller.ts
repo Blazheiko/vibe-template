@@ -16,7 +16,7 @@ import { mfaResetService } from '#app/features/mfa/index.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { auditActorFrom } from '#app/shared/http/audit-actor.js'
 import { respond } from '#app/shared/errors/controller-error.js'
-import { roleAssignmentService } from '#app/services/user/role-assignment-service.js'
+import { roleAssignmentService } from '#app/shared/user/role-assignment-service.js'
 import { toEntityId, UserId } from '#app/shared/domain/ids.js'
 
 export default {

@@ -45,7 +45,7 @@ Tests live next to the code as `*.spec.ts` (for example, `csrf-guard.ts` and `cs
 
 ## Mocking patterns
 
-- **Barrel modules.** Services mock `#app/repositories/index.js` and `#app/transformers/index.js`, then dynamically import the service. Details are in [Services](/en/backend/services), [Repositories](/en/backend/repositories) and [Transformers](/en/backend/transformers); a full example is step 9 in [Adding a feature](/en/backend/adding-a-feature).
+- **Barrel modules.** Services mock `#app/repositories/index.js` and `#app/shared/user/user-transformer.js`, then dynamically import the service. Details are in [Services](/en/backend/services), [Repositories](/en/backend/repositories) and [Transformers](/en/backend/transformers); a full example is step 9 in [Adding a feature](/en/backend/adding-a-feature).
 - **Individual modules.** Some tests mock a specific file, for example `knowledge-base-service.spec.ts` mocks `./support-knowledge-repository.js`, `support-embedding-service.js` and `#logger`.
 - **Config.** `vi.mock("#config/csrf.js", ...)` in `csrf-guard.spec.ts` substitutes a config with `enforce: true`.
 - **uWebSockets.js.** `server.spec.ts` and `http-validation.spec.ts` mock `uWebSockets.js` (`App: () => ({})`), the routes, `ws-handlers` and the HTTP middleware, and replace `HttpResponse` with an object with `vi.fn()` for `cork`/`writeStatus`/`writeHeader`/`end`. A real server does not start and no ports are listened on (there are no `listen(` calls in the spec files).

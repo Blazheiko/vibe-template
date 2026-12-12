@@ -14,7 +14,7 @@ import {
     destroySessionsQuietly,
     invalidatePendingPhoneChallenges,
 } from './account-claim-service.js'
-import { emailService } from '#app/services/notifications/email-service.js'
+import { emailService } from '#app/shared/notifications/email-service.js'
 import { consumeAuthThrottle, resetAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
 import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
 import {
@@ -27,9 +27,9 @@ import {
     splitSessionChallenges,
     verifySmsCode,
 } from './sms-challenge-service.js'
-import { type ProofHolderAuditActor } from '#app/services/audit/audit-actor.js'
-import { auditService } from '#app/services/audit/audit-service.js'
-import { withTransactionResult } from '#app/services/shared/transaction-result.js'
+import { type ProofHolderAuditActor } from '#app/shared/audit/audit-actor.js'
+import { auditService } from '#app/shared/audit/audit-service.js'
+import { withTransactionResult } from '#app/shared/db/transaction-result.js'
 import {
     findUsableToken,
     issueTokenLocked,
@@ -39,7 +39,7 @@ import {
     mailAddresseeName,
     renderBrandedEmail,
     type RenderedEmail,
-} from '#app/services/notifications/email-templates.js'
+} from '#app/shared/notifications/email-templates.js'
 import {
     isChallengeExpired,
     normalizeEmail,

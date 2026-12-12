@@ -13,7 +13,7 @@ import {
 } from '#vendor/utils/storage/detect-image-type.js'
 import logger from '#logger'
 import { badRequest, sessionRevoked, notFound, type AppResult } from '#app/shared/errors/errors.js'
-import { AVATAR_MAX_FILE_BYTES } from '#app/services/shared/upload-limits.js'
+import { AVATAR_MAX_FILE_BYTES } from '#app/shared/http/upload-limits.js'
 import { toEntityId, type UserId } from '#app/shared/domain/ids.js'
 
 const ALLOWED_TYPES: ReadonlySet<DetectedImageType> = new Set([

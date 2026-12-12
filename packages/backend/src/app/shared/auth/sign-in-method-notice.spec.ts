@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const send = vi.hoisted(() => vi.fn())
 const security = vi.hoisted(() => vi.fn())
 const logger = vi.hoisted(() => ({ warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }))
-vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: { send } }))
+vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: { send } }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security },
 }))

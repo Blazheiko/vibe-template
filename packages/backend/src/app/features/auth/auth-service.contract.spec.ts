@@ -73,7 +73,7 @@ const issueMock = vi.fn()
 const deletePushRecordMock = vi.fn()
 
 // The audit write of each write point is covered by its *.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
@@ -93,7 +93,7 @@ vi.mock('#app/repositories/index.js', () => ({
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
-vi.mock('#app/transformers/index.js', () => ({
+vi.mock('#app/shared/user/user-transformer.js', () => ({
     userTransformer: { serialize: vi.fn((u: { id: bigint }) => ({ id: String(u.id) })) },
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({

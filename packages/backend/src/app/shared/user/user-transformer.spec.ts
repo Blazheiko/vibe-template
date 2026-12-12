@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 import type { UserRow } from '#app/repositories/index.js'
-import { uid } from '../../test-support/ids.js'
+import { uid } from '../../../test-support/ids.js'
 
 import { userTransformer } from './user-transformer.js'
 

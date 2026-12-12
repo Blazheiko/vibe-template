@@ -5,7 +5,7 @@ import type { SessionAuthState, StaffFactorMode } from 'shared/mfa'
 import type { HttpContext } from '#vendor/types/types.js'
 
 const findRole = vi.fn()
-vi.mock('#app/services/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
+vi.mock('#app/shared/user/user-role-service.js', () => ({ userRoleService: { findRole } }))
 const rememberActorRole = vi.fn()
 vi.mock('#app/shared/http/audit-actor.js', () => ({ rememberActorRole }))
 

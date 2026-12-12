@@ -4,7 +4,7 @@ import { UserId } from '#app/shared/domain/ids.js'
 import { MFA_REASONS } from 'shared/mfa'
 
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
-import { userRoleService } from '#app/services/user/user-role-service.js'
+import { userRoleService } from '#app/shared/user/user-role-service.js'
 import { forbidden } from '#app/shared/errors/errors.js'
 import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
 import { applyAppErrorStatus } from '#app/shared/errors/apply-service-status.js'

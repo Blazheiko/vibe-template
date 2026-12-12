@@ -1,7 +1,7 @@
 import { Result } from 'better-result'
 
 import { withTransaction, type DbTransaction } from '#database/transaction.js'
-import type { AppResult } from '../../shared/errors/errors.js'
+import type { AppResult } from '../errors/errors.js'
 
 // withTransaction commits when its work returns, whatever it returns, and rolls back only on a
 // throw. A business refusal found half way (a check on a locked row) comes back as Result.err, and

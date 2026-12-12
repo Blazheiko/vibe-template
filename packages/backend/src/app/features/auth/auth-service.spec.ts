@@ -54,7 +54,7 @@ vi.mock('#app/features/mfa/index.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
 })
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
@@ -131,7 +131,7 @@ vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
 
-vi.mock('#app/transformers/index.js', () => ({
+vi.mock('#app/shared/user/user-transformer.js', () => ({
     userTransformer: {
         serialize: vi.fn((user: { id: bigint; email: string }) => ({
             id: String(user.id),

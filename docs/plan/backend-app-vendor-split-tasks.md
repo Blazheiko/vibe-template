@@ -341,24 +341,24 @@ PR: `base` збирається й стартує без Sentry і Support, ре
 `make test-redis`; профілі з коміту PR; згенерована фіча проходить `make check`;
 `pnpm docs:build && pnpm docs:verify`.
 
-## PR 6. Крок E2: audit, user, notifications, communication, решта `services/shared/`
+## PR 6. Крок E2: audit, user, notifications, communication, решта `services/shared/` — готово (feat-435, #1262)
 
 Залежності: PR 5, PR 3a (критерій «`services/shared/` порожня»).
 
-- [ ] `services/audit` + `repositories/audit` → `app/shared/audit/` (споживачі також
+- [x] `services/audit` + `repositories/audit` → `app/shared/audit/` (споживачі також
       `scripts/seed/*`, `scheduler/jobs/`).
-- [ ] `services/user` + `repositories/user` + `transformers/user-transformer` → `app/shared/user/`;
+- [x] `services/user` + `repositories/user` + `transformers/user-transformer` → `app/shared/user/`;
       `transformers/index.ts` прибрати, імпорт напряму.
-- [ ] `services/notifications` → `app/shared/notifications/` (снапшоти email — разом).
-- [ ] `repositories/communication/user-online-repository.ts` →
+- [x] `services/notifications` → `app/shared/notifications/` (снапшоти email — разом).
+- [x] `repositories/communication/user-online-repository.ts` →
       `app/shared/communication/user-online-repository.ts`.
-- [ ] `services/shared/upload-limits.ts` → `app/shared/http/upload-limits.ts`; записи спек vendor,
+- [x] `services/shared/upload-limits.ts` → `app/shared/http/upload-limits.ts`; записи спек vendor,
       що її імпортують, — оновлення шляху; `modules/support/module.json` `inBase`
       (`KB_ARTICLE_MAX_BODY_BYTES`, `KB_SCREENSHOT_MAX_FILE_BYTES`) — новий шлях.
-- [ ] `services/shared/transaction-result.ts` → `app/shared/db/transaction-result.ts`.
-- [ ] `app/services/storage-object-replacement.pg.test.ts` (у корені `services/`) — до
+- [x] `services/shared/transaction-result.ts` → `app/shared/db/transaction-result.ts`.
+- [x] `app/services/storage-object-replacement.pg.test.ts` (у корені `services/`) — до
       власника коду, який тестує.
-- [ ] Експорти barrel `repositories/index.ts` — на нові шляхи.
+- [x] Експорти barrel `repositories/index.ts` — на нові шляхи.
 
 **Готово:** у `app/` немає `transformers/`; `app/services/shared/` порожня (з PR 3a);
 `make check`; `make test-pg` / `make test-redis`; `pnpm docs:build && pnpm docs:verify`.

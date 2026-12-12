@@ -9,8 +9,8 @@ import {
     type WebAuthnCredentialRow,
 } from '#app/repositories/index.js'
 import { withTransaction } from '#database/transaction.js'
-import { auditService } from '#app/services/audit/audit-service.js'
-import { proofHolderOf, type AuditRequest } from '#app/services/audit/audit-actor.js'
+import { auditService } from '#app/shared/audit/audit-service.js'
+import { proofHolderOf, type AuditRequest } from '#app/shared/audit/audit-actor.js'
 import { authSuccessPayload, type AuthSuccessPayload } from '#app/shared/auth/auth-success.js'
 import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
 import { notifyNewSignIn } from '#app/shared/auth/new-sign-in-notice.js'

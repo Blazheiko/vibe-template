@@ -3,7 +3,7 @@ import auditEventsRetentionConfig from '#config/audit-events-retention.js'
 import {
     auditEventsRetentionService,
     type PurgeAuditEventsOptions,
-} from '#app/services/audit/audit-events-retention-service.js'
+} from '#app/shared/audit/audit-events-retention-service.js'
 import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 
 import { defineJob, type Job } from '#vendor/scheduler/job.js'

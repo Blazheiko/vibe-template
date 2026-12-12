@@ -7,7 +7,7 @@ import {
     KB_SCREENSHOT_MAX_FILE_BYTES,
     MULTIPART_OVERHEAD_BYTES,
     multipartBodyLimit,
-} from '#app/services/shared/upload-limits.js'
+} from '#app/shared/http/upload-limits.js'
 
 // The session token handler (loaded with the route table) refuses to import without a
 // key of at least 32 characters; this one signs nothing here.
@@ -91,7 +91,7 @@ describe('pre-auth body limits of the route table (feat-202)', async () => {
     const { default: appConfig } = await import('#config/app.js')
     const { resolveMaxBodySize } = await import('#vendor/utils/network/http-request-handlers.js')
     const { KB_ARTICLE_MAX_BODY_BYTES, PROMPT_MAX_BODY_BYTES, jsonBodyLimit } =
-        await import('#app/services/shared/upload-limits.js')
+        await import('#app/shared/http/upload-limits.js')
     const shared = await import('shared/schemas')
 
     const withBody = routes.filter((route) => ['post', 'put', 'patch'].includes(route.method))
