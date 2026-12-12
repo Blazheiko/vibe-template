@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-433",
-            "name": "Backend: scheduler engine into vendor/scheduler",
-            "description": "PR 4 = step D of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): scheduler, schedule, job, job-lease, scheduler-state (with specs) into vendor/scheduler; app-scheduler.ts and jobs/ stay; layering rules, scheduler docs, scheduled-job skill.",
-            "owner": "claude",
-            "branch": "refactor/feat-433-vendor-scheduler",
-            "dependencies": ["feat-431"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-434",
             "name": "Backend: app/shared — domain, errors, http, auth + MFA",
             "description": "PR 5 = step E1 of docs/plan/backend-app-vendor-split.md (task list: backend-app-vendor-split-tasks.md): app/domain, AppError and its mapping, controllers/shared, services/auth + repositories/auth (+ mfa, secret-box) into app/shared/*; no-brand-cast rule, generator, skills, docs.",

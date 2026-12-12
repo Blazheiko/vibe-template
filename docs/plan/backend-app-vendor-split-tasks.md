@@ -274,22 +274,22 @@ PR: `base` збирається й стартує без Sentry і Support, ре
 
 **Готово:** `make check`.
 
-## PR 4. Крок D: рушій scheduler → `vendor/scheduler/`
+## PR 4. Крок D: рушій scheduler → `vendor/scheduler/` — готово (feat-433, #1260)
 
 Залежності: PR 3.
 
-- [ ] `git mv` `app/scheduler/{scheduler,schedule,job,job-lease,scheduler-state}.ts` з їх
+- [x] `git mv` `app/scheduler/{scheduler,schedule,job,job-lease,scheduler-state}.ts` з їх
       `.spec.ts`, `.redis.test.ts`, `scheduler-shutdown.pg.test.ts` → `vendor/scheduler/`.
-- [ ] В `app/scheduler/` лишаються `app-scheduler.ts` і `jobs/`; слот `jobs` маніфестів не
+- [x] В `app/scheduler/` лишаються `app-scheduler.ts` і `jobs/`; слот `jobs` маніфестів не
       змінюється.
-- [ ] Імпорти: `config/scheduler.ts`, `config/auth-token-cleanup.ts`,
+- [x] Імпорти: `config/scheduler.ts`, `config/auth-token-cleanup.ts`,
       `config/notifications-retention.ts`, `features/*/jobs.ts`, `modules/ai/jobs.ts`, `index.ts`
       (~18 файлів).
-- [ ] `layering.spec.ts`: «the scheduler does not import repositories» і «readiness does not
+- [x] `layering.spec.ts`: «the scheduler does not import repositories» і «readiness does not
       depend on the scheduler» охоплюють `vendor/scheduler/`; правило межі — рушій не імпортує
       `app/`.
-- [ ] `documentation/backend/scheduler.md` (uk + en, «Adding a job»).
-- [ ] Skill `scheduled-job`: `description` у frontmatter («(app/scheduler)», «app/scheduler/jobs»)
+- [x] `documentation/backend/scheduler.md` (uk + en, «Adding a job»).
+- [x] Skill `scheduled-job`: `description` у frontmatter («(app/scheduler)», «app/scheduler/jobs»)
       — рушій у `vendor/scheduler/`, jobs у `app/scheduler/jobs/`; крок 1, критерій «the service
       imports no `app/scheduler`» → не імпортує ні `app/scheduler`, ні `vendor/scheduler`; згадки
       `PurgeCounts` / `checkpoint` — з `vendor/utils/db/` (PR 3).

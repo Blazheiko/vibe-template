@@ -2650,6 +2650,13 @@
             "status": "done",
             "prs": [1259],
             "evidence": "PR #1259. Error-reporter port in vendor/utils/observability (reporters in app/start/error-reporters.ts, sentry-service in modules/sentry), redis-lease/checkpoint/purge-counts in vendor, config/ws-url.ts, config/ws-upgrade-throttle.ts; VENDOR_TO_APP_BASELINE empty. make check green (upload-limits flake; backend 4363 alone); test-redis 257, test-pg 739 (0 skipped); base and full profiles make check exit 0 + golden path; docs passed."
+        },
+        {
+            "id": "feat-433",
+            "name": "Backend: scheduler engine into vendor/scheduler",
+            "status": "done",
+            "prs": [1260],
+            "evidence": "PR #1260. Engine (scheduler, schedule, job, job-lease, scheduler-state) in vendor/scheduler; jobs and app-scheduler stay; layering rules cover it; readiness test split into app/features/health. make check green with a probe job by the updated skill (upload-limits flake; backend 4363 alone); test-redis 257, test-pg 739 (0 skipped); base profile exit 0; job:run dry-run ok for 4 jobs; docs passed."
         }
     ]
 }
