@@ -5,7 +5,7 @@ PR #1273).
 
 ## State
 
-Implementation done; `make check` pending (see Evidence).
+Done; PR open, evidence below.
 
 ## Changes
 
@@ -53,3 +53,11 @@ Implementation done; `make check` pending (see Evidence).
 - `make test-pg` after the migration: 81 files, 745 tests passed, 0 skipped, 188 s.
 - `factories-a` / `factories-b` green in the same run; `factories-collisions.spec.ts` and
   `no-manual-user-inserts.spec.ts` green.
+- `make check` exit 0 (after formatting `factories-collisions.spec.ts`, which the first run flagged): backend
+  305 files / 4381 tests, frontend 148 / 2052, landing 6 / 103, shared 171, documentation 41, root scripts 248
+  (incl. `new-project`); bundle graph, cold start (`/login` 139.0 KB of 140.6 KB), migration drift clean;
+  3 pre-existing lint warnings in frontend e2e specs.
+- `pnpm docs:build && pnpm docs:verify`: passed.
+- Golden path by hand (throwaway worktree of this branch, removed afterwards): `pnpm gen:resource probe-widgets`
+  → the generated `probe-widget-repository.pg.test.ts` uses `createFactories`; against PostgreSQL 1 file / 2
+  tests passed; backend `tsc --noEmit` clean after `pnpm --filter shared build`.
