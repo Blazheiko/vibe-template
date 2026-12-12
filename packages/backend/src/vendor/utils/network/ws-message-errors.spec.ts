@@ -6,7 +6,7 @@ const logger = vi.hoisted(() => ({ debug: vi.fn(), error: vi.fn(), warn: vi.fn()
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 vi.mock('#database/redis-rate-limit.js', () => ({ default: { eval: vi.fn() } }))
 const wsApiHandler = vi.hoisted(() => vi.fn())
-vi.mock('../routing/ws-api-dispatcher.js', () => ({ default: wsApiHandler }))
+vi.mock('#vendor/routing/ws-api-dispatcher.js', () => ({ default: wsApiHandler }))
 const wsSessionHandler = vi.hoisted(() => vi.fn())
 vi.mock('../session/session-handler.js', () => ({ wsSessionHandler }))
 

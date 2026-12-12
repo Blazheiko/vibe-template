@@ -1,7 +1,7 @@
 import { type } from '@arktype/type'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import type { HttpContext } from '#vendor/types/types.js'
 
 // Goes through the handler registered with uWS (server.post), the real
@@ -193,6 +193,7 @@ describe('HTTP body limits', () => {
     beforeAll(async () => {
         const { initServer } = await import('./server.js')
         await initServer({
+            middlewares: { http: {}, ws: {} },
             httpRoutes: [
                 route('json', { validator: type({ s: 'string' }) }),
                 route('octet', { allowedContentTypes: ['octet'] }),

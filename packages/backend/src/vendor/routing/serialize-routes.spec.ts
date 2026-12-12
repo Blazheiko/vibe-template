@@ -1,9 +1,9 @@
 import { type } from '@arktype/type'
 import { describe, expect, it } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import { CanonicalErrorResponseSchema } from 'shared/responses'
-import { defineRawWsRoute } from '#app/routing/define-ws-route.js'
+import { defineRawWsRoute } from '#vendor/routing/define-ws-route.js'
 import appConfig from '#config/app.js'
 import { serializeRoutes } from './serialize-routes.js'
 

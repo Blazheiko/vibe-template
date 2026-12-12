@@ -17,7 +17,7 @@ import {
 } from 'shared/responses'
 import { knowledgeBaseContracts, supportContracts } from 'shared/contracts'
 
-import type { HttpRouteList } from '#app/routing/contract-types.js'
+import type { HttpRouteList } from '#app/middlewares/kernel.js'
 import { authenticatedGroup, defineAuthenticatedRoute } from '#app/routing/contract-route.js'
 import {
     KB_ARTICLE_MAX_BODY_BYTES,

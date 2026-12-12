@@ -1,7 +1,7 @@
 import { type } from '@arktype/type'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import type { HttpContext } from '#vendor/types/types.js'
 
 // Goes through the handler registered with uWS (server.patch / server.post),
@@ -147,6 +147,7 @@ describe('HTTP methods with a request body', () => {
     beforeAll(async () => {
         const { initServer } = await import('./server.js')
         await initServer({
+            middlewares: { http: {}, ws: {} },
             httpRoutes: [
                 route('patch', 'items', RequiredSchema),
                 route('post', 'required', RequiredSchema),

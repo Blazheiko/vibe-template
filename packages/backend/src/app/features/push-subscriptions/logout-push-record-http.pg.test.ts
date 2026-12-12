@@ -227,6 +227,7 @@ describeIf(hasPg && hasRedis)('POST /auth/logout and the push record', async () 
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: new Map(),
             sourceHttpRoutes: httpRoutes,

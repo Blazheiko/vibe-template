@@ -34,10 +34,10 @@ vi.stubEnv('APP_KEY', 'a'.repeat(32))
 
 const { default: httpRoutes } = await import('./http-routes.js')
 const { default: wsRoutes } = await import('./ws-routes.js')
-const { defineRawRoute } = await import('#app/routing/define-raw-route.js')
+const { defineRawRoute } = await import('#vendor/routing/define-raw-route.js')
 const { defineRoute, defineWsRoute, hasLocalSchemas } =
     await import('#app/routing/contract-route.js')
-const { defineRawWsRoute } = await import('#app/routing/define-ws-route.js')
+const { defineRawWsRoute } = await import('#vendor/routing/define-ws-route.js')
 
 const BODY_METHODS = new Set(['post', 'put', 'patch'])
 

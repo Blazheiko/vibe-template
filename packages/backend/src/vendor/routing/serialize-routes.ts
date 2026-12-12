@@ -5,7 +5,7 @@ import {
     type SerializedSchemaField,
 } from '#vendor/utils/tooling/serialize-ark-schema.js'
 import { resolveMaxBodySize, type BodyKind } from '#vendor/utils/network/http-request-handlers.js'
-import { isBodyMethod } from '#vendor/utils/routing/body-methods.js'
+import { isBodyMethod } from '#vendor/routing/body-methods.js'
 import type { Method } from '#vendor/types/types.js'
 
 function isArkType(value: unknown): value is Type {

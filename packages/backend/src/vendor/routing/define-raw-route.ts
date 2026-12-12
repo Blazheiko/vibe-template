@@ -1,9 +1,10 @@
 import type { Type } from '@arktype/type'
 
 import { defaultValidator } from '#vendor/validation/index.js'
+import { applyStrictPolicy } from '#vendor/routing/assemble-route.js'
 import type { HttpContext, RouteConfig, RouteItem, TypedHandler } from '#vendor/types/types.js'
-import type { RouteResponse } from '#app/routing/route-response.js'
-import type { BodyMethod, HttpRouteMethod } from '#vendor/utils/routing/body-methods.js'
+import type { RouteResponse } from '#vendor/routing/route-response.js'
+import type { BodyMethod, HttpRouteMethod } from '#vendor/routing/body-methods.js'
 
 type InferSchema<TSchema> = TSchema extends Type<infer T> ? T : unknown
 
@@ -34,18 +35,6 @@ type DefineRouteInput<
             RouteResponse<TRes>
         >
     }
-
-/**
- * Wraps an ArkType schema for query validation:
- *  - by default applies '+': 'reject' (strict — undeclared keys → 422);
- *  - when `allowExtra` is true, applies '+': 'delete' (loose+strip —
- *    undeclared keys pass validation but are removed from output).
- *
- * Implementation uses ArkType's `onUndeclaredKey` API so morphs/defaults are
- * preserved while only the extra-key policy changes.
- */
-const applyStrictPolicy = <T>(schema: Type<T>, allowExtra: boolean): Type<T> =>
-    schema.onUndeclaredKey(allowExtra ? 'delete' : 'reject') as Type<T>
 
 /**
  * A route from schemas, without a contract. Not for the route table: every route of the

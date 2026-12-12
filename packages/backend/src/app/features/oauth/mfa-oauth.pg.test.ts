@@ -112,6 +112,9 @@ describeIf(hasPg && hasRedis)('OAuth sign-in with a second factor (feat-245 M8)'
     const { createResponseData } = await import('#vendor/utils/network/response-data.js')
     const { default: executeMiddlewares } =
         await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
+    const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
+    // The application's kernel, as initServer receives it in src/index.ts.
+    setMiddlewareMaps((await import('#app/middlewares/kernel.js')).appMiddlewares)
     const { mfaTicketCookieName } = await import('#vendor/utils/session/request-session.js')
     const { oauthService } = await import('./oauth-service.js')
     const { completeSecondStep } = await import('#app/features/mfa/mfa-sign-in-service.js')

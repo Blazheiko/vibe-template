@@ -165,6 +165,7 @@ describeIf(hasPg && hasRedis)('WebSocket registry across a page reload', async (
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: createWsRoutesByUrl(routesHandler(wsRoutes)),
             sourceHttpRoutes: httpRoutes,

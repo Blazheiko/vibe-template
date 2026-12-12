@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import type { HttpContext, Payload } from '#vendor/types/types.js'
 import sessionConfig from '#config/session.js'
 
@@ -167,6 +167,7 @@ describe('Cache-Control on API responses', () => {
     beforeAll(async () => {
         const { initServer } = await import('./server.js')
         await initServer({
+            middlewares: { http: {}, ws: {} },
             httpRoutes: [
                 route('json', { payload: { a: 1 } }),
                 route('empty', { payload: null }),

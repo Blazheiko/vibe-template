@@ -5,7 +5,7 @@ import appConfig from '#config/app.js'
 vi.mock('#vendor/utils/logger.js', () => ({
     default: { debug: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }))
-vi.mock('../routing/ws-api-dispatcher.js', () => ({ default: vi.fn() }))
+vi.mock('#vendor/routing/ws-api-dispatcher.js', () => ({ default: vi.fn() }))
 vi.mock('../session/session-handler.js', () => ({ wsSessionHandler: vi.fn() }))
 vi.mock('./get-ip.js', () => ({ default: () => '10.3.0.1' }))
 

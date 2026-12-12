@@ -6,7 +6,7 @@ import appConfig from '#config/app.js'
 // of its user or of its address with 429, and onClose gives the place back.
 const logger = vi.hoisted(() => ({ debug: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
-vi.mock('../routing/ws-api-dispatcher.js', () => ({ default: vi.fn() }))
+vi.mock('#vendor/routing/ws-api-dispatcher.js', () => ({ default: vi.fn() }))
 vi.mock('../session/session-handler.js', () => ({ wsSessionHandler: vi.fn() }))
 vi.mock('#vendor/utils/rate-limit/upgrade-rate-limit.js', () => ({
     default: () => ({ kind: 'allowed' }),

@@ -11,7 +11,7 @@ vi.mock('#config/websocket.js', () => ({
     default: { roleRecheckIntervalMs: 30_000, messagesPerMinute: 20, maxConcurrentHandlers: 3 },
 }))
 const wsApiHandler = vi.hoisted(() => vi.fn())
-vi.mock('../routing/ws-api-dispatcher.js', () => ({ default: wsApiHandler }))
+vi.mock('#vendor/routing/ws-api-dispatcher.js', () => ({ default: wsApiHandler }))
 const wsSessionHandler = vi.hoisted(() => vi.fn())
 vi.mock('../session/session-handler.js', () => ({ wsSessionHandler }))
 

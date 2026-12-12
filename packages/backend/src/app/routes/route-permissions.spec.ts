@@ -50,6 +50,9 @@ const { default: wsRoutes } = await import('./ws-routes.js')
 const { routesHandler } = await import('#vendor/start/router.js')
 const { default: executeMiddlewares, executeWsMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
+const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
+// The application's kernel, as initServer receives it in src/index.ts.
+setMiddlewareMaps((await import('#app/middlewares/kernel.js')).appMiddlewares)
 
 const http = routesHandler(httpRoutes)
 const ws = routesHandler(wsRoutes)

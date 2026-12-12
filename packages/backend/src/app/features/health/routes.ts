@@ -1,7 +1,7 @@
 import { PingResponseSchema, ReadyResponseSchema } from 'shared/responses'
 import { mainContracts as contracts } from 'shared/contracts'
 
-import type { HttpRouteList } from '#app/routing/contract-types.js'
+import type { HttpRouteList } from '#app/middlewares/kernel.js'
 import { defineRoute } from '#app/routing/contract-route.js'
 import HealthController from './health-controller.js'
 

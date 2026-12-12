@@ -272,6 +272,7 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: createWsRoutesByUrl(routesHandler(wsRoutes)),
             sourceHttpRoutes: httpRoutes,

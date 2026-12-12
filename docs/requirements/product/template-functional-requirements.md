@@ -664,7 +664,7 @@ source files:
 - Database schema: `packages/backend/src/database/schema.ts`.
 - Shared contracts: `packages/shared/src`.
 - API playground: github.com/Blazheiko/api-playground (route map:
-  `packages/backend/src/vendor/utils/routing/serialize-routes.ts`).
+  `packages/backend/src/vendor/routing/serialize-routes.ts`).
 - Deployment and operations: `Dockerfile`,
   `packages/backend/.env.example`, package-level `package.json` files.
 

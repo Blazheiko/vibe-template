@@ -695,7 +695,7 @@ import type {
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
-import type { ParamsOf } from '#app/routing/contract-types.js'
+import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { SuccessValue } from '#app/routing/contract-route.js'
 import { ${n.idBrand}, type UserId } from '#app/domain/ids.js'
 import type { AppResult } from '#app/services/shared/errors.js'

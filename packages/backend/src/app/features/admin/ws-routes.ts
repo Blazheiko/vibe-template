@@ -1,7 +1,7 @@
 import { AdminOnlineUsersWsResponseSchema } from 'shared/responses'
 import { adminWsContracts } from 'shared/contracts'
 
-import type { WsRouteList } from '#app/routing/contract-types.js'
+import type { WsRouteList } from '#app/middlewares/kernel.js'
 import { defineWsRoute } from '#app/routing/contract-route.js'
 import AdminWsController from './admin-ws-controller.js'
 

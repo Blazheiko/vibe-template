@@ -1,6 +1,6 @@
 import logger from '#vendor/utils/logger.js'
 import { abortConnection } from './ws-connection-signal.js'
-import wsApiHandler from '#vendor/utils/routing/ws-api-dispatcher.js'
+import wsApiHandler from '#vendor/routing/ws-api-dispatcher.js'
 import { generateUUID } from 'metautil'
 import type { HttpRequest, HttpResponse, us_socket_context_t } from '#vendor/start/server.js'
 
@@ -36,7 +36,7 @@ import {
     releaseWsConnection,
 } from '#vendor/utils/rate-limit/ws-connection-limit.js'
 import { clientKey } from '#vendor/utils/rate-limit/rate-limit-store.js'
-import { findWsRoute } from '#vendor/utils/routing/ws-route-lookup.js'
+import { findWsRoute } from '#vendor/routing/ws-route-lookup.js'
 import type { Validator } from '#vendor/contracts/validator.js'
 import type { SessionAuthState } from 'shared/mfa'
 import { ValidationError } from '#vendor/validation/errors/validation-error.js'

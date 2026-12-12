@@ -3,7 +3,7 @@ import { presentedSessionTokenOf } from '#app/domain/secrets.js'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
 import { badRequest } from '#app/services/shared/errors.js'
 import type { HttpContext } from '#vendor/types/types.js'
-import type { ParamsOf } from '#app/routing/contract-types.js'
+import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { adminContracts } from 'shared/contracts'
 import type { AdminUserListQuery } from 'shared/schemas'
 import type {

@@ -18,7 +18,7 @@ import {
 } from 'shared/responses'
 import { pushSubscriptionContracts as contracts } from 'shared/contracts'
 
-import type { HttpRouteList } from '#app/routing/contract-types.js'
+import type { HttpRouteList } from '#app/middlewares/kernel.js'
 import {
     authenticatedGroup,
     defineAuthenticatedRoute,

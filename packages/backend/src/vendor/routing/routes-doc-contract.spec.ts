@@ -4,8 +4,8 @@ import path from 'node:path'
 import { type } from '@arktype/type'
 import { describe, expect, it } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
-import { defineRawWsRoute } from '#app/routing/define-ws-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
+import { defineRawWsRoute } from '#vendor/routing/define-ws-route.js'
 import { serializeRoutesDoc } from './serialize-routes.js'
 
 /**

@@ -1,7 +1,7 @@
 import { Result } from 'better-result'
 import { SupportArticleId, type UserId } from '#app/domain/ids.js'
 import type { HttpContext } from '#vendor/types/types.js'
-import type { ParamsOf } from '#app/routing/contract-types.js'
+import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { knowledgeBaseContracts } from 'shared/contracts'
 import type {
     SupportKnowledgeBaseDeleteResponse,

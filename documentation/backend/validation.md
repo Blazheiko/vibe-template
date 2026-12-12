@@ -68,7 +68,7 @@ export type InferPayload<V> = V extends Validator<infer T> ? T : unknown
 ```
 
 - `validate` синхронний і не кидає винятків — повертає результат-об'єднання.
-- `describe` необов'язковий: повертає схему для документації маршрутів (`GET /<prefix>/doc/routes` і [API Playground](/playground/)). [serialize-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/serialize-routes.ts) розуміє три форми результату:
+- `describe` необов'язковий: повертає схему для документації маршрутів (`GET /<prefix>/doc/routes` і [API Playground](/playground/)). [serialize-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/serialize-routes.ts) розуміє три форми результату:
     - тип ArkType — перетворює [serialize-ark-schema.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/tooling/serialize-ark-schema.ts);
     - готовий опис `{ expression: string, fields?: { name, type, required }[], jsonSchema? }` — передається як є, некоректні елементи `fields` відкидаються;
     - об'єкт JSON Schema (має `type`, `properties`, `anyOf`, `oneOf`, `allOf`, `$ref`, `enum` або `const`) — `fields` береться з `properties` верхнього рівня і `required`, `expression` — з `type`, сама схема йде в `jsonSchema`.
@@ -127,7 +127,7 @@ flowchart LR
 - **HTTP query** — `validateQuery` у [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts), до читання тіла. Без `queryValidator` → `httpData.query === null`.
 - **HTTP тіло** — `readAndParseBody` у тому ж файлі: після парсингу, якщо є `route.validator` і payload не `null`. Без валідатора payload стає `null` (див. [Життєвий цикл](/backend/request-lifecycle)).
 - **WS конверт** — [ws-message-validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/ws-message-validator.ts) (`{ payload, event, timestamp }`) реєструється в [app/start/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts) через `registerWsMessageValidator` і викликається в `onMessage` [ws-handlers.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/ws-handlers.ts).
-- **WS payload** — у [ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/ws-api-dispatcher.ts) після rate limit, до middleware. Деталі — [WebSocket](/backend/websocket).
+- **WS payload** — у [ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts) після rate limit, до middleware. Деталі — [WebSocket](/backend/websocket).
 
 ## Схеми
 
@@ -196,7 +196,7 @@ HTTP-відповідь (обробник помилок у [server.ts](https://
 
 ## Схеми відповідей (`ResponseSchema`)
 
-`ResponseSchema` (тип `BaseType` з ArkType у [types.d.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts)) використовується двічі. [serialize-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/serialize-routes.ts) перетворює його на `outputSchema` для doc-сторінки маршрутів. А [router.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts) при старті будує з нього `responseCheck` — перевірку результату контролера під час виконання; реакцію на порушення задає `RESPONSE_VALIDATION_CONTRACT` (`strict` / `log`). Перевіряється об'єкт до JSON-серіалізації; подробиці — [Перевірка відповідей](/backend/response-validation). Схеми відповідей беруться з `shared/responses`.
+`ResponseSchema` (тип `BaseType` з ArkType у [types.d.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts)) використовується двічі. [serialize-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/serialize-routes.ts) перетворює його на `outputSchema` для doc-сторінки маршрутів. А [router.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/router.ts) при старті будує з нього `responseCheck` — перевірку результату контролера під час виконання; реакцію на порушення задає `RESPONSE_VALIDATION_CONTRACT` (`strict` / `log`). Перевіряється об'єкт до JSON-серіалізації; подробиці — [Перевірка відповідей](/backend/response-validation). Схеми відповідей беруться з `shared/responses`.
 
 ## Що лишилося ArkType-специфічним
 
@@ -204,7 +204,7 @@ HTTP-відповідь (обробник помилок у [server.ts](https://
 
 - `ResponseSchema?: BaseType` у `vendor/types/types.d.ts`;
 - перевірка відповідей під час виконання ([validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/validate-response.ts)) викликає схему напряму й розпізнає помилки через `type.errors`, а не через `Validator<T>`;
-- схеми маршруту контракту (`SchemaEntry` у [contract-types.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routing/contract-types.ts), для `defineRoute` і `defineWsRoute`), `defineRoute`/`defineWsRoute` і `InferQuery` типізовані через `Type` з `@arktype/type`;
+- схеми маршруту контракту (`SchemaEntry` у [contract-types.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/contract-types.ts), для `defineRoute` і `defineWsRoute`), `defineRoute`/`defineWsRoute` і `InferQuery` типізовані через `Type` з `@arktype/type`;
 - doc-серіалізація `ResponseSchema` (`outputSchema`) — лише ArkType; схеми `validator` / `queryValidator` серіалізуються через `describe()` валідатора, тож ядро прийняло б їх і від інших движків (див. [контракт](#контракт-validator-t));
 - схема WS-конверта в `ws-message-validator.ts`.
 

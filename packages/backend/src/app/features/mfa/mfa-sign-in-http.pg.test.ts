@@ -449,6 +449,7 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: new Map(),
             sourceHttpRoutes: httpRoutes,

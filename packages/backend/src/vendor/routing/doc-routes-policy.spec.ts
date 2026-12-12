@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { applyDocRoutesEnv, DOC_ROUTES_CASES } from '../../../test-support/doc-routes-cases.js'
+import { applyDocRoutesEnv, DOC_ROUTES_CASES } from '../../test-support/doc-routes-cases.js'
 import { docRoutesPolicy, docRoutesRefusalMessage } from './doc-routes-policy.js'
 
 let restore: (() => void) | undefined

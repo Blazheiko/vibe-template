@@ -2,7 +2,7 @@ import { SupportChatInputSchema, SupportOpenChatInputSchema } from 'shared/schem
 import { SupportChatResponseSchema, SupportOpenChatResponseSchema } from 'shared/responses'
 import { supportWsContracts } from 'shared/contracts'
 
-import type { WsRouteList } from '#app/routing/contract-types.js'
+import type { WsRouteList } from '#app/middlewares/kernel.js'
 import { defineWsRoute } from '#app/routing/contract-route.js'
 import SupportWsController from './support-ws-controller.js'
 

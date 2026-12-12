@@ -1361,14 +1361,6 @@ const VENDOR_TO_APP_BASELINE: readonly CoreBoundaryException[] = [
     },
     {
         path: [
-            'vendor/utils/middlewares/core/execute-httpMiddlewares.ts',
-            'app/middlewares/kernel.ts',
-        ],
-        why: 'the executor reads the middleware maps of app/ itself',
-        removedBy: 'step B (feat-430): initServer receives the maps',
-    },
-    {
-        path: [
             'vendor/utils/network/http-response-handlers.ts',
             'config/csp.ts',
             'app/services/communication/get-ws-url-service.ts',
@@ -1412,16 +1404,8 @@ const ROUTE_TABLES: readonly SpecAppDep[] = [
     permanent('app/routes/http-routes.ts'),
     permanent('app/routes/ws-routes.ts'),
 ]
-const STEP_B = 'step B (feat-430): the raw route definitions move into vendor/routing'
 const STEP_C = 'step C (feat-431): the error-reporter port moves into vendor/'
-const RAW_ROUTE = temporary('app/routing/define-raw-route.ts', STEP_B)
-const RAW_WS_ROUTE = temporary('app/routing/define-ws-route.ts', STEP_B)
 const ERROR_REPORTER = temporary('app/services/observability/error-reporter.ts', STEP_C)
-/** A server spec on its own raw routes. */
-const SERVER_ON_RAW_ROUTES: SpecException = {
-    why: 'starts the server on its own raw routes in place of the route tables',
-    deps: [...ROUTE_TABLES, RAW_ROUTE],
-}
 /** A server spec on no routes at all. */
 const SERVER_ON_NO_ROUTES: SpecException = {
     why: 'starts the server with empty route tables',
@@ -1435,21 +1419,17 @@ const SESSION_FLOW_DEPS: readonly SpecAppDep[] = [
 ]
 const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
     'vendor/start/handle-error-logging.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/start/http-body-limits.spec.ts': SERVER_ON_RAW_ROUTES,
-    'vendor/start/http-body-methods.spec.ts': SERVER_ON_RAW_ROUTES,
-    'vendor/start/http-cache-control.spec.ts': SERVER_ON_RAW_ROUTES,
-    'vendor/start/http-empty-payload.spec.ts': SERVER_ON_RAW_ROUTES,
-    'vendor/start/http-response-validation.spec.ts': SERVER_ON_RAW_ROUTES,
-    'vendor/start/http-validation.spec.ts': SERVER_ON_RAW_ROUTES,
+    'vendor/start/http-body-limits.spec.ts': SERVER_ON_NO_ROUTES,
+    'vendor/start/http-body-methods.spec.ts': SERVER_ON_NO_ROUTES,
+    'vendor/start/http-cache-control.spec.ts': SERVER_ON_NO_ROUTES,
+    'vendor/start/http-empty-payload.spec.ts': SERVER_ON_NO_ROUTES,
+    'vendor/start/http-response-validation.spec.ts': SERVER_ON_NO_ROUTES,
+    'vendor/start/http-validation.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/login-validation-throttle.spec.ts': {
         why: 'the login throttle of app/ is not consumed by a body the validator rejects',
-        deps: [...ROUTE_TABLES, RAW_ROUTE, permanent('app/services/auth/auth-throttle-service.ts')],
+        deps: [...ROUTE_TABLES, permanent('app/services/auth/auth-throttle-service.ts')],
     },
-    'vendor/start/router.spec.ts': {
-        why: 'registers raw HTTP and WS routes',
-        deps: [RAW_ROUTE, RAW_WS_ROUTE],
-    },
-    'vendor/start/security-regressions.spec.ts': SERVER_ON_RAW_ROUTES,
+    'vendor/start/security-regressions.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/server-broadcast.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/server-csp.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/start/server-rate-limit.spec.ts': SERVER_ON_NO_ROUTES,
@@ -1474,29 +1454,15 @@ const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
     },
     'vendor/utils/network/malformed-body.spec.ts': SERVER_ON_NO_ROUTES,
     'vendor/utils/network/redis-unavailable-http.spec.ts': SERVER_ON_NO_ROUTES,
-    'vendor/utils/routing/routes-doc-contract.spec.ts': {
-        why: 'documents raw HTTP and WS routes',
-        deps: [RAW_ROUTE, RAW_WS_ROUTE],
-    },
-    'vendor/utils/routing/serialize-routes.spec.ts': {
-        why: 'serializes raw HTTP and WS routes',
-        deps: [RAW_ROUTE, RAW_WS_ROUTE],
-    },
-    'vendor/utils/routing/ws-error-envelope.spec.ts': {
-        why: 'dispatches to a raw WS route',
-        deps: [RAW_WS_ROUTE],
-    },
-    'vendor/utils/routing/ws-request-id.spec.ts': {
-        why: 'dispatches to a raw WS route',
-        deps: [RAW_WS_ROUTE],
-    },
-    'vendor/utils/routing/ws-validation.spec.ts': {
-        why: 'validates the payload of a raw WS route',
-        deps: [RAW_WS_ROUTE],
-    },
     'vendor/utils/session/logout-all.redis.test.ts': {
-        why: 'logout-all through the sign-in controller and the session services of app/',
-        deps: [...SESSION_FLOW_DEPS, permanent('app/features/auth/sign-in-controller.ts')],
+        why: 'logout-all through the sign-in controller, the session services and the middleware kernel of app/',
+        deps: [
+            ...SESSION_FLOW_DEPS,
+            permanent('app/features/auth/sign-in-controller.ts'),
+            // Its routes run csrf_guard: the executor takes the kernel the spec sets, as
+            // initServer would (step B; before, the executor imported the kernel itself).
+            permanent('app/middlewares/kernel.ts'),
+        ],
     },
     'vendor/utils/session/session-store.redis.test.ts': {
         why: 'the session store through the auth service and the session services of app/',
@@ -1570,6 +1536,30 @@ const unlistedSpecDeps = (among: readonly ImportEdge[]): string[] =>
             .filter((to) => !(VENDOR_SPECS_APP_DEPS[spec]?.deps ?? []).some((dep) => dep.to === to))
             .map((to) => `${spec} -> ${to}`),
     )
+
+describe('specs', () => {
+    // vitest mocks a path that resolves to no file without a word, so a spec whose mocked module
+    // moved would go on mocking nothing.
+    it('every backend specifier of a spec resolves, the ones it names to vi.mock included', () => {
+        const all = collectTestImports(() => true)
+        expect(all.files.length).toBeGreaterThan(300)
+        expect(
+            all.edges
+                .filter((edge) => /^(\.|#)/.test(edge.specifier) && edge.to === undefined)
+                .map((edge) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
+    })
+
+    it('names a vi.mock of a path that is not there', () => {
+        const spec = 'vendor/utils/network/ws-close-lifecycle.spec.ts'
+        const { edges: found } = extractTestFromText(spec, [
+            "vi.mock('../routing/ws-api-dispatcher.js', () => ({}))",
+        ])
+        expect(found.filter((edge) => edge.to === undefined).map((edge) => edge.specifier)).toEqual(
+            ['../routing/ws-api-dispatcher.js'],
+        )
+    })
+})
 
 describe('core boundary', () => {
     const specs = collectTestImports(isCore)

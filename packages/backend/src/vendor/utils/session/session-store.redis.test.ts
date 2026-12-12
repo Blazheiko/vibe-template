@@ -111,6 +111,15 @@ const { createSignedToken } = await import('./token-handler.js')
 const { default: sessionConfig } = await import('#config/session.js')
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
+const { setMiddlewareMaps } = await import('#vendor/utils/middlewares/core/middleware-maps.js')
+// The two core middlewares these sessions run, as initServer would receive them.
+setMiddlewareMaps({
+    http: {
+        session_web: (await import('#vendor/utils/middlewares/ws/session-web.js')).default,
+        auth_guard: (await import('#vendor/utils/middlewares/core/auth-guard.js')).default,
+    },
+    ws: {},
+})
 const { default: createContext } = await import('#vendor/utils/context/http-context.js')
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
 const { registerSessionTokenChecker } = await import('./session-token-check.js')

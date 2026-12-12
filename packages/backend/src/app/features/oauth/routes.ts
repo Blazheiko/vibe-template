@@ -17,7 +17,7 @@ import {
 import { authContracts, oauthContracts as contracts } from 'shared/contracts'
 
 import type { RateLimit } from '#vendor/types/types.js'
-import type { HttpRouteList } from '#app/routing/contract-types.js'
+import type { HttpRouteList } from '#app/middlewares/kernel.js'
 import {
     authenticatedGroup,
     defineAuthenticatedRoute,

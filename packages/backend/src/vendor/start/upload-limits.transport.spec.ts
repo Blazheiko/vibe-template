@@ -78,6 +78,7 @@ beforeAll(async () => {
     const server = await import('./server.js')
     stopServer = server.stopServer
     await server.initServer({
+        middlewares: { http: {}, ws: {} },
         httpRoutes: [
             route('avatar/upload', AVATAR_BODY_LIMIT),
             route('screenshot', multipartBodyLimit(KB_SCREENSHOT_MAX_FILE_BYTES)),

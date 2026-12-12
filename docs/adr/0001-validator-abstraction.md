@@ -20,7 +20,7 @@ ArkType (`@arktype/type`) протікав у ядро фреймворку `pac
 
 - `server.ts` і `ws-api-dispatcher.ts` не імпортують `@arktype/type`; помилка валідації — `ValidationError` → 422 незалежно від бібліотеки.
 - Заміна ArkType можлива, але не дешева: окрім адаптера, треба переписати схеми в `shared`, типи `defineRoute` / `InferQuery`, `ws-message-validator.ts` і doc-серіалізацію.
-- Пізніші модулі будуються на контракті: `vendor/validation/` (`validate-route-payload.ts`, `flatten-query.ts`, `get-typed-payload.ts`), `vendor/utils/routing/body-methods.ts`.
+- Пізніші модулі будуються на контракті: `vendor/validation/` (`validate-route-payload.ts`, `flatten-query.ts`, `get-typed-payload.ts`), `vendor/routing/body-methods.ts`.
 
 ## Не реалізовано з плану
 

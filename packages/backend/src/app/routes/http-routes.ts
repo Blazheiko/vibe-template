@@ -18,7 +18,7 @@ import {
     stepUpRoutes,
 } from '#app/features/mfa/routes.js'
 import { notificationRoutes } from '#app/features/notifications/routes.js'
-import type { HttpRouteList } from '#app/routing/contract-types.js'
+import type { HttpRouteList } from '#app/middlewares/kernel.js'
 // @module-imports
 import { supportModuleRoutes } from '#app/modules/support/routes.js'
 import { aiModuleRoutes } from '#app/modules/ai/routes.js'

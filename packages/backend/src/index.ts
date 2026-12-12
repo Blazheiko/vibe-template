@@ -9,6 +9,7 @@ import configApp from '#config/app.js'
 import { createWsRoutesByUrl, routesHandler } from '#vendor/start/router.js'
 import httpRoutes from '#app/routes/http-routes.js'
 import wsRoutes from '#app/routes/ws-routes.js'
+import { appMiddlewares } from '#app/middlewares/kernel.js'
 import { getDummyPasswordHash } from '#app/features/auth/index.js'
 import '#app/start/index.js'
 import { validateRuntimeConfig } from '#app/start/validate-runtime-config.js'
@@ -72,6 +73,7 @@ const start = async (): Promise<void> => {
             wsRoutesByUrl: createWsRoutesByUrl(processedWsRoutes),
             sourceHttpRoutes: httpRoutes,
             sourceWsRoutes: wsRoutes,
+            middlewares: appMiddlewares,
         })
 
         wsRoleSync.start()

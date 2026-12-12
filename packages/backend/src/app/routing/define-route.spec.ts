@@ -17,7 +17,8 @@ import {
 } from 'shared/responses'
 
 import type { HttpContext, WsContext } from '#vendor/types/types.js'
-import type { HttpRouteList, ParamsOf, SuccessOf, WsRouteList } from './contract-types.js'
+import type { HttpRouteList, WsRouteList } from '#app/middlewares/kernel.js'
+import type { ParamsOf, SuccessOf } from '#vendor/routing/contract-types.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },

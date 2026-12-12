@@ -305,6 +305,7 @@ describeIf(hasPg && hasRedis)('staff passkey mode over HTTP (feat-248 X2)', asyn
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/middlewares/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: new Map(),
             sourceHttpRoutes: httpRoutes,

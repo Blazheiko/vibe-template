@@ -1,7 +1,6 @@
 import type { Type } from '@arktype/type'
 
-import type { RouteConfig, routeList } from '#vendor/types/types.js'
-import type { HttpMiddlewareName, WsMiddlewareName } from '#app/middlewares/kernel.js'
+import type { RouteConfig } from '#vendor/types/types.js'
 import type {
     AnyContract,
     BodyOf,
@@ -117,11 +116,6 @@ export type QueryOutputOf<TSchema> = TSchema extends { infer: infer T } ? T : nu
  * in the contract stops the build.
  */
 export type ParamsOf<C extends AnyContract> = PathParams<PathOf<C>>
-
-/** The route table of the application's HTTP routes: group middlewares are HTTP kernel names. */
-export type HttpRouteList = routeList<HttpMiddlewareName>
-/** The route table of the application's WS routes: group middlewares are WS kernel names. */
-export type WsRouteList = routeList<WsMiddlewareName>
 
 /** The settings of a contract route: the rest of RouteConfig comes from the contract. */
 export type RouteSettings<TMiddleware extends string> = Omit<

@@ -1,10 +1,6 @@
 import { type } from '@arktype/type'
 import { describe, expect, it } from 'vitest'
 
-import { mapControllerError } from '#app/controllers/shared/controller-error.js'
-import { badRequest } from '#app/services/shared/errors.js'
-import { CanonicalErrorResponseSchema } from 'shared/responses'
-
 import { defineRawRoute } from './define-raw-route.js'
 import { defineRawWsRoute } from './define-ws-route.js'
 
@@ -154,7 +150,6 @@ describe('defineRawWsRoute', () => {
 describe('defineRawRoute response typing', () => {
     const OkSchema = type({ status: "'ok'" })
     const ReadySchema = type({ ready: 'boolean' })
-    const OkOrErrorSchema = type.or(OkSchema, CanonicalErrorResponseSchema)
     const ok = (): { status: 'ok' } => ({ status: 'ok' })
 
     it('rejects a handler result that does not match ResponseSchema', () => {
@@ -207,23 +202,6 @@ describe('defineRawRoute response typing', () => {
             ResponseSchema: OkSchema,
             // @ts-expect-error the literal widens to string without `as const`
             handler: (_context) => ({ status: 'ok' }),
-        })
-        expect(true).toBe(true)
-    })
-
-    it('accepts a mapControllerError result when the schema includes the error union', () => {
-        defineRawRoute({
-            url: '/items',
-            method: 'get',
-            ResponseSchema: OkOrErrorSchema,
-            handler: (context) => mapControllerError(context, badRequest('bad')),
-        })
-        defineRawRoute({
-            url: '/items',
-            method: 'get',
-            ResponseSchema: OkSchema,
-            // @ts-expect-error the schema has no error branch
-            handler: (context) => mapControllerError(context, badRequest('bad')),
         })
         expect(true).toBe(true)
     })

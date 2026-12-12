@@ -1,7 +1,7 @@
 import { Result } from 'better-result'
 import type { UserId } from '#app/domain/ids.js'
 import type { HttpContext } from '#vendor/types/types.js'
-import type { ParamsOf } from '#app/routing/contract-types.js'
+import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { promptContracts } from 'shared/contracts'
 import { mapControllerError } from '#app/controllers/shared/controller-error.js'
 import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'

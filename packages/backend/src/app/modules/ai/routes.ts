@@ -1,4 +1,4 @@
-import type { HttpRouteList } from '#app/routing/contract-types.js'
+import type { HttpRouteList } from '#app/middlewares/kernel.js'
 import { llmUsageRoutes } from '#app/features/llm-usage/routes.js'
 import { promptRoutes } from '#app/features/prompts/routes.js'
 

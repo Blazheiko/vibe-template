@@ -88,7 +88,7 @@ defineRoute({
 
 Схеми — у реєстрі (рішення 6).
 
-- `defineRoute` (з `app/routes/contract-schemas/index.ts`) — єдиний спосіб оголосити маршрут застосунку (feat-170). Метод і шлях беруться з контракту; `url` і `method` у маршруті не повторюються. Під час міграції це була окрема функція `defineContractRoute`, бо перевантаження старого `defineRoute` ламало виведення типів; старий хелпер без контракту тепер `defineRawRoute` (`app/routing/define-raw-route.ts`) і лишився лише для тестів HTTP-машинерії: ESLint забороняє його імпорт поза тестами, а `route-contracts.spec.ts` падає, якщо маршрут таблиці не має контракту, запису реєстру чи схеми тіла для post/put/patch.
+- `defineRoute` (з `app/routes/contract-schemas/index.ts`) — єдиний спосіб оголосити маршрут застосунку (feat-170). Метод і шлях беруться з контракту; `url` і `method` у маршруті не повторюються. Під час міграції це була окрема функція `defineContractRoute`, бо перевантаження старого `defineRoute` ламало виведення типів; старий хелпер без контракту тепер `defineRawRoute` (`vendor/routing/define-raw-route.ts`) і лишився лише для тестів HTTP-машинерії: ESLint забороняє його імпорт поза тестами, а `route-contracts.spec.ts` падає, якщо маршрут таблиці не має контракту, запису реєстру чи схеми тіла для post/put/patch.
 - Схеми записано в реєстрі (рішення 6) і звіряються з типами контракту компілятором: вхід схеми тіла дорівнює типу тіла; `QueryInputOf` query-схеми дорівнює query контракту (до feat-183 — лише ключі); успішні гілки схеми відповіді дорівнюють типу відповіді. Схема іншого маршруту, пропущена схема або зайва схема — помилка `pnpm typecheck` з назвою причини (`__contractMismatch`).
 - Middleware, guards, ліміти запитів, `allowedContentTypes`, `maxBodySize`, групи маршрутів лишаються конфігурацією бекенду. Контракт про них нічого не каже, і клієнт про них не знає.
 - Маршрут лишається у своїй групі (вона дає middleware і ліміти). Роутер на старті перевіряє, що шлях контракту починається з префікса групи: контракт `/admin/users` у групі `auth` зупиняє запуск.
@@ -313,7 +313,7 @@ handler })` з `app/routing/contract-route.ts` у `ws-routes.ts` фічі ([ADR 
 2026-12-08](./0006-websocket-contracts.md)). Глобального реєстру схем у застосунку більше немає:
 `app/routes/contract-schemas/` і реєстрові частини `contract-registry.ts` (`contractSchemas`,
 `mergeContractSchemas`, `contractWsRouteDefiner`) видалено, а сам файл перейменовано на
-[`app/routing/contract-types.ts`](../../packages/backend/src/app/routing/contract-types.ts): там лишилися
+[`vendor/routing/contract-types.ts`](../../packages/backend/src/vendor/routing/contract-types.ts): там лишилися
 спільні типи (`EntryCheck`, `SchemaEntry`, `ParamsOf`, `HttpRouteList` / `WsRouteList`, `RouteSettings`).
 `route-contracts.spec.ts` перевіряє схеми поруч для HTTP і WS однаково.
 

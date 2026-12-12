@@ -1,5 +1,5 @@
-import { httpMiddlewares, wsMiddlewares } from '#app/middlewares/kernel.js'
 import type { HttpContext, Middleware, WsContext } from '#vendor/types/types.js'
+import { middlewareMaps } from '#vendor/utils/middlewares/core/middleware-maps.js'
 
 /** Runs the named middlewares in order; true when every one called `next`. */
 const runMiddlewares = async <TContext>(
@@ -27,16 +27,17 @@ const runMiddlewares = async <TContext>(
     return middlewares.length === counter - 1
 }
 
-// One map per transport: a middleware gets the context type it was written for, and
-// a route naming a middleware of the other transport fails like an unknown name.
+// One map per transport, the ones initServer received (middleware-maps.ts): a middleware gets the
+// context type it was written for, and a route naming a middleware of the other transport fails
+// like an unknown name.
 const executeMiddlewares = (
     middlewares: readonly string[] | undefined,
     context: HttpContext,
-): Promise<boolean> => runMiddlewares(middlewares, context, httpMiddlewares)
+): Promise<boolean> => runMiddlewares(middlewares, context, middlewareMaps().http)
 
 export const executeWsMiddlewares = (
     middlewares: readonly string[] | undefined,
     context: WsContext,
-): Promise<boolean> => runMiddlewares(middlewares, context, wsMiddlewares)
+): Promise<boolean> => runMiddlewares(middlewares, context, middlewareMaps().ws)
 
 export default executeMiddlewares

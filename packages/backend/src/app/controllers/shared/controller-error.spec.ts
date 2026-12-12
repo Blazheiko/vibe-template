@@ -1,6 +1,9 @@
+import { type } from '@arktype/type'
 import { Result } from 'better-result'
+import { CanonicalErrorResponseSchema } from 'shared/responses'
 import { describe, expect, it, vi } from 'vitest'
 import { badRequest, forbidden, internal } from '#app/services/shared/errors.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import { mapControllerError, mapWsControllerError } from './controller-error.js'
 
 const httpContext = (aborted = false) => {
@@ -149,5 +152,29 @@ describe('respondWs', () => {
         expect(failed.responseData.status).toBe('403')
         expect(respondWs(ok, Result.ok({ status: 'success' }))).toEqual({ status: 'success' })
         expect(ok.responseData.status).toBe('200')
+    })
+})
+
+// The answer of mapControllerError fits a response schema that includes the canonical error
+// union, and only such a schema (the route's ResponseSchema checks the handler's result).
+describe('mapControllerError in a route response', () => {
+    const OkSchema = type({ status: "'ok'" })
+    const OkOrErrorSchema = type.or(OkSchema, CanonicalErrorResponseSchema)
+
+    it('accepts a mapControllerError result when the schema includes the error union', () => {
+        defineRawRoute({
+            url: '/items',
+            method: 'get',
+            ResponseSchema: OkOrErrorSchema,
+            handler: (context) => mapControllerError(context, badRequest('bad')),
+        })
+        defineRawRoute({
+            url: '/items',
+            method: 'get',
+            ResponseSchema: OkSchema,
+            // @ts-expect-error the schema has no error branch
+            handler: (context) => mapControllerError(context, badRequest('bad')),
+        })
+        expect(true).toBe(true)
     })
 })
