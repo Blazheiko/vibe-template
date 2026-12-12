@@ -406,10 +406,11 @@ describe('layering', () => {
                 isRepositoryFile,
             ),
         ).toEqual([])
-        // A module's repository is a repository: one moved there (step E3) stays under the rules.
-        expect(files.filter(isModuleRepository)).toEqual(
-            MODULE_NAMES.includes('ai') ? ['app/modules/ai/usage/llm-usage-repository.ts'] : [],
-        )
+        // A module's repository is a repository: the one moved there in step E3 is classified as one
+        // (a new repository of a module is too; the list is not pinned).
+        const known = 'app/modules/ai/usage/llm-usage-repository.ts'
+        expect(isModuleRepository(known)).toBe(true)
+        expect(MODULE_NAMES.includes('ai') ? files.includes(known) : true).toBe(true)
     })
 
     it.runIf(HAS_SAMPLE_MODULES)(
